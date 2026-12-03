@@ -14,12 +14,14 @@ use crate::keys;
 use crate::presets::{self, PRESETS};
 use crate::starting;
 
+mod asked;
 mod choices;
 pub mod favorites;
 mod layout;
 mod new_game;
 mod schema;
 mod upgrade;
+pub use asked::{Asked, favorite, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, Scrubs,

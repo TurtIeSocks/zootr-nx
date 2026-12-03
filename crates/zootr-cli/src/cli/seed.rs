@@ -222,6 +222,28 @@ mod tests {
         );
     }
 
+    /// Every new-game flag at once, read to the settings and extras a seed
+    /// is built from.
+    #[test]
+    fn a_shuffle_line_reads_to_its_settings_and_extras() {
+        let line = "zootr shuffle --favorite randomizer --preset open-forest \
+            --preset kakariko-gate --start kokiri-sword --start bombs=20 \
+            --keep-intro --skip all --skip owl --chest-size small \
+            --setting chests=false --default FakeFlag=1 \
+            --spawn FakeMap_Child/FakeSpot --give Item_FakeHammer \
+            --progress FakeQuest=Step02 --vanilla --overlay fake-mod";
+        let Command::Shuffle(s) = Cli::try_parse_from(line.split_whitespace())
+            .unwrap()
+            .command
+        else {
+            panic!()
+        };
+        let read = serde_json::to_string(&(s.settings(), s.extras())).unwrap();
+        let settings = r#"{"bombchus":"free","chest-size":"small","chests":false,"clock":true,"door-of-time":"open","early-granny":true,"kakariko-gate":true,"menus":true,"no-pickup-texts":true,"no-tutorials":true,"open-forest":true,"progressive-items":true,"quiet-navi":true,"scrubs":"all","skip-arrivals":true,"skip-cutscenes":true,"skip-intro":false,"skip-owl":true,"start-inventory":{"bombs":20,"kokiri-sword":1}}"#;
+        let extras = r#"{"defaults":["FakeFlag=1"],"spawn":"FakeMap_Child/FakeSpot","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"vanilla":true,"overlays":["fake-mod"]}"#;
+        assert_eq!(read, format!("[{settings},{extras}]"));
+    }
+
     #[test]
     fn quoting_leaves_plain_args_alone() {
         assert_eq!(quote("Map/Spot"), "Map/Spot");

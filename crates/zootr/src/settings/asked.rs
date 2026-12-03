@@ -1,0 +1,144 @@
+//! How a new save starts, as `shuffle`'s flags ask for it, and the
+//! settings they resolve to.
+
+use anyhow::{Context, Result};
+
+use super::Settings;
+use crate::{presets, savefile, settings, starting};
+
+/// How a new save starts: GameData defaults, and the cutscenes skipped.
+#[derive(Clone, Debug, Default, clap::Args)]
+pub struct Asked {
+    /// Start from a favorite's settings, built in (`randomizer`,
+    /// `vanilla-plus`) or one saved in the app, then lay every other flag
+    /// over it.
+    #[arg(long, value_name = "NAME", value_parser = favorite)]
+    pub favorite: Option<Settings>,
+    /// Flag sets for a new game. Repeatable.
+    #[arg(long = "preset", value_parser = presets::parser())]
+    pub presets: Vec<String>,
+    /// A new game's starting value for one flag, e.g.
+    /// `IsGet.ITEM=true`. Repeatable.
+    #[arg(long = "default", value_name = "NAME=VALUE")]
+    pub edits: Vec<String>,
+    /// Play the opening movie and Navi's wake-up cutscene, as a new game
+    /// does by default. Over a favorite that skips them, this keeps them.
+    #[arg(long)]
+    pub keep_intro: bool,
+    /// Cutscenes to skip: `all`, or a name or area. Repeatable.
+    #[arg(long = "skip", value_name = "NAME", value_parser = settings::skip_parser())]
+    pub skips: Vec<String>,
+    /// How big each chest is.
+    #[arg(long, value_enum)]
+    pub chest_size: Option<settings::ChestSize>,
+    /// What a new game starts with, as `WORD` or `WORD=N`: `kokiri-sword`,
+    /// `longshot` (which brings the Hookshot), `bombs=20`, `heart-pieces=8`,
+    /// `heart-containers=5`, `rupees=99`. Repeatable. Without it, a new game
+    /// starts with nothing, or the favorite's, and `none` starts it with
+    /// nothing either way.
+    #[arg(long = "start", value_name = "WORD[=N]", value_parser = starting::parse)]
+    pub start: Vec<(String, i32)>,
+    /// Any app setting by id, for those without a flag of their own, e.g.
+    /// `progressive-items=false`. Repeatable.
+    #[arg(long = "setting", value_name = "ID=VALUE", value_parser = setting)]
+    pub raw: Vec<(String, serde_json::Value)>,
+}
+
+/// The settings of the favorite called `name`, built in or the app's.
+/// A built-in never reads the config.
+pub fn favorite(name: &str) -> Result<Settings> {
+    let find = settings::favorites::find;
+    find(name, &[]).or_else(|_| find(name, &crate::config::Config::load()?.favorites))
+}
+
+/// `ID=VALUE`, where `true` and `false` (or `on` and `off`) are toggles
+/// and anything else a choice. The id must be one of the app's settings and the value one it
+/// takes: an unknown choice would quietly read as the default.
+pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
+    let (id, value) = savefile::split(arg)?;
+    // An old toggle id, read as the setting it became.
+    if settings::OLD_TOGGLES.contains(&id) {
+        let on = value.parse::<bool>();
+        let on = on.with_context(|| format!("{id} is true or false, not {value}"))?;
+        let new = settings::renamed_as(id, on).or_else(|| settings::renamed(id));
+        let new = new.expect("an old toggle has a new form");
+        eprintln!("--setting {id} is now {new}");
+        return Ok((id.to_owned(), on.into()));
+    }
+    let schema = settings::schema();
+    let def = schema.iter().find(|def| def.id == id);
+    let def = def.with_context(|| format!("no setting is called {id}"))?;
+    match &def.kind {
+        settings::Kind::Toggle { .. } => {
+            let on = match value {
+                "on" => Ok(true),
+                "off" => Ok(false),
+                _ => value.parse::<bool>(),
+            };
+            let on = on.map_err(|_| anyhow::anyhow!("{id} is true or false, not {value}"))?;
+            return Ok((id.to_owned(), on.into()));
+        }
+        settings::Kind::Choice {
+            options, hidden, ..
+        } => {
+            let ids: Vec<&str> = options.iter().map(|o| o.id.as_str()).collect();
+            anyhow::ensure!(
+                ids.contains(&value) || hidden.iter().any(|h| h == value),
+                "{id} takes {}, not {value}",
+                ids.join(", ")
+            );
+        }
+        settings::Kind::Inventory { .. } => anyhow::bail!("{id} is set with --start"),
+        settings::Kind::Number { min, max, step, .. } => {
+            let n = value.parse::<i64>();
+            let n = n.map_err(|_| anyhow::anyhow!("{id} is a whole number, not {value}"))?;
+            let n = settings::snap(n, *min, *max, *step);
+            let n = n.with_context(|| format!("{id} is from {min} to {max}, not {value}"))?;
+            return Ok((id.to_owned(), n.into()));
+        }
+    }
+    let value = value.parse::<bool>().map_or(value.into(), Into::into);
+    Ok((id.to_owned(), value))
+}
+
+impl Asked {
+    /// The favorite, then the presets and the skips over it, as the app's
+    /// settings. `--default` edits
+    /// have no setting, so they stay apart.
+    pub fn settings(&self) -> Settings {
+        let mut out = self.favorite.clone().unwrap_or_default();
+        out.extend(self.presets.iter().map(|p| (p.clone(), true.into())));
+        if self.keep_intro {
+            out.insert(settings::SKIP_INTRO.into(), false.into());
+        }
+        if let Some(size) = self.chest_size {
+            out.insert(
+                settings::CHEST_SIZE.into(),
+                settings::choice_id(size).into(),
+            );
+        }
+        out.extend(
+            self.skips
+                .iter()
+                .map(|s| (settings::skip_id(s), true.into())),
+        );
+        let mut start = starting::Start::default();
+        for (word, n) in self.start.iter().filter(|(w, _)| w != starting::NONE) {
+            start.add(word, *n).expect("--start checks its words");
+        }
+        if !self.start.is_empty() {
+            out.insert(
+                starting::SETTING.into(),
+                serde_json::to_value(start).expect("a map"),
+            );
+        }
+        out.extend(self.raw.iter().cloned());
+        // Old preset names and toggle ids, as the settings they became.
+        settings::upgrade(&mut out, settings::SettingsVersion::CURRENT);
+        out
+    }
+
+    pub fn resolve(&self) -> Result<settings::NewGame> {
+        settings::NewGame::from_settings(&self.settings(), &self.edits)
+    }
+}
