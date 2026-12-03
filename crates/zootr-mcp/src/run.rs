@@ -61,6 +61,8 @@ pub(crate) struct Record {
     pub keeper: Option<std::sync::mpsc::Sender<()>>,
     /// Stops the seed's build before it installs, while it runs.
     pub seeding: Option<Stopper>,
+    /// Since when no start has run.
+    idle: Option<Instant>,
     seed: Option<u64>,
     /// This run launched a game, which is its own to quit.
     pub booted: bool,
@@ -106,8 +108,35 @@ impl Runner {
         self.record.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Ends the run once it has held its slot short of play, with no
+    /// start running, for [`Times::past`].
+    fn idle(&self) {
+        let look = (self.times.past / 10).clamp(Duration::from_millis(10), Duration::from_secs(1));
+        loop {
+            std::thread::sleep(look);
+            let since = {
+                let record = self.record();
+                if record.stopping || record.answer.is_some() {
+                    return;
+                }
+                record.idle
+            };
+            if since.is_some_and(|since| since.elapsed() >= self.times.past) {
+                let _ = self.end(End::Idle, false);
+                return;
+            }
+        }
+    }
+
     /// `start NAME`, from the first step not done, on the line.
     pub fn start(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
+        self.record().idle = None;
+        let said = self.starting(name, line);
+        self.record().idle = Some(Instant::now());
+        said
+    }
+
+    fn starting(self: &Arc<Self>, name: &str, line: &mut Option<Run>) -> Said {
         self.record().given_up = false;
         if let Some(checked) = &self.record().checked
             && checked.name != name
@@ -217,6 +246,8 @@ impl Runner {
         match self.world.input().map(|input| input.running()) {
             Ok(false) => {
                 self.next(Step::Seed);
+                let runner = self.clone();
+                std::thread::spawn(move || runner.idle());
                 Ok(())
             }
             Ok(true) => Err(self.game_up()),

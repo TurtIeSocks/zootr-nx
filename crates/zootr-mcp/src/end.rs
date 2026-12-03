@@ -20,6 +20,8 @@ pub enum End {
     Served(Ended),
     /// Its box ran out long ago with no `finish`.
     HardStop,
+    /// It held its slot with no step running, short of play, for long.
+    Idle,
     /// Another took the turn.
     Lost,
     /// The slot granted, named here, had a game up already.
@@ -38,6 +40,12 @@ impl End {
             End::HardStop => (
                 "past the box",
                 "the run went on past its box with no finish, so the server finished it".into(),
+            ),
+            End::Idle => (
+                "idle",
+                "the run held its slot short of play with no start for too long, so the server \
+                 finished it"
+                    .into(),
             ),
             End::Lost => ("turn lost", "the turn was lost, so the run is over".into()),
             End::GameUp(game) => (
@@ -136,16 +144,25 @@ impl Runner {
             };
             match quit {
                 Ok(closed) => finished.closed = Some(closed),
-                Err(e) => finished.unclosed = Some(format!("{e:#}")),
+                Err(e) => {
+                    let process = process.map_or("unread".into(), |p| p.to_string());
+                    let why = format!("slot {game}, process {process}: {e:#}");
+                    eprintln!("zootr-mcp: the game may still be up: {why}");
+                    finished.unclosed = Some(why);
+                }
             }
         }
         if let Some(turn) = turn.as_mut() {
             *turn.line() = None;
         }
+        // Whatever the quit did, the hold is renewed no more.
+        self.record().keeper = None;
         finished.kept = match (joined, &why, &finished.unclosed) {
             (false, ..) => None,
             (true, End::Lost, _) => Some("it was lost, so it isn't this run's".into()),
-            (true, _, Some(_)) => Some("a slot whose game may be up isn't given to another".into()),
+            (true, _, Some(_)) => Some(
+                "a slot whose game may be up isn't given to another: it lapses by itself".into(),
+            ),
             (true, ..) => match self.world.free() {
                 Ok(()) => None,
                 Err(e) => Some(format!("{e:#}")),
@@ -244,6 +261,9 @@ mod tests {
     #[tokio::test]
     async fn finish_quits_the_game_then_frees_the_turn_and_ends_the_run() {
         let (client, world, _) = playing(QUICK, pending()).await;
+        while world.renewed() == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let said = call(&client, "finish", json!({})).await;
         assert_eq!(
             (&said["kind"], &said["outcome"]),
@@ -254,6 +274,9 @@ mod tests {
         assert_eq!(said["evidence"]["freed"], true);
         assert_eq!(ending(&world), [FULL, "free"]);
         assert!(!world.is_up());
+        let renewed = world.renewed();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(world.renewed(), renewed, "renewed after the end");
         for tool in ["finish", "start", "state"] {
             let args = match tool {
                 "start" => json!({ "name": "fake-run" }),
@@ -501,6 +524,26 @@ mod tests {
             "{log:?}"
         );
         starting.abort();
+    }
+
+    #[tokio::test]
+    async fn a_failed_boot_left_with_no_start_ends_the_run_once_its_wait_is_past() {
+        let times = Times {
+            past: Duration::from_millis(300),
+            ..QUICK
+        };
+        let (server, world) = served(SENSE, times);
+        world.grant();
+        world.failing(1);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["outcome"], "failed", "{said}");
+        world.seen("free").await;
+        assert_eq!(ending(&world), [FULL, "free"]);
+        let said = call(&client, "state", json!({})).await;
+        assert_eq!(said["outcome"], "idle", "{said}");
+        client.cancel().await.unwrap();
+        assert_eq!(ending(&world), [FULL, "free"]);
     }
 
     #[tokio::test]
