@@ -225,6 +225,12 @@ pub mod reach {
         let mut addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
         addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
         let bytes = path.as_os_str().as_bytes();
+        if bytes.contains(&0) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("{} has a zero byte in it", path.display()),
+            ));
+        }
         if bytes.len() >= addr.sun_path.len() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

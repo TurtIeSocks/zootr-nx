@@ -101,7 +101,7 @@ impl Native {
         if pid.is_err() && !self.running() {
             return Ok(Closed::Already);
         }
-        if let Err(e) = self.ask("quit", Value::Null, within) {
+        if let Err(e) = self.ask("quit", Value::Null, within.saturating_sub(start.elapsed())) {
             if e.is::<OutOfTime>() {
                 return Err(e);
             }
@@ -118,10 +118,7 @@ impl Native {
                     // A game that went just as the time ran out took its socket.
                     _ if !self.running() => return Ok(Closed::Asked),
                     Ok(pid) => self.end(pid),
-                    Err(why) => Err(why.context(format!(
-                        "the game's process on {} can't be found, so nothing was ended",
-                        self.socket.display()
-                    ))),
+                    Err(why) => Err(why.context("nothing was ended")),
                 };
                 ended.context(e.to_string())
             }

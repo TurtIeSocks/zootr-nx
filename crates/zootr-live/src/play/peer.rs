@@ -57,7 +57,8 @@ mod linux {
             Ok(stream) => stream,
             Err(e) if reach::full(&e) => return holder(socket),
             Err(e) => {
-                return Err(e).with_context(|| format!("connecting to {}", socket.display()));
+                let lost = format!("the game's process on {} can't be found", socket.display());
+                return Err(e).context(lost);
             }
         };
         let mut cred = libc::ucred {

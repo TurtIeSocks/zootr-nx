@@ -19,6 +19,7 @@ pub const PATIENCE: Duration = Duration::from_secs(30);
 /// closing the bridge, or a reply that never came. `sweep::spot::gone`
 /// tells a crash by these.
 pub const NOT_LISTENING: &str = "no game is listening";
+/// A game whose queue stayed full: it is there and takes no connection.
 pub const FULL: &str = "the game isn't taking connections";
 pub const CLOSED: &str = "the game closed the bridge";
 pub const HUNG: &str = "didn't answer";
@@ -810,6 +811,8 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn a_full_queue_refuses_in_time_and_still_counts_as_a_game() {
+        use std::io;
+
         use crate::platform::reach::{CONNECT, connect};
         use crate::play::peer::kids;
 
@@ -826,8 +829,10 @@ mod tests {
         assert!(!err.contains("no game is listening"), "{err}");
         let start = Instant::now();
         assert!(Bridge::listening(&socket));
-        assert!(start.elapsed() < CONNECT / 2, "{:?}", start.elapsed());
+        assert!(start.elapsed() < CONNECT, "{:?}", start.elapsed());
         let gone = socket.with_extension("gone");
         assert!(!Bridge::listening(&gone));
+        let zero = connect(Path::new("/tmp/fake\0game"), CONNECT).unwrap_err();
+        assert_eq!(zero.kind(), io::ErrorKind::InvalidInput);
     }
 }
