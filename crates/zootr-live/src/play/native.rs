@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
 use super::input::{check_buttons, gone, stick};
@@ -16,6 +16,9 @@ use crate::live::{Bridge, Deadline, PATIENCE, out_of_time};
 /// The game's frames a second when its status doesn't say: a hold's
 /// milliseconds are turned into its frames.
 const FPS: f64 = 60.0;
+
+/// How long the game gets to be down once its process was ended.
+const DOWN: Duration = Duration::from_secs(2);
 
 /// The target's game started from `app` with `args` and `env`, driven
 /// through the socket at `socket`.
@@ -80,6 +83,25 @@ impl Native {
             self.fps = Some(fps.map_or(FPS, f64::round));
         }
         Ok(frames(ms, self.fps.unwrap_or(FPS)))
+    }
+}
+
+impl Native {
+    /// End process `pid`, once it is shown to hold the game's socket, and
+    /// say so once the game is down.
+    fn end(&self, pid: u32) -> Result<Closed> {
+        peer::holds(pid, &self.socket)?;
+        peer::end(pid)?;
+        let start = Instant::now();
+        while self.running() {
+            ensure!(
+                start.elapsed() < DOWN,
+                "ended process {pid}, and a game still answers on {}",
+                self.socket.display()
+            );
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        Ok(Closed::Ended)
     }
 }
 
@@ -158,7 +180,7 @@ impl Input for Native {
             Ok(()) => Ok(Closed::Asked),
             Err(e) if out_of_time(&e) => Err(e),
             Err(e) => match peer::peer(&self.socket) {
-                Ok(pid) => peer::end(pid).map(|()| Closed::Ended),
+                Ok(pid) => self.end(pid),
                 Err(_) => Err(e),
             },
         }

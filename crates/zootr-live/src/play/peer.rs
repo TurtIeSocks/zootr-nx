@@ -1,80 +1,27 @@
-//! The process at the far end of a game's socket, and ending it: for a game
-//! that stays up after it was asked to quit. Found from the socket's peer
-//! credentials only, never by a process's name. Linux only.
+//! The process that called listen on a game's socket, and ending it: for a
+//! game that stays up after it was asked to quit. Found from the socket's
+//! peer credentials only, never by a process's name. Linux only.
 
+#[cfg(not(target_os = "linux"))]
 use std::path::Path;
-#[cfg(target_os = "linux")]
-use std::time::Duration;
 
+#[cfg(not(target_os = "linux"))]
 use anyhow::Result;
 
-/// How long a process gets to go after the polite signal.
 #[cfg(target_os = "linux")]
-const POLITE: Duration = Duration::from_secs(5);
-/// How long it gets after the hard one.
-#[cfg(target_os = "linux")]
-const HARD: Duration = Duration::from_secs(2);
-/// How often a waiting end looks again.
-#[cfg(target_os = "linux")]
-const LOOK: Duration = Duration::from_millis(50);
-
-/// The id of the process listening on `socket`, read from the peer
-/// credentials of a connection to it.
-#[cfg(target_os = "linux")]
-pub(super) fn peer(socket: &Path) -> Result<u32> {
-    use std::os::fd::AsRawFd;
-
-    use anyhow::{Context, ensure};
-
-    let stream = std::os::unix::net::UnixStream::connect(socket)
-        .with_context(|| format!("connecting to {}", socket.display()))?;
-    let mut cred = libc::ucred {
-        pid: 0,
-        uid: 0,
-        gid: 0,
-    };
-    let mut len = size_of::<libc::ucred>() as libc::socklen_t;
-    // SAFETY: `cred` is a `ucred` and `len` its size, what SO_PEERCRED fills.
-    let got = unsafe {
-        libc::getsockopt(
-            stream.as_raw_fd(),
-            libc::SOL_SOCKET,
-            libc::SO_PEERCRED,
-            (&raw mut cred).cast(),
-            &mut len,
-        )
-    };
-    ensure!(
-        got == 0,
-        "reading who listens on {}: {}",
-        socket.display(),
-        std::io::Error::last_os_error()
-    );
-    ensure!(cred.pid > 0, "no process listens on {}", socket.display());
-    Ok(cred.pid as u32)
-}
+pub(super) use linux::{end, holds, peer};
 
 #[cfg(not(target_os = "linux"))]
 pub(super) fn peer(socket: &Path) -> Result<u32> {
     anyhow::bail!("can't tell who listens on {} here", socket.display())
 }
 
-/// End process `pid`: the polite signal, a wait, then the hard one.
-#[cfg(target_os = "linux")]
-pub(super) fn end(pid: u32) -> Result<()> {
-    use anyhow::ensure;
-
-    ensure!(
-        pid > 1 && pid != std::process::id(),
-        "won't end process {pid}"
-    );
-    let pid = libc::pid_t::try_from(pid)?;
-    signal(pid, libc::SIGTERM)?;
-    if !waited(pid, POLITE) {
-        signal(pid, libc::SIGKILL)?;
-        ensure!(waited(pid, HARD), "process {pid} outlived a hard kill");
-    }
-    Ok(())
+#[cfg(not(target_os = "linux"))]
+pub(super) fn holds(pid: u32, socket: &Path) -> Result<()> {
+    anyhow::bail!(
+        "can't tell whether process {pid} holds {} here",
+        socket.display()
+    )
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -82,62 +29,267 @@ pub(super) fn end(pid: u32) -> Result<()> {
     anyhow::bail!("can't end process {pid} here")
 }
 
-/// Send `pid` signal `sig`. One already gone is as good.
 #[cfg(target_os = "linux")]
-fn signal(pid: libc::pid_t, sig: libc::c_int) -> Result<()> {
-    // SAFETY: kill takes any pid and signal, and only returns an error.
-    if unsafe { libc::kill(pid, sig) } == 0 {
-        return Ok(());
-    }
-    match std::io::Error::last_os_error() {
-        e if e.raw_os_error() == Some(libc::ESRCH) => Ok(()),
-        e => Err(anyhow::Error::new(e).context(format!("signalling process {pid}"))),
-    }
-}
+mod linux {
+    use std::os::fd::AsRawFd;
+    use std::path::Path;
+    use std::time::{Duration, Instant};
 
-/// Whether `pid` is gone within `within`, looking every [`LOOK`].
-#[cfg(target_os = "linux")]
-fn waited(pid: libc::pid_t, within: Duration) -> bool {
-    let start = std::time::Instant::now();
-    loop {
+    use anyhow::{Context, Result, ensure};
+
+    /// How long a process gets to go after the polite signal.
+    const POLITE: Duration = Duration::from_secs(5);
+    /// How long it gets after the hard one.
+    const HARD: Duration = Duration::from_secs(2);
+    /// How often a waiting end looks again.
+    const LOOK: Duration = Duration::from_millis(50);
+    /// The flag `/proc/net/unix` gives a listening socket (`__SO_ACCEPTCON`).
+    const ACCEPTS: u32 = 0x10000;
+
+    /// The process that called listen on `socket`, read from the peer
+    /// credentials of a connection to it. Refused unless it runs as this
+    /// process's user.
+    pub(in super::super) fn peer(socket: &Path) -> Result<u32> {
+        let stream = std::os::unix::net::UnixStream::connect(socket)
+            .with_context(|| format!("connecting to {}", socket.display()))?;
+        let mut cred = libc::ucred {
+            pid: 0,
+            uid: 0,
+            gid: 0,
+        };
+        let mut len = size_of::<libc::ucred>() as libc::socklen_t;
+        // SAFETY: `cred` is a `ucred` and `len` its size, what SO_PEERCRED fills.
+        let got = unsafe {
+            libc::getsockopt(
+                stream.as_raw_fd(),
+                libc::SOL_SOCKET,
+                libc::SO_PEERCRED,
+                (&raw mut cred).cast(),
+                &mut len,
+            )
+        };
+        ensure!(
+            got == 0,
+            "reading who listens on {}: {}",
+            socket.display(),
+            std::io::Error::last_os_error()
+        );
+        ensure!(cred.pid > 0, "no process listens on {}", socket.display());
+        // SAFETY: getuid only reads this process's user.
+        let me = unsafe { libc::getuid() };
+        ensure!(
+            cred.uid == me,
+            "process {} listening on {} runs as user {}, not {me}",
+            cred.pid,
+            socket.display(),
+            cred.uid
+        );
+        Ok(cred.pid as u32)
+    }
+
+    /// Refuses unless process `pid` holds the socket listening on `socket`:
+    /// that socket's inode, from `/proc/net/unix`, is among its open files.
+    pub(in super::super) fn holds(pid: u32, socket: &Path) -> Result<()> {
+        let table = std::fs::read_to_string("/proc/net/unix")
+            .context("reading the listening sockets in /proc/net/unix")?;
+        let inodes = listeners(&table, socket);
+        ensure!(
+            !inodes.is_empty(),
+            "no socket listens on {} in /proc/net/unix",
+            socket.display()
+        );
+        let fds = format!("/proc/{pid}/fd");
+        let open = std::fs::read_dir(&fds).with_context(|| format!("reading {fds}"))?;
+        let held = (open.flatten())
+            .filter_map(|fd| std::fs::read_link(fd.path()).ok())
+            .any(|link| (inodes.iter()).any(|i| link == Path::new(&format!("socket:[{i}]"))));
+        ensure!(
+            held,
+            "process {pid} doesn't hold the socket listening on {}",
+            socket.display()
+        );
+        Ok(())
+    }
+
+    /// The inodes of the sockets in `table` (`/proc/net/unix`) listening on
+    /// `socket`.
+    fn listeners(table: &str, socket: &Path) -> Vec<u64> {
+        let real = std::fs::canonicalize(socket).ok();
+        let named = |path: &str| {
+            Path::new(path) == socket || real.as_deref().is_some_and(|r| Path::new(path) == r)
+        };
+        (table.lines().skip(1))
+            .filter_map(|line| {
+                let fields: Vec<&str> = line.split_whitespace().collect();
+                let flags = u32::from_str_radix(fields.get(3)?, 16).ok()?;
+                let listening = flags & ACCEPTS != 0 && named(&fields.get(7..)?.join(" "));
+                listening.then(|| fields[6].parse().ok()).flatten()
+            })
+            .collect()
+    }
+
+    /// End process `pid`: the polite signal, a wait, then the hard one.
+    pub(in super::super) fn end(pid: u32) -> Result<()> {
+        ensure!(
+            pid > 1 && pid != std::process::id(),
+            "won't end process {pid}"
+        );
+        let pid = libc::pid_t::try_from(pid)?;
+        signal(pid, libc::SIGTERM)?;
+        if !waited(pid, POLITE) {
+            signal(pid, libc::SIGKILL)?;
+            ensure!(waited(pid, HARD), "process {pid} outlived a hard kill");
+        }
+        Ok(())
+    }
+
+    /// Send `pid` signal `sig`. One already gone is as good.
+    fn signal(pid: libc::pid_t, sig: libc::c_int) -> Result<()> {
+        // SAFETY: kill takes any pid and signal, and only returns an error.
+        if unsafe { libc::kill(pid, sig) } == 0 {
+            return Ok(());
+        }
+        match std::io::Error::last_os_error() {
+            e if e.raw_os_error() == Some(libc::ESRCH) => Ok(()),
+            e => Err(anyhow::Error::new(e).context(format!("signalling process {pid}"))),
+        }
+    }
+
+    /// Whether `pid` is gone within `within`, looking every [`LOOK`].
+    fn waited(pid: libc::pid_t, within: Duration) -> bool {
+        let start = Instant::now();
+        while there(pid) {
+            if start.elapsed() >= within {
+                return false;
+            }
+            std::thread::sleep(LOOK);
+        }
+        true
+    }
+
+    /// Whether `pid` still runs: a zombie, dead and not yet reaped by its
+    /// parent, doesn't.
+    fn there(pid: libc::pid_t) -> bool {
         // SAFETY: signal 0 only asks whether the process is there.
-        let there = unsafe { libc::kill(pid, 0) } == 0
+        let signalled = unsafe { libc::kill(pid, 0) } == 0
             || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM);
-        if !there {
-            return true;
+        let stat = std::fs::read_to_string(format!("/proc/{pid}/stat"));
+        signalled && stat.map_or(true, |s| state(&s) != Some('Z'))
+    }
+
+    /// The state letter in a `/proc/<pid>/stat` line, after the name in
+    /// parentheses (which may hold any character).
+    fn state(stat: &str) -> Option<char> {
+        stat.rsplit_once(')')?.1.trim_start().chars().next()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::play::peer::kids;
+
+        #[test]
+        fn the_peer_and_holder_of_a_socket_is_the_child_listening_on_it() {
+            let (listening, socket) = kids::frozen("zootr-peer");
+            assert_eq!(peer(&socket).unwrap(), listening.id());
+            holds(listening.id(), &socket).unwrap();
+            let idle = kids::sleeping();
+            let err = holds(idle.id(), &socket).unwrap_err().to_string();
+            assert!(err.contains("doesn't hold"), "{err}");
+            drop(listening);
+            assert!(peer(&socket).is_err(), "nobody listens");
         }
-        if start.elapsed() >= within {
-            return false;
+
+        #[test]
+        fn a_listening_socket_is_told_by_its_flag_and_path() {
+            let table = "Num       RefCount Protocol Flags    Type St Inode Path\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 101 /tmp/fake-game\n\
+                0000000000000000: 00000003 00000000 00000000 0001 03 102 /tmp/fake-game\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 103 /tmp/fake-other\n\
+                0000000000000000: 00000002 00000000 00010000 0001 01 104\n";
+            assert_eq!(listeners(table, Path::new("/tmp/fake-game")), [101]);
+            assert!(listeners(table, Path::new("/tmp/fake-none")).is_empty());
         }
-        std::thread::sleep(LOOK);
+
+        #[test]
+        fn a_child_ended_and_not_yet_reaped_counts_as_gone() {
+            let mut kid = kids::sleeping();
+            let start = Instant::now();
+            end(kid.id()).unwrap();
+            assert!(start.elapsed() < POLITE, "{:?}", start.elapsed());
+            assert!(kid.child.try_wait().unwrap().is_some(), "dead, now reaped");
+            assert!(end(std::process::id()).is_err(), "never this process");
+        }
+
+        #[test]
+        fn a_zombie_s_state_is_read_past_its_name() {
+            assert_eq!(state("42 (fake game) Z 1 42"), Some('Z'));
+            assert_eq!(state("42 (fake) (game) S 1 42"), Some('S'));
+            assert_eq!(state("42 fake"), None);
+        }
     }
 }
 
+/// Child processes for the tests, each ended and reaped when dropped,
+/// whether its test passed or failed.
 #[cfg(all(test, target_os = "linux"))]
-mod tests {
-    use super::*;
+pub(super) mod kids {
+    use std::path::PathBuf;
+    use std::process::{Child, Command};
+    use std::time::{Duration, Instant};
 
-    #[test]
-    fn the_peer_of_a_socket_is_the_process_listening_on_it() {
-        let path = scratch::short("zootr-peer");
-        let _ = std::fs::remove_file(&path);
-        let _listening = std::os::unix::net::UnixListener::bind(&path).unwrap();
-        assert_eq!(peer(&path).unwrap(), std::process::id());
-        std::fs::remove_file(&path).unwrap();
-        assert!(peer(&path).is_err(), "nobody listens");
+    /// A child of the test, and the socket it listens on, if any.
+    pub struct Kid {
+        pub child: Child,
+        _socket: Option<scratch::Scratch>,
     }
 
-    #[test]
-    fn ending_a_process_ends_it() {
-        let mut child = std::process::Command::new("sleep")
-            .arg("60")
+    impl Kid {
+        pub fn id(&self) -> u32 {
+            self.child.id()
+        }
+    }
+
+    impl Drop for Kid {
+        fn drop(&mut self) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+
+    /// A game that listens on a socket of its own and never answers: it
+    /// takes no connection, as a stopped game doesn't.
+    pub fn frozen(name: &str) -> (Kid, PathBuf) {
+        let socket = scratch::short(name);
+        let _ = std::fs::remove_file(&socket);
+        let script = "import socket, sys, time\n\
+            s = socket.socket(socket.AF_UNIX)\n\
+            s.bind(sys.argv[1])\n\
+            s.listen(64)\n\
+            time.sleep(600)\n";
+        let child = Command::new("python3")
+            .args(["-c", script])
+            .arg(&*socket)
             .spawn()
             .unwrap();
-        let pid = child.id();
-        // Reaped as soon as it goes, so it doesn't linger as a zombie.
-        let reaped = std::thread::spawn(move || child.wait().unwrap());
-        end(pid).unwrap();
-        assert!(!reaped.join().unwrap().success());
-        assert!(end(std::process::id()).is_err(), "never this process");
+        let path = socket.to_path_buf();
+        let kid = Kid {
+            child,
+            _socket: Some(socket),
+        };
+        let start = Instant::now();
+        while !crate::live::Bridge::listening(&path) {
+            assert!(start.elapsed() < Duration::from_secs(10), "never listened");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        (kid, path)
+    }
+
+    /// A child that holds nothing and sleeps.
+    pub fn sleeping() -> Kid {
+        Kid {
+            child: Command::new("sleep").arg("600").spawn().unwrap(),
+            _socket: None,
+        }
     }
 }
