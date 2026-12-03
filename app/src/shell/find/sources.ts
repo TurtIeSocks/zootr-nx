@@ -1,4 +1,5 @@
 import {
+  Bug,
   CircleStop,
   History,
   ListChecks,
@@ -287,6 +288,11 @@ export interface ActionState {
   play: () => Promise<string | undefined>;
   nextTheme: () => void;
   checkNow: () => Promise<string>;
+  /** Developer Tools are on: the map's dev mode is offered. */
+  devTools: boolean;
+  /** The map's dev mode is on in this window. */
+  mapDev: boolean;
+  toggleMapDev: () => void;
 }
 
 /** The app's actions, each what its button does, under its button's
@@ -368,6 +374,24 @@ export function actions(s: ActionState): Hit[] {
       pending: "Checking…",
       run: s.checkNow,
     }),
+    ...(s.devTools
+      ? [
+          hit({
+            group: "actions",
+            key: "map-dev",
+            trail: ["Action"],
+            title: "Map dev mode",
+            icon: Bug,
+            body: s.mapDev
+              ? "On: the map shows every check. Turns it off"
+              : "Shows every check on the map, whatever the seed",
+            run: () => {
+              s.toggleMapDev();
+              if (!s.mapDev) go({ tab: "Map" });
+            },
+          }),
+        ]
+      : []),
   ];
 }
 

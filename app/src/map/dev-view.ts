@@ -1,0 +1,60 @@
+import { createContext, use } from "react";
+import type { DoorRow, MapState, PlandoPins, Row, Spot } from "@/bindings";
+import type { RequestController } from "@/lib/request";
+
+/** What the map's pins and cards read of dev mode. */
+export interface DevView {
+  /** Dev mode is on. */
+  on: boolean;
+  /** The checks the installed seed didn't deal (every check with no seed),
+   * by hash: each has a row of its own making, with no status. */
+  undealt: Set<string>;
+  /** The checks with a pin, by hash: those a warp can reach. */
+  pinned: Set<string>;
+  /** Runs a warp, saying over the map why one failed. */
+  warping?: RequestController;
+}
+
+const OFF: DevView = { on: false, undealt: new Set(), pinned: new Set() };
+
+export const DevContext = createContext<DevView>(OFF);
+
+/** Dev mode as the map around the caller has it. */
+export const useDevView = () => use(DevContext);
+
+/** A row for a check the seed didn't deal: unchecked, unmarked, with no
+ * status. */
+export const undealtRow = (spot: Spot): Row => ({
+  spot,
+  checked: false,
+  tracked: false,
+  flag: null,
+  label: null,
+  mark: null,
+  status: "unknown",
+  age: null,
+  first: null,
+  by: null,
+  ticked: null,
+  hint: null,
+  got: null,
+});
+
+/** What dev mode draws: every pinnable check's pins, the seed's rows and
+ * a row for each check it didn't deal, and each door's dungeon as though
+ * seen. */
+export function devMap(
+  state: MapState,
+  rows: Row[],
+  doors: DoorRow[],
+  every: PlandoPins,
+) {
+  const dealt = new Set(rows.map((r) => r.spot.hash));
+  const more = every.spots.filter((s) => !dealt.has(s.hash)).map(undealtRow);
+  return {
+    state: { ...state, pins: every.pins },
+    rows: [...rows, ...more],
+    doors: doors.map((d) => ({ ...d, found: d.found ?? d.behind })),
+    undealt: new Set(more.map((r) => r.spot.hash)),
+  };
+}

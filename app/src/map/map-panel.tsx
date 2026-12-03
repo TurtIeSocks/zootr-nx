@@ -13,17 +13,21 @@ import {
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
+import { DevContext } from "@/map/dev-view";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
+import { MapDevButton } from "@/map/map-dev-button";
 import { MapLegend } from "@/map/map-legend";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
 import { StoneCard } from "@/map/stone-card";
 import { useCard } from "@/map/use-card";
+import { useDevMap } from "@/map/use-dev-map";
 import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
 import { useChecks } from "@/stores/checks";
+import { useDevTools } from "@/stores/config";
 
 /** Props for {@link MapPanel}. */
 interface MapPanelProps {
@@ -43,18 +47,18 @@ interface MapPanelProps {
  * both show it. Hovering a pin shows its check in a card, and a click
  * keeps the card open. */
 export function MapPanel({
-  state,
+  state: seeded,
   filter,
   onFilter,
   follow: mode,
   popOut,
   list,
 }: MapPanelProps) {
-  const [all] = useChecks.usePath("rows");
-  const [doors] = useChecks.usePath("doors");
+  const devTools = useDevTools();
+  const { state, all, doors, view, error } = useDevMap(seeded);
   const [stones] = useChecks.usePath("stones");
   const follow = useFollow(state, mode);
-  const reveal = useReveal(state);
+  const reveal = useReveal(state, view.on);
   const popping = useRequestState();
   const box = useRef<HTMLDivElement>(null);
   const card = useCard(box);
@@ -70,10 +74,13 @@ export function MapPanel({
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
-  const rows = useMemo(() => aged.filter(keeps(filter)), [aged, filter]);
+  const rows = useMemo(
+    () => (view.on ? aged : aged.filter(keeps(filter))),
+    [aged, filter, view.on],
+  );
   return (
-    <>
-      <InlineError error={popping.error} className="px-3 pt-2" />
+    <DevContext value={view}>
+      <InlineError error={popping.error ?? error} className="px-3 pt-2" />
       <div ref={box} className="flex min-h-0 flex-1">
         <MapView
           state={state}
@@ -119,8 +126,10 @@ export function MapPanel({
                 filter={filter}
                 onFilter={onFilter}
                 lost={reveal.lost}
+                dev={view.on}
               />
               <MapLegend />
+              {devTools && <MapDevButton />}
             </>
           }
         />
@@ -160,6 +169,6 @@ export function MapPanel({
         onEnter={card.stay}
         onLeave={card.leave}
       />
-    </>
+    </DevContext>
   );
 }

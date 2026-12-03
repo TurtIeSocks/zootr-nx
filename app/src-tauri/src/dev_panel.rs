@@ -36,7 +36,7 @@ pub(crate) struct GameOptions {
 pub(crate) struct Places(Mutex<Option<Arc<BTreeSet<Place>>>>);
 
 impl Places {
-    fn get(&self, config: &Config) -> anyhow::Result<Arc<BTreeSet<Place>>> {
+    pub(crate) fn get(&self, config: &Config) -> anyhow::Result<Arc<BTreeSet<Place>>> {
         cached(&self.0, || dev::places(&romfs(config)?))
     }
 }

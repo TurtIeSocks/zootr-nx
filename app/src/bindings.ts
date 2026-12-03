@@ -199,6 +199,11 @@ export const commands = {
 	mapUnseen: () => typedError<Unseen, string>(__TAURI_INVOKE("map_unseen")),
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
+	/**
+	 *  Teleport Link to a map placing check `hash`, then beside its
+	 *  placement: dev mode's "Warp here". Says what the game did.
+	 */
+	devWarpCheck: (hash: string) => typedError<string, string>(__TAURI_INVOKE("dev_warp_check", { hash })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -710,6 +715,11 @@ export type DoorRow = {
 	kind: DoorKind,
 	/**  The dungeon behind it by id, once Link has been through. */
 	found: string | null,
+	/**
+	 *  The dungeon behind it by id, seen or not: the map's dev mode shows
+	 *  it.
+	 */
+	behind: string,
 	/**  The player's guess, by id, until the door is revealed. */
 	pick: string | null,
 };

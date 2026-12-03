@@ -57,12 +57,15 @@ interface LacksProps {
   details: Details | null;
   spots: Spot[];
   start: Held[];
+  /** The map's dev mode: shown whatever the check's status. */
+  dev?: boolean;
 }
 
 /** What Link still lacks for a check that needs items: what its rule
  * lacks where he stands, or the ways into a place he can't reach. */
-function Lacks({ row, details, spots, start }: LacksProps) {
-  if (kindOf(row.status) !== "needs" || !details) return null;
+function Lacks({ row, details, spots, start, dev }: LacksProps) {
+  const needs = kindOf(row.status) === "needs";
+  if (!(needs || dev) || !details) return null;
   // Lacking all it needs, Needs already says it.
   if (details.missing.length > 0 && sameTerms(details.missing, details.needs))
     return null;
@@ -74,6 +77,12 @@ function Lacks({ row, details, spots, start }: LacksProps) {
         spots={spots}
         start={start}
       />
+    );
+  if (details.ways_in.length === 0 && !needs)
+    return (
+      <p className="mt-1 text-ink-muted">
+        <span className="text-ink-faint">Lacks: </span>nothing
+      </p>
     );
   if (details.ways_in.length === 0)
     return <p className="mt-1 text-ink-muted">Link can't reach it yet</p>;
@@ -100,12 +109,20 @@ interface ToFindProps {
   row: Row;
   spots: Spot[];
   start: Held[];
+  /** The map's dev mode: says so when there's nothing to find. */
+  dev?: boolean;
 }
 
 /** The items a check needs, in words, as many as its status counts. An
  * item needed twice reads once, with its count. */
-function ToFind({ row, spots, start }: ToFindProps) {
+function ToFind({ row, spots, start, dev }: ToFindProps) {
   const items = needsOf(row.status);
+  if (items.length === 0 && dev)
+    return (
+      <p className="mt-1 text-ink-muted">
+        <span className="text-ink-faint">To find: </span>nothing
+      </p>
+    );
   if (items.length === 0) return null;
   const counts = new Map<string, number>();
   for (const id of items) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -188,15 +205,19 @@ interface CheckInfoProps {
   row: Row;
   /** Given, a close button in its heading calls it. */
   onClose?: () => void;
+  /** The map's dev mode: what it holds and where, and what it lacks and
+   * has to find, whatever the spoilers setting and the check's status. */
+  dev?: boolean;
 }
 
 /** A check: its rule in words, what Link still lacks, and with spoilers on
  * what it holds and where each item it lacks is. A link to another check
  * picks that one. */
-export function CheckInfo({ row, onClose }: CheckInfoProps) {
+export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
-  const [spoilers] = useUi.usePath("checks.spoilers");
+  const [setting] = useUi.usePath("checks.spoilers");
+  const spoilers = setting || !!dev;
   const details = useDetails(row);
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
@@ -214,7 +235,7 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
     </button>
   );
   const found =
-    spoilers && kindOf(row.status) === "needs" && details
+    spoilers && (dev || kindOf(row.status) === "needs") && details
       ? where(details.missing, spots, start)
       : [];
   return (
@@ -269,8 +290,14 @@ export function CheckInfo({ row, onClose }: CheckInfoProps) {
               giver={giver}
             />
           )}
-          <ToFind row={row} spots={spots} start={start} />
-          <Lacks row={row} details={details} spots={spots} start={start} />
+          <ToFind row={row} spots={spots} start={start} dev={dev} />
+          <Lacks
+            row={row}
+            details={details}
+            spots={spots}
+            start={start}
+            dev={dev}
+          />
           {found.length > 0 && (
             <Needs label="Where" parts={found} empty={null} giver={giver} />
           )}

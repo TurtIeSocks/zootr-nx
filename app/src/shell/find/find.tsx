@@ -4,6 +4,7 @@ import { Palette, type PaletteGroup } from "@/components/palette/palette";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
 import { message } from "@/lib/api";
 import { playBlocked } from "@/lib/config";
+import { toggleMapDev } from "@/map/dev-mode";
 import { generateTyped } from "@/play/generate";
 import {
   actions,
@@ -66,6 +67,7 @@ function useHits(): Hit[] {
   const [busy] = useSeeds.usePath("busy");
   const [generating] = useSeeds.usePath("generating");
   const [theme] = useUi.usePath("theme");
+  const [mapDev] = useUi.usePath("mapDev");
   const picked = choice ?? targets[0]?.name;
   const build = useBuild(picked);
   const running = useTargetRunning(picked);
@@ -94,6 +96,9 @@ function useHits(): Hit[] {
         nextTheme,
         checkNow: async () =>
           CHECKED[await checkNow().catch(() => "failed" as const)],
+        devTools,
+        mapDev,
+        toggleMapDev,
       }),
       ...seeds(entries),
       ...(installed ? checks(rows) : []),
@@ -110,6 +115,7 @@ function useHits(): Hit[] {
       running,
       build,
       theme,
+      mapDev,
       entries,
       installed,
       rows,

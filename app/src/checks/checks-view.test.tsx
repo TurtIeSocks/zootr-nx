@@ -352,6 +352,7 @@ const door = (
   label: vanilla,
   kind: "dungeon",
   found: null,
+  behind: id,
   pick: null,
   ...patch,
 });

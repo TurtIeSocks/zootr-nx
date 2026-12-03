@@ -14,6 +14,7 @@ import { iconUrl } from "@/items/icons";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
+import { useDevView } from "@/map/dev-view";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
 import { useItems } from "@/stores/items";
@@ -40,7 +41,8 @@ interface CheckPinProps {
 const ICON = 1.35;
 
 /** One check: its kind's icon on a disc in its status's colour, or once
- * done what Link found there. */
+ * done what Link found there. In dev mode, a check the seed didn't deal
+ * is a hollow, dashed disc. */
 export function CheckPin({
   row,
   x,
@@ -57,14 +59,20 @@ export function CheckPin({
   const [showFound] = useUi.usePath("mapFound");
   const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
+  const undealt = useDevView().undealt.has(row.spot.hash);
+  const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${statusLabel(status) ?? "unknown"}${found}`}
+      aria-label={`${nameOf(row)}, ${said}${found}`}
       data-pin={row.spot.hash}
-      className={cn("cursor-pointer", statusClass(status))}
+      data-undealt={undealt || undefined}
+      className={cn(
+        "cursor-pointer",
+        undealt ? "text-ink-faint" : statusClass(status),
+      )}
       onClick={() => onPick(row)}
       // Not while a drag pans the map.
       onPointerEnter={(e) => !e.buttons && onHover?.(row)}
@@ -89,15 +97,16 @@ export function CheckPin({
         cx={x}
         cy={z}
         r={size}
-        fill="currentColor"
-        stroke="var(--color-surface)"
+        fill={undealt ? "var(--color-surface)" : "currentColor"}
+        stroke={undealt ? "currentColor" : "var(--color-surface)"}
         strokeWidth={r * 0.3}
+        strokeDasharray={undealt ? `${r * 0.5} ${r * 0.3}` : undefined}
       />
       {got ? (
         <Found got={got} x={x} z={z} size={size} />
       ) : (
         kind && (
-          <g color="white">
+          <g color={undealt ? "var(--color-ink-muted)" : "white"}>
             <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
           </g>
         )

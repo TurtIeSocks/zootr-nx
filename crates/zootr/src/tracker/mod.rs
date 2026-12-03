@@ -114,6 +114,9 @@ pub struct DoorRow {
     pub kind: DoorKind,
     /// The dungeon behind it by id, once Link has been through.
     pub found: Option<String>,
+    /// The dungeon behind it by id, seen or not: the map's dev mode shows
+    /// it.
+    pub behind: String,
     /// The player's guess, by id, until the door is revealed.
     pub pick: Option<String>,
 }
@@ -367,6 +370,7 @@ impl Tracker {
                     .then(|| entry.picks.get(&d.id).cloned())
                     .flatten(),
                 found,
+                behind: d.dungeon.clone(),
             }
         };
         report.entrances.iter().map(row).collect()
@@ -580,6 +584,7 @@ mod tests {
         let (entry, report) = (history.get(1).unwrap(), history.report(1).unwrap());
         let rows = t.door_rows(entry, &report);
         assert_eq!(rows[0].found, None);
+        assert_eq!(rows[0].behind, "fire-temple", "dev mode sees past it");
         assert_eq!(rows[0].pick.as_deref(), Some("deku-tree"));
         let flips = t.change(&bool_(arrived("fire-temple"), "false -> true"));
         assert!(flips.doors && flips.checked.is_empty());

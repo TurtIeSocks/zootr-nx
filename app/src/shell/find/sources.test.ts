@@ -74,6 +74,9 @@ const STATE: ActionState = {
   play: vi.fn(() => Promise.resolve(undefined)),
   nextTheme: vi.fn(),
   checkNow: vi.fn(() => Promise.resolve("Up to date")),
+  devTools: false,
+  mapDev: false,
+  toggleMapDev: vi.fn(),
 };
 
 const titled = (hits: Hit[], title: string) =>
@@ -165,6 +168,20 @@ test("Play names its target, and a stale game opens Play to ask", () => {
   expect(stale?.run()).toBeUndefined();
   expect(useUi.getPath("tab")).toBe("Play");
   expect(useUi.getPath("play.tab")).toBe("standard");
+});
+
+test("Map dev mode lists only with Developer Tools on, and opens the map turning on", () => {
+  expect(titled(actions(STATE), "Map dev mode")).toBeUndefined();
+  useUi.setPath("tab", "Play");
+  const off = titled(actions({ ...STATE, devTools: true }), "Map dev mode");
+  off?.run();
+  expect(STATE.toggleMapDev).toHaveBeenCalledTimes(1);
+  expect(useUi.getPath("tab")).toBe("Map");
+  useUi.setPath("tab", "Play");
+  const on = actions({ ...STATE, devTools: true, mapDev: true });
+  titled(on, "Map dev mode")?.run();
+  expect(STATE.toggleMapDev).toHaveBeenCalledTimes(2);
+  expect(useUi.getPath("tab")).toBe("Play");
 });
 
 test("seeds by name and note, checks by place and label", () => {

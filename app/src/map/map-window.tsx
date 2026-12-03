@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import { useMapDevKey } from "@/map/dev-mode";
 import { MapPanel } from "@/map/map-panel";
 import { init as initChecks } from "@/stores/checks";
+import { init as initConfig, useDevTools } from "@/stores/config";
 import { init as initMap, useMap } from "@/stores/map";
 import { init as initSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
@@ -11,8 +13,11 @@ import { useUi } from "@/stores/ui";
 export function MapWindow() {
   const [state] = useMap.usePath("state");
   const [filter, setFilter] = useUi.usePath("map.filter");
+  useMapDevKey(useDevTools());
 
   useEffect(() => {
+    // Dev mode's button and key wait on Developer Tools.
+    void initConfig();
     void initSeeds();
     void initChecks();
     void initMap();
