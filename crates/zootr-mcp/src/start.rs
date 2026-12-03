@@ -1,0 +1,402 @@
+//! Start files: what a lead writes before a run, `NAME.toml` in the
+//! starts folder, read into one [`Start`].
+
+use std::path::Path;
+
+use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
+use zootr::config::TestSetup;
+use zootr::generate::Extras;
+use zootr::settings::{Asked, Settings};
+use zootr::warp::Side;
+use zootr::world::Era;
+
+/// The seed every start gets unless its `[seed]` says `defaults = false`:
+/// the Randomizer favorite, every cutscene skipped, the forest and the
+/// Kakariko gate open, and a child's kit.
+const STANDARD: &str = r#"
+favorite = "randomizer"
+skip = ["all"]
+preset = ["open-forest", "kakariko-gate"]
+start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina", "boomerang"]
+"#;
+
+/// The dev switches a setup holds on when it names none.
+const SWITCHES: [&str; 1] = ["health"];
+
+/// A run's minutes when its start doesn't say.
+const BOX: u32 = 60;
+
+/// A prepared start: what the run is for, its seed, its save, where Link
+/// stands, the questions it asks and its minutes.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Start {
+    /// The file's name, without `.toml`. It names the seed.
+    #[serde(skip)]
+    pub name: String,
+    /// What the run is for. It becomes the seed's note.
+    #[serde(default)]
+    pub note: String,
+    /// `shuffle`'s options by their long names, over the standard seed.
+    #[serde(default)]
+    pub seed: toml::Table,
+    /// A kept save's name. A new file without one.
+    pub save: Option<String>,
+    #[serde(default)]
+    pub setup: Setup,
+    #[serde(default, rename = "question")]
+    pub questions: Vec<Question>,
+    /// The run's minutes.
+    #[serde(default = "minutes", rename = "box")]
+    pub minutes: u32,
+}
+
+fn minutes() -> u32 {
+    BOX
+}
+
+/// Where Link starts and what he holds: the app's test setup, his age and
+/// the dev switches.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Setup {
+    /// `MAP/SPOT`.
+    pub spawn: Option<String>,
+    /// Pouch items by actor.
+    pub give: Vec<String>,
+    /// `NAME=VALUE` values.
+    pub defaults: Vec<String>,
+    /// `CHALLENGE=STEP` quest steps, in order.
+    pub progress: Vec<String>,
+    /// A placed actor of the spawn's map to warp beside.
+    pub near: Option<String>,
+    pub side: Option<Side>,
+    pub hour: Option<u32>,
+    pub age: Option<Era>,
+    /// The dev switches held on, by name. Health when left out.
+    pub switches: Option<Vec<String>>,
+}
+
+/// One question a run answers, in order.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Question {
+    pub ask: String,
+    /// Its minutes, from the answer before it.
+    pub minutes: u32,
+    /// `NAME=VALUE` goal lines read beside a yes.
+    #[serde(default)]
+    pub yes: Vec<String>,
+    /// The guide's lines the lead quoted, with their file and lines.
+    #[serde(default)]
+    pub guide: String,
+}
+
+impl Start {
+    /// The start `dir/NAME.toml`.
+    pub fn read(dir: &Path, name: &str) -> Result<Start> {
+        let path = dir.join(format!("{name}.toml"));
+        let read = || -> Result<Start> {
+            let start = Self::parse(&std::fs::read_to_string(&path)?)?;
+            Ok(Start {
+                name: name.into(),
+                ..start
+            })
+        };
+        read().with_context(|| format!("reading {}", path.display()))
+    }
+
+    fn parse(text: &str) -> Result<Start> {
+        let start: Start = toml::from_str(text)?;
+        ensure!(
+            !start.note.trim().is_empty(),
+            "a start says what the run is for in its note"
+        );
+        ensure!(
+            !start.questions.is_empty(),
+            "a start asks at least one [[question]]"
+        );
+        Ok(start)
+    }
+
+    /// The seed's options: `[seed]`'s over the standard seed's, or alone
+    /// with `defaults = false`. Each one that can't be read is one line
+    /// of the error.
+    pub fn asked(&self) -> Result<Asked, Vec<String>> {
+        let mut seed = self.seed.clone();
+        let mut options = match seed.remove("defaults") {
+            None | Some(toml::Value::Boolean(true)) => STANDARD.parse().expect("a TOML table"),
+            Some(toml::Value::Boolean(false)) => toml::Table::new(),
+            Some(v) => return Err(vec![format!("[seed] defaults is true or false, not {v}")]),
+        };
+        join(&mut options, seed);
+        let (options, bad) = flags(&options);
+        match (Asked::read(&options), bad.is_empty()) {
+            (Ok(asked), true) => Ok(asked),
+            (Ok(_), false) => Err(bad),
+            (Err(more), _) => Err([bad, more].concat()),
+        }
+    }
+
+    /// The seed's settings and extras: what `asked` asks, and on a new
+    /// file the setup's new-game parts, as `--spawn`, `--give`,
+    /// `--progress` and `--default` carry them.
+    pub fn seed(&self, asked: &Asked) -> (Settings, Extras) {
+        let rides = match self.save {
+            Some(_) => Extras::default(),
+            None => self.setup.test().extras(),
+        };
+        let extras = Extras {
+            defaults: [asked.edits.clone(), rides.defaults.clone()].concat(),
+            ..rides
+        };
+        (asked.settings(), extras)
+    }
+
+    /// What's applied once Link is in play: all of the setup on a kept
+    /// save, else what a new game's seed can't carry.
+    pub fn live(&self) -> TestSetup {
+        let test = self.setup.test();
+        match self.save {
+            Some(_) => test,
+            None => TestSetup {
+                near: test.near,
+                side: test.side,
+                hour: test.hour,
+                ..Default::default()
+            },
+        }
+    }
+}
+
+impl Setup {
+    /// The app's test setup this holds.
+    pub fn test(&self) -> TestSetup {
+        TestSetup {
+            spawn: self.spawn.clone(),
+            give: self.give.clone(),
+            defaults: self.defaults.clone(),
+            progress: self.progress.clone(),
+            near: self.near.clone(),
+            side: self.side,
+            hour: self.hour,
+            ..Default::default()
+        }
+    }
+
+    /// The dev switches held on, by name.
+    pub fn switches(&self) -> Vec<String> {
+        let held = self.switches.clone();
+        held.unwrap_or_else(|| SWITCHES.map(str::to_owned).to_vec())
+    }
+}
+
+/// `over` laid on `base`: a list joins its own, anything else replaces it.
+fn join(base: &mut toml::Table, over: toml::Table) {
+    for (key, value) in over {
+        match (base.get_mut(&key), value) {
+            (Some(toml::Value::Array(list)), toml::Value::Array(more)) => list.extend(more),
+            (_, value) => {
+                base.insert(key, value);
+            }
+        }
+    }
+}
+
+/// Each option as a flag's long name and a value, a list's once per
+/// value, and the ones that aren't a word, a number or a list of them.
+fn flags(options: &toml::Table) -> (Vec<(String, String)>, Vec<String>) {
+    let (mut out, mut bad) = (Vec::new(), Vec::new());
+    for (key, value) in options {
+        let values = match value {
+            toml::Value::Array(list) => list.iter().collect(),
+            one => vec![one],
+        };
+        for value in values {
+            match value {
+                toml::Value::String(text) => out.push((key.clone(), text.clone())),
+                toml::Value::Array(_) | toml::Value::Table(_) => bad.push(format!(
+                    "[seed] {key} is a word, a number or a list of them, not {value}"
+                )),
+                plain => out.push((key.clone(), plain.to_string())),
+            }
+        }
+    }
+    (out, bad)
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::*;
+
+    /// The spec's example, its names made up.
+    const EXAMPLE: &str = r#"
+note = "FakeTemple key 8: does the hammer reach the rusty switch"
+
+[seed]
+start = ["megaton-hammer"]
+
+[setup]
+age = "adult"
+spawn = "FakeTemple/FakeEntrance"
+give = ["Item_FakeKey"]
+
+[[question]]
+ask = "Does one hammer swing from the ledge press the rusty switch?"
+minutes = 20
+yes = ["FakeTemple_FakeSwitch=true"]
+guide = "fake-temple.md:212-218: (the quoted lines)"
+"#;
+
+    /// `shuffle` taking only the new game's flags, as the command line
+    /// flattens them.
+    #[derive(Parser)]
+    struct Shuffle {
+        #[command(flatten)]
+        new_game: Asked,
+    }
+
+    fn line(args: &str) -> Asked {
+        let args = ["zootr"].into_iter().chain(args.split_whitespace());
+        Shuffle::try_parse_from(args).unwrap().new_game
+    }
+
+    const STANDARD_LINE: &str = "--favorite randomizer --skip all \
+        --preset open-forest --preset kakariko-gate --start kokiri-sword \
+        --start deku-shield --start slingshot --start bomb-bag \
+        --start fairy-ocarina --start boomerang";
+
+    fn refused(text: &str) -> String {
+        format!("{:#}", Start::parse(text).unwrap_err())
+    }
+
+    #[test]
+    fn the_example_reads_with_the_standard_seed_under_its_own() {
+        let start = Start::parse(EXAMPLE).unwrap();
+        assert!(start.note.starts_with("FakeTemple key 8"));
+        assert_eq!(start.save, None);
+        assert_eq!(start.setup.age, Some(Era::Adult));
+        assert_eq!(start.setup.switches(), ["health"]);
+        assert_eq!(start.questions.len(), 1);
+        let question = &start.questions[0];
+        assert_eq!(question.minutes, 20);
+        assert_eq!(question.yes, ["FakeTemple_FakeSwitch=true"]);
+        assert!(question.guide.starts_with("fake-temple.md:212-218"));
+        assert_eq!(start.minutes, 60);
+        let asked = start.asked().unwrap();
+        let hammer = line(&format!("{STANDARD_LINE} --start megaton-hammer"));
+        assert_eq!(asked.settings(), hammer.settings());
+        let (_, extras) = start.seed(&asked);
+        assert_eq!(extras.spawn.as_deref(), Some("FakeTemple/FakeEntrance"));
+        assert_eq!(extras.give, ["Item_FakeKey"]);
+        assert_eq!(start.live(), TestSetup::default());
+    }
+
+    #[test]
+    fn a_start_without_a_seed_gets_the_standard_one() {
+        let start = Start::parse(&EXAMPLE.replace("[seed]\nstart", "[fake]\nstart"));
+        assert!(start.is_err(), "[fake] isn't a part of a start");
+        let without = EXAMPLE.replace("[seed]\nstart = [\"megaton-hammer\"]\n", "");
+        let asked = Start::parse(&without).unwrap().asked().unwrap();
+        assert_eq!(asked.settings(), line(STANDARD_LINE).settings());
+        assert!(!asked.settings().is_empty());
+    }
+
+    #[test]
+    fn defaults_false_drops_the_standard_seed() {
+        let vanilla = EXAMPLE.replace("[seed]\n", "[seed]\ndefaults = false\n");
+        let asked = Start::parse(&vanilla).unwrap().asked().unwrap();
+        assert_eq!(asked.settings(), line("--start megaton-hammer").settings());
+    }
+
+    #[test]
+    fn a_list_joins_the_standard_ones_and_a_single_value_replaces_its_own() {
+        let over = EXAMPLE.replace(
+            "[seed]\n",
+            "[seed]\nfavorite = \"vanilla-plus\"\npreset = [\"open-waterfall\"]\n",
+        );
+        let asked = Start::parse(&over).unwrap().asked().unwrap();
+        let want = STANDARD_LINE.replace("randomizer", "vanilla-plus");
+        let want = line(&format!(
+            "{want} --preset open-waterfall --start megaton-hammer"
+        ));
+        assert_eq!(asked.presets, want.presets);
+        assert_eq!(asked.settings(), want.settings());
+    }
+
+    #[test]
+    fn a_shuffle_line_and_the_same_seed_read_the_same() {
+        let shuffle = line(
+            "--favorite vanilla-plus --preset open-forest --start longshot \
+            --start bombs=20 --keep-intro --skip owl --chest-size small \
+            --setting chests=false --default FakeFlag=1",
+        );
+        let text = r#"
+note = "the same seed"
+[seed]
+defaults = false
+favorite = "vanilla-plus"
+preset = ["open-forest"]
+start = ["longshot", "bombs=20"]
+keep-intro = true
+skip = ["owl"]
+chest-size = "small"
+setting = ["chests=false"]
+default = ["FakeFlag=1"]
+[[question]]
+ask = "Is it the same?"
+minutes = 1
+"#;
+        let start = Start::parse(text).unwrap();
+        let asked = start.asked().unwrap();
+        let extras = Extras {
+            defaults: shuffle.edits.clone(),
+            ..Default::default()
+        };
+        assert_eq!(start.seed(&asked), (shuffle.settings(), extras));
+    }
+
+    #[test]
+    fn a_kept_save_takes_the_whole_setup_live() {
+        let kept = format!("save = \"FakeSave\"\n{EXAMPLE}");
+        let start = Start::parse(&kept).unwrap();
+        let (_, extras) = start.seed(&start.asked().unwrap());
+        assert_eq!(extras, Extras::default());
+        assert_eq!(start.live(), start.setup.test());
+        let off = EXAMPLE.replace("age = \"adult\"", "switches = []");
+        assert!(Start::parse(&off).unwrap().setup.switches().is_empty());
+    }
+
+    #[test]
+    fn a_start_without_a_note_or_a_question_is_refused() {
+        let no_note = EXAMPLE.replace("note = ", "# note = ");
+        assert!(refused(&no_note).contains("note"));
+        let no_question = &EXAMPLE[..EXAMPLE.find("[[question]]").unwrap()];
+        assert!(refused(no_question).contains("[[question]]"));
+    }
+
+    #[test]
+    fn a_key_the_file_doesnt_know_is_refused_with_the_ones_it_does() {
+        let typo = EXAMPLE.replace("[setup]\n", "[setup]\nspwan = \"FakeMap/FakeSpot\"\n");
+        let said = refused(&typo);
+        assert!(said.contains("spwan") && said.contains("`spawn`"), "{said}");
+        let top = refused(&format!("boxx = 30\n{EXAMPLE}"));
+        assert!(top.contains("boxx") && top.contains("`box`"), "{top}");
+        let asked = EXAMPLE.replace("minutes = 20", "minutes = 20\nanswer = \"yes\"");
+        let said = refused(&asked);
+        assert!(
+            said.contains("answer") && said.contains("`guide`"),
+            "{said}"
+        );
+        let seed = EXAMPLE.replace("[seed]\n", "[seed]\npresets = [\"open-forest\"]\n");
+        let bad = Start::parse(&seed).unwrap().asked().unwrap_err();
+        assert_eq!(bad.len(), 1, "{bad:?}");
+        assert!(
+            bad[0].contains("presets") && bad[0].contains("preset,"),
+            "{bad:?}"
+        );
+    }
+}

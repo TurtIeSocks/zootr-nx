@@ -2,6 +2,7 @@
 //! settings they resolve to.
 
 use anyhow::{Context, Result};
+use clap::{CommandFactory, Parser};
 
 use super::Settings;
 use crate::{presets, savefile, settings, starting};
@@ -140,5 +141,113 @@ impl Asked {
 
     pub fn resolve(&self) -> Result<settings::NewGame> {
         settings::NewGame::from_settings(&self.settings(), &self.edits)
+    }
+
+    /// The flags' long names.
+    pub fn names() -> Vec<String> {
+        let command = Line::command();
+        let longs = command.get_arguments().filter_map(|a| a.get_long());
+        longs.map(str::to_owned).collect()
+    }
+
+    /// What `options` ask, each a flag's long name and a value as the
+    /// flag takes it, `true` or `false` for one that takes none. Each
+    /// option that can't be read is one line of the error.
+    pub fn read(options: &[(String, String)]) -> Result<Self, Vec<String>> {
+        let command = Line::command();
+        let (mut line, mut bad) = (Vec::new(), Vec::new());
+        for (name, value) in options {
+            let arg = command.get_arguments().find(|a| a.get_long() == Some(name));
+            let Some(arg) = arg else {
+                let names = Self::names().join(", ");
+                bad.push(format!("no option is called {name}: there's {names}"));
+                continue;
+            };
+            let flag = match (arg.get_action().takes_values(), value.as_str()) {
+                (true, _) => vec![format!("--{name}={value}")],
+                (false, "true") => vec![format!("--{name}")],
+                (false, "false") => vec![],
+                (false, _) => {
+                    bad.push(format!("{name} is true or false, not {value}"));
+                    continue;
+                }
+            };
+            match Line::try_parse_from(&flag) {
+                Ok(_) => line.extend(flag),
+                Err(e) => bad.push(said(&e)),
+            }
+        }
+        match bad.is_empty() {
+            true => Line::try_parse_from(line)
+                .map(|l| l.asked)
+                .map_err(|e| vec![said(&e)]),
+            false => Err(bad),
+        }
+    }
+}
+
+/// A line of nothing but these flags.
+#[derive(clap::Parser)]
+#[command(no_binary_name = true, disable_help_flag = true)]
+struct Line {
+    #[command(flatten)]
+    asked: Asked,
+}
+
+/// A refusal of clap's on one line, without its usage and pointer to help.
+fn said(e: &clap::Error) -> String {
+    let text = e.render().to_string();
+    let lines = text.lines().map(str::trim).filter(|l| {
+        !l.is_empty() && !l.starts_with("Usage:") && !l.starts_with("For more information")
+    });
+    let lines: Vec<_> = lines
+        .map(|l| l.strip_prefix("error: ").unwrap_or(l))
+        .collect();
+    lines.join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(options: &[(&str, &str)]) -> Result<Asked, Vec<String>> {
+        let options: Vec<_> = (options.iter())
+            .map(|(n, v)| (n.to_string(), v.to_string()))
+            .collect();
+        Asked::read(&options)
+    }
+
+    #[test]
+    fn options_read_as_their_flags_do() {
+        let asked = read(&[
+            ("preset", presets::OPEN_FOREST),
+            ("start", "bombs=20"),
+            ("keep-intro", "true"),
+            ("skip", "owl"),
+            ("default", "FakeFlag=1"),
+        ])
+        .unwrap();
+        assert_eq!(asked.presets, [presets::OPEN_FOREST]);
+        assert_eq!(asked.start, [("bombs".to_string(), 20)]);
+        assert!(asked.keep_intro);
+        assert_eq!(asked.skips, ["owl"]);
+        assert_eq!(asked.edits, ["FakeFlag=1"]);
+        assert!(!read(&[("keep-intro", "false")]).unwrap().keep_intro);
+    }
+
+    #[test]
+    fn every_option_that_cant_be_read_is_refused_at_once() {
+        let bad = read(&[
+            ("preset", "open-forrest"),
+            ("start", "hookshoot"),
+            ("keep-intro", "maybe"),
+            ("presets", presets::OPEN_FOREST),
+        ])
+        .unwrap_err();
+        assert_eq!(bad.len(), 4, "{bad:#?}");
+        assert!(bad[0].contains(presets::OPEN_FOREST), "{}", bad[0]);
+        assert!(bad[1].contains("hookshoot"), "{}", bad[1]);
+        assert!(bad[2].contains("true or false"), "{}", bad[2]);
+        assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);
     }
 }
