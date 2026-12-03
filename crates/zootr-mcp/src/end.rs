@@ -496,10 +496,23 @@ mod tests {
         starting.abort();
     }
 
-    /// A start whose boot finds another holder's game up while `end`
-    /// waits for it. Its answer, the world and the server.
+    /// Waits until `state` is refused with `outcome`: its end has begun.
+    async fn refused_with(client: &Client, outcome: &str) {
+        let refused = async {
+            while call(client, "state", json!({})).await["outcome"] != outcome {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        };
+        let refused = tokio::time::timeout(SENSE, refused).await;
+        refused.unwrap_or_else(|_| panic!("no call was refused with {outcome}"));
+    }
+
+    /// A start whose boot finds another holder's game up while `end`,
+    /// which says `outcome`, waits for it. Its answer, the world and the
+    /// server.
     async fn up_in_the_boot_while(
         end: impl AsyncFnOnce(crate::Server, FakeWorld),
+        outcome: &str,
     ) -> (Value, FakeWorld, crate::Server) {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
@@ -512,6 +525,7 @@ mod tests {
         world.seen("boot").await;
         world.up();
         end(server.clone(), world.clone()).await;
+        refused_with(&client, outcome).await;
         tokio::time::sleep(QUICK.line * 2).await;
         world.release("boot");
         let said = tokio::time::timeout(SENSE, starting).await;
@@ -526,17 +540,14 @@ mod tests {
         let closed = async |server: crate::Server, _: FakeWorld| {
             tokio::spawn(async move { server.end(Ended::Closed).await });
         };
-        let (said, world, _) = up_in_the_boot_while(closed).await;
+        let (said, world, _) = up_in_the_boot_while(closed, "stopped").await;
         assert_eq!(said["outcome"], "stopped", "{said}");
         world.seen("free").await;
         let log = world.log();
         assert!(!log.iter().any(|s| s.starts_with("quit")), "{log:?}");
         assert_eq!(log.iter().filter(|s| *s == "free").count(), 1, "{log:?}");
-        let lost = async |_: crate::Server, world: FakeWorld| {
-            world.lose();
-            world.seen("lost").await;
-        };
-        let (said, world, server) = up_in_the_boot_while(lost).await;
+        let lost = async |_: crate::Server, world: FakeWorld| world.lose();
+        let (said, world, server) = up_in_the_boot_while(lost, "turn lost").await;
         assert_eq!(said["outcome"], "turn lost", "{said}");
         // A later end answers at once only once the first is done.
         let later = tokio::time::timeout(SENSE, server.end(Ended::Closed)).await;
@@ -700,9 +711,7 @@ mod tests {
                 "closed" => assert!(server.end(Ended::Closed).await.unwrap().freed),
                 "lost" => {
                     world.lose();
-                    world.seen("lost").await;
-                    // The keeper's watcher ends the run as soon as it hears.
-                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    refused_with(&client, "turn lost").await;
                     let over = server.end(Ended::Closed).await.unwrap_err();
                     assert_eq!(over.outcome, "turn lost", "{over}");
                 }
