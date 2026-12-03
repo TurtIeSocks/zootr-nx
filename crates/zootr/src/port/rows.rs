@@ -234,6 +234,7 @@ rows! {
         gamedata: Global,
         world: Global,
         pouch_menu: Global,
+        physics: Global,
     }
     bss: Bss {
         manager: Global,
@@ -250,6 +251,7 @@ rows! {
         player: Vtable,
         movement: Vtable,
         controller: Vtable,
+        body: Vtable,
         life: Vtable,
     }
     regions: Regions {

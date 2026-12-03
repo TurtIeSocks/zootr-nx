@@ -35,6 +35,7 @@ pub mod clock;
 mod cursors;
 pub mod dream;
 pub mod entry;
+pub mod face;
 #[cfg(target_os = "none")]
 mod game;
 mod gear;

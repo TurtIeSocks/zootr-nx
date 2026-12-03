@@ -59,8 +59,13 @@ pub struct Mailbox {
     pub arrive: UnsafeCell<[u8; NAME]>,
     /// Where a warp puts Link.
     pub at: [f32; 3],
+    /// The yaw a warp turns Link to, 0 facing `+z`; NaN keeps his facing.
+    pub yaw: f32,
     /// Where Link stands, as a where request found him.
     pub link: UnsafeCell<[f32; 3]>,
+    /// Updates left in the turn to `yaw` after a warp, 0 for none: see
+    /// [`crate::face`].
+    pub turn: AtomicU32,
 }
 
 /// A `repr(u32)` enum and its reading from a mailbox word.
@@ -101,7 +106,7 @@ word_enum! {
         Give = 5,
         /// Start the event `map` names, with no arguments.
         Play = 6,
-        /// Move Link to `at`.
+        /// Move Link to `at`, turning him to `yaw` unless it's NaN.
         Warp = 7,
         /// Write where Link stands to `link`.
         Where = 8,

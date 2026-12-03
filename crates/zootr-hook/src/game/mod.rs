@@ -15,6 +15,7 @@ mod chests;
 mod cursor;
 mod dev;
 mod dream;
+mod face;
 mod feather;
 mod fish;
 mod freeze;
@@ -960,8 +961,8 @@ unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize
 }
 
 /// Link is about to update: hold what the dev switches hold, run the app's
-/// request, if there is one, void him out of deep water without a scale,
-/// and between events forget the last credit.
+/// request, if there is one, and a warp's turn, void him out of deep water
+/// without a scale, and between events forget the last credit.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
@@ -973,6 +974,7 @@ unsafe extern "C" fn link_update(actor: usize) {
         if table.flags & DEV != 0 {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);
+            face::turn(main, table.offsets, actor);
         }
         start::serve(main, &table, actor);
         if table.flags & ICE_TRAPS != 0 {

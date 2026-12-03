@@ -233,9 +233,11 @@ pub struct Shared {
     pub dev: Mailbox,
     /// The dev switches the app turns on, see [`crate::switches`].
     pub switches: AtomicU32,
-    pub ui: Locked<Store>,
     /// Ice traps Link has got and not yet felt, see [`crate::traps`].
+    /// Beside the switches, as the turn's actor beside the bracelet's
+    /// flag: 1.1.1's list page has no byte to spare for padding.
     pub traps: AtomicU32,
+    pub ui: Locked<Store>,
     /// The system counter when the last trap sprang, 0 before any.
     pub sprung: AtomicU64,
     /// 1 while a trap's sensor is out, until the hook takes it away.
@@ -257,6 +259,8 @@ pub struct Shared {
     /// 1 from the equip request's `IsGet` read answering true for the Power
     /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
     pub bracelet_forced: AtomicU32,
+    /// The Link a warp's turn is for, [`crate::face::Turn::actor`].
+    pub turned: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
     /// The buttons the Randomizer tab's page takes while it shows (none

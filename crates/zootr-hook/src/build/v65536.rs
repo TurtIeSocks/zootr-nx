@@ -145,6 +145,7 @@ pub const V65536: Build = Build {
         gamedata: 0x4c1_84d8,
         world: 0x4c1_8bf0,
         pouch_menu: 0x4c1_8428,
+        physics: 0x4c1_8258,
     },
     bss: Bss {
         manager: 0x4e0_8a30,
@@ -161,6 +162,7 @@ pub const V65536: Build = Build {
         player: 0x4ac_0e30,
         movement: 0x4ae_7458,
         controller: 0x4bc_f308,
+        body: 0x4bc_ea50,
         life: 0x4ae_3698,
     },
     regions: Regions {

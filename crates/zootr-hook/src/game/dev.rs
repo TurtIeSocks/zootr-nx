@@ -455,7 +455,8 @@ unsafe fn pick<'a>(main: usize, mail: &'a Mailbox, picked: &'a mut [u8; NAME]) -
 }
 
 /// A warp: Link's character controller moved to `at`, the way the game
-/// moves him itself. Not during an event, which holds him.
+/// moves him itself, then turned to `yaw` over the next updates. Not
+/// during an event, which holds him.
 unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
     if let Err(busy) = unsafe { idle(main, o) } {
         return busy;
@@ -470,6 +471,7 @@ unsafe fn warp(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcom
         let move_to: MoveTo = func(main, o.move_to);
         move_to(controller, point.as_ptr());
     }
+    super::face::start(main, mail, actor);
     Outcome::Done
 }
 

@@ -358,6 +358,9 @@ pub struct Got {
     pub world: u32,
     /// The pointer to the pouch menu.
     pub pouch_menu: u32,
+    /// The pointer to the physics manager, which holds the physics worlds
+    /// Link's motion record is in.
+    pub physics: u32,
 }
 
 /// Globals in bss.
@@ -395,6 +398,8 @@ pub struct Vtables {
     pub movement: u32,
     /// The vtable of Link's character controller, which holds `move_to`.
     pub controller: u32,
+    /// The vtable of the controller's physics body.
+    pub body: u32,
     /// A Life component's, which the host reads.
     pub life: u32,
 }
@@ -648,6 +653,8 @@ offsets! {
     screens = bss.screens,
     challenges = bss.challenges,
     messages = bss.messages,
+    physics = got.physics,
+    body_vtable = vtables.body,
 }
 
 mod v65536;
@@ -798,6 +805,7 @@ pub const V131072: Build = Build {
         // also has a clock-like object at +0x510, and nothing reads that one.
         world: 0x4c7_e898,
         pouch_menu: 0x4c7_e0d0,
+        physics: 0x4c7_df00,
     },
     bss: Bss {
         manager: 0x4e7_8e28,
@@ -814,6 +822,7 @@ pub const V131072: Build = Build {
         player: 0x4b2_5e18,
         movement: 0x4b4_c460,
         controller: 0x4c3_4f10,
+        body: 0x4c3_4658,
         life: 0x4b4_86a0,
     },
     regions: Regions {
