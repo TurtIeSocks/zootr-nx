@@ -5,8 +5,9 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::beans::rides::{Near, checks_in, every_check, landings, passed, soils};
+use crate::beans::rides::{Near, checks_in, every_check, passed, soils};
 use crate::checks::xyz;
+use crate::derive::rooms::beans::landings;
 use crate::world::shown;
 
 /// One row per soil: area, soil hash and spot, its two maps, the planted

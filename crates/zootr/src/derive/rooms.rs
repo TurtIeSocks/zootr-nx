@@ -24,7 +24,7 @@ pub use files::each;
 pub use inputs::Scope;
 use inputs::Whole;
 
-mod beans;
+pub mod beans;
 mod confirmed;
 mod derived;
 mod entries;
