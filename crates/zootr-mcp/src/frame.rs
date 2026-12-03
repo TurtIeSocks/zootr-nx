@@ -233,15 +233,15 @@ impl Frame {
     /// `work` on the line on a worker thread, after the calls that came
     /// before it, with no budget: a wait for the queue, or a bake, ends
     /// when it ends. Meanwhile `notes` runs. `cancelled` or a stop answers
-    /// `left()` at once, while the work runs on to its end, holding the
-    /// line till then.
+    /// `left()`, run off the runtime, while the work runs on to its end,
+    /// holding the line till then.
     pub async fn alone(
         &self,
         tool: &'static str,
         cancelled: impl Future<Output = ()>,
         notes: impl Future<Output = ()>,
         work: impl FnOnce(&mut Option<Run>) -> Said + Send + 'static,
-        left: impl FnOnce() -> Said,
+        left: impl FnOnce() -> Said + Send + 'static,
     ) -> Said {
         let ended = self.ended(cancelled);
         tokio::pin!(ended);
@@ -261,7 +261,7 @@ impl Frame {
         tokio::select! {
             biased;
             answer = &mut answered => answer.map_or_else(|_| crashed(tool), |(_, said)| said),
-            () = &mut ended => left(),
+            () = &mut ended => off(left).await.unwrap_or_else(|| crashed(tool)),
             () = &mut notes => std::future::pending().await,
         }
     }
@@ -288,6 +288,15 @@ fn worker<T: Send + 'static>(
             Err(Said::gave_up("failed", why).into())
         }
     }
+}
+
+/// `work` on a thread of its own, awaited. `None` if it panicked.
+pub(crate) async fn off<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    let (done, finished) = oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(work());
+    });
+    finished.await.ok()
 }
 
 /// A worker that ended without an answer.

@@ -107,9 +107,11 @@ impl Runner {
                 seeding.stop();
             }
         }
+        let leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
         if self.give_up() {
             let _ = self.world.free();
         }
+        drop(leaving);
         let times = self.times;
         let line = match why.brief() {
             true => times.brief,
@@ -478,6 +480,27 @@ mod tests {
                 .any(|s| ["bake", "boot", "free"].contains(&s.as_str())),
             "{log:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn an_end_while_start_is_in_line_leaves_the_line_once() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, _, serving) = client(server, pending()).await;
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
+        world.seen("wait").await;
+        client.cancel().await.unwrap();
+        assert_eq!(serving.await.unwrap().unwrap(), Ended::Closed);
+        let log = world.log();
+        assert_eq!(log.iter().filter(|s| *s == "free").count(), 1, "{log:?}");
+        assert!(
+            !log.iter()
+                .any(|s| s.starts_with("quit") || s.starts_with("keep")),
+            "{log:?}"
+        );
+        starting.abort();
     }
 
     #[tokio::test]

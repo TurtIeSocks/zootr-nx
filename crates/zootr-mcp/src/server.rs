@@ -16,7 +16,7 @@ use zootr::nav::bounds::{Verdict, Where};
 use zootr::world::Era;
 
 use crate::end::{End, Finished};
-use crate::frame::{Frame, Run};
+use crate::frame::{Frame, Run, off};
 use crate::run::Runner;
 use crate::said::Said;
 use crate::stream::Ended;
@@ -84,15 +84,6 @@ impl Server {
     }
 }
 
-/// `work` on a thread of its own, awaited. `None` if it panicked.
-async fn off<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
-    let (done, finished) = tokio::sync::oneshot::channel();
-    std::thread::spawn(move || {
-        let _ = done.send(work());
-    });
-    finished.await.ok()
-}
-
 #[tool_router]
 impl Server {
     #[tool(
@@ -103,13 +94,12 @@ impl Server {
         Parameters(Named { name }): Parameters<Named>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let runner = self.runner.clone();
+        let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
         let work = move |line: &mut Option<Run>| runner.start(&name, line);
+        let left = move || left.left();
         let said = (self.frame)
-            .alone("start", context.ct.cancelled(), notes, work, || {
-                self.runner.left()
-            })
+            .alone("start", context.ct.cancelled(), notes, work, left)
             .await;
         self.runner.clocked(said).result()
     }

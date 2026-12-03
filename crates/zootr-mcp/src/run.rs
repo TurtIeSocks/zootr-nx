@@ -82,6 +82,8 @@ pub struct Runner {
     record: Mutex<Record>,
     /// Whether the run has ended. Held while it ends.
     pub(crate) ended: Mutex<bool>,
+    /// Held while a cancel leaves the line, so an end waits for it.
+    pub(crate) leaving: Mutex<()>,
 }
 
 /// A step done, or the answer it gave up with.
@@ -96,6 +98,7 @@ impl Runner {
             sense,
             record: Mutex::default(),
             ended: Mutex::new(false),
+            leaving: Mutex::default(),
         }
     }
 
@@ -158,35 +161,51 @@ impl Runner {
         Ok(())
     }
 
+    /// Join the line, wait for a slot, and hold it: done only once the
+    /// game is named, its hold kept, its loss watched and the slot found
+    /// empty.
     fn queue(self: &Arc<Self>) -> Stepped {
-        let failed =
-            |what: &str, e: anyhow::Error| Said::gave_up("failed", format!("{what}: {e:#}"));
         if !self.record().joined {
             let note = self.checked().note.clone();
-            self.world
-                .join(&note)
-                .map_err(|e| failed("joining the line", e))?;
-            self.record().joined = true;
-        }
-        // A cancel that came while joining may have found nothing to leave.
-        if self.record().given_up {
-            let _ = self.world.free();
-            return Err(cancelled(Step::Queue).into());
+            let joined = self.world.join(&note);
+            let mut record = self.record();
+            joined.map_err(|e| failed("joining the line", e))?;
+            record.joined = true;
+            // A cancel or an end that came while joining found nothing to leave.
+            if record.given_up {
+                record.joined = false;
+                drop(record);
+                return Err(self.leave().into());
+            }
         }
         let granted = self.world.wait();
         let game = {
             let mut record = self.record();
             if record.given_up {
+                // The leaving was done by whoever left first.
+                let ours = std::mem::take(&mut record.joined);
                 drop(record);
-                let _ = self.world.free();
-                return Err(cancelled(Step::Queue).into());
+                return Err(match ours {
+                    true => self.leave(),
+                    false => cancelled(Step::Queue),
+                }
+                .into());
             }
-            let game = granted.map_err(|e| failed("waiting for a slot", e))?;
-            record.game = Some(game.clone());
-            record.step = Step::Seed;
-            game
+            match granted {
+                Ok(game) => {
+                    record.game = Some(game.clone());
+                    game
+                }
+                Err(e) => {
+                    drop(record);
+                    return Err(self.ungranted(failed("waiting for a slot", e)));
+                }
+            }
         };
-        let kept = (self.world.keep(&game)).map_err(|e| failed("holding the slot", e))?;
+        let kept = match self.world.keep(&game) {
+            Ok(kept) => kept,
+            Err(e) => return Err(self.ungranted(failed("holding the slot", e))),
+        };
         self.record().keeper = Some(kept.stop);
         let (runner, lost) = (self.clone(), kept.lost);
         std::thread::spawn(move || {
@@ -195,11 +214,36 @@ impl Runner {
                 let _ = runner.end(End::Lost, false);
             }
         });
-        let up = self.world.input().map(|input| input.running());
-        match up {
-            Ok(false) => Ok(()),
+        match self.world.input().map(|input| input.running()) {
+            Ok(false) => {
+                self.next(Step::Seed);
+                Ok(())
+            }
             Ok(true) => Err(self.game_up()),
-            Err(e) => Err(failed(&format!("reaching slot {game}"), e).into()),
+            Err(e) => Err(self.ungranted(failed(&format!("reaching slot {game}"), e))),
+        }
+    }
+
+    /// A grant that couldn't be made whole: its hold no longer renewed and
+    /// its turn freed, so the next start joins again.
+    fn ungranted(&self, said: Said) -> Box<Said> {
+        {
+            let mut record = self.record();
+            (record.keeper, record.game, record.joined) = (None, None, false);
+        }
+        let freed = match self.world.free() {
+            Ok(()) => "the turn is free: call start to join the line again".to_owned(),
+            Err(e) => format!("freeing the turn failed: {e:#}"),
+        };
+        let why = format!("{}; {freed}", said.why);
+        Box::new(Said { why, ..said })
+    }
+
+    /// Leave the line, and say how that went.
+    fn leave(&self) -> Said {
+        match self.world.free() {
+            Ok(()) => Said::gave_up("cancelled", "left the line"),
+            Err(e) => Said::gave_up("cancelled", format!("leaving the line failed: {e:#}")),
         }
     }
 
@@ -336,28 +380,27 @@ impl Runner {
     }
 
     /// Give up the call in flight: it stops once its step ends. Whether
-    /// it was in line, which it must leave.
+    /// it was in line, not yet granted, which the caller must leave.
     pub(crate) fn give_up(&self) -> bool {
         let mut record = self.record();
         record.given_up = true;
-        let in_line = record.step == Step::Queue && record.joined;
+        let in_line = record.step == Step::Queue && record.joined && record.game.is_none();
         // The next start joins again.
         record.joined &= !in_line;
         in_line
     }
 
-    /// `start`'s answer to a cancel, at once. A place in line is left on a
-    /// thread of its own.
+    /// `start`'s answer to a cancel: the line left, if it was in it.
     pub fn left(&self) -> Said {
         // A stop: the end leaves the line, and says why.
         if let Some(over) = self.frame.over() {
             return over;
         }
-        if self.give_up() {
-            let world = self.world.clone();
-            std::thread::spawn(move || world.free());
+        let _leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
+        match self.give_up() {
+            true => self.leave(),
+            false => cancelled(self.record().step),
         }
-        cancelled(self.record().step)
     }
 
     /// What `start` is doing, for a progress note.
@@ -388,10 +431,15 @@ impl Runner {
     }
 }
 
+/// A step that failed with `e` while doing `what`.
+fn failed(what: &str, e: anyhow::Error) -> Said {
+    Said::gave_up("failed", format!("{what}: {e:#}"))
+}
+
 /// `start`'s answer when cancelled while at `step`.
 fn cancelled(step: Step) -> Said {
     let why = match step {
-        Step::Queue => "left the line".to_owned(),
+        Step::Queue => "the slot was granted: call start again to go on".to_owned(),
         Step::Bake => {
             "the boot goes on to its end and is kept: call start again to go on".to_owned()
         }
@@ -576,6 +624,37 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_hold_that_cant_be_kept_frees_the_turn_and_the_next_start_joins_again() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        world.failing_keep(true);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("failed"))
+        );
+        assert!(
+            said["why"]
+                .as_str()
+                .unwrap()
+                .contains("call start to join the line again"),
+            "{said}"
+        );
+        world.failing_keep(false);
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let log = world.log();
+        let joins = log.iter().filter(|s| *s == "join").count();
+        assert_eq!(joins, 2, "{log:?}");
+        assert_eq!(
+            log[..6],
+            ["read", "join", "wait", "keep FakeSlot", "free", "join"]
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_bad_start_is_refused_with_why_and_nothing_is_joined() {
         let (server, world) = served(SENSE, QUICK);
         let (client, ..) = client(server, pending()).await;
@@ -635,9 +714,8 @@ mod tests {
                 move |line: &mut Option<Run>| runner.start("fake-run", line)
             };
             let frame = runner.frame.clone();
-            frame
-                .alone("start", cancelled, pending(), work, || runner.left())
-                .await
+            let left = move || runner.left();
+            frame.alone("start", cancelled, pending(), work, left).await
         })
     }
 

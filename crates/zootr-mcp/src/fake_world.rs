@@ -36,6 +36,8 @@ struct State {
     failing: u32,
     /// What the queue says to each renewal.
     renewal: Renewal,
+    /// The hold can't be kept.
+    no_keep: bool,
 }
 
 /// What the fake queue says to a renewal.
@@ -131,6 +133,11 @@ impl FakeWorld {
     /// What the queue says to each renewal from now on.
     pub fn renewals(&self, renewal: Renewal) {
         self.with(|s| s.renewal = renewal);
+    }
+
+    /// Whether the hold can't be kept.
+    pub fn failing_keep(&self, failing: bool) {
+        self.with(|s| s.no_keep = failing);
     }
 
     /// Another takes the turn.
@@ -230,6 +237,10 @@ guide = "fake guide, lines 1-2"
 
     fn keep(&self, game: &str) -> Result<Kept> {
         self.did(format!("keep {game}"));
+        ensure!(
+            !self.with(|s| s.no_keep),
+            "the fake queue can't hold {game}"
+        );
         let world = self.clone();
         let renew = move || match world.with(|s| s.renewal) {
             Renewal::Held => Renewed::Held,
