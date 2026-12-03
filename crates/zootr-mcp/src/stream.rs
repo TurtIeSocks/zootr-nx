@@ -1,0 +1,150 @@
+//! The stream the server speaks over, and how serving ends.
+
+use std::fmt;
+use std::io;
+use std::pin::Pin;
+use std::task::{Context, Poll};
+
+use anyhow::Result;
+use rmcp::ServiceExt;
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::sync::oneshot;
+
+use crate::server::Server;
+
+/// How serving ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ended {
+    /// The client closed the connection.
+    Closed,
+    Interrupted,
+    Terminated,
+}
+
+impl fmt::Display for Ended {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Ended::Closed => "the client closed the connection",
+            Ended::Interrupted => "SIGINT",
+            Ended::Terminated => "SIGTERM",
+        })
+    }
+}
+
+/// A reader that says when its input ends.
+struct Watched<R> {
+    reader: R,
+    ended: Option<oneshot::Sender<()>>,
+}
+
+impl<R: AsyncRead + Unpin> AsyncRead for Watched<R> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<io::Result<()>> {
+        let before = buf.filled().len();
+        let read = Pin::new(&mut self.reader).poll_read(cx, buf);
+        let at_end = match &read {
+            Poll::Ready(Ok(())) => buf.filled().len() == before && buf.remaining() > 0,
+            Poll::Ready(Err(_)) => true,
+            Poll::Pending => false,
+        };
+        if let Some(ended) = self.ended.take_if(|_| at_end) {
+            let _ = ended.send(());
+        }
+        read
+    }
+}
+
+/// Serve `server` over `reader` and `writer` until the input ends, the
+/// connection closes or `signal` comes. Then end its calls and run
+/// `cleanup`, once, at once.
+pub async fn serve<R, W>(
+    server: Server,
+    reader: R,
+    writer: W,
+    signal: impl Future<Output = Ended>,
+    cleanup: impl FnOnce(Ended),
+) -> Result<Ended>
+where
+    R: AsyncRead + Send + Unpin + 'static,
+    W: AsyncWrite + Send + Unpin + 'static,
+{
+    let (ended, mut input_ended) = oneshot::channel();
+    let reader = Watched {
+        reader,
+        ended: Some(ended),
+    };
+    let session = async {
+        let running = server.clone().serve((reader, writer)).await?;
+        running.waiting().await?;
+        anyhow::Ok(())
+    };
+    let ended = tokio::select! {
+        biased;
+        _ = &mut input_ended => Ok(Ended::Closed),
+        why = signal => Ok(why),
+        served = session => served.map(|()| Ended::Closed),
+    };
+    // A handshake the input ended under is a close.
+    let ended = ended.or_else(|err| input_ended.try_recv().map(|()| Ended::Closed).or(Err(err)));
+    server.stop();
+    cleanup(*ended.as_ref().unwrap_or(&Ended::Closed));
+    ended
+}
+
+/// A copy of standard output for the protocol alone. Standard output
+/// itself goes to standard error from here on, so a stray print can't
+/// corrupt the stream.
+#[cfg(unix)]
+pub fn protocol_out() -> io::Result<tokio::fs::File> {
+    use std::os::fd::AsFd;
+    let out = io::stdout().as_fd().try_clone_to_owned()?;
+    // SAFETY: dup2 only swaps which file descriptor 1 names.
+    if unsafe { libc::dup2(libc::STDERR_FILENO, libc::STDOUT_FILENO) } < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(tokio::fs::File::from_std(std::fs::File::from(out)))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn a_closed_input_ends_serving_and_runs_the_cleanup_once() {
+        let (ours, theirs) = tokio::io::duplex(1024);
+        let (reader, writer) = tokio::io::split(theirs);
+        let cleanups = AtomicUsize::new(0);
+        let cleanup = |why| {
+            assert_eq!(why, Ended::Closed);
+            cleanups.fetch_add(1, Ordering::SeqCst);
+        };
+        let server = Server::new(Duration::from_secs(10));
+        let serving = serve(server, reader, writer, std::future::pending(), cleanup);
+        drop(ours);
+        let ended = tokio::time::timeout(Duration::from_secs(2), serving).await;
+        assert_eq!(ended.unwrap().unwrap(), Ended::Closed);
+        assert_eq!(cleanups.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn a_signal_ends_serving_and_runs_the_cleanup_once() {
+        let (_ours, theirs) = tokio::io::duplex(1024);
+        let (reader, writer) = tokio::io::split(theirs);
+        let cleanups = AtomicUsize::new(0);
+        let cleanup = |why| {
+            assert_eq!(why, Ended::Terminated);
+            cleanups.fetch_add(1, Ordering::SeqCst);
+        };
+        let server = Server::new(Duration::from_secs(10));
+        let signal = async { Ended::Terminated };
+        let ended = serve(server, reader, writer, signal, cleanup).await;
+        assert_eq!(ended.unwrap(), Ended::Terminated);
+        assert_eq!(cleanups.load(Ordering::SeqCst), 1);
+    }
+}

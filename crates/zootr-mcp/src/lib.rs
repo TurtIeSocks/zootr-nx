@@ -6,7 +6,9 @@ mod fake;
 mod frame;
 mod said;
 mod server;
+pub mod stream;
 
 pub use frame::{Play, Reach, Run, SENSE};
 pub use said::{Kind, Said};
 pub use server::Server;
+pub use stream::{Ended, serve};
