@@ -3,6 +3,7 @@ import { type ReactNode, useEffect } from "react";
 import { commands, type IconSize, TRACKER_MAX_GAP } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
+import { KeyColors } from "@/components/key-colors";
 import { LoadGate } from "@/components/load-gate";
 import { linkClass, noteClass } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
@@ -159,12 +160,6 @@ function Size() {
   );
 }
 
-/** The colors a stream keys out, one click each. */
-const KEYS = [
-  { label: "Magenta", color: "#ff00ff" },
-  { label: "Green", color: "#00ff00" },
-] as const;
-
 /** The grid's background color, for OBS to key out. The tracker can't be
  * transparent, so the hint says to key it instead. The picker takes any
  * color; the key buttons below it are shortcuts, on a row of their own so
@@ -174,32 +169,16 @@ function Background() {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="tracker-background">Background</Label>
-        <input
-          id="tracker-background"
-          type="color"
+        <Label>Background</Label>
+        <ColorPicker
+          mode="hex"
+          alpha={false}
           value={background}
-          onChange={(e) => set({ background: e.target.value })}
-          className="h-7 w-10 shrink-0 cursor-pointer rounded-sm border border-line-strong bg-transparent"
+          onChange={(background) => set({ background })}
+          aria-label="Background color"
         />
       </div>
-      <div className="flex items-center gap-1">
-        {KEYS.map(({ label, color }) => (
-          <Button
-            key={color}
-            size="sm"
-            variant="ghost"
-            onClick={() => set({ background: color })}
-          >
-            <span
-              aria-hidden
-              className="size-3 rounded-sm border border-line-strong"
-              style={{ background: color }}
-            />
-            {label}
-          </Button>
-        ))}
-      </div>
+      <KeyColors onPick={(color) => set({ background: color })} />
       <p className={noteClass}>
         The tracker can't be transparent. For a stream, key out its color.
         Magenta is safest: green also keys out green icons like the Forest

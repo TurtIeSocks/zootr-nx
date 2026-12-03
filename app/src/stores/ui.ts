@@ -110,6 +110,8 @@ export interface Ui {
   mapAuto: boolean;
   /** A done pin shows what Link found there. */
   mapFound: boolean;
+  /** The color the maps draw on, or null for the theme's own surface. */
+  mapBackground: string | null;
   /** The spot by a thing every warp to one lands at: the map's Warp
    * here's and the dev panel's actors'. Any window sets it. */
   warpSpot: WarpSpot;
@@ -223,6 +225,7 @@ const INITIAL: Ui = {
   mapReveal: "all",
   mapAuto: true,
   mapFound: true,
+  mapBackground: null,
   warpSpot: "auto",
   mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
@@ -275,6 +278,7 @@ const SHARED = [
   "mapReveal",
   "mapAuto",
   "mapFound",
+  "mapBackground",
   "warpSpot",
 ] as const satisfies (keyof Ui)[];
 

@@ -169,6 +169,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapReveal: "all",
     mapAuto: true,
     mapFound: true,
+    mapBackground: null,
     warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");

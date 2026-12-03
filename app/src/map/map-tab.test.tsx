@@ -55,6 +55,7 @@ afterEach(() => {
   useUi.setPath("mapAuto", true);
   useUi.setPath("map.follow", null);
   useUi.setPath("map.query", "");
+  useUi.setPath("mapBackground", null);
   game.child = true;
 });
 
@@ -367,6 +368,21 @@ test("the clock sits centred on the map's bottom edge", async () => {
   const row = clock.parentElement;
   expect(row?.className).toContain("bottom-3");
   expect(row?.className).toContain("left-1/2");
+});
+
+test("the map draws on the theme until a background is picked", async () => {
+  await open();
+  const on = () =>
+    screen.getByRole("img", { name: "Map of Fake Field" }).parentElement?.style
+      .background;
+  expect(on()).toBe("");
+  settings();
+  fireEvent.click(await screen.findByRole("button", { name: "Magenta" }));
+  expect(on()).toBe("rgb(255, 0, 255)");
+  expect(useUi.getState().mapBackground).toBe("#ff00ff");
+  fireEvent.click(screen.getByRole("button", { name: "Follow the theme" }));
+  expect(on()).toBe("");
+  expect(useUi.getState().mapBackground).toBeNull();
 });
 
 test("the age picked leaves out checks only the other age can get", async () => {

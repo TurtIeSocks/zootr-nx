@@ -8,6 +8,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { ArrowColor } from "@/map/arrow-color";
 import { CornerPopover } from "@/map/corner-popover";
+import { MapBackground } from "@/map/map-background";
 import { REVEAL_NOTES, REVEALS } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
 
@@ -22,8 +23,8 @@ interface MapSettingsProps {
 }
 
 /** The map's settings, a click away over its corner: which checks it
- * pins, how much of it shows, the colour of Link's arrow, and whether a
- * done pin shows what Link found. */
+ * pins, how much of it shows, the colour of Link's arrow and of what the
+ * maps draw on, and whether a done pin shows what Link found. */
 export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
   const [found, setFound] = useUi.usePath("mapFound");
@@ -65,6 +66,7 @@ export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
         <Label>Link's marker</Label>
         <ArrowColor />
       </div>
+      <MapBackground />
       <div className="flex items-center justify-between">
         <Label htmlFor="map-found">Found items</Label>
         <Switch id="map-found" checked={found} onCheckedChange={setFound} />

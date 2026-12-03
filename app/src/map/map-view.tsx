@@ -46,6 +46,7 @@ import {
 import { Badge, CheckPin, ExitMark, LinkMark, StoneMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
 import { useZoom } from "@/map/use-zoom";
+import { useUi } from "@/stores/ui";
 
 /** Why Show hides `area`: its map not found yet, or not visited yet. */
 const unseenNote = (area: Area) =>
@@ -135,6 +136,7 @@ export function MapView({
   }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
   const dev = useDevView();
+  const [background] = useUi.usePath("mapBackground");
   const area = areaOf(state, level);
   const { age } = level;
   const back = useMemo(
@@ -176,7 +178,10 @@ export function MapView({
           ? "No map art"
           : null;
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden">
+    <div
+      className="relative min-h-0 flex-1 overflow-hidden"
+      style={background ? { background } : undefined}
+    >
       {frame && (
         <svg
           ref={svg}
