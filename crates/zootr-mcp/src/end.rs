@@ -99,9 +99,7 @@ impl Runner {
             Ok(ended) => ended,
             Err(TryLockError::Poisoned(e)) => e.into_inner(),
             // An end under way waits for the line this caller holds: it goes on.
-            Err(TryLockError::WouldBlock) if holding => {
-                return Err(self.frame.over().unwrap_or_else(|| why.over()).into());
-            }
+            Err(TryLockError::WouldBlock) if holding => return Err(self.closed().into()),
             Err(TryLockError::WouldBlock) => self.ended.lock().unwrap_or_else(|e| e.into_inner()),
         };
         if *ended {
@@ -195,6 +193,17 @@ impl Runner {
                 }
             }
             Err(said) => *said,
+        }
+    }
+
+    /// Why the end under way ended the run: it closes the frame as soon
+    /// as it holds `ended`.
+    fn closed(&self) -> Said {
+        loop {
+            if let Some(over) = self.frame.over() {
+                return over;
+            }
+            std::thread::sleep(Duration::from_millis(1));
         }
     }
 
@@ -726,6 +735,38 @@ mod tests {
         fakes.release();
         state.await.unwrap();
         client.cancel().await.unwrap();
+    }
+
+    #[test]
+    fn finish_on_the_line_while_another_end_waits_for_it_answers_with_that_end() {
+        let world = FakeWorld::new();
+        let frame = std::sync::Arc::new(crate::frame::Frame::default());
+        let runner =
+            crate::run::Runner::new(std::sync::Arc::new(world), frame.clone(), QUICK, SENSE);
+        let runner = std::sync::Arc::new(runner);
+        {
+            let mut record = runner.record();
+            // A bake on the line: the end waits for it without limit.
+            (record.joined, record.step) = (true, crate::run::Step::Bake);
+        }
+        let mut turn = frame.free().expect("the line is free");
+        let lost = std::thread::spawn({
+            let runner = runner.clone();
+            move || runner.end(super::End::Lost, false)
+        });
+        while runner.ended.try_lock().is_ok() {
+            std::thread::yield_now();
+        }
+        let (send, said) = std::sync::mpsc::channel();
+        std::thread::spawn({
+            let runner = runner.clone();
+            move || send.send(runner.finish(turn.line())).unwrap()
+        });
+        let said = said.recv_timeout(Duration::from_secs(5));
+        let said = said.expect("finish answered while the end waited for its line");
+        assert_eq!(said.outcome, "turn lost", "{said}");
+        let lost = lost.join().unwrap().unwrap();
+        assert!(!lost.freed, "{lost}");
     }
 
     #[tokio::test]
