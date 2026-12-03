@@ -231,14 +231,13 @@ pub fn every_shuffle() -> Settings {
     out
 }
 
-/// The ledger, with every shuffle on.
-pub fn build(romfs: &Romfs) -> Result<Ledger> {
-    planned(romfs).map(|(ledger, _)| ledger)
-}
-
-/// [`build`], with the sweep's plan of each dealt check: where its giver
-/// stands, for a photo.
-pub(crate) fn planned(romfs: &Romfs) -> Result<(Ledger, Vec<crate::sweep::plan::Planned>)> {
+/// The ledger, with every shuffle on. `sweep` says how the sweep triggers
+/// each dealt check it is handed, or why it skips it. Only the sweep knows
+/// that, so its caller brings it.
+pub fn build(
+    romfs: &Romfs,
+    sweep: impl FnOnce(&[Spot]) -> Result<BTreeMap<u64, String>>,
+) -> Result<Ledger> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
     let dealt = checks::dealt(romfs, &new_game)?;
     let fixed = Fixed::new();
@@ -297,10 +296,7 @@ pub(crate) fn planned(romfs: &Romfs) -> Result<(Ledger, Vec<crate::sweep::plan::
         .filter(|s| free.contains(&s.hash))
         .cloned()
         .collect();
-    let planned = crate::sweep::plan::plan(romfs, &dealt_spots)?;
-    let sweep: BTreeMap<u64, String> = (planned.iter())
-        .map(|p| (p.spot.hash, crate::sweep::night::how(&p.trigger)))
-        .collect();
+    let sweep = sweep(&dealt_spots)?;
 
     let mut in_rooms = room_rules(&book);
     let ways = ways_by_node(&book);
@@ -330,11 +326,10 @@ pub(crate) fn planned(romfs: &Romfs) -> Result<(Ledger, Vec<crate::sweep::plan::
             ways_in: ways_in(&world, &ways, c.hash),
         })
         .collect();
-    let ledger = Ledger {
+    Ok(Ledger {
         schema: SCHEMA,
         rows,
-    };
-    Ok((ledger, planned))
+    })
 }
 
 /// Each era's need for the check `hash` as it reads there: one that era
@@ -425,12 +420,11 @@ pub(crate) fn ways_in(world: &World, ways: &BTreeMap<&str, Vec<WayIn>>, hash: u6
         .collect()
 }
 
-/// Prints the ledger as JSON, or with `unknown` each left-out placement
+/// Prints `ledger` as JSON, or with `unknown` each left-out placement
 /// nothing explains, a line each.
-pub fn print(romfs: &Romfs, unknown: bool) -> Result<()> {
-    let ledger = build(romfs)?;
+pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
     if !unknown {
-        println!("{}", serde_json::to_string(&ledger)?);
+        println!("{}", serde_json::to_string(ledger)?);
         return Ok(());
     }
     for r in ledger
@@ -446,7 +440,7 @@ pub fn print(romfs: &Romfs, unknown: bool) -> Result<()> {
     eprintln!(
         "{} rows, EIE debt {:?}, baseline {BASELINE:?}",
         ledger.rows.len(),
-        Debt::of(&ledger)
+        Debt::of(ledger)
     );
     Ok(())
 }
@@ -826,7 +820,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let ledger = build(&romfs).unwrap();
+        let ledger = build(&romfs, |_| Ok(BTreeMap::new())).unwrap();
         let dealt = ledger.rows.iter().filter(|r| r.left_out.is_none());
         let untracked: Vec<_> = dealt
             .filter(|r| r.tracker.is_none())

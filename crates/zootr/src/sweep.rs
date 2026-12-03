@@ -5,6 +5,7 @@ mod clock;
 pub mod drills;
 pub mod gauntlet;
 pub mod judge;
+pub mod ledger;
 pub mod melody;
 pub mod night;
 pub mod photo;

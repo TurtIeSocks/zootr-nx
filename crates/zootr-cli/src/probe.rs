@@ -924,7 +924,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Restbl { paths } => restbl(romfs, &paths),
         Probe::Shops { seed } => shops(romfs, seed),
         Probe::Pool { seed, untracked } => pool(romfs, seed, untracked),
-        Probe::Ledger { unknown } => crate::ledger::print(romfs, unknown),
+        Probe::Ledger { unknown } => {
+            crate::ledger::print(&crate::sweep::ledger::build(romfs)?, unknown)
+        }
     }
 }
 
