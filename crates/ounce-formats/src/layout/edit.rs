@@ -77,6 +77,50 @@ fn place(buf: &mut [u8], at: [f32; 2]) {
     buf[TRANSLATE + 4..TRANSLATE + 8].copy_from_slice(&at[1].to_le_bytes());
 }
 
+fn set_size(buf: &mut [u8], size: [f32; 2]) {
+    buf[SIZE..SIZE + 4].copy_from_slice(&size[0].to_le_bytes());
+    buf[SIZE + 4..SIZE + 8].copy_from_slice(&size[1].to_le_bytes());
+}
+
+/// The name `name`'s pane hangs from, as the layout names it. `None` for the
+/// root, which hangs from nothing. A pane's place is inside its parent, so a
+/// pane moved to an absolute spot needs its parent's own place known.
+pub fn pane_parent(tree: &Tree, name: &str) -> Result<Option<String>> {
+    let panes = tree.dict(PANES)?;
+    let at = find(tree, PANES, name)?;
+    let parent = u32_at(tree.buf(panes[at].obj)?, PARENT) as usize;
+    ensure!(parent != at, "{name} is its own parent");
+    Ok((parent != u32::MAX as usize).then(|| tree.text(panes[parent].name).to_string()))
+}
+
+/// How far up a pane's parents are walked before the layout is called a loop.
+const PARENTS: usize = 64;
+
+/// Move every pane `name` hangs from, up to the root, to (0, 0), so `name`'s
+/// own place is the screen's. A pane's place is inside its parent's, and a
+/// layout's nodes (the `N_` panes a picture or a text hangs from) draw
+/// nothing themselves.
+pub fn flatten_parents(tree: &mut Tree, name: &str) -> Result<()> {
+    let mut hung = name.to_string();
+    for _ in 0..PARENTS {
+        let Some(parent) = pane_parent(tree, &hung)? else {
+            return Ok(());
+        };
+        move_pane(tree, &parent, [0.0, 0.0])?;
+        hung = parent;
+    }
+    bail!("{name} hangs under {PARENTS} panes or more")
+}
+
+/// Resize pane `name` to `size` (width, height). A picture pane draws its
+/// texture stretched to its box, which is how the game's own hint band, 320
+/// texels wide, fills its 1880: a panel keeps its look at any size.
+pub fn size_pane(tree: &mut Tree, name: &str, size: [f32; 2]) -> Result<()> {
+    let pane = tree.dict(PANES)?[find(tree, PANES, name)?].obj;
+    set_size(tree.buf_mut(pane)?, size);
+    Ok(())
+}
+
 /// Add part `name`, a copy of part `source` (its record and all it
 /// owns), as the last child of pane `parent`, at `at` in it.
 ///
@@ -228,8 +272,7 @@ pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
         let kept = u32_at(buf, PANE_MATERIAL) & !0xffff;
         set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
         place(buf, text.at);
-        buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
-        buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
+        set_size(buf, text.size);
     }
     set_u32(tree.buf_mut(root)?, END, index as u32 + 1);
 

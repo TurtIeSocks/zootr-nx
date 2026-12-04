@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
-use ounce_formats::layout::{Slot, Tree};
+use ounce_formats::layout::{Slot, Tree, pane_parent};
 
 use crate::colors::files::COMMON_UI;
 
@@ -43,6 +43,7 @@ pub(super) fn panes(romfs: &Romfs, name: &str) -> Result<()> {
         let buf = tree.buf(pane.obj)?;
         let f = |at: usize| f32::from_le_bytes(buf[at..at + 4].try_into().unwrap());
         let pane = tree.text(pane.name);
+        let hung = pane_parent(&tree, pane)?;
         let mut line = format!(
             "{i:4} {pane}  at ({}, {}) {}x{}",
             f(PLACE),
@@ -50,6 +51,9 @@ pub(super) fn panes(romfs: &Romfs, name: &str) -> Result<()> {
             f(SIZE),
             f(SIZE + 4)
         );
+        if let Some(hung) = hung {
+            line += &format!("  under {hung}");
+        }
         for (kind, named) in &kinds {
             let Some(&(_, obj)) = named.iter().find(|(n, _)| n == pane) else {
                 continue;

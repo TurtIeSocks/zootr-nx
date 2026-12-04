@@ -19,7 +19,10 @@ mod edit;
 mod schema;
 mod tree;
 
-pub use edit::{NewText, Place, add_part, add_text, anim_targets, key_pane, move_pane};
+pub use edit::{
+    NewText, Place, add_part, add_text, anim_targets, flatten_parents, key_pane, move_pane,
+    pane_parent, size_pane,
+};
 pub use tree::{Named, Obj, Slot, Tree};
 
 /// Where the palette's header is.
