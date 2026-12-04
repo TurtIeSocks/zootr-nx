@@ -25,7 +25,7 @@ pub use asked::{Asked, favorite, list_names, option_names, read_options, setting
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, Scrubs,
-    ShopSlots, SilverRupees, StartingAge, Trials,
+    ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};
@@ -461,6 +461,7 @@ pub const SONGS: &str = "songs";
 pub const BRIDGE: &str = "rainbow-bridge";
 pub const TRIALS: &str = "ganons-trials";
 const HINTS: &str = "hints";
+pub(crate) const DAMPES_DIARY: &str = "dampes-diary";
 pub const MAPS_COMPASSES: &str = "maps-compasses";
 pub const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";

@@ -22,7 +22,7 @@ progressive-items = false
 open-forest = true
 kakariko-gate = true
 skip-cutscenes = true
-hints = true
+hints = "always"
 
 # Every option at its widest: every check kind on. An option the world
 # gains joins here in the same PR (a test checks every one is named).
@@ -108,7 +108,7 @@ menus = true
 clock = true
 no-tutorials = true
 no-pickup-texts = true
-hints = true
+hints = "always"
 skipped-cutscenes = ["skip-intro", "skip-kokiri"]
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",

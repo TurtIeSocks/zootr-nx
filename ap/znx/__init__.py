@@ -33,6 +33,7 @@ from .output import GAME, ZnxContainer, hints, placement
 VICTORY = WORLD["goal"]
 ICE_TRAPS = "ice-traps"
 PROGRESSIVE = "progressive-items"
+STONE_HINTS = "hints"
 
 
 
@@ -399,7 +400,8 @@ class ZnxWorld(World):
                 if item.code is not None
             ],
         }
-        if self.setting_values.get("hints"):
+        # The stones speak at every pick but Off, which is a name now.
+        if self.setting_values.get(STONE_HINTS, "off") != "off":
             locations = list(self.multiworld.get_locations())
             seed["hints"] = hints(locations, self.player, names, HASHES, self.random)
         name = self.multiworld.get_out_file_name_base(self.player)

@@ -5,8 +5,8 @@ use serde_json::Value;
 
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
-    DoorOfTime, DungeonKeys, EARLY_GRANNY, GERUDO_FORTRESS, GerudoFortress, KEYS, MERCHANTS,
-    MET_ZELDA, SCRUBS, Scrubs, Settings, TRIALS, Trials, choice_id,
+    DoorOfTime, DungeonKeys, EARLY_GRANNY, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MERCHANTS,
+    MET_ZELDA, SCRUBS, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -120,7 +120,7 @@ pub const OLD_TOGGLES: [&str; 5] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 10] = [
+const OLD: [&str; 11] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -131,6 +131,7 @@ const OLD: [&str; 10] = [
     CARPENTERS_FAST,
     CLAIM_CHECK,
     SCRUBS,
+    HINTS,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -154,6 +155,15 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         (SCRUBS, on) => chose(
             SCRUBS,
             choice_id(if on { Scrubs::All } else { Scrubs::Off }),
+        ),
+        // Gossip stones pick how they speak now: on was always.
+        (HINTS, on) => chose(
+            HINTS,
+            choice_id(if on {
+                StoneHints::Always
+            } else {
+                StoneHints::Off
+            }),
         ),
         _ => None,
     }

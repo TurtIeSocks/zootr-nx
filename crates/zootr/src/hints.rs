@@ -12,9 +12,10 @@ use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
 use crate::generate::{Spot, StoneHint};
-use crate::known::{Name, actor, field, flow};
+use crate::known::{Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::rng::Rng;
+use crate::settings::StoneHints;
 use crate::text;
 
 /// The stones' message file, without `.msbt`.
@@ -64,11 +65,17 @@ pub enum Place {
 }
 
 /// Up to `STONES` hints, each a different spot holding an item in
-/// `wanted`, picked by `seed`. Stones repeat them when there are fewer.
-pub fn choose(spots: &[Spot], wanted: &BTreeSet<&str>, seed: u64) -> Vec<Hint> {
+/// `wanted` and not already named by a [`Dedicated`] hint in `named`,
+/// picked by `seed`. Stones repeat them when there are fewer.
+pub fn choose(
+    spots: &[Spot],
+    wanted: &BTreeSet<&str>,
+    named: &BTreeSet<&str>,
+    seed: u64,
+) -> Vec<Hint> {
     let mut found: Vec<&Spot> = spots
         .iter()
-        .filter(|s| wanted.contains(s.item.as_str()))
+        .filter(|s| wanted.contains(s.item.as_str()) && !named.contains(s.item.as_str()))
         .collect();
     found.sort_by_key(|s| s.hash);
     Rng::new(seed ^ u64::from_le_bytes(*b"gossip!!")).shuffle(&mut found);
@@ -120,6 +127,72 @@ pub fn on_stones(
             }
         })
         .collect()
+}
+
+/// The diary whose page describes the gravekeeper's keepsake.
+const DIARY: &Name = flow::DIARY_HYLIA_DAMPE_ADULT;
+
+/// One hint the game says itself: its setting, the item it names, the
+/// message file and the labels it takes over, and our wording.
+#[derive(Debug, PartialEq)]
+pub struct Spec {
+    /// Its setting id.
+    pub id: &'static str,
+    /// The items it names, in the order it names them.
+    pub items: &'static [&'static Name],
+    /// The message file it takes a line from, by its flow's name.
+    pub file: &'static Name,
+    /// The labels it takes over, in the order the scene reads them.
+    pub labels: &'static [&'static str],
+    /// Our English wording, `{item}` and `{area}` filled in.
+    pub frame: &'static str,
+}
+
+/// Every dedicated hint, each beside its own setting.
+pub const SPECS: &[Spec] = &[Spec {
+    id: crate::settings::DAMPES_DIARY,
+    items: &[item::HOOKSHOT],
+    file: DIARY,
+    labels: &["Talk_02"],
+    frame: "Whoever reads this: the {item} I keep waits in {area}.\n--Dampé",
+}];
+
+/// A [`Spec`] with this seed's answer: the item it names, and where it is.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dedicated {
+    pub spec: &'static Spec,
+    pub item: String,
+    pub area: String,
+    /// The spot holding it, when this seed has one.
+    pub hash: Option<u64>,
+}
+
+/// Each dedicated hint whose setting is on, answered by `spots`. A hint
+/// whose item isn't in this seed says nothing.
+pub fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
+    SPECS
+        .iter()
+        .filter(|s| on.contains(s.id))
+        .filter_map(|s| answer(spots, s))
+        .collect()
+}
+
+/// The spot holding one of `spec`'s items, as a [`Dedicated`].
+fn answer(spots: &[Spot], spec: &'static Spec) -> Option<Dedicated> {
+    let spot = (spec.items.iter())
+        .filter_map(|i| spots.iter().find(|s| s.item == i.get()))
+        .next()?;
+    Some(Dedicated {
+        spec,
+        item: spot.item.clone(),
+        area: spot.area.clone(),
+        hash: Some(spot.hash),
+    })
+}
+
+/// The items a dedicated hint already named, which no stone names again.
+pub fn named(hints: &[Dedicated]) -> BTreeSet<&str> {
+    hints.iter().map(|h| h.item.as_str()).collect()
 }
 
 /// [`names`], checked against the answers of the stones' own query which
@@ -190,9 +263,16 @@ fn check_cases(names: &[String], labels: &[(i32, String)]) -> Result<()> {
 }
 
 /// Reading a stone sets its [`read_flag`], then shows its line and nothing
-/// else: no Mask of Truth, no first-read talk, no closing rumor. `cases`
-/// are the stones by the query's answers ([`cases`]).
-pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites, cases: &[String]) -> Result<()> {
+/// else: no first-read talk, no closing rumor. `gate` is what the stone
+/// asks Link for before it speaks. `cases` are the stones by the query's
+/// answers ([`cases`]).
+pub fn quiet(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    cases: &[String],
+    gate: StoneHints,
+) -> Result<()> {
+    ensure!(gate.on(), "quiet is only for a seed whose stones speak");
     flows::edit(romfs, rewrites, FLOW, |flow| {
         let init = (0u16..)
             .zip(&flow.events)
@@ -204,10 +284,43 @@ pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites, cases: &[String]) -> Result
             .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
-        let talk = flow.entry_points.iter().position(|ep| ep.name == "Talk");
-        flow.link(Link::Entry(talk.context("no Talk entry")?), Some(init))?;
+        let talk = (flow.entry_points.iter())
+            .position(|ep| ep.name == "Talk")
+            .context("no Talk entry")?;
+        // The line ends the read, whatever asked Link for it.
         flow.link(Link::Next(init), Some(which))?;
-        flow.link(Link::Next(read), None)
+        flow.link(Link::Next(read), None)?;
+        match gate {
+            // The stone speaks as soon as he reads it.
+            StoneHints::Always => flow.link(Link::Entry(talk), Some(init))?,
+            // The flow's own gate stands: its Mask of Truth query sends a
+            // stone without the mask to Navi, and one wearing it to `init`.
+            StoneHints::MaskTruth => {}
+            // The flow's own pouch query, asking for the Echo Gem instead
+            // of the mask, and going to `init` without its equip check.
+            StoneHints::AgonyStone => {
+                let asked = flows::only(flow, flows::IN_POUCH)?;
+                let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind
+                else {
+                    bail!("{} event {asked} isn't a query", flow.name);
+                };
+                let Some(yes) = (arms.iter()).position(|(answer, _)| *answer == 0) else {
+                    bail!(
+                        "{} event {asked} has no answer for a gem in the pouch",
+                        flow.name
+                    );
+                };
+                flows::set(
+                    flows::params_mut(&mut flow.events[asked as usize].kind),
+                    flows::ACTOR,
+                    flows::string(item::AGONY_STONE.get()),
+                )?;
+                flow.link(Link::Branch(asked, yes), Some(init))?;
+                flow.link(Link::Entry(talk), Some(asked))?;
+            }
+            StoneHints::Off => unreachable!("checked by `on`"),
+        }
+        Ok(())
     })
 }
 
@@ -255,22 +368,80 @@ pub(crate) fn language(
     let stones = stones(&lines);
     ensure!(stones.len() == STONES, "{rel} has {} stones", stones.len());
     let mut msbt = Msbt::parse(file)?;
-    let named = |names: &HashMap<String, String>, label: &str| {
-        names.get(label).filter(|n| !n.is_empty()).cloned()
-    };
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let area = match &hint.place {
-            Place::Area(a) => named(&areas, a).unwrap_or_else(|| pretty(a)),
+            Place::Area(a) => word(&areas, a).unwrap_or_else(|| pretty(a)),
             Place::Words(words) => words.clone(),
         };
-        let item = labels
-            .get(hint.item.as_str())
-            .and_then(|l| named(&pouch, l));
-        let item = item.unwrap_or_else(|| pretty(&hint.item));
+        let item = (labels.get(hint.item.as_str()))
+            .and_then(|l| word(&pouch, l))
+            .unwrap_or_else(|| pretty(&hint.item));
         let parts = paged(&msbt, &line(rel, &area, &item));
         msbt.set(stone, &parts)?;
     }
     replace_file(data, &path, &msbt.to_binary())
+}
+
+/// The archive `data` (at `rel`) with each dedicated hint's vanilla line
+/// replaced by this seed's answer, in the frame its language gets. `labels`
+/// maps each item to its name's label.
+pub(crate) fn spoken(
+    data: &[u8],
+    rel: &str,
+    hints: &[Dedicated],
+    labels: &HashMap<&str, String>,
+) -> Result<Vec<u8>> {
+    let (pouch, areas) = worded(data, rel)?;
+    let mut data = data.to_vec();
+    for hint in hints {
+        let path = message(hint.spec.file);
+        let file = {
+            let sarc = Sarc::new(&data).with_context(|| format!("reading {rel}"))?;
+            (sarc.get_data(&path))
+                .with_context(|| format!("{rel} has no {path}"))?
+                .to_vec()
+        };
+        let mut msbt = Msbt::parse(&file)?;
+        let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
+        let item = (labels.get(hint.item.as_str()))
+            .and_then(|l| word(&pouch, l))
+            .unwrap_or_else(|| pretty(&hint.item));
+        let line = voiced(hint.spec, &item, &area, text::is_english(rel));
+        for label in hint.spec.labels {
+            msbt.set(label, &paged(&msbt, &line))?;
+        }
+        data = replace_file(&data, &path, &msbt.to_binary())?;
+    }
+    Ok(data)
+}
+
+/// A dedicated hint's message file, in an archive.
+fn message(file: &Name) -> String {
+    format!("EventFlowMsg/{file}.msbt")
+}
+
+/// The line a dedicated hint reads: our frame filled in for an English
+/// archive, and the two names alone everywhere else.
+fn voiced(spec: &Spec, item: &str, area: &str, english: bool) -> String {
+    match english {
+        true => spec.frame.replace("{item}", item).replace("{area}", area),
+        false => format!("{item}:\n{area}"),
+    }
+}
+
+/// The archive's item names and area names, each by its label.
+fn worded(data: &[u8], rel: &str) -> Result<(HashMap<String, String>, HashMap<String, String>)> {
+    let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
+    let get = |path: &str| {
+        sarc.get_data(path)
+            .with_context(|| format!("{rel} has no {path}"))
+    };
+    Ok((messages(get(ITEMS)?)?, messages(get(AREAS)?)?))
+}
+
+/// `names`' word for `label`, when it has one.
+fn word(names: &HashMap<String, String>, label: &str) -> Option<String> {
+    names.get(label).filter(|n| !n.is_empty()).cloned()
 }
 
 /// A stone's line: a sentence in English, the two names alone otherwise.
@@ -345,7 +516,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let cases = cases(&romfs).unwrap();
         let mut rewrites = Rewrites::new();
-        quiet(&romfs, &mut rewrites, &cases).unwrap();
+        quiet(&romfs, &mut rewrites, &cases, StoneHints::Always).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -554,11 +725,213 @@ mod tests {
             .map(|h| spot(h, if h % 2 == 0 { item::HOOKSHOT } else { "Item_A" }))
             .collect();
         let wanted = BTreeSet::from([item::HOOKSHOT.get()]);
-        let hints = choose(&spots, &wanted, 7);
+        let none: BTreeSet<&str> = BTreeSet::new();
+        let hints = choose(&spots, &wanted, &none, 7);
         assert_eq!(hints.len(), 30);
         assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
         assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
-        assert_eq!(hints, choose(&spots, &wanted, 7));
-        assert_ne!(hints, choose(&spots, &wanted, 8));
+        assert_eq!(hints, choose(&spots, &wanted, &none, 7));
+        assert_ne!(hints, choose(&spots, &wanted, &none, 8));
+        // An item a dedicated hint already named stays off the stones.
+        let named = BTreeSet::from([item::HOOKSHOT.get()]);
+        assert!(choose(&spots, &wanted, &named, 7).is_empty());
+    }
+
+    /// A seed with the Hookshot in Kokiri Forest, and its diary hint.
+    fn diary() -> (Vec<Spot>, Vec<Dedicated>) {
+        let spots = vec![Spot {
+            hash: 7,
+            area: flag::KOKIRI_FOREST.to_string(),
+            item: item::HOOKSHOT.to_string(),
+            ..Default::default()
+        }];
+        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        (spots.clone(), dedicated(&spots, &on))
+    }
+
+    #[test]
+    fn the_diary_hint_follows_the_hookshot_and_its_own_setting() {
+        needs_names!();
+        let (spots, answered) = diary();
+        assert_eq!(answered.len(), 1);
+        assert_eq!(answered[0].item, item::HOOKSHOT.get());
+        assert_eq!(answered[0].area, flag::KOKIRI_FOREST.get());
+        assert_eq!(answered[0].hash, Some(7));
+        assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT.get()]));
+        // Off, it says nothing.
+        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        // And with the Hookshot out of the pool, its setting says nothing.
+        let none = Spot {
+            item: item::HAMMER.to_string(),
+            ..spots[0].clone()
+        };
+        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        assert!(dedicated(&[none], &on).is_empty());
+    }
+
+    #[test]
+    fn the_diary_frame_names_the_item_and_where_it_is() {
+        let spec = &SPECS[0];
+        assert_eq!(
+            voiced(spec, "Hookshot", "Kokiri Forest", true),
+            "Whoever reads this: the Hookshot I keep waits in Kokiri Forest.\n--Dampé"
+        );
+        assert_eq!(
+            voiced(spec, "Hookshot", "Kokiri Forest", false),
+            "Hookshot:\nKokiri Forest"
+        );
+    }
+
+    #[test]
+    fn every_dedicated_hint_takes_over_a_line_the_dump_has() {
+        let Some(romfs) = dev_dump() else { return };
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let sarc = Sarc::new(&data).unwrap();
+            for spec in SPECS {
+                let path = message(spec.file);
+                let Ok(msbt) = Msbt::parse(sarc.get_data(&path).unwrap()) else {
+                    panic!("{rel} has no readable {path}");
+                };
+                for label in spec.labels {
+                    assert!(msbt.get(label).unwrap().is_some(), "{rel} has no {label}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_diary_names_where_this_seeds_hookshot_is() {
+        let Some(romfs) = dev_dump() else { return };
+        let (_, answered) = diary();
+        let name = crate::names::name_label(&romfs, item::HOOKSHOT.get()).unwrap();
+        let labels = HashMap::from([(item::HOOKSHOT.get(), name.unwrap())]);
+        let want = voiced(&SPECS[0], "Hookshot", "Kokiri Forest", true);
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let label = SPECS[0].labels[0];
+            let before = said(&data, DIARY, label);
+            let after = said(
+                &spoken(&data, &rel, &answered, &labels).unwrap(),
+                DIARY,
+                label,
+            );
+            assert_ne!(after, before, "{rel}");
+            if text::is_english(&rel) {
+                let flat = |s: &str| s.replace(['\n', ' '], "");
+                assert_eq!(flat(&after), flat(&want), "{after}");
+            } else {
+                assert!(after.contains('\n'), "{after}");
+            }
+        }
+    }
+
+    #[test]
+    fn no_dedicated_hint_leaves_the_page_as_the_game_wrote_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        assert_eq!(spoken(&data, &rel, &[], &HashMap::new()).unwrap(), data);
+    }
+
+    #[test]
+    fn the_gate_choice_asks_link_for_the_right_thing() {
+        let Some(romfs) = dev_dump() else { return };
+        let cases = cases(&romfs).unwrap();
+        let read = |gate| {
+            let mut rewrites = Rewrites::new();
+            quiet(&romfs, &mut rewrites, &cases, gate).unwrap();
+            ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
+                .unwrap()
+                .unwrap()
+        };
+        let mask = actor::ARMOR_CHILD_MASK_TRUTH.get();
+        let gem = item::AGONY_STONE.get();
+        // Always: the read starts at the stone, and asks for nothing.
+        let flow = read(StoneHints::Always);
+        assert_ne!(talk(&flow), flows::only(&flow, flows::IN_POUCH).unwrap());
+        // The Mask of Truth: the flow's own gate stands, asking for the mask.
+        let flow = read(StoneHints::MaskTruth);
+        let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
+        assert_eq!(talk(&flow), asked);
+        assert_eq!(asked_of(&flow, asked), mask);
+        // The Echo Gem: the same gate, asking for the gem, and going
+        // straight to the stone's line.
+        let flow = read(StoneHints::AgonyStone);
+        let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
+        assert_eq!(talk(&flow), asked);
+        assert_eq!(asked_of(&flow, asked), gem);
+        let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind else {
+            panic!("no query on the pouch");
+        };
+        assert_eq!(arms.iter().find(|(a, _)| *a == 0).unwrap().1, init(&flow));
+        let navi = arms.iter().find(|(a, _)| *a == 1).unwrap().1;
+        assert!(talked(&flow, navi), "no gem still gets {navi}, not a talk");
+        // The read still ends at the stone's line.
+        let read = flows::only(&flow, READ).unwrap();
+        assert_eq!(
+            next(&flow, init(&flow)),
+            Some(flows::only(&flow, WHICH).unwrap())
+        );
+        assert_eq!(next(&flow, read), None);
+    }
+
+    /// The event `flow`'s `Talk` entry starts at.
+    fn talk(flow: &Flowchart) -> u16 {
+        (flow.entry_points.iter())
+            .find(|ep| ep.name == "Talk")
+            .unwrap()
+            .main
+            .unwrap()
+    }
+
+    /// The call that starts a stone's read.
+    fn init(flow: &Flowchart) -> u16 {
+        (0u16..)
+            .zip(&flow.events)
+            .find(|(_, e)| {
+                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
+                    if flowchart == INIT.0 && entry_point == INIT.1)
+            })
+            .map(|(i, _)| i)
+            .unwrap()
+    }
+
+    /// Whether event `at` is the call that talks instead, for a stone that
+    /// gets no hint.
+    fn talked(flow: &Flowchart, at: u16) -> bool {
+        matches!(&flow.events[at as usize].kind, EventKind::SubFlow { flowchart, entry_point, .. }
+            if flowchart == INIT.0 && entry_point != INIT.1)
+    }
+
+    /// What event `at`, a pouch query, asks Link for.
+    fn asked_of(flow: &Flowchart, at: u16) -> &str {
+        let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
+        flows::param(params, flows::ACTOR).unwrap()
+    }
+
+    /// What event `at` goes to next.
+    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
+        match &flow.events[at as usize].kind {
+            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
+            kind => panic!("{kind:?} has no next"),
+        }
+    }
+
+    /// The text a label holds in the archive `data`, at message file `file`.
+    fn said(data: &[u8], file: &Name, label: &str) -> String {
+        let sarc = Sarc::new(data).unwrap();
+        let path = message(file);
+        let msbt = Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
+        let parts = msbt.get(label).unwrap().unwrap();
+        (parts.iter())
+            .filter_map(|p| match p {
+                Part::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }

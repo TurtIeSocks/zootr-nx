@@ -615,11 +615,18 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Boss Heart Containers",
             "The heart container each of the eight bosses leaves behind is a check",
         ),
-        toggle(
+        choice(
             HINTS,
             place::HINTS,
             "Gossip Stone Hints",
-            "Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk",
+            "What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk",
+            StoneHints::label,
+        ),
+        toggle(
+            DAMPES_DIARY,
+            place::HINTS,
+            "Dampe's Diary Hint",
+            "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
         ),
     ]
 }

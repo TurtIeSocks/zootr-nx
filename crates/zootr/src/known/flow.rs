@@ -18,6 +18,7 @@ pub const COW_GIVE_MILK_GERUDO: &Name = &n!(0x381c992c0e98d5e8);
 pub const DEATH_MT_TRAIL_NPC_NPC_GORON_007_CHILD_TALK: &Name = &n!(0x2a8b3ac015c9f085);
 pub const DEFAULT_GET_MESSAGE: &Name = &n!(0x08fdc3430ecd09b1);
 pub const DEFEAT_GANON: &Name = &n!(0x0054206f58465766);
+pub const DIARY_HYLIA_DAMPE_ADULT: &Name = &n!(0x04fdbd7d3dd658b1);
 pub const DISPLAY_GET_BY_ACTOR_NAME: &Name = &n!(0xf676f46b9b9d4fe8);
 pub const DISPLAY_ITEM_ACTOR: &Name = &n!(0x2a1ebd868f1d2a5f);
 pub const DISPLAY_RUTO_GET_BY_ACTOR_NAME: &Name = &n!(0x54247f72bcbbd76c);

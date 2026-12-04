@@ -225,7 +225,7 @@ pub fn run() -> Result<()> {
             let release = crate::game::Release::of(romfs.root());
             let targets = Config::load()?.targets;
             let put = out.to(false).write(&targets, release, &run, None, |d| {
-                generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &run)
+                generate::write_mod(&romfs, d, &drops, &new_game, &[], &[], &[], &run)
             })?;
             if let Some(dir) = &put.into {
                 println!("wrote {}", dir.display());

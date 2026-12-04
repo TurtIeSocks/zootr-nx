@@ -185,10 +185,13 @@ pub fn shuffle(
     });
     places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
-    let hints = match (new_game.hints, &new_game.given_hints, &filled) {
+    let dedicated = hints::dedicated(&spots, &new_game.on);
+    let hints = match (new_game.stone_hints.on(), &new_game.given_hints, &filled) {
         (false, ..) => vec![],
         (true, Some(given), _) => given.clone(),
-        (true, None, Some((world, _))) => hints::choose(&spots, &world.items(), seed),
+        (true, None, Some((world, _))) => {
+            hints::choose(&spots, &world.items(), &hints::named(&dedicated), seed)
+        }
         (true, None, None) => vec![],
     };
     let (mut events, mut unprovable) = (Vec::new(), Vec::new());
@@ -210,7 +213,9 @@ pub fn shuffle(
             .collect();
     }
     run.step(Step::Writing)?;
-    let written = write_mod(romfs, mod_dir, &drops, new_game, &hints, &spots, run)?;
+    let written = write_mod(
+        romfs, mod_dir, &drops, new_game, &hints, &dedicated, &spots, run,
+    )?;
     let stones = match hints.is_empty() {
         true => vec![],
         false => hints::on_stones(

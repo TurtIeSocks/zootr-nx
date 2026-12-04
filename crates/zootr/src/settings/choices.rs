@@ -567,3 +567,33 @@ impl GerudoFortress {
         }
     }
 }
+
+/// What a gossip stone will tell Link when he reads it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum StoneHints {
+    /// Nothing: the stones read as in the game
+    #[default]
+    Off,
+    /// Its hint, with no mask and no small talk
+    Always,
+    /// Its hint only while Link holds the Echo Gem
+    AgonyStone,
+    /// Its hint only while Link wears the Mask of Truth
+    MaskTruth,
+}
+
+impl StoneHints {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Always => "Always",
+            Self::AgonyStone => "With the Echo Gem",
+            Self::MaskTruth => "With the Mask of Truth",
+        }
+    }
+
+    /// Whether a stone reads its hint at all.
+    pub fn on(self) -> bool {
+        self != Self::Off
+    }
+}

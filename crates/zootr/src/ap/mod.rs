@@ -238,6 +238,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
     ),
+    (
+        crate::settings::DAMPES_DIARY,
+        Later("a hint the world would name from its own placement"),
+    ),
 ];
 
 /// The queue's stages, as the app names them.
