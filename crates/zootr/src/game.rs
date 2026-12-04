@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, anyhow, bail};
 use nup_format::nso::Nso;
@@ -185,7 +185,32 @@ fn stamped_in(nup: &Nup, dir: nup_format::Dir, rel: &str) -> String {
     }
 }
 
-fn open(path: &Path) -> Result<Nup> {
+/// A `.nup` as it was opened: its path, size and when it was written.
+type Opened = (PathBuf, u64, Option<std::time::SystemTime>);
+
+/// The `.nup` opened last, kept while its file stays as it was: opening
+/// one reads and hashes its whole table of contents, 0.1 s for the game's,
+/// and a level reads a dozen files or more, each by its own open.
+static OPENED: Mutex<Option<(Opened, Arc<Nup>)>> = Mutex::new(None);
+
+fn open(path: &Path) -> Result<Arc<Nup>> {
+    let key = fs::metadata(path)
+        .ok()
+        .map(|m| (path.to_owned(), m.len(), m.modified().ok()));
+    let kept = || OPENED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((opened, nup)) = &*kept()
+        && Some(opened) == key.as_ref()
+    {
+        return Ok(nup.clone());
+    }
+    let nup = Arc::new(open_anew(path)?);
+    if let Some(key) = key {
+        *kept() = Some((key, nup.clone()));
+    }
+    Ok(nup)
+}
+
+fn open_anew(path: &Path) -> Result<Nup> {
     Nup::open(path).map_err(|e| {
         let kind = match &e {
             _ if !path.exists() => Some(BadDump::Missing),
@@ -431,7 +456,7 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
 
 /// The dump `romfs` was extracted from, opened, with its romfs folder.
 /// `None` for a folder dump, which holds every file itself.
-fn source(romfs: &Romfs) -> Result<Option<(Nup, nup_format::Dir)>> {
+fn source(romfs: &Romfs) -> Result<Option<(Arc<Nup>, nup_format::Dir)>> {
     let sources = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
     let Some((path, release)) = sources.get(romfs.root()).cloned() else {
         return Ok(None);
