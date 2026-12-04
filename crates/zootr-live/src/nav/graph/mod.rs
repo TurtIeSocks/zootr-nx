@@ -8,6 +8,7 @@ use std::fmt;
 use ounce_formats::{Footing, NavMesh, closest};
 use serde::Serialize;
 
+use super::Level;
 use super::climb::Climb;
 use super::crawl::Crawl;
 use super::floors::Grid;
@@ -225,6 +226,23 @@ pub struct Graph<'a> {
     spans: Vec<[[f32; 2]; 2]>,
 }
 
+/// What a graph worked out from a level's mesh, which borrows nothing of it:
+/// its face centers, links, swim sheets and lookup grid. [`Level::graph`]
+/// keeps one with the level, so the next graph of that level copies these
+/// instead of working them out again.
+#[derive(Clone)]
+pub(in crate::nav) struct Work {
+    centers: Vec<[f32; 3]>,
+    arcs: Vec<Vec<Arc>>,
+    waters: Vec<Water>,
+    shores: Vec<Shore>,
+    float: f32,
+    lava: Vec<bool>,
+    step_up: f32,
+    cells: Grid,
+    spans: Vec<[[f32; 2]; 2]>,
+}
+
 impl<'a> Graph<'a> {
     /// The graph of `mesh`, with a door link for each door in `placed` and
     /// a step up link for each ledge up to `step_up` high.
@@ -354,6 +372,57 @@ impl<'a> Graph<'a> {
     /// The graph with `solids` for its routes to go round.
     pub fn with_solids(self, solids: &'a [Solid]) -> Self {
         Self { solids, ..self }
+    }
+
+    /// What it worked out, moved out of it, for keeping with the level it
+    /// was built from.
+    pub(in crate::nav) fn work(self) -> Work {
+        let Self {
+            centers,
+            arcs,
+            waters,
+            shores,
+            float,
+            lava,
+            step_up,
+            cells,
+            spans,
+            ..
+        } = self;
+        Work {
+            centers,
+            arcs,
+            waters,
+            shores,
+            float,
+            lava,
+            step_up,
+            cells,
+            spans,
+        }
+    }
+
+    /// A graph of `level` from `work`: the same faces, links, swim sheets
+    /// and grid, copied from what was worked out once instead of worked out
+    /// again. `work` must be [`Graph::work`] of this very level, since a
+    /// level keeps its own and its faces are numbered by its own mesh.
+    pub(in crate::nav) fn of(level: &'a Level, work: &Work) -> Self {
+        Self {
+            mesh: &level.mesh,
+            solids: &level.solids,
+            walls: &level.walls.air,
+            solid: &level.walls.solid,
+            unread: &level.walls.unread,
+            centers: work.centers.clone(),
+            arcs: work.arcs.clone(),
+            waters: work.waters.clone(),
+            shores: work.shores.clone(),
+            float: work.float,
+            lava: work.lava.clone(),
+            step_up: work.step_up,
+            cells: work.cells.clone(),
+            spans: work.spans.clone(),
+        }
     }
 
     /// The faces that may lie within `r` of (x, z).
