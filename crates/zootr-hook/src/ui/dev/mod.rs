@@ -69,6 +69,12 @@ pub const PANES: [&str; 4] = [TITLE_PANE, AGE_PANE, HOUR_PANE, LINE_PANE];
 
 /// The header's age words: (the label the hook asks for, its text).
 pub const AGES: [(&str, &str); 2] = [("Child", "Child"), ("Adult", "Adult")];
+
+/// The age word for the child flag. `usize::from` reads a bool as 1 for
+/// true, so the child's word is the one at the higher index.
+pub fn age(child: bool) -> &'static str {
+    AGES[usize::from(!child)].0
+}
 /// The hour labels' prefix, and how many hours a day has: `H00` to `H23`,
 /// each its time of day.
 pub const HOUR: &[u8] = b"H";
@@ -88,6 +94,14 @@ pub fn hour(h: u32) -> super::znx::Label {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The live round read "Adult" for a child Link: the flag answers true
+    /// for child, and `usize::from` reads true as 1.
+    #[test]
+    fn the_child_flag_picks_the_child_word() {
+        assert_eq!(age(true), AGES[0].0);
+        assert_eq!(age(false), AGES[1].0);
+    }
 
     #[test]
     fn the_click_opens_the_card_and_closes_it_again() {

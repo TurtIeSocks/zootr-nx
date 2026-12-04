@@ -164,7 +164,7 @@ unsafe fn fill(main: usize, o: &crate::Offsets, card_at: usize) {
         };
         put(main, o, root, dev::TITLE_PANE, dev::TITLE.0);
         let age = match (single(main, o.gamedata)).and_then(|gd| get_bool(main, o, gd, CHILD)) {
-            Some(child) => AGES[usize::from(child)],
+            Some(child) => dev::age(child),
             None => dev::NO_DATA.0,
         };
         put(main, o, root, dev::AGE_PANE, age);
@@ -189,9 +189,6 @@ unsafe fn hour(main: usize, o: &crate::Offsets) -> Option<u32> {
         Some(secs / SECONDS_AN_HOUR % HOURS)
     }
 }
-
-/// The child's and adult's words.
-const AGES: [&str; 2] = [dev::AGES[0].0, dev::AGES[1].0];
 
 /// Puts the message file's line `text` in the card's pane `pane`.
 ///
