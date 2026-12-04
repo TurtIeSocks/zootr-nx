@@ -4,128 +4,132 @@
 #
 # Era limits follow the original game until a playtest says otherwise.
 
-explosives = "bombs or bombchus"
-# A bag bomb lifts without the Power Bracelet, as Ship has it (the hook's
-# `lift_target`): only bomb flowers ask a grip, the Goron Bracelet's.
-bombs = "item:bomb-bag"
+# Ship's `CanUseSword` for adult. The Giant's Knife breaks, so it's out.
+adult-sword = "master-sword or (adult and item:biggorons-sword)"
+
+blue-fire = "adult and bottle"
+
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
 # the seed keeps it only where something caps them.
 bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)"
 
-hammer = "adult and item:megaton-hammer"
-# Link lifts what asks no grade: the Power Bracelet or any bracelet above
-# it, which `item:power-bracelet` knows. Lifting unshuffled, he lifts from
-# the start; the setting word keeps that for the Archipelago export, which
-# opens it.
-lift = "item:power-bracelet or setting:shuffle-lift=off"
-# Link swims (stays in deep water) with the Bronze Scale or any scale
-# above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims
-# from the start.
-swim = "item:bronze-scale or setting:shuffle-swim=off"
-# Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
-# Feather. Jumping unshuffled, he jumps from the start. Running off a
-# ledge only drops him, so a drop needs no word.
-jump = "item:rocs-feather or setting:shuffle-jump=off"
-# A block, grave or statue Link pushes or pulls: the same grip, as Ship
-# has it.
-push = "lift"
-# A small rock: lifted, or broken by a blast or the hammer, the only
-# damage its table takes.
-small-rock = "lift or explosives or hammer"
-# A pot: lifted, or broken by a blow (a slash broke one without the
-# bracelet, live), a blast or the hammer.
-pot = "lift or melee or explosives or hammer"
-goron-bracelet = "item:goron-bracelet"
-silver-gauntlets = "adult and item:silver-gauntlets"
-gold-gauntlets = "adult and item:golden-gauntlets"
+# A bag bomb lifts without the Power Bracelet, as Ship has it (the hook's
+# `lift_target`): only bomb flowers ask a grip, the Goron Bracelet's.
+bombs = "item:bomb-bag"
 
-slingshot = "child and item:slingshot"
-bow = "adult and item:bow"
 boomerang = "child and item:boomerang"
-hookshot = "adult and item:hookshot"
-longshot = "adult and item:longshot"
 
-# Any item whose pouch row turns the meter on in the game. With the setting
-# "magic comes with the first magic item" off, only a Magic Meter or
-# Doubled Magic does.
-magic-item = "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin"
-magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
-mirror-shield = "adult and item:mirror-shield"
-dins-fire = "magic and item:dins-fire"
-fire = "dins-fire or (magic and bow and item:fire-arrows)"
 # Any bottle the pool deals: Ship's normal bottles (`bottles::CONTENTS`) and
 # the letter.
 bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
-blue-fire = "adult and bottle"
-# A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
-# only makes its emblem glow (playtest 2026-11-30, eight hits on two
-# switches, neither flag set), as in both references.
-light = "mirror-shield"
-# Pro's No Lens of Truth expects Link to find what it shows without it.
-lens = "setting:trick-no-lens or (magic and item:lens-of-truth)"
 
-kokiri-sword = "child and item:kokiri-sword"
-deku-shield = "child and item:deku-shield-chest"
-hylian-shield = "adult and item:hylian-shield-chest"
-# Deku Babas drop them and the Kokiri shop sells them. Only child Link
-# holds them, and they carry fire from a lit torch. A shuffled stick bag
-# must be found first: unshuffled, the first stick brings it.
-sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
-# Deku Babas drop them too, and both ages throw them. A shuffled nut bag
-# must be found first, as with sticks.
-nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
-silver-scale = "item:silver-scale"
-# Link holds rupees: the Kokiri Wallet or any wallet above it. A new game
-# holds it while it isn't shuffled, which `item:kokiri-wallet` knows; the
-# setting word keeps that for the Archipelago export, which opens it. Shops, Great Fairies and scrubs ask
-# their price's wallet in code (`Ctx::wallet`); every other price fits the
-# Kokiri Wallet, so a rule asks this.
-wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
-# Each boots use was audited for a child, for when the Both Ages toggles
-# join logic: only the Hyrule Field grotto's child crates and Dodongo's
-# Cavern's eye targets open to him, the rest lie in adult places.
-iron-boots = "adult and item:iron-boots"
-hover-boots = "adult and item:hover-boots"
-# Shops sell the pouch item, the givers hand over the pickup actor.
-# Pro's No Zora Tunic and No Goron Tunic expect Link to get through on
-# the drowning and heat timers.
-zora-tunic = "setting:trick-no-zora-tunic or (adult and (item:zora-tunic or item:zora-tunic-pickup))"
-goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
+bow = "adult and item:bow"
+
+# A cracked boulder: its damage table takes a bomb's blast or the hammer.
+break-boulder = "explosives or hammer"
+
+# Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
+# wakes him. Met Zelda starts with him woken and gone.
+courtyard = "setting:met-zelda or item:cucco"
+
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
 crater-gap = "goron-tunic and (hookshot or hover-boots)"
-# Gerudo Valley's big bridge, between the Hyrule Field side and the
-# fortress side (the tent, its grotto, the chest and the fortress gate). A
-# guard at the bridge's end turns child Link back, and both maps' navmeshes
-# split there. Once the carpenters are freed the span is mended and adult
-# Link walks over. Otherwise he jumps the gap on Epona or pulls himself
-# across with the Longshot.
-valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+
+# Every weapon and magic attack that does damage: blades and sticks,
+# blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
+# What a hit switch takes, and an enemy whose damage table zeroes none of
+# them.
+damage = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+
+deku-shield = "child and item:deku-shield-chest"
+digging = "always"
+dins-fire = "magic and item:dins-fire"
+
+# Epona, won from Ingo in a race he asks 20 rupees to ride first.
+epona = "eponas-song and wallet"
+
+eponas-song = "ocarina and item:eponas-song"
+explosives = "bombs or bombchus"
+
+# A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
+# Boomerang.
+far-switch = "explosives or bow or hookshot or slingshot or boomerang"
+
+fire = "dins-fire or (magic and bow and item:fire-arrows)"
+
+# A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
+# blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
+flare-dancer = "hammer or hookshot or (explosives and (melee or bow or slingshot or boomerang))"
+
 # Getting to the fortress side, for a source that needs a trip there: over
 # the bridge, or the back way, Requiem to the Colossus, the Wasteland with
 # the Lens, and the Hover Boots over the quicksand into the fortress. A
 # check there stands in the valley's fortress side region instead.
 fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spirit and lens and hover-boots)"
 
-# Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
-# wakes him. Met Zelda starts with him woken and gone.
-courtyard = "setting:met-zelda or item:cucco"
-# Ganon's Castle's barrier is down: its six trials cleared (the coarse
-# list, with the Light Arrows for each barrier, and four trials' silver
-# rupees), or Ganon's Trials is Done.
-trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and magic and bow and (item:dins-fire or item:fire-arrows) and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and item:light-arrows)"
+gold-gauntlets = "adult and item:golden-gauntlets"
 
-ocarina = "item:fairy-ocarina"
-zeldas-lullaby = "ocarina and item:zeldas-lullaby"
-eponas-song = "ocarina and item:eponas-song"
-sarias-song = "ocarina and item:sarias-song"
-song-of-storms = "ocarina and item:song-of-storms"
-song-of-time = "ocarina and item:song-of-time"
-scarecrow = "hookshot and ocarina and item:scarecrows-song"
+# Many Gold Skulltulas sit up a wall, and which ones isn't read yet, so
+# logic wants a way to reach every one.
+gold-skulltula = "boomerang or hookshot"
+
+goron-bracelet = "item:goron-bracelet"
+goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
+hammer = "adult and item:megaton-hammer"
+hookshot = "adult and item:hookshot"
+hover-boots = "adult and item:hover-boots"
+
+# What hurts an ordinary enemy: the attacks the damage tables of the
+# Wolfos, Dinolfos, Like Like and Skulltula take
+# (`actors/enemies.derived.toml`).
+# Their tables zero the Boomerang and the Hookshot, so it stays narrower
+# than `damage`.
+hurt = "melee or explosives or hammer or slingshot or bow or fire"
+
+hylian-shield = "adult and item:hylian-shield-chest"
+
+# Each boots use was audited for a child, for when the Both Ages toggles
+# join logic: only the Hyrule Field grotto's child crates and Dodongo's
+# Cavern's eye targets open to him, the rest lie in adult places.
+iron-boots = "adult and item:iron-boots"
+
+# Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
+# Feather. Jumping unshuffled, he jumps from the start. Running off a
+# ledge only drops him, so a drop needs no word.
+jump = "item:rocs-feather or setting:shuffle-jump=off"
+
+# Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
+# gives the slingshot seed 0, and a bomb's blast falls short of them.
+knock-down = "bow or boomerang or hookshot"
+
+kokiri-sword = "child and item:kokiri-sword"
+
+# Pro's No Lens of Truth expects Link to find what it shows without it.
+lens = "setting:trick-no-lens or (magic and item:lens-of-truth)"
+
+# Link lifts what asks no grade: the Power Bracelet or any bracelet above
+# it, which `item:power-bracelet` knows. Lifting unshuffled, he lifts from
+# the start; the setting word keeps that for the Archipelago export, which
+# opens it.
+lift = "item:power-bracelet or setting:shuffle-lift=off"
+
+# A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
+# only makes its emblem glow (playtest 2026-11-30, eight hits on two
+# switches, neither flag set), as in both references.
+light = "mirror-shield"
+
+longshot = "adult and item:longshot"
+magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
 magic-beans = "item:magic-bean"
-# Epona, won from Ingo in a race he asks 20 rupees to ride first.
-epona = "eponas-song and wallet"
+
+# Any item whose pouch row turns the meter on in the game. With the setting
+# "magic comes with the first magic item" off, only a Magic Meter or
+# Doubled Magic does.
+magic-item = "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin"
+
+mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
 
 # The masks the Deku Theater asks for: found in the pool with
 # `shuffle-masks`, else lent by the Happy Mask Shop. The shop opens once the
@@ -133,50 +137,89 @@ epona = "eponas-song and wallet"
 # on the last one paid for. The Mask of Truth comes after every mask is
 # sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
 mask-shop = "setting:shuffle-masks=off and item:zeldas-letter and wallet"
+
+# The Master Sword. With Master Sword shuffle off, the pedestal gives it
+# to every adult (a vanilla source at the Temple of Time).
+master-sword = "adult and item:master-sword"
+
+# A weapon that hurts a boss up close. Ship's boss rules want a blade or a
+# stick, not any damage.
+melee = "adult-sword or kokiri-sword or sticks"
+
+mirror-shield = "adult and item:mirror-shield"
+
+# Deku Babas drop them too, and both ages throw them. A shuffled nut bag
+# must be found first, as with sticks.
+nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
+
+ocarina = "item:fairy-ocarina"
+
+# A pot: lifted, or broken by a blow (a slash broke one without the
+# bracelet, live), a blast or the hammer.
+pot = "lift or melee or explosives or hammer"
+
+# A block, grave or statue Link pushes or pulls: the same grip, as Ship
+# has it.
+push = "lift"
+
+sarias-song = "ocarina and item:sarias-song"
+scarecrow = "hookshot and ocarina and item:scarecrows-song"
+silver-gauntlets = "adult and item:silver-gauntlets"
+silver-rupees = "always"
+silver-scale = "item:silver-scale"
 skull-mask = "item:skull-mask or mask-shop"
-mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
+slingshot = "child and item:slingshot"
 
 # Keys stay in their vanilla chests, and the vanilla game reaches each one
 # before its door. With `keys` at start Link holds every key from the
 # beginning, so this is true by construction. Silver rupees sit in the
 # room they open. Dig spots are on the playtest list.
 small-key = "always"
-silver-rupees = "always"
-digging = "always"
 
-# Many Gold Skulltulas sit up a wall, and which ones isn't read yet, so
-# logic wants a way to reach every one.
-gold-skulltula = "boomerang or hookshot"
-# The Master Sword. With Master Sword shuffle off, the pedestal gives it
-# to every adult (a vanilla source at the Temple of Time).
-master-sword = "adult and item:master-sword"
-# Ship's `CanUseSword` for adult. The Giant's Knife breaks, so it's out.
-adult-sword = "master-sword or (adult and item:biggorons-sword)"
-# A weapon that hurts a boss up close. Ship's boss rules want a blade or a
-# stick, not any damage.
-melee = "adult-sword or kokiri-sword or sticks"
-# What hurts an ordinary enemy: the attacks the damage tables of the
-# Wolfos, Dinolfos, Like Like and Skulltula take
-# (`actors/enemies.derived.toml`).
-# Their tables zero the Boomerang and the Hookshot, so it stays narrower
-# than `damage`.
-hurt = "melee or explosives or hammer or slingshot or bow or fire"
-# Every weapon and magic attack that does damage: blades and sticks,
-# blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
-# What a hit switch takes, and an enemy whose damage table zeroes none of
-# them.
-damage = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+# A small rock: lifted, or broken by a blast or the hammer, the only
+# damage its table takes.
+small-rock = "lift or explosives or hammer"
+
+song-of-storms = "ocarina and item:song-of-storms"
+song-of-time = "ocarina and item:song-of-time"
+
+# Deku Babas drop them and the Kokiri shop sells them. Only child Link
+# holds them, and they carry fire from a lit torch. A shuffled stick bag
+# must be found first: unshuffled, the first stick brings it.
+sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
+
 # A Business Scrub sells only once stunned: hit with a weapon, or its
 # nut sent back off a shield.
 stun-scrub = "melee or deku-shield or slingshot or boomerang"
-# A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
-# Boomerang.
-far-switch = "explosives or bow or hookshot or slingshot or boomerang"
-# A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
-# blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
-flare-dancer = "hammer or hookshot or (explosives and (melee or bow or slingshot or boomerang))"
-# A cracked boulder: its damage table takes a bomb's blast or the hammer.
-break-boulder = "explosives or hammer"
-# Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
-# gives the slingshot seed 0, and a bomb's blast falls short of them.
-knock-down = "bow or boomerang or hookshot"
+
+# Link swims (stays in deep water) with the Bronze Scale or any scale
+# above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims
+# from the start.
+swim = "item:bronze-scale or setting:shuffle-swim=off"
+
+# Ganon's Castle's barrier is down: its six trials cleared (the coarse
+# list, with the Light Arrows for each barrier, and four trials' silver
+# rupees), or Ganon's Trials is Done.
+trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and magic and bow and (item:dins-fire or item:fire-arrows) and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and item:light-arrows)"
+
+# Gerudo Valley's big bridge, between the Hyrule Field side and the
+# fortress side (the tent, its grotto, the chest and the fortress gate). A
+# guard at the bridge's end turns child Link back, and both maps' navmeshes
+# split there. Once the carpenters are freed the span is mended and adult
+# Link walks over. Otherwise he jumps the gap on Epona or pulls himself
+# across with the Longshot.
+valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+
+# Link holds rupees: the Kokiri Wallet or any wallet above it. A new game
+# holds it while it isn't shuffled, which `item:kokiri-wallet` knows; the
+# setting word keeps that for the Archipelago export, which opens it. Shops, Great Fairies and scrubs ask
+# their price's wallet in code (`Ctx::wallet`); every other price fits the
+# Kokiri Wallet, so a rule asks this.
+wallet = "item:kokiri-wallet or setting:shuffle-kokiri-wallet=off"
+
+zeldas-lullaby = "ocarina and item:zeldas-lullaby"
+
+# Shops sell the pouch item, the givers hand over the pickup actor.
+# Pro's No Zora Tunic and No Goron Tunic expect Link to get through on
+# the drowning and heat timers.
+zora-tunic = "setting:trick-no-zora-tunic or (adult and (item:zora-tunic or item:zora-tunic-pickup))"
