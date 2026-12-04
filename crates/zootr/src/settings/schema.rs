@@ -670,6 +670,24 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Altar Legend Hint",
             "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Off, the legend reads as in the game",
         ),
+        toggle(
+            ZELDA_ARROWS,
+            place::HINTS,
+            "Zelda's Light Arrows Hint",
+            "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Off, she offers them as in the game",
+        ),
+        toggle(
+            GANONDORF,
+            place::HINTS,
+            "Ganondorf Hint",
+            "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Off, he speaks as in the game",
+        ),
+        toggle(
+            OCARINA_TIME,
+            place::HINTS,
+            "Ocarina of Time Hint",
+            "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Off, she speaks as in the game",
+        ),
     ]
 }
 
