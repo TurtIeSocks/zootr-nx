@@ -23,24 +23,26 @@ const COPIES: usize = 4;
 const ANIMS: usize = 0x140;
 /// Below the screen (2160 high, its middle 0).
 const OFF_SCREEN: [f32; 2] = [0.0, -4000.0];
-/// The card's panel: the info bar's background strip, resized. Its texture
-/// is 320 texels wide and the game already stretches it to 1880 for the bar,
-/// so a card this shape asks for less stretch than the bar takes.
-const PANEL: [f32; 2] = [1400.0, 300.0];
+/// The card's panel: the info bar's background strip, at the size the game's
+/// own hint band draws it. The art is a wide soft band, and stretching it
+/// square (1400x300 live) left a frosted blob 900x135 that covered neither
+/// the title nor the whole card.
+const PANEL: [f32; 2] = [1880.0, 160.0];
 const PANEL_AT: [f32; 2] = [0.0, -800.0];
-/// The card's header line, and the step down to the line under it, in the
-/// layout's units (a 3840 by 2160 screen, its middle 0, y up). The live
-/// round moves the card once it's on screen beside the game's own hint
-/// band; these put it just above the band, both lines inside the panel.
-const TOP: f32 = -760.0;
-const PITCH: f32 = 80.0;
-const HEIGHT: f32 = 70.0;
+/// The card's header line, the step down to the line under it, and each
+/// line's box height, in the layout's units (a 3840 by 2160 screen, its
+/// middle 0, y up). The strip draws at the width its pane asks for and
+/// ~135 tall whatever that box is, hanging from the box's top: the two
+/// lines fit inside those 135, not inside PANEL.
+const TOP: f32 = -750.0;
+const PITCH: f32 = 60.0;
+const HEIGHT: f32 = 52.0;
 /// Each pane, in [`dev::PANES`]' order: where it starts across the screen,
 /// which line it's on, how wide its box is, and where its text sits in it.
 const AT: [(f32, usize, f32, Place); 4] = [
-    (-500.0, 0, 300.0, Place::Left),
-    (-100.0, 0, 300.0, Place::Centre),
-    (300.0, 0, 240.0, Place::Centre),
+    (-780.0, 0, 300.0, Place::Left),
+    (-180.0, 0, 300.0, Place::Centre),
+    (320.0, 0, 240.0, Place::Centre),
     (0.0, 1, 1240.0, Place::Centre),
 ];
 
