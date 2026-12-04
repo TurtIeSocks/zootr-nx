@@ -3,6 +3,11 @@
 //! the flags its waters show by. Building a level took 8 s (release) to
 //! 14 s (dev) a warp in Kakariko Village (Mac, 2026-12-03), and the app
 //! warps there again and again.
+//!
+//! The verdict after a warp ([`super::bounds::read`]) reads the same map's
+//! level, so it asks for it here too: a map whose water flags all read off
+//! is keyed as one with no flag at all ([`floored_off`]), and the verdict
+//! judges the level the warp just built instead of building its own.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -56,12 +61,26 @@ impl<K: PartialEq, V> Kept<K, V> {
 }
 
 /// What a level with its floors is built from that a warp reads live.
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 struct Key {
     game: PathBuf,
     map: String,
     child: bool,
+    /// Only the waters' flags that are set: a map whose waters all read off
+    /// is keyed as one with none, since [`Level::built`] gives them the same
+    /// waters either way ([`floored_off`]).
     flags: BTreeMap<String, bool>,
+}
+
+impl Key {
+    fn of(game: &Path, map: &str, child: bool, flags: BTreeMap<String, bool>) -> Self {
+        Self {
+            game: game.into(),
+            map: map.to_owned(),
+            child,
+            flags: flags.into_iter().filter(|(_, set)| *set).collect(),
+        }
+    }
 }
 
 /// A few maps' levels: a map and its neighbours, both ages.
@@ -72,15 +91,26 @@ static LEVELS: Kept<Key, Level> = Kept::new(4);
 pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
     let state = dev.state()?;
     let placed = warp::placements_in(romfs, &state.map)?;
-    let key = Key {
-        game: game.into(),
-        flags: super::water_flags(dev, &placed),
-        map: state.map,
-        child: state.child,
-    };
+    let key = Key::of(
+        game,
+        &state.map,
+        state.child,
+        super::water_flags(dev, &placed),
+    );
     let (map, child, flags) = (key.map.clone(), key.child, key.flags.clone());
     LEVELS.get(key, || {
         Level::built(romfs, game, &map, child, &flags)?.with_floors(romfs, &[])
+    })
+}
+
+/// [`floored`] for `map` as a child or not, every water flag taken as not
+/// set: the level a verdict reads, kept under the same key a warp beside a
+/// check used when none of that map's water flags was set. So the verdict
+/// after a warp judges the level the warp just built, instead of building
+/// it again.
+pub fn floored_off(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Arc<Level>> {
+    LEVELS.get(Key::of(game, map, child, BTreeMap::new()), || {
+        Level::built(romfs, game, map, child, &BTreeMap::new())?.with_floors(romfs, &[])
     })
 }
 
@@ -117,6 +147,54 @@ mod tests {
         let kept: Kept<&str, u32> = Kept::new(2);
         assert!(kept.get("village", || anyhow::bail!("no dump")).is_err());
         assert_eq!(*kept.get("village", || Ok(7)).unwrap(), 7);
+    }
+
+    fn flags(named: &[(&str, bool)]) -> BTreeMap<String, bool> {
+        named
+            .iter()
+            .map(|(name, set)| ((*name).to_owned(), *set))
+            .collect()
+    }
+
+    #[test]
+    fn a_key_keeps_only_the_water_flags_that_are_set() {
+        let game = Path::new("Fake.dump");
+        let map = "FakeVillage_Child";
+        let off = Key::of(game, map, true, flags(&[("FakeWaterFlag", false)]));
+        assert_eq!(off, Key::of(game, map, true, flags(&[])));
+        assert_ne!(
+            off,
+            Key::of(game, map, true, flags(&[("FakeWaterFlag", true)]))
+        );
+        assert_ne!(off, Key::of(game, "FakeVillage_Adult", true, flags(&[])));
+        assert_ne!(off, Key::of(Path::new("Other.dump"), map, true, flags(&[])));
+    }
+
+    /// A warp whose waters all read off and the verdict after it ask for the
+    /// same level; a warp with a water flag set asks for its own.
+    #[test]
+    fn the_verdict_after_a_warp_reuses_its_level_when_no_water_flag_is_set() {
+        let kept: Kept<Key, u32> = Kept::new(4);
+        let made = Cell::new(0);
+        let get = |key: Key| {
+            *kept
+                .get(key, || {
+                    made.set(made.get() + 1);
+                    Ok(made.get())
+                })
+                .unwrap()
+        };
+        let (game, map) = (Path::new("Fake.dump"), "FakeVillage_Child");
+        let warped = get(Key::of(
+            game,
+            map,
+            true,
+            flags(&[("FakeWaterFlag", false), ("FakeOtherFlag", false)]),
+        ));
+        assert_eq!(get(Key::of(game, map, true, flags(&[]))), warped);
+        assert_eq!(made.get(), 1, "the verdict reuses the warp's level");
+        get(Key::of(game, map, true, flags(&[("FakeWaterFlag", true)])));
+        assert_eq!(made.get(), 2, "a set flag is its own level");
     }
 
     /// The maps a first warp is timed in, each with Link a child or not:

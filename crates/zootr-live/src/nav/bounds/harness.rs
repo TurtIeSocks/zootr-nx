@@ -156,7 +156,7 @@ fn score(text: &'static str) {
     let mut misses = vec![];
     let (mut derived, mut followed, mut unlive) = (0, 0, 0);
     for ((map, child), spots) in by_map {
-        let level = level(&romfs, game, map, child).unwrap();
+        let level = crate::nav::kept::floored_off(&romfs, game, map, child).unwrap();
         let rooms = rooms_on(&book, map);
         let every = parts::every_item(&book, &Ctx::for_checks(), &rooms).unwrap();
         let sight = Sight::of(&romfs, &level, &book, &every).unwrap();
