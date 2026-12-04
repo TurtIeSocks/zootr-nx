@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, bail};
 use nup_format::nso::Nso;
@@ -188,26 +188,69 @@ fn stamped_in(nup: &Nup, dir: nup_format::Dir, rel: &str) -> String {
 /// A `.nup` as it was opened: its path, size and when it was written.
 type Opened = (PathBuf, u64, Option<std::time::SystemTime>);
 
+/// An open `.nup`, with its romfs's files listed once a read walks them.
+struct Dump {
+    nup: Nup,
+    files: OnceLock<Vec<(String, nup_format::File)>>,
+}
+
+impl std::ops::Deref for Dump {
+    type Target = Nup;
+
+    fn deref(&self) -> &Nup {
+        &self.nup
+    }
+}
+
+impl Dump {
+    /// Every file of its romfs by its path, in the order [`walk`] meets
+    /// them: a level reads a dozen files or more by a piece of their
+    /// path, and walking the package's tree for each took 20 ms a file.
+    fn files(&self) -> Result<&[(String, nup_format::File)]> {
+        if self.files.get().is_none() {
+            let mut found = vec![];
+            list(&self.nup, romfs(&self.nup, None)?.0, "", &mut found);
+            _ = self.files.set(found);
+        }
+        Ok(self.files.get().map_or(&[], Vec::as_slice))
+    }
+}
+
+/// Every file under `dir`, whose path is `at`, onto `found`, as [`walk`]
+/// goes.
+fn list(nup: &Nup, dir: nup_format::Dir, at: &str, found: &mut Vec<(String, nup_format::File)>) {
+    for node in nup.children(dir) {
+        let path = format!("{at}{}", nup.name(node));
+        match node {
+            Node::Dir(d) => list(nup, d, &format!("{path}/"), found),
+            Node::File(file) => found.push((path, file)),
+        }
+    }
+}
+
 /// The `.nup` opened last, kept while its file stays as it was: opening
 /// one reads and hashes its whole table of contents, 0.1 s for the game's,
 /// and a level reads a dozen files or more, each by its own open.
-static OPENED: Mutex<Option<(Opened, Arc<Nup>)>> = Mutex::new(None);
+static OPENED: Mutex<Option<(Opened, Arc<Dump>)>> = Mutex::new(None);
 
-fn open(path: &Path) -> Result<Arc<Nup>> {
+fn open(path: &Path) -> Result<Arc<Dump>> {
     let key = fs::metadata(path)
         .ok()
         .map(|m| (path.to_owned(), m.len(), m.modified().ok()));
     let kept = || OPENED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((opened, nup)) = &*kept()
+    if let Some((opened, dump)) = &*kept()
         && Some(opened) == key.as_ref()
     {
-        return Ok(nup.clone());
+        return Ok(dump.clone());
     }
-    let nup = Arc::new(open_anew(path)?);
+    let dump = Arc::new(Dump {
+        nup: open_anew(path)?,
+        files: OnceLock::new(),
+    });
     if let Some(key) = key {
-        *kept() = Some((key, nup.clone()));
+        *kept() = Some((key, dump.clone()));
     }
-    Ok(nup)
+    Ok(dump)
 }
 
 fn open_anew(path: &Path) -> Result<Nup> {
@@ -456,7 +499,7 @@ pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
 
 /// The dump `romfs` was extracted from, opened, with its romfs folder.
 /// `None` for a folder dump, which holds every file itself.
-fn source(romfs: &Romfs) -> Result<Option<(Arc<Nup>, nup_format::Dir)>> {
+fn source(romfs: &Romfs) -> Result<Option<(Arc<Dump>, nup_format::Dir)>> {
     let sources = SOURCES.lock().unwrap_or_else(|e| e.into_inner());
     let Some((path, release)) = sources.get(romfs.root()).cloned() else {
         return Ok(None);
@@ -527,7 +570,9 @@ pub fn each(
     pattern: &str,
     f: impl FnMut(String, Vec<u8>) -> Result<()>,
 ) -> Result<()> {
-    each_where(path, |p| p.contains(pattern), f)
+    // The pattern is made ready once for every path it's looked for in.
+    let pattern = memchr::memmem::Finder::new(pattern);
+    each_where(path, |p| pattern.find(p.as_bytes()).is_some(), f)
 }
 
 /// [`each_where`], opening archives: a SARC hands over each member as
@@ -573,8 +618,13 @@ pub fn each_where(
         }
         return Ok(());
     }
-    let nup = open(path)?;
-    walk(&nup, romfs(&nup, None)?.0, "", &keep, &mut f)
+    let dump = open(path)?;
+    for (rel, file) in dump.files()? {
+        if keep(rel) {
+            f(rel.clone(), dump.read(*file)?)?;
+        }
+    }
+    Ok(())
 }
 
 fn walk(
