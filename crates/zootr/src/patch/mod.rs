@@ -154,12 +154,14 @@ impl Hook {
     }
 
     /// Where each of the hook's slots branches, in their order: past each
-    /// hooked function's `pacibsp`, then to each controller read's stub.
+    /// hooked function's `pacibsp`, then to each controller read's stub,
+    /// then to the system tick's.
     fn slot_targets(&self) -> impl Iterator<Item = u32> + use<> {
         let b = &self.build;
         (hooks(b).into_iter())
             .map(|(at, _)| at + 4)
             .chain(npad_stubs(b))
+            .chain(tick_stubs(b))
             .chain(znx::resumes(b))
     }
 
@@ -518,6 +520,7 @@ mod tests {
             let (raw, code) = (h.linked.rooms[0].bytes, &h.rooms().unwrap()[0].1);
             let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
             let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
+                .chain(tick_stubs(b))
                 .chain(znx::resumes(b))
                 .collect();
             for (i, &to) in targets.iter().enumerate() {

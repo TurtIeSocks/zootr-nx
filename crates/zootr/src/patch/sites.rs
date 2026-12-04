@@ -85,6 +85,10 @@ pub(super) const fn npad_stubs(b: &Build) -> [u32; 3] {
         b.imports.npad_dual,
     ]
 }
+/// The game's system tick stubs, the hook's clock, in its slots' order.
+pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
+    [b.imports.tick, b.imports.tick_frequency]
+}
 /// Each hooked function and the entry the `b` over its `pacibsp` goes to.
 /// Link's update runs the mailbox's requests and the dev switches in a
 /// seed with [`DEV`], and springs ice traps. The nock sets Link's

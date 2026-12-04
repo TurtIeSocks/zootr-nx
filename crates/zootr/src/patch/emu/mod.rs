@@ -22,6 +22,8 @@ const SCRATCH: u64 = 0x3000_0000;
 const SENTINEL: u64 = 0x4000_0000;
 /// What a stubbed game function returns in `x0`, distinct at every width.
 const MARK: u64 = 0x0123_4567_89ab_cdef;
+/// The Switch's system tick frequency.
+const TICKS_PER_SECOND: u64 = 19_200_000;
 /// Instructions a run may take before it counts as a loop.
 const BUDGET: usize = 1_000_000;
 
@@ -153,7 +155,19 @@ impl Machine {
         // first one past the start stops the run, unless it's where the run
         // ends.
         let ours: Vec<Range<u32>> = r.rooms().iter().map(|r| r.at..r.end).collect();
+        // The system tick's stubs answer as a clock would: a 30 fps frame
+        // later each read, at the Switch's frequency.
+        let (tick, frequency) = (at(h.build.imports.tick), at(h.build.imports.tick_frequency));
+        let mut ticks = 0;
         uc.add_code_hook(BASE, at(r.text_end), move |uc, pc, _| {
+            if pc == tick || pc == frequency {
+                ticks += TICKS_PER_SECOND / 30;
+                let value = if pc == tick { ticks } else { TICKS_PER_SECOND };
+                let lr = uc.reg_read(R::X30).unwrap();
+                uc.reg_write(R::X0, value).unwrap();
+                uc.reg_write(R::PC, lr).unwrap();
+                return;
+            }
             let ours = ours.iter().any(|r| r.contains(&((pc - BASE) as u32)));
             let run = uc.get_data_mut();
             if !ours && pc != run.start && pc != run.until && run.left.is_none() {

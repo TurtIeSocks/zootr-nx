@@ -341,8 +341,9 @@ pub struct Branches {
     pub minus_header: u32,
 }
 
-/// The game's stubs for `nn::hid::GetNpadStates` the `npad_*` calls go to.
-/// The hook reaches them through its slots.
+/// The game's stubs for `nn::hid::GetNpadStates` the `npad_*` calls go to,
+/// and for the system tick the hook keeps time by. The hook reaches them
+/// through its slots.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Imports {
@@ -350,6 +351,10 @@ pub struct Imports {
     pub npad_full: u32,
     pub npad_handheld: u32,
     pub npad_dual: u32,
+    /// `nn::os::GetSystemTick` and `GetSystemTickFrequency`: the pair the
+    /// game times itself by, which every runner keeps in step.
+    pub tick: u32,
+    pub tick_frequency: u32,
 }
 
 /// The slots in the GOT that hold the address of a manager.
@@ -797,6 +802,8 @@ pub const V131072: Build = Build {
         npad_full: 0x3c4_2800,
         npad_handheld: 0x3c4_2830,
         npad_dual: 0x3c4_27f0,
+        tick: 0x3c4_1fd0,
+        tick_frequency: 0x3c4_2ec0,
     },
     got: Got {
         events: 0x4c7_e090,
