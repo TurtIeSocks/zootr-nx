@@ -64,24 +64,39 @@ pub(super) fn undealt(book: &Book) -> Values {
 /// rule), or an item, boss or event word.
 pub(super) fn needs() -> Values {
     let mut out = Values::default();
-    out.push(ALWAYS, "");
-    out.push("child", "");
-    out.push("adult", "");
+    out.push(ALWAYS, "Always met");
+    out.push("child", "Link is a child");
+    out.push("adult", "Link is an adult");
     let text = super::super::data::built_in(files::ABILITIES);
     let abilities: BTreeMap<String, String> = toml::from_str(text).expect("the ability words read");
     for (word, rule) in abilities {
         out.push(word, rule);
     }
-    for (prefix, table) in [
-        ("item", vocab::ITEMS),
-        ("beat", vocab::BEATS),
-        ("event", vocab::EVENTS),
-    ] {
-        for (word, _) in table {
-            out.push(format!("{prefix}:{word}"), "");
-        }
+    for (word, name) in vocab::ITEMS {
+        let item =
+            crate::ap::names::item(name.get(), false).map_or_else(|_| words(word), str::to_owned);
+        out.push(format!("item:{word}"), item);
+    }
+    for (word, _) in vocab::BEATS {
+        out.push(format!("beat:{word}"), format!("{} beaten", words(word)));
+    }
+    for (word, _) in vocab::EVENTS {
+        out.push(
+            format!("event:{word}"),
+            format!("Story event: {}", words(word)),
+        );
     }
     out
+}
+
+/// A word's parts as a title: `king-dodongo` is "King Dodongo".
+fn words(word: &str) -> String {
+    let title = |part: &str| {
+        let mut c = part.chars();
+        c.next()
+            .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+    };
+    word.split('-').map(title).collect::<Vec<_>>().join(" ")
 }
 
 /// What a source gives: an item, boss or event word.
@@ -95,9 +110,13 @@ pub(super) fn items() -> Values {
     out
 }
 
-/// The place holding the map `node`, by its name.
+/// The place holding the map `node`, by its name, else its place word
+/// as a title.
 fn place_name(book: &Book, node: &str) -> String {
-    rooms::place_of(&book.places, node).map_or_else(String::new, |p| p.name.clone())
+    match rooms::place_of(&book.places, node) {
+        Some(place) => place.name.clone(),
+        None => words(vocab::place_word(node).unwrap_or(node)),
+    }
 }
 
 /// Every place word, hovering the place that holds its map.
