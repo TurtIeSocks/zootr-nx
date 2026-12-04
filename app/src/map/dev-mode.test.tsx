@@ -17,10 +17,12 @@ import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
-/** The warps asked for: to a check by hash and spot, to a place. */
+/** The warps asked for: to a check by hash and spot, to a place, and what
+ * the next warp to a check answers when not the usual. */
 const warps = vi.hoisted(() => ({
   checks: [] as string[],
   places: [] as string[],
+  answer: undefined as Promise<unknown> | undefined,
 }));
 
 vi.mock("@/bindings", async () => {
@@ -36,7 +38,7 @@ vi.mock("@/bindings", async () => {
     commands: {
       devWarpCheck: (hash: string, spot: string) => {
         warps.checks.push(`${hash} ${spot}`);
-        return ok("sent, then warped beside it");
+        return warps.answer ?? ok("sent, then warped beside it");
       },
       devTeleport: (place: string) => {
         warps.places.push(place);
@@ -95,6 +97,7 @@ afterEach(() => {
   useMap.setState({ state: state() });
   warps.checks = [];
   warps.places = [];
+  warps.answer = undefined;
 });
 
 /** The seed's rows: Near in logic, Far needing a song. */
@@ -249,6 +252,37 @@ test("a check's card warps there in dev mode, and a check off the map has no war
   card = await screen.findByRole("dialog", { name: "Check detail" });
   await within(card).findByText(/didn't deal this check/);
   expect(within(card).queryByRole("button", { name: /^Warp here/ })).toBeNull();
+});
+
+test("a hovered check's card stays open until its warp answers, and says why it failed", async () => {
+  let answer: (said: unknown) => void = () => {};
+  warps.answer = new Promise((r) => {
+    answer = r;
+  });
+  await open(true);
+  await field();
+  act(() => useUi.setPath("mapDev", true));
+  const near = screen.getByRole("button", { name: "Near, Available" });
+  fireEvent.pointerEnter(near);
+  const card = await screen.findByRole("dialog", { name: "Check preview" });
+  fireEvent.pointerLeave(near);
+  fireEvent.pointerEnter(card);
+  fireEvent.click(
+    await within(card).findByRole("button", { name: /^Warp here/ }),
+  );
+  // The pointer goes off to watch the game while Link warps.
+  fireEvent.pointerLeave(card);
+  await new Promise((r) => setTimeout(r, 400));
+  expect(screen.getByRole("dialog", { name: "Check preview" })).toBe(card);
+  await act(async () =>
+    answer({ status: "error", error: "no spot by Near passes" }),
+  );
+  await within(card).findByText("no spot by Near passes");
+  await new Promise((r) => setTimeout(r, 400));
+  expect(screen.getByRole("dialog", { name: "Check preview" })).toBe(card);
+  fireEvent.pointerEnter(card);
+  fireEvent.pointerLeave(card);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("Warp here leads with Auto, and a spot picked from its menu warps there and leads", async () => {

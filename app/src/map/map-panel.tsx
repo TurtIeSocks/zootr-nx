@@ -64,7 +64,7 @@ export function MapPanel({
   const reveal = useReveal(state, view.on);
   const popping = useRequestState();
   const box = useRef<HTMLDivElement>(null);
-  const card = useCard(box);
+  const card = useCard(box, undefined, view.warping?.busy);
   const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
   const picked = card.picked.hash;
   const rowOf = (hash: string | null) => all.find((r) => r.spot.hash === hash);
