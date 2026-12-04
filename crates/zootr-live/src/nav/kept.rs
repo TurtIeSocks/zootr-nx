@@ -1,8 +1,8 @@
 //! What a warp builds of a map that stays the same from one warp to the
-//! next: the game's GameData, and each level with its collision floors,
-//! by map, Link's age and the flags its waters show by. Building a level
-//! took 8 s (release) to 14 s (dev) a warp in Kakariko Village (Mac,
-//! 2026-12-03), and the app warps there again and again.
+//! next: each level with its collision floors, by map, Link's age and
+//! the flags its waters show by. Building a level took 8 s (release) to
+//! 14 s (dev) a warp in Kakariko Village (Mac, 2026-12-03), and the app
+//! warps there again and again.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,6 @@ use ounce_formats::Romfs;
 
 use super::Level;
 use crate::dev::Dev;
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::warp;
 
@@ -56,14 +55,6 @@ impl<K: PartialEq, V> Kept<K, V> {
     }
 }
 
-/// The GameData of the dump at a game path.
-static GAMEDATA: Kept<PathBuf, GameData> = Kept::new(1);
-
-/// The GameData of `romfs`, the dump at `game`.
-pub fn gamedata(romfs: &Romfs, game: &Path) -> Result<Arc<GameData>> {
-    GAMEDATA.get(game.into(), || GameData::load(romfs))
-}
-
 /// What a level with its floors is built from that a warp reads live.
 #[derive(PartialEq)]
 struct Key {
@@ -83,7 +74,7 @@ pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Ar
     let placed = warp::placements_in(romfs, &state.map)?;
     let key = Key {
         game: game.into(),
-        flags: super::water_flags(dev, romfs, game, &placed)?,
+        flags: super::water_flags(dev, &placed),
         map: state.map,
         child: state.child,
     };
@@ -176,9 +167,6 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let ms = |from: Instant| from.elapsed().as_millis();
-        let start = Instant::now();
-        GameData::load(&romfs).unwrap();
-        println!("gamedata {} ms", ms(start));
         let folder = std::env::var_os("ZOOTR_WARP_DIGEST").map(PathBuf::from);
         let mut sums = [0; 5];
         for (map, child) in timed_maps() {
