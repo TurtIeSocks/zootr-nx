@@ -7,6 +7,8 @@ import { useLoad } from "@/lib/use-load";
 import { useDevView } from "@/map/dev-view";
 import { OpenAt, OverrideButton, RuleLineView } from "@/map/rule-line";
 import { RULE_LOOKS } from "@/map/rule-looks";
+import { seedName } from "@/map/seed-name";
+import { SummedUp } from "@/map/summed";
 
 /** Reads a check's card, by `hash@version`: new logic reads it again. */
 const loadCard = async (key: string): Promise<DevCard> =>
@@ -178,15 +180,18 @@ function Added({ card, acting }: Pick<CopiesProps, "card" | "acting">) {
         </li>
       ))}
       <li className="mt-1 text-[11px] text-ink-faint">
-        As a seed with every shuffle on asks it.
+        {card.seed
+          ? `As ${seedName(card.seed)} asks it.`
+          : "As a seed with every shuffle on asks it."}
       </li>
     </ul>
   );
 }
 
 /** A check's logic in dev mode, top down as the data reads: the ways into
- * its place, into its room or map, its own rule, then what the code adds.
- * Each line says where it's written and opens there. */
+ * its place, into its room or map, its own rule, what the code adds, then
+ * the item sets that get it. Each line says where it's written and opens
+ * there. */
 export function Waterfall({ hash }: { hash: string }) {
   const { logic, reload } = useDevView();
   const key = `${hash}@${logic?.version ?? 0}`;
@@ -242,7 +247,9 @@ export function Waterfall({ hash }: { hash: string }) {
       <Step n={4} name="Added by code">
         <Added card={card} acting={acting} />
       </Step>
-      {/* 5. Summed up: the item sets that reach it, in the next PR. */}
+      <Step n={5} name="Summed up">
+        <SummedUp hash={hash} version={logic?.version ?? 0} />
+      </Step>
     </div>
   );
 }

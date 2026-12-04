@@ -27,6 +27,7 @@ pub mod regions;
 mod rides;
 mod rooms;
 mod scan;
+pub mod sets;
 use scan::{Scan, eras_of, places_of};
 mod start;
 

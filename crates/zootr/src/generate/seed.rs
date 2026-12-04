@@ -514,6 +514,23 @@ pub fn generate(
     Ok(report)
 }
 
+/// The new game seed `seed` was made with, its doors as `known` says
+/// (door and dungeon ids), each other shuffled door leading nowhere.
+pub fn known_game(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    known: &[(&str, &str)],
+) -> Result<NewGame> {
+    let mut new_game = NewGame {
+        seed,
+        ..new_game(settings, extras, seed)?
+    };
+    new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
+    Ok(new_game)
+}
+
 /// The logic world seed `seed` was made with, its dungeon doors as the
 /// player knows them (door and dungeon ids): the Checks tab's logic. Each
 /// other door leads nowhere.
@@ -524,11 +541,7 @@ pub(crate) fn known_world(
     extras: &Extras,
     known: &[(&str, &str)],
 ) -> Result<(World, crate::rules::Words)> {
-    let mut new_game = NewGame {
-        seed,
-        ..new_game(settings, extras, seed)?
-    };
-    new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
+    let new_game = known_game(romfs, seed, settings, extras, known)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;

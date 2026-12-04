@@ -212,6 +212,11 @@ export const commands = {
 	/**  Check `hash`'s card: its waterfall and what the code adds. */
 	devCheckCard: (hash: string) => typedError<DevCard, string>(__TAURI_INVOKE("dev_check_card", { hash })),
 	/**
+	 *  Check `hash`'s item sets, and whether the installed seed has it in
+	 *  logic. The first card for new logic or a new seed searches the world.
+	 */
+	devCheckSets: (hash: string) => typedError<DevSets, string>(__TAURI_INVOKE("dev_check_sets", { hash })),
+	/**
 	 *  Opens a file of the checkout at `line` with the editor command: a data
 	 *  file by its path under the data folder, or with `code` the solver's
 	 *  source by its path under the checkout.
@@ -679,8 +684,10 @@ export type DevActor = {
 /**  A check's card in dev mode. */
 export type DevCard = {
 	fall: Waterfall,
-	/**  What the solver's code adds, for a seed with every shuffle on. */
+	/**  What the solver's code adds, for the installed seed's settings. */
 	added: AddedLine[],
+	/**  The installed seed `added` is for. None for every shuffle on. */
+	seed: SeedLabel | null,
 	/**  Why `added` couldn't be read, like no game dump. */
 	added_error: string | null,
 	/**  Files open and take overrides: the logic is the checkout's. */
@@ -714,6 +721,28 @@ export type DevNear = {
 	label: string | null,
 	distance: number | null,
 	hidden: Hidden,
+};
+
+/**  A check's "Summed up". */
+export type DevSets = {
+	/**  The sets that get it, smallest first, at most [`SHOWN`]. */
+	sets: SetItem[][],
+	/**  How many more sets the search found. */
+	more: number,
+	/**  The search kept as many sets as it keeps a node: there may be more. */
+	capped: boolean,
+	/**
+	 *  The installed seed, whose settings the sets are for. None for every
+	 *  shuffle on.
+	 */
+	seed: SeedLabel | null,
+	/**  The seed deals the check. */
+	dealt: boolean,
+	/**
+	 *  The seed's playthrough reaches it, every item where it put it. None
+	 *  with no seed.
+	 */
+	in_logic: boolean | null,
 };
 
 /**
@@ -1630,6 +1659,13 @@ export type SavePreset = {
 
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Dungeons";
 
+/**  The installed seed, as a card names it. */
+export type SeedLabel = {
+	id: number,
+	/**  Its name in the history, empty when it has none. */
+	name: string,
+};
+
 export type Session = {
 	source: Source,
 	/**  Why live reads aren't used. */
@@ -1639,6 +1675,13 @@ export type Session = {
 	unsaved: string | null,
 	/**  Local time it started, `HH:MM`. */
 	started: string,
+};
+
+/**  One item of a set, named as the app names it elsewhere. */
+export type SetItem = {
+	name: string,
+	/**  Copies of it the set asks for. */
+	count: number,
 };
 
 export type SettingDef = {
