@@ -81,6 +81,11 @@ pub struct SeedArgs {
     /// keep it as `SLOT=vanilla` whatever its pool does. Repeatable.
     #[arg(long, value_name = "SLOT=SONG", value_parser = audio::parse_track)]
     pub track: Vec<(String, String)>,
+    /// Leave the in-game dev menu out of the seed. The CLI's seeds carry it
+    /// unless this says otherwise; the app turns it off with its developer
+    /// tools, and its copy of a seed's command prints this back.
+    #[arg(long)]
+    pub no_dev_menu: bool,
     /// A set of music choices, as JSON, as the app keeps one: `{"pools":
     /// {"area": "shuffle"}, "tracks": {"market": "vanilla"}}`. `--audio`
     /// and `--track` win over it.
@@ -149,7 +154,7 @@ impl SeedArgs {
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
             // The CLI is a dev tool: its seeds carry the in-game dev menu.
-            dev_menu: true,
+            dev_menu: !self.no_dev_menu,
             ..Default::default()
         }
     }

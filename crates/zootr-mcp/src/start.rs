@@ -469,6 +469,7 @@ minutes = 1
         let start = Start::parse(text).unwrap();
         let extras = Extras {
             defaults: shuffle.edits.clone(),
+            dev_menu: true,
             ..Default::default()
         };
         let seed = start.seed_of(&start.options().unwrap()).unwrap();
@@ -492,7 +493,15 @@ minutes = 1
         let kept = format!("save = \"FakeSave\"\n{EXAMPLE}");
         let start = Start::parse(&kept).unwrap();
         let (_, extras) = start.seed_of(&start.options().unwrap()).unwrap();
-        assert_eq!(extras, Extras::default());
+        // The seed side is empty, the menu aside: these options make dev
+        // seeds, and `--no-dev-menu` is how one leaves it out.
+        assert_eq!(
+            extras,
+            Extras {
+                dev_menu: true,
+                ..Default::default()
+            }
+        );
         assert_eq!(start.live(), start.setup.test());
         let off = EXAMPLE.replace("age = \"adult\"", "switches = []");
         assert!(Start::parse(&off).unwrap().setup.switches().is_empty());
