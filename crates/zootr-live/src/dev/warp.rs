@@ -1,5 +1,6 @@
 //! A warp: Link moved to a spot, and again until he stays there, turned
-//! to a yaw when the warp has one.
+//! to a yaw when the warp has one. A warp beside a thing then watches him
+//! for the game throwing him back.
 
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,18 @@ const HELD: f32 = 1.0;
 /// ledge's lip, and still count as there when he settles in the same place
 /// twice: the walk after a warp reaches its goal from it.
 const SETTLED: f32 = 3.0;
+/// How long Link is watched after a warp holds: the game threw him back
+/// off the Kokiri Forest ledge chest 0.85 to 0.97 s after it held, in one
+/// step to the arrival 93 m off (Mac, 2026-12-03).
+const WATCH: Duration = Duration::from_millis(1500);
+/// How far off the spot, measured flat, Link stands once thrown back: past
+/// what a held warp settles at ([`SETTLED`]). A good warp hadn't moved
+/// at all 3 s after it held, and a fall to a floor 3.7 m down was 0.5 m
+/// off.
+const THROWN: f32 = SETTLED + HELD;
+/// How far above the spot he stands once thrown back: he lands at it, can
+/// only fall from there, and never climbs a step this tall by himself.
+const RISEN: f32 = 2.0;
 
 impl<M: Memory> Dev<M> {
     /// Move Link to `at`, and again until he stays: right after some maps
@@ -45,6 +58,28 @@ impl<M: Memory> Dev<M> {
             }
         }
     }
+
+    /// Watch Link a moment after a warp to `at` held: where he stands if
+    /// the game throws him back off it, else `None`.
+    pub fn thrown_back(&self, at: [f32; 3]) -> Result<Option<[f32; 3]>> {
+        let start = Instant::now();
+        loop {
+            let here = self.link()?;
+            if thrown(at, here) {
+                return Ok(Some(here));
+            }
+            if start.elapsed() >= WATCH {
+                return Ok(None);
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+}
+
+/// Whether Link, warped to `at`, has been thrown back to `here`: far off
+/// it, or above it. A fall to a floor below is no throw.
+fn thrown(at: [f32; 3], here: [f32; 3]) -> bool {
+    flat(here, at) > THROWN || here[1] - at[1] > RISEN
 }
 
 /// Whether Link, warped to `at`, stands there: on the spot, or settled
@@ -124,6 +159,16 @@ mod tests {
             !stayed(at, arrival, Some(arrival)),
             "put back where he arrived"
         );
+    }
+
+    #[test]
+    fn a_warp_is_thrown_back_far_off_or_above_its_spot_and_a_fall_is_no_throw() {
+        let at = [-133.0, 123.9, -16.2];
+        assert!(thrown(at, [-45.9, 118.4, 15.5]), "back at the arrival");
+        assert!(!thrown(at, at));
+        assert!(!thrown(at, [-130.2, 123.4, -16.2]), "settled off a lip");
+        assert!(!thrown(at, [-132.5, 100.0, -16.2]), "fell to a floor below");
+        assert!(thrown(at, [-133.0, 127.0, -16.2]), "put back up a ledge");
     }
 
     #[test]
