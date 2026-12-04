@@ -76,6 +76,12 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
     onPointerMove: (e: React.PointerEvent<SVGSVGElement>) => {
       const d = drag.current;
       if (!d) return;
+      // A release the map never saw (a menu opened by the press takes it)
+      // ends the drag, or the pointer is held by the map from then on.
+      if (e.buttons === 0) {
+        drag.current = null;
+        return;
+      }
       const a = toWorld(d.x, d.y);
       const b = toWorld(e.clientX, e.clientY);
       if (!a || !b) return;
