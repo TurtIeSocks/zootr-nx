@@ -153,4 +153,26 @@ pub const SPECS: &[Spec] = &[
             frame: "I meant to entrust the Ocarina of Time to you then.\nIt waits in {area}.",
         }],
     },
+    Spec {
+        id: crate::settings::MIDO,
+        file: actor::NPC_KOKIRI_MIDO_CHILD,
+        lines: &[Line {
+            at: At::Label("Talk_00"),
+            names: Names::Where(item::SWORD_KOKIRI),
+            // Mido blocks the way in; the sword's own check is a chest in
+            // the forest, so his line never sits at it.
+            home: None,
+            frame: "Stop right there, Mr. No Fairy!\nThe {item} you need waits in {area}.",
+        }],
+    },
+    Spec {
+        id: crate::settings::BIGGORON,
+        file: actor::NPC_GORON_BIGGORON_ADULT,
+        lines: &[Line {
+            at: At::Label("Talk_312"),
+            names: Names::Where(item::SWORD_BIGGORON),
+            home: Some("Biggoron"),
+            frame: "The {item} you ordered is not mine to give.\nIt waits in {area}.",
+        }],
+    },
 ];
