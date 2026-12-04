@@ -468,6 +468,7 @@ pub(crate) const TOKEN_30: &str = "thirty-token-hint";
 pub(crate) const TOKEN_40: &str = "forty-token-hint";
 pub(crate) const TOKEN_50: &str = "fifty-token-hint";
 pub(crate) const TOKEN_100: &str = "hundred-token-hint";
+pub(crate) const ALTAR: &str = "altar-hint";
 pub const MAPS_COMPASSES: &str = "maps-compasses";
 pub const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";

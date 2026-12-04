@@ -238,34 +238,14 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
     ),
-    (
-        crate::settings::DAMPES_DIARY,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_10,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_20,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_30,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_40,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_50,
-        Later("a hint the world would name from its own placement"),
-    ),
-    (
-        crate::settings::TOKEN_100,
-        Later("a hint the world would name from its own placement"),
-    ),
+    (crate::settings::DAMPES_DIARY, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_10, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_20, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_30, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_40, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_50, Later(DEDICATED_HINT)),
+    (crate::settings::TOKEN_100, Later(DEDICATED_HINT)),
+    (crate::settings::ALTAR, Later(DEDICATED_HINT)),
 ];
 
 /// The queue's stages, as the app names them.
@@ -279,6 +259,9 @@ const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for
 /// it.
 const ROCS_FEATHER: &str = "Roc's Feather";
+/// A dedicated hint's line is written from this seed's placement, which the
+/// world would have to answer from its own.
+const DEDICATED_HINT: &str = "a hint the world would name from its own placement";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
