@@ -3,6 +3,18 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.24.1] - 2026-12-04
+
+### Fixed
+
+- An area's warp menu opens without dragging the map
+- The snapshot knows the diary toggle
+
+### Faster
+
+- A verdict reuses the warp's level when the waters are off
+- A level keeps what its graph worked out
+
 ## [0.24.0] - 2026-12-04
 
 ### Added
