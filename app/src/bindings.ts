@@ -232,6 +232,13 @@ export const commands = {
 	 *  its needs filled in, then opens it.
 	 */
 	devOverrideLink: (leaf: string, from: string, to: number, toPart: string, via: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_link", { leaf, from, to, toPart, via })),
+	/**  Every part of the map a warp lands in, for the logic dev mode reads. */
+	devMapParts: () => typedError<MapPart[], string>(__TAURI_INVOKE("dev_map_parts")),
+	/**
+	 *  Teleport Link to `place`, then beside `door` on its `spot` when one
+	 *  is given: a warp to a map's part. Says what the game did.
+	 */
+	devWarpPart: (place: string, door: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, door, spot })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -1162,6 +1169,21 @@ export type Label = {
 	note?: string,
 };
 
+/**  Where a warp to a part lands. */
+export type Landing = {
+	/**  The arrival, `MAP/SPOT`. */
+	place: string,
+	/**
+	 *  The door Link then stands beside, by placement hash as text, for
+	 *  a part with no arrival of its own.
+	 */
+	door: string | null,
+	/**  Which side of the door: its own part's. */
+	spot: WarpSpot,
+	/**  What the menu calls it: the arrival's spot, or the door. */
+	label: string,
+};
+
 /**  How bad a line is. */
 export type Level = "error" | "warn" | "info" | "debug";
 
@@ -1236,6 +1258,19 @@ export type LogicError = {
 	path: string | null,
 	line: number | null,
 	message: string,
+};
+
+/**  A part of the map dev mode warps to. */
+export type MapPart = {
+	/**  The pause map's area it's in, by name. */
+	area: string,
+	map: string,
+	/**  A dungeon room's number. None for a whole map. */
+	room: number | null,
+	/**  What the menu calls it: its age, or its room. */
+	label: string,
+	/**  Where a warp lands, the nearest its middle first. Never empty. */
+	landings: Landing[],
 };
 
 /**  What the map draws for the installed seed. */

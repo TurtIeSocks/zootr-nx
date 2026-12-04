@@ -1,17 +1,27 @@
-import { commands, type MapState } from "@/bindings";
+import { Navigation } from "lucide-react";
+import {
+  type Area,
+  commands,
+  type Landing,
+  type MapPart,
+  type MapState,
+} from "@/bindings";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { call } from "@/lib/api";
-import { useGameOptions } from "@/lib/game-options";
-import { arrivalsIn, spotOf } from "@/map/arrivals";
 import { useDevView } from "@/map/dev-view";
 import { WORLD_SIZE } from "@/map/levels";
+import { partsOf } from "@/map/parts";
 
 /** Props for {@link AreaWarps}. */
 interface AreaWarpsProps {
@@ -21,19 +31,15 @@ interface AreaWarpsProps {
   r: number;
 }
 
-/** Dev mode's warp beside each area's badge on the world map: a menu
- * leading with "Warp here", to the area's first arrival at the map's
- * age, then every other arrival. */
+/** Dev mode's warp beside each area's badge on the world map: a menu of
+ * its parts, its map at the map's age first. */
 export function AreaWarps({ state, age, r }: AreaWarpsProps) {
-  const options = useGameOptions();
-  const { warping } = useDevView();
-  if (options.status !== "ok" || !warping) return null;
-  const go = (place: string) =>
-    void warping.run(() => call(commands.devTeleport(place)));
+  const { warping, parts } = useDevView();
+  if (!warping || !parts) return null;
   return state.areas.map((a) => {
     if (!a.world) return null;
-    const [first, ...others] = arrivalsIn(options.data.places, a, age);
-    if (!first) return null;
+    const mine = partsOf(parts, a, age);
+    if (mine.length === 0) return null;
     const [u, v] = a.world;
     // On the badge's rim, up and right: the badge is r * 1.6 round.
     const x = (u ?? 0) * WORLD_SIZE[0] + r * 1.2;
@@ -63,33 +69,110 @@ export function AreaWarps({ state, age, r }: AreaWarpsProps) {
           </g>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{a.label}</DropdownMenuLabel>
-          <DropdownMenuItem onSelect={() => go(first)}>
-            Warp here
-            <span className="ml-auto text-ink-muted text-xs">
-              {spotOf(first)}
-            </span>
-          </DropdownMenuItem>
-          {others.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-ink-muted text-xs">
-                Other arrivals
-              </DropdownMenuLabel>
-              {others.map((p) => (
-                <DropdownMenuItem key={p} onSelect={() => go(p)}>
-                  {spotOf(p)}
-                  {p.slice(0, p.indexOf("/")) !== a.maps[age] && (
-                    <span className="ml-auto text-ink-muted text-xs">
-                      {p.slice(0, p.indexOf("/"))}
-                    </span>
-                  )}
-                </DropdownMenuItem>
-              ))}
-            </>
-          )}
+          <PartsMenu label={a.label} parts={mine} />
         </DropdownMenuContent>
       </DropdownMenu>
     );
   });
+}
+
+/** Props for {@link RoomWarps}. */
+interface RoomWarpsProps {
+  /** The dungeon shown. */
+  area: Area;
+  age: 0 | 1;
+}
+
+/** Dev mode's list of a dungeon's rooms, over its map's corner, each with
+ * its warp. */
+export function RoomWarps({ area, age }: RoomWarpsProps) {
+  const { on, warping, parts } = useDevView();
+  if (!on || !warping || !parts) return null;
+  const mine = partsOf(parts, area, age);
+  if (mine.length === 0) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="secondary"
+          className="shadow-md"
+          aria-label={`Warp to a room of ${area.label}`}
+        >
+          <Navigation />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side="right"
+        className="max-h-[70vh] overflow-auto"
+      >
+        <PartsMenu label={`${area.label} rooms`} parts={mine} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Props for {@link PartsMenu}. */
+interface PartsMenuProps {
+  label: string;
+  /** Each with a landing, the one to lead with first. */
+  parts: MapPart[];
+}
+
+/** A menu's warps to `parts` under `label`: the first's in line, each
+ * other's in its own submenu. */
+function PartsMenu({ label, parts }: PartsMenuProps) {
+  const [first, ...rest] = parts;
+  return (
+    <>
+      <DropdownMenuLabel>{label}</DropdownMenuLabel>
+      {first && <Landings part={first} />}
+      {rest.length > 0 && <DropdownMenuSeparator />}
+      {rest.map((p) => (
+        <DropdownMenuSub key={`${p.map}-${p.room}`}>
+          <DropdownMenuSubTrigger>{p.label}</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <Landings part={p} />
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ))}
+    </>
+  );
+}
+
+/** A part's "Warp here", to its landing nearest its middle, then its
+ * others. */
+function Landings({ part }: { part: MapPart }) {
+  const { warping } = useDevView();
+  const go = (l: Landing) =>
+    void warping?.run(() =>
+      call(commands.devWarpPart(l.place, l.door, l.spot)),
+    );
+  const [first, ...others] = part.landings;
+  if (!first) return null;
+  return (
+    <>
+      <DropdownMenuItem onSelect={() => go(first)}>
+        Warp here
+        <span className="ml-auto text-ink-muted text-xs">{first.label}</span>
+      </DropdownMenuItem>
+      {others.length > 0 && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-ink-muted text-xs">
+            {first.door ? "Other doors" : "Other arrivals"}
+          </DropdownMenuLabel>
+          {others.map((l) => (
+            <DropdownMenuItem
+              key={`${l.place}-${l.door}`}
+              onSelect={() => go(l)}
+            >
+              {l.label}
+            </DropdownMenuItem>
+          ))}
+        </>
+      )}
+    </>
+  );
 }

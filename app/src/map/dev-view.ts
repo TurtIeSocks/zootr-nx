@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 import type {
   DevLogic,
   DoorRow,
+  MapPart,
   MapState,
   PlandoPins,
   Row,
@@ -24,6 +25,8 @@ export interface DevView {
   logic?: DevLogic | null;
   /** Reads the logic files again, after an override writes one. */
   reload?: () => void;
+  /** Each part of the map a warp lands in, once read. */
+  parts?: MapPart[];
 }
 
 const OFF: DevView = { on: false, undealt: new Set(), pinned: new Set() };

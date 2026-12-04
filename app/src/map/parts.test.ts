@@ -1,29 +1,47 @@
 import { expect, test } from "vitest";
-import { arrivalsIn, spotOf } from "@/map/arrivals";
+import type { MapPart } from "@/bindings";
 import { field, keep } from "@/map/fixture";
+import { partsOf } from "@/map/parts";
 
-const PLACES = [
-  "FakeField_Adult/FakeGate",
-  "FakeField_Adult_Alternative/FakeGate",
-  "FakeField_Child/FakeGate",
-  "FakeField_Child/FakeBridge",
-  "FakeFieldHouse_Child/FakeDoor",
-  "FakeKeep/FakeDoor",
-];
+const part = (
+  area: string,
+  map: string,
+  room: number | null = null,
+): MapPart => ({
+  area,
+  map,
+  room,
+  label: `${map} ${room}`,
+  landings: [
+    { place: `${map}/FakeGate`, door: null, spot: "auto", label: "FakeGate" },
+  ],
+});
 
-test("an area's arrivals: its map at the age shown first, then the other age's", () => {
+test("an area's parts: its map at the age shown first, then the other age's", () => {
+  const parts = [
+    part("FakeField", "FakeField_Adult_Alternative"),
+    part("FakeField", "FakeField_Child"),
+    part("FakeField", "FakeField_Adult"),
+    part("FakeOther", "FakeOther_Child"),
+  ];
   const both = field({ maps: ["FakeField_Child", "FakeField_Adult"] });
-  expect(arrivalsIn(PLACES, both, 0)).toEqual([
-    "FakeField_Child/FakeGate",
-    "FakeField_Child/FakeBridge",
-    "FakeField_Adult/FakeGate",
-    "FakeField_Adult_Alternative/FakeGate",
+  expect(partsOf(parts, both, 0).map((p) => p.map)).toEqual([
+    "FakeField_Child",
+    "FakeField_Adult",
+    "FakeField_Adult_Alternative",
   ]);
-  expect(arrivalsIn(PLACES, both, 1)[0]).toBe("FakeField_Adult/FakeGate");
-  expect(arrivalsIn(PLACES, field(), 1)).toEqual([
-    "FakeField_Child/FakeGate",
-    "FakeField_Child/FakeBridge",
+  expect(partsOf(parts, both, 1).map((p) => p.map)).toEqual([
+    "FakeField_Adult",
+    "FakeField_Adult_Alternative",
+    "FakeField_Child",
   ]);
-  expect(arrivalsIn(PLACES, keep(), 0)).toEqual(["FakeKeep/FakeDoor"]);
-  expect(spotOf("FakeKeep/FakeDoor")).toBe("FakeDoor");
+});
+
+test("a dungeon's parts: its whole map, then its rooms by number", () => {
+  const parts = [
+    part("FakeKeep", "FakeKeep", 10),
+    part("FakeKeep", "FakeKeep", 2),
+    part("FakeKeep", "FakeKeep"),
+  ];
+  expect(partsOf(parts, keep(), 1).map((p) => p.room)).toEqual([null, 2, 10]);
 });

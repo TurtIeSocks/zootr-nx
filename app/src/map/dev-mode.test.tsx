@@ -17,13 +17,42 @@ import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
-/** The warps asked for: to a check by hash and spot, to a place, and what
+/** The warps asked for: to a check by hash and spot, to a part, and what
  * the next warp to a check answers when not the usual. */
 const warps = vi.hoisted(() => ({
   checks: [] as string[],
   places: [] as string[],
   answer: undefined as Promise<unknown> | undefined,
 }));
+
+/** The field's child map with two arrivals, and the keep's. */
+const PARTS = vi.hoisted(() => {
+  const at = (place: string) => ({
+    place,
+    door: null,
+    spot: "auto",
+    label: place.slice(place.indexOf("/") + 1),
+  });
+  return [
+    {
+      area: "FakeField",
+      map: "FakeField_Child",
+      room: null,
+      label: "Child",
+      landings: [
+        at("FakeField_Child/FakeBridge"),
+        at("FakeField_Child/FakeGate"),
+      ],
+    },
+    {
+      area: "FakeKeep",
+      map: "FakeKeep",
+      room: null,
+      label: "Whole dungeon",
+      landings: [at("FakeKeep/FakeDoor")],
+    },
+  ];
+});
 
 vi.mock("@/bindings", async () => {
   const { row } = await import("@/checks/fixture");
@@ -40,10 +69,11 @@ vi.mock("@/bindings", async () => {
         warps.checks.push(`${hash} ${spot}`);
         return warps.answer ?? ok("sent, then warped beside it");
       },
-      devTeleport: (place: string) => {
-        warps.places.push(place);
+      devWarpPart: (place: string, door: string | null, spot: string) => {
+        warps.places.push(door ? `${place} ${door} ${spot}` : place);
         return ok("sent");
       },
+      devMapParts: () => ok(PARTS),
       gameOptions: () =>
         ok({
           places: [
@@ -316,7 +346,7 @@ test("a spot picked in the dev panel leads the map's Warp here too", async () =>
   await waitFor(() => expect(warps.checks).toEqual(["1 left"]));
 });
 
-test("in dev mode an area on the world map warps to its first arrival, or any other", async () => {
+test("in dev mode an area on the world map warps to its part's arrival nearest its middle, or any other", async () => {
   await open(true);
   expect(
     screen.queryByRole("button", { name: "Warp to Fake Field" }),
@@ -329,23 +359,23 @@ test("in dev mode an area on the world map warps to its first arrival, or any ot
   const menu = await screen.findByRole("menu");
   const items = within(menu).getAllByRole("menuitem");
   expect(items.map((i) => i.textContent)).toEqual([
-    "Warp hereFakeGate",
-    "FakeBridge",
+    "Warp hereFakeBridge",
+    "FakeGate",
   ]);
   fireEvent.click(within(menu).getByRole("menuitem", { name: /Warp here/ }));
   await waitFor(() =>
-    expect(warps.places).toEqual(["FakeField_Child/FakeGate"]),
+    expect(warps.places).toEqual(["FakeField_Child/FakeBridge"]),
   );
   fireEvent.pointerDown(mark, { button: 0, ctrlKey: false });
   fireEvent.click(
     within(await screen.findByRole("menu")).getByRole("menuitem", {
-      name: "FakeBridge",
+      name: "FakeGate",
     }),
   );
   await waitFor(() =>
     expect(warps.places).toEqual([
-      "FakeField_Child/FakeGate",
       "FakeField_Child/FakeBridge",
+      "FakeField_Child/FakeGate",
     ]),
   );
 });

@@ -1,17 +1,19 @@
-import type { Area } from "@/bindings";
+import type { Area, MapPart } from "@/bindings";
 
-/** The arrivals of `places` (`MAP/SPOT`) in `area`'s maps: its map at
- * `age` first, then the other age's, each followed by its alternative
- * map's. Each map's keep the order `places` gives them. */
-export function arrivalsIn(places: string[], area: Area, age: 0 | 1): string[] {
+/** `area`'s parts in `parts`: its maps first, the one at `age` leading,
+ * then the other age's, each followed by its alternative, then its rooms
+ * by number. */
+export function partsOf(parts: MapPart[], area: Area, age: 0 | 1): MapPart[] {
   const order = [area.maps[age], area.maps[age === 0 ? 1 : 0]]
     .filter((m): m is string => m !== null)
     .flatMap((m) => [m, `${m}_Alternative`]);
-  const maps = [...new Set(order)];
-  return maps.flatMap((m) =>
-    places.filter((p) => p.slice(0, p.indexOf("/")) === m),
-  );
+  const rank = (p: MapPart) => order.indexOf(p.map);
+  return parts
+    .filter((p) => p.area === area.name)
+    .sort(
+      (a, b) =>
+        Number(a.room !== null) - Number(b.room !== null) ||
+        rank(a) - rank(b) ||
+        (a.room ?? 0) - (b.room ?? 0),
+    );
 }
-
-/** An arrival's spot, the part after its map. */
-export const spotOf = (place: string) => place.slice(place.indexOf("/") + 1);
