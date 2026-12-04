@@ -17,9 +17,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The keep whole, by its door's arrival, and its rooms 2 and 5: room 5
- * has an arrival of its own, room 2 only doors. */
+/** The keep whole, by its door's arrival, and its rooms 2, 3 and 5:
+ * room 5 has an arrival of its own, room 2 only doors, room 3 neither. */
 const PARTS: MapPart[] = [
+  {
+    area: "FakeKeep",
+    map: "FakeKeep",
+    room: 3,
+    label: "03 Fake Well",
+    landings: [
+      {
+        place: "FakeKeep/FakeDoor",
+        beside: "91",
+        spot: "auto",
+        label: "beside FakeTorch",
+      },
+      {
+        place: "FakeKeep/FakeDoor",
+        beside: "92",
+        spot: "auto",
+        label: "beside FakeChest",
+      },
+    ],
+  },
   {
     area: "FakeKeep",
     map: "FakeKeep",
@@ -28,7 +48,7 @@ const PARTS: MapPart[] = [
     landings: [
       {
         place: "FakeKeep/FakeVault",
-        door: null,
+        beside: null,
         spot: "auto",
         label: "FakeVault",
       },
@@ -42,13 +62,13 @@ const PARTS: MapPart[] = [
     landings: [
       {
         place: "FakeKeep/FakeDoor",
-        door: "77",
+        beside: "77",
         spot: "back",
         label: "door to room 1",
       },
       {
         place: "FakeKeep/FakeVault",
-        door: "78",
+        beside: "78",
         spot: "front",
         label: "door to room 5",
       },
@@ -62,7 +82,7 @@ const PARTS: MapPart[] = [
     landings: [
       {
         place: "FakeKeep/FakeDoor",
-        door: null,
+        beside: null,
         spot: "auto",
         label: "FakeDoor",
       },
@@ -102,7 +122,12 @@ test("a dungeon's room list leads with the whole map, then its rooms by number",
     within(menu)
       .getAllByRole("menuitem")
       .map((i) => i.textContent),
-  ).toEqual(["Warp hereFakeDoor", "02 Fake Hall", "05 Fake Vault"]);
+  ).toEqual([
+    "Warp hereFakeDoor",
+    "02 Fake Hall",
+    "03 Fake Well",
+    "05 Fake Vault",
+  ]);
 });
 
 test("a room with no arrival warps beside its door nearest its middle, or another", async () => {
@@ -127,6 +152,29 @@ test("a room with no arrival warps beside its door nearest its middle, or anothe
   fireEvent.click(within(hall).getByRole("menuitem", { name: /Warp here/ }));
   await waitFor(() =>
     expect(warp).toHaveBeenCalledWith("FakeKeep/FakeDoor", "77", "back"),
+  );
+});
+
+test("a room with no arrival and no door warps beside its own placement", async () => {
+  const warp = vi
+    .spyOn(commands, "devWarpPart")
+    .mockResolvedValue({ status: "ok", data: "sent" });
+  rooms(PARTS);
+  fireEvent.pointerDown(
+    screen.getByRole("button", { name: "Warp to a room of Fake Keep" }),
+    { button: 0, ctrlKey: false },
+  );
+  const menu = await screen.findByRole("menu");
+  fireEvent.keyDown(
+    within(menu).getByRole("menuitem", { name: "03 Fake Well" }),
+    { key: "ArrowRight" },
+  );
+  const well = (await screen.findAllByRole("menu")).at(-1);
+  if (!well) throw new Error("no room menu");
+  expect(within(well).getByText("Other placements")).toBeTruthy();
+  fireEvent.click(within(well).getByRole("menuitem", { name: /Warp here/ }));
+  await waitFor(() =>
+    expect(warp).toHaveBeenCalledWith("FakeKeep/FakeDoor", "91", "auto"),
   );
 });
 

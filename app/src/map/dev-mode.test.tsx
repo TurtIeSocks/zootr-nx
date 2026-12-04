@@ -29,7 +29,7 @@ const warps = vi.hoisted(() => ({
 const PARTS = vi.hoisted(() => {
   const at = (place: string) => ({
     place,
-    door: null,
+    beside: null,
     spot: "auto",
     label: place.slice(place.indexOf("/") + 1),
   });
@@ -69,8 +69,8 @@ vi.mock("@/bindings", async () => {
         warps.checks.push(`${hash} ${spot}`);
         return warps.answer ?? ok("sent, then warped beside it");
       },
-      devWarpPart: (place: string, door: string | null, spot: string) => {
-        warps.places.push(door ? `${place} ${door} ${spot}` : place);
+      devWarpPart: (place: string, beside: string | null, spot: string) => {
+        warps.places.push(beside ? `${place} ${beside} ${spot}` : place);
         return ok("sent");
       },
       devMapParts: () => ok(PARTS),

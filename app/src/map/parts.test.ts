@@ -13,7 +13,7 @@ const part = (
   room,
   label: `${map} ${room}`,
   landings: [
-    { place: `${map}/FakeGate`, door: null, spot: "auto", label: "FakeGate" },
+    { place: `${map}/FakeGate`, beside: null, spot: "auto", label: "FakeGate" },
   ],
 });
 

@@ -2,7 +2,8 @@
 //! part"): each area's maps, the share of a map an area holds (the lake
 //! and the ranch in the field's), and each dungeon room. A warp lands at
 //! the part's arrival nearest its middle. A part with none of its own
-//! lands at the map's arrival nearest one of its doors, then beside it.
+//! lands at the map's arrival nearest one of its doors, then beside it,
+//! and a room with no door beside its own placement nearest its middle.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -29,16 +30,18 @@ use crate::{Res, blocking, romfs};
 const LEAVES: f32 = 1.2;
 /// How far past a leaf its side is judged, in m.
 const PAST: f32 = 1.0;
+/// How many of a doorless room's placements its menu offers.
+const THINGS: usize = 8;
 
 /// Where a warp to a part lands.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 pub(crate) struct Landing {
     /// The arrival, `MAP/SPOT`.
     place: String,
-    /// The door Link then stands beside, by placement hash as text, for
-    /// a part with no arrival of its own.
-    door: Option<String>,
-    /// Which side of the door: its own part's.
+    /// What Link then stands beside, by placement hash as text, for a
+    /// part with no arrival of its own: a door, else a placement of its.
+    beside: Option<String>,
+    /// Which side of it: a door's own part's.
     spot: Spot,
     /// What the menu calls it: the arrival's spot, or the door.
     label: String,
@@ -58,14 +61,22 @@ pub(crate) struct MapPart {
     landings: Vec<Landing>,
 }
 
-/// A door a part's warp can stand beside.
+/// A placement a part's warp can stand beside: a door, else any of the
+/// part's own.
 #[derive(Clone, Debug, PartialEq)]
-struct Door {
+struct Beside {
     hash: u64,
     at: [f32; 3],
     spot: Spot,
-    /// The room on its other side, for a dungeon's.
-    to: Option<u32>,
+    what: What,
+}
+
+/// What a warp stands beside: a door, by the room on its other side when
+/// it has one, else a placement by its name.
+#[derive(Clone, Debug, PartialEq)]
+enum What {
+    Door(Option<u32>),
+    Placed(String),
 }
 
 /// Whether a placement named `name` is a door's leaf: a door or a
@@ -89,7 +100,7 @@ fn middle(points: impl IntoIterator<Item = [f32; 3]>) -> Option<[f32; 3]> {
 /// Room `room`'s door leaves among `placed`, by the room each names
 /// (`rooms_of`). A door carries a leaf for each room it joins, so a leaf's
 /// own side is the one away from the other room's leaf beside it.
-fn room_doors(placed: &[Placement], rooms_of: &HashMap<u64, u32>, room: u32) -> Vec<Door> {
+fn room_doors(placed: &[Placement], rooms_of: &HashMap<u64, u32>, room: u32) -> Vec<Beside> {
     let leaves: Vec<(&Placement, u64, u32)> = (placed.iter())
         .filter(|p| door_like(&p.name))
         .filter_map(|p| {
@@ -108,11 +119,11 @@ fn room_doors(placed: &[Placement], rooms_of: &HashMap<u64, u32>, room: u32) -> 
                 Some((_, at, r)) => (own_side(leaf, at), Some(r)),
                 None => (Spot::Auto, None),
             };
-            Door {
+            Beside {
                 hash,
                 at: leaf.pose.at,
                 spot,
-                to,
+                what: What::Door(to),
             }
         })
         .collect()
@@ -133,28 +144,47 @@ fn own_side(leaf: &Placement, other: [f32; 3]) -> Spot {
 
 /// The door leaves among `placed` standing where `kept` says: an area's
 /// share of a map, which names no rooms.
-fn doors_where(placed: &[Placement], kept: impl Fn([f32; 3]) -> bool) -> Vec<Door> {
+fn doors_where(placed: &[Placement], kept: impl Fn([f32; 3]) -> bool) -> Vec<Beside> {
     (placed.iter())
         .filter(|p| door_like(&p.name) && kept(p.pose.at))
         .filter_map(|p| {
-            Some(Door {
+            Some(Beside {
                 hash: p.hash?,
                 at: p.pose.at,
                 spot: Spot::Auto,
-                to: None,
+                what: What::Door(None),
+            })
+        })
+        .collect()
+}
+
+/// Room `room`'s own placements among `placed`, by the room each names
+/// (`rooms_of`), for a room with no door: beside one as a check's warp
+/// stands.
+fn room_things(placed: &[Placement], rooms_of: &HashMap<u64, u32>, room: u32) -> Vec<Beside> {
+    (placed.iter())
+        .filter_map(|p| {
+            let hash = p.hash?;
+            (rooms_of.get(&hash) == Some(&room)).then(|| Beside {
+                hash,
+                at: p.pose.at,
+                spot: Spot::Auto,
+                what: What::Placed(p.name.clone()),
             })
         })
         .collect()
 }
 
 /// Where a warp to a part lands, the nearest its `middle` first: its
-/// `own` arrivals, else each of its `doors` from the arrival of the map
-/// (`map`) nearest it, by where `spots` puts each.
+/// `own` arrivals, else each of its `doors`, else the first [`THINGS`] of
+/// its `things`, each from the arrival of the map (`map`) nearest it, by
+/// where `spots` puts each.
 fn landings(
     own: Vec<&Place>,
     map: &[&Place],
     spots: &HashMap<String, [f32; 3]>,
-    doors: &[Door],
+    doors: &[Beside],
+    things: &[Beside],
     middle: Option<[f32; 3]>,
 ) -> Vec<Landing> {
     if !own.is_empty() {
@@ -165,30 +195,35 @@ fn landings(
         return (sorted.into_iter())
             .map(|p| Landing {
                 place: p.to_string(),
-                door: None,
+                beside: None,
                 spot: Spot::Auto,
                 label: p.spot.clone(),
             })
             .collect();
     }
-    let mut doors = doors.to_vec();
+    let (mut by, most) = match doors.is_empty() {
+        true => (things.to_vec(), THINGS),
+        false => (doors.to_vec(), usize::MAX),
+    };
     if let Some(at) = middle {
-        let away = |d: &Door| (0..3).map(|i| (d.at[i] - at[i]).powi(2)).sum::<f32>();
-        doors.sort_by(|a, b| away(a).total_cmp(&away(b)));
+        let away = |d: &Beside| (0..3).map(|i| (d.at[i] - at[i]).powi(2)).sum::<f32>();
+        by.sort_by(|a, b| away(a).total_cmp(&away(b)));
     }
-    (doors.iter())
+    (by.iter())
         .filter_map(|d| {
             let from = *nearest_first(map.iter().copied(), spots, d.at).first()?;
             Some(Landing {
                 place: from.to_string(),
-                door: Some(d.hash.to_string()),
+                beside: Some(d.hash.to_string()),
                 spot: d.spot,
-                label: match d.to {
-                    Some(r) => format!("door to room {r}"),
-                    None => format!("door, from {}", from.spot),
+                label: match &d.what {
+                    What::Door(Some(r)) => format!("door to room {r}"),
+                    What::Door(None) => format!("door, from {}", from.spot),
+                    What::Placed(name) => format!("beside {name}"),
                 },
             })
         })
+        .take(most)
         .collect()
 }
 
@@ -283,7 +318,7 @@ fn parts(
                 map,
                 None,
                 label,
-                landings(mine, &all, spots, &doors, mid),
+                landings(mine, &all, spots, &doors, &[], mid),
             );
             if !dungeon {
                 continue;
@@ -298,6 +333,7 @@ fn parts(
                     .filter(|p| arrive.contains(&spot(&p.map, &p.spot)))
                     .collect();
                 let doors = room_doors(here, &rooms_of, n);
+                let things = room_things(here, &rooms_of, n);
                 let mid = middle(
                     (here.iter())
                         .filter(|p| p.hash.and_then(|h| rooms_of.get(&h)) == Some(&n))
@@ -309,7 +345,7 @@ fn parts(
                     map,
                     Some(n),
                     label,
-                    landings(mine, &all, spots, &doors, mid),
+                    landings(mine, &all, spots, &doors, &things, mid),
                 );
             }
         }
@@ -332,17 +368,21 @@ pub(crate) async fn dev_map_parts(app: tauri::AppHandle) -> Res<Vec<MapPart>> {
     .await
 }
 
-/// Teleport Link to `place`, then beside `door` on its `spot` when one
-/// is given: a warp to a map's part. Says what the game did.
+/// Teleport Link to `place`, then beside the placement `beside` on its
+/// `spot` when one is given: a warp to a map's part. Says what the game did.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_warp_part(place: String, door: Option<String>, spot: Spot) -> Res<String> {
+pub(crate) async fn dev_warp_part(
+    place: String,
+    beside: Option<String>,
+    spot: Spot,
+) -> Res<String> {
     blocking(move || {
         let config = Config::load()?;
         let romfs = romfs(&config)?;
         let game_dir = config.game.as_ref().context("Set the game dump first")?;
         let game = crate::dev_panel::dev_game()?;
-        let went = game.teleport(&romfs, game_dir, &place, door.as_deref(), spot, None)?;
+        let went = game.teleport(&romfs, game_dir, &place, beside.as_deref(), spot, None)?;
         Ok(went.to_string())
     })
     .await
@@ -400,23 +440,23 @@ mod tests {
         assert_eq!(
             one,
             [
-                Door {
+                Beside {
                     hash: 10,
                     at: [0.0, 0.0, -0.3],
                     spot: Spot::Side(Side::Back),
-                    to: Some(2),
+                    what: What::Door(Some(2)),
                 },
-                Door {
+                Beside {
                     hash: 30,
                     at: [9.0, 0.0, 0.0],
                     spot: Spot::Auto,
-                    to: None,
+                    what: What::Door(None),
                 },
             ]
         );
         let two = room_doors(&placed, &rooms_of, 2);
         assert_eq!(two[0].spot, Spot::Side(Side::Front));
-        assert_eq!(two[0].to, Some(1));
+        assert_eq!(two[0].what, What::Door(Some(1)));
         assert!(room_doors(&placed, &rooms_of, 3).is_empty());
     }
 
@@ -439,17 +479,18 @@ mod tests {
             ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
             ("FakeBridge".to_string(), [100.0, 0.0, 0.0]),
         ]);
-        let door = Door {
+        let door = Beside {
             hash: 7,
             at: [50.0, 0.0, 0.0],
             spot: Spot::Auto,
-            to: None,
+            what: What::Door(None),
         };
         let l = landings(
             vec![&gate, &bridge],
             &[&gate, &bridge],
             &spots,
             std::slice::from_ref(&door),
+            &[],
             Some([90.0, 0.0, 0.0]),
         );
         let to: Vec<&str> = l.iter().map(|l| l.place.as_str()).collect();
@@ -458,7 +499,7 @@ mod tests {
             ["FakeField_Child/FakeBridge", "FakeField_Child/FakeGate"]
         );
         assert!(
-            l.iter().all(|l| l.door.is_none()),
+            l.iter().all(|l| l.beside.is_none()),
             "its own arrival needs no door"
         );
         assert_eq!(l[0].label, "FakeBridge");
@@ -472,11 +513,11 @@ mod tests {
             ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
             ("FakeBack".to_string(), [100.0, 0.0, 0.0]),
         ]);
-        let door = |hash, x, to| Door {
+        let door = |hash, x, to| Beside {
             hash,
             at: [x, 0.0, 0.0],
             spot: Spot::Side(Side::Back),
-            to,
+            what: What::Door(to),
         };
         let doors = [door(7, 10.0, Some(3)), door(8, 80.0, None)];
         let l = landings(
@@ -484,13 +525,14 @@ mod tests {
             &[&gate, &back],
             &spots,
             &doors,
+            &[],
             Some([70.0, 0.0, 0.0]),
         );
         assert_eq!(
             l[0],
             Landing {
                 place: "FakeKeep/FakeBack".into(),
-                door: Some("8".into()),
+                beside: Some("8".into()),
                 spot: Spot::Side(Side::Back),
                 label: "door, from FakeBack".into(),
             }
@@ -498,13 +540,67 @@ mod tests {
         assert_eq!(l[1].place, "FakeKeep/FakeGate");
         assert_eq!(l[1].label, "door to room 3");
         assert!(
-            landings(vec![], &[], &spots, &doors, None).is_empty(),
+            landings(vec![], &[], &spots, &doors, &[], None).is_empty(),
             "no arrival on the map"
         );
         assert!(
-            landings(vec![], &[&gate], &spots, &[], None).is_empty(),
+            landings(vec![], &[&gate], &spots, &[], &[], None).is_empty(),
             "no door"
         );
+    }
+
+    #[test]
+    fn a_room_with_no_door_lands_beside_its_own_placement_nearest_its_middle() {
+        let placed = [
+            leaf("Obj_FakeTBox_A_01", 1, [0.0; 3]),
+            leaf("Obj_FakeTorch_A_01", 2, [60.0, 0.0, 0.0]),
+            leaf("Obj_FakeTorch_A_01", 3, [90.0, 0.0, 0.0]),
+        ];
+        let rooms_of = HashMap::from([(1, 4), (2, 4), (3, 5)]);
+        let things = room_things(&placed, &rooms_of, 4);
+        assert_eq!(things.len(), 2, "only room 4's own");
+        let gate = place("FakeKeep", "FakeGate");
+        let back = place("FakeKeep", "FakeBack");
+        let spots = HashMap::from([
+            ("FakeGate".to_string(), [0.0, 0.0, 0.0]),
+            ("FakeBack".to_string(), [100.0, 0.0, 0.0]),
+        ]);
+        let l = landings(
+            vec![],
+            &[&gate, &back],
+            &spots,
+            &[],
+            &things,
+            Some([50.0, 0.0, 0.0]),
+        );
+        assert_eq!(
+            l[0],
+            Landing {
+                place: "FakeKeep/FakeBack".into(),
+                beside: Some("2".into()),
+                spot: Spot::Auto,
+                label: "beside Obj_FakeTorch_A_01".into(),
+            }
+        );
+        assert_eq!(l[1].place, "FakeKeep/FakeGate");
+        assert_eq!(l.len(), 2);
+        let many: Vec<Beside> = (0..20u64)
+            .map(|i| Beside {
+                hash: 10 + i,
+                ..things[0].clone()
+            })
+            .collect();
+        assert_eq!(
+            landings(vec![], &[&gate], &spots, &[], &many, None).len(),
+            THINGS,
+            "a few, not every placement"
+        );
+        let door = Beside {
+            what: What::Door(None),
+            ..things[1].clone()
+        };
+        let by_door = landings(vec![], &[&gate], &spots, &[door], &things, None);
+        assert_eq!(by_door.len(), 1, "a door goes before its room's placements");
     }
 
     #[test]

@@ -147,7 +147,7 @@ function Landings({ part }: { part: MapPart }) {
   const { warping } = useDevView();
   const go = (l: Landing) =>
     void warping?.run(() =>
-      call(commands.devWarpPart(l.place, l.door, l.spot)),
+      call(commands.devWarpPart(l.place, l.beside, l.spot)),
     );
   const [first, ...others] = part.landings;
   if (!first) return null;
@@ -161,11 +161,15 @@ function Landings({ part }: { part: MapPart }) {
         <>
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="text-ink-muted text-xs">
-            {first.door ? "Other doors" : "Other arrivals"}
+            {others[0]?.label.startsWith("beside")
+              ? "Other placements"
+              : first.beside
+                ? "Other doors"
+                : "Other arrivals"}
           </DropdownMenuLabel>
           {others.map((l) => (
             <DropdownMenuItem
-              key={`${l.place}-${l.door}`}
+              key={`${l.place}-${l.beside}`}
               onSelect={() => go(l)}
             >
               {l.label}

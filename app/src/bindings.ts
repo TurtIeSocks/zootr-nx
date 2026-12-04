@@ -235,10 +235,10 @@ export const commands = {
 	/**  Every part of the map a warp lands in, for the logic dev mode reads. */
 	devMapParts: () => typedError<MapPart[], string>(__TAURI_INVOKE("dev_map_parts")),
 	/**
-	 *  Teleport Link to `place`, then beside `door` on its `spot` when one
-	 *  is given: a warp to a map's part. Says what the game did.
+	 *  Teleport Link to `place`, then beside the placement `beside` on its
+	 *  `spot` when one is given: a warp to a map's part. Says what the game did.
 	 */
-	devWarpPart: (place: string, door: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, door, spot })),
+	devWarpPart: (place: string, beside: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, beside, spot })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -1174,11 +1174,11 @@ export type Landing = {
 	/**  The arrival, `MAP/SPOT`. */
 	place: string,
 	/**
-	 *  The door Link then stands beside, by placement hash as text, for
-	 *  a part with no arrival of its own.
+	 *  What Link then stands beside, by placement hash as text, for a
+	 *  part with no arrival of its own: a door, else a placement of its.
 	 */
-	door: string | null,
-	/**  Which side of the door: its own part's. */
+	beside: string | null,
+	/**  Which side of it: a door's own part's. */
 	spot: WarpSpot,
 	/**  What the menu calls it: the arrival's spot, or the door. */
 	label: string,
