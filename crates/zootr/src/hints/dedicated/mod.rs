@@ -10,7 +10,7 @@ use roead::sarc::Sarc;
 
 use super::{paged, word};
 use crate::generate::Spot;
-use crate::known::{Name, actor, flow, item, scene};
+use crate::known::{Name, flow};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::progressive::{LINES, Level};
 use crate::text;
@@ -62,156 +62,6 @@ pub struct Spec {
     /// The lines it takes over.
     pub lines: &'static [Line],
 }
-
-/// Every dedicated hint, each beside its own setting.
-///
-/// The gold skulltula family is cured from the bottom up: the level module
-/// keeps each cursed son while the token count is under his own threshold,
-/// so the fifth son is freed at 10, the fourth at 20, the third at 30, the
-/// second at 40 and the first at 50. Each says his own `Talk_00` while
-/// cursed, before he's freed, which is when a token hint is worth reading.
-///
-/// The Temple of Time legend names each sage by where they woke, which says
-/// which medallion that line hints for. The Light Medallion is Rauru's and
-/// stays out of the legend.
-pub const SPECS: &[Spec] = &[
-    Spec {
-        id: crate::settings::DAMPES_DIARY,
-        file: DIARY,
-        lines: &[Line {
-            at: At::Label("Talk_02"),
-            names: Names::Where(item::HOOKSHOT),
-            home: None,
-            frame: "Whoever reads this: the {item} I keep waits in {area}.\n--Dampé",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_10,
-        file: actor::NPC_SKULL_CHILD_005,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 10"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\nBring 10 tokens and my family will give you {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_20,
-        file: actor::NPC_SKULL_CHILD_004,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 20"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\nBring 20 tokens and my family will give you {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_30,
-        file: actor::NPC_SKULL_CHILD_003,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 30"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\nBring 30 tokens and my family will give you {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_40,
-        file: actor::NPC_SKULL_CHILD_002,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 40"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\nBring 40 tokens and my family will give you {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_50,
-        file: actor::NPC_SKULL_CHILD_001,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 50"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\nBring 50 tokens and my family will give you {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_100,
-        file: actor::NPC_SKULL_DAD,
-        lines: &[Line {
-            at: At::Label("Talk_405"),
-            names: Names::What("House of Skulltula: 100"),
-            home: None,
-            frame: "And one last gift for 100 tokens: {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::ALTAR,
-        file: scene::TIME_TEMPLE_0055,
-        lines: &[
-            Line {
-                at: At::Scene("0006"),
-                names: Names::Where(item::MEDAL_FOREST),
-                home: None,
-                frame: "\"One in the deep forest.\nThe {item} waits in {area}.",
-            },
-            Line {
-                at: At::Scene("0007"),
-                names: Names::Where(item::MEDAL_FIRE),
-                home: None,
-                frame: "\"One on the high mountain.\nThe {item} waits in {area}.",
-            },
-            Line {
-                at: At::Scene("0008"),
-                names: Names::Where(item::MEDAL_WATER),
-                home: None,
-                frame: "\"One beneath the vast lake.\nThe {item} waits in {area}.",
-            },
-            Line {
-                at: At::Scene("0009"),
-                names: Names::Where(item::MEDAL_SHADOW),
-                home: None,
-                frame: "\"One within the dark tomb.\nThe {item} waits in {area}.",
-            },
-            Line {
-                at: At::Scene("0010"),
-                names: Names::Where(item::MEDAL_SPIRIT),
-                home: None,
-                frame: "\"One upon the harsh sands.\nThe {item} waits in {area}.",
-            },
-        ],
-    },
-    Spec {
-        id: crate::settings::ZELDA_ARROWS,
-        file: scene::TIME_TEMPLE_0125,
-        lines: &[Line {
-            at: At::Scene("Text_014_b"),
-            names: Names::Where(item::ARROW_LIGHT),
-            home: Some("Light Arrows"),
-            frame: "The sacred light arrows were not mine to give.\nThey wait in {area}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::GANONDORF,
-        file: scene::TIME_TEMPLE_0135,
-        lines: &[Line {
-            at: At::Scene("Text_028_b"),
-            names: Names::Where(item::ARROW_LIGHT),
-            home: Some("Light Arrows"),
-            frame: "Prepare yourself, child.\nThe light arrows you will need wait in {area}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::OCARINA_TIME,
-        file: scene::TIME_TEMPLE_0120,
-        lines: &[Line {
-            at: At::Scene("Text_001_b"),
-            names: Names::Where(item::OCARINA_TIME),
-            home: Some("Zelda"),
-            frame: "I meant to entrust the Ocarina of Time to you then.\nIt waits in {area}.",
-        }],
-    },
-];
 
 /// A [`Spec`] with this seed's answer: the item it names, and where it is.
 #[derive(Debug, Clone, PartialEq)]
@@ -347,6 +197,9 @@ fn worded(data: &[u8], rel: &str) -> Result<(HashMap<String, String>, HashMap<St
     };
     Ok((messages(get(ITEMS)?)?, messages(get(AREAS)?)?))
 }
+
+mod specs;
+pub use specs::SPECS;
 
 #[cfg(test)]
 mod tests {
@@ -906,6 +759,118 @@ mod tests {
         }
     }
 
+    /// The two swords a hint can name, each away from its own check.
+    fn swords() -> Vec<Spot> {
+        vec![
+            Spot {
+                hash: 400,
+                area: flag::LOST_WOOD.to_string(),
+                holder: "KF Mido's House Back Left".to_string(),
+                item: item::SWORD_KOKIRI.to_string(),
+                ..Default::default()
+            },
+            Spot {
+                hash: 401,
+                area: flag::GANON_CASTLE.to_string(),
+                holder: "Ganon's Castle: Chest".to_string(),
+                item: item::SWORD_BIGGORON.to_string(),
+                ..Default::default()
+            },
+        ]
+    }
+
+    fn sword_settings() -> BTreeSet<String> {
+        [crate::settings::MIDO, crate::settings::BIGGORON]
+            .into_iter()
+            .map(String::from)
+            .collect()
+    }
+
+    #[test]
+    fn the_mido_hint_names_where_this_seeds_kokiri_sword_is() {
+        let spots = swords();
+        let answered = dedicated(&spots, &sword_settings());
+        assert_eq!(answered.len(), 2);
+        let mido = (answered.iter())
+            .find(|h| h.spec.id == crate::settings::MIDO)
+            .unwrap();
+        assert_eq!(mido.item, item::SWORD_KOKIRI.get());
+        assert_eq!(mido.area, flag::LOST_WOOD.get());
+        // Mido's line sits at no check of its own, so it names the sword
+        // even where the game left it.
+        let home = Spot {
+            holder: "KF Kokiri Sword Chest".to_string(),
+            area: flag::KOKIRI_FOREST.to_string(),
+            ..spots[0].clone()
+        };
+        let still = dedicated(&[home], &BTreeSet::from([crate::settings::MIDO.to_owned()]));
+        assert_eq!(still.len(), 1);
+        assert_eq!(still[0].area, flag::KOKIRI_FOREST.get());
+    }
+
+    #[test]
+    fn the_biggoron_hint_names_where_this_seeds_sword_is() {
+        let spots = swords();
+        let answered = dedicated(&spots, &sword_settings());
+        let biggoron = (answered.iter())
+            .find(|h| h.spec.id == crate::settings::BIGGORON)
+            .unwrap();
+        assert_eq!(biggoron.item, item::SWORD_BIGGORON.get());
+        assert_eq!(biggoron.area, flag::GANON_CASTLE.get());
+        // His own handover is the sword's check, so there he says nothing.
+        let home = Spot {
+            holder: "Biggoron".to_string(),
+            area: flag::DEATH_MOUNTAIN_TRAIL.to_string(),
+            ..spots[1].clone()
+        };
+        let on = BTreeSet::from([crate::settings::BIGGORON.to_owned()]);
+        assert!(dedicated(&[home], &on).is_empty());
+    }
+
+    #[test]
+    fn the_mido_and_biggoron_frames_keep_their_own_lines() {
+        let mido = spec(crate::settings::MIDO).lines[0];
+        assert_eq!(
+            voiced(&mido, "Kokiri Sword", "Lost Woods", true),
+            "Stop right there, Mr. No Fairy!\nThe Kokiri Sword you need waits in Lost Woods."
+        );
+        let biggoron = spec(crate::settings::BIGGORON).lines[0];
+        assert_eq!(
+            voiced(&biggoron, "Biggoron Sword", "Ganon's Castle", true),
+            "The Biggoron Sword you ordered is not mine to give.\nIt waits in Ganon's Castle."
+        );
+        assert_eq!(
+            voiced(&biggoron, "Biggoron Sword", "Ganon's Castle", false),
+            "Biggoron Sword:\nGanon's Castle"
+        );
+    }
+
+    /// Both lines are one the game wrote, so each hint lands on the talk we
+    /// read it in.
+    #[test]
+    fn each_sword_hint_takes_the_line_we_read_it_in() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        // The game's own line breaks fall mid-phrase, so each line is read
+        // with the breaks taken back out.
+        let flat = |s: &str| s.replace(['\n', ' '], "");
+        let mido = spec(crate::settings::MIDO).file;
+        let took = label(mido, At::Label("Talk_00"));
+        assert!(
+            flat(&said(&data, mido, &took)).starts_with("Stoprightthere,Mr.NoFairy!"),
+            "{took}"
+        );
+        let biggoron = spec(crate::settings::BIGGORON).file;
+        let took = label(biggoron, At::Label("Talk_312"));
+        assert!(
+            flat(&said(&data, biggoron, &took)).starts_with("Itmightbealittlebigforyouuu"),
+            "{took}"
+        );
+    }
+
     /// Every dedicated hint on, each answered, rewrites its own line and
     /// nothing else.
     #[test]
@@ -920,6 +885,7 @@ mod tests {
             .chain(medals())
             .chain(diary().0)
             .chain(reveal())
+            .chain(swords())
             .collect::<Vec<_>>();
         let mut on = token_settings();
         for id in [
@@ -928,6 +894,8 @@ mod tests {
             crate::settings::ZELDA_ARROWS,
             crate::settings::GANONDORF,
             crate::settings::OCARINA_TIME,
+            crate::settings::MIDO,
+            crate::settings::BIGGORON,
         ] {
             on.insert(id.to_owned());
         }

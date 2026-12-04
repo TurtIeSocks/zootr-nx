@@ -249,6 +249,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     (crate::settings::ZELDA_ARROWS, Later(DEDICATED_HINT)),
     (crate::settings::GANONDORF, Later(DEDICATED_HINT)),
     (crate::settings::OCARINA_TIME, Later(DEDICATED_HINT)),
+    (crate::settings::MIDO, Later(DEDICATED_HINT)),
+    (crate::settings::BIGGORON, Later(DEDICATED_HINT)),
 ];
 
 /// The queue's stages, as the app names them.
