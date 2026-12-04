@@ -144,7 +144,8 @@ pub const fn list(b: &Build) -> u32 {
 /// entries: each function hook's resume, in the order the hooks are
 /// listed, then the full key, handheld and joy dual controller reads. The
 /// patch writes a `b` into each: past the hooked function's pacibsp, or to
-/// the game's `GetNpadStates` stub for that style. Then the Randomizer
+/// the game's `GetNpadStates` stub for that style. Then the system tick's
+/// two stubs, `GetSystemTick` and its frequency. Then the Randomizer
 /// tab's five: back into the preset map, its sound pick and the − header
 /// build.
 /// One word past the last entry.

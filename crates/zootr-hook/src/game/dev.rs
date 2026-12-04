@@ -1,7 +1,6 @@
 //! The dev requests, run on Link's update. Each one proven first from
 //! outside the game.
 
-use core::arch::asm;
 use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
@@ -173,20 +172,20 @@ pub(super) unsafe fn set_child(main: usize, o: &Offsets, gd: usize, child: bool)
     }
 }
 
-/// The system counter and its ticks per second.
+unsafe extern "C" {
+    /// The game's `nn::os::GetSystemTick` and `GetSystemTickFrequency`,
+    /// through the hook's slots.
+    fn tick_stub() -> u64;
+    fn tick_frequency_stub() -> u64;
+}
+
+/// The system tick and its ticks per second, as the game reads them. Not
+/// the counter registers: a runner may keep those out of step (one's
+/// counter ran 1.6 times its frequency, #966), but never the game's own
+/// clock.
 pub(super) fn clock() -> (u64, u64) {
-    let (now, rate): (u64, u64);
-    // SAFETY: reads of the counter registers, open to user code.
-    unsafe {
-        asm!(
-            "mrs {n}, cntvct_el0",
-            "mrs {r}, cntfrq_el0",
-            n = out(reg) now,
-            r = out(reg) rate,
-            options(nomem, nostack, preserves_flags),
-        );
-    }
-    (now, rate)
+    // SAFETY: the game's functions, which take nothing and touch no state.
+    unsafe { (tick_stub(), tick_frequency_stub()) }
 }
 
 /// Copy `text` to `to`, NUL included, if it fits in `cap`.

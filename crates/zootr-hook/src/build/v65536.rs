@@ -140,6 +140,8 @@ pub const V65536: Build = Build {
         npad_full: 0x3be_2eb0,
         npad_handheld: 0x3be_2ee0,
         npad_dual: 0x3be_2ea0,
+        tick: 0x3be_26a0,
+        tick_frequency: 0x3be_3570,
     },
     got: Got {
         events: 0x4c1_83e8,

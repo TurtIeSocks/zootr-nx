@@ -229,6 +229,8 @@ rows! {
         npad_full: Import,
         npad_handheld: Import,
         npad_dual: Import,
+        tick: Import,
+        tick_frequency: Import,
     }
     got: Got {
         events: Global,

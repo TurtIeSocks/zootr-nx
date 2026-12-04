@@ -33,9 +33,11 @@ pub const RESERVED: [u32; 3] = [0xee27_bf71, 0x0b57_0ab2, 0xa242_ccc2];
 pub const EVENT: &[u8] = b"Rando_Rescue\0";
 pub const TOLD: &[u8] = b"Rando_Rescued\0";
 
-/// How long a reservation may outlive the load: a good arrival starts its
-/// event within a frame or two.
-pub const STUCK_MS: u64 = 2000;
+/// How long a reservation may outlive the load. A good arrival starts its
+/// event within a frame or two on the Mac, but a slow runner took past a
+/// second (#966), and a stuck one never starts, so waiting longer costs a
+/// real rescue little.
+pub const STUCK_MS: u64 = 5000;
 
 /// What Link's update sees.
 #[derive(Clone, Copy, Debug, Default)]
@@ -171,13 +173,27 @@ mod tests {
     }
 
     #[test]
-    fn a_reservation_that_outlives_the_load_by_two_seconds_is_rescued_once() {
+    fn a_reservation_that_outlives_the_load_by_the_wait_is_rescued_once() {
         let mut c = loading();
         let stuck = seen(true, false, false, true);
         assert_eq!(decide(&mut c, stuck, 1000), Act::Wait);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS - 1), Act::Wait);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS), Act::Rescue);
         assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS + 1), Act::Wait);
+    }
+
+    #[test]
+    fn a_slow_arrival_that_starts_its_event_within_the_wait_is_never_rescued() {
+        // #966: on a slow runner the reservation outlived the load by more
+        // than a second before the arrival event started.
+        let mut c = loading();
+        let arriving = seen(true, false, false, true);
+        assert_eq!(decide(&mut c, arriving, 1000), Act::Wait);
+        assert_eq!(decide(&mut c, arriving, 1000 + 2500), Act::Wait);
+        assert_eq!(
+            decide(&mut c, seen(false, false, true, true), 3600),
+            Act::Promote
+        );
     }
 
     #[test]

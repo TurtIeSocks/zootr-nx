@@ -32,9 +32,32 @@ impl Rescues {
         let app = app.clone();
         std::thread::spawn(move || {
             std::thread::sleep(SETTLE);
-            let at = app.state::<Rescues>().0.lock().unwrap().at().clone();
+            let mut at = app.state::<Rescues>().0.lock().unwrap().at().clone();
+            if at.map.is_empty() {
+                read_failed(&mut at);
+            }
             keep(at);
         });
+    }
+}
+
+/// Fills in the stuck arrival from the game itself, when its rows haven't
+/// come by [`SETTLE`]: a game slow to answer reads delays them (#966).
+fn read_failed(at: &mut Stuck) {
+    let read = || -> anyhow::Result<Option<String>> {
+        let rescue = crate::dev_panel::dev_game()?.rescue()?;
+        Ok(rescue.map(|r| r.failed))
+    };
+    match read() {
+        Ok(Some(failed)) => {
+            if let Some((map, spot)) = failed.split_once('/')
+                && !map.is_empty()
+            {
+                (at.map, at.spot) = (map.into(), spot.into());
+            }
+        }
+        Ok(None) => {}
+        Err(e) => log::debug!("The rescue's stuck arrival couldn't be read: {e:#}"),
     }
 }
 
