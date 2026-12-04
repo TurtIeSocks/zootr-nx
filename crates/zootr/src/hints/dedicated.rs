@@ -12,6 +12,7 @@ use super::{paged, word};
 use crate::generate::Spot;
 use crate::known::{Name, actor, flag, flow, item, map, scene};
 use crate::names::{AREAS, ITEMS, pretty};
+use crate::progressive::{LINES, Level};
 use crate::text;
 
 /// The diary whose page describes the gravekeeper's keepsake.
@@ -235,10 +236,25 @@ pub fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
         .collect()
 }
 
+/// Every level a seed may deal for `item`, or none when it isn't a line.
+/// An upgrade line is dealt as its first level, so the Fairy Ocarina is what
+/// a seed places for the Ocarina of Time, read as `Progressive Ocarina`.
+fn levels(item: &Name) -> &'static [Level] {
+    (LINES.into_iter())
+        .find(|l| (l.iter()).any(|(level, _)| *level == item))
+        .unwrap_or(&[])
+}
+
 /// The spot one `spec` line answers for, as a [`Dedicated`].
 fn answer(spots: &[Spot], spec: &'static Spec, line: &'static Line) -> Option<Dedicated> {
     let spot = match line.names {
-        Names::Where(item) => (spots.iter()).find(|s| s.item == item.get()),
+        Names::Where(item) => {
+            let levels = levels(item);
+            (spots.iter()).find(|s| {
+                s.item == item.get()
+                    || (levels.iter()).any(|(level, _)| level.get() == s.item.as_str())
+            })
+        }
         Names::What(giver) => (spots.iter()).find(|s| s.holder == giver),
     }?;
     if line.home.is_some_and(|home| spot.holder == home) {
@@ -855,6 +871,29 @@ mod tests {
         assert_eq!(
             named(&answered),
             BTreeSet::from([item::ARROW_LIGHT.get(), item::OCARINA_TIME.get()])
+        );
+    }
+
+    /// A fill never deals an upgrade line as anything but its first level, so
+    /// no seed ever places the Ocarina of Time itself. The hint follows the
+    /// line and names the copy this seed actually holds.
+    #[test]
+    fn the_ocarina_hint_follows_the_progressive_line() {
+        let spots = vec![Spot {
+            hash: 202,
+            area: flag::WATER_TEMPLE.to_string(),
+            holder: "Water Temple: Longshot Chest".to_string(),
+            item: item::OCARINA_FAIRY.to_string(),
+            ..Default::default()
+        }];
+        let on = BTreeSet::from([crate::settings::OCARINA_TIME.to_string()]);
+        let answered = dedicated(&spots, &on);
+        assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
+        assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
+        assert_eq!(answered[0].area, flag::WATER_TEMPLE.get());
+        assert_eq!(
+            named(&answered),
+            BTreeSet::from([item::OCARINA_FAIRY.get()])
         );
     }
 
