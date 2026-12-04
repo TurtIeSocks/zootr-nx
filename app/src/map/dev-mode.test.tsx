@@ -118,6 +118,7 @@ vi.mock("@/bindings", async () => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   useUi.setPath("mapDev", false);
   useUi.setPath("checks.filter", "all");
   useUi.setPath("checks.spoilers", false);
@@ -344,6 +345,53 @@ test("a spot picked in the dev panel leads the map's Warp here too", async () =>
     await within(card).findByRole("button", { name: "Warp here · Left" }),
   );
   await waitFor(() => expect(warps.checks).toEqual(["1 left"]));
+});
+
+test("pressing an area's warp opens its menu without arming the map's drag", async () => {
+  await open(true);
+  act(() => useUi.setPath("mapDev", true));
+  const map = screen.getByRole("img", { name: "World map" });
+  const box = map.getAttribute("viewBox");
+  const capture = vi.fn();
+  map.setPointerCapture = capture;
+  // jsdom lays nothing out: screen and world points are one.
+  const same = { inverse: () => same } as unknown as DOMMatrix;
+  (map as unknown as SVGSVGElement).getScreenCTM = () => same;
+  vi.stubGlobal(
+    "DOMPoint",
+    class {
+      constructor(
+        readonly x: number,
+        readonly y: number,
+      ) {}
+      matrixTransform() {
+        return this;
+      }
+    },
+  );
+  const mark = await screen.findByRole("button", {
+    name: "Warp to Fake Field",
+  });
+  fireEvent.pointerDown(mark, {
+    button: 0,
+    buttons: 1,
+    clientX: 10,
+    clientY: 10,
+  });
+  await screen.findByRole("menu");
+  fireEvent.pointerMove(map, { buttons: 1, clientX: 60, clientY: 60 });
+  expect(capture).not.toHaveBeenCalled();
+  // A press on the map whose release the open menu takes: the mouse
+  // heading for the menu, no button held, must not drag the map.
+  fireEvent.pointerDown(map, {
+    button: 0,
+    buttons: 1,
+    clientX: 10,
+    clientY: 10,
+  });
+  fireEvent.pointerMove(map, { buttons: 0, clientX: 60, clientY: 60 });
+  expect(capture).not.toHaveBeenCalled();
+  expect(map.getAttribute("viewBox")).toBe(box);
 });
 
 test("in dev mode an area on the world map warps to its part's arrival nearest its middle, or any other", async () => {

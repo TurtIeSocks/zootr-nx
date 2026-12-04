@@ -53,6 +53,7 @@ export function AreaWarps({ state, age, r }: AreaWarpsProps) {
             tabIndex={0}
             aria-label={`Warp to ${a.label}`}
             className="cursor-pointer"
+            onPointerDown={(e) => e.stopPropagation()}
           >
             <circle
               cx={x}
