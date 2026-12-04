@@ -95,35 +95,36 @@ pub fn eighths(yaw: f32, from: [f32; 3], to: [f32; 3]) -> i32 {
 }
 
 /// Each flag a water of `placed` shows by, and whether the running game
-/// has it set.
-fn water_flags<M: Memory>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    placed: &[Placement],
-) -> Result<BTreeMap<String, bool>> {
+/// has it set: all of them in one read of the game. Read one by one, each
+/// flag not met before cost its own look through every table the game
+/// keeps its values in.
+fn water_flags<M: Memory>(dev: &Dev<M>, placed: &[Placement]) -> BTreeMap<String, bool> {
     let flags: BTreeSet<&str> = (placed.iter())
         .filter(|p| kinds::water(&p.name))
         .filter_map(|p| Some(p.presence.as_ref()?.flag.as_str()))
         .collect();
     if flags.is_empty() {
-        return Ok(BTreeMap::new());
+        return BTreeMap::new();
     }
-    let gd = kept::gamedata(romfs, game)?;
-    Ok((flags.into_iter())
-        .map(|flag| {
-            let read = crate::live::hash(flag)
-                .and_then(|h| crate::live::read(dev.game(), &gd, dev.global(), h));
-            (flag.to_owned(), live_set(flag, read))
-        })
-        .collect())
+    let flags: Vec<&str> = flags.into_iter().collect();
+    let hashes: Result<Vec<u32>> = flags.iter().map(|f| crate::live::hash(f)).collect();
+    live_set(
+        &flags,
+        hashes.and_then(|h| crate::live::bools(dev.game(), dev.global(), &h)),
+    )
 }
 
-/// Whether a live `read` of `flag` says it's set. A failed read counts as
-/// not set, with a warning, so the waters still build.
-fn live_set(flag: &str, read: Result<String>) -> bool {
-    (read.inspect_err(|e| log::warn!("reading {flag} for the waters, taken as not set: {e:#}")))
-        .is_ok_and(|v| v == "true")
+/// Whether each of `flags` is set, by a live `read` of them in their
+/// order. A failed read counts them all as not set, with a warning, so
+/// the waters still build.
+fn live_set(flags: &[&str], read: Result<Vec<bool>>) -> BTreeMap<String, bool> {
+    let read = read
+        .inspect_err(|e| log::warn!("reading the waters' flags, taken as not set: {e:#}"))
+        .unwrap_or_default();
+    let set = |i: usize| read.get(i) == Some(&true);
+    (flags.iter().enumerate())
+        .map(|(i, flag)| ((*flag).to_owned(), set(i)))
+        .collect()
 }
 
 /// The shortest flat length a direction is divided by, so one of no
@@ -195,7 +196,7 @@ impl Level {
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Self> {
         let state = dev.state()?;
         let placed = warp::placements_in(romfs, &state.map)?;
-        let flags = water_flags(dev, romfs, game, &placed)?;
+        let flags = water_flags(dev, &placed);
         Self::built(romfs, game, &state.map, state.child, &flags)
     }
 
@@ -486,9 +487,11 @@ mod tests {
 
     #[test]
     fn a_failed_live_read_counts_as_not_set() {
-        assert!(live_set("FakeFlag", Ok("true".into())));
-        assert!(!live_set("FakeFlag", Ok("false".into())));
-        assert!(!live_set("FakeFlag", Err(anyhow::anyhow!("no such flag"))));
+        let flags = ["FakeFlag", "FakeOtherFlag"];
+        let set = |read| live_set(&flags, read).into_values().collect::<Vec<bool>>();
+        assert_eq!(set(Ok(vec![true, false])), [true, false]);
+        assert_eq!(set(Ok(vec![false, true])), [false, true]);
+        assert_eq!(set(Err(anyhow::anyhow!("no game"))), [false, false]);
     }
 
     #[test]

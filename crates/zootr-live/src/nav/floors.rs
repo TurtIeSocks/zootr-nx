@@ -4,14 +4,13 @@
 //! collision mesh holds its floor. Each patch of such floor joins the
 //! level's mesh as faces.
 
-use std::collections::HashMap;
-
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
+use rustc_hash::FxHashMap;
 
 use super::disjoint::DisjointSet;
-use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_hits};
+use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
 use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
 use super::near::Near;
 use super::shape::Solid;
@@ -69,7 +68,7 @@ pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
 /// corners in x and z.
 pub(super) struct Grid {
     size: f32,
-    cells: HashMap<(i32, i32), Vec<usize>>,
+    cells: FxHashMap<(i32, i32), Vec<usize>>,
 }
 
 impl Grid {
@@ -79,7 +78,7 @@ impl Grid {
     ) -> Self {
         let mut grid = Self {
             size,
-            cells: HashMap::new(),
+            cells: FxHashMap::default(),
         };
         for (i, corners) in each.enumerate() {
             let [xs, zs] = spans(size, corners);
@@ -202,13 +201,17 @@ impl<'w> Round<'w> {
     /// first within [`LOOK_ROUND`]: how far, and whether a wall's back.
     pub fn rays(&self, [x, y, z]: [f32; 3]) -> Vec<Option<(f32, bool)>> {
         let o = [x, y + WAIST, z];
-        (0..RAYS)
-            .map(|i| {
-                let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
-                let d = [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND];
+        let rays: [[f32; 3]; RAYS] = std::array::from_fn(|i| {
+            let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
+            [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND]
+        });
+        // The walls round the spot are found once, for every ray.
+        let round = self.solid.among(&rays.map(|d| [o, add(o, d)]));
+        (rays.iter())
+            .map(|&d| {
                 // The nearest, and of two as near, the first among the walls.
                 let mut first: Option<(f32, usize, bool)> = None;
-                self.solid.any(o, add(o, d), |j, tri| {
+                round.any(o, add(o, d), |j, tri| {
                     if let Some((t, back)) = ray_hit(o, d, tri)
                         && t <= 1.0
                         && first
@@ -226,9 +229,22 @@ impl<'w> Round<'w> {
 
     /// Whether the line from `a` to `b` passes through a solid wall.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        self.solid.any(a, b, Self::cut(a, b))
+    }
+
+    /// Whether any of `lines` [`crosses`](Self::crosses) a solid wall:
+    /// the walls near them all are found once.
+    pub fn crosses_any(&self, lines: &[[[f32; 3]; 2]]) -> bool {
+        let near = self.solid.among(lines);
+        (lines.iter()).any(|&[a, b]| near.any(a, b, Self::cut(a, b)))
+    }
+
+    /// Whether a wall cuts the line from `a` to `b`, asked of each wall
+    /// that may.
+    fn cut(a: [f32; 3], b: [f32; 3]) -> impl FnMut(usize, &Tri) -> bool {
         let steps = ((a[0] - b[0]).hypot(a[2] - b[2]) / (CELL / 2.0)).ceil() as usize;
         let by = sub(b, a);
-        (self.solid).any(a, b, |_, t| through(a, b, t) && sampled(t, a, by, steps))
+        move |_, t| through(a, b, t) && sampled(t, a, by, steps)
     }
 
     /// Whether floor `p` is inside a wall: most rays round it that meet
@@ -314,19 +330,17 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         shapes,
     } = *keep;
     let faces = Grid::faces(mesh, CELL);
-    let all: Vec<&Tri> = (walls.solid.iter().chain(&walls.air))
-        .flat_map(|w| &w.triangles)
-        .collect();
-    let above = Grid::of(CELL, all.iter().map(|t| t.iter()));
     let navmesh_has = |[x, y, z]: [f32; 3]| {
         (faces.at(x, z).iter())
             .filter_map(|&f| mesh.height_on(f, x, z))
             .any(|h| (h - y).abs() <= NAVMESH_NEAR)
     };
+    // A line straight up is given every wall in its column, seen or not.
     let roofed = |[x, y, z]: [f32; 3]| {
-        (above.at(x, z).iter())
-            .filter_map(|&i| height_in(all[i], x, z))
-            .any(|h| h > y + CEILING_OVER && h < y + height)
+        let (low, high) = ([x, y + CEILING_OVER, z], [x, y + height, z]);
+        let over =
+            |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
+        walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
     let wet =
         |[x, y, z]: [f32; 3]| (waters.iter()).any(|w| w.covers(x, z) && w.surface - y >= float);
@@ -337,8 +351,8 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
     // Terrain runs on under the pieces standing on it: where a wall
     // crosses one of its triangles at Link's waist, that's no floor.
     let walled = |t: &Tri| {
-        let waist = |v: [f32; 3]| [v[0], v[1] + WAIST, v[2]];
-        (0..3).any(|i| round.crosses(waist(t[i]), waist(t[(i + 1) % 3])))
+        let [p, q, r] = t.map(|v| [v[0], v[1] + WAIST, v[2]]);
+        round.crosses_any(&[[p, q], [q, r], [r, p]])
     };
     let flat: Vec<(Tri, bool)> = (walls.solid.iter())
         .filter(|w| w.ridable && !w.name.ends_with(&step))
@@ -366,14 +380,14 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         .collect();
     // Join triangles that share a corner.
     let mut sets = DisjointSet::new(kept.len());
-    let mut first_at: HashMap<[i64; 3], usize> = HashMap::new();
+    let mut first_at: FxHashMap<[i64; 3], usize> = FxHashMap::default();
     for (i, t) in kept.iter().enumerate() {
         for v in t {
             let j = *first_at.entry(key(*v)).or_insert(i);
             sets.union(i, j);
         }
     }
-    let mut by_root: HashMap<usize, Vec<Tri>> = HashMap::new();
+    let mut by_root: FxHashMap<usize, Vec<Tri>> = FxHashMap::default();
     for (r, t) in sets.roots().into_iter().zip(&kept) {
         by_root.entry(r).or_default().push(*t);
     }
@@ -396,16 +410,15 @@ pub fn on_terrain(walls: &Walls, patches: &[Vec<[[f32; 3]; 3]>]) -> Vec<bool> {
         k.sort_unstable();
         k
     };
-    let terrain: Vec<&Tri> = (walls.solid.iter())
-        .filter(|w| w.name.ends_with(super::terrain::SUFFIX))
-        .flat_map(|w| &w.triangles)
-        .collect();
-    // Sorted, and each patch triangle looked up in them: a field's
-    // terrain is too many triangles to hash one by one.
-    let mut terrain = par_map(&terrain, |t| corners(t));
-    terrain.sort_unstable();
     let ours: Vec<&Tri> = patches.iter().flatten().collect();
-    par_map(&ours, |t| terrain.binary_search(&corners(t)).is_ok())
+    // Each is looked for among the walls lying where it does: a field's
+    // terrain is too many triangles to sort or hash them all for it.
+    par_map(&ours, |t| {
+        let own = corners(t);
+        (walls.solid).any_near(t[0], t[1], |wall, other| {
+            corners(other) == own && wall.name.ends_with(super::terrain::SUFFIX)
+        })
+    })
 }
 
 /// Which faces Link gets to from the navmesh's (those before `first`):
@@ -446,9 +459,9 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         edges: mesh.edges.clone(),
         ..*mesh
     };
-    let mut corner: HashMap<[i64; 3], usize> = HashMap::new();
+    let mut corner: FxHashMap<[i64; 3], usize> = FxHashMap::default();
     // Each edge by its two corners, either way round.
-    let mut sides: HashMap<(usize, usize), Rings> = HashMap::new();
+    let mut sides: FxHashMap<(usize, usize), Rings> = FxHashMap::default();
     for t in patches.iter().flatten() {
         let ids = t.map(|v| {
             *corner.entry(key(v)).or_insert_with(|| {
@@ -537,7 +550,7 @@ impl<'a> Graph<'a> {
                     None => return true,
                 },
             };
-            !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
+            !round.crosses_any(&body_lines(&path, &BODY))
         })
     }
 }
