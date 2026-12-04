@@ -3,6 +3,22 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.25.0] - 2026-12-04
+
+### Added
+
+- The cursed skulltula family names each token reward
+
+### Fixed
+
+- Keep time by the game's system tick, not the counter registers
+- Wait 5 s for an arrival before rescuing it
+- Read a rescue's stuck arrival from the game when its rows lag
+
+### Faster
+
+- The cheat writes once, not every frame
+
 ## [0.24.1] - 2026-12-04
 
 ### Fixed
