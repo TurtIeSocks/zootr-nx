@@ -597,8 +597,11 @@ fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
 }
 
 /// Settings the CLI takes but the app leaves out. Quiet enemies is for
-/// the harness's seeds.
-const HIDDEN: [&str; 1] = [QUIET_ENEMIES];
+/// the harness's seeds. Clock Runs waits for logic behind it: nothing in
+/// the rules reads what it edits, so the app can't say what turning it on
+/// does to a seed. It stays on in the Randomizer favorite and the
+/// Archipelago world meanwhile.
+const HIDDEN: [&str; 2] = [QUIET_ENEMIES, presets::CLOCK];
 
 /// The settings the app shows.
 pub fn shown() -> Vec<SettingDef> {
