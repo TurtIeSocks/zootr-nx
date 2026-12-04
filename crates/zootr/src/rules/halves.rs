@@ -33,7 +33,7 @@ pub(super) struct Halves {
 }
 
 /// The tables of a `links.toml` and a `flags.toml` that are hand rules.
-const HAND_TABLES: [(&str, &[&str]); 2] = [
+pub(super) const HAND_TABLES: [(&str, &[&str]); 2] = [
     (
         "links",
         &["exit", "inside", "ride", "region", "alternative"],

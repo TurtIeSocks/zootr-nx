@@ -1,0 +1,190 @@
+//! The values a field may hold, from the book and the game's names,
+//! each with the words its hover shows.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::{Value, json};
+
+use super::super::{ALWAYS, Book, files, kinds, rooms, vocab};
+
+/// A field's values, each with its hover, in order.
+#[derive(Default)]
+pub(super) struct Values(Vec<(Value, String)>);
+
+impl Values {
+    fn push(&mut self, value: impl Into<Value>, doc: impl Into<String>) {
+        self.0.push((value.into(), doc.into()));
+    }
+
+    /// The schema of a field that holds one of them: Taplo completes each
+    /// and hovers its words (`x-taplo.docs.enumValues`).
+    pub(super) fn schema(&self) -> Value {
+        let (values, docs): (Vec<&Value>, Vec<&String>) =
+            self.0.iter().map(|(v, d)| (v, d)).unzip();
+        json!({ "enum": values, "x-taplo": { "docs": { "enumValues": docs } } })
+    }
+}
+
+/// Each check by its players' name, then each holder that is no check by
+/// its label: what a `[[check]]` may name.
+pub(super) fn checks(book: &Book) -> Values {
+    let names = crate::check_names::all();
+    let mut all: BTreeMap<u64, String> = names.clone();
+    for (hash, label) in holders(book) {
+        all.entry(hash).or_insert(label);
+    }
+    let mut out = Values::default();
+    for (hash, name) in all {
+        out.push(hash, name);
+    }
+    out
+}
+
+/// Every holder a room file names that players have no name for, by its
+/// label, if it has one yet.
+fn holders(book: &Book) -> BTreeMap<u64, String> {
+    let names = crate::check_names::all();
+    (book.rooms.iter())
+        .flat_map(|r| &r.file.check)
+        .filter(|c| !names.contains_key(&c.hash))
+        .map(|c| (c.hash, c.name.clone()))
+        .collect()
+}
+
+/// What `non-checks.toml` may label: every holder that is no check.
+pub(super) fn undealt(book: &Book) -> Values {
+    let mut out = Values::default();
+    for (hash, label) in holders(book) {
+        out.push(hash, label);
+    }
+    out
+}
+
+/// A `needs` of one word: `always`, an era, an ability word (hovering its
+/// rule), or an item, boss or event word.
+pub(super) fn needs() -> Values {
+    let mut out = Values::default();
+    out.push(ALWAYS, "Always met");
+    out.push("child", "Link is a child");
+    out.push("adult", "Link is an adult");
+    let text = super::super::data::built_in(files::ABILITIES);
+    let abilities: BTreeMap<String, String> = toml::from_str(text).expect("the ability words read");
+    for (word, rule) in abilities {
+        out.push(word, rule);
+    }
+    for (word, name) in vocab::ITEMS {
+        let item =
+            crate::ap::names::item(name.get(), false).map_or_else(|_| words(word), str::to_owned);
+        out.push(format!("item:{word}"), item);
+    }
+    for (word, _) in vocab::BEATS {
+        out.push(format!("beat:{word}"), format!("{} beaten", words(word)));
+    }
+    for (word, _) in vocab::EVENTS {
+        out.push(
+            format!("event:{word}"),
+            format!("Story event: {}", words(word)),
+        );
+    }
+    out
+}
+
+/// A word's parts as a title: `king-dodongo` is "King Dodongo".
+fn words(word: &str) -> String {
+    let title = |part: &str| {
+        let mut c = part.chars();
+        c.next()
+            .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+    };
+    word.split('-').map(title).collect::<Vec<_>>().join(" ")
+}
+
+/// What a source gives: an item, boss or event word.
+pub(super) fn items() -> Values {
+    let mut out = Values::default();
+    for (word, doc) in needs().0 {
+        if word.as_str().is_some_and(|w| w.contains(':')) {
+            out.push(word, doc);
+        }
+    }
+    out
+}
+
+/// The place holding the map `node`, by its name, else its place word
+/// as a title.
+fn place_name(book: &Book, node: &str) -> String {
+    match rooms::place_of(&book.places, node) {
+        Some(place) => place.name.clone(),
+        None => words(vocab::place_word(node).unwrap_or(node)),
+    }
+}
+
+/// Every place word, hovering the place that holds its map.
+pub(super) fn places(book: &Book) -> Values {
+    let mut out = Values::default();
+    for (word, name) in vocab::PLACES {
+        out.push(*word, place_name(book, name.get()));
+    }
+    out
+}
+
+/// A place word, or a folder of a place's maps: every map below it.
+pub(super) fn froms(book: &Book) -> Values {
+    let mut out = places(book);
+    let mut folders: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for place in &book.places {
+        for (dir, node) in &place.maps {
+            let parts: Vec<&str> = dir.split('/').filter(|d| !d.is_empty()).collect();
+            for n in 1..=parts.len() {
+                let folder = format!("{}/{}", place.folder, parts[..n].join("/"));
+                let word = vocab::place_word(node).unwrap_or(node);
+                folders.entry(folder).or_default().insert(word.to_owned());
+            }
+        }
+    }
+    for (folder, words) in folders {
+        let words: Vec<String> = words.into_iter().collect();
+        out.push(folder, format!("every map below: {}", words.join(", ")));
+    }
+    out
+}
+
+/// A map's place word without its era: what a region's `map` names.
+pub(super) fn bare_maps(book: &Book) -> Values {
+    let mut seen = BTreeMap::new();
+    for (word, name) in vocab::PLACES {
+        let bare = ["-adult-alternative", "-adult", "-child"]
+            .iter()
+            .find_map(|age| word.strip_suffix(age))
+            .unwrap_or(word);
+        seen.entry(bare.to_owned())
+            .or_insert_with(|| place_name(book, name.get()));
+    }
+    let mut out = Values::default();
+    for (word, place) in seen {
+        out.push(word, place);
+    }
+    out
+}
+
+/// Every object kind, hovering its name and group.
+pub(super) fn kinds(book: &Book) -> Values {
+    let mut all: BTreeMap<u32, String> = BTreeMap::new();
+    for kind in &book.kinds {
+        let file = kind
+            .origin
+            .path
+            .strip_prefix(kinds::DIR)
+            .unwrap_or_default();
+        let group = file.split('.').next().unwrap_or_default();
+        all.insert(
+            kind.hash,
+            format!("{:#010x} {} ({group})", kind.hash, kind.name),
+        );
+    }
+    let mut out = Values::default();
+    for (hash, doc) in all {
+        out.push(hash, doc);
+    }
+    out
+}

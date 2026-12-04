@@ -31,9 +31,9 @@ struct Place {
     keys: Option<Dungeon>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct Dungeon {
+pub(crate) struct Dungeon {
     /// Its map's pretty name as a slug, from [`keys::DUNGEONS`].
     #[serde(skip)]
     name: String,
@@ -46,14 +46,14 @@ struct Dungeon {
     checks: Vec<Check>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Room {
     room: u32,
     keys: u32,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Check {
     hash: u64,

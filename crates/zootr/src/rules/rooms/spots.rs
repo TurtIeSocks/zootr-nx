@@ -3,6 +3,7 @@
 //! and spot links.
 
 use anyhow::{Context, Result, bail, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 use toml::Spanned;
 
@@ -13,33 +14,44 @@ use crate::rules::files::always;
 
 /// A room file as written, before its links split into room links and
 /// spot links.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub(super) struct RawFile {
+pub(in crate::rules) struct RawFile {
     room: Option<u32>,
     name: Option<String>,
     hot: Option<bool>,
     #[serde(default)]
+    #[schemars(with = "Vec<RawLink>")]
     link: Vec<Spanned<RawLink>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Check>")]
     check: Vec<Spanned<Check>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Flag>")]
     flag: Vec<Spanned<Flag>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Knowledge>")]
     knowledge: Vec<Spanned<Knowledge>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Spot>")]
     exit: Vec<Spanned<Spot>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Spot>")]
     arrival: Vec<Spanned<Spot>>,
     #[serde(default)]
+    #[schemars(with = "Vec<FloorClaim>")]
     floor: Vec<Spanned<FloorClaim>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Part>")]
     part: Vec<Spanned<Part>>,
     #[serde(default)]
+    #[schemars(with = "Vec<Wall>")]
     wall: Vec<Spanned<Wall>>,
     #[serde(default)]
+    #[schemars(with = "Vec<super::Bean>")]
     bean: Vec<Spanned<super::Bean>>,
     #[serde(default)]
+    #[schemars(with = "Vec<super::Pushable>")]
     pushable: Vec<Spanned<super::Pushable>>,
 }
 
@@ -58,7 +70,7 @@ placed!(
 /// One part of a room past its main one (room parts spec, parts by
 /// hand): the floor Link walks both ways from `at`. A confirmed file
 /// names it; derive writes it into the baseline.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
     pub key: super::Key,
@@ -85,7 +97,7 @@ debug_but_origin!(Part {
 /// A link's `to` as written: a room, or text parsed after (a spot, a
 /// part of this room, or a room and part), since an untagged enum drops
 /// a variant's own error.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum To {
     Room(u32),
@@ -121,7 +133,7 @@ impl std::str::FromStr for End {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RawLink {
     from: Option<String>,
@@ -345,6 +357,19 @@ impl std::str::FromStr for Point {
     }
 }
 
+impl JsonSchema for Point {
+    fn inline_schema() -> bool {
+        true
+    }
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Point".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        let n = r"\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*";
+        schemars::json_schema!({ "type": "string", "pattern": format!("^{n},{n},{n}$") })
+    }
+}
+
 impl<'de> Deserialize<'de> for Point {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = String::deserialize(d)?;
@@ -384,7 +409,7 @@ debug_but_origin!(SpotLink {
 });
 
 /// Floor walk-joined to `at` that no room had joins this file's room.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FloorClaim {
     pub at: Point,
@@ -399,7 +424,7 @@ debug_but_origin!(FloorClaim { at, why, evidence });
 
 /// A wall the collision misses, from `from` to `to` (confirmed walls
 /// spec): no walk or step crosses it.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Wall {
     pub from: Point,

@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "FloorClaim": {
+      "additionalProperties": false,
+      "description": "Floor walk-joined to `at` that no room had joins this file's room.",
+      "properties": {
+        "at": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": "string"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "why"
+      ],
+      "type": "object"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "description": "One part of a room past its main one (room parts spec, parts by\nhand): the floor Link walks both ways from `at`. A confirmed file\nnames it; derive writes it into the baseline.",
+      "properties": {
+        "at": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": "string"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "key": {
+          "pattern": "^[a-z]+$",
+          "type": "string"
+        },
+        "region": {
+          "default": null,
+          "description": "The hand region it stands for: a hand rule's `region` names it\nonce its area is live.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "at",
+        "why"
+      ],
+      "type": "object"
+    },
+    "Spot": {
+      "additionalProperties": false,
+      "description": "An exit or a spot Link lands on, keyed by [`spot`].",
+      "properties": {
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hash": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "For people: logic keys a spot by its hash.",
+          "type": "string"
+        },
+        "part": {
+          "description": "The part of the room it's in, when not [`MAIN`].",
+          "pattern": "^[a-z]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "hash",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Wall": {
+      "additionalProperties": false,
+      "description": "A wall the collision misses, from `from` to `to` (confirmed walls\nspec): no walk or step crosses it.",
+      "properties": {
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "from": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": "string"
+        },
+        "tall": {
+          "default": 2.0,
+          "description": "How far it stands over `from` and `to`, in m.",
+          "format": "float",
+          "type": "number"
+        },
+        "to": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "why"
+      ],
+      "type": "object"
+    }
+  },
+  "description": "`areas/**/spots.toml` and `spots.derived.toml`",
+  "properties": {
+    "arrival": {
+      "items": {
+        "$ref": "#/definitions/Spot"
+      },
+      "type": "array"
+    },
+    "exit": {
+      "items": {
+        "$ref": "#/definitions/Spot"
+      },
+      "type": "array"
+    },
+    "floor": {
+      "items": {
+        "$ref": "#/definitions/FloorClaim"
+      },
+      "type": "array"
+    },
+    "hot": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "part": {
+      "items": {
+        "$ref": "#/definitions/Part"
+      },
+      "type": "array"
+    },
+    "room": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "wall": {
+      "items": {
+        "$ref": "#/definitions/Wall"
+      },
+      "type": "array"
+    }
+  },
+  "title": "A place's spots",
+  "type": "object"
+}

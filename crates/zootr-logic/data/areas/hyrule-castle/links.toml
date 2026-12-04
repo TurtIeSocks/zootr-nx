@@ -30,4 +30,4 @@ needs = "always"
 via = "walk"
 why = "back out through the steel doors to the terrace"
 guess = true
-evidence = [ "the same doors as the way in" ]
+evidence = ["the same doors as the way in"]

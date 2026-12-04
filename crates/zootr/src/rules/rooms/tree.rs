@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::RoomFile;
@@ -85,17 +86,19 @@ pub fn room_folder(room: u32, slug: Option<&str>) -> String {
 
 /// `place.toml` as written. A dungeon's small key counts and silver
 /// rupee puzzles are read by their own modules (`key_rooms`, `silver`).
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct RawPlace {
+pub(in crate::rules) struct RawPlace {
     name: String,
     derived: bool,
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
     #[serde(default, rename = "keys")]
+    #[schemars(with = "Option<crate::key_rooms::Dungeon>")]
     _keys: Option<serde::de::IgnoredAny>,
     #[serde(default, rename = "silver-puzzle")]
+    #[schemars(with = "Vec<crate::silver::Entry>")]
     _silver: Option<serde::de::IgnoredAny>,
 }
 

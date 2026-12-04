@@ -1,0 +1,72 @@
+# Taplo (VS Code's Even Better TOML, Zed): each logic file's JSON Schema,
+# written by `zootr logic schema` (logic TOML schemas spec), and a format
+# that leaves the logic files as they're written.
+
+[[rule]]
+include = [
+    "crates/zootr-logic/data/areas/**/checks.toml",
+    "crates/zootr-logic/data/areas/**/checks.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/checks.json"
+
+[[rule]]
+include = [
+    "crates/zootr-logic/data/areas/**/links.toml",
+    "crates/zootr-logic/data/areas/**/links.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/links.json"
+
+[[rule]]
+include = [
+    "crates/zootr-logic/data/areas/**/flags.toml",
+    "crates/zootr-logic/data/areas/**/flags.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/flags.json"
+
+[[rule]]
+include = [
+    "crates/zootr-logic/data/areas/**/spots.toml",
+    "crates/zootr-logic/data/areas/**/spots.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/spots.json"
+
+[[rule]]
+include = [
+    "crates/zootr-logic/data/areas/**/actors.toml",
+    "crates/zootr-logic/data/areas/**/actors.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/actors.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/actors/*.toml"]
+schema.path = "crates/zootr-logic/schema/kinds.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/areas/*/place.toml"]
+schema.path = "crates/zootr-logic/schema/place.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/non-checks.toml"]
+schema.path = "crates/zootr-logic/schema/non-checks.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/player/abilities.toml"]
+schema.path = "crates/zootr-logic/schema/abilities.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/player/limits.toml"]
+schema.path = "crates/zootr-logic/schema/limits.json"
+
+[[rule]]
+include = ["crates/zootr-logic/data/player/arsenal.toml"]
+schema.path = "crates/zootr-logic/schema/arsenal.json"
+
+# As the logic files are written today: `taplo fmt` changes none of them.
+[[rule]]
+include = ["crates/zootr-logic/data/**/*.toml"]
+
+[rule.formatting]
+indent_string = "    "
+align_comments = false
+array_auto_collapse = false
+array_auto_expand = false

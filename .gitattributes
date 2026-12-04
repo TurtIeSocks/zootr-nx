@@ -20,3 +20,7 @@ ap/znx/data/items.json merge=generated linguist-generated
 ap/znx/data/options.json merge=generated linguist-generated
 ap/znx/data/pool.json merge=generated linguist-generated
 ap/znx/data/world.json merge=generated linguist-generated
+
+# Written by `zootr logic schema` and compared byte for byte by its
+# freshness tests, so they check out with LF on every OS.
+crates/zootr-logic/schema/*.json text eol=lf

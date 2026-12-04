@@ -4,6 +4,7 @@
 //! "Actor groups").
 
 use anyhow::{Context, Result};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::Expr;
@@ -63,14 +64,15 @@ impl Group {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct KindFile {
+pub(super) struct KindFile {
     #[serde(default)]
+    #[schemars(with = "Vec<Kind>")]
     kind: Vec<toml::Spanned<Kind>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Kind {
     /// The actor name's hash.
@@ -130,7 +132,7 @@ impl Kind {
 }
 
 /// What a kind does once used.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema, PartialEq, Eq)]
 pub enum Sets {
     /// Gone, or open: the way past it is free.
     #[serde(rename = "opens")]

@@ -45,9 +45,9 @@ struct Place {
     puzzle: Vec<Entry>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct Entry {
+pub(crate) struct Entry {
     name: String,
     counter: u64,
     rooms: Vec<u32>,

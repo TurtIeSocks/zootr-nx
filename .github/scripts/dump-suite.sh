@@ -49,6 +49,7 @@ always=(
   live_areas_maps_match_a_fresh_derive
   a_reached_check_says_what_it_lacks
   the_logic_matches_its_snapshot
+  the_logic_schemas_are_fresh
 )
 
 case $mode in
@@ -171,6 +172,12 @@ else
       ./ap/*)
         changed_zootr+=(ap)
         changed_zootr_live+=(ap)
+        ;;
+      # The logic files' schemas and the globs that give each file its
+      # own: read by the schema tests, `rules` and `nav::limits`.
+      ./crates/zootr-logic/schema/* | ./.taplo.toml)
+        changed_zootr+=(rules)
+        changed_zootr_live+=(nav)
         ;;
       # Nothing a test reads.
       ./app/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
