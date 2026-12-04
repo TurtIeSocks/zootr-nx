@@ -3,6 +3,13 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.25.1] - 2026-12-04
+
+### Fixed
+
+- A pickup's pouch row names the instrument it wears too
+- Let the day end when a seed never crossed Impa
+
 ## [0.25.0] - 2026-12-04
 
 ### Added
