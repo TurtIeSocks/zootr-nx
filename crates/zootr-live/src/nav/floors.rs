@@ -4,11 +4,10 @@
 //! collision mesh holds its floor. Each patch of such floor joins the
 //! level's mesh as faces.
 
-use std::collections::HashMap;
-
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
+use rustc_hash::FxHashMap;
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
@@ -69,7 +68,7 @@ pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
 /// corners in x and z.
 pub(super) struct Grid {
     size: f32,
-    cells: HashMap<(i32, i32), Vec<usize>>,
+    cells: FxHashMap<(i32, i32), Vec<usize>>,
 }
 
 impl Grid {
@@ -79,7 +78,7 @@ impl Grid {
     ) -> Self {
         let mut grid = Self {
             size,
-            cells: HashMap::new(),
+            cells: FxHashMap::default(),
         };
         for (i, corners) in each.enumerate() {
             let [xs, zs] = spans(size, corners);
@@ -383,14 +382,14 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         .collect();
     // Join triangles that share a corner.
     let mut sets = DisjointSet::new(kept.len());
-    let mut first_at: HashMap<[i64; 3], usize> = HashMap::new();
+    let mut first_at: FxHashMap<[i64; 3], usize> = FxHashMap::default();
     for (i, t) in kept.iter().enumerate() {
         for v in t {
             let j = *first_at.entry(key(*v)).or_insert(i);
             sets.union(i, j);
         }
     }
-    let mut by_root: HashMap<usize, Vec<Tri>> = HashMap::new();
+    let mut by_root: FxHashMap<usize, Vec<Tri>> = FxHashMap::default();
     for (r, t) in sets.roots().into_iter().zip(&kept) {
         by_root.entry(r).or_default().push(*t);
     }
@@ -463,9 +462,9 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
         edges: mesh.edges.clone(),
         ..*mesh
     };
-    let mut corner: HashMap<[i64; 3], usize> = HashMap::new();
+    let mut corner: FxHashMap<[i64; 3], usize> = FxHashMap::default();
     // Each edge by its two corners, either way round.
-    let mut sides: HashMap<(usize, usize), Rings> = HashMap::new();
+    let mut sides: FxHashMap<(usize, usize), Rings> = FxHashMap::default();
     for t in patches.iter().flatten() {
         let ids = t.map(|v| {
             *corner.entry(key(v)).or_insert_with(|| {
