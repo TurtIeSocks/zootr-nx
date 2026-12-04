@@ -4315,14 +4315,104 @@
   "properties": {
     "check": {
       "items": {
-        "anyOf": [
-          {
-            "$ref": "#/definitions/Check"
+        "additionalProperties": false,
+        "else": {
+          "$ref": "#/definitions/CheckRule"
+        },
+        "if": {
+          "required": [
+            "why"
+          ]
+        },
+        "properties": {
+          "era": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/Era"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          {
-            "$ref": "#/definitions/CheckRule"
+          "evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "gap": {
+            "description": "What logic lacks to reach it, read by `impossible`'s test.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "guess": {
+            "default": false,
+            "description": "The superset of the tools there, since nothing settled it.",
+            "type": "boolean"
+          },
+          "hash": {
+            "$ref": "#/definitions/check"
+          },
+          "impossible": {
+            "description": "Why no age can ever get it, read by `impossible`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "default": "",
+            "description": "Its name for players (`check_names`), filled in at load. A file\nwrites one only for a check players have no name for.",
+            "type": "string"
+          },
+          "needs": {
+            "$ref": "#/definitions/needs"
+          },
+          "part": {
+            "description": "The part of the room it stands in, when not [`MAIN`].",
+            "pattern": "^[a-z]+$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "place": {
+            "$ref": "#/definitions/place",
+            "description": "Where a check with no placement is, like a gift, or one whose\nplacement isn't where Link gets it."
+          },
+          "quest-gate-ok": {
+            "description": "Why a quest step gate the rule names no word for is always met\nby the time Link reaches it (`zootr logic quest-gates`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region": {
+            "description": "The region of its map it stands in, past the map's own.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "setting": {
+            "description": "The setting that deals the check, so it may not be dealt.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "why": {
+            "type": "string"
           }
-        ]
+        },
+        "then": {
+          "$ref": "#/definitions/Check"
+        },
+        "type": "object"
       },
       "type": "array"
     }
