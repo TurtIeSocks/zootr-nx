@@ -330,19 +330,17 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         shapes,
     } = *keep;
     let faces = Grid::faces(mesh, CELL);
-    let all: Vec<&Tri> = (walls.solid.iter().chain(&walls.air))
-        .flat_map(|w| &w.triangles)
-        .collect();
-    let above = Grid::of(CELL, all.iter().map(|t| t.iter()));
     let navmesh_has = |[x, y, z]: [f32; 3]| {
         (faces.at(x, z).iter())
             .filter_map(|&f| mesh.height_on(f, x, z))
             .any(|h| (h - y).abs() <= NAVMESH_NEAR)
     };
+    // A line straight up is given every wall in its column, seen or not.
     let roofed = |[x, y, z]: [f32; 3]| {
-        (above.at(x, z).iter())
-            .filter_map(|&i| height_in(all[i], x, z))
-            .any(|h| h > y + CEILING_OVER && h < y + height)
+        let (low, high) = ([x, y + CEILING_OVER, z], [x, y + height, z]);
+        let over =
+            |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
+        walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
     let wet =
         |[x, y, z]: [f32; 3]| (waters.iter()).any(|w| w.covers(x, z) && w.surface - y >= float);
