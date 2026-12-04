@@ -18,7 +18,7 @@ import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
 import { LogicBanner } from "@/map/logic-banner";
 import { MapDevButton } from "@/map/map-dev-button";
-import { MapLegend } from "@/map/map-legend";
+import { MapLayers } from "@/map/map-layers";
 import { MapList } from "@/map/map-list";
 import { MapSettings } from "@/map/map-settings";
 import { MapView } from "@/map/map-view";
@@ -30,6 +30,7 @@ import { useFollow } from "@/map/use-follow";
 import { useReveal } from "@/map/use-reveal";
 import { useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapPanel}. */
 interface MapPanelProps {
@@ -59,6 +60,7 @@ export function MapPanel({
   const devTools = useDevTools();
   const { state, all, doors, view, error } = useDevMap(seeded);
   const [stones] = useChecks.usePath("stones");
+  const [hidden] = useUi.usePath("mapHiddenKinds");
   const follow = useFollow(state, mode);
   const clock = useClock();
   const reveal = useReveal(state, view.on);
@@ -77,9 +79,16 @@ export function MapPanel({
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
+  // A kind's layer is off: its checks get no pin, no list row, and no share
+  // of an area's badge. A check from a seed that kept no kind has no layer
+  // to lose.
+  const layered = useMemo(
+    () => aged.filter((r) => !r.spot.kind || !hidden.includes(r.spot.kind)),
+    [aged, hidden],
+  );
   const rows = useMemo(
-    () => (view.on ? aged : aged.filter(keeps(filter))),
-    [aged, filter, view.on],
+    () => (view.on ? layered : layered.filter(keeps(filter))),
+    [layered, filter, view.on],
   );
   return (
     <DevContext value={view}>
@@ -89,7 +98,7 @@ export function MapPanel({
         <MapView
           state={state}
           rows={rows}
-          all={aged}
+          all={layered}
           doors={doors}
           level={follow.level}
           onLevel={follow.pick}
@@ -133,7 +142,7 @@ export function MapPanel({
                 lost={reveal.lost}
                 dev={view.on}
               />
-              <MapLegend />
+              <MapLayers />
               {devTools && <MapDevButton />}
             </>
           }

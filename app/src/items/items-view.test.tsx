@@ -118,11 +118,6 @@ vi.mock("@tauri-apps/api/window", () => ({
   },
 }));
 
-globalThis.ResizeObserver = class {
-  observe() {}
-  disconnect() {}
-} as unknown as typeof ResizeObserver;
-
 /** Starts the store, as the app does, then renders the Items tab. */
 function showItems() {
   void init();

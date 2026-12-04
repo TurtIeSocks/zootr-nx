@@ -7,6 +7,7 @@ import {
 } from "zustand/middleware";
 import { dotPath } from "zustand-dot";
 import {
+  type CheckKind,
   commands,
   type Edit,
   events,
@@ -121,6 +122,12 @@ export interface Ui {
   mapFound: boolean;
   /** The color the maps draw on, or null for the theme's own surface. */
   mapBackground: string | null;
+  /** Shared: how big the map's check pins are, against the radius the map
+   * picks for its own view. 1 is that radius. */
+  mapPinSize: number;
+  /** Shared: which check kinds get no pin, and no row in the list beside
+   * the map. */
+  mapHiddenKinds: CheckKind[];
   /** The spot by a thing every warp to one lands at: the map's Warp
    * here's and the dev panel's actors'. Any window sets it. */
   warpSpot: WarpSpot;
@@ -237,6 +244,8 @@ const INITIAL: Ui = {
   mapAuto: true,
   mapFound: true,
   mapBackground: null,
+  mapPinSize: 1,
+  mapHiddenKinds: [],
   warpSpot: "auto",
   mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
@@ -290,12 +299,19 @@ const SHARED = [
   "mapAuto",
   "mapFound",
   "mapBackground",
+  "mapPinSize",
+  "mapHiddenKinds",
   "warpSpot",
 ] as const satisfies (keyof Ui)[];
 
 /** The shared keys any window sets, not only the main one: a pick in a
- * pop out leads in every window. */
-const ANY_WINDOW = ["warpSpot"] as const satisfies (typeof SHARED)[number][];
+ * pop out leads in every window. The map's own settings are here because
+ * the map pop out has its own copy of that popover. */
+const ANY_WINDOW = [
+  "warpSpot",
+  "mapPinSize",
+  "mapHiddenKinds",
+] as const satisfies (typeof SHARED)[number][];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
 type Upgrade = (saved: Record<string, unknown>) => Record<string, unknown>;

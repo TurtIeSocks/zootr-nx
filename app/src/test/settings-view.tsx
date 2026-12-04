@@ -10,13 +10,6 @@ import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { summary, toggleDef } from "@/test/fixtures";
 
-// jsdom has none, and a number's slider measures its thumb with one.
-globalThis.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-} as unknown as typeof ResizeObserver;
-
 export const toggle = (
   id: string,
   label: string,

@@ -5,10 +5,12 @@ import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ArrowColor } from "@/map/arrow-color";
 import { CornerPopover } from "@/map/corner-popover";
 import { MapBackground } from "@/map/map-background";
+import { PIN_SIZE } from "@/map/pin-size";
 import { REVEAL_NOTES, REVEALS } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
 
@@ -23,10 +25,12 @@ interface MapSettingsProps {
 }
 
 /** The map's settings, a click away over its corner: which checks it
- * pins, how much of it shows, the colour of Link's arrow and of what the
- * maps draw on, and whether a done pin shows what Link found. */
+ * pins, how big they are, how much of it shows, the colour of Link's arrow
+ * and of what the maps draw on, and whether a done pin shows what Link
+ * found. */
 export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
+  const [size, setSize] = useUi.usePath("mapPinSize");
   const [found, setFound] = useUi.usePath("mapFound");
   return (
     <CornerPopover
@@ -44,6 +48,21 @@ export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
           onValueChange={onFilter}
           disabled={dev}
         />
+      </Setting>
+      <Setting label="Size">
+        <div className="flex items-center gap-3">
+          <Slider
+            aria-label="Check size"
+            min={PIN_SIZE.min}
+            max={PIN_SIZE.max}
+            step={PIN_SIZE.step}
+            value={[size]}
+            onValueChange={([n = 1]) => setSize(n)}
+          />
+          <span className="w-10 shrink-0 text-right text-xs tabular-nums text-ink-faint">
+            {Math.round(size * 100)}%
+          </span>
+        </div>
       </Setting>
       <Setting label="Show">
         <Segmented

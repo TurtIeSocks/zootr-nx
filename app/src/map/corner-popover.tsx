@@ -20,6 +20,9 @@ interface CornerPopoverProps {
   /** Beside the title, as the settings' help. */
   aside?: ReactNode;
   title: string;
+  /** What's off inside, ridden on the button so a changed panel doesn't
+   * look untouched. */
+  badge?: number;
   children: ReactNode;
 }
 
@@ -30,6 +33,7 @@ export function CornerPopover({
   label,
   aside,
   title,
+  badge,
   children,
 }: CornerPopoverProps) {
   return (
@@ -40,10 +44,18 @@ export function CornerPopover({
             <Button
               size="icon-sm"
               variant="secondary"
-              className="shadow-md"
+              className="relative shadow-md"
               aria-label={label}
             >
               <Icon />
+              {!!badge && (
+                <span
+                  data-count
+                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-surface-sunken px-1 text-[10px] tabular-nums text-ink-muted"
+                >
+                  {badge}
+                </span>
+              )}
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
