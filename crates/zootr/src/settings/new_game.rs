@@ -163,6 +163,8 @@ pub struct NewGame {
     pub audio: crate::audio::Audio,
     /// The mods laid over the seed, top first.
     pub overlays: Vec<std::path::PathBuf>,
+    /// The seed's game carries the in-game dev menu (`zootr_hook::DEV_MENU`).
+    pub dev_menu: bool,
 }
 
 impl NewGame {
@@ -275,6 +277,9 @@ impl NewGame {
             ice_traps: chosen(settings, ICE_TRAPS),
             ice_trap_names: chosen(settings, ICE_TRAP_NAMES),
             vanilla: false,
+            // What the extras add, never what a setting picks: the seed's
+            // game carries the dev menu when its extras ask for it.
+            dev_menu: false,
             keep_chests: !on(CHESTS),
             keep_gifts: !on(NPC_GIFTS),
             start,
@@ -574,6 +579,7 @@ mod tests {
                 chest_size: ChestSize::Vanilla,
                 chest_looks: false,
                 vanilla: false,
+                dev_menu: false,
                 keep_chests: true,
                 boss_keys: BossKeys::Vanilla,
                 keep_gifts: true,

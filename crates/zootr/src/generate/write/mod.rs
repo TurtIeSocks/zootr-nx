@@ -366,6 +366,7 @@ pub fn write_mod(
     }
     crate::menu_slots::write(&mut builder)?;
     crate::znx_menu::write(&mut builder)?;
+    crate::dev_menu::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
@@ -466,7 +467,7 @@ fn write_text(
         copies.push(crate::songbook::captions());
     }
     copies.push(crate::znx_menu::captions());
-    let files = [page];
+    let files = [page, crate::dev_menu::page_text()];
     text::write(romfs, builder, &files, &lines, &copies, hints)
 }
 

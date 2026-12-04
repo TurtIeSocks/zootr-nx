@@ -6,6 +6,7 @@
 //! Text through the game's message system is the next seam to add here.
 
 pub mod cycle;
+pub mod dev;
 pub mod input;
 pub mod slots;
 pub mod songs;

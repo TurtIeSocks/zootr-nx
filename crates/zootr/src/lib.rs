@@ -44,6 +44,7 @@ pub mod cut;
 pub mod cutscenes;
 mod dampe;
 mod day_skulltulas;
+mod dev_menu;
 mod dig;
 mod door;
 mod dream;

@@ -437,6 +437,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
         overlays: extras.overlays.clone(),
+        dev_menu: extras.dev_menu,
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &extras.defaults)?
     };

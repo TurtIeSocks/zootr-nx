@@ -84,10 +84,14 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         audio,
         vanilla,
         overlays,
+        dev_menu,
         ..
     } = extras;
     if *vanilla {
         flag("vanilla", None);
+    }
+    if !*dev_menu {
+        flag("no-dev-menu", None);
     }
     spawn.iter().for_each(|s| flag("spawn", Some(s.clone())));
     give.iter().for_each(|g| flag("give", Some(g.clone())));
@@ -219,9 +223,11 @@ mod tests {
         expected.remove("not-a-setting");
         assert_eq!(s.asked.settings(), expected);
         assert_eq!(s.asked.extras(), extras);
+        // Extras' own dev menu is off here, so the line says so: a CLI seed
+        // without the flag carries the menu.
         assert_eq!(
             shuffle_command(&Settings::new(), &Default::default()),
-            "zootr shuffle"
+            "zootr shuffle --no-dev-menu"
         );
     }
 
@@ -251,7 +257,7 @@ mod tests {
         let read = (s.asked.settings(), s.asked.extras(), s.asked.seed, drafts);
         let read = serde_json::to_string(&read).unwrap();
         let settings = r#"{"bombchus":"free","chest-size":"small","chests":false,"clock":true,"door-of-time":"open","early-granny":true,"kakariko-gate":true,"menus":true,"no-pickup-texts":true,"no-tutorials":true,"open-forest":true,"progressive-items":true,"quiet-navi":true,"scrubs":"all","skip-arrivals":true,"skip-cutscenes":true,"skip-intro":false,"skip-owl":true,"start-inventory":{"bombs":20,"kokiri-sword":1}}"#;
-        let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"]}"#;
+        let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"],"dev_menu":true}"#;
         let drafts = r##"{"colors":{"kokiri-tunic":{"hex":"#123456"}},"audio":{"pools":{"area":"shuffle"},"tracks":{"market":"vanilla"}}}"##;
         assert_eq!(read, format!("[{settings},{extras},7,{drafts}]"));
     }
