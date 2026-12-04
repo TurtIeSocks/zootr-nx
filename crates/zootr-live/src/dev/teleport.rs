@@ -9,7 +9,7 @@ use ounce_formats::Romfs;
 use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
-use super::{Dev, Place, known, places};
+use super::{Dev, Place, State, known, places};
 use crate::live::Memory;
 use crate::world::Era;
 
@@ -34,9 +34,10 @@ impl fmt::Display for Teleported {
 impl<M: Memory> Dev<M> {
     /// Teleport to `place` (`MAP/SPOT`) as `age` when given, and when
     /// `near` names an actor of its map, warp to its `spot` once Link has
-    /// landed, as `dev warp` does. Refuses a place no exit arrives at, an
-    /// actor the map doesn't place, and `top` or `below` of one with no
-    /// body, before anything is sent.
+    /// landed, as `dev warp` does. With `near`, Link already in the map at
+    /// the age it asks skips the teleport and warps there at once.
+    /// Refuses a place no exit arrives at, an actor the map doesn't place,
+    /// and `top` or `below` of one with no body, before anything is sent.
     pub fn teleport(
         &self,
         romfs: &Romfs,
@@ -51,10 +52,18 @@ impl<M: Memory> Dev<M> {
         let aim = near
             .map(|actor| stand::aim(romfs, &place.map, actor, spot))
             .transpose()?;
-        let went = self.go_as(&place, age.map(|a| a == Era::Child))?;
+        let child = age.map(|a| a == Era::Child);
+        let there = aim.is_some() && already_there(&self.state()?, &place, child);
+        let went = if there {
+            ALREADY_THERE
+        } else {
+            self.go_as(&place, child)?
+        };
         let beside = match aim {
             Some(aim) => {
-                self.land(&place.map)?;
+                if !there {
+                    self.land(&place.map)?;
+                }
                 Some(aim.land(self, romfs, game)?)
             }
             None => None,
@@ -63,9 +72,65 @@ impl<M: Memory> Dev<M> {
     }
 }
 
+/// What a teleport says when Link was already where it goes.
+const ALREADY_THERE: &str = "already there";
+
+/// Whether Link, in `state`, is in play in `place`'s map at the age a
+/// teleport there as `child` asks (else the map's): a warp beside a thing
+/// there needs no teleport first.
+fn already_there(state: &State, place: &Place, child: Option<bool>) -> bool {
+    !state.loading
+        && state.map == place.map
+        && child.or(place.child()).is_none_or(|c| c == state.child)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn in_map(map: &str, child: bool) -> State {
+        State {
+            map: map.into(),
+            child,
+            loading: false,
+            event: false,
+            switches: Default::default(),
+        }
+    }
+
+    #[test]
+    fn a_warp_beside_a_thing_skips_the_teleport_when_link_is_there_at_its_age() {
+        let place = |map: &str| Place::parse(&format!("{map}/FakeGate")).unwrap();
+        let village = place("FakeVillage_Child");
+        assert!(already_there(
+            &in_map("FakeVillage_Child", true),
+            &village,
+            None
+        ));
+        assert!(!already_there(
+            &in_map("FakeField_Child", true),
+            &village,
+            None
+        ));
+        // The age asked beats the map's, and a map with none takes either.
+        assert!(!already_there(
+            &in_map("FakeVillage_Child", true),
+            &village,
+            Some(false)
+        ));
+        let temple = place("FakeTemple");
+        assert!(already_there(&in_map("FakeTemple", false), &temple, None));
+        assert!(!already_there(
+            &in_map("FakeTemple", false),
+            &temple,
+            Some(true)
+        ));
+        let loading = State {
+            loading: true,
+            ..in_map("FakeVillage_Child", true)
+        };
+        assert!(!already_there(&loading, &village, None));
+    }
 
     #[test]
     fn a_teleport_says_the_warp_after_it_when_there_was_one() {
