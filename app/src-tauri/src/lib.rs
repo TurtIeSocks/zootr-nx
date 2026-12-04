@@ -732,6 +732,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_open,
             map_dev::dev_override_check,
             map_dev::dev_override_link,
+            map_dev::parts::dev_map_parts,
+            map_dev::parts::dev_warp_part,
             dev_pop_out,
             archipelago::ap_state,
             archipelago::ap_connect,

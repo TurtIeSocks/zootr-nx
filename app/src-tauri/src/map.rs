@@ -140,6 +140,16 @@ impl Maps {
         })
     }
 
+    /// The pause map's areas, and how each map holding several splits
+    /// between them.
+    pub(crate) fn areas(
+        &self,
+        app: &AppHandle,
+    ) -> anyhow::Result<(Vec<Area>, HashMap<String, Regions>)> {
+        let dump = self.dump(app)?;
+        Ok((dump.areas.clone(), dump.regions.clone()))
+    }
+
     /// Reads the dump's map and plando pins ahead of the first look.
     pub(crate) fn warm(&self, app: &AppHandle) -> anyhow::Result<()> {
         self.plando(app).map(drop)
@@ -371,18 +381,27 @@ fn arrival(
         if arrivals.is_empty() {
             continue;
         }
-        let spots = spots(&p.map)?;
-        let away = |a: &Place| {
-            (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
-                (0..3).map(|i| (s[i] - p.at[i]).powi(2)).sum::<f32>()
-            })
-        };
-        let nearest = (arrivals.into_iter())
-            .min_by(|a, b| away(a).total_cmp(&away(b)))
-            .cloned();
-        return Ok(nearest.map(|a| (a, p.hash)));
+        let nearest = nearest_first(arrivals, &spots(&p.map)?, p.at);
+        return Ok(nearest.first().map(|&a| (a.clone(), p.hash)));
     }
     Ok(None)
+}
+
+/// `arrivals` by where `spots` puts each, the nearest `at` first. One
+/// `spots` has no place for goes last.
+pub(crate) fn nearest_first<'a>(
+    arrivals: impl IntoIterator<Item = &'a Place>,
+    spots: &HashMap<String, [f32; 3]>,
+    at: [f32; 3],
+) -> Vec<&'a Place> {
+    let away = |a: &Place| {
+        (spots.get(&a.spot)).map_or(f32::INFINITY, |s| {
+            (0..3).map(|i| (s[i] - at[i]).powi(2)).sum::<f32>()
+        })
+    };
+    let mut sorted: Vec<&Place> = arrivals.into_iter().collect();
+    sorted.sort_by(|a, b| away(a).total_cmp(&away(b)));
+    sorted
 }
 
 /// Opens the map pop out, or brings it forward.
@@ -450,6 +469,24 @@ mod tests {
         let adult = [on("FakeField_Adult", 7, [0.0; 3])];
         let (to, _) = arrival(&adult, &places(), true, spots).unwrap().unwrap();
         assert_eq!(to, place("FakeField_Adult", "FakeGate"), "switches age");
+    }
+
+    #[test]
+    fn arrivals_sort_nearest_first_and_unplaced_last() {
+        let all = places();
+        let child = all.iter().filter(|p| p.map == "FakeField_Child");
+        let mut spots = spots("").unwrap();
+        let sorted = nearest_first(child.clone(), &spots, [80.0, 0.0, 0.0]);
+        assert_eq!(
+            sorted,
+            [
+                &place("FakeField_Child", "FakeBridge"),
+                &place("FakeField_Child", "FakeGate")
+            ]
+        );
+        spots.remove("FakeBridge");
+        let sorted = nearest_first(child, &spots, [80.0, 0.0, 0.0]);
+        assert_eq!(sorted[1], &place("FakeField_Child", "FakeBridge"));
     }
 
     #[test]

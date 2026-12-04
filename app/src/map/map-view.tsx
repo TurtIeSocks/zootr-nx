@@ -21,7 +21,7 @@ import { hhmm, isDay } from "@/lib/clock";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
-import { AreaWarps } from "@/map/area-warp";
+import { AreaWarps, RoomWarps } from "@/map/area-warp";
 import { useDevView } from "@/map/dev-view";
 import { fanOut } from "@/map/fan";
 import { GLASS } from "@/map/glass";
@@ -357,6 +357,7 @@ export function MapView({
             <ArrowLeft />
           </Button>
         </Tip>
+        {area && isDungeon(area) && <RoomWarps area={area} age={age} />}
       </Corner>
       {corner && <Corner className="top-3 right-3">{corner}</Corner>}
       <Corner className="top-1/2 left-3 -translate-y-1/2">

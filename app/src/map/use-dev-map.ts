@@ -1,5 +1,10 @@
 import { useMemo } from "react";
-import { commands, type MapState, type PlandoPins } from "@/bindings";
+import {
+  commands,
+  type MapPart,
+  type MapState,
+  type PlandoPins,
+} from "@/bindings";
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { useLoad } from "@/lib/use-load";
@@ -11,6 +16,11 @@ import { useChecks } from "@/stores/checks";
 /** Every pinnable check, asked for only once dev mode is on. */
 const loadPins = (on: boolean): Promise<PlandoPins | null> =>
   on ? call(commands.plandoPins()) : Promise.resolve(null);
+
+/** Every part of the map a warp lands in, asked for in dev mode and again
+ * for each version of its logic (`null` while off). */
+const loadParts = (version: number | null): Promise<MapPart[] | null> =>
+  version === null ? Promise.resolve(null) : call(commands.devMapParts());
 
 /** The map, rows and doors to draw: the seed's, or in dev mode every
  * pinnable check's, the seed's doors seen through, with the logic their
@@ -26,9 +36,13 @@ export function useDevMap(state: MapState) {
   const failed = on && every.status === "error" ? every.error : undefined;
   const warping = useRequestState();
   const { logic, failed: unread, reload } = useDevLogic(on);
+  const read = useLoad(loadParts, on ? (logic?.version ?? 0) : null, true);
+  const parts =
+    on && read.status === "ok" ? (read.data ?? undefined) : undefined;
+  const unparted = on && read.status === "error" ? read.error : undefined;
   const drawn = useMemo(() => {
     const pinned = (s: MapState) => new Set(s.pins.map((p) => p.hash));
-    const more = { warping, logic, reload };
+    const more = { warping, logic, reload, parts };
     if (!pins) {
       const view: DevView = { on, undealt: new Set(), pinned: pinned(state) };
       return { state, all: rows, doors, view: { ...view, ...more } };
@@ -41,6 +55,6 @@ export function useDevMap(state: MapState) {
       doors: dev.doors,
       view: { ...view, ...more },
     };
-  }, [on, pins, state, rows, doors, warping, logic, reload]);
-  return { ...drawn, error: failed ?? unread ?? warping.error };
+  }, [on, pins, state, rows, doors, warping, logic, reload, parts]);
+  return { ...drawn, error: failed ?? unread ?? warping.error ?? unparted };
 }
