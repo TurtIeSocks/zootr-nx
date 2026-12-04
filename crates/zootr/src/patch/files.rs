@@ -15,6 +15,8 @@ use crate::progressive;
 
 /// The engine's limit on one cheat's opcode words.
 const WORDS: usize = 0x100;
+/// The end of a type 1 conditional.
+const END_IF: &str = "20000000";
 
 /// One type 0 write into `main`: 8 bytes where aligned, else 4.
 fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
@@ -37,11 +39,26 @@ fn writes(p: &Patch) -> impl Iterator<Item = (Vec<String>, usize)> + '_ {
 
 /// Atmosphère master codes writing `patches` in order, each cheat under the
 /// engine's word limit. Each patch is whole words.
+///
+/// Each cheat runs only while the last write isn't in memory yet. A game
+/// that runs cheats every frame (the Mac's on its presenting thread, with a
+/// code cache flush per code write) then writes them once, not every frame,
+/// and a console whose IPS already wrote them never does. So the last write
+/// always changes the bytes it lands on: a call site, or the table's magic.
 pub fn cheat(patches: &[Patch]) -> String {
+    let all: Vec<_> = patches.iter().flat_map(writes).collect();
+    let Some((last, _)) = all.last() else {
+        return String::new();
+    };
+    // Type 1 compares memory with the value; condition 6 is "not equal".
+    let mut guard = last.clone();
+    guard[0] = format!("1{}060000", &last[0][1..2]);
+    let guard = guard.join(" ");
+    let room = WORDS - last.len() - 1;
     let mut cheats: Vec<(usize, Vec<String>)> = vec![];
-    for (words, n) in patches.iter().flat_map(writes) {
+    for (words, n) in all {
         match cheats.last_mut() {
-            Some((used, lines)) if *used + n <= WORDS => {
+            Some((used, lines)) if *used + n <= room => {
                 *used += n;
                 lines.push(words.join(" "));
             }
@@ -51,7 +68,8 @@ pub fn cheat(patches: &[Patch]) -> String {
     let total = cheats.len();
     let mut out = String::new();
     for (i, (_, lines)) in cheats.iter().enumerate() {
-        out += &format!("{{zootr {}/{total}}}\n{}\n\n", i + 1, lines.join("\n"));
+        let body = lines.join("\n");
+        out += &format!("{{zootr {}/{total}}}\n{guard}\n{body}\n{END_IF}\n\n", i + 1);
     }
     out
 }
@@ -327,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn the_cheat_writes_in_order_under_the_word_limit() {
+    fn the_cheat_writes_in_order_under_the_word_limit_while_its_last_write_is_missing() {
         let p = [
             Patch {
                 at: 0x10,
@@ -341,16 +359,23 @@ mod tests {
         assert_eq!(
             cheat(&p),
             "{zootr 1/1}\n\
+             14060000 0000002C 04030201\n\
              08000000 00000010 07060504 03020100\n\
              08000000 00000018 0F0E0D0C 0B0A0908\n\
-             04000000 0000002C 04030201\n\n"
+             04000000 0000002C 04030201\n\
+             20000000\n\n"
         );
+        assert_eq!(cheat(&[]), "");
         let h = v111();
         let text = cheat(&(h.plain(ALL, &[SPOT])).unwrap());
         let cheats: Vec<_> = text.split("\n\n").filter(|c| !c.is_empty()).collect();
         let total = cheats.len();
+        let last = h.sites().last().unwrap();
+        let guard = format!("14060000 {:08X} ", last.at);
         for (i, c) in cheats.iter().enumerate() {
-            assert!(c.starts_with(&format!("{{zootr {}/{total}}}\n", i + 1)));
+            let head = format!("{{zootr {}/{total}}}\n{guard}", i + 1);
+            assert!(c.starts_with(&head), "{c:.60}");
+            assert!(c.ends_with("\n20000000"));
             let words = c.lines().skip(1).flat_map(|l| l.split(' ')).count();
             assert!(words <= WORDS, "{words}");
         }
