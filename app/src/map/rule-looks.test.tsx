@@ -1,0 +1,100 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { commands, type DevLogic } from "@/bindings";
+import { row } from "@/checks/fixture";
+import { DevContext, type DevView } from "@/map/dev-view";
+import { LogicBanner } from "@/map/logic-banner";
+import { MapLegend } from "@/map/map-legend";
+import { CheckPin } from "@/map/pins";
+import { RULE_LOOKS } from "@/map/rule-looks";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const logic: DevLogic = {
+  disk: true,
+  error: null,
+  rules: { "1": "guess", "2": "impossible" },
+  version: 1,
+};
+
+const view = (on: boolean, more: Partial<DevView> = {}): DevView => ({
+  on,
+  undealt: new Set(["2"]),
+  pinned: new Set(),
+  logic,
+  ...more,
+});
+
+const pin = (hash: string, on: boolean) =>
+  render(
+    <DevContext value={view(on)}>
+      <svg>
+        <title>pin</title>
+        <CheckPin
+          row={row(hash, "Fake Hill", `Chest ${hash}`)}
+          x={0}
+          z={0}
+          r={1}
+          picked={false}
+          onPick={() => {}}
+        />
+      </svg>
+    </DevContext>,
+  ).container.querySelector("[data-pin]") as SVGGElement;
+
+test("in dev mode a pin's colour is where its rule comes from", () => {
+  const guess = pin("1", true);
+  expect(guess.dataset.rule).toBe("guess");
+  expect(guess.getAttribute("class")).toContain(RULE_LOOKS.guess.className);
+  // Undealt, its dashed ring still says.
+  expect(pin("2", true).getAttribute("class")).toContain(
+    RULE_LOOKS.impossible.className,
+  );
+  expect(pin("3", true).dataset.rule).toBe("none");
+  const off = pin("1", false);
+  expect(off.dataset.rule).toBeUndefined();
+  expect(off.getAttribute("class")).not.toContain(RULE_LOOKS.guess.className);
+});
+
+test("the legend names each rule colour in dev mode alone", () => {
+  const legend = (on: boolean) => {
+    render(
+      <DevContext value={view(on)}>
+        <MapLegend />
+      </DevContext>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Map legend" }));
+  };
+  legend(false);
+  expect(screen.queryByText("Rule (dev mode)")).toBeNull();
+  cleanup();
+  legend(true);
+  expect(screen.getByText("Rule (dev mode)")).toBeTruthy();
+  for (const look of Object.values(RULE_LOOKS))
+    expect(screen.getByText(look.label)).toBeTruthy();
+});
+
+test("a file that doesn't load says where, and opens there", () => {
+  const open = vi
+    .spyOn(commands, "devOpen")
+    .mockResolvedValue({ status: "ok", data: null });
+  const error = {
+    path: "areas/fake-hill/checks.toml",
+    line: 12,
+    message: "check 1: no word `fake`",
+  };
+  render(
+    <DevContext value={view(true, { logic: { ...logic, error } })}>
+      <LogicBanner />
+    </DevContext>,
+  );
+  expect(screen.getByText(/doesn't load/)).toBeTruthy();
+  expect(screen.getByText("check 1: no word `fake`")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Open areas/fake-hill/checks.toml:12" }),
+  );
+  expect(open).toHaveBeenCalledWith("areas/fake-hill/checks.toml", 12, false);
+});

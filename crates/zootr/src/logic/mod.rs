@@ -16,6 +16,7 @@ use crate::tools::Tools;
 use crate::world::{self, Era};
 use crate::{cows, gates, gifts, shops};
 
+pub mod added;
 mod exits;
 mod fewest;
 pub use fewest::Fewest;

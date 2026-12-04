@@ -45,15 +45,41 @@ struct Note {
 struct Entry {
     hash: u64,
     /// Why no age gets it, in the game's terms, or what logic lacks.
-    #[cfg_attr(not(test), allow(dead_code))]
     why: String,
+    origin: Origin,
 }
 
 /// Both lists: the impossible checks and the gaps.
 struct Lists {
     impossible: Vec<Entry>,
-    #[cfg_attr(not(test), allow(dead_code))]
     gaps: Vec<Entry>,
+}
+
+/// A check marked `impossible` or `gap`, as dev mode's map shows it.
+#[derive(Clone, Debug)]
+pub struct Mark {
+    /// Marked impossible, else a gap.
+    pub impossible: bool,
+    pub why: String,
+    pub origin: Origin,
+}
+
+/// Each check `tree`'s checks files mark, by hash: [`listed`]'s list and
+/// the gaps, read from any data tree (a worktree's on disk).
+pub fn marks(tree: &[(&str, &str)]) -> Result<BTreeMap<u64, Mark>> {
+    let lists = load(tree)?;
+    let both = (lists.impossible.into_iter().map(|e| (e, true)))
+        .chain(lists.gaps.into_iter().map(|e| (e, false)));
+    Ok(both
+        .map(|(e, impossible)| {
+            let mark = Mark {
+                impossible,
+                why: e.why,
+                origin: e.origin,
+            };
+            (e.hash, mark)
+        })
+        .collect())
 }
 
 static LISTS: LazyLock<Lists> =
@@ -93,6 +119,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Lists> {
                 list.push(Entry {
                     hash: note.hash,
                     why,
+                    origin: origin.clone(),
                 });
             }
         }
@@ -196,6 +223,18 @@ mod tests {
                 .impossible)
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn marks_say_which_way_why_and_where() {
+        let text = "[[check]]\nhash = 1\nimpossible = \"x\"\n\n[[check]]\nhash = 2\ngap = \"y\"\n";
+        let marks = marks(&[("areas/fake-hill/checks.toml", text)]).unwrap();
+        let one = &marks[&1];
+        assert!(one.impossible);
+        assert_eq!(one.why, "x");
+        assert_eq!(one.origin.to_string(), "areas/fake-hill/checks.toml:1");
+        assert!(!marks[&2].impossible);
+        assert_eq!(marks[&2].origin.line, 5);
     }
 
     #[test]

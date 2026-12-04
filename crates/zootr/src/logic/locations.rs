@@ -4,12 +4,12 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Result, bail, ensure};
 
-use super::{Build, Location, Place, STUN_SCRUB, eras_of, places_of, start_of, switches};
+use super::{Build, Location, Place, added, eras_of, places_of, start_of, switches};
 use crate::checks::ItemCheck;
 use crate::rules::{CheckEntry, Need};
 use crate::tools::Tools;
 use crate::world::node_of;
-use crate::{gifts, keys, pickups, scrubs, shops, silver};
+use crate::{gifts, scrubs};
 
 impl Build<'_> {
     /// The place of hand region `region` in `node`'s map: once its area is
@@ -37,34 +37,14 @@ impl Build<'_> {
             }
             let rule = self.book.check(check.hash);
             let pocketed = pocket.contains(&check.hash);
-            let presence = match &check.presence {
-                Some(p) if !p.negated => Need::Flag(p.flag.clone()),
-                _ => Need::Always,
-            };
             // A shelf sells only while its keeper stands there.
             let slot = self.shop_slots.iter().find(|s| s.hash() == check.hash);
-            let presence = match slot.and_then(|s| s.gate.as_ref()) {
-                Some(gate) => Need::All(vec![presence, self.book.keeper(&gate.flag, ctx)?]),
+            let presence = added::presence(check).map_or(Need::Always, |a| a.need);
+            let presence = match added::keeper(self.book, ctx, slot)? {
+                Some(keeper) => Need::All(vec![presence, keeper.need]),
                 None => presence,
             };
-            // What Link pays there: a Great Fairy's offering, or what a
-            // shop slot, a scrub or a merchant asks on this seed.
-            ensure!(
-                slot.is_some() || !shops::is_shop(check),
-                "shop check {} has no slot",
-                check.hash
-            );
-            let asks = |prices, vanilla| Some(ctx.prices_on(prices).of(check.hash, vanilla));
-            let rupees = match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
-                (Some(slot), ..) => asks(ctx.prices.shops, slot.vanilla),
-                (_, Some(scrub), _) => asks(ctx.prices.scrubs, scrub.vanilla),
-                (.., Some(vanilla)) => asks(ctx.prices.merchants, vanilla),
-                _ => shops::offering(check.hash),
-            };
-            let cost = match rupees {
-                Some(r) => ctx.wallet(r)?,
-                None => Need::Always,
-            };
+            let cost = added::cost(ctx, check, slot)?.map_or(Need::Always, |a| a.need);
             for place in self.places_of_check(check, rule, pocketed)? {
                 let need = self.need_at(check, rule, &place, tools, &mut by_tool)?;
                 // The opening gives a pocketed check, whatever its scene needs.
@@ -178,31 +158,16 @@ impl Build<'_> {
                 }
             }
         };
-        // A room rule measured what hits a gold skulltula, which the
-        // kind's blanket word would only narrow. It measures reaching a
-        // boulder, a pot, a small rock or a beehive, not breaking, lifting
-        // or knocking it down, so their words stand.
-        let measured = rule.is_some_and(|r| r.room)
-            && !pickups::seats::holds(check)
-            && !pickups::lifted(check)
-            && !pickups::HIVES.holds(check);
-        let kind = match scrubs::of(check) {
-            Some(_) => Some(STUN_SCRUB),
-            None if measured => None,
-            None => pickups::kind_of(check).and_then(|k| k.needs),
-        };
-        let need = match kind {
-            Some(word) => Need::All(vec![need, self.resolve(word)?]),
+        let need = match added::kind(self.book, ctx, check, rule)? {
+            Some(kind) => Need::All(vec![need, kind.need]),
             None => need,
         };
-        let keys = [
-            keys::dungeon_need(check, ctx),
-            crate::carpenters::logic::check_need(self.book, ctx, check.hash, &check.item)?,
-            silver::need_behind(|p| p.behind(check), ctx),
-        ];
-        Ok(match keys.into_iter().flatten().collect::<Vec<_>>() {
-            keys if keys.is_empty() => need,
-            keys => Need::All([vec![need], keys].concat()),
+        let keys: Vec<Need> = (added::keys(self.book, ctx, check)?.into_iter())
+            .map(|a| a.need)
+            .collect();
+        Ok(match keys.is_empty() {
+            true => need,
+            false => Need::All([vec![need], keys].concat()),
         })
     }
 

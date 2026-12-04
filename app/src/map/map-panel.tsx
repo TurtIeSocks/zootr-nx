@@ -16,6 +16,7 @@ import { CheckCard } from "@/map/check-card";
 import { DevContext } from "@/map/dev-view";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
+import { LogicBanner } from "@/map/logic-banner";
 import { MapDevButton } from "@/map/map-dev-button";
 import { MapLegend } from "@/map/map-legend";
 import { MapList } from "@/map/map-list";
@@ -83,6 +84,7 @@ export function MapPanel({
   return (
     <DevContext value={view}>
       <InlineError error={popping.error ?? error} className="px-3 pt-2" />
+      <LogicBanner className="px-3 pt-2" />
       <div ref={box} className="flex min-h-0 flex-1">
         <MapView
           state={state}

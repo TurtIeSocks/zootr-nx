@@ -17,6 +17,7 @@ import { KindIcon } from "@/map/check-icons";
 import { useDevView } from "@/map/dev-view";
 import { statusOf, tally } from "@/map/levels";
 import { arc } from "@/map/pie";
+import { RULE_LOOKS, ruleOf } from "@/map/rule-looks";
 import { useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
 
@@ -41,8 +42,9 @@ interface CheckPinProps {
 const ICON = 1.35;
 
 /** One check: its kind's icon on a disc in its status's colour, or once
- * done what Link found there. In dev mode, a check the seed didn't deal
- * is a hollow, dashed disc. */
+ * done what Link found there. In dev mode the disc takes the colour of
+ * where its rule comes from, and a check the seed didn't deal is a
+ * hollow, dashed disc. */
 export function CheckPin({
   row,
   x,
@@ -59,20 +61,27 @@ export function CheckPin({
   const [showFound] = useUi.usePath("mapFound");
   const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
-  const undealt = useDevView().undealt.has(row.spot.hash);
+  const dev = useDevView();
+  const undealt = dev.undealt.has(row.spot.hash);
   const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
+  const rule =
+    dev.on && dev.logic ? ruleOf(dev.logic.rules, row.spot.hash) : null;
+  // An undealt check's dashed ring still shows where its rule comes from.
+  const colour = rule
+    ? RULE_LOOKS[rule].className
+    : undealt
+      ? "text-ink-faint"
+      : statusClass(status);
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${said}${found}`}
+      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}`}
       data-pin={row.spot.hash}
       data-undealt={undealt || undefined}
-      className={cn(
-        "cursor-pointer",
-        undealt ? "text-ink-faint" : statusClass(status),
-      )}
+      data-rule={rule ?? undefined}
+      className={cn("cursor-pointer", colour)}
       onClick={() => onPick(row)}
       // Not while a drag pans the map.
       onPointerEnter={(e) => !e.buttons && onHover?.(row)}

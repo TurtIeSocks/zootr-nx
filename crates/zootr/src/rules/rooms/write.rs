@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 
-use super::RoomFile;
+use super::{Key, MAIN, Room, RoomFile, Via};
 use crate::entrances::Dungeon;
 use crate::rules::set::{block, quote};
 use crate::rules::{Book, data};
@@ -170,22 +170,37 @@ fn write(
     kind: &str,
     edit: impl FnOnce(&RoomFile, Option<&RoomFile>, &str) -> Result<String>,
 ) -> Result<PathBuf> {
+    let missing = || format!("{} has no room {room}", dungeon.label);
+    let found = |r: &Room| r.node == dungeon.node.get() && r.file.room == room;
+    write_at(dir, found, missing, kind, |base, text| {
+        let path = format!("{}/{kind}.toml", base.leaf);
+        let confirmed = (!text.is_empty())
+            .then(|| RoomFile::piece(&path, text, room, kind).map(|(_, f)| f))
+            .transpose()
+            .with_context(|| path.clone())?;
+        edit(&base.file, confirmed.as_ref(), fresh(text))
+    })
+    .map(|(path, _)| path)
+}
+
+/// Reads the leaf of the room `found` picks under `dir`, has `edit` make
+/// the text of its `kind` file of yours (empty when it has none) from the
+/// room as loaded, then writes it if every file still loads with it.
+/// Returns the file written and its new text.
+fn write_at(
+    dir: &Path,
+    found: impl Fn(&Room) -> bool,
+    missing: impl FnOnce() -> String,
+    kind: &str,
+    edit: impl FnOnce(&Room, &str) -> Result<String>,
+) -> Result<(PathBuf, String)> {
     let mut files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
-    let base = (book.rooms.iter())
-        .find(|r| r.node == dungeon.node.get() && r.file.room == room)
-        .with_context(|| format!("{} has no room {room}", dungeon.label))?;
+    let base = book.rooms.iter().find(|r| found(r)).with_context(missing)?;
     let path = format!("{}/{kind}.toml", base.leaf);
     let at = files.iter().position(|(p, _)| *p == path);
-    let text = match at {
-        Some(i) => files[i].1.clone(),
-        None => "# Settled by playtest.\n".to_owned(),
-    };
-    let confirmed = (at.is_some())
-        .then(|| RoomFile::piece(&path, &text, room, kind).map(|(_, f)| f))
-        .transpose()
-        .with_context(|| path.clone())?;
-    let new = edit(&base.file, confirmed.as_ref(), &text)?;
+    let text = at.map(|i| files[i].1.clone()).unwrap_or_default();
+    let new = edit(base, &text)?;
     match at {
         Some(i) => files[i].1 = new.clone(),
         None => files.push((path.clone(), new.clone())),
@@ -194,8 +209,125 @@ fn write(
         .context("the edited room files don't load, nothing written")?;
     let out = dir.join(&path);
     fs::create_dir_all(out.parent().context("a room file's folder")?)?;
-    fs::write(&out, new)?;
-    Ok(out)
+    fs::write(&out, &new)?;
+    Ok((out, new))
+}
+
+/// Writes an entry of yours over the derived check `hash` at the room
+/// leaf `leaf`, its needs and why the derived entry's, with no evidence
+/// (a guess): dev mode's Override. An entry of the check's already there,
+/// one that only names it, takes the rule. Returns the file and the line
+/// the entry starts on.
+pub fn override_check(dir: &Path, leaf: &str, hash: u64) -> Result<(PathBuf, u32)> {
+    let key = format!("hash = {hash}");
+    let missing = || format!("{leaf} is no room's leaf");
+    let (path, text) = write_at(
+        dir,
+        |r| r.leaf == leaf,
+        missing,
+        "checks",
+        |room, text| {
+            let derived = (room.file.check.iter())
+                .find(|c| c.hash == hash)
+                .with_context(|| format!("{leaf} derives no check {hash}"))?;
+            ensure!(
+                !derived.confirmed,
+                "check {hash} has an entry of yours at {}",
+                derived.origin
+            );
+            let lines = [
+                format!("needs = {}", quote(&derived.needs)),
+                format!("why = {}", quote(&derived.why)),
+            ];
+            Ok(match block(text, "[[check]]", &key) {
+                Some(range) => {
+                    let mut all: Vec<String> = text.lines().map(String::from).collect();
+                    all.splice(range.end..range.end, lines);
+                    all.join("\n") + "\n"
+                }
+                None => append(
+                    fresh(text),
+                    "[[check]]",
+                    &[[key.clone()].as_slice(), &lines].concat(),
+                ),
+            })
+        },
+    )?;
+    Ok((path.clone(), line_of(&text, "[[check]]", &key, &path)?))
+}
+
+/// Writes an entry of yours over the derived link `from` the room at
+/// `leaf` to room `to` and its part `to_part` by `via`, its needs and why
+/// the derived link's, with no evidence (a guess): dev mode's Override.
+/// Returns the file and the line the entry starts on.
+pub fn override_link(
+    dir: &Path,
+    leaf: &str,
+    from: Key,
+    to: u32,
+    to_part: Key,
+    via: Via,
+) -> Result<(PathBuf, u32)> {
+    let to_text = match to_part {
+        MAIN => to.to_string(),
+        p => quote(&format!("{to}{p}")),
+    };
+    let key = match from {
+        MAIN => format!("to = {to_text}"),
+        f => format!("from = {}", quote(&f.to_string())),
+    };
+    let missing = || format!("{leaf} is no room's leaf");
+    let (path, text) = write_at(
+        dir,
+        |r| r.leaf == leaf,
+        missing,
+        "links",
+        |room, text| {
+            let derived = (room.file.link.iter())
+                .find(|l| (l.from, l.to, l.to_part, l.via) == (from, to, to_part, via))
+                .with_context(|| {
+                    format!("{leaf} has no link to {to}{to_part} by {}", via.word())
+                })?;
+            ensure!(
+                derived.origin.path.ends_with(super::tree::DERIVED),
+                "that link has an entry of yours at {}",
+                derived.origin
+            );
+            let mut lines = vec![];
+            if from != MAIN {
+                lines.push(format!("from = {}", quote(&from.to_string())));
+            }
+            lines.extend([
+                format!("to = {to_text}"),
+                format!("needs = {}", quote(&derived.needs)),
+                format!("via = {}", quote(via.word())),
+                format!("why = {}", quote(&derived.why)),
+            ]);
+            Ok(append(fresh(text), "[[link]]", &lines))
+        },
+    )?;
+    let line = (text.lines().enumerate())
+        .filter(|(_, l)| *l == "[[link]]")
+        .map(|(i, _)| i)
+        .last()
+        .filter(|&i| text.lines().nth(i + 1) == Some(key.as_str()))
+        .with_context(|| format!("{}: the new link isn't at its end", path.display()))?;
+    Ok((path, u32::try_from(line + 1)?))
+}
+
+/// A file of yours' text, or a new one's first line.
+fn fresh(text: &str) -> &str {
+    match text {
+        "" => "# Settled by playtest.\n",
+        t => t,
+    }
+}
+
+/// The 1-based line of the `table` entry keyed by `key` in `text`.
+fn line_of(text: &str, table: &str, key: &str, path: &Path) -> Result<u32> {
+    let range =
+        block(text, table, key).with_context(|| format!("{}: no {table} {key}", path.display()))?;
+    Ok(u32::try_from(range.start + 1)?)
 }
 
 /// `kept` and then `new` as an `evidence` array, or nothing at all (a
@@ -334,6 +466,73 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         assert_eq!(text.matches("[[check]]").count(), 1, "{text}");
         assert!(text.contains("the maintainer: seen"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_override_copies_the_derived_check_and_says_its_line() {
+        needs_names!();
+        let dir = scratch("override-check");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, derived) = (book.rooms.iter().filter(|r| r.live))
+            .find_map(|r| {
+                let c = r.file.check.iter().find(|c| !c.confirmed)?;
+                Some((r.leaf.clone(), (c.hash, c.needs.clone(), c.why.clone())))
+            })
+            .unwrap();
+        let (hash, needs, why) = derived;
+        let (path, line) = override_check(&dir, &leaf, hash).unwrap();
+        assert!(path.ends_with(format!("{leaf}/checks.toml")));
+        let text = fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        let at = usize::try_from(line).unwrap() - 1;
+        assert_eq!(lines[at], "[[check]]", "{text}");
+        assert_eq!(lines[at + 1], format!("hash = {hash}"));
+        assert!(text.contains(&format!("needs = {}", quote(&needs))));
+        assert!(text.contains(&format!("why = {}", quote(&why))));
+        let book = Book::load_from(&dir).unwrap();
+        let mine = (book.rooms.iter().find(|r| r.leaf == leaf))
+            .and_then(|r| r.file.check.iter().find(|c| c.hash == hash))
+            .unwrap();
+        assert!(mine.confirmed && mine.guess && mine.replaced.is_some());
+        // Now it has one of yours: a second refuses and writes nothing.
+        assert!(override_check(&dir, &leaf, hash).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_override_copies_the_derived_link() {
+        needs_names!();
+        let dir = scratch("override-link");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, link) = (book.rooms.iter().filter(|r| r.live))
+            .find_map(|r| {
+                let l = (r.file.link.iter())
+                    .find(|l| l.origin.path.ends_with(super::super::tree::DERIVED))?;
+                Some((r.leaf.clone(), l.clone()))
+            })
+            .unwrap();
+        let (path, line) =
+            override_link(&dir, &leaf, link.from, link.to, link.to_part, link.via).unwrap();
+        assert!(path.ends_with(format!("{leaf}/links.toml")));
+        let text = fs::read_to_string(&path).unwrap();
+        let at = usize::try_from(line).unwrap() - 1;
+        assert_eq!(text.lines().nth(at), Some("[[link]]"), "{text}");
+        let book = Book::load_from(&dir).unwrap();
+        let mine = (book.rooms.iter().find(|r| r.leaf == leaf))
+            .and_then(|r| {
+                (r.file.link.iter()).find(|l| {
+                    (l.from, l.to, l.to_part, l.via) == (link.from, link.to, link.to_part, link.via)
+                })
+            })
+            .unwrap();
+        assert_eq!(mine.origin.path, format!("{leaf}/links.toml"));
+        assert_eq!(
+            (mine.needs.as_str(), mine.guess),
+            (link.needs.as_str(), true)
+        );
+        assert!(override_link(&dir, &leaf, link.from, link.to, link.to_part, link.via).is_err());
         fs::remove_dir_all(&dir).unwrap();
     }
 

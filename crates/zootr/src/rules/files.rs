@@ -311,7 +311,7 @@ impl Book {
     }
 
     /// The book from a data tree, each file by its path in it.
-    pub(super) fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
+    pub fn from_tree(tree: &[(&str, &str)]) -> Result<Self> {
         crate::check_names::check(tree)?;
         let halves = halves::split(tree, real)?;
         let mut rooms: Vec<(&str, &str)> = data::pairs(&halves.rooms);

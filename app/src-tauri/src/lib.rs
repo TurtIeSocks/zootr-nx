@@ -34,10 +34,12 @@ mod baked;
 mod checks;
 mod colors;
 mod dev_panel;
+mod editor;
 mod generating;
 mod items;
 mod live_tab;
 mod map;
+mod map_dev;
 mod rescue;
 mod save_editor;
 mod targets;
@@ -724,6 +726,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_unseen,
             map::map_pop_out,
             map::dev_warp_check,
+            map_dev::dev_logic,
+            map_dev::dev_check_card,
+            map_dev::dev_open,
+            map_dev::dev_override_check,
+            map_dev::dev_override_link,
             dev_pop_out,
             archipelago::ap_state,
             archipelago::ap_connect,
@@ -843,6 +850,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Icons::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());
+            app.manage(map_dev::DevLogics::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());

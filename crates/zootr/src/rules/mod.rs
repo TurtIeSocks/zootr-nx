@@ -27,6 +27,7 @@ mod set;
 #[cfg(test)]
 mod snapshot;
 pub mod vocab;
+pub mod waterfall;
 mod words;
 
 pub use set::quote;

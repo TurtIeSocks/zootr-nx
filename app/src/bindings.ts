@@ -204,6 +204,29 @@ export const commands = {
 	 *  placement: dev mode's "Warp here". Says what the game did.
 	 */
 	devWarpCheck: (hash: string, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_check", { hash, spot })),
+	/**
+	 *  The logic dev mode draws, read again from the checkout on disk if its
+	 *  files changed since. A file that doesn't load keeps the last good.
+	 */
+	devLogic: () => typedError<DevLogic, string>(__TAURI_INVOKE("dev_logic")),
+	/**  Check `hash`'s card: its waterfall and what the code adds. */
+	devCheckCard: (hash: string) => typedError<DevCard, string>(__TAURI_INVOKE("dev_check_card", { hash })),
+	/**
+	 *  Opens a file of the checkout at `line` with the editor command: a data
+	 *  file by its path under the data folder, or with `code` the solver's
+	 *  source by its path under the checkout.
+	 */
+	devOpen: (path: string, line: number, code: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_open", { path, line, code })),
+	/**
+	 *  Writes an entry of yours over check `hash`'s derived one at room leaf
+	 *  `leaf`, its needs filled in, then opens it.
+	 */
+	devOverrideCheck: (hash: string, leaf: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_check", { hash, leaf })),
+	/**
+	 *  Writes an entry of yours over a derived room link of room leaf `leaf`,
+	 *  its needs filled in, then opens it.
+	 */
+	devOverrideLink: (leaf: string, from: string, to: number, toPart: string, via: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_link", { leaf, from, to, toPart, via })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
@@ -292,6 +315,19 @@ export const TRACKER_COLUMNS = 10 as const;
 export const TRACKER_MAX_GAP = 24 as const;
 
 /* Types */
+/**  One thing the solver's code adds to a check. */
+export type AddedLine = {
+	what: string,
+	/**  The rule word it adds, when it's one. */
+	word: string | null,
+	/**  The function that works it out. */
+	code: string,
+	/**  What it asks, resolved. */
+	needs: string,
+	/**  Where the solver asks for it, under the checkout. */
+	at: At,
+};
+
 /**  The one age that can get a check. */
 export type Age = "Child" | "Adult";
 
@@ -370,6 +406,15 @@ export type Area = {
 	world: [(number | null), (number | null)] | null,
 	/**  Drawn from its navmesh: the game has no map art for it. */
 	plan: boolean,
+};
+
+/**
+ *  Where a line is written: a data file's path under the data root, and
+ *  its 1-based line.
+ */
+export type At = {
+	path: string,
+	line: number,
 };
 
 /**
@@ -585,6 +630,12 @@ export type Config = {
 	 */
 	dev_tools?: boolean,
 	/**
+	 *  The map's dev mode opens a logic file with this command: a
+	 *  template with `{path}` and `{line}`, split like a shell's words
+	 *  (`code -g {path}:{line}`). Empty, the system's default app opens it.
+	 */
+	editor?: string,
+	/**
 	 *  Draw item icons from the game dump. zootr-nx ships none of the
 	 *  game's art, so it's off until the person turns it on.
 	 */
@@ -623,6 +674,32 @@ export type DevActor = {
 	label: string | null,
 	/**  Where the map's files place it, for sorting by distance. */
 	pos: [(number | null), (number | null), (number | null)],
+};
+
+/**  A check's card in dev mode. */
+export type DevCard = {
+	fall: Waterfall,
+	/**  What the solver's code adds, for a seed with every shuffle on. */
+	added: AddedLine[],
+	/**  Why `added` couldn't be read, like no game dump. */
+	added_error: string | null,
+	/**  Files open and take overrides: the logic is the checkout's. */
+	disk: boolean,
+};
+
+/**  The logic dev mode draws from. */
+export type DevLogic = {
+	/**
+	 *  Read from the checkout on disk, whose files open and take
+	 *  overrides. Without one, the copy built in.
+	 */
+	disk: boolean,
+	/**  Why the files on disk don't load now: the map keeps the last good. */
+	error: LogicError | null,
+	/**  Each check's rule's source, by hash. One left out has none. */
+	rules: { [key in string]: Rule },
+	/**  Up by one each time new logic loads, so a card reads again. */
+	version: number,
 };
 
 /**  A live actor a placement made, for the panel's Live actors. */
@@ -1088,6 +1165,18 @@ export type Link = {
 	to_area: string | null,
 };
 
+/**  A room link into the check's part, and what names it for an override. */
+export type LinkLine = {
+	line: RuleLine,
+	/**  The leaf of the room it leaves from. */
+	leaf: string,
+	/**  The part it leaves from, `a` for the main one. */
+	from: string,
+	to: number,
+	to_part: string,
+	via: string,
+};
+
 /**  A mod's files, as the app lists them. */
 export type Listing = {
 	/**  Each file's path in the game, sorted. */
@@ -1112,6 +1201,14 @@ export type LiveStatus =
 /**  The game is running but live reads aren't ready yet. */
 { state: "Attaching"; reason: string } | { state: "Recording"; session: Session };
 
+/**  Why the logic on disk doesn't load, and where. */
+export type LogicError = {
+	/**  The file, under the data folder, when the error names one. */
+	path: string | null,
+	line: number | null,
+	message: string,
+};
+
 /**  What the map draws for the installed seed. */
 export type MapState = {
 	/**  The installed seed's history entry, if one is installed. */
@@ -1134,6 +1231,13 @@ export type Mark = { kind: "Skipped" } | { kind: "Note"; text: string } |
  *  shows it.
  */
 { kind: "Got" };
+
+/**  A check's `impossible` or `gap`. */
+export type MarkLine = {
+	impossible: boolean,
+	why: string,
+	at: At,
+};
 
 /**
  *  A note for the player on what a mod lost: one line, and the pieces it
@@ -1239,6 +1343,15 @@ export type Pin = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
 	floor: string | null,
+};
+
+/**  The check's place: a dungeon or an area. */
+export type PlaceLine = {
+	name: string,
+	/**  Its folder under the data root. */
+	folder: string,
+	derived: boolean,
+	at: At,
 };
 
 /**  Where a section sits in the grid and how wide it draws. */
@@ -1394,6 +1507,27 @@ export type RescueNote = {
 	issue: RescueIssue,
 };
 
+/**  The check in one room or map that holds it. */
+export type RoomCopy = {
+	/**  Its leaf's folder under the data root. */
+	leaf: string,
+	/**  The room's or map's name. */
+	name: string,
+	/**  Its place's derived files drive logic. */
+	live: boolean,
+	/**
+	 *  Your links files' rules in each folder from below the place down to
+	 *  the leaf: a variant map's, the adult maps'.
+	 */
+	ways: RuleLine[],
+	/**  The room links into the check's part. Only a live place's drive. */
+	links: LinkLine[],
+	/**  Its entry in the room, yours over derived. */
+	check: RuleLine,
+	/**  The derived entry yours replaced, struck through. */
+	replaced: RuleLine | null,
+};
+
 /**  A room hint at one of our checks: who the item there is for. */
 export type RoomHint = {
 	hash: string,
@@ -1447,6 +1581,37 @@ export type Row = {
 	/**  The room's hint at it, until it's checked. */
 	hint: RoomHint | null,
 	got: Got | null,
+};
+
+/**  Where a check's winning rule comes from. */
+export type Rule = 
+/**  A derived entry nothing settled: `guess = true`. */
+"guess" | 
+/**  A derived entry with evidence. */
+"derived" | 
+/**  One of your entries, over the derived one. */
+"yours" | 
+/**
+ *  A hand rule: a `derived = false` place's, or a check derive never
+ *  places.
+ */
+"hand" | 
+/**  Marked `impossible`. */
+"impossible" | 
+/**  No rule: the solver asks its place's obstacles in the game data. */
+"none";
+
+/**  One rule as the card shows it. */
+export type RuleLine = {
+	/**  What it is: `exit from <map>`, `link from room 3 by walk`. */
+	what: string,
+	needs: string,
+	why: string,
+	evidence: string[],
+	guess: boolean,
+	/**  One of your entries, not derive's. */
+	yours: boolean,
+	at: At,
 };
 
 /**  What saving changed. */
@@ -2044,6 +2209,19 @@ export type VisitEvent = string;
  *  as this union (`Spot` there is the generator's).
  */
 export type WarpSpot = "auto" | "front" | "back" | "left" | "right" | "top" | "below";
+
+/**  A check's logic, top down. */
+export type Waterfall = {
+	rule: Rule,
+	place: PlaceLine | null,
+	/**  The ways into the place, from its root `links.toml`. */
+	area: RuleLine[],
+	/**  Each room or map holding it. */
+	copies: RoomCopy[],
+	/**  Its hand rule, when that's what drives it. */
+	hand: RuleLine | null,
+	mark: MarkLine | null,
+};
 
 /**  A hand exit into an area, or (no `from`) what being inside it needs. */
 export type WayIn = {

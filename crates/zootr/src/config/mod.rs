@@ -99,6 +99,11 @@ pub struct Config {
     /// seeds alone. Every seed carries the dev panel's hook either way, so
     /// hiding the tools never changes the hook patch.
     pub dev_tools: bool,
+    /// The map's dev mode opens a logic file with this command: a
+    /// template with `{path}` and `{line}`, split like a shell's words
+    /// (`code -g {path}:{line}`). Empty, the system's default app opens it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub editor: String,
     /// The turn queue: where it is and the games it hands out.
     #[cfg_attr(feature = "specta", specta(skip))]
     #[serde(skip_serializing_if = "crate::turn::TurnConfig::is_unset")]

@@ -59,6 +59,15 @@ pub fn pairs<N: AsRef<str>>(files: &[(N, String)]) -> Vec<(&str, &str)> {
         .collect()
 }
 
+/// The first of `files` that isn't TOML at all: where it breaks, and why.
+pub fn unparsed(files: &[(&str, &str)]) -> Option<(Origin, String)> {
+    files.iter().find_map(|&(path, text)| {
+        let err = toml::from_str::<toml::Table>(text).err()?;
+        let at = err.span().map_or(0, |s| s.start);
+        Some((Lines::new(path, text).at(at), err.message().to_owned()))
+    })
+}
+
 /// Where an entry came from: its file's path under the data root and the
 /// 1-based line its table starts on. Its `Debug` says nothing of either,
 /// so what logic loads reads the same wherever a file is kept.
@@ -213,6 +222,16 @@ mod tests {
         let got = read(&dir).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(got, [("actors/a.toml".to_owned(), "x = 1".to_owned())]);
+    }
+
+    #[test]
+    fn a_file_that_isnt_toml_says_where_it_breaks() {
+        let good = ("a.toml", "x = 1\n");
+        let bad = ("b/c.toml", "x = 1\n\ny = = 2\n");
+        assert!(unparsed(&[good]).is_none());
+        let (at, why) = unparsed(&[good, bad]).unwrap();
+        assert_eq!(at.to_string(), "b/c.toml:3");
+        assert!(!why.is_empty());
     }
 
     #[test]

@@ -44,3 +44,12 @@ export const APP_FIELDS = {
       "Shows the dev panel, Test Setup and the targets' fields for scripted play. Off, a hidden setup leaves your seeds alone.",
   },
 } satisfies Record<string, AppField>;
+
+/** The editor the map's dev mode opens logic files in: shown only with
+ * developer tools on, so the search leaves it out. */
+export const EDITOR_FIELD: AppField = {
+  id: "editor",
+  label: "Editor Command",
+  description:
+    "What the map's dev mode runs to open a logic file at a line: {path} and {line} are filled in, like code -g {path}:{line}. Empty, the file opens in your default app for .toml, at its top.",
+};

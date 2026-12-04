@@ -1,5 +1,12 @@
 import { createContext, use } from "react";
-import type { DoorRow, MapState, PlandoPins, Row, Spot } from "@/bindings";
+import type {
+  DevLogic,
+  DoorRow,
+  MapState,
+  PlandoPins,
+  Row,
+  Spot,
+} from "@/bindings";
 import type { RequestController } from "@/lib/request";
 
 /** What the map's pins and cards read of dev mode. */
@@ -13,6 +20,10 @@ export interface DevView {
   pinned: Set<string>;
   /** Runs a warp, saying over the map why one failed. */
   warping?: RequestController;
+  /** The logic its pins and cards show, once read. */
+  logic?: DevLogic | null;
+  /** Reads the logic files again, after an override writes one. */
+  reload?: () => void;
 }
 
 const OFF: DevView = { on: false, undealt: new Set(), pinned: new Set() };
