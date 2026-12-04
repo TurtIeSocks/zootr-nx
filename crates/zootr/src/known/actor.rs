@@ -194,6 +194,7 @@ pub const NPC_KOKIRI_005_CHILD: &Name = &n!(0x526d4b72b3e2087b);
 pub const NPC_KOKIRI_008_CHILD: &Name = &n!(0xfb4b244a1e49073c);
 pub const NPC_KOKIRI_FADO_ADULT: &Name = &n!(0x53a867818c3278c4);
 pub const NPC_KOKIRI_SARIA_CHILD_SACRED_FOREST_MEADOW: &Name = &n!(0x597064f647ab8a29);
+pub const NPC_KOKIRI_MIDO_CHILD: &Name = &n!(0x4d99ca297d962421);
 pub const NPC_MIDO: &Name = &n!(0x7c8f54f2839a24c6);
 pub const NPC_NAVI: &Name = &n!(0xd99f7b0a19922fd9);
 pub const NPC_POE: &Name = &n!(0x568f8baa91c09d77);
