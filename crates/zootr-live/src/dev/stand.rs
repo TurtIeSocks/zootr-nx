@@ -20,6 +20,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::Dev;
 use super::body::{self, Body};
 use super::evidence;
+use crate::checks::flat;
 use crate::live::Memory;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::shape::Solid;
@@ -384,6 +385,14 @@ pub struct Placed {
     pub auto: Option<Chosen>,
 }
 
+/// Where the game put Link after a warp held, its own throw back to his
+/// last safe spot, and how far that is from the spot, measured flat.
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct Thrown {
+    pub at: [f32; 3],
+    pub off: f32,
+}
+
 /// What a warp did: the hook's word for it, where Link landed, and the
 /// yaw it turned him to.
 #[derive(Serialize)]
@@ -395,6 +404,9 @@ pub struct Warped {
     /// `None` where he keeps his facing ([`yaw`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub yaw: Option<f32>,
+    /// `None` where he stayed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thrown: Option<Thrown>,
 }
 
 impl fmt::Display for Warped {
@@ -405,7 +417,14 @@ impl fmt::Display for Warped {
             Some(Placed { spot, live, auto }) => {
                 let from = if *live { "live" } else { "placed" };
                 let words = spot.words();
-                write!(f, "{done} {words} {target} (where it stands {from})")?;
+                let by = format!("{words} {target} (where it stands {from})");
+                match self.thrown {
+                    Some(Thrown { at: [x, y, z], off }) => write!(
+                        f,
+                        "thrown back by the game to {x:.1},{y:.1},{z:.1}, {off:.1} m off the warp {by}"
+                    )?,
+                    None => write!(f, "{done} {by}")?,
+                }
                 if self.yaw.is_some() {
                     write!(f, ", facing it")?;
                 }
@@ -492,8 +511,13 @@ impl Aim {
             }
         };
         let yaw = yaw(&placed.name, &pose, at);
+        let done = dev.warp_facing(at, yaw)?;
+        let thrown = (dev.thrown_back(at)?).map(|here| Thrown {
+            at: here,
+            off: flat(here, at),
+        });
         Ok(Warped {
-            done: dev.warp_facing(at, yaw)?,
+            done: thrown.map_or(done, |_| "thrown back"),
             target,
             placed: Some(Placed {
                 spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
@@ -501,6 +525,7 @@ impl Aim {
                 auto,
             }),
             yaw,
+            thrown,
         })
     }
 }
@@ -521,6 +546,7 @@ pub fn warp<M: Memory>(
             target: target.into(),
             placed: None,
             yaw: None,
+            thrown: None,
         });
     }
     aim(romfs, &dev.state()?.map, target, spot)?.land(dev, romfs, game)
@@ -582,6 +608,7 @@ mod tests {
             target: "1,2,3".into(),
             placed: None,
             yaw: None,
+            thrown: None,
         };
         assert_eq!(by_spot.to_string(), "warped beside 1,2,3");
         let by_actor = |spot, live| {
@@ -596,6 +623,7 @@ mod tests {
                 target,
                 placed,
                 yaw: None,
+                thrown: None,
             }
         };
         assert_eq!(
@@ -629,11 +657,35 @@ mod tests {
                 auto: Some(auto),
             }),
             yaw: None,
+            thrown: None,
         };
         assert_eq!(
             warped.to_string(),
             "warped left of FakeChest (where it stands live), auto's first to pass: use left\n  \
              use front   1.0,2.0,3.0          inside FakePot 9"
+        );
+    }
+
+    #[test]
+    fn a_warp_the_game_threw_back_says_where_link_ended_up() {
+        let warped = Warped {
+            done: "thrown back",
+            target: "FakeChest".into(),
+            placed: Some(Placed {
+                spot: Spot::Side(Side::Front),
+                live: true,
+                auto: None,
+            }),
+            yaw: Some(1.0),
+            thrown: Some(Thrown {
+                at: [-45.86, 118.4, 15.48],
+                off: 93.04,
+            }),
+        };
+        assert_eq!(
+            warped.to_string(),
+            "thrown back by the game to -45.9,118.4,15.5, 93.0 m off the warp \
+             front of FakeChest (where it stands live), facing it"
         );
     }
 
@@ -698,6 +750,7 @@ mod tests {
                 auto: None,
             }),
             yaw: Some(1.0),
+            thrown: None,
         };
         assert_eq!(
             warped.to_string(),

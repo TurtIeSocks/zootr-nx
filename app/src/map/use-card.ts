@@ -19,8 +19,13 @@ const useChecksPick = (): Pick => [
 /** The cards to show: the picked (clicked) check's, which stays, and the
  * hovered one's beside it while the pointer's there. Each sits beside its
  * mark, found by its `data-pin` within `box`. `own` keeps the pick apart
- * from the Checks tab's. */
-export function useCard(box: React.RefObject<HTMLElement | null>, own?: Pick) {
+ * from the Checks tab's. While `held` (a warp running), the hovered card
+ * stays whatever the pointer does. */
+export function useCard(
+  box: React.RefObject<HTMLElement | null>,
+  own?: Pick,
+  held = false,
+) {
   const shared = useChecksPick();
   const [picked, setPicked] = own ?? shared;
   const [hover, setHover] = useState<string | null>(null);
@@ -34,6 +39,10 @@ export function useCard(box: React.RefObject<HTMLElement | null>, own?: Pick) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: on each new pick
   useEffect(() => setHover(null), [picked]);
   const hovered = hover === picked ? null : hover;
+  const kept = held && hover !== null;
+  useEffect(() => {
+    if (kept) window.clearTimeout(timer.current);
+  }, [kept]);
   // Found after each render, since a level change takes its pins away.
   const [anchors, setAnchors] = useState<[Element | null, Element | null]>([
     null,
@@ -52,9 +61,13 @@ export function useCard(box: React.RefObject<HTMLElement | null>, own?: Pick) {
     picked: { hash: picked, anchor: anchors[0] },
     hovered: { hash: hovered, anchor: anchors[1] },
     /** The pointer or focus came onto `hash`'s mark. */
-    enter: (hash: string) => later(SHOW, () => setHover(hash)),
+    enter: (hash: string) => {
+      if (!kept) later(SHOW, () => setHover(hash));
+    },
     /** It left a mark or the hovered card. */
-    leave: () => later(HIDE, () => setHover(null)),
+    leave: () => {
+      if (!kept) later(HIDE, () => setHover(null));
+    },
     /** It came onto the hovered card, which stays. */
     stay: () => window.clearTimeout(timer.current),
     /** The hovered card goes at once. */
