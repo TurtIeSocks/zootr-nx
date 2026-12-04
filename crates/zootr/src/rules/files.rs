@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use toml::Spanned;
@@ -22,24 +23,32 @@ pub(super) const ABILITIES: &str = "player/abilities.toml";
 pub(super) const HAND: &[&str] = &[ABILITIES];
 
 /// Any rule file but `abilities.toml`.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct RuleFile {
+pub(super) struct RuleFile {
     #[serde(default)]
+    #[schemars(with = "Vec<CheckRule>")]
     check: Vec<Spanned<CheckRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<ExitRule>")]
     exit: Vec<Spanned<ExitRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<SourceRule>")]
     source: Vec<Spanned<SourceRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<PlaceRule>")]
     alternative: Vec<Spanned<PlaceRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<PlaceRule>")]
     inside: Vec<Spanned<PlaceRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<KeeperRule>")]
     keeper: Vec<Spanned<KeeperRule>>,
     #[serde(default)]
+    #[schemars(with = "Vec<RawRegion>")]
     region: Vec<Spanned<RawRegion>>,
     #[serde(default)]
+    #[schemars(with = "Vec<RideRule>")]
     ride: Vec<Spanned<RideRule>>,
 }
 
@@ -47,14 +56,14 @@ struct RuleFile {
 /// hash, in his place's `flags.toml`: logic can't read the game's flag, so
 /// his shelf's checks ask this instead. A keeper's flag with no rule fails
 /// the world's build.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct KeeperRule {
     flag: String,
     needs: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct CheckRule {
     hash: u64,
@@ -90,7 +99,7 @@ struct CheckRule {
 /// era it exists in. One the game's data doesn't have, like a boss door,
 /// says it's `added`. A `from` that names a folder above a place's leaves
 /// (`kakariko-village/map-adult`) leaves every map below it.
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ExitRule {
     pub from: String,
@@ -120,7 +129,7 @@ debug_but_origin!(ExitRule {
 /// A way between two maps that no exit in the game's data takes, like an
 /// owl's flight: from a map, or a region of it, to one of another map's
 /// arrival points.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RideRule {
     pub from: String,
@@ -148,7 +157,7 @@ debug_but_origin!(RideRule {
 /// A rule about one place: what makes the game load its `_Alternative`
 /// copy (the game's own gate is a flag logic can't evaluate), or what a
 /// dungeon needs inside.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceRule {
     pub place: String,
@@ -188,7 +197,7 @@ debug_but_origin!(RegionRule {
 });
 
 /// A `[[region]]` as written, its links spanned.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RawRegion {
     name: String,
@@ -196,11 +205,12 @@ struct RawRegion {
     #[serde(default)]
     arrivals: Vec<String>,
     #[serde(default)]
+    #[schemars(with = "Vec<RegionLink>")]
     link: Vec<Spanned<RegionLink>>,
 }
 
 /// A way from a region to another of its map's, or to the map's own.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RegionLink {
     pub to: String,
@@ -216,7 +226,7 @@ debug_but_origin!(RegionLink { to, needs, expr });
 /// Where Link gets an item that isn't shuffled yet, so logic knows, in
 /// its place's `flags.toml`. An entry goes the day its source joins the
 /// pool. Rules follow the original game and are on the playtest list.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRule {
     pub name: String,

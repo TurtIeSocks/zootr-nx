@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "Hand": {
+      "additionalProperties": false,
+      "description": "How far from a holder Link takes it by hand, per holder kind: `None`\nuntil measured.",
+      "properties": {
+        "big-chest": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pot": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "small-chest": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Limit": {
+      "additionalProperties": false,
+      "properties": {
+        "drop": {
+          "description": "The drop a jump's reach was measured at.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "value": {
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "Reach": {
+      "additionalProperties": false,
+      "properties": {
+        "drop": {
+          "$ref": "#/definitions/Limit"
+        },
+        "edge-jump": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hand": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Hand"
+            }
+          ],
+          "description": "How far from each kind of holder he takes it by hand."
+        },
+        "hover": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The widest level gap the Hover Boots carry him across, in m."
+        },
+        "level-jump": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step-up": {
+          "$ref": "#/definitions/Limit"
+        }
+      },
+      "required": [
+        "step-up",
+        "drop"
+      ],
+      "type": "object"
+    }
+  },
+  "description": "`player/limits.toml`",
+  "properties": {
+    "adult": {
+      "$ref": "#/definitions/Reach"
+    },
+    "child": {
+      "$ref": "#/definitions/Reach"
+    },
+    "margin": {
+      "format": "float",
+      "type": "number"
+    }
+  },
+  "required": [
+    "margin",
+    "child",
+    "adult"
+  ],
+  "title": "Link's body",
+  "type": "object"
+}

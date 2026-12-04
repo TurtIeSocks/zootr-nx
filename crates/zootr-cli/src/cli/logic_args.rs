@@ -127,6 +127,14 @@ pub(super) enum LogicCommand {
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,
+    /// Write the logic files' JSON Schemas, which an editor's TOML
+    /// language server reads (`.taplo.toml`): keys from the loader, values
+    /// from the logic and the game's names.
+    Schema {
+        /// The folder to write in: a worktree's `crates/zootr-logic/schema`.
+        #[arg(long, default_value = crate::rules::schema::DIR)]
+        dir: PathBuf,
+    },
     /// Write the derived files from the game's data: never edited by hand,
     /// each overridden by the file of yours of its kind.
     Derive {

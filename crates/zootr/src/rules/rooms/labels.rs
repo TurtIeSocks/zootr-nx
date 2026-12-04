@@ -5,21 +5,23 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::rules::data::{Lines, Origin};
 
 /// The labels' file, at the data root.
-pub(super) const FILE: &str = "non-checks.toml";
+pub(in crate::rules) const FILE: &str = "non-checks.toml";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(in crate::rules) struct File {
     #[serde(default)]
+    #[schemars(with = "Vec<Holder>")]
     holder: Vec<toml::Spanned<Holder>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Holder {
     hash: u64,

@@ -487,6 +487,14 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         LogicCommand::Sample { .. } => {
             unreachable!("`zootr logic` runs `sample` with its settings")
         }
+        LogicCommand::Schema { dir } => {
+            let mut schemas = crate::rules::schema::schemas()?;
+            schemas.extend(crate::nav::limits::schemas());
+            crate::rules::schema::write(&dir, &schemas)?;
+            for (name, _) in &schemas {
+                println!("{}", dir.join(format!("{name}.json")).display());
+            }
+        }
         LogicCommand::QuestGates => {
             let (graph, book) = (
                 crate::flagmap::Graph::build(romfs)?,

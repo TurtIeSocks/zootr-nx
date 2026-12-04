@@ -5,6 +5,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// The files in the data tree, and their text.
@@ -27,7 +28,7 @@ pub struct Limits {
 }
 
 /// What [`FILE`] holds: Link's body.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Body {
     margin: f32,
@@ -36,14 +37,14 @@ struct Body {
 }
 
 /// What [`ARSENAL`] holds: his gear.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Arsenal {
     range: Range,
 }
 
 /// How far each weapon reaches from Link, keyed by its ability word.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Range {
     pub slingshot: Limit,
@@ -68,7 +69,7 @@ impl Range {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Reach {
     pub step_up: Limit,
@@ -84,7 +85,7 @@ pub struct Reach {
 
 /// How far from a holder Link takes it by hand, per holder kind: `None`
 /// until measured.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Hand {
     pub small_chest: Option<Limit>,
@@ -124,13 +125,29 @@ impl Hand {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Limit {
     pub value: f32,
     /// The drop a jump's reach was measured at.
     pub drop: Option<f32>,
     pub evidence: Vec<String>,
+}
+
+/// The schemas of [`FILE`] and [`ARSENAL`], by name, for an editor
+/// (`zootr::rules::schema`).
+pub fn schemas() -> [(&'static str, serde_json::Value); 2] {
+    use crate::rules::schema::{root, titled};
+    [
+        (
+            "limits",
+            titled(root::<Body>(), "Link's body", "`player/limits.toml`"),
+        ),
+        (
+            "arsenal",
+            titled(root::<Arsenal>(), "Link's gear", "`player/arsenal.toml`"),
+        ),
+    ]
 }
 
 impl Limits {
@@ -263,6 +280,11 @@ pub fn limits() -> &'static Limits {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_limits_schemas_are_fresh() {
+        crate::rules::schema::assert_fresh(&schemas());
+    }
 
     #[test]
     fn the_file_loads_and_the_graph_takes_the_lower_age() {

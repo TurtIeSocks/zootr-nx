@@ -15,6 +15,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail, ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::Expr;
@@ -24,10 +25,10 @@ use super::files::always;
 pub mod areas;
 pub mod gated;
 mod heat;
-mod labels;
+pub(in crate::rules) mod labels;
 mod layer;
 mod load;
-mod spots;
+pub(in crate::rules) mod spots;
 pub mod tree;
 pub mod write;
 pub(super) use layer::overlay;
@@ -65,6 +66,18 @@ impl std::str::FromStr for Key {
         }
         let n = (s.bytes()).fold(0usize, |n, b| n * 26 + usize::from(b - b'a') + 1);
         Ok(Key(u16::try_from(n - 1)?))
+    }
+}
+
+impl JsonSchema for Key {
+    fn inline_schema() -> bool {
+        true
+    }
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "Key".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({ "type": "string", "pattern": "^[a-z]+$" })
     }
 }
 
@@ -125,7 +138,7 @@ impl RoomFile {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, Deserialize, JsonSchema, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum Via {
     Walk,
@@ -216,7 +229,7 @@ debug_but_origin!(Link {
     expr
 });
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub hash: u64,
@@ -260,7 +273,7 @@ debug_but_origin!(Check {
 } but { name });
 
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Flag {
     pub hash: u32,
@@ -305,7 +318,7 @@ impl Flag {
 /// a confirmed file records it (blocks and webs spec, revision 1):
 /// `moved` when a route moves it and a rule asks `push` for that, not
 /// when it only stands in the way.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pushable {
     pub hash: u64,
@@ -327,7 +340,7 @@ debug_but_origin!(Pushable {
 /// A soft soil the child plants a bean in, once he reaches it and meets
 /// `needs`: what `bean:<soil>` names, the adult's ride from that soil
 /// (overworld reach spec, decision 5).
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Bean {
     /// The soil's placement, the same in both age maps.
@@ -370,7 +383,7 @@ pub const BEAN: &str = "bean:";
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
 /// ignores it.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
     pub to: Option<u32>,
@@ -410,7 +423,7 @@ impl Knowledge {
 }
 
 /// An exit or a spot Link lands on, keyed by [`spot`].
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Spot {
     pub hash: u32,

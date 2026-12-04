@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "Limit": {
+      "additionalProperties": false,
+      "properties": {
+        "drop": {
+          "description": "The drop a jump's reach was measured at.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "value": {
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "evidence"
+      ],
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "description": "How far each weapon reaches from Link, keyed by its ability word.",
+      "properties": {
+        "boomerang": {
+          "$ref": "#/definitions/Limit"
+        },
+        "bow": {
+          "$ref": "#/definitions/Limit"
+        },
+        "dins-fire": {
+          "$ref": "#/definitions/Limit"
+        },
+        "hookshot": {
+          "$ref": "#/definitions/Limit"
+        },
+        "longshot": {
+          "$ref": "#/definitions/Limit"
+        },
+        "slingshot": {
+          "$ref": "#/definitions/Limit"
+        }
+      },
+      "required": [
+        "slingshot",
+        "bow",
+        "boomerang",
+        "hookshot",
+        "longshot",
+        "dins-fire"
+      ],
+      "type": "object"
+    }
+  },
+  "description": "`player/arsenal.toml`",
+  "properties": {
+    "range": {
+      "$ref": "#/definitions/Range"
+    }
+  },
+  "required": [
+    "range"
+  ],
+  "title": "Link's gear",
+  "type": "object"
+}
