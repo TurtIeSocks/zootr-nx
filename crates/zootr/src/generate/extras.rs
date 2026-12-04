@@ -77,6 +77,12 @@ pub struct Extras {
     /// machine, so they stay out of the share code, as colors do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<std::path::PathBuf>,
+    /// The seed's game carries the in-game dev menu (`zootr_hook::DEV_MENU`).
+    /// Not a setting: it changes the seed's table, never its hook patch. The
+    /// app turns it on with its developer tools; the CLI is a dev tool, so
+    /// its seeds always have it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dev_menu: bool,
 }
 
 impl Extras {

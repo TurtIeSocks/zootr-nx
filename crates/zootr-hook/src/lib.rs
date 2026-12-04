@@ -76,6 +76,21 @@ pub const ZNX_SCREEN_HASH: u32 = 0x15c0_9883;
 /// nul-terminated for the game's lookup.
 pub const ZNX_PAGE_FILE: &str = concat!("LayoutMsg/", znx_screen!(), "\0");
 pub const ZNX_TITLE: &str = "Title\0";
+macro_rules! dev_screen {
+    () => {
+        "DevMenu_00"
+    };
+}
+/// The dev menu's card: its screen and layout, which the seed adds, and
+/// its name's hash (murmur3), which the screen manager finds it by.
+pub const DEV_SCREEN: &str = dev_screen!();
+pub const DEV_SCREEN_HASH: u32 = 0xb4df_aaa3;
+/// The card's message file, nul-terminated for the game's lookup.
+pub const DEV_PAGE_FILE: &str = concat!("LayoutMsg/", dev_screen!(), "\0");
+/// The pause overlay's screen name hash (murmur3), which the card keeps
+/// clear of: it comes down while the overlay is up, so the card's B never
+/// fights the menu's. `known::menu::PAUSE_SCREEN` is the name.
+pub const PAUSE_SCREEN_HASH: u32 = 0x20d5_5c5a;
 pub mod switches;
 mod table;
 pub mod traps;
@@ -103,10 +118,10 @@ pub use table::SlotSpec;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, HEADER, Header,
-    ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_JUMP, SHUFFLED_LIFT,
-    SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table, after_grant, fnv, pick,
-    pick_with,
+    BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, DEV_MENU, FREE_BOMBCHUS, FULL_WALLETS, Found, HEADER,
+    Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_JUMP,
+    SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table, after_grant,
+    fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

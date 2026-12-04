@@ -30,6 +30,7 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             new_game.on.contains(crate::settings::FULL_WALLETS),
             zootr_hook::FULL_WALLETS,
         ),
+        (new_game.dev_menu, zootr_hook::DEV_MENU),
     ]
     .into_iter()
     .filter_map(|(on, bit)| on.then_some(bit))

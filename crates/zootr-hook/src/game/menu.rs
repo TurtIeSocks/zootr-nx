@@ -116,9 +116,17 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let state = |i: i32| states as usize + i as usize * NPAD_STATE;
     // SAFETY: the call wrote `n` states.
     let now = Buttons(unsafe { *((state(0) + NPAD_BUTTONS) as *const u64) } as u32);
-    let (pads, cycling) = shared(main)
-        .ui
-        .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
+    let menu = table.flags & crate::DEV_MENU != 0;
+    let (pads, cycling, dev) = shared(main).ui.with(|s| {
+        let pads = s.read(now, &slots, ms, clock);
+        // The card's click and B are read here, where the game's buttons
+        // are, off the same edges its slots and songs use. The card's own
+        // screen runs on the UI thread (`dev_menu`).
+        let dev = menu
+            .then(|| unsafe { super::dev_menu::read(main, s.pressed()) })
+            .unwrap_or(Buttons::NONE);
+        (pads, s.cycling(), dev)
+    });
     // The Randomizer tab's page takes its keys, as the rows read them.
     let znx_takes = Buttons(shared(main).znx_takes.load(Relaxed));
     if znx_takes.0 != 0 {
@@ -128,7 +136,11 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
             .znx_held
             .store(now.0 | crate::ui::znx::stick(y).0, Relaxed);
     }
-    let hide = pads.hide | znx_takes;
+    // The stick's click is kept from the game whether the card is up or
+    // not: nothing in the game uses it, and the click that opens the card
+    // must not reach anything else either.
+    let click = [Buttons::NONE, Buttons::STICK_PRESS][usize::from(menu)];
+    let hide = pads.hide | znx_takes | dev | click;
     for i in 0..n {
         // SAFETY: as above.
         unsafe {
@@ -210,6 +222,9 @@ extern "C" fn ui_update() {
         unsafe {
             super::znx::page(main, &table.offsets);
             super::znx::note_map(main, &table.offsets);
+            if table.flags & crate::DEV_MENU != 0 {
+                super::dev_menu::frame(main, &table.offsets);
+            }
         }
     })
 }

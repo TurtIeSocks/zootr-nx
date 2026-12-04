@@ -259,6 +259,11 @@ pub struct Shared {
     /// 1 from the equip request's `IsGet` read answering true for the Power
     /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
     pub bracelet_forced: AtomicU32,
+    /// The dev menu's card, as [`crate::ui::dev::Card`]'s word: the
+    /// controller read steps it, the UI frame reads it. It sits in the
+    /// room `rescue`'s alignment already leaves here, since 1.1.1's list
+    /// page has no byte to spare past this: see [`crate::LIST`].
+    pub dev_card: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
     /// The buttons the Randomizer tab's page takes while it shows (none

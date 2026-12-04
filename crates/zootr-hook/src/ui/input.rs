@@ -23,6 +23,11 @@ impl Buttons {
     pub const D_UP: Self = Self(1 << 13);
     pub const D_RIGHT: Self = Self(1 << 14);
     pub const D_DOWN: Self = Self(1 << 15);
+    /// The left stick's press. Nothing in the game uses it: bits 4 and 5
+    /// are the only ones `nn::hid` leaves unclaimed below the D-pad, and
+    /// the game's own `LSPush` bindings never fired (`docs/research/
+    /// dev-menu-live-2026-12-03.md`).
+    pub const STICK_PRESS: Self = Self(1 << 4);
     pub const STICK_LEFT: Self = Self(1 << 16);
     pub const STICK_UP: Self = Self(1 << 17);
     pub const STICK_RIGHT: Self = Self(1 << 18);

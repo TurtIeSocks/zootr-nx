@@ -14,6 +14,7 @@ mod bunny;
 mod chests;
 mod cursor;
 mod dev;
+mod dev_menu;
 mod dream;
 mod feather;
 mod fish;

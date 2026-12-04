@@ -164,6 +164,12 @@ impl Store {
     pub fn cycling(&self) -> bool {
         self.slots.iter().any(SlotState::cycling)
     }
+
+    /// The buttons down this read and up the last, as `read` just saw them:
+    /// the edges the slots and songs stepped on.
+    pub fn pressed(&self) -> Buttons {
+        self.input.pressed()
+    }
 }
 
 #[cfg(test)]

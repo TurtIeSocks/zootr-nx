@@ -196,6 +196,7 @@ impl Config {
         };
         Extras {
             place: self.place.clone(),
+            dev_menu: self.dev_tools,
             overlays: (self.overlays.iter())
                 .filter(|o| o.on)
                 .map(|o| o.path.clone())

@@ -178,6 +178,8 @@ rows! {
         tab_file: Global,
         tab_pane: Global,
         page_pane: Global,
+        screen_load: Code,
+        screen_open: Code,
     }
     calls: Calls {
         content1: Code,

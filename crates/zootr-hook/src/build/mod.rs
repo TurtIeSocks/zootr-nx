@@ -231,6 +231,14 @@ pub struct Funcs {
     pub tab_pane: u32,
     /// Rodata: the text pane our page's title goes in.
     pub page_pane: u32,
+    /// The screen loader: `(ui system, name hash)`. It makes the screen and
+    /// stores it in the manager, and opens nothing — what the game's own
+    /// `SeqExecuteLoadAndOpenScreen` calls before the open.
+    pub screen_load: u32,
+    /// A screen's open: `(screen, level)`. It raises its requested layer
+    /// and republishes its current one into the manager's layer table; it
+    /// never lowers it.
+    pub screen_open: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -651,6 +659,8 @@ offsets! {
     tab_file = funcs.tab_file,
     tab_pane = funcs.tab_pane,
     page_pane = funcs.page_pane,
+    screen_load = funcs.screen_load,
+    screen_open = funcs.screen_open,
     screens = bss.screens,
     challenges = bss.challenges,
     messages = bss.messages,
@@ -746,6 +756,8 @@ pub const V131072: Build = Build {
         tab_file: 0x3cd_bf28,
         tab_pane: 0x3dc_2306,
         page_pane: 0x3cf_41c6,
+        screen_load: 0x3b_c7230,
+        screen_open: 0x4b_6100,
     },
     calls: Calls {
         content1: 0x2ae_0828,

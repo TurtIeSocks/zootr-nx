@@ -730,7 +730,7 @@ impl Reads for Game<'_> {
 ///
 /// # Safety
 /// `o` is this build's.
-unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
+pub(super) unsafe fn screen(main: usize, o: &crate::Offsets, hash: u32) -> Option<usize> {
     unsafe {
         let manager = at(main, o.screens as usize)?;
         let names = at(manager, SCREEN_NAMES)?;
@@ -776,7 +776,7 @@ pub(super) unsafe fn line(
 ///
 /// # Safety
 /// `root` is a layout root; the three names are nul-terminated.
-unsafe fn put_text(
+pub(super) unsafe fn put_text(
     main: usize,
     o: &crate::Offsets,
     root: usize,

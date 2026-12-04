@@ -52,6 +52,10 @@ pub const SHUFFLED_JUMP: u32 = 4096;
 /// The header's flag for a seed with Full Wallets: each wallet arrives
 /// full.
 pub const FULL_WALLETS: u32 = 8192;
+/// The header's flag for a seed whose dev menu is in the game, which the
+/// `dev_tools` tools setting turns on. 16384 is the next free bit after
+/// [`FULL_WALLETS`].
+pub const DEV_MENU: u32 = 16384;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

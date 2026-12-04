@@ -89,6 +89,8 @@ pub const V65536: Build = Build {
         tab_file: 0x3c7_b633,
         tab_pane: 0x3d6_319c,
         page_pane: 0x3c9_3823,
+        screen_load: 0x3b6_9e30,
+        screen_open: 0x57_3e60,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,

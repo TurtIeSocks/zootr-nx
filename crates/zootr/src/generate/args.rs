@@ -148,6 +148,8 @@ impl SeedArgs {
             release: self.release,
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
+            // The CLI is a dev tool: its seeds carry the in-game dev menu.
+            dev_menu: true,
             ..Default::default()
         }
     }

@@ -53,6 +53,9 @@ pub const MAIN: &Name = &n!(0x49e763aed00877a8);
 
 // Screens, layouts and their animations.
 pub const KEY_ITEMS_SCREEN: &Name = &n!(0x9b011aa989539097);
+/// The overlay itself: the screen every pause tab lives in, which the dev
+/// menu's card keeps clear of.
+pub const PAUSE_SCREEN: &Name = &n!(0x0c9aa706e3dab757);
 pub const KEY_ITEMS_LAYOUT: &Name = &n!(0x9b0119a989538ee4);
 pub const CATEGORY_LAYOUT: &Name = &n!(0x873bc8783df6d5c2);
 pub const IN_CHALLENGE: &Name = &n!(0xa0c562505614f7d7);
