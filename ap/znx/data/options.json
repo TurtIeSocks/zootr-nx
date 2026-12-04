@@ -1017,11 +1017,33 @@
     "label": "No Pickup Texts"
   },
   {
-    "default": false,
-    "description": "Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk",
+    "default": "off",
+    "description": "What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk",
     "id": "hints",
-    "kind": "toggle",
-    "label": "Gossip Stone Hints"
+    "kind": "choice",
+    "label": "Gossip Stone Hints",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off"
+      },
+      {
+        "forces": [],
+        "id": "always",
+        "label": "Always"
+      },
+      {
+        "forces": [],
+        "id": "agony-stone",
+        "label": "With the Echo Gem"
+      },
+      {
+        "forces": [],
+        "id": "mask-truth",
+        "label": "With the Mask of Truth"
+      }
+    ]
   },
   {
     "default": [],
