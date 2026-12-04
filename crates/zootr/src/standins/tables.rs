@@ -14,8 +14,18 @@ use crate::rsdb;
 pub(crate) const PLAIN_DEAL: &str = "None";
 /// The pouch page the items Link wears are on.
 const EQUIPMENT: &str = "Equipment";
+/// The deal of the instruments Link plays, which he holds in his hand
+/// rather than carries.
+const INSTRUMENT: &str = "Ocarina";
 /// What a pickup's pouch add puts on Link, each naming an actor.
 const WORN: [&Name; 2] = [field::CHILD_EQUIPMENT, field::ADULT_EQUIPMENT];
+
+/// `row`'s `key`, as text.
+fn text<'a>(row: &'a BymlMap, key: &Name) -> Option<&'a str> {
+    row.get(key.get())
+        .and_then(|v| v.as_string().ok())
+        .map(|v| v.as_str())
+}
 
 /// The RSDB tables that key a row by actor.
 pub struct Tables {
@@ -98,18 +108,22 @@ fn take_model(row: &mut BymlMap, theirs: &BymlMap, fields: &[impl AsRef<str>]) {
 /// `pouch`, an item's own pouch row, names the actor that item wears for
 /// both ages when it names neither. A row naming neither is an item the
 /// game never hands out as a pickup — the Master Sword's, which Link pulls
-/// from its pedestal — and a stand-in built from it wrote the worn name and
-/// made no actor, so Link had the item equipped with nothing in his hand
-/// until a reload (#915). A row on another page needs none: what a select
-/// item puts in Link's hand comes from its own deal.
+/// from its pedestal, and each ocarina's, which Saria and the pedestal hand
+/// over — and a stand-in built from it wrote the worn name and made no
+/// actor, so Link had the item equipped with nothing in his hand until a
+/// reload (#915, and the ocarinas the same way). A row on another page needs
+/// none: what a select item puts in Link's hand comes from its own deal.
+/// The instruments are the exception to that: they're on the KeyItem page
+/// and Link still holds them, and each is the only kind of item whose own
+/// pack names the actor it wears (`Game/OcarinaParam`'s `HolderActorName`),
+/// which the game only makes once it makes the item. Naming the item is what
+/// makes a stand-in's take make both.
 fn name_worn(pouch: &mut BymlMap, item: &str) {
     if WORN.iter().any(|key| pouch.get(key.get()).is_some()) {
         return;
     }
-    let worn = pouch
-        .get(field::POUCH_TAB_CATEGORY.get())
-        .and_then(|v| v.as_string().ok())
-        .is_some_and(|page| page.as_str() == EQUIPMENT);
+    let worn = text(pouch, field::POUCH_TAB_CATEGORY) == Some(EQUIPMENT)
+        || text(pouch, field::POUCH_SPECIAL_DEAL) == Some(INSTRUMENT);
     if !worn {
         return;
     }
@@ -330,7 +344,7 @@ impl Tables {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::actor;
+    use crate::known::{actor, item};
 
     fn rows(ids: &[&str]) -> Vec<Byml> {
         let row = |id: &str| {
@@ -380,6 +394,26 @@ mod tests {
             assert_eq!(worn(&row(&tables.pouch, master).unwrap(), key), None);
         }
         let stand_in = pickup(&mut tables, master);
+        for key in WORN {
+            assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_pickup_names_the_actor_an_instrument_wears() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let ocarina = item::OCARINA_TIME.get();
+        let own = format!("Work/Actor/{ocarina}.engine__actor__ActorParam.gyml");
+        let mut tables = Tables::load(&romfs).unwrap();
+        // Saria and the pedestal hand the ocarinas over and no holder ever
+        // finds one lying out, so their rows name no actor for either age,
+        // and they sit on the KeyItem page rather than Equipment.
+        for key in WORN {
+            assert_eq!(worn(&row(&tables.pouch, ocarina).unwrap(), key), None);
+        }
+        let stand_in = pickup(&mut tables, ocarina);
         for key in WORN {
             assert_eq!(worn(&stand_in, key).as_deref(), Some(own.as_str()), "{key}");
         }
