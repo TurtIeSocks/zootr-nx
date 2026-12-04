@@ -412,16 +412,15 @@ pub fn on_terrain(walls: &Walls, patches: &[Vec<[[f32; 3]; 3]>]) -> Vec<bool> {
         k.sort_unstable();
         k
     };
-    let terrain: Vec<&Tri> = (walls.solid.iter())
-        .filter(|w| w.name.ends_with(super::terrain::SUFFIX))
-        .flat_map(|w| &w.triangles)
-        .collect();
-    // Sorted, and each patch triangle looked up in them: a field's
-    // terrain is too many triangles to hash one by one.
-    let mut terrain = par_map(&terrain, |t| corners(t));
-    terrain.sort_unstable();
     let ours: Vec<&Tri> = patches.iter().flatten().collect();
-    par_map(&ours, |t| terrain.binary_search(&corners(t)).is_ok())
+    // Each is looked for among the walls lying where it does: a field's
+    // terrain is too many triangles to sort or hash them all for it.
+    par_map(&ours, |t| {
+        let own = corners(t);
+        (walls.solid).any_near(t[0], t[1], |wall, other| {
+            corners(other) == own && wall.name.ends_with(super::terrain::SUFFIX)
+        })
+    })
 }
 
 /// Which faces Link gets to from the navmesh's (those before `first`):

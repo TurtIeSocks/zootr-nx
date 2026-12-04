@@ -292,6 +292,19 @@ impl WallSet {
         &self.found().near
     }
 
+    /// Whether `hit` holds for any triangle the line from `a` to `b` may
+    /// pass through ([`Near::any`]), given with its wall.
+    pub fn any_near(
+        &self,
+        a: [f32; 3],
+        b: [f32; 3],
+        mut hit: impl FnMut(&Wall, &[[f32; 3]; 3]) -> bool,
+    ) -> bool {
+        let found = self.found();
+        let wall = |i: usize| &self.walls[found.ends.partition_point(|&end| end <= i)];
+        found.near.any(a, b, |i, t| hit(wall(i), t))
+    }
+
     /// Whether the segment from `a` to `b` passes through a triangle of
     /// any wall whose bounds it reaches.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
