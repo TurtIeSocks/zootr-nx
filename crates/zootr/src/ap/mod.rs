@@ -242,6 +242,30 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         crate::settings::DAMPES_DIARY,
         Later("a hint the world would name from its own placement"),
     ),
+    (
+        crate::settings::TOKEN_10,
+        Later("a hint the world would name from its own placement"),
+    ),
+    (
+        crate::settings::TOKEN_20,
+        Later("a hint the world would name from its own placement"),
+    ),
+    (
+        crate::settings::TOKEN_30,
+        Later("a hint the world would name from its own placement"),
+    ),
+    (
+        crate::settings::TOKEN_40,
+        Later("a hint the world would name from its own placement"),
+    ),
+    (
+        crate::settings::TOKEN_50,
+        Later("a hint the world would name from its own placement"),
+    ),
+    (
+        crate::settings::TOKEN_100,
+        Later("a hint the world would name from its own placement"),
+    ),
 ];
 
 /// The queue's stages, as the app names them.

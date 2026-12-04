@@ -628,6 +628,42 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Dampe's Diary Hint",
             "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
         ),
+        toggle(
+            TOKEN_10,
+            place::HINTS,
+            "10 Token Reward Hint",
+            "The cursed son freed at 10 tokens names what this seed's 10 token reward is. Off, he reads as in the game",
+        ),
+        toggle(
+            TOKEN_20,
+            place::HINTS,
+            "20 Token Reward Hint",
+            "The cursed son freed at 20 tokens names what this seed's 20 token reward is. Off, he reads as in the game",
+        ),
+        toggle(
+            TOKEN_30,
+            place::HINTS,
+            "30 Token Reward Hint",
+            "The cursed son freed at 30 tokens names what this seed's 30 token reward is. Off, he reads as in the game",
+        ),
+        toggle(
+            TOKEN_40,
+            place::HINTS,
+            "40 Token Reward Hint",
+            "The cursed son freed at 40 tokens names what this seed's 40 token reward is. Off, he reads as in the game",
+        ),
+        toggle(
+            TOKEN_50,
+            place::HINTS,
+            "50 Token Reward Hint",
+            "The cursed son freed at 50 tokens names what this seed's 50 token reward is. Off, he reads as in the game",
+        ),
+        toggle(
+            TOKEN_100,
+            place::HINTS,
+            "100 Token Reward Hint",
+            "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
+        ),
     ]
 }
 
