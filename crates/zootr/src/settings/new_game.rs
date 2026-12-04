@@ -130,8 +130,8 @@ pub struct NewGame {
     pub bridge: Bridge,
     /// Whether Ganon's trials stand or start done.
     pub trials: Trials,
-    /// Gossip stones name where needed items are.
-    pub hints: bool,
+    /// What a gossip stone tells Link, if anything.
+    pub stone_hints: StoneHints,
     pub logic: Logic,
     /// Every toggle that's on, by id, for rules that read settings.
     pub on: BTreeSet<String>,
@@ -330,7 +330,7 @@ impl NewGame {
             breakables_respawn: on(BREAKABLES_RESPAWN),
             bridge,
             trials,
-            hints: on(HINTS),
+            stone_hints: chosen::<StoneHints>(settings, HINTS),
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
             give: presets::gives(&picked)?,
@@ -628,7 +628,7 @@ mod tests {
                 breakables_respawn: false,
                 bridge: Bridge::Vanilla,
                 trials: Trials::AllSix,
-                hints: false,
+                stone_hints: StoneHints::Off,
                 spawn: None,
                 fields: vec![],
                 give: vec![],

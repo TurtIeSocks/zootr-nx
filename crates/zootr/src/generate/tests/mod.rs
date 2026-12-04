@@ -690,7 +690,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
         Some(out)
     };
     let on = NewGame {
-        hints: true,
+        stone_hints: crate::settings::StoneHints::Always,
         ..Default::default()
     };
     let report = shuffle(

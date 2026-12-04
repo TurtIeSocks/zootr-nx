@@ -12,10 +12,16 @@ use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
 use crate::generate::{Spot, StoneHint};
-use crate::known::{Name, actor, field, flow};
+use crate::known::{Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::rng::Rng;
+use crate::settings::StoneHints;
 use crate::text;
+
+mod dedicated;
+
+pub(crate) use dedicated::spoken;
+pub use dedicated::{Dedicated, SPECS, Spec, dedicated, named};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
@@ -64,11 +70,17 @@ pub enum Place {
 }
 
 /// Up to `STONES` hints, each a different spot holding an item in
-/// `wanted`, picked by `seed`. Stones repeat them when there are fewer.
-pub fn choose(spots: &[Spot], wanted: &BTreeSet<&str>, seed: u64) -> Vec<Hint> {
+/// `wanted` and not already named by a [`Dedicated`] hint in `named`,
+/// picked by `seed`. Stones repeat them when there are fewer.
+pub fn choose(
+    spots: &[Spot],
+    wanted: &BTreeSet<&str>,
+    named: &BTreeSet<&str>,
+    seed: u64,
+) -> Vec<Hint> {
     let mut found: Vec<&Spot> = spots
         .iter()
-        .filter(|s| wanted.contains(s.item.as_str()))
+        .filter(|s| wanted.contains(s.item.as_str()) && !named.contains(s.item.as_str()))
         .collect();
     found.sort_by_key(|s| s.hash);
     Rng::new(seed ^ u64::from_le_bytes(*b"gossip!!")).shuffle(&mut found);
@@ -190,9 +202,16 @@ fn check_cases(names: &[String], labels: &[(i32, String)]) -> Result<()> {
 }
 
 /// Reading a stone sets its [`read_flag`], then shows its line and nothing
-/// else: no Mask of Truth, no first-read talk, no closing rumor. `cases`
-/// are the stones by the query's answers ([`cases`]).
-pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites, cases: &[String]) -> Result<()> {
+/// else: no first-read talk, no closing rumor. `gate` is what the stone
+/// asks Link for before it speaks. `cases` are the stones by the query's
+/// answers ([`cases`]).
+pub fn quiet(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    cases: &[String],
+    gate: StoneHints,
+) -> Result<()> {
+    ensure!(gate.on(), "quiet is only for a seed whose stones speak");
     flows::edit(romfs, rewrites, FLOW, |flow| {
         let init = (0u16..)
             .zip(&flow.events)
@@ -204,10 +223,43 @@ pub fn quiet(romfs: &Romfs, rewrites: &mut Rewrites, cases: &[String]) -> Result
             .with_context(|| format!("no call to {}::{}", INIT.0, INIT.1))?;
         let read = flows::only(flow, READ)?;
         let which = which(flow, cases, read)?;
-        let talk = flow.entry_points.iter().position(|ep| ep.name == "Talk");
-        flow.link(Link::Entry(talk.context("no Talk entry")?), Some(init))?;
+        let talk = (flow.entry_points.iter())
+            .position(|ep| ep.name == "Talk")
+            .context("no Talk entry")?;
+        // The line ends the read, whatever asked Link for it.
         flow.link(Link::Next(init), Some(which))?;
-        flow.link(Link::Next(read), None)
+        flow.link(Link::Next(read), None)?;
+        match gate {
+            // The stone speaks as soon as he reads it.
+            StoneHints::Always => flow.link(Link::Entry(talk), Some(init))?,
+            // The flow's own gate stands: its Mask of Truth query sends a
+            // stone without the mask to Navi, and one wearing it to `init`.
+            StoneHints::MaskTruth => {}
+            // The flow's own pouch query, asking for the Echo Gem instead
+            // of the mask, and going to `init` without its equip check.
+            StoneHints::AgonyStone => {
+                let asked = flows::only(flow, flows::IN_POUCH)?;
+                let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind
+                else {
+                    bail!("{} event {asked} isn't a query", flow.name);
+                };
+                let Some(yes) = (arms.iter()).position(|(answer, _)| *answer == 0) else {
+                    bail!(
+                        "{} event {asked} has no answer for a gem in the pouch",
+                        flow.name
+                    );
+                };
+                flows::set(
+                    flows::params_mut(&mut flow.events[asked as usize].kind),
+                    flows::ACTOR,
+                    flows::string(item::AGONY_STONE.get()),
+                )?;
+                flow.link(Link::Branch(asked, yes), Some(init))?;
+                flow.link(Link::Entry(talk), Some(asked))?;
+            }
+            StoneHints::Off => unreachable!("checked by `on`"),
+        }
+        Ok(())
     })
 }
 
@@ -255,22 +307,23 @@ pub(crate) fn language(
     let stones = stones(&lines);
     ensure!(stones.len() == STONES, "{rel} has {} stones", stones.len());
     let mut msbt = Msbt::parse(file)?;
-    let named = |names: &HashMap<String, String>, label: &str| {
-        names.get(label).filter(|n| !n.is_empty()).cloned()
-    };
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let area = match &hint.place {
-            Place::Area(a) => named(&areas, a).unwrap_or_else(|| pretty(a)),
+            Place::Area(a) => word(&areas, a).unwrap_or_else(|| pretty(a)),
             Place::Words(words) => words.clone(),
         };
-        let item = labels
-            .get(hint.item.as_str())
-            .and_then(|l| named(&pouch, l));
-        let item = item.unwrap_or_else(|| pretty(&hint.item));
+        let item = (labels.get(hint.item.as_str()))
+            .and_then(|l| word(&pouch, l))
+            .unwrap_or_else(|| pretty(&hint.item));
         let parts = paged(&msbt, &line(rel, &area, &item));
         msbt.set(stone, &parts)?;
     }
     replace_file(data, &path, &msbt.to_binary())
+}
+
+/// `names`' word for `label`, when it has one.
+fn word(names: &HashMap<String, String>, label: &str) -> Option<String> {
+    names.get(label).filter(|n| !n.is_empty()).cloned()
 }
 
 /// A stone's line: a sentence in English, the two names alone otherwise.
@@ -293,7 +346,7 @@ const PAGE: (u16, u16) = (0, 4);
 
 /// `text`'s lines wrapped to [`WIDEST`], [`PER_PAGE`] to a page, a page
 /// break between pages. A line that fits keeps its one page.
-fn paged(msbt: &Msbt, text: &str) -> Vec<Part> {
+pub(crate) fn paged(msbt: &Msbt, text: &str) -> Vec<Part> {
     let lines: Vec<String> = text.lines().flat_map(wrapped).collect();
     let pages = lines.chunks(PER_PAGE).map(|p| Part::Text(p.join("\n")));
     let page = msbt.tag(PAGE.0, PAGE.1);
@@ -345,7 +398,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let cases = cases(&romfs).unwrap();
         let mut rewrites = Rewrites::new();
-        quiet(&romfs, &mut rewrites, &cases).unwrap();
+        quiet(&romfs, &mut rewrites, &cases, StoneHints::Always).unwrap();
         let flow = ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
             .unwrap()
             .unwrap();
@@ -554,11 +607,99 @@ mod tests {
             .map(|h| spot(h, if h % 2 == 0 { item::HOOKSHOT } else { "Item_A" }))
             .collect();
         let wanted = BTreeSet::from([item::HOOKSHOT.get()]);
-        let hints = choose(&spots, &wanted, 7);
+        let none: BTreeSet<&str> = BTreeSet::new();
+        let hints = choose(&spots, &wanted, &none, 7);
         assert_eq!(hints.len(), 30);
         assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
         assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
-        assert_eq!(hints, choose(&spots, &wanted, 7));
-        assert_ne!(hints, choose(&spots, &wanted, 8));
+        assert_eq!(hints, choose(&spots, &wanted, &none, 7));
+        assert_ne!(hints, choose(&spots, &wanted, &none, 8));
+        // An item a dedicated hint already named stays off the stones.
+        let named = BTreeSet::from([item::HOOKSHOT.get()]);
+        assert!(choose(&spots, &wanted, &named, 7).is_empty());
+    }
+
+    #[test]
+    fn the_gate_choice_asks_link_for_the_right_thing() {
+        let Some(romfs) = dev_dump() else { return };
+        let cases = cases(&romfs).unwrap();
+        let read = |gate| {
+            let mut rewrites = Rewrites::new();
+            quiet(&romfs, &mut rewrites, &cases, gate).unwrap();
+            ounce_formats::Flowchart::parse(&rewrites[&flows::rel(FLOW)])
+                .unwrap()
+                .unwrap()
+        };
+        let mask = actor::ARMOR_CHILD_MASK_TRUTH.get();
+        let gem = item::AGONY_STONE.get();
+        // Always: the read starts at the stone, and asks for nothing.
+        let flow = read(StoneHints::Always);
+        assert_ne!(talk(&flow), flows::only(&flow, flows::IN_POUCH).unwrap());
+        // The Mask of Truth: the flow's own gate stands, asking for the mask.
+        let flow = read(StoneHints::MaskTruth);
+        let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
+        assert_eq!(talk(&flow), asked);
+        assert_eq!(asked_of(&flow, asked), mask);
+        // The Echo Gem: the same gate, asking for the gem, and going
+        // straight to the stone's line.
+        let flow = read(StoneHints::AgonyStone);
+        let asked = flows::only(&flow, flows::IN_POUCH).unwrap();
+        assert_eq!(talk(&flow), asked);
+        assert_eq!(asked_of(&flow, asked), gem);
+        let EventKind::Switch { cases: arms, .. } = &flow.events[asked as usize].kind else {
+            panic!("no query on the pouch");
+        };
+        assert_eq!(arms.iter().find(|(a, _)| *a == 0).unwrap().1, init(&flow));
+        let navi = arms.iter().find(|(a, _)| *a == 1).unwrap().1;
+        assert!(talked(&flow, navi), "no gem still gets {navi}, not a talk");
+        // The read still ends at the stone's line.
+        let read = flows::only(&flow, READ).unwrap();
+        assert_eq!(
+            next(&flow, init(&flow)),
+            Some(flows::only(&flow, WHICH).unwrap())
+        );
+        assert_eq!(next(&flow, read), None);
+    }
+
+    /// The event `flow`'s `Talk` entry starts at.
+    fn talk(flow: &Flowchart) -> u16 {
+        (flow.entry_points.iter())
+            .find(|ep| ep.name == "Talk")
+            .unwrap()
+            .main
+            .unwrap()
+    }
+
+    /// The call that starts a stone's read.
+    fn init(flow: &Flowchart) -> u16 {
+        (0u16..)
+            .zip(&flow.events)
+            .find(|(_, e)| {
+                matches!(&e.kind, EventKind::SubFlow { flowchart, entry_point, .. }
+                    if flowchart == INIT.0 && entry_point == INIT.1)
+            })
+            .map(|(i, _)| i)
+            .unwrap()
+    }
+
+    /// Whether event `at` is the call that talks instead, for a stone that
+    /// gets no hint.
+    fn talked(flow: &Flowchart, at: u16) -> bool {
+        matches!(&flow.events[at as usize].kind, EventKind::SubFlow { flowchart, entry_point, .. }
+            if flowchart == INIT.0 && entry_point != INIT.1)
+    }
+
+    /// What event `at`, a pouch query, asks Link for.
+    fn asked_of(flow: &Flowchart, at: u16) -> &str {
+        let params = flows::params_of(&flow.events[at as usize].kind).unwrap();
+        flows::param(params, flows::ACTOR).unwrap()
+    }
+
+    /// What event `at` goes to next.
+    fn next(flow: &Flowchart, at: u16) -> Option<u16> {
+        match &flow.events[at as usize].kind {
+            EventKind::SubFlow { next, .. } | EventKind::Action { next, .. } => *next,
+            kind => panic!("{kind:?} has no next"),
+        }
     }
 }

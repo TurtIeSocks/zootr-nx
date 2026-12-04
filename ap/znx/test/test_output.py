@@ -56,7 +56,7 @@ class TestOutput(ZnxTestBase):
 
 
 class TestHints(ZnxTestBase):
-    options = {"hints": True}
+    options = {"hints": "always"}
     run_default_tests = False
 
     def test_stones_hint_this_slot_s_progression(self) -> None:

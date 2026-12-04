@@ -21,7 +21,7 @@ use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::game::Release;
 use crate::gamedata::{GameData, Op};
-use crate::hints::Hint;
+use crate::hints::{Dedicated, Hint};
 use crate::narrowing::maps_move;
 use crate::prices::Pricing;
 use crate::progress::Run;
@@ -103,7 +103,7 @@ impl Reads {
             levels: levels(romfs, drops, new_game, &twins)?,
             twins,
             doors,
-            stones: match new_game.hints {
+            stones: match new_game.stone_hints.on() {
                 true => hints::cases(romfs)?,
                 false => Vec::new(),
             },
@@ -161,8 +161,8 @@ fn opening(
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
     }
-    if new_game.hints {
-        hints::quiet(romfs, &mut rewrites, stones)?;
+    if new_game.stone_hints.on() {
+        hints::quiet(romfs, &mut rewrites, stones, new_game.stone_hints)?;
     }
     if !new_game.magic_with_first_item {
         crate::magic::quiet(romfs, &mut rewrites)?;
@@ -293,15 +293,17 @@ pub(super) fn read_ahead(romfs: &Romfs) {
 }
 
 /// Apply `drops` (actor hash -> drop) to every Banc file, `new_game` to
-/// GameData and the cutscenes, and `hints` to the gossip stones, and write
-/// the changed files as a mod. A stop lands before each Banc file, and
-/// leaves the mod as it was.
+/// GameData and the cutscenes, `hints` to the gossip stones, and `spoken`
+/// to the lines the game says itself, and write the changed files as a mod.
+/// A stop lands before each Banc file, and leaves the mod as it was.
+#[allow(clippy::too_many_arguments)]
 pub fn write_mod(
     romfs: &Romfs,
     mod_dir: &Path,
     drops: &HashMap<u64, Drop>,
     new_game: &NewGame,
     hints: &[Hint],
+    spoken: &[Dedicated],
     spots: &[Spot],
     run: &Run,
 ) -> Result<Written> {
@@ -331,7 +333,16 @@ pub fn write_mod(
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
     let page = crate::znx_menu::page_text(romfs, &gd, &dealt, &new_game.entrances, hints)?;
-    write_text(romfs, &mut builder, drops, new_game, &shelves, hints, page)?;
+    write_text(
+        romfs,
+        &mut builder,
+        drops,
+        new_game,
+        &shelves,
+        hints,
+        spoken,
+        page,
+    )?;
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;
     edits.extend(carpenters::start::edits(&gd, new_game.gerudo_fortress)?);
@@ -429,8 +440,9 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
     Ok(())
 }
 
-/// Write the gifts' and the copies' captions, and `hints` to the gossip
-/// stones.
+/// Write the gifts' and the copies' captions, `hints` to the gossip stones,
+/// and `spoken` to the lines the game says itself.
+#[allow(clippy::too_many_arguments)]
 fn write_text(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -438,6 +450,7 @@ fn write_text(
     new_game: &NewGame,
     shelves: &shops::Shelves,
     hints: &[Hint],
+    spoken: &[Dedicated],
     page: crate::text::NewFile,
 ) -> Result<()> {
     let mut lines = gifts::lines(drops, Lines::of(new_game));
@@ -467,7 +480,7 @@ fn write_text(
     }
     copies.push(crate::znx_menu::captions());
     let files = [page];
-    text::write(romfs, builder, &files, &lines, &copies, hints)
+    text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
 }
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked

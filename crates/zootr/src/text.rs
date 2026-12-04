@@ -9,7 +9,7 @@ use ounce_formats::{
 };
 use roead::sarc::Sarc;
 
-use crate::hints::{self, Hint};
+use crate::hints::{self, Dedicated, Hint};
 use crate::ice_traps::{Trick, Words};
 use crate::names::{AREAS, ITEMS, name_label};
 
@@ -167,7 +167,7 @@ pub fn archives(romfs: &Romfs) -> Result<Vec<String>> {
 }
 
 /// Write `files`, then `lines` and `copies`, one per message file, and
-/// `hints` into every language's archive.
+/// `hints` and `spoken` into every language's archive.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -175,16 +175,26 @@ pub fn write(
     lines: &[Lines],
     copies: &[Copies],
     hints: &[Hint],
+    spoken: &[Dedicated],
 ) -> Result<()> {
     let lines: Vec<&Lines> = lines.iter().filter(|l| !l.new.is_empty()).collect();
     let copies: Vec<&Copies> = copies.iter().filter(|c| !c.new.is_empty()).collect();
-    if files.is_empty() && lines.is_empty() && copies.is_empty() && hints.is_empty() {
+    if files.is_empty()
+        && lines.is_empty()
+        && copies.is_empty()
+        && hints.is_empty()
+        && spoken.is_empty()
+    {
         return Ok(());
     }
     let items = lines
         .iter()
         .flat_map(|l| l.new.iter().map(|(_, i)| *i).chain([l.like.1]));
-    let labels = name_labels(romfs, items.chain(hints.iter().map(|h| h.item.as_str())))?;
+    let named = hints
+        .iter()
+        .map(|h| h.item.as_str())
+        .chain(spoken.iter().map(|h| h.item.as_str()));
+    let labels = name_labels(romfs, items.chain(named))?;
     for rel in archives(romfs)? {
         let mut data = romfs.read(&rel)?;
         for f in files {
@@ -200,6 +210,9 @@ pub fn write(
         }
         if !hints.is_empty() {
             data = hints::language(&data, &rel, hints, &labels)?;
+        }
+        if !spoken.is_empty() {
+            data = hints::spoken(&data, &rel, spoken, &labels)?;
         }
         builder.write(&rel, &data)?;
     }
@@ -582,6 +595,7 @@ mod tests {
             &new_game,
             &[],
             &[],
+            &[],
             &crate::progress::Run::silent(),
         )
         .unwrap();
@@ -610,7 +624,7 @@ mod tests {
             ..Default::default()
         };
         let run = crate::progress::Run::silent();
-        crate::generate::write_mod(romfs, &dir, drops, &new_game, &[], &[], &run).unwrap();
+        crate::generate::write_mod(romfs, &dir, drops, &new_game, &[], &[], &[], &run).unwrap();
         dir
     }
 
@@ -690,6 +704,7 @@ mod tests {
             &new_game,
             &[],
             &[],
+            &[],
             &crate::progress::Run::silent(),
         )
         .unwrap();
@@ -734,6 +749,7 @@ mod tests {
             &dir,
             &drops,
             &new_game,
+            &[],
             &[],
             &[],
             &crate::progress::Run::silent(),
