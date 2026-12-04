@@ -21,7 +21,7 @@ use crate::text;
 mod dedicated;
 
 pub(crate) use dedicated::spoken;
-pub use dedicated::{Dedicated, SPECS, Spec, dedicated, named};
+pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
