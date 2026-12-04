@@ -367,7 +367,7 @@ mod tests {
     /// the last one.
     #[test]
     fn lines_looked_up_together_are_each_given_what_they_are_alone() {
-        let mut dice = Dice(0xA11_70_6E7_4E5);
+        let mut dice = Dice(0x0A11_706E_74E5);
         for count in [0, 1, 5, 9, 700, 6000] {
             let triangles = strewn(&mut dice, count);
             let near = Near::of(triangles.iter().copied());
@@ -380,7 +380,8 @@ mod tests {
                 lines.push([o, [o[0], o[1] - dice.roll() * 30.0, o[2]]]);
                 let among = near.among(&lines);
                 for [a, b] in lines {
-                    let given = |any: &dyn Fn(&mut dyn FnMut(usize, &Tri) -> bool) -> bool| {
+                    type Hit<'a> = &'a mut dyn FnMut(usize, &Tri) -> bool;
+                    let given = |any: &dyn Fn(Hit) -> bool| {
                         let mut given = vec![];
                         any(&mut |j, t| {
                             assert_eq!(*t, triangles[j]);
