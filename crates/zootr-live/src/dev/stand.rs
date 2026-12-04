@@ -20,11 +20,12 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use super::Dev;
 use super::body::{self, Body};
 use super::evidence;
+use super::timing::timed;
 use crate::checks::flat;
 use crate::live::Memory;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::shape::Solid;
-use crate::nav::{Level, act, clear, kinds};
+use crate::nav::{Level, act, clear, kept, kinds};
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 /// How far past its body a side warp lands, in m.
@@ -495,8 +496,8 @@ impl Aim {
         };
         let (at, auto) = match spot {
             Spot::Auto => {
-                let level = Level::read(dev, romfs, game)?.with_floors(romfs, &[])?;
-                let sight = Sight::physical(romfs, &level)?;
+                let level = timed("level", || kept::floored(dev, romfs, game))?;
+                let sight = timed("sight", || Sight::physical(romfs, &level))?;
                 let chosen = choose(&sight, &placed, pose.at, body)?;
                 (chosen.at, Some(chosen))
             }
@@ -511,8 +512,8 @@ impl Aim {
             }
         };
         let yaw = yaw(&placed.name, &pose, at);
-        let done = dev.warp_facing(at, yaw)?;
-        let thrown = (dev.thrown_back(at)?).map(|here| Thrown {
+        let done = timed("warp", || dev.warp_facing(at, yaw))?;
+        let thrown = timed("watch", || dev.thrown_back(at))?.map(|here| Thrown {
             at: here,
             off: flat(here, at),
         });

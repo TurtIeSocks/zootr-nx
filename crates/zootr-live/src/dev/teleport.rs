@@ -9,6 +9,7 @@ use ounce_formats::Romfs;
 use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
+use super::timing::timed;
 use super::{Dev, Place, State, known, places};
 use crate::live::Memory;
 use crate::world::Era;
@@ -48,21 +49,22 @@ impl<M: Memory> Dev<M> {
         age: Option<Era>,
     ) -> Result<Teleported> {
         let place = Place::parse(place)?;
-        known(&place, &places(romfs)?)?;
-        let aim = near
-            .map(|actor| stand::aim(romfs, &place.map, actor, spot))
-            .transpose()?;
+        timed("places", || known(&place, &places(romfs)?))?;
+        let aim = timed("aim", || {
+            near.map(|actor| stand::aim(romfs, &place.map, actor, spot))
+                .transpose()
+        })?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
         let went = if there {
             ALREADY_THERE
         } else {
-            self.go_as(&place, child)?
+            timed("go", || self.go_as(&place, child))?
         };
         let beside = match aim {
             Some(aim) => {
                 if !there {
-                    self.land(&place.map)?;
+                    timed("land", || self.land(&place.map))?;
                 }
                 Some(aim.land(self, romfs, game)?)
             }

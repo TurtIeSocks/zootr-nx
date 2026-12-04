@@ -2,6 +2,7 @@
 //! what lies around Link by clock hour, and the words that name a
 //! placement.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -45,6 +46,7 @@ pub mod filter;
 pub mod fish;
 pub mod floors;
 pub mod graph;
+pub mod kept;
 pub mod kinds;
 pub mod lava;
 pub mod leap;
@@ -90,6 +92,31 @@ pub fn heading(yaw: f32, from: [f32; 3], to: [f32; 3]) -> &'static str {
 /// `yaw`.
 pub fn eighths(yaw: f32, from: [f32; 3], to: [f32; 3]) -> i32 {
     (crate::around::clockwise(yaw, from, to) / std::f32::consts::FRAC_PI_4).round() as i32
+}
+
+/// Each flag a water of `placed` shows by, and whether the running game
+/// has it set.
+fn water_flags<M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    game: &Path,
+    placed: &[Placement],
+) -> Result<BTreeMap<String, bool>> {
+    let flags: BTreeSet<&str> = (placed.iter())
+        .filter(|p| kinds::water(&p.name))
+        .filter_map(|p| Some(p.presence.as_ref()?.flag.as_str()))
+        .collect();
+    if flags.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let gd = kept::gamedata(romfs, game)?;
+    Ok((flags.into_iter())
+        .map(|flag| {
+            let read = crate::live::hash(flag)
+                .and_then(|h| crate::live::read(dev.game(), &gd, dev.global(), h));
+            (flag.to_owned(), live_set(flag, read))
+        })
+        .collect())
 }
 
 /// Whether a live `read` of `flag` says it's set. A failed read counts as
@@ -167,15 +194,23 @@ impl Level {
     /// Water Temple's levels.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Self> {
         let state = dev.state()?;
-        let mut level = Self::of(romfs, game, &state.map)?;
-        level.child = state.child;
-        if level.placed.iter().any(|p| p.presence.is_some()) {
-            let gd = crate::gamedata::GameData::load(romfs)?;
-            let set = |flag: &str| {
-                let read = crate::live::hash(flag)
-                    .and_then(|h| crate::live::read(dev.game(), &gd, dev.global(), h));
-                live_set(flag, read)
-            };
+        let placed = warp::placements_in(romfs, &state.map)?;
+        let flags = water_flags(dev, romfs, game, &placed)?;
+        Self::built(romfs, game, &state.map, state.child, &flags)
+    }
+
+    /// The map `map` for Link a child or not, its waters shown by `flags`.
+    fn built(
+        romfs: &Romfs,
+        game: &Path,
+        map: &str,
+        child: bool,
+        flags: &BTreeMap<String, bool>,
+    ) -> Result<Self> {
+        let mut level = Self::of(romfs, game, map)?;
+        level.child = child;
+        if !flags.is_empty() {
+            let set = |flag: &str| flags.get(flag) == Some(&true);
             level.waters = water::waters(romfs, game, &level.placed, set)?;
         }
         Ok(level)
