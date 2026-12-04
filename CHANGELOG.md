@@ -3,6 +3,130 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.24.0] - 2026-12-04
+
+### Added
+
+- The build packs the hook into its rooms
+- Six more rooms for the hook, far7 to far12
+- Skip FreeType's unused drivers and pack into their code
+- A deadline on the bridge to the running game
+- One deadline for the game's memory and its buttons
+- A process can name its session and its game once
+- Dismissing text says how many presses it took
+- Zootr quit quits the game on this session's slot
+- The nightly release waits for the dump tests' sweep
+- The server's frame, and state as its first tool
+- Serve over a stream only the protocol writes to, and stop once
+- Start files, read into one start
+- Check a start before a player is spent on it
+- Start and finish a run, and end it once however it ends
+- A start's seed takes every option that makes the seed
+- A hold kept with the queue alone, that a blip doesn't lose
+- Turn the map's dev mode on and off
+- Dev mode shows every check, seed or not
+- Warp to a check or an area from dev mode
+- `--side auto` warps where Link can use the thing, by default
+- Both warps pick their spot from one split button, Auto first
+- A warp spot picked in any window leads in every window
+- Read the game's clock, on the map and in the dev panel
+- Pick the colour behind the maps, in the map's settings
+- A warp turns Link to the mail's yaw, frame by frame
+- A warp by a thing turns Link toward it
+- Tracker sections pop out onto windows of their own
+- JSON Schemas for the logic files, for the editor
+- A check's schema by its shape, so an error lands on its field
+- Every value in the logic schemas has hover text
+- What the solver adds to a check comes from one place
+- A check's waterfall, its rule's source, and overrides
+- Dev mode reads the checkout's logic, colours pins by rule and shows the waterfall
+- The item sets that get a check, cheapest first
+- A check's card in dev mode sums up the item sets that get it
+- An undealt check's card reads its whole logic, and the sets say they're the cheapest found
+- Dev mode warps to every map, room and area share of a map
+- A dungeon room with no door warps beside its own placement
+- A size for the checks, and the legend as layers
+- A hidden layer comes off an area's count too
+- The stones pick how they speak, and Dampe's diary names the Hookshot
+
+### Fixed
+
+- Dev step waits for the step's event to end
+- The age button reads the typed age answer
+- Set prints what it learned when it fails
+- A failed set hands back its cause untouched
+- Running out of time is no unreadable actor
+- Dev slay and mem actors end on time
+- A warp out of time is not tried again
+- Mem actors sets no total time
+- A game that stops answering ends the actor walk
+- A placed seed says so even when its record fails
+- A connect to the game never waits for ever
+- A game with a full queue counts as up at once
+- The test threads get 8 MiB of stack
+- The bridge reads a reply the game sent before closing, on macOS
+- The run never leaves the line, and each call ends with no deadline
+- A broken standard error can't crash the stop or hold the exit
+- Serve only where calls keep their order, and test it through the SDK
+- The tool list checks out with LF on every OS
+- A failed session says so, clock has its shape, tests wait on events
+- A start's defaults and goals are checked by value
+- A single value for a list option joins the standard list
+- A start is read only from its own folder
+- Each bad name refused once, by the list its path uses
+- The check reads the seed's build, and the small ones
+- The check reads a start's seed options once
+- The seed step passes on the start's number
+- A game is the run's only once it launched it, and an end waits for the boot
+- A queue that can't be reached isn't a lost turn
+- Every step that writes to the slot checks the hold first
+- The grant is whole or it isn't, and leaving the line says how it went
+- No slot held idle, and an end stops the renewals
+- One kind of end, which runs once even if it panics
+- A start's random colors and music come from its own seed number
+- Smaller ones from the reviews: deadlines, notes, cancels, words
+- A step on the line never waits for an end under way
+- A start's seed options are parsed once, and QUIET goes
+- The ends wait for the seed, and no keeper outlives an end
+- Start refuses off Linux, before it joins anything
+- State settles first, then reads the map it judges on
+- A line holder that meets an end answers with that end's reason
+- The boot doesn't hold the record through a quit
+- A pickup's pouch row names what its item wears
+- A warp's side is by the way the thing faces
+- Auto judges a spot at Link's feet, not the warp's lift
+- Auto judges a spot by floors and walls, never by logic
+- Spot derives its Default, as clippy asks
+- The tracker's background uses the shared color picker
+- A turn writes half what's left each frame, so it settles at 30 fps
+- A warp turns Link with the controller's rotation setter
+- A side warp lands a small thing's reach off, not 2 m
+- The plain signboard is read from its back
+- A side warp lands on the floor under a thing hung on a wall
+- The logic schemas check out with LF on every OS
+- A check's card stays open until its warp answers, and shows why it failed
+- A warp beside a thing says when the game threw Link back
+- A warp beside a thing skips the teleport when Link is already in its map
+- A warp beside a thing keeps each map's floored level between warps
+- A teleport to an alternative map switches to its map's age
+- The world's own hint test names a pick
+
+### Faster
+
+- A merge's dump run takes only the tests it owes
+- Keep the verdict's level while Link stays on its map
+- State reads where Link stands through one reader per run
+- What Link holds is read in one request
+- State reads the game's state once, and serve times its calls
+- The dump's package is opened once, not once a file read
+- Lines that lie together walk the wall tree once
+- The floors' grids and corners hash with a fast hash
+- A floor is told terrain's by the walls where it lies
+- A file is found in the dump's list, not by a walk of its tree
+- The waters' flags are read from the game in one pass
+- A dot and a cross product compile into their callers
+- A floor's ceiling is looked for in the wall tree
+
 ## [0.23.0] - 2026-12-02
 
 ### Added
