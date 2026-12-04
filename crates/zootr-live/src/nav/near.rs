@@ -86,31 +86,125 @@ impl Near {
     /// Hover Boots link between rooms 1 and 5, which already link with no
     /// item, off one wall triangle's rounding.
     pub fn any(&self, a: [f32; 3], b: [f32; 3], mut hit: impl FnMut(usize, &Tri) -> bool) -> bool {
-        if self.nodes.is_empty() {
-            return false;
+        let (lo, hi) = reach(a, b);
+        let mut found = false;
+        self.leaves(lo, hi, |node| {
+            found = self.in_leaf(node, &mut hit);
+            found
+        });
+        found
+    }
+
+    /// The boxes the bounds of `lines`, taken together, touch: what each
+    /// of them is then looked up in ([`Among::any`]), from one walk down
+    /// the tree for them all. Lines that lie close together (the rays
+    /// round a spot, a triangle's edges) share most of the way down.
+    pub fn among(&self, lines: &[[[f32; 3]; 2]]) -> Among<'_> {
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for [a, b] in lines {
+            let (from, to) = reach(*a, *b);
+            for i in 0..3 {
+                lo[i] = lo[i].min(from[i]);
+                hi[i] = hi[i].max(to[i]);
+            }
         }
-        let (mut lo, mut hi) = bounds([a, b].iter());
-        if a[0] == b[0] && a[2] == b[2] {
-            (lo[1], hi[1]) = (f32::MIN, f32::MAX);
+        let mut leaves = vec![];
+        self.leaves(lo, hi, |node| {
+            leaves.push(*node);
+            false
+        });
+        Among { near: self, leaves }
+    }
+
+    /// Each leaf whose box the bounds from `lo` to `hi` touch, until
+    /// `stop` says so of one.
+    fn leaves(&self, lo: [f32; 3], hi: [f32; 3], mut stop: impl FnMut(&Node) -> bool) {
+        if self.nodes.is_empty() {
+            return;
         }
         let mut stack = [0u32; DEPTH + 1];
         let mut top = 1;
         while top > 0 {
             top -= 1;
             let node = &self.nodes[stack[top] as usize];
-            if (0..3).any(|i| hi[i] < node.lo[i] || lo[i] > node.hi[i]) {
+            if node.apart(lo, hi) {
                 continue;
             }
             if node.len == 0 {
                 stack[top] = node.at;
                 stack[top + 1] = node.at + 1;
                 top += 2;
-                continue;
+            } else if stop(node) {
+                return;
             }
-            let mut leaf = node.at as usize..(node.at + node.len) as usize;
-            if leaf.any(|i| hit(self.ids[i] as usize, &self.triangles[i])) {
+        }
+    }
+
+    /// Whether `hit` holds for any triangle of the leaf `node`.
+    fn in_leaf(&self, node: &Node, hit: &mut impl FnMut(usize, &Tri) -> bool) -> bool {
+        let mut i = node.at as usize;
+        let end = i + node.len as usize;
+        while i < end {
+            if hit(self.ids[i] as usize, &self.triangles[i]) {
                 return true;
             }
+            i += 1;
+        }
+        false
+    }
+}
+
+impl Node {
+    /// Whether the bounds from `lo` to `hi` stay clear of it.
+    fn apart(&self, lo: [f32; 3], hi: [f32; 3]) -> bool {
+        hi[0] < self.lo[0]
+            || lo[0] > self.hi[0]
+            || hi[1] < self.lo[1]
+            || lo[1] > self.hi[1]
+            || hi[2] < self.lo[2]
+            || lo[2] > self.hi[2]
+    }
+}
+
+/// The bounds a line from `a` to `b` looks within: its own, or for one
+/// straight up or down, its whole column ([`Near::any`]).
+fn reach(a: [f32; 3], b: [f32; 3]) -> ([f32; 3], [f32; 3]) {
+    let mut lo = [
+        f32::MAX.min(a[0]).min(b[0]),
+        f32::MAX.min(a[1]).min(b[1]),
+        f32::MAX.min(a[2]).min(b[2]),
+    ];
+    let mut hi = [
+        f32::MIN.max(a[0]).max(b[0]),
+        f32::MIN.max(a[1]).max(b[1]),
+        f32::MIN.max(a[2]).max(b[2]),
+    ];
+    if a[0] == b[0] && a[2] == b[2] {
+        (lo[1], hi[1]) = (f32::MIN, f32::MAX);
+    }
+    (lo, hi)
+}
+
+/// The leaves of a tree that some lines' bounds touch together
+/// ([`Near::among`]).
+pub struct Among<'n> {
+    near: &'n Near,
+    leaves: Vec<Node>,
+}
+
+impl Among<'_> {
+    /// [`Near::any`] for the line from `a` to `b`, one of the lines these
+    /// leaves were found for: the same triangles are given, those of each
+    /// leaf the line's own bounds touch.
+    pub fn any(&self, a: [f32; 3], b: [f32; 3], mut hit: impl FnMut(usize, &Tri) -> bool) -> bool {
+        let (lo, hi) = reach(a, b);
+        let mut i = 0;
+        while i < self.leaves.len() {
+            let node = &self.leaves[i];
+            if !node.apart(lo, hi) && self.near.in_leaf(node, &mut hit) {
+                return true;
+            }
+            i += 1;
         }
         false
     }
@@ -264,6 +358,44 @@ mod tests {
                 assert_eq!(found, every, "{count} triangles, from {a:?} to {b:?}");
                 let first = near.any(a, b, |_, t| through(a, b, t));
                 assert_eq!(first, !every.is_empty());
+            }
+        }
+    }
+
+    /// The rays round a spot, a triangle's edges, a line straight down:
+    /// looked up together, each is given the triangles it is alone, to
+    /// the last one.
+    #[test]
+    fn lines_looked_up_together_are_each_given_what_they_are_alone() {
+        let mut dice = Dice(0xA11_70_6E7_4E5);
+        for count in [0, 1, 5, 9, 700, 6000] {
+            let triangles = strewn(&mut dice, count);
+            let near = Near::of(triangles.iter().copied());
+            for i in 0..600 {
+                let o = dice.point([0.0; 3], 55.0);
+                let far = [0.5, 2.0, 30.0][i % 3];
+                let mut lines: Vec<[[f32; 3]; 2]> = (0..1 + i % 8)
+                    .map(|_| [dice.point(o, far), dice.point(o, far)])
+                    .collect();
+                lines.push([o, [o[0], o[1] - dice.roll() * 30.0, o[2]]]);
+                let among = near.among(&lines);
+                for [a, b] in lines {
+                    let given = |any: &dyn Fn(&mut dyn FnMut(usize, &Tri) -> bool) -> bool| {
+                        let mut given = vec![];
+                        any(&mut |j, t| {
+                            assert_eq!(*t, triangles[j]);
+                            given.push(j);
+                            false
+                        });
+                        given.sort_unstable();
+                        given
+                    };
+                    let alone = given(&|hit| near.any(a, b, hit));
+                    let together = given(&|hit| among.any(a, b, hit));
+                    assert_eq!(together, alone, "{count} triangles, from {a:?} to {b:?}");
+                    let crossed = |_, t: &Tri| through(a, b, t);
+                    assert_eq!(among.any(a, b, crossed), near.any(a, b, crossed));
+                }
             }
         }
     }

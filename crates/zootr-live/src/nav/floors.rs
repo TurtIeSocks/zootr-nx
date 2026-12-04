@@ -11,7 +11,7 @@ use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
-use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_hits};
+use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
 use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
 use super::near::Near;
 use super::shape::Solid;
@@ -202,13 +202,17 @@ impl<'w> Round<'w> {
     /// first within [`LOOK_ROUND`]: how far, and whether a wall's back.
     pub fn rays(&self, [x, y, z]: [f32; 3]) -> Vec<Option<(f32, bool)>> {
         let o = [x, y + WAIST, z];
-        (0..RAYS)
-            .map(|i| {
-                let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
-                let d = [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND];
+        let rays: [[f32; 3]; RAYS] = std::array::from_fn(|i| {
+            let a = i as f32 * std::f32::consts::TAU / RAYS as f32;
+            [a.cos() * LOOK_ROUND, 0.0, a.sin() * LOOK_ROUND]
+        });
+        // The walls round the spot are found once, for every ray.
+        let round = self.solid.among(&rays.map(|d| [o, add(o, d)]));
+        (rays.iter())
+            .map(|&d| {
                 // The nearest, and of two as near, the first among the walls.
                 let mut first: Option<(f32, usize, bool)> = None;
-                self.solid.any(o, add(o, d), |j, tri| {
+                round.any(o, add(o, d), |j, tri| {
                     if let Some((t, back)) = ray_hit(o, d, tri)
                         && t <= 1.0
                         && first
@@ -226,9 +230,22 @@ impl<'w> Round<'w> {
 
     /// Whether the line from `a` to `b` passes through a solid wall.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        self.solid.any(a, b, Self::cut(a, b))
+    }
+
+    /// Whether any of `lines` [`crosses`](Self::crosses) a solid wall:
+    /// the walls near them all are found once.
+    pub fn crosses_any(&self, lines: &[[[f32; 3]; 2]]) -> bool {
+        let near = self.solid.among(lines);
+        (lines.iter()).any(|&[a, b]| near.any(a, b, Self::cut(a, b)))
+    }
+
+    /// Whether a wall cuts the line from `a` to `b`, asked of each wall
+    /// that may.
+    fn cut(a: [f32; 3], b: [f32; 3]) -> impl FnMut(usize, &Tri) -> bool {
         let steps = ((a[0] - b[0]).hypot(a[2] - b[2]) / (CELL / 2.0)).ceil() as usize;
         let by = sub(b, a);
-        (self.solid).any(a, b, |_, t| through(a, b, t) && sampled(t, a, by, steps))
+        move |_, t| through(a, b, t) && sampled(t, a, by, steps)
     }
 
     /// Whether floor `p` is inside a wall: most rays round it that meet
@@ -337,8 +354,8 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
     // Terrain runs on under the pieces standing on it: where a wall
     // crosses one of its triangles at Link's waist, that's no floor.
     let walled = |t: &Tri| {
-        let waist = |v: [f32; 3]| [v[0], v[1] + WAIST, v[2]];
-        (0..3).any(|i| round.crosses(waist(t[i]), waist(t[(i + 1) % 3])))
+        let [p, q, r] = t.map(|v| [v[0], v[1] + WAIST, v[2]]);
+        round.crosses_any(&[[p, q], [q, r], [r, p]])
     };
     let flat: Vec<(Tri, bool)> = (walls.solid.iter())
         .filter(|w| w.ridable && !w.name.ends_with(&step))
@@ -537,7 +554,7 @@ impl<'a> Graph<'a> {
                     None => return true,
                 },
             };
-            !body_hits(&path, &BODY, |a, b| round.crosses(a, b))
+            !round.crosses_any(&body_lines(&path, &BODY))
         })
     }
 }

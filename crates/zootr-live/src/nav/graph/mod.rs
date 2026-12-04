@@ -72,6 +72,18 @@ pub(super) fn body_hits(
     })
 }
 
+/// The lines [`body_hits`] tests: each leg of `path`, at each of `heights`
+/// over the floor.
+pub(super) fn body_lines(path: &[[f32; 3]], heights: &[f32]) -> Vec<[[f32; 3]; 2]> {
+    let mut lines = Vec::with_capacity(heights.len() * path.len().saturating_sub(1));
+    for &h in heights {
+        for leg in path.windows(2) {
+            lines.push([leg[0], leg[1]].map(|p| [p[0], p[1] + h, p[2]]));
+        }
+    }
+    lines
+}
+
 /// A jump or fall between faces the mesh doesn't link: off face `from` at
 /// `leave` on its border, onto face `to` at `land`.
 #[derive(Clone, Copy, Debug, PartialEq)]
