@@ -296,6 +296,7 @@ pub(super) fn read_ahead(romfs: &Romfs) {
 /// GameData and the cutscenes, `hints` to the gossip stones, and `spoken`
 /// to the lines the game says itself, and write the changed files as a mod.
 /// A stop lands before each Banc file, and leaves the mod as it was.
+#[allow(clippy::too_many_arguments)]
 pub fn write_mod(
     romfs: &Romfs,
     mod_dir: &Path,
@@ -441,6 +442,7 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Drop>) -> Result<()> {
 
 /// Write the gifts' and the copies' captions, `hints` to the gossip stones,
 /// and `spoken` to the lines the game says itself.
+#[allow(clippy::too_many_arguments)]
 fn write_text(
     romfs: &Romfs,
     builder: &mut ModBuilder,
