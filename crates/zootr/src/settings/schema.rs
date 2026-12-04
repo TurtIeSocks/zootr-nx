@@ -672,6 +672,12 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "100 Token Reward Hint",
             "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
         ),
+        toggle(
+            ALTAR,
+            place::HINTS,
+            "Altar Legend Hint",
+            "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Off, the legend reads as in the game",
+        ),
     ]
 }
 
