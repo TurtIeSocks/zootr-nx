@@ -66,6 +66,7 @@ pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
 
 /// Things in a flat grid of `size` m cells, by the bounds of their
 /// corners in x and z.
+#[derive(Clone)]
 pub(super) struct Grid {
     size: f32,
     cells: FxHashMap<(i32, i32), Vec<usize>>,

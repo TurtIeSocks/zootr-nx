@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::{NavMesh, Romfs};
@@ -188,6 +189,13 @@ pub struct Level {
     /// Of the collision floor faces, from [`Level::floors`] on, which
     /// are terrain's.
     pub terrain: Vec<bool>,
+    /// What [`Level::graph`] worked out of this level's mesh, kept for the
+    /// next graph of it: none until the first graph, and dropped by anything
+    /// that changes the mesh ([`Level::with_floors`], [`Level::refined`]).
+    /// A warp builds a level once and judges it again and again, and the
+    /// graph was 0.55 s of the 0.58 s a `Sight::physical` took in Kakariko
+    /// Village (Mac, 2026-12-03).
+    work: OnceLock<graph::Work>,
 }
 
 impl Level {
@@ -235,6 +243,7 @@ impl Level {
             floors: None,
             terrain: vec![],
             placed,
+            work: OnceLock::new(),
         })
     }
 
@@ -259,8 +268,10 @@ impl Level {
         self.floors = Some(first);
         self.mesh = floors::joined(&navmesh, &patches);
         // Only the floor Link gets onto from the navmesh: not the top of a
-        // doorway's frame he could only drop off.
-        let reached = floors::reached(&self.graph(), first, limits::limits().level_jump());
+        // doorway's frame he could only drop off. This graph runs over every
+        // patch, before the unreachable ones are cut, so it's worked out
+        // fresh rather than kept with the level ([`Level::graph`]).
+        let reached = floors::reached(&self.worked(), first, limits::limits().level_jump());
         // The patches' triangles are the faces from `first` on, in order.
         let mut faces = reached[first..].iter();
         let kept: Vec<Vec<floors::Tri>> = (patches.into_iter())
@@ -272,6 +283,9 @@ impl Level {
             .collect();
         self.terrain = floors::on_terrain(&self.walls, &kept);
         self.mesh = floors::joined(&navmesh, &kept);
+        // Cutting a patch leaves the floor faces short of where they were,
+        // so nothing worked out of the mesh before the cut holds.
+        self.work.take();
         Ok(self)
     }
 
@@ -286,6 +300,8 @@ impl Level {
                 .collect();
             self.floors = Some(start);
         }
+        // Every face may be cut, so nothing worked out of the old mesh holds.
+        self.work.take();
         self.mesh = mesh;
         self
     }
@@ -312,12 +328,22 @@ impl Level {
             child: false,
             floors: None,
             terrain: vec![],
+            work: OnceLock::new(),
         }
     }
 
     /// The graph of its mesh, with its doors, climbs, swims, collision
-    /// meshes and solids, and no floor on its lava.
+    /// meshes and solids, and no floor on its lava. What it took to work
+    /// that out is kept with the level, so the next graph of it copies the
+    /// centers, links, swim sheets and grid instead of working them out
+    /// again.
     pub fn graph(&self) -> graph::Graph<'_> {
+        let work = self.work.get_or_init(|| self.worked().work());
+        graph::Graph::of(self, work)
+    }
+
+    /// [`Level::graph`], worked out from the mesh.
+    fn worked(&self) -> graph::Graph<'_> {
         let graph =
             graph::Graph::build_with_lava(&self.mesh, &self.placed, graph::step_up(), &self.lava)
                 .with_doors(&self.soft);

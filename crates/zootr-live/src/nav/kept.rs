@@ -147,7 +147,9 @@ mod tests {
     }
 
     /// What a warp beside a thing builds the first time it lands in a map,
-    /// with no game: how long each phase takes, and with
+    /// with no game: how long each phase takes, and how long a second graph
+    /// of the same level takes once the level has kept what the first worked
+    /// out. With
     /// `ZOOTR_WARP_DIGEST` naming a folder, the level, and the spot `auto`
     /// picks by each thing placed there, written to a file per map to
     /// compare two builds by. `ZOOTR_WARP_MAPS` keeps the maps whose names
@@ -168,7 +170,7 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let ms = |from: Instant| from.elapsed().as_millis();
         let folder = std::env::var_os("ZOOTR_WARP_DIGEST").map(PathBuf::from);
-        let mut sums = [0; 5];
+        let mut sums = [0; 6];
         for (map, child) in timed_maps() {
             let start = Instant::now();
             let level = Level::built(&romfs, game, map, child, &BTreeMap::new()).unwrap();
@@ -179,6 +181,10 @@ mod tests {
             let start = Instant::now();
             let sight = Sight::physical(&romfs, &level).unwrap();
             let seen = ms(start);
+            let start = Instant::now();
+            let kept = level.graph();
+            let again = ms(start);
+            std::hint::black_box(&kept);
             let things: Vec<_> = (level.placed.iter())
                 .filter(|p| p.hash.is_some())
                 .map(|p| (p, body::body(&romfs, &p.name, p.pose.scale).unwrap_or(None)))
@@ -191,7 +197,8 @@ mod tests {
             let age = if child { "child" } else { "adult" };
             println!(
                 "{map} {age}: read {read} ms, floors {floors} ms, sight {seen} ms, \
-                 choose {chose} ms for {}, {} faces from {:?}, {} wall triangles",
+                 graph again {again} ms, choose {chose} ms for {}, {} faces from {:?}, \
+                 {} wall triangles",
                 things.len(),
                 level.mesh.faces.len(),
                 level.floors,
@@ -199,7 +206,7 @@ mod tests {
                     .map(|w| w.triangles.len())
                     .sum::<usize>(),
             );
-            for (sum, took) in sums.iter_mut().zip([read, floors, seen, chose, 1]) {
+            for (sum, took) in sums.iter_mut().zip([read, floors, seen, again, chose, 1]) {
                 *sum += took;
             }
             let Some(folder) = &folder else {
@@ -235,9 +242,10 @@ mod tests {
             std::fs::create_dir_all(folder).unwrap();
             std::fs::write(folder.join(format!("{map}-{age}.txt")), text).unwrap();
         }
-        let [read, floors, seen, chose, maps] = sums;
+        let [read, floors, seen, again, chose, maps] = sums;
         println!(
-            "{maps} maps: read {read} ms, floors {floors} ms, sight {seen} ms, choose {chose} ms"
+            "{maps} maps: read {read} ms, floors {floors} ms, sight {seen} ms, \
+             graph again {again} ms, choose {chose} ms"
         );
     }
 }
