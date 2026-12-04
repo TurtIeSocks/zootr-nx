@@ -33,9 +33,10 @@ impl Place {
         })
     }
 
-    /// Whether the map is the child one, the adult one, or either.
+    /// Whether the map is the child one, the adult one, or either. An
+    /// alternative map is its own map's age.
     pub(crate) fn child(&self) -> Option<bool> {
-        crate::warp::era(&self.map)
+        crate::warp::era(zootr::map::art::drawn(&self.map))
     }
 }
 
@@ -151,6 +152,19 @@ mod tests {
         for bad in ["Kakariko", "/Spot", "Map/"] {
             assert!(Place::parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn an_alternative_map_is_its_own_maps_age() {
+        assert_eq!(
+            place("FakeField_Adult_Alternative/FakeGate").child(),
+            Some(false)
+        );
+        assert_eq!(
+            place("FakeField_Child_Alternative/FakeGate").child(),
+            Some(true)
+        );
+        assert_eq!(place("FakeKeep_Alternative/FakeDoor").child(), None);
     }
 
     #[test]
