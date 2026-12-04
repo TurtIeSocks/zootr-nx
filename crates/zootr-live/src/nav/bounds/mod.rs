@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -284,14 +284,6 @@ pub struct Sight<'l> {
     obstacles: Vec<Obstacle>,
 }
 
-/// `map`'s level as derive reads it, its collision floors added, for
-/// Link a child or not.
-pub fn level(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Level> {
-    let mut level = Level::of(romfs, game, map)?;
-    level.child = child;
-    level.with_floors(romfs, &[])
-}
-
 impl<'l> Sight<'l> {
     /// `level` judged against `book`'s room files with Link holding
     /// `have`.
@@ -527,12 +519,14 @@ pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where
 
 /// The verdict's game files read once, and the level of the map Link
 /// was last on, kept while he stays there: reading it is most of a verdict.
+/// A level is the one [`super::kept`] keeps for that map and age, so a
+/// verdict after a warp judges the level the warp built.
 pub struct Reader {
     romfs: Romfs,
     game: PathBuf,
     gd: GameData,
     book: Book,
-    level: Mutex<Option<(String, bool, Level)>>,
+    level: Mutex<Option<(String, bool, Arc<Level>)>>,
 }
 
 impl Reader {
@@ -562,15 +556,15 @@ impl Reader {
     /// The verdict on Link at `at`, on `map` as a child or not, holding
     /// `have`.
     pub fn judged(&self, map: &str, child: bool, have: &Have, at: [f32; 3]) -> Result<Where> {
-        let mut kept = self.level.lock().unwrap_or_else(|e| e.into_inner());
-        if !kept
+        let mut last = self.level.lock().unwrap_or_else(|e| e.into_inner());
+        if !last
             .as_ref()
             .is_some_and(|(m, c, _)| m == map && *c == child)
         {
-            let read = level(&self.romfs, &self.game, map, child)?;
-            *kept = Some((map.to_owned(), child, read));
+            let read = super::kept::floored_off(&self.romfs, &self.game, map, child)?;
+            *last = Some((map.to_owned(), child, read));
         }
-        let (.., level) = kept.as_ref().expect("kept above");
+        let (.., level) = last.as_ref().expect("kept above");
         Ok(Sight::of(&self.romfs, level, &self.book, have)?.at(at))
     }
 }
@@ -621,11 +615,11 @@ pub fn after<M: Memory, T>(
     report: T,
     always: bool,
 ) -> Followed<T> {
-    let verdict = match read(dev, romfs, game) {
+    let verdict = crate::dev::timing::timed("where", || match read(dev, romfs, game) {
         Ok(w) if w.verdict.is_in() && !always => None,
         Ok(w) => Some(w.verdict),
         Err(e) => Some(Verdict::Unknown(format!("where: {e:#}"))),
-    };
+    });
     Followed { report, verdict }
 }
 

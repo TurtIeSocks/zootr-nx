@@ -13,7 +13,7 @@ use ounce_formats::Romfs;
 
 use crate::checks::{self, ItemCheck};
 use crate::dev::{body, stand};
-use crate::nav::bounds::{self, Sight};
+use crate::nav::{bounds::Sight, kept};
 use crate::warp;
 
 #[derive(Subcommand)]
@@ -58,7 +58,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             if here.is_empty() {
                 continue;
             }
-            let level = bounds::level(romfs, game, &map, map.ends_with(warp::CHILD))?;
+            let level = kept::floored_off(romfs, game, &map, map.ends_with(warp::CHILD))?;
             let sight = Sight::physical(romfs, &level)?;
             for (check, hash) in here {
                 let placed = level.placement(hash)?;
