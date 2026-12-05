@@ -100,6 +100,16 @@ impl Weapon {
         }
     }
 
+    /// What each shot spends: arrows or seeds. A hook and the Boomerang
+    /// spend nothing.
+    pub fn ammo(self) -> Option<&'static Name> {
+        match self {
+            Weapon::Bow => Some(item::ARROW_NORMAL),
+            Weapon::Slingshot => Some(item::DEKU_SEED),
+            Weapon::Hookshot | Weapon::Longshot | Weapon::Boomerang => None,
+        }
+    }
+
     fn hook(self) -> bool {
         matches!(self, Weapon::Hookshot | Weapon::Longshot)
     }
@@ -246,6 +256,10 @@ pub struct Aimed {
     /// and whether an event started (a switch's camera).
     pub moved: Vec<String>,
     pub event: bool,
+    /// The shots fired, by the ammo spent from entering aim to the end:
+    /// none known for what spends none, and 0 while the resources switch
+    /// keeps the ammo full.
+    pub fired: Option<i32>,
 }
 
 impl Aimed {
@@ -280,6 +294,9 @@ impl fmt::Display for Aimed {
         }
         if self.event {
             write!(f, "\nan event started")?;
+        }
+        if let Some(n) = self.fired {
+            write!(f, "\nfired {n}")?;
         }
         for line in &self.moved {
             write!(f, "\n{line}")?;
@@ -346,19 +363,19 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     want: Weapon,
 ) -> Result<()> {
-    equip_with(dev, gd, input, want, 1)
+    equip_with(dev, gd, input, want, false)
 }
 
-/// [`equip`], each give writing `count` over the weapon's stock.
+/// [`equip`], each give leaving Link's count as it was when `keep`.
 pub(crate) fn equip_with<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     want: Weapon,
-    count: i32,
+    keep: bool,
 ) -> Result<()> {
     for _ in 0..2 {
-        gear::put_on(dev, gd, input, want.item(), count)?;
+        gear::put_on(dev, gd, input, want.item(), keep)?;
         if gear::on_zr(dev, gd)? == want.ring() {
             return Ok(());
         }
@@ -417,12 +434,19 @@ pub fn aim<M: Memory, I: Input>(
     let scene = evidence::scene(dev)?;
     // What moves on its own (a rolling rock, an enemy) isn't the shot's.
     let busy = evidence::moved(&still, &scene, at, NEARBY);
+    let ammo = |dev| {
+        (item.ammo())
+            .map(|a| gear::count(dev, gd, a.get()))
+            .transpose()
+    };
+    let stocked = ammo(dev)?;
     // Then in aim, whose camera sits over Link's shoulder.
     input.hold("ZR", (ENTER * 1000.0) as u64)?;
     let (look, turns) = turn_to(dev, input, (camera, Some("ZR")), at)?;
     let off = look.off(at);
     let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
     let event = dev.busy()?;
+    let fired = stocked.zip(ammo(dev)?).map(|(was, now)| was - now);
     let changes = watch.changes()?;
     let after = evidence::scene(dev)?;
     let moved = (evidence::moved(&scene, &after, at, NEARBY).into_iter())
@@ -450,6 +474,7 @@ pub fn aim<M: Memory, I: Input>(
         there,
         moved,
         event,
+        fired,
     })
 }
 
@@ -553,6 +578,15 @@ mod tests {
     }
 
     #[test]
+    fn the_bow_and_the_slingshot_spend_ammo_the_others_none() {
+        assert_eq!(Weapon::Bow.ammo(), Some(item::ARROW_NORMAL));
+        assert_eq!(Weapon::Slingshot.ammo(), Some(item::DEKU_SEED));
+        for w in [Weapon::Hookshot, Weapon::Longshot, Weapon::Boomerang] {
+            assert_eq!(w.ammo(), None, "{w:?}");
+        }
+    }
+
+    #[test]
     fn a_pull_or_a_flag_or_a_gone_target_is_a_hit() {
         let aimed = |flags: Vec<String>, pulled, there| Aimed {
             item: Weapon::Bow,
@@ -566,10 +600,17 @@ mod tests {
             there,
             moved: vec![],
             event: false,
+            fired: None,
         };
         assert!(!aimed(vec![], 0.2, Some(true)).hit());
         assert!(aimed(vec!["FakeEye true".into()], 0.0, None).hit());
         assert!(aimed(vec![], 6.0, None).hit());
         assert!(aimed(vec![], 0.0, Some(false)).hit());
+        let twice = Aimed {
+            fired: Some(2),
+            ..aimed(vec![], 0.0, None)
+        };
+        assert!(twice.to_string().contains("\nfired 2"));
+        assert!(!aimed(vec![], 0.0, None).to_string().contains("fired"));
     }
 }

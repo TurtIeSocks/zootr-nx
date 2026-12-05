@@ -135,19 +135,27 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<()> {
-    put_on(dev, gd, input, item, 1)
+    put_on(dev, gd, input, item, false)
 }
 
-/// [`equip`], the give writing `count` over the item's stock.
+/// [`equip`], with Link's count of `item` written back after the give
+/// when `keep`, whatever it was: the give sets it to 1.
 pub(crate) fn put_on<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     item: &str,
-    count: i32,
+    keep: bool,
 ) -> Result<()> {
     let item = named(item);
-    dev.give(gd, item, count)?;
+    let kept = match keep {
+        true => stock(dev, gd, item)?,
+        false => None,
+    };
+    dev.give(gd, item, 1)?;
+    if let Some((hash, was)) = kept {
+        live::set(dev.game(), dev.global(), hash, &was)?;
+    }
     for (button, wait) in steps(item) {
         input.press(button)?;
         sleep(wait);
@@ -195,20 +203,20 @@ pub fn equip_item<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<Equipped> {
-    wield(dev, gd, input, item, 1)
+    wield(dev, gd, input, item, false)
 }
 
-/// [`equip_item`], each give writing `count` over the item's stock.
+/// [`equip_item`], each give leaving Link's count as it was when `keep`.
 fn wield<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     item: &str,
-    count: i32,
+    keep: bool,
 ) -> Result<Equipped> {
     match aim::weapon(item) {
-        Some(w) => aim::equip_with(dev, gd, input, w, count)?,
-        None => put_on(dev, gd, input, item, count)?,
+        Some(w) => aim::equip_with(dev, gd, input, w, keep)?,
+        None => put_on(dev, gd, input, item, keep)?,
     }
     equipped(dev, gd, item)
 }
@@ -261,7 +269,7 @@ fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
 
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
-pub fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
+pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
     let key = crate::inventory::held_key(gd)?;
     let cells = crate::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
@@ -269,26 +277,38 @@ pub fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>
     Ok(tops(&cells, &on))
 }
 
-/// Refuses `item` (a game name) unless it is in `held`.
-fn check_held(item: &str, held: &[&'static Name]) -> Result<(), Refused> {
-    match held.iter().any(|h| h.get() == item) {
+/// Refuses `typed` (a name `give` or `--start` takes) unless it is in
+/// `held`, naming it as typed.
+fn check_held(typed: &str, held: &[&'static Name]) -> Result<(), Refused> {
+    match held.iter().any(|h| h.get() == named(typed)) {
         true => Ok(()),
         false => Err(Refused::Unheld {
-            item: item.into(),
+            item: typed.into(),
             held: held.iter().map(|h| h.get().to_owned()).collect(),
         }),
     }
 }
 
-/// How many of `item` Link holds, for a give to write back so his count
-/// stays: 1 for what has no count.
-fn kept<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<i32> {
-    let Some(stock) = crate::inventory::stock(gd, item)? else {
-        return Ok(1);
+/// The hash of Link's count of `item` and its value as read: `None` for
+/// what has no count.
+fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u32, String)>> {
+    let Some(hash) = crate::inventory::stock(gd, item)? else {
+        return Ok(None);
     };
-    let n = live::read(dev.game(), gd, dev.global(), stock)?;
-    n.parse()
-        .with_context(|| format!("{item}'s count reads {n}"))
+    Ok(Some((
+        hash,
+        live::read(dev.game(), gd, dev.global(), hash)?,
+    )))
+}
+
+/// How many of `item` Link holds, `0` for what has no count.
+pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<i32> {
+    match stock(dev, gd, item)? {
+        Some((_, n)) => n
+            .parse()
+            .with_context(|| format!("{item}'s count reads {n}")),
+        None => Ok(0),
+    }
 }
 
 /// [`equip_item`] of what Link holds only, refused with what he holds
@@ -299,9 +319,14 @@ pub fn equip_held<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<Equipped> {
-    let item = named(item);
-    check_held(item, &held(dev, gd)?)?;
-    wield(dev, gd, input, item, kept(dev, gd, item)?)
+    check_held(item, &menu_held(dev, gd)?)?;
+    wield(dev, gd, input, item, true)
+}
+
+/// Whether ZR, holding `ring` (its menu name), holds `item` already. Known
+/// for a weapon alone: the menu's names of the other ZR items aren't.
+fn on_zr_already(item: &str, ring: &str) -> bool {
+    aim::weapon(item).is_some_and(|w| Weapon::on_ring(ring) == Some(w))
 }
 
 /// The weapon `item` is, refused with those there are.
@@ -343,8 +368,9 @@ impl fmt::Display for Wielded {
     }
 }
 
-/// Put `name` (a name `give` or `--start` takes) on if Link holds it, and
-/// with `at`, aim it there and fire. Nothing is given that he lacks.
+/// Put `name` (a name `give` or `--start` takes) on if Link holds it and
+/// ZR doesn't already, and with `at`, aim it there and fire. Nothing is
+/// given that he lacks.
 pub fn item<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
@@ -354,30 +380,25 @@ pub fn item<M: Memory, I: Input>(
     name: &str,
     at: Option<&Target>,
 ) -> Result<Wielded> {
-    let name = named(name);
-    let Some(at) = at else {
-        let Equipped { item, zr } = equip_held(dev, gd, input, name)?;
-        return Ok(Wielded {
-            item,
-            equipped: true,
-            zr,
-            hit: None,
-            aimed: None,
-        });
-    };
-    let weapon = aimable(name)?;
-    let on = Weapon::on_ring(&on_zr(dev, gd)?) == Some(weapon);
+    if at.is_some() {
+        aimable(name)?;
+    }
+    let on = on_zr_already(name, &on_zr(dev, gd)?);
     if !on {
         equip_held(dev, gd, input, name)?;
     }
-    let aimed = aim::aim(dev, gd, input, romfs, game, at, Some(weapon))?;
+    // Whatever ZR holds now: nothing left to equip, so nothing to give.
+    let aimed = match at {
+        Some(at) => Some(aim::aim(dev, gd, input, romfs, game, at, None)?),
+        None => None,
+    };
     let Equipped { item, zr } = equipped(dev, gd, name)?;
     Ok(Wielded {
         item,
         equipped: !on,
         zr,
-        hit: Some(aimed.hit()),
-        aimed: Some(aimed),
+        hit: aimed.as_ref().map(Aimed::hit),
+        aimed,
     })
 }
 
@@ -513,6 +534,27 @@ mod tests {
         );
         let json = serde_json::to_value(&none).unwrap();
         assert_eq!(json["refused"], "unheld");
+    }
+
+    #[test]
+    fn a_refusal_names_the_item_as_it_was_typed() {
+        let held = [actor::WEAPON_RANGE_SLING_SHOT];
+        assert_eq!(check_held("slingshot", &held), Ok(()), "a start word");
+        let typed = |word: &str| match check_held(word, &held).unwrap_err() {
+            Refused::Unheld { item, .. } => item,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(typed("hookshot"), "hookshot");
+        assert_eq!(typed("deku-stick"), "deku-stick");
+        assert_eq!(typed(item::HOOKSHOT.get()), item::HOOKSHOT.get());
+    }
+
+    #[test]
+    fn zr_holds_a_weapon_already_by_its_ring_name() {
+        assert!(on_zr_already("slingshot", "SlingShot"));
+        assert!(on_zr_already(item::LONGSHOT.get(), "Longshot"));
+        assert!(!on_zr_already("bow", "SlingShot"));
+        assert!(!on_zr_already("deku-sticks", "Empty"), "no ring name known");
     }
 
     #[test]
