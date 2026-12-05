@@ -19,20 +19,35 @@ use crate::Res;
 /// The drawer's window.
 const DRAWER: &str = "drawer";
 
-/// The check the drawer shows, if any, and the minimap's edge it opens
-/// from.
+/// The check the drawer shows, if any, and where it sits by the minimap.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 pub(crate) struct DrawerCard {
     hash: Option<String>,
+    /// The minimap's side it opens from: left of it (start), or right.
     side: Edge,
+    /// The minimap's end it lines up with: its top (start), or bottom.
+    align: Edge,
+    /// The most the card may take down: the minimap's height, in logical
+    /// pixels.
+    room: f64,
 }
 
 impl tauri_specta::Event for DrawerCard {
     const NAME: &'static str = "drawer-card";
 }
 
-/// What the drawer shows, and how wide it is.
-pub(crate) struct Drawer(Mutex<(DrawerCard, f64)>);
+/// What the drawer shows, how wide it is, and how tall its card is (none
+/// measured yet when 0).
+#[derive(Clone)]
+struct Shown {
+    card: DrawerCard,
+    width: f64,
+    fit: f64,
+}
+
+/// What the drawer shows. Never held across a window call: those wait on
+/// the main thread, where the drawer's commands take it.
+pub(crate) struct Drawer(Mutex<Shown>);
 
 impl Default for Drawer {
     fn default() -> Self {
@@ -42,13 +57,27 @@ impl Default for Drawer {
 
 impl Drawer {
     /// Showing nothing.
-    const SHUT: (DrawerCard, f64) = (
-        DrawerCard {
+    const SHUT: Shown = Shown {
+        card: DrawerCard {
             hash: None,
             side: Edge::Start,
+            align: Edge::End,
+            room: 0.0,
         },
-        0.0,
-    );
+        width: 0.0,
+        fit: 0.0,
+    };
+
+    fn now(&self) -> Shown {
+        self.0.lock().unwrap().clone()
+    }
+
+    /// Changes what it shows, and says what it shows now.
+    fn set(&self, change: impl FnOnce(&mut Shown)) -> Shown {
+        let mut shown = self.0.lock().unwrap();
+        change(&mut shown);
+        shown.clone()
+    }
 }
 
 /// Shows `hash`'s card in the minimap's drawer, `width` wide, or with none
@@ -58,7 +87,6 @@ impl Drawer {
 pub(crate) async fn minimap_drawer(
     app: AppHandle,
     drawer: State<'_, Drawer>,
-    placed: State<'_, Placed>,
     hash: Option<String>,
     width: f64,
 ) -> Res<()> {
@@ -66,27 +94,40 @@ pub(crate) async fn minimap_drawer(
         (Some(_), None) => Some(build(&app)?),
         (_, window) => window,
     };
-    let card = {
-        let mut shown = drawer.0.lock().unwrap();
-        shown.0.hash = hash;
-        shown.1 = width;
-        if shown.0.hash.is_some()
-            && let Some(window) = &window
-            && let Some(side) = place(&app, &placed, window, width)
-        {
-            shown.0.side = side;
-            window.show().map_err(|e| e.to_string())?;
+    let open = hash.is_some();
+    let mut shown = drawer.set(|s| {
+        // Another card is measured again.
+        if s.card.hash != hash {
+            s.fit = 0.0;
         }
-        shown.0.clone()
-    };
-    card.emit(&app).map_err(|e| e.to_string())
+        s.card.hash = hash;
+        s.width = width;
+    });
+    if open && let Some(window) = &window {
+        shown = settle(&app, window, &shown);
+        window.show().map_err(|e| e.to_string())?;
+    }
+    shown.card.emit(&app).map_err(|e| e.to_string())
+}
+
+/// Fits the drawer to its card, `height` tall: its page measures it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn drawer_fit(app: AppHandle, drawer: State<'_, Drawer>, height: f64) -> Res<()> {
+    let shown = drawer.set(|s| s.fit = height);
+    if shown.card.hash.is_some()
+        && let Some(window) = app.get_webview_window(DRAWER)
+    {
+        settle(&app, &window, &shown);
+    }
+    Ok(())
 }
 
 /// What the drawer shows now: its page asks once it's up.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn drawer_card(drawer: State<'_, Drawer>) -> DrawerCard {
-    drawer.0.lock().unwrap().0.clone()
+    drawer.now().card
 }
 
 /// Hides the drawer once its card has slid shut, unless another was
@@ -94,7 +135,7 @@ pub(crate) fn drawer_card(drawer: State<'_, Drawer>) -> DrawerCard {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn drawer_shut(app: AppHandle, drawer: State<'_, Drawer>) -> Res<()> {
-    let empty = drawer.0.lock().unwrap().0.hash.is_none();
+    let empty = drawer.now().card.hash.is_none();
     match app.get_webview_window(DRAWER) {
         Some(window) if empty => window.hide().map_err(|e| e.to_string()),
         _ => Ok(()),
@@ -112,16 +153,12 @@ pub(super) fn follow(app: &AppHandle, up: Option<bool>) {
         app.get_webview_window(MINIMAP)
             .is_some_and(|m| m.is_visible().unwrap_or(false))
     });
-    let (open, width) = {
-        let shown = app.state::<Drawer>();
-        let shown = shown.0.lock().unwrap();
-        (shown.0.hash.is_some(), shown.1)
-    };
+    let shown = app.state::<Drawer>().now();
     let showing = window.is_visible().unwrap_or(false);
     // Shut, it's left to slide away: its page hides it after.
-    let done = match (up, open) {
+    let done = match (up, shown.card.hash.is_some()) {
         (true, true) => {
-            place(app, &app.state::<Placed>(), &window, width);
+            settle(app, &window, &shown);
             if showing { Ok(()) } else { window.show() }
         }
         (false, _) if showing => window.hide(),
@@ -150,10 +187,18 @@ fn build(app: &AppHandle) -> Res<WebviewWindow> {
     Ok(window)
 }
 
-/// Moves `window` beside the minimap, `width` wide, and says which side.
-fn place(app: &AppHandle, placed: &Placed, window: &WebviewWindow, width: f64) -> Option<Edge> {
-    let minimap = dock::logical_frame(&app.get_webview_window(MINIMAP)?)?;
-    let (side, to) = beside(&minimap, placed.game().as_ref(), width);
+/// Moves the drawer's `window` beside the minimap for what's `shown`,
+/// and tells its page when the side or room it has changed. Says what it
+/// shows now.
+fn settle(app: &AppHandle, window: &WebviewWindow, shown: &Shown) -> Shown {
+    let Some(minimap) = app
+        .get_webview_window(MINIMAP)
+        .and_then(|m| dock::logical_frame(&m))
+    else {
+        return shown.clone();
+    };
+    let game = app.state::<Placed>().game();
+    let (side, align, to) = beside(&minimap, game.as_ref(), shown.width, shown.fit);
     let now = dock::logical_frame(window);
     let off = |a: f64, b: f64| (a - b).abs() > 1.0;
     if now.is_none_or(|n| off(n.x, to.x) || off(n.y, to.y))
@@ -166,31 +211,52 @@ fn place(app: &AppHandle, placed: &Placed, window: &WebviewWindow, width: f64) -
     {
         log::warn!("Couldn't size the drawer: {e}");
     }
-    Some(side)
+    let room = minimap.height;
+    let kept = (shown.card.side, shown.card.align, shown.card.room);
+    let now = app.state::<Drawer>().set(|s| {
+        s.card.side = side;
+        s.card.align = align;
+        s.card.room = room;
+    });
+    if kept != (side, align, room)
+        && let Err(e) = now.card.emit(app)
+    {
+        log::warn!("Couldn't tell the drawer where it sits: {e}");
+    }
+    now
 }
 
-/// The drawer for `minimap`, `width` wide and as tall as it: on its left
-/// (start) when it's right of the `game`'s middle, else on its right. With
-/// no game, on its left, where a minimap usually leaves room.
-fn beside(minimap: &Frame, game: Option<&Frame>, width: f64) -> (Edge, Frame) {
-    let right_of_middle =
-        game.is_none_or(|g| minimap.x + minimap.width / 2.0 > g.x + g.width / 2.0);
-    let side = if right_of_middle {
-        Edge::Start
+/// The drawer for `minimap`, `width` wide and `fit` tall (its card's
+/// height, or the minimap's when bigger or not measured yet). On its left
+/// (start) when it's right of the `game`'s middle, else on its right, and
+/// level with its bottom (end) when it's below the middle, else its top.
+/// With no game, left and bottom, where a minimap usually sits.
+fn beside(minimap: &Frame, game: Option<&Frame>, width: f64, fit: f64) -> (Edge, Edge, Frame) {
+    let past = |at: f64, len: f64, from: f64, size: f64| at + len / 2.0 > from + size / 2.0;
+    let right = game.is_none_or(|g| past(minimap.x, minimap.width, g.x, g.width));
+    let low = game.is_none_or(|g| past(minimap.y, minimap.height, g.y, g.height));
+    let side = if right { Edge::Start } else { Edge::End };
+    let align = if low { Edge::End } else { Edge::Start };
+    let height = if fit > 0.0 {
+        fit.min(minimap.height)
     } else {
-        Edge::End
+        minimap.height
     };
     let x = match side {
         Edge::Start => minimap.x - width,
         Edge::End => minimap.x + minimap.width,
     };
+    let y = match align {
+        Edge::Start => minimap.y,
+        Edge::End => minimap.y + minimap.height - height,
+    };
     let frame = Frame {
         x,
-        y: minimap.y,
+        y,
         width,
-        height: minimap.height,
+        height,
     };
-    (side, frame)
+    (side, align, frame)
 }
 
 #[cfg(test)]
@@ -205,25 +271,36 @@ mod tests {
     };
 
     #[test]
-    fn the_drawer_opens_toward_the_games_middle() {
+    fn the_drawer_opens_toward_the_games_middle_and_fits_its_card() {
         let bottom_right = Frame {
             x: 1300.0,
             y: 600.0,
             width: 280.0,
             height: 280.0,
         };
-        let (side, at) = beside(&bottom_right, Some(&GAME), 400.0);
-        assert_eq!(side, Edge::Start);
+        // Not measured yet, it's as tall as the minimap.
+        let (side, align, at) = beside(&bottom_right, Some(&GAME), 400.0, 0.0);
+        assert_eq!((side, align), (Edge::Start, Edge::End));
         assert_eq!(
             (at.x, at.y, at.width, at.height),
             (900.0, 600.0, 400.0, 280.0)
         );
+        // A short card sits level with the minimap's bottom.
+        let (_, _, at) = beside(&bottom_right, Some(&GAME), 400.0, 90.0);
+        assert_eq!((at.y, at.height), (790.0, 90.0));
+        // A tall one stops at the minimap's height.
+        assert_eq!(
+            beside(&bottom_right, Some(&GAME), 400.0, 900.0).2.height,
+            280.0
+        );
         let top_left = Frame {
             x: 20.0,
+            y: 20.0,
             ..bottom_right
         };
-        let (side, at) = beside(&top_left, Some(&GAME), 400.0);
-        assert_eq!((side, at.x), (Edge::End, 300.0));
-        assert_eq!(beside(&top_left, None, 400.0).0, Edge::Start);
+        let (side, align, at) = beside(&top_left, Some(&GAME), 400.0, 90.0);
+        assert_eq!((side, align), (Edge::End, Edge::Start));
+        assert_eq!((at.x, at.y), (300.0, 20.0));
+        assert_eq!(beside(&top_left, None, 400.0, 0.0).0, Edge::Start);
     }
 }

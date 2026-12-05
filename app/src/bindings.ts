@@ -289,6 +289,8 @@ export const commands = {
 	minimapDrawer: (hash: string | null, width: number | null) => typedError<null, string>(__TAURI_INVOKE("minimap_drawer", { hash, width })),
 	/**  What the drawer shows now: its page asks once it's up. */
 	drawerCard: () => __TAURI_INVOKE<DrawerCard>("drawer_card"),
+	/**  Fits the drawer to its card, `height` tall: its page measures it. */
+	drawerFit: (height: number | null) => typedError<null, string>(__TAURI_INVOKE("drawer_fit", { height })),
 	/**
 	 *  Hides the drawer once its card has slid shut, unless another was
 	 *  picked meanwhile.
@@ -920,13 +922,18 @@ export type DoorsEvent = {
 	doors: DoorRow[],
 };
 
-/**
- *  The check the drawer shows, if any, and the minimap's edge it opens
- *  from.
- */
+/**  The check the drawer shows, if any, and where it sits by the minimap. */
 export type DrawerCard = {
 	hash: string | null,
+	/**  The minimap's side it opens from: left of it (start), or right. */
 	side: Edge,
+	/**  The minimap's end it lines up with: its top (start), or bottom. */
+	align: Edge,
+	/**
+	 *  The most the card may take down: the minimap's height, in logical
+	 *  pixels.
+	 */
+	room: number | null,
 };
 
 /**  The dungeon a row of the Dungeons section is for. */

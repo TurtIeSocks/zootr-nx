@@ -712,6 +712,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::overlay_spot,
             pop_out::drawer::minimap_drawer,
             pop_out::drawer::drawer_card,
+            pop_out::drawer::drawer_fit,
             pop_out::drawer::drawer_shut,
             pop_out::dock_refused,
             archipelago::ap_state,

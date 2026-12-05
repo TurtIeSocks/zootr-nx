@@ -41,7 +41,9 @@ export function MapCard({
     return (
       <section
         aria-label={label}
-        className={cn(POPOVER_SURFACE, "text-[13px]", className, "max-h-full")}
+        className={cn(POPOVER_SURFACE, "text-[13px]", className)}
+        // As tall as its content, up to the room it's given.
+        style={{ maxHeight: "var(--room, 100%)" }}
       >
         {children}
       </section>

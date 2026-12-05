@@ -6,7 +6,7 @@ import { useChecks } from "@/stores/checks";
 
 /** What the drawer was asked and told. */
 const app = vi.hoisted(() => ({
-  card: { hash: "4" as string | null, side: "start" },
+  card: { hash: "4" as string | null, side: "start", align: "end", room: 216 },
   asked: [] as (string | null)[],
   shut: 0,
   hear: [] as ((e: { payload: unknown }) => void)[],
@@ -59,20 +59,19 @@ test("the drawer slides its check's card out, and hides once it's slid back", as
   const { container } = render(<DrawerWindow />);
   const card = await screen.findByRole("region", { name: "Check detail" });
   expect(screen.getByText("Deep")).toBeTruthy();
-  expect(
-    container.querySelector("[data-open]")?.getAttribute("data-open"),
-  ).toBe("true");
+  const drawer = container.querySelector("[data-open]") as HTMLElement;
+  expect(drawer.getAttribute("data-open")).toBe("true");
+  // As tall as the card, up to the minimap's height less its margin.
+  expect(drawer.style.getPropertyValue("--room")).toBe("200px");
   // Its close asks the minimap's drawer to shut.
   fireEvent.click(
     (card.querySelector("button[aria-label='Close']") as HTMLElement) ??
       screen.getByRole("button", { name: /close/i }),
   );
   expect(app.asked).toEqual([null]);
-  for (const hear of app.hear) hear({ payload: { hash: null, side: "start" } });
+  for (const hear of app.hear) hear({ payload: { ...app.card, hash: null } });
   // The card stays drawn while it slides, then the window hides.
   await screen.findByText("Deep");
   await vi.waitFor(() => expect(app.shut).toBe(1));
-  expect(
-    container.querySelector("[data-open]")?.getAttribute("data-open"),
-  ).toBe("false");
+  expect(drawer.getAttribute("data-open")).toBe("false");
 });
