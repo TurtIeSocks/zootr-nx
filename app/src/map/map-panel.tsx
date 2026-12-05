@@ -13,6 +13,7 @@ import {
 import { call } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { CheckCard } from "@/map/check-card";
+import { matcher } from "@/map/check-query";
 import { DevContext } from "@/map/dev-view";
 import type { Mode } from "@/map/follow";
 import { forAge, offMap, rowsOn } from "@/map/levels";
@@ -61,6 +62,7 @@ export function MapPanel({
   const { state, all, doors, view, error } = useDevMap(seeded);
   const [stones] = useChecks.usePath("stones");
   const [hidden] = useUi.usePath("mapHiddenKinds");
+  const [query] = useUi.usePath("map.query");
   const follow = useFollow(state, mode);
   const clock = useClock();
   const reveal = useReveal(state, view.on);
@@ -79,13 +81,16 @@ export function MapPanel({
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
-  // A kind's layer is off: its checks get no pin, no list row, and no share
-  // of an area's badge. A check from a seed that kept no kind has no layer
-  // to lose.
-  const layered = useMemo(
-    () => aged.filter((r) => !r.spot.kind || !hidden.includes(r.spot.kind)),
-    [aged, hidden],
-  );
+  // A kind's layer is off, or the list's search leaves a check out: it
+  // gets no pin, no list row, and no share of an area's badge. A check
+  // from a seed that kept no kind has no layer to lose. Without the list
+  // there's no search to see, so none applies.
+  const layered = useMemo(() => {
+    const searched = matcher(list ? query : "", view);
+    return aged.filter(
+      (r) => (!r.spot.kind || !hidden.includes(r.spot.kind)) && searched(r),
+    );
+  }, [aged, hidden, list, query, view]);
   const rows = useMemo(
     () => (view.on ? layered : layered.filter(keeps(filter))),
     [layered, filter, view.on],
