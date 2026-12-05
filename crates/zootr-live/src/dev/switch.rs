@@ -73,6 +73,31 @@ impl<M: Memory> Dev<M> {
         })
     }
 
+    /// Take `buttons` from the game for the app's dev panel, or let go of
+    /// them with none. False, writing nothing, while the Randomizer tab's
+    /// page holds the controller: it's the game's own.
+    pub fn take(&self, buttons: u32) -> Result<bool> {
+        let at = self.main + u64::from(overlay::TAKES);
+        let now = self.game.u32(at)?;
+        if now != 0 && now & overlay::BY_APP == 0 {
+            return Ok(false);
+        }
+        let next = match buttons {
+            0 => 0,
+            b => b | overlay::BY_APP,
+        };
+        if next != now {
+            self.game.write(at, &next.to_le_bytes())?;
+        }
+        Ok(true)
+    }
+
+    /// The buttons held as the controller last read while any were taken,
+    /// in `nn::hid`'s bit order, the stick's leans among them.
+    pub fn held(&self) -> Result<u32> {
+        self.game.u32(self.main + u64::from(overlay::HELD_BUTTONS))
+    }
+
     /// Hide the game's minimap (in any seed, held on Link's update) for
     /// the app's own, or show it again.
     pub fn hide_minimap(&self, hide: bool) -> Result<()> {
@@ -133,6 +158,20 @@ mod tests {
         let word = dev.game.u32(dev.main + u64::from(SWITCHES)).unwrap();
         assert_eq!(word, switches::HEALTH | switches::HIDE_MINIMAP);
         assert!(dev.switches().unwrap().health);
+    }
+
+    #[test]
+    fn the_app_takes_marked_and_leaves_the_pages_take_alone() {
+        let dev = shared();
+        let at = dev.main + u64::from(overlay::TAKES);
+        assert!(dev.take(0b11).unwrap());
+        assert_eq!(dev.game.u32(at).unwrap(), 0b11 | overlay::BY_APP);
+        assert!(dev.take(0).unwrap());
+        assert_eq!(dev.game.u32(at).unwrap(), 0);
+        // The Randomizer tab's page holds it.
+        dev.game.write(at, &0b100_u32.to_le_bytes()).unwrap();
+        assert!(!dev.take(0b11).unwrap());
+        assert_eq!(dev.game.u32(at).unwrap(), 0b100);
     }
 
     #[test]
