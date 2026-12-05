@@ -2,7 +2,8 @@
 //! or overlays on it ([`super::overlay`]). While any is, a thread reads
 //! where the game's window is ten times a second, says so when it changes
 //! ([`GameFrame`]), and moves them to fit. For overlays it also reads the
-//! left stick's clicks, shows and hides each by its [`Show`], and hides the
+//! left stick's clicks, shows and hides each by its [`Show`] (all show
+//! with no game, so none is out of reach), and hides the
 //! game's minimap while the app's own is one.
 
 use std::collections::HashMap;
@@ -278,8 +279,8 @@ fn place_overlays(app: &AppHandle, game: Frame, overlays: &[(String, OverlayShap
     }
 }
 
-/// Shows each overlay that's up and hides the rest: all of them while
-/// there's no game.
+/// Shows each overlay that's up and hides the rest. While there's no game
+/// every one shows where it sits, so its menu can still be reached.
 fn show_overlays(
     app: &AppHandle,
     seen: &mut Seen,
@@ -289,7 +290,7 @@ fn show_overlays(
 ) {
     seen.up.retain(|l, _| overlays.iter().any(|(o, _)| o == l));
     for (label, overlay) in overlays {
-        let up = game && seen.toggle.shows(overlay.show, arranging);
+        let up = !game || seen.toggle.shows(overlay.show, arranging);
         if seen.up.get(label) == Some(&up) {
             continue;
         }
