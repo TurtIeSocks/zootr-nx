@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Frame, OnGame, PopShape } from "@/bindings";
 import { PopOut } from "@/pop-out/pop-out";
+import { SETTLES_MS } from "@/pop-out/use-window-frame";
 import { POP, useUi } from "@/stores/ui";
 import { Menu, shownItem } from "@/test/native-menu";
 
@@ -149,6 +150,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   calls = [];
   onMove = onResize = onGame = onArranging = undefined;
@@ -465,17 +467,25 @@ test("an overlay moved while arranging keeps its spot on the game, not a window'
   expect(useUi.getState().windowSize).toBeNull();
 });
 
-test("an overlay made before the game was seen takes its spot once it is", async () => {
+test("an overlay made before the game was seen takes its spot once the game holds still", async () => {
   useUi.setPath("pop.mode", "overlay");
   show();
   await waitFor(() => expect(onGame).toBeTruthy());
   expect(useUi.getState().pop.on).toBeNull();
   spot = ON;
-  await act(async () => onGame?.({ payload: GAME }));
+  vi.useFakeTimers();
+  // The game's window slides in: no spot while it moves.
+  act(() => onGame?.({ payload: { ...GAME, x: 900 } }));
+  await act(async () => vi.advanceTimersByTime(SETTLES_MS / 2));
+  act(() => onGame?.({ payload: GAME }));
+  await act(async () => vi.advanceTimersByTime(SETTLES_MS / 2));
+  expect(useUi.getState().pop.on).toBeNull();
+  await act(async () => vi.advanceTimersByTime(SETTLES_MS));
   expect(useUi.getState().pop.on).toEqual(ON);
   // A spot it has already isn't asked for again.
   spot = { ...ON, x: 0.5 };
-  await act(async () => onGame?.({ payload: GAME }));
+  act(() => onGame?.({ payload: GAME }));
+  await act(async () => vi.advanceTimersByTime(SETTLES_MS * 2));
   expect(useUi.getState().pop.on).toEqual(ON);
 });
 

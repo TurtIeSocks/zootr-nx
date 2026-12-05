@@ -12,6 +12,10 @@ export const isCollapsed = () => {
   return hasBar(mode) && collapsed;
 };
 
+/** How long the game's window must hold still before an overlay with no
+ * spot takes one on it. */
+export const SETTLES_MS = 500;
+
 /** The game places these: docked beside it, an overlay on it. */
 const onGame = (mode: string) => mode === "docked" || mode === "overlay";
 
@@ -96,16 +100,20 @@ export function useWindowFrame(fits: boolean): Frame | null {
     if (!onGame(mode)) return;
     let live = true;
     let stop = () => {};
+    let settling: ReturnType<typeof setTimeout> | undefined;
     void events.gameFrame
       .listen((e) => {
         if (!live) return;
         setGame(e.payload);
         // Made an overlay before the game was seen, it takes its spot from
-        // where it sits once it is.
+        // where it sits once the game's window holds still: it slides in
+        // when the game's fullscreen desktop comes up.
+        clearTimeout(settling);
         if (mode === "overlay" && e.payload && !useUi.getPath("pop.on"))
-          void commands.overlaySpot().then((on) => {
+          settling = setTimeout(async () => {
+            const on = await commands.overlaySpot();
             if (live && on) useUi.setPath("pop.on", on);
-          });
+          }, SETTLES_MS);
       })
       .then((un) => {
         if (live) stop = un;
@@ -113,6 +121,7 @@ export function useWindowFrame(fits: boolean): Frame | null {
       });
     return () => {
       live = false;
+      clearTimeout(settling);
       stop();
     };
   }, [mode]);
