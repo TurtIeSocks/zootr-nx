@@ -4,13 +4,11 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
-use super::Level;
-use super::act::{Touch, Used};
-use super::drive::Drive;
+use super::act::{self, Touch, Used};
 use super::kinds::{self, Act};
 use crate::dev::Dev;
 use crate::dev::collect::{self, Collected, Dismissed};
@@ -19,7 +17,6 @@ use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
-use crate::warp;
 
 /// What a use did, in the words a player says it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,11 +80,14 @@ impl fmt::Display for Touched {
         )?;
         match &self.way {
             Way::Use(used) => write!(f, "\n{used}")?,
-            // A collect's report lists the flags itself.
-            Way::Collect(collected) => return write!(f, "\n{collected}"),
+            Way::Collect(collected) => write!(f, "\n{collected}")?,
         }
         if let Some(closed) = &self.closed {
             write!(f, "\nclosed: {closed}")?;
+        }
+        if let Way::Collect(_) = self.way {
+            // A collect's report lists the flags itself.
+            return Ok(());
         }
         for line in &self.flags {
             write!(f, "\nflag {line}")?;
@@ -99,7 +99,7 @@ impl fmt::Display for Touched {
     }
 }
 
-/// Whether a placement named `name` is a pickup, which `collect` takes.
+/// Whether an actor named `name` is a pickup, which `collect` takes.
 fn pickup(name: &str) -> bool {
     kinds::is_item(name)
 }
@@ -124,9 +124,9 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
 }
 
 /// `use` `target`: a pickup is collected, anything else walked to and used,
-/// saving a frame as `shot` when given. While what it opened is open,
-/// `opened` has its turn (to save its frame), then it is closed and the
-/// flags are read.
+/// saving a frame as `shot` when given: a pickup's while its get plays,
+/// else once it is taken. While what it opened is open, `opened` has its
+/// turn (to save its frame), then it is closed and the flags are read.
 pub fn touched<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
@@ -137,28 +137,12 @@ pub fn touched<M: Memory, I: Input>(
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
     let hash = target.hash(dev, romfs)?;
-    let map = dev.state()?.map;
-    let name = (warp::placements_in(romfs, &map)?.into_iter())
-        .find(|p| p.hash == Some(hash))
-        .map(|p| p.name)
-        .with_context(|| format!("{hash} isn't placed in {map}"))?;
-    if pickup(&name) {
-        let collected = collect::collect_with(dev, gd, input, hash, opened)?;
-        return Ok(Touched {
-            name,
-            hash,
-            outcome: collected.gone.then_some(Outcome::Took),
-            closed: None,
-            flags: collected.flags.clone(),
-            changed: collected.changed.clone(),
-            way: Way::Collect(collected),
-        });
+    let live = evidence::live(dev, hash)?;
+    if live.as_ref().is_some_and(|a| pickup(&a.name)) {
+        return collected(dev, gd, input, hash, shot, opened);
     }
-    let level = Level::read(dev, romfs, game)?;
-    let placement = level.placement(hash)?;
-    let there = evidence::live(dev, hash)?.is_some();
     let mut watch = Watch::start(dev, gd)?;
-    let used = Drive::new(dev, input).touch(&level.graph(), placement, shot)?;
+    let used = act::used_as(dev, input, romfs, game, hash, shot)?;
     // An entry is never closed: what follows a door is play beyond it.
     let closed = match used.result {
         Touch::Entered => None,
@@ -166,15 +150,53 @@ pub fn touched<M: Memory, I: Input>(
     };
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
-    let gone = there && evidence::live(dev, hash)?.is_none();
+    let gone = live.is_some() && evidence::live(dev, hash)?.is_none();
     Ok(Touched {
-        outcome: outcome(&name, used.result, used.reached, !flags.is_empty(), gone),
-        name,
+        outcome: outcome(
+            &used.name,
+            used.result,
+            used.reached,
+            !flags.is_empty(),
+            gone,
+        ),
+        name: used.name.clone(),
         hash,
         way: Way::Use(used),
         closed,
         flags,
         changed,
+    })
+}
+
+/// [`touched`]'s collect way.
+fn collected<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    hash: u64,
+    mut shot: Option<PathBuf>,
+    mut opened: impl FnMut(&mut I) -> Result<()>,
+) -> Result<Touched> {
+    let mut saved = None;
+    let mut save = |input: &mut I, shot: &mut Option<PathBuf>| {
+        if let Some(to) = shot.take() {
+            saved = input.shot(&to).is_ok().then_some(to);
+        }
+    };
+    let (mut collected, closed) = collect::collect_with(dev, gd, input, hash, |input| {
+        save(input, &mut shot);
+        opened(input)
+    })?;
+    save(input, &mut shot);
+    collected.shot = saved;
+    Ok(Touched {
+        name: collected.name.clone(),
+        hash,
+        outcome: collected.gone.then_some(Outcome::Took),
+        closed,
+        flags: collected.flags.clone(),
+        changed: collected.changed.clone(),
+        way: Way::Collect(collected),
     })
 }
 
@@ -270,5 +292,38 @@ mod tests {
                 .starts_with("Obj_FakeTBox 77: nothing, by use")
         );
         assert!(serde_json::to_value(&nothing).unwrap()["outcome"].is_null());
+    }
+
+    #[test]
+    fn a_collect_says_what_closing_took_and_its_frame() {
+        let collected = Collected {
+            hash: 78,
+            name: "Item_FakeRupee".into(),
+            at: [1.0, 2.0, 3.0],
+            tries: vec![collect::Try::RunThrough],
+            gone: true,
+            flags: vec!["FakeRupee_Got false -> true".into()],
+            changed: vec![],
+            shot: Some(PathBuf::from("fake/use-78.png")),
+        };
+        let touched = Touched {
+            name: "Item_FakeRupee".into(),
+            hash: 78,
+            outcome: Some(Outcome::Took),
+            closed: Some(Dismissed {
+                presses: 1,
+                quiet: true,
+            }),
+            flags: collected.flags.clone(),
+            changed: vec![],
+            way: Way::Collect(collected),
+        };
+        let json = serde_json::to_value(&touched).unwrap();
+        assert_eq!(json["way"], "collect");
+        assert_eq!(json["closed"]["presses"], 1);
+        assert_eq!(json["report"]["shot"], "fake/use-78.png");
+        let text = touched.to_string();
+        assert!(text.contains("\nframe: fake/use-78.png\nclosed: quiet after 1 press"));
+        assert_eq!(text.matches("flag FakeRupee_Got").count(), 1, "{text}");
     }
 }

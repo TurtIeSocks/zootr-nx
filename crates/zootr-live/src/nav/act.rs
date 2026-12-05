@@ -356,10 +356,21 @@ pub fn used<M: Memory, I: Input>(
     game: &Path,
     hash: u64,
 ) -> Result<Used> {
+    used_as(dev, input, romfs, game, hash, Some(frame(hash)?))
+}
+
+/// [`used`], saving a frame as `shot` when given.
+pub(crate) fn used_as<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    romfs: &Romfs,
+    game: &Path,
+    hash: u64,
+    shot: Option<PathBuf>,
+) -> Result<Used> {
     let level = Level::read(dev, romfs, game)?;
-    let graph = level.graph();
     let placement = level.placement(hash)?;
-    Drive::new(dev, input).touch(&graph, placement, frame(hash)?)
+    Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 
 /// Turn Link toward `at`, then ZL, so the camera sits behind him (or

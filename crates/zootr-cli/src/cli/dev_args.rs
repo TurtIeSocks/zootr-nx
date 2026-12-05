@@ -145,7 +145,9 @@ pub(super) enum DevCommand {
     /// `shot`) while reading where Link stands every frame, then say how
     /// far he went, how high and low, and how far he got before he fell
     /// below his start height. With `--out`, saves the frames and
-    /// `trace.json` there.
+    /// `trace.json` there. A button that steps in a row name stays held
+    /// across them (`ZR~1 ZR+X~0.2` holds ZR 1.2 s): a double tap needs a
+    /// `wait` between.
     Trace {
         #[arg(required = true, value_parser = crate::nav::trace::Step::parse)]
         steps: Vec<crate::nav::trace::Step>,

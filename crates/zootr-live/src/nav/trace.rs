@@ -220,7 +220,7 @@ fn cues(steps: &[Step]) -> Result<Vec<(f32, Cue)>> {
             }
         }
         for (last, run) in runs {
-            let secs = starts[last] + steps[last].secs() - starts[i];
+            let secs: f32 = steps[i..=last].iter().map(Step::secs).sum();
             let ms = (secs * 1000.0).round() as u64;
             cues.push((starts[i], Cue::Line(line(&run.join("+"), Some(ms))?)));
         }
@@ -375,6 +375,25 @@ mod tests {
         assert_eq!(lines, [line("ZL~1.22"), line("LUp+X~0.12"), line("Y~0.2")]);
         let once = [Step::parse("LUp+A~0.5").unwrap()];
         assert_eq!(cues(&once).unwrap(), [(0.0, line("LUp+A~0.5"))]);
+    }
+
+    #[test]
+    fn a_script_with_no_repeat_sends_each_step_as_typed() {
+        let secs = [0.1, 0.0125, 0.0375, 0.3, 1.7, 0.0005, 2.4445, 0.33, 0.0105];
+        let buttons = ["A", "B", "LUp", "ZL", "X"];
+        let steps: Vec<_> = (secs.iter().enumerate())
+            .map(|(i, &s)| Step::Hold(buttons[i % buttons.len()].into(), s))
+            .collect();
+        let sent: Vec<_> = (cues(&steps).unwrap().into_iter())
+            .map(|(_, c)| c)
+            .collect();
+        let typed: Vec<_> = (steps.iter())
+            .map(|s| match s {
+                Step::Hold(b, s) => Cue::Line(line(b, Some((s * 1000.0).round() as u64)).unwrap()),
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(sent, typed);
     }
 
     #[test]

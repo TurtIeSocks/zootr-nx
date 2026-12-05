@@ -7,6 +7,7 @@
 //! onto it, A, for one that waits to be picked up.
 
 use std::fmt;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
@@ -74,6 +75,9 @@ pub struct Collected {
     pub gone: bool,
     pub flags: Vec<String>,
     pub changed: Vec<String>,
+    /// The frame saved, by a caller that asked for one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shot: Option<PathBuf>,
 }
 
 impl fmt::Display for Collected {
@@ -94,6 +98,9 @@ impl fmt::Display for Collected {
         }
         for line in &self.changed {
             write!(f, "\nchanged {line}")?;
+        }
+        if let Some(shot) = &self.shot {
+            write!(f, "\nframe: {}", shot.display())?;
         }
         Ok(())
     }
@@ -186,18 +193,18 @@ pub fn collect<M: Memory, I: Input>(
     input: &mut I,
     hash: u64,
 ) -> Result<Collected> {
-    collect_with(dev, gd, input, hash, |_| Ok(()))
+    Ok(collect_with(dev, gd, input, hash, |_| Ok(()))?.0)
 }
 
 /// [`collect`], giving `opened` its turn while a try's get plays, before
-/// it closes.
+/// it closes, with what the last close took.
 pub fn collect_with<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     hash: u64,
     mut opened: impl FnMut(&mut I) -> Result<()>,
-) -> Result<Collected> {
+) -> Result<(Collected, Option<Dismissed>)> {
     let pickup = evidence::live(dev, hash)?
         .with_context(|| format!("{hash} has no live actor: taken already, or not loaded"))?;
     ensure!(
@@ -210,6 +217,7 @@ pub fn collect_with<M: Memory, I: Input>(
     let mut watch = Watch::start(dev, gd)?;
     let mut tries = vec![];
     let mut gone = false;
+    let mut closed = None;
     for t in Try::ALL {
         match t {
             Try::PressA => dev.warp(at)?,
@@ -219,7 +227,7 @@ pub fn collect_with<M: Memory, I: Input>(
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
-        close(dev, input, &mut opened)?;
+        closed = close(dev, input, &mut opened)?.or(closed);
         if evidence::live(dev, hash)?.is_none() {
             gone = true;
             break;
@@ -227,7 +235,7 @@ pub fn collect_with<M: Memory, I: Input>(
     }
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
-    Ok(Collected {
+    let collected = Collected {
         hash,
         name: pickup.name,
         at,
@@ -235,7 +243,9 @@ pub fn collect_with<M: Memory, I: Input>(
         gone,
         flags,
         changed,
-    })
+        shot: None,
+    };
+    Ok((collected, closed))
 }
 
 #[cfg(test)]
