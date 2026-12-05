@@ -32,8 +32,21 @@ mod mac {
     }
 
     /// Makes `window` a panel when it floats, and a window again when it
-    /// doesn't.
+    /// doesn't. The plugin calls AppKit on whatever thread calls it, and
+    /// AppKit off the main thread takes the app down, so this runs there
+    /// and waits (inline when already on it).
     pub(in crate::pop_out) fn set(window: &WebviewWindow, floats: bool) -> tauri::Result<()> {
+        let (done, result) = std::sync::mpsc::channel();
+        let on_main = window.clone();
+        window.run_on_main_thread(move || {
+            let _ = done.send(set_here(&on_main, floats));
+        })?;
+        result
+            .recv()
+            .map_err(|_| anyhow::anyhow!("the main thread dropped the panel change"))?
+    }
+
+    fn set_here(window: &WebviewWindow, floats: bool) -> tauri::Result<()> {
         let nonactivating = || StyleMask::empty().nonactivating_panel().into();
         match (
             floats,
