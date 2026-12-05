@@ -163,11 +163,14 @@ fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
         .collect())
 }
 
+/// The placements standing for a check in each map it's in, by its hash.
+type StandIns = HashMap<u64, Vec<u64>>;
+
 /// Every check, every pickup kind and every shop slot included whatever
 /// the settings deal, with the placements standing for each shop slot. A
 /// slot left out here gets no part, and logic would ask for every
 /// obstacle in its map.
-fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, Vec<u64>>)> {
+fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
     let slots = crate::shops::slots(romfs)?;
@@ -190,7 +193,7 @@ pub(super) struct Whole {
     pub checks: Vec<ItemCheck>,
     /// The placements standing for a check in each map it's in (a shop
     /// slot's goods in each age's), by its hash.
-    stand_ins: HashMap<u64, Vec<u64>>,
+    stand_ins: StandIns,
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
 }
