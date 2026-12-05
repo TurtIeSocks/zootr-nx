@@ -117,9 +117,10 @@ impl Header {
 /// then each level lowest first: the actor it drops, then the pouch name
 /// it's owned as, each a length byte and the name with a NUL.
 ///
-/// The credits follow: each a name the same way, then the [`Credit`] its
+/// The credits follow: each the name's [`fnv`], then the [`Credit`] its
 /// find sets. A chest's flow credits a dungeon item by its exact name, so a
-/// copy of one is credited here.
+/// copy of one is credited here. A hash, not the name, keeps a seed with
+/// every copy inside the table's room.
 pub struct Table<'a> {
     pub offsets: &'static Offsets,
     pub flags: u32,
@@ -163,16 +164,10 @@ impl<'a> Table<'a> {
         if self.flags & ICE_TRAPS != 0 && name.starts_with(crate::traps::ITEM.as_bytes()) {
             return Some(Credit::Freeze);
         }
-        let mut rest = self.credits;
-        while let Some((&len, after)) = rest.split_first() {
-            let found = after.get(..len as usize)?;
-            let entry = after.get(len as usize + 1..)?.first_chunk()?;
-            if found == name {
-                return Credit::read(entry);
-            }
-            rest = &after[len as usize + 1 + Credit::SIZE..];
-        }
-        None
+        let hash = fnv(name).to_le_bytes();
+        let (entries, _) = self.credits.as_chunks::<CREDIT_SIZE>();
+        let entry = entries.iter().find(|e| e[..4] == hash)?;
+        Credit::read(entry[4..].first_chunk()?)
     }
 
     /// Each line: its number, whether it's [`KEYED`], and its levels.
@@ -223,6 +218,9 @@ pub enum Credit {
     /// An ice trap: Link freezes once he's free to.
     Freeze,
 }
+
+/// A credit in the table: its name's hash, then the [`Credit`].
+const CREDIT_SIZE: usize = 4 + Credit::SIZE;
 
 impl Credit {
     const SIZE: usize = 9;
@@ -479,7 +477,7 @@ pub fn encode(
     }
     let size = body.len();
     for (name, credit) in credits {
-        push_name(&mut body, name);
+        body.extend(fnv(name.as_bytes()).to_le_bytes());
         body.extend(credit.bytes());
     }
     let credits = body.len() - size;
