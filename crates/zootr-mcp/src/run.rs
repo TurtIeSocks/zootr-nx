@@ -62,7 +62,7 @@ pub(crate) struct Record {
     pub joined: bool,
     pub game: Option<String>,
     /// The first game the run kept: the process plays it from then on.
-    named: Option<String>,
+    pub(crate) named: Option<String>,
     /// Dropped, the hold is renewed no more.
     pub keeper: Option<std::sync::mpsc::Sender<()>>,
     /// Stops the seed's build before it installs, while it runs.

@@ -7,7 +7,6 @@ use rmcp::schemars;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zootr_live::dev::Goal;
-use zootr_live::live;
 
 use crate::boxes::asked;
 use crate::frame::Play;
@@ -60,9 +59,6 @@ pub struct Answered {
     pub frames: Vec<String>,
     /// The question's `yes` goals as they read at the answer.
     pub goals: Vec<Goal>,
-    /// Why the goals couldn't be read.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub unread: Option<String>,
     /// Its minutes, from the answer before it.
     pub minutes: u32,
 }
@@ -77,7 +73,6 @@ impl Answered {
             note: String::new(),
             frames: Vec::new(),
             goals: Vec::new(),
-            unread: None,
             minutes: 0,
         }
     }
@@ -104,28 +99,24 @@ impl Runner {
             Err(refused) => return Ok(*refused),
         };
         if answer.frames.is_empty() {
-            let why = "an answer cites at least one frame of this run by its id (f003): every \
-                       act saves one, and see and frame save one now";
+            let why = "an answer cites at least one frame of this run, by its id (f003) or the \
+                       name frame gave it: every act saves one, and see and frame save one now";
             return Ok(Said::refused("no frame", why));
         }
-        let unknown: Vec<_> = (answer.frames.iter())
-            .filter(|id| !self.shots.has(id))
-            .cloned()
-            .collect();
-        if !unknown.is_empty() {
-            let why = format!("not frames of this run: {}", unknown.join(", "));
-            return Ok(Said::refused("unknown frame", why));
+        let mut ids = Vec::new();
+        for cited in &answer.frames {
+            match self.shots.cited(cited) {
+                Ok(id) => ids.push(id),
+                Err(refused) => return Ok(*refused),
+            }
         }
-        let (goals, unread) = match question.yes.is_empty() {
-            true => (Vec::new(), None),
-            false => match game.goals(&question.yes) {
-                Ok(goals) => (goals, None),
-                Err(e) if live::is_final(&e) => return Err(e),
-                Err(e) => (Vec::new(), Some(format!("{e:#}"))),
-            },
+        // Goals that can't be read give the answer up: nothing is kept.
+        let goals = match question.yes.is_empty() {
+            true => Vec::new(),
+            false => game.goals(&question.yes)?,
         };
         let caption = format!("question {}: {}", answer.question, answer.verdict);
-        let frames: Vec<_> = (answer.frames.iter())
+        let frames: Vec<_> = (ids.iter())
             .map(|id| match self.shots.evidence(id, id, &caption) {
                 Ok(evidenced) => json!(evidenced),
                 Err(e) => json!({ "frame": id, "unsaved": format!("{e:#}") }),
@@ -133,9 +124,8 @@ impl Runner {
             .collect();
         let answered = Answered {
             note: answer.note,
-            frames: answer.frames,
+            frames: ids,
             goals,
-            unread,
             ..Answered::new(answer.question, &question, answer.verdict)
         };
         let next = self.boxes.answer(self.world.now(), answered.clone());
@@ -226,15 +216,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_answer_whose_goals_cant_be_read_is_kept_and_says_why() {
+    async fn an_answer_whose_goals_cant_be_read_gives_up_and_keeps_nothing() {
         let (client, world) = playing().await;
         let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
         world.fakes.failing_goals();
         let said = call(&client, "answer", answer(1, &[frame.as_str().unwrap()])).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("failed"))
+        );
+        assert!(
+            said["why"]
+                .as_str()
+                .unwrap()
+                .contains("the fake goals can't be read"),
+            "{said}"
+        );
+        assert!(
+            !world.evidence().join("captions.tsv").exists(),
+            "nothing kept"
+        );
+        let again = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(
+            again["evidence"]["open"]["question"], 1,
+            "still open: {again}"
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_answer_cites_a_frame_by_the_name_frame_gave_it() {
+        let (client, world) = playing().await;
+        let saved = call(
+            &client,
+            "frame",
+            json!({ "name": "forest", "caption": "fake" }),
+        )
+        .await;
+        let said = call(&client, "answer", answer(1, &["forest"])).await;
         assert_eq!(said["kind"], "done", "{said}");
-        let unread = said["evidence"]["answered"]["unread"].as_str().unwrap();
-        assert_eq!(unread, "the fake goals can't be read", "{said}");
-        assert_eq!(said["evidence"]["answered"]["goals"], json!([]), "{said}");
+        assert_eq!(
+            said["evidence"]["answered"]["frames"],
+            json!([saved["frame"]])
+        );
+        let captions = std::fs::read_to_string(world.evidence().join("captions.tsv")).unwrap();
+        assert_eq!(
+            captions.lines().count(),
+            1,
+            "made evidence once: {captions}"
+        );
         client.cancel().await.unwrap();
     }
 }

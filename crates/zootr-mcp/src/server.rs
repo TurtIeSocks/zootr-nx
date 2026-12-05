@@ -159,7 +159,8 @@ impl Server {
     fn said(&self, tool: &str, args: Value, said: Said) -> CallToolResult {
         let said = self.runner.clocked(said);
         let dir = self.runner.shots.made().ok();
-        self.runner.log.write(dir, tool, args, &said);
+        let over = self.runner.frame.over().is_some();
+        self.runner.log.write(dir, tool, args, &said, over);
         said.result()
     }
 
@@ -324,11 +325,10 @@ impl Server {
         let verb = |game: &mut dyn Play, runner: &Runner, seeing: Seeing| {
             let shots = &runner.shots;
             let id = match seeing.frame {
-                Some(id) if !shots.has(&id) => {
-                    let why = format!("{id} isn't a frame of this run");
-                    return Ok(Said::refused("unknown frame", why));
-                }
-                Some(id) => id,
+                Some(cited) => match shots.cited(&cited) {
+                    Ok(id) => id,
+                    Err(refused) => return Ok(*refused),
+                },
                 None => shots.take(game)?,
             };
             let picture = shots.picture(&id)?;
@@ -360,8 +360,12 @@ impl Server {
     ) -> CallToolResult {
         let verb = |game: &mut dyn Play, runner: &Runner, framing| {
             let Framing { name, caption } = framing;
-            if !zootr::kept::plain(&name) {
-                let why = format!("an evidence name is one plain word, not {name:?}");
+            let id = name
+                .strip_prefix('f')
+                .is_some_and(|n| n.parse::<u32>().is_ok());
+            if !zootr::kept::plain(&name) || id {
+                let why =
+                    format!("an evidence name is one plain word, not a frame's id: not {name:?}");
                 return Ok(Said::refused("bad name", why));
             }
             if runner.shots.named(&name) {
@@ -883,7 +887,18 @@ mod tests {
             (&json!("refused"), &json!("bad name"))
         );
         assert!(bad.get("link").is_none(), "a refusal reads nothing: {bad}");
-        let seen = crate::fake_world::call(&client, "see", json!({ "frame": "f001" })).await;
+        let id = crate::fake_world::call(&client, "frame", json!({ "name": "f002" })).await;
+        assert_eq!(id["outcome"], "bad name", "{id}");
+        let split = json!({ "name": "fake-split", "caption": "fake\tdoor\r\nshut" });
+        crate::fake_world::call(&client, "frame", split).await;
+        let captions = std::fs::read_to_string(evidence.join("captions.tsv")).unwrap();
+        assert_eq!(captions.lines().count(), 2, "{captions:?}");
+        assert!(
+            captions.ends_with("\tfake-split.jpg\tfake door  shut\n"),
+            "{captions:?}"
+        );
+        let seen = crate::fake_world::call(&client, "see", json!({ "frame": "fake-door" })).await;
+        assert_eq!(seen["frame"], "f001", "{seen}");
         assert!(
             seen["why"].as_str().unwrap().contains("evidence at"),
             "{seen}"

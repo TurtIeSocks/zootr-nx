@@ -111,9 +111,18 @@ impl FakeWorld {
         }
     }
 
-    /// The run's evidence folder.
+    /// The run's evidence folder: under the day the server made it,
+    /// today's until it has.
     pub fn evidence(&self) -> std::path::PathBuf {
-        Shots::new(self.files()).evidence_dir()
+        let files = self.files();
+        let days = files.plays.join(&files.run).join("evidence");
+        let made = std::fs::read_dir(&days)
+            .ok()
+            .and_then(|mut days| days.next());
+        match made {
+            Some(day) => day.unwrap().path().join(&files.session),
+            None => Shots::new(files).evidence_dir(),
+        }
     }
 
     fn with<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {

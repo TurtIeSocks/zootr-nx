@@ -196,6 +196,32 @@ impl Shots {
         self.taken().landed.contains(id)
     }
 
+    /// The frame `cited` is, by its id or the name `frame` gave it, or
+    /// the refusal that it's no frame of this run.
+    pub fn cited(&self, cited: &str) -> Result<String, Box<Said>> {
+        if self.has(cited) {
+            return Ok(cited.into());
+        }
+        let file = format!("{cited}.jpg");
+        let taken = self.taken();
+        let named = (taken.evidence.values()).find(|e| e.path.file_name() == Some(file.as_ref()));
+        match named {
+            Some(evidenced) => Ok(evidenced.frame.clone()),
+            None => {
+                let why = format!("{cited} is no frame of this run, by id or by name");
+                Err(Said::refused("unknown frame", why).into())
+            }
+        }
+    }
+
+    /// Whether the run has its folder: a slot was granted.
+    pub fn claimed(&self) -> bool {
+        self.claimed
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some()
+    }
+
     /// The evidence frame `id` is, if it is.
     pub fn evidenced(&self, id: &str) -> Option<Evidenced> {
         self.taken().evidence.get(id).cloned()
@@ -217,14 +243,16 @@ impl Shots {
         if let Some(done) = self.evidenced(id) {
             return Ok(done);
         }
-        ensure!(self.has(id), "{id} isn't a frame of this run");
         let dir = self.made()?;
         let file = format!("{name}.jpg");
         let path = dir.join(&file);
         std::fs::write(&path, self.picture(id)?)
             .with_context(|| format!("writing {}", path.display()))?;
         let time = jiff::Zoned::now().strftime("%T");
-        let line = format!("{time}\t{file}\t{}\n", caption.replace(['\t', '\n'], " "));
+        let line = format!(
+            "{time}\t{file}\t{}\n",
+            caption.replace(['\t', '\n', '\r'], " ")
+        );
         let captions = dir.join("captions.tsv");
         let mut tsv = std::fs::File::options()
             .create(true)

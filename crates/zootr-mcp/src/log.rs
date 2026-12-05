@@ -64,11 +64,11 @@ impl Log {
             .clone()
     }
 
-    /// Keep `tool`'s call with `args`, which answered `said`, and write
-    /// its line to `to`, the calls before it too when the file is new. A
-    /// line that can't be written is said on standard error: the call it
-    /// logs still answers.
-    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said) {
+    /// Keep `tool`'s call with `args`, which answered `said`, unless the
+    /// run is `over`, and write its line to `to`, the calls before it too
+    /// when the file is new. A line that can't be written is said on
+    /// standard error: the call it logs still answers.
+    pub fn write(&self, to: Option<PathBuf>, tool: &str, args: Value, said: &Said, over: bool) {
         let called = Called {
             time: jiff::Zoned::now().strftime("%T").to_string(),
             tool: tool.into(),
@@ -79,15 +79,20 @@ impl Log {
             frame: said.frame.clone(),
         };
         let mut all = self.called.lock().unwrap_or_else(|e| e.into_inner());
-        all.push(called);
         let Some(dir) = to else {
+            if !over {
+                all.push(called);
+            }
             return;
         };
         let path = dir.join("log.txt");
         let lines: String = match path.exists() {
-            true => all[all.len() - 1..].iter().map(Called::line).collect(),
-            false => all.iter().map(Called::line).collect(),
+            true => called.line(),
+            false => all.iter().chain([&called]).map(Called::line).collect(),
         };
+        if !over {
+            all.push(called);
+        }
         drop(all);
         let written = std::fs::File::options()
             .create(true)

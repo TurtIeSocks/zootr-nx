@@ -35,7 +35,7 @@ pub struct Reported {
 }
 
 /// What the report is made from.
-struct Run {
+struct Ran {
     start: String,
     session: String,
     slot: String,
@@ -50,15 +50,24 @@ struct Run {
 }
 
 impl Runner {
-    /// Write the report of a run that `why` ended as `finished`: `None`
-    /// when no start was ever read. Nothing in it, a panic included,
-    /// reaches the end.
-    pub(crate) fn report(&self, why: &End, finished: &Finished) -> Option<Reported> {
-        let (checked, slot, seed) = self.begun()?;
+    /// Write the report of a run that `why` ended as `finished`, once it
+    /// had a slot: with none, there's no folder and no report, and it
+    /// says so. Nothing in it, a panic included, reaches the end.
+    pub(crate) fn report(&self, why: &End, finished: &Finished) -> Reported {
+        let begun = self.begun().filter(|_| self.shots.claimed());
+        let Some((checked, slot, seed)) = begun else {
+            let none = "the run never had a slot, so it has no report";
+            return Reported {
+                path: None,
+                mirror: None,
+                summary: none.into(),
+                unwritten: Some(none.into()),
+            };
+        };
         let written = catch_unwind(AssertUnwindSafe(|| {
             let now = self.world.now();
             let (answers, minutes) = self.boxes.answers(now).unwrap_or_default();
-            let run = Run {
+            let run = Ran {
                 start: checked.name.clone(),
                 session: self.shots.files().session.clone(),
                 slot,
@@ -80,7 +89,7 @@ impl Runner {
             Ok(done) => done,
             Err(_) => (String::new(), Err(anyhow::anyhow!("the report crashed"))),
         };
-        Some(match written {
+        match written {
             Ok(path) => Reported {
                 mirror: self.shots.mirrored("report.md"),
                 path: Some(path),
@@ -96,13 +105,14 @@ impl Runner {
                     unwritten: Some(format!("{e:#}")),
                 }
             }
-        })
+        }
     }
 
-    /// The start, the slot and the seed's number, once the start is read.
+    /// The start, the slot it was granted first and the seed's number,
+    /// once the start is read.
     fn begun(&self) -> Option<(Arc<Checked>, String, Option<u64>)> {
         let record = self.record();
-        let (checked, game) = (record.checked.clone()?, record.game.clone());
+        let (checked, game) = (record.checked.clone()?, record.named.clone());
         Some((
             checked,
             game.unwrap_or_default(),
@@ -117,7 +127,7 @@ impl Runner {
     }
 }
 
-impl Run {
+impl Ran {
     fn summary(&self) -> String {
         let verdicts: Vec<_> = self.answers.iter().map(|a| a.verdict.to_string()).collect();
         let gave = self
@@ -205,7 +215,12 @@ impl Run {
         md.push_str("## Counts\n\n| Tool | Done | Gave up | Refused |\n|---|---|---|---|\n");
         let mut counts: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
         for c in &self.called {
-            counts.entry(c.tool.as_str()).or_default()[c.kind as usize] += 1;
+            let at = match c.kind {
+                Kind::Done => 0,
+                Kind::GaveUp => 1,
+                Kind::Refused => 2,
+            };
+            counts.entry(c.tool.as_str()).or_default()[at] += 1;
         }
         for (tool, [done, gave, refused]) in &counts {
             let _ = writeln!(md, "| {tool} | {done} | {gave} | {refused} |");
@@ -235,9 +250,6 @@ fn answered(md: &mut String, answer: &Answered) {
     let _ = writeln!(md, "- Note: {}", or_none(&answer.note));
     let _ = writeln!(md, "- Frames: {}", answer.frames.join(", "));
     let _ = writeln!(md, "- Minutes: {}", answer.minutes);
-    if let Some(why) = &answer.unread {
-        let _ = writeln!(md, "- Goals: unread, {why}");
-    }
     for goal in &answer.goals {
         let now = goal
             .now
@@ -280,6 +292,8 @@ mod tests {
     use crate::world::Times;
 
     const SENSE: Duration = Duration::from_secs(10);
+    /// What a wait for another thread's write may take: only "not forever".
+    const LONG: Duration = Duration::from_secs(30);
 
     #[tokio::test]
     async fn finish_writes_the_reports_seven_parts_from_a_scripted_run() {
@@ -344,6 +358,38 @@ mod tests {
         client.cancel().await.unwrap();
     }
 
+    /// Wait for the report at `path` to be whole, as an end writes it
+    /// after the game's quit and the turn's free.
+    async fn reported(path: &std::path::Path) -> String {
+        let start = std::time::Instant::now();
+        loop {
+            match std::fs::read_to_string(path) {
+                Ok(md) if md.contains("## Close") => return md,
+                _ => assert!(start.elapsed() < LONG, "no report at {}", path.display()),
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    #[test]
+    fn a_run_that_never_had_a_slot_has_no_report_and_no_folder() {
+        let world = crate::fake_world::FakeWorld::new();
+        let frame = std::sync::Arc::new(crate::frame::Frame::default());
+        let files = world.files();
+        let runner = std::sync::Arc::new(crate::run::Runner::new(
+            std::sync::Arc::new(world.clone()),
+            frame,
+            QUICK,
+            SENSE,
+            files.clone(),
+        ));
+        let finished = runner.end(crate::End::Idle, false).unwrap();
+        let report = finished.report.unwrap();
+        assert_eq!(report.path, None);
+        assert!(report.unwritten.unwrap().contains("never had a slot"));
+        assert!(!files.plays.join(&files.run).exists());
+    }
+
     #[tokio::test]
     async fn the_hard_stop_writes_the_report() {
         let times = Times {
@@ -356,16 +402,7 @@ mod tests {
         let (client, ..) = client(server, pending()).await;
         call(&client, "start", json!({ "name": "fake-run" })).await;
         world.seen("free").await;
-        let path = world.evidence().join("report.md");
-        // The report is written after the free: wait for it.
-        let start = std::time::Instant::now();
-        let md = loop {
-            match std::fs::read_to_string(&path) {
-                Ok(md) if md.contains("## Close") => break md,
-                _ => assert!(start.elapsed() < SENSE, "no report at {}", path.display()),
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        };
+        let md = reported(&world.evidence().join("report.md")).await;
         assert!(md.contains("past its box with no finish"), "{md}");
         client.cancel().await.unwrap();
     }

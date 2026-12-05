@@ -71,7 +71,7 @@ pub struct Finished {
     pub freed: bool,
     /// Why it wasn't, when it was held.
     pub kept: Option<String>,
-    /// The run's report, once its start was read.
+    /// The run's report, or why there's none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub report: Option<Reported>,
 }
@@ -176,7 +176,7 @@ impl Runner {
         };
         finished.freed = joined && finished.kept.is_none();
         // Last: the game is quit and the turn free whatever becomes of it.
-        finished.report = self.report(&why, &finished);
+        finished.report = Some(self.report(&why, &finished));
         drop(ended);
         Ok(finished)
     }
