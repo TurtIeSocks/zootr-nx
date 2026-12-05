@@ -484,6 +484,10 @@ test("an overlay keeps where the game put it, and has no bar till arranged", asy
   const corner = document.querySelector('[data-edge="SouthEast"]');
   fireEvent.pointerDown(corner as Element, { button: 0 });
   expect(win.startResizeDragging).toHaveBeenCalledWith("SouthEast");
+  // An edge of the game it's stuck to shows as a bar.
+  expect(document.querySelector("[data-stuck]")).toBeNull();
+  act(() => useUi.setPath("pop.on", { ...ON, snap_x: "start" }));
+  expect(document.querySelectorAll("[data-stuck]")).toHaveLength(1);
   act(() => onArranging?.({ payload: false }));
   expect(document.querySelector("[data-edge]")).toBeNull();
 });

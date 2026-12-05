@@ -1,5 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { PointerEvent } from "react";
+import type { Edge } from "@/bindings";
+import { useUi } from "@/stores/ui";
 
 type Direction = Parameters<
   ReturnType<typeof getCurrentWindow>["startResizeDragging"]
@@ -21,9 +23,21 @@ const EDGES: [Direction, string][] = [
   ["SouthEast", `${CORNER} right-0 bottom-0 cursor-nwse-resize`],
 ];
 
+/** Where the bar marking a stuck edge sits, across then down. */
+const STUCK: Record<"x" | "y", Record<Edge, string>> = {
+  x: { start: "inset-y-0 left-0 w-1", end: "inset-y-0 right-0 w-1" },
+  y: { start: "inset-x-0 top-0 h-1", end: "inset-x-0 bottom-0 h-1" },
+};
+
 /** The edges and corners an overlay resizes by while it's arranged, drawn
- * so it shows that it can be. */
+ * so it shows that it can be, and a bar on each edge of the game's
+ * picture it's stuck to. */
 export function ResizeEdges() {
+  const [on] = useUi.usePath("pop.on");
+  const stuck = [
+    on?.snap_x && STUCK.x[on.snap_x],
+    on?.snap_y && STUCK.y[on.snap_y],
+  ].filter((at): at is string => !!at);
   const drag = (to: Direction) => (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -32,6 +46,13 @@ export function ResizeEdges() {
   return (
     <>
       <div className="pointer-events-none absolute inset-0 z-50 rounded-sm border-2 border-primary/70 border-dashed" />
+      {stuck.map((at) => (
+        <div
+          key={at}
+          data-stuck
+          className={`pointer-events-none absolute z-50 bg-primary ${at}`}
+        />
+      ))}
       {EDGES.map(([to, className]) => (
         <div
           key={to}

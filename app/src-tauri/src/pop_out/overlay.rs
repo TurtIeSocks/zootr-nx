@@ -1,21 +1,81 @@
 //! Overlays: pop outs on the game's picture, each kept as a part of the
 //! game's window so it follows the game as it moves and scales with it,
-//! and shown always, or by the left stick's click (toggled or held), as
-//! the hook counts it.
+//! maybe stuck to the picture's edges, and shown always, or by the left
+//! stick's click (toggled or held), as the hook counts it.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use zootr_live::dev::Stick;
 use zootr_live::game_window::Frame;
 
+/// How near an edge of the game's picture, in points, an overlay let go
+/// sticks to it.
+const SNAP: f64 = 24.0;
+/// A windowed game's title bar, above its picture.
+const TITLE_BAR: f64 = 28.0;
+
 /// Where an overlay sits, as fractions of the game's window: 0 is its left
-/// or top edge, 1 its right or bottom.
+/// or top edge, 1 its right or bottom. Stuck to the picture's left or
+/// right edge alone, it's the picture's full height; stuck to a corner, or
+/// to the top or bottom alone, it keeps its size.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, Type)]
 pub(crate) struct OnGame {
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    /// The picture's left (start) or right (end) edge it's stuck to.
+    #[serde(default)]
+    pub snap_x: Option<Edge>,
+    /// The picture's top (start) or bottom (end) edge it's stuck to.
+    #[serde(default)]
+    pub snap_y: Option<Edge>,
+}
+
+/// One end of the game's picture, across or down.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Edge {
+    Start,
+    End,
+}
+
+impl Edge {
+    /// Where something `size` long starts, flush with this end of `from`
+    /// to `from + len`.
+    fn at(self, from: f64, len: f64, size: f64) -> f64 {
+        match self {
+            Edge::Start => from,
+            Edge::End => from + len - size,
+        }
+    }
+
+    /// The end of `from` to `from + len` that `at` to `at + size` lies
+    /// against, if either.
+    fn near(from: f64, len: f64, at: f64, size: f64) -> Option<Self> {
+        let close = |a: f64, b: f64| (a - b).abs() <= SNAP;
+        if close(at, from) {
+            Some(Edge::Start)
+        } else if close(at + size, from + len) {
+            Some(Edge::End)
+        } else {
+            None
+        }
+    }
+}
+
+/// The game's picture in its window `game`: below the title bar, unless
+/// it's `fullscreen`.
+pub fn picture(game: &Frame, fullscreen: bool) -> Frame {
+    if fullscreen {
+        return *game;
+    }
+    let bar = TITLE_BAR.min(game.height);
+    Frame {
+        y: game.y + bar,
+        height: game.height - bar,
+        ..*game
+    }
 }
 
 /// When an overlay shows.
@@ -42,25 +102,47 @@ pub(crate) struct OverlayShape {
 }
 
 impl OnGame {
-    /// The frame this part of `game` is.
-    pub fn of(self, game: &Frame) -> Frame {
-        Frame {
+    /// The frame this part of `game` is, stuck to its `picture`'s edges as
+    /// it says.
+    pub fn of(self, game: &Frame, picture: &Frame) -> Frame {
+        let mut at = Frame {
             x: game.x + self.x * game.width,
             y: game.y + self.y * game.height,
             width: self.width * game.width,
             height: self.height * game.height,
+        };
+        if let Some(side) = self.snap_x {
+            at.x = side.at(picture.x, picture.width, at.width);
         }
+        match self.snap_y {
+            Some(side) => at.y = side.at(picture.y, picture.height, at.height),
+            None if self.snap_x.is_some() => {
+                at.y = picture.y;
+                at.height = picture.height;
+            }
+            None => {}
+        }
+        at
     }
 
-    /// `window` as a part of `game`, moved onto it where it hangs off it.
-    pub fn from(window: &Frame, game: &Frame) -> Self {
+    /// `window` as a part of `game`, moved onto it where it hangs off it,
+    /// and stuck to the edges of the `picture` it lies against. One that
+    /// spans the picture's height sticks to its side alone, so it keeps
+    /// spanning it.
+    pub fn from(window: &Frame, game: &Frame, picture: &Frame) -> Self {
         let width = (window.width / game.width).min(1.0);
         let height = (window.height / game.height).min(1.0);
+        let snap_x = Edge::near(picture.x, picture.width, window.x, window.width);
+        let spans = (window.height - picture.height).abs() <= SNAP;
+        let snap_y = Edge::near(picture.y, picture.height, window.y, window.height)
+            .filter(|_| !(spans && snap_x.is_some()));
         Self {
             x: ((window.x - game.x) / game.width).clamp(0.0, 1.0 - width),
             y: ((window.y - game.y) / game.height).clamp(0.0, 1.0 - height),
             width,
             height,
+            snap_x,
+            snap_y,
         }
     }
 }
@@ -119,26 +201,67 @@ mod tests {
         height: 720.0,
     };
 
+    /// A spot in the middle of the game, stuck to nothing.
+    const MIDDLE: OnGame = OnGame {
+        x: 0.25,
+        y: 0.25,
+        width: 0.25,
+        height: 0.5,
+        snap_x: None,
+        snap_y: None,
+    };
+
     #[test]
     fn a_part_of_the_game_follows_it_and_scales_with_it() {
-        let on = OnGame {
-            x: 0.75,
-            y: 0.5,
-            width: 0.25,
-            height: 0.5,
-        };
-        let at = on.of(&GAME);
+        let at = MIDDLE.of(&GAME, &GAME);
         assert_eq!(
             (at.x, at.y, at.width, at.height),
-            (1060.0, 410.0, 320.0, 360.0)
+            (420.0, 230.0, 320.0, 360.0)
         );
         let bigger = Frame {
             width: 2560.0,
             height: 1440.0,
             ..GAME
         };
-        assert_eq!(on.of(&bigger).width, 640.0);
-        assert_eq!(OnGame::from(&at, &GAME), on);
+        assert_eq!(MIDDLE.of(&bigger, &bigger).width, 640.0);
+        assert_eq!(OnGame::from(&at, &GAME, &GAME), MIDDLE);
+    }
+
+    #[test]
+    fn let_go_by_an_edge_it_sticks_and_a_side_spans_the_picture() {
+        let shown = picture(&GAME, false);
+        assert_eq!((shown.y, shown.height), (78.0, 692.0));
+        assert_eq!(picture(&GAME, true), GAME);
+        // Near the left edge: stuck there, the picture's full height.
+        let left = Frame {
+            x: GAME.x + 10.0,
+            y: 300.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        let on = OnGame::from(&left, &GAME, &shown);
+        assert_eq!((on.snap_x, on.snap_y), (Some(Edge::Start), None));
+        let at = on.of(&GAME, &shown);
+        assert_eq!((at.x, at.y, at.height), (GAME.x, 78.0, 692.0));
+        // Fullscreen, the same spot spans the whole window.
+        assert_eq!(on.of(&GAME, &GAME).height, GAME.height);
+        // Once it spans the height, it stays stuck to the side alone.
+        assert_eq!(OnGame::from(&at, &GAME, &shown).snap_y, None);
+        // In the bottom right corner: flush both ways, its size kept.
+        let corner = Frame {
+            x: 1050.0,
+            y: 510.0,
+            width: 320.0,
+            height: 250.0,
+        };
+        let on = OnGame::from(&corner, &GAME, &shown);
+        assert_eq!((on.snap_x, on.snap_y), (Some(Edge::End), Some(Edge::End)));
+        let at = on.of(&GAME, &shown);
+        assert_eq!((at.x + at.width, at.y + at.height), (1380.0, 770.0));
+        assert_eq!(at.width, 320.0);
+        // Away from every edge: stuck to none.
+        let free = OnGame::from(&MIDDLE.of(&GAME, &shown), &GAME, &shown);
+        assert_eq!((free.snap_x, free.snap_y), (None, None));
     }
 
     #[test]
@@ -149,7 +272,7 @@ mod tests {
             width: 320.0,
             height: 180.0,
         };
-        let on = OnGame::from(&off, &GAME);
+        let on = OnGame::from(&off, &GAME, &GAME);
         assert_eq!((on.x, on.y), (0.75, 0.0));
         let huge = Frame {
             width: 4000.0,
@@ -157,8 +280,8 @@ mod tests {
         };
         assert_eq!(
             (
-                OnGame::from(&huge, &GAME).x,
-                OnGame::from(&huge, &GAME).width
+                OnGame::from(&huge, &GAME, &GAME).x,
+                OnGame::from(&huge, &GAME, &GAME).width
             ),
             (0.0, 1.0)
         );

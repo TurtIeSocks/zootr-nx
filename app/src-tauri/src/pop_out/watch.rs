@@ -23,7 +23,7 @@ use zootr::config::Config;
 use zootr_live::game_window::{self, Frame};
 
 use super::dock::{self, DockSide};
-use super::overlay::{OnGame, OverlayShape, Show, Toggle};
+use super::overlay::{self, OnGame, OverlayShape, Show, Toggle};
 
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
@@ -90,6 +90,9 @@ struct Inner {
     /// The game's window as last seen, kept across runs: where overlays
     /// are arranged while there's no game.
     last: Option<Frame>,
+    /// That window fills a monitor: the game is fullscreen, with no title
+    /// bar over its picture.
+    full: bool,
 }
 
 impl Placed {
@@ -119,9 +122,9 @@ impl Placed {
         let label = window.label().to_string();
         inner.docked.retain(|(l, _)| *l != label);
         if overlay.on.is_none()
-            && let Some(game) = inner.on()
+            && let Some((game, picture)) = inner.picture()
         {
-            overlay.on = dock::logical_frame(window).map(|w| OnGame::from(&w, &game));
+            overlay.on = dock::logical_frame(window).map(|w| OnGame::from(&w, &game, &picture));
         }
         match inner.overlays.iter_mut().find(|(l, _)| *l == label) {
             Some(entry) => entry.1 = overlay,
@@ -170,12 +173,12 @@ impl Placed {
     /// moves aren't a new spot), with no game, or for no overlay.
     pub(crate) fn spot(&self, window: &WebviewWindow) -> Option<OnGame> {
         let mut inner = self.0.lock().unwrap();
-        let (game, arranging) = (inner.on()?, inner.arranging);
+        let ((game, picture), arranging) = (inner.picture()?, inner.arranging);
         let (_, overlay) = (inner.overlays.iter_mut()).find(|(l, _)| l == window.label())?;
         if !arranging && overlay.on.is_some() {
             return None;
         }
-        let on = OnGame::from(&dock::logical_frame(window)?, &game);
+        let on = OnGame::from(&dock::logical_frame(window)?, &game, &picture);
         overlay.on = Some(on);
         Some(on)
     }
@@ -196,6 +199,12 @@ impl Inner {
     /// with no game, where it last was.
     fn on(&self) -> Option<Frame> {
         self.frame.or(self.last.filter(|_| self.arranging))
+    }
+
+    /// The frame overlays sit on, and the game's picture in it.
+    fn picture(&self) -> Option<(Frame, Frame)> {
+        let game = self.on()?;
+        Some((game, overlay::picture(&game, self.full)))
     }
 
     /// Starts the watch if it isn't running.
@@ -222,6 +231,9 @@ struct Seen {
     arranged: bool,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
+    /// Each overlay's window a tick ago, while arranging: one that held
+    /// still has been let go.
+    held: HashMap<String, Frame>,
     /// The cursor as last read, when it last moved, and each overlay as
     /// last told whether it's hovered.
     cursor: Option<PhysicalPosition<f64>>,
@@ -274,11 +286,16 @@ fn watch(app: &AppHandle) {
             .ok()
             .flatten()
             .map(|w| w.frame);
+        // Read off the lock: it waits on the main thread, which may be
+        // waiting on the lock.
+        let last = frame.or(placed.0.lock().unwrap().last);
+        let full = last.is_some_and(|f| fills_monitor(app, &f));
         let on = {
             let mut inner = placed.0.lock().unwrap();
             inner.frame = frame;
-            inner.last = frame.or(inner.last);
-            inner.on()
+            inner.last = last;
+            inner.full = full;
+            inner.picture()
         };
         keep_frame(app, &mut seen, frame);
         if seen.told != Some(frame) {
@@ -299,10 +316,15 @@ fn watch(app: &AppHandle) {
         // Arranged where they'd sit on the game, then left to be dragged.
         let started = arranging && !seen.arranged;
         seen.arranged = arranging;
-        if let Some(game) = on
-            && (!arranging || (started && frame.is_none()))
-        {
-            place_overlays(app, game, &overlays);
+        if let Some((game, picture)) = on {
+            if !arranging || (started && frame.is_none()) {
+                place_overlays(app, game, picture, &overlays);
+            } else if !started {
+                snap_let_go(app, &mut seen, game, picture, &overlays);
+            }
+        }
+        if !arranging {
+            seen.held.clear();
         }
         show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
         hover_overlays(app, &mut seen, &overlays);
@@ -342,30 +364,83 @@ fn target_app() -> Option<PathBuf> {
     Some(Config::load().ok()?.target().ok()?.app)
 }
 
-/// Moves each overlay to its part of `game`, and sizes it to it unless it
-/// sizes itself.
-fn place_overlays(app: &AppHandle, game: Frame, overlays: &[(String, OverlayShape)]) {
+/// Moves each overlay to its part of `game`, stuck to the edges of its
+/// `picture` it's stuck to, and sizes it to it unless it sizes itself.
+fn place_overlays(
+    app: &AppHandle,
+    game: Frame,
+    picture: Frame,
+    overlays: &[(String, OverlayShape)],
+) {
     for (label, overlay) in overlays {
         let (Some(window), Some(on)) = (app.get_webview_window(label), overlay.on) else {
             continue;
         };
-        let to = on.of(&game);
+        if let Some(now) = dock::logical_frame(&window) {
+            place(&window, now, on.of(&game, &picture), overlay.fits);
+        }
+    }
+}
+
+/// Moves `window`, `now` where it is, `to` a frame, and sizes it to it
+/// unless it `fits` (sizes itself).
+fn place(window: &WebviewWindow, now: Frame, to: Frame, fits: bool) {
+    let label = window.label();
+    let off = |a: f64, b: f64| (a - b).abs() > 1.0;
+    if (off(now.x, to.x) || off(now.y, to.y))
+        && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
+    {
+        log::warn!("Couldn't place {label} on the game: {e}");
+    }
+    if !fits
+        && (off(now.width, to.width) || off(now.height, to.height))
+        && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
+    {
+        log::warn!("Couldn't size {label} to the game: {e}");
+    }
+}
+
+/// While arranging, puts each overlay stuck to an edge flush with it once
+/// it's let go: once its window holds still for a tick. A drag can't be
+/// told apart from its end any other way.
+fn snap_let_go(
+    app: &AppHandle,
+    seen: &mut Seen,
+    game: Frame,
+    picture: Frame,
+    overlays: &[(String, OverlayShape)],
+) {
+    for (label, overlay) in overlays {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
         let Some(now) = dock::logical_frame(&window) else {
             continue;
         };
-        let off = |a: f64, b: f64| (a - b).abs() > 1.0;
-        if (off(now.x, to.x) || off(now.y, to.y))
-            && let Err(e) = window.set_position(LogicalPosition::new(to.x, to.y))
+        let still = seen.held.insert(label.clone(), now) == Some(now);
+        if let Some(on) = overlay
+            .on
+            .filter(|o| still && (o.snap_x.or(o.snap_y)).is_some())
         {
-            log::warn!("Couldn't place {label} on the game: {e}");
-        }
-        if !overlay.fits
-            && (off(now.width, to.width) || off(now.height, to.height))
-            && let Err(e) = window.set_size(LogicalSize::new(to.width, to.height))
-        {
-            log::warn!("Couldn't size {label} to the game: {e}");
+            place(&window, now, on.of(&game, &picture), overlay.fits);
         }
     }
+}
+
+/// Whether `frame` fills a monitor, as a fullscreen window does.
+fn fills_monitor(app: &AppHandle, frame: &Frame) -> bool {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1.0;
+    app.available_monitors().is_ok_and(|monitors| {
+        monitors.iter().any(|m| {
+            let scale = m.scale_factor();
+            let at = m.position().to_logical::<f64>(scale);
+            let size = m.size().to_logical::<f64>(scale);
+            close(at.x, frame.x)
+                && close(at.y, frame.y)
+                && close(size.width, frame.width)
+                && close(size.height, frame.height)
+        })
+    })
 }
 
 /// Shows each overlay that's up and hides the rest. With no game on screen

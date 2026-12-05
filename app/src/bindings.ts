@@ -915,6 +915,9 @@ export type DungeonRow = {
 	name: string,
 };
 
+/**  One end of the game's picture, across or down. */
+export type Edge = "start" | "end";
+
 /**  One element of a save value to set, as text its type takes. */
 export type Edit = {
 	hash: number,
@@ -1416,13 +1419,19 @@ export type Numbered = {
 
 /**
  *  Where an overlay sits, as fractions of the game's window: 0 is its left
- *  or top edge, 1 its right or bottom.
+ *  or top edge, 1 its right or bottom. Stuck to the picture's left or
+ *  right edge alone, it's the picture's full height; stuck to a corner, or
+ *  to the top or bottom alone, it keeps its size.
  */
 export type OnGame = {
 	x: number | null,
 	y: number | null,
 	width: number | null,
 	height: number | null,
+	/**  The picture's left (start) or right (end) edge it's stuck to. */
+	snap_x?: Edge | null,
+	/**  The picture's top (start) or bottom (end) edge it's stuck to. */
+	snap_y?: Edge | null,
 };
 
 /**  Why a plando can't pin an item with these settings. */
