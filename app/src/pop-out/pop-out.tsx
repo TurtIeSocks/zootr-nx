@@ -17,28 +17,10 @@ import {
   useBar,
   useHovered,
 } from "@/pop-out/overlay";
+import { typing } from "@/pop-out/pad";
 import { ResizeEdges } from "@/pop-out/resize-edges";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
-
-/** Input types that take typing; the rest (a checkbox, a slider) don't. */
-const TEXT = new Set([
-  "",
-  "text",
-  "search",
-  "number",
-  "email",
-  "url",
-  "password",
-  "tel",
-]);
-
-/** Whether `el` is somewhere to type. */
-function typing(el: Element | null): boolean {
-  if (el instanceof HTMLTextAreaElement) return true;
-  if (el instanceof HTMLInputElement) return TEXT.has(el.type);
-  return el instanceof HTMLElement && el.isContentEditable;
-}
 
 /** Props for {@link PopOut}. */
 interface PopOutProps {

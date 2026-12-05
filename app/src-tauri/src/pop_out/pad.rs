@@ -166,7 +166,7 @@ fn read(app: &AppHandle) {
             Ok((true, held, d)) => {
                 dev = Some(d);
                 for button in presses.read(Buttons(held)) {
-                    if let Err(e) = (PadPressed { button }).emit(app) {
+                    if let Err(e) = (PadPressed { button }).emit_to(app, super::DEV) {
                         log::warn!("Couldn't tell the dev panel {button:?} was pressed: {e}");
                     }
                 }
