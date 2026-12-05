@@ -98,7 +98,14 @@ export function useWindowFrame(fits: boolean): Frame | null {
     let stop = () => {};
     void events.gameFrame
       .listen((e) => {
-        if (live) setGame(e.payload);
+        if (!live) return;
+        setGame(e.payload);
+        // Made an overlay before the game was seen, it takes its spot from
+        // where it sits once it is.
+        if (mode === "overlay" && e.payload && !useUi.getPath("pop.on"))
+          void commands.overlaySpot().then((on) => {
+            if (live && on) useUi.setPath("pop.on", on);
+          });
       })
       .then((un) => {
         if (live) stop = un;

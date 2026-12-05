@@ -455,6 +455,20 @@ test("an overlay moved while arranging keeps its spot on the game, not a window'
   expect(useUi.getState().windowSize).toBeNull();
 });
 
+test("an overlay made before the game was seen takes its spot once it is", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(onGame).toBeTruthy());
+  expect(useUi.getState().pop.on).toBeNull();
+  spot = ON;
+  await act(async () => onGame?.({ payload: GAME }));
+  expect(useUi.getState().pop.on).toEqual(ON);
+  // A spot it has already isn't asked for again.
+  spot = { ...ON, x: 0.5 };
+  await act(async () => onGame?.({ payload: GAME }));
+  expect(useUi.getState().pop.on).toEqual(ON);
+});
+
 test("an overlay's menu arranges it and says when it shows", async () => {
   useUi.setPath("pop.mode", "overlay");
   show();

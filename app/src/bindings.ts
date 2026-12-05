@@ -273,7 +273,8 @@ export const commands = {
 	overlayArranging: () => __TAURI_INVOKE<boolean>("overlay_arranging"),
 	/**
 	 *  Where the calling overlay is now, as a part of the game's window: the
-	 *  spot it keeps once it's been dragged or resized while arranging.
+	 *  spot it keeps once it's been dragged or resized while arranging, or
+	 *  once the game is first seen if it had none.
 	 */
 	overlaySpot: () => __TAURI_INVOKE<OnGame | null>("overlay_spot"),
 	/**  Why docking can't work here, or none when it can. */

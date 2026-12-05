@@ -233,7 +233,8 @@ pub(crate) fn overlay_arrange(app: AppHandle, placed: State<'_, Placed>, on: boo
 }
 
 /// Where the calling overlay is now, as a part of the game's window: the
-/// spot it keeps once it's been dragged or resized while arranging.
+/// spot it keeps once it's been dragged or resized while arranging, or
+/// once the game is first seen if it had none.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn overlay_spot(window: WebviewWindow, placed: State<'_, Placed>) -> Option<OnGame> {
