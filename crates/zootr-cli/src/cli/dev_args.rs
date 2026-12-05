@@ -110,7 +110,7 @@ pub(super) enum DevCommand {
         #[arg(long)]
         warp: bool,
         /// Seconds the walk may take.
-        #[arg(long, default_value_t = 60)]
+        #[arg(long, default_value_t = crate::nav::drive::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -313,7 +313,7 @@ pub(super) enum DevCommand {
     Fish {
         target: crate::target::Target,
         /// How long to keep casting, in seconds.
-        #[arg(long, default_value_t = 600)]
+        #[arg(long, default_value_t = crate::nav::fish::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -425,7 +425,7 @@ pub(super) enum DevCommand {
         #[arg(default_value = "")]
         event: String,
         /// How long to wait for a door.
-        #[arg(long, default_value_t = 60)]
+        #[arg(long, default_value_t = crate::dev::REDIRECT_WAIT.as_secs())]
         secs: u64,
         /// Wait this long after the reserve before writing (ms).
         #[arg(long, default_value_t = 0)]
@@ -550,6 +550,7 @@ mod tests {
     use clap::Parser;
 
     use super::super::args::Cli;
+    use super::DevCommand;
 
     fn parses(line: &str) -> bool {
         Cli::try_parse_from(line.split(' ')).is_ok()
@@ -589,6 +590,32 @@ mod tests {
         assert!(parses("zootr dev find thing Obj_FakePot --json"));
         assert!(!parses("zootr dev find hook"));
         assert!(!parses("zootr dev find items hook"));
+    }
+
+    fn dev(line: &str) -> DevCommand {
+        match Cli::try_parse_from(line.split(' ')).unwrap().command {
+            super::super::args::Command::Dev(cmd) => cmd,
+            _ => panic!("{line} isn't a dev command"),
+        }
+    }
+
+    #[test]
+    fn a_verbs_budget_defaults_to_its_librarys() {
+        let DevCommand::Go { budget, .. } = dev("zootr dev go 1") else {
+            panic!()
+        };
+        assert_eq!(budget, 60);
+        assert_eq!(budget, crate::nav::drive::BUDGET.as_secs());
+        let DevCommand::Fish { budget, .. } = dev("zootr dev fish 1") else {
+            panic!()
+        };
+        assert_eq!(budget, 600);
+        assert_eq!(budget, crate::nav::fish::BUDGET.as_secs());
+        let DevCommand::Redirect { secs, .. } = dev("zootr dev redirect FakeHill_Child A") else {
+            panic!()
+        };
+        assert_eq!(secs, 60);
+        assert_eq!(secs, crate::dev::REDIRECT_WAIT.as_secs());
     }
 
     #[test]

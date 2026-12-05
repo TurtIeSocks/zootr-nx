@@ -20,6 +20,9 @@ use crate::play::Input;
 
 /// The pond's cast spots, the same at either age. The west one froze the
 /// world twice (`research/fishing.md`), so it's left out.
+/// How long a fishing call casts, unless told otherwise.
+pub const BUDGET: Duration = Duration::from_secs(600);
+
 const SHORE: [[f32; 3]; 5] = [
     [-56.0, 137.0, 505.0],
     [-75.0, 137.0, 486.0],
