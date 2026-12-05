@@ -241,7 +241,7 @@ struct Seen {
     held: HashMap<String, Frame>,
     /// The cursor as last read, when it last moved, and each overlay as
     /// last told whether it's hovered.
-    cursor: Option<PhysicalPosition<f64>>,
+    cursor: Option<LogicalPosition<f64>>,
     moved: Option<Instant>,
     hovered: HashMap<String, bool>,
     /// Other apps' windows in front of the game: an overlay one covers
@@ -496,6 +496,8 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
     let Ok(cursor) = app.cursor_position() else {
         return;
     };
+    let primary = app.primary_monitor().ok().flatten();
+    let cursor = in_points(cursor, primary.map_or(1.0, |m| m.scale_factor()));
     if seen.cursor != Some(cursor) {
         seen.cursor = Some(cursor);
         seen.moved = Some(Instant::now());
@@ -507,7 +509,9 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
         let Some(window) = app.get_webview_window(label) else {
             continue;
         };
-        let on = moving && seen.up.get(label) == Some(&true) && covers(&window, cursor);
+        let on = moving
+            && seen.up.get(label) == Some(&true)
+            && dock::logical_frame(&window).is_some_and(|f| inside(&f, cursor));
         if seen.hovered.get(label) == Some(&on) {
             continue;
         }
@@ -524,18 +528,41 @@ fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, Overlay
     }
 }
 
-/// Whether `window` covers `cursor`, both on the desktop in pixels.
-fn covers(window: &WebviewWindow, cursor: PhysicalPosition<f64>) -> bool {
-    let (Ok(at), Ok(size)) = (window.outer_position(), window.outer_size()) else {
-        return false;
-    };
-    let (x, y) = (cursor.x - f64::from(at.x), cursor.y - f64::from(at.y));
-    (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)
+/// The cursor in points, as windows' frames are. On the Mac the app reads
+/// it in pixels at the primary monitor's scale, wherever it is, where a
+/// window's pixels are at its own monitor's: on a second monitor of
+/// another scale the two never lined up.
+fn in_points(cursor: PhysicalPosition<f64>, primary_scale: f64) -> LogicalPosition<f64> {
+    cursor.to_logical(primary_scale)
+}
+
+/// Whether `frame` covers `cursor`, both in points.
+fn inside(frame: &Frame, cursor: LogicalPosition<f64>) -> bool {
+    (frame.x..frame.x + frame.width).contains(&cursor.x)
+        && (frame.y..frame.y + frame.height).contains(&cursor.y)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_cursor_is_on_an_overlay_on_a_second_monitor_of_another_scale() {
+        // A 1x monitor right of a 2x primary: the overlay sits at 2000 pt,
+        // and the cursor at 2100 pt reads as 4200 px, at the primary's 2x.
+        let overlay = Frame {
+            x: 2000.0,
+            y: 100.0,
+            width: 280.0,
+            height: 280.0,
+        };
+        let cursor = in_points(PhysicalPosition::new(4200.0, 400.0), 2.0);
+        assert!(inside(&overlay, cursor));
+        assert!(!inside(
+            &overlay,
+            in_points(PhysicalPosition::new(3900.0, 400.0), 2.0)
+        ));
+    }
 
     const GAME: Frame = Frame {
         x: 0.0,
