@@ -5,16 +5,10 @@ import {
   type ReactNode,
   useEffect,
   useRef,
-  useState,
 } from "react";
 import { commands } from "@/bindings";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { FloatBar } from "@/pop-out/float-bar";
-import { ModeItems } from "@/pop-out/mode-menu";
+import { openModeMenu } from "@/pop-out/mode-menu";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
 
@@ -58,7 +52,6 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const game = useWindowFrame(fits);
   const [mode] = useUi.usePath("pop.mode");
   const [collapsed] = useUi.usePath("pop.collapsed");
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const floats = mode !== "window";
 
   const typingNow = useRef(false);
@@ -87,7 +80,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
 
   const openMenu = (e: MouseEvent) => {
     e.preventDefault();
-    setMenuAt({ x: e.clientX, y: e.clientY });
+    void openModeMenu();
   };
 
   return (
@@ -105,21 +98,6 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       <div className={floats && collapsed ? "hidden" : "min-h-0 flex-1"}>
         {children}
       </div>
-      <DropdownMenu
-        open={!!menuAt}
-        onOpenChange={(open) => !open && setMenuAt(null)}
-      >
-        <DropdownMenuTrigger asChild>
-          <span
-            aria-hidden
-            className="pointer-events-none fixed size-0"
-            style={{ left: menuAt?.x ?? 0, top: menuAt?.y ?? 0 }}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <ModeItems />
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }

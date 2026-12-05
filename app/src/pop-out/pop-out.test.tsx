@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Frame, PopShape } from "@/bindings";
 import { PopOut } from "@/pop-out/pop-out";
 import { useUi } from "@/stores/ui";
+import { Menu, shownItem } from "@/test/native-menu";
 
 /** What the window was asked to do, in the order it was asked. */
 let calls: string[] = [];
@@ -82,6 +83,8 @@ const win = {
   }),
 };
 
+vi.mock("@tauri-apps/api/menu", () => import("@/test/native-menu"));
+
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => win,
   PhysicalPosition: class {
@@ -104,10 +107,17 @@ function show(fits = false) {
 /** The shape the window was last given. */
 const lastShape = () => popOutShape.mock.calls.at(-1)?.[0];
 
+/** Opens the right-click menu and waits for it to show. */
+async function openMenu() {
+  fireEvent.contextMenu(screen.getByText("The map"));
+  await waitFor(() => expect(Menu.new).toHaveBeenCalled());
+  await act(async () => {});
+}
+
 /** Opens the right-click menu and picks `name`. */
 async function pick(name: string) {
-  fireEvent.contextMenu(screen.getByText("The map"));
-  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+  await openMenu();
+  act(() => shownItem(name).action?.());
 }
 
 beforeEach(() => {
@@ -272,10 +282,28 @@ test("dragging a docked window's bar floats it", async () => {
 test("where docking can't work, its sides say why and can't be picked", async () => {
   refused = "Docking finds the game's window on the Mac only, so far";
   show();
-  fireEvent.contextMenu(screen.getByText("The map"));
-  expect(await screen.findByText(refused)).toBeTruthy();
-  const left = screen.getByRole("menuitemradio", { name: "Left of the game" });
-  expect(left.getAttribute("aria-disabled")).toBe("true");
+  await openMenu();
+  expect(shownItem(refused).enabled).toBe(false);
+  expect(shownItem("Left of the game").enabled).toBe(false);
+});
+
+test("the menu checks the mode the window is in", async () => {
+  useUi.setPath("pop", { mode: "docked", side: "top", collapsed: false });
+  show();
+  await openMenu();
+  expect(shownItem("Above the game").checked).toBe(true);
+  expect(shownItem("Floating").checked).toBe(false);
+  expect(shownItem("Left of the game").enabled).toBe(true);
+});
+
+test("the bar's mode button opens the same menu", async () => {
+  useUi.setPath("pop.mode", "floating");
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Window mode" }));
+  await waitFor(() => expect(Menu.new).toHaveBeenCalled());
+  await act(async () => {});
+  act(() => shownItem("Window").action?.());
+  expect(useUi.getState().pop.mode).toBe("window");
 });
 
 test("a mode this window can't take opens it again, from the saved view", async () => {

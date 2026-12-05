@@ -5,11 +5,6 @@ import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -21,7 +16,7 @@ import { openPalette } from "@/dev/nav";
 import { call } from "@/lib/api";
 import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
-import { ModeItems } from "@/pop-out/mode-menu";
+import { openModeMenu } from "@/pop-out/mode-menu";
 import { send, useCanSend, useDev } from "@/stores/dev";
 
 /** The window's head, always on screen: where Link is, his age, the
@@ -192,15 +187,13 @@ function TimeChip() {
 /** The window's mode: a window, floating over the game, or docked to it. */
 function ModeButton() {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button size="icon-sm" variant="ghost" aria-label="Window mode">
-          <PanelTop />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
-        <ModeItems />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label="Window mode"
+      onClick={() => void openModeMenu()}
+    >
+      <PanelTop />
+    </Button>
   );
 }

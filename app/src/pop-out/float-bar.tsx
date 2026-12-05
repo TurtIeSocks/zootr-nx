@@ -3,12 +3,7 @@ import { ChevronDown, ChevronRight, PanelTop, X } from "lucide-react";
 import type { MouseEvent } from "react";
 import { FLOAT_BAR } from "@/bindings";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ModeItems } from "@/pop-out/mode-menu";
+import { openModeMenu } from "@/pop-out/mode-menu";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link FloatBar}. */
@@ -63,16 +58,14 @@ export function FloatBar({ title, waiting }: FloatBarProps) {
           <span className="text-ink-faint"> · Waiting for the game</span>
         )}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="icon-xs" variant="ghost" aria-label="Window mode">
-            <PanelTop />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <ModeItems />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Window mode"
+        onClick={() => void openModeMenu()}
+      >
+        <PanelTop />
+      </Button>
       <Button
         size="icon-xs"
         variant="ghost"
