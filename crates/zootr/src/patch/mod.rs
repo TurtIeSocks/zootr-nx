@@ -134,35 +134,30 @@ impl Hook {
     fn sites(&self) -> impl Iterator<Item = Patch> + use<> {
         let b = &self.build;
         let cave = b.regions.cave;
+        let wrapped = wraps(b, self.release)
+            .into_iter()
+            .flat_map(|w| w.calls.iter().map(move |c| (c.at, w.entry, c.link)));
+        let bodies = (bodies(b, self.release).into_iter()).map(|body| (body.at, body.entry, true));
         let calls = calls(b)
             .into_iter()
             .chain(npad_calls(b))
             .chain(gear::sites(b));
         let calls = calls.map(|(at, entry)| (at, entry, true));
         let hooks = (hooks(b).into_iter())
+            .chain(leaves(b).map(|l| (l.function, l.entry)))
             .chain(znx::sites(b))
             .map(|(at, entry)| (at, entry, false));
         let (run, run_entry) = run_call(b);
         calls
             .chain(hooks)
+            .chain(wrapped)
+            .chain(bodies)
             .chain([(run, run_entry, true)])
             .map(move |(at, entry, link)| Patch {
                 at,
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
-    }
-
-    /// Where each of the hook's slots branches, in their order: past each
-    /// hooked function's `pacibsp`, then to each controller read's stub,
-    /// then to the system tick's.
-    fn slot_targets(&self) -> impl Iterator<Item = u32> + use<> {
-        let b = &self.build;
-        (hooks(b).into_iter())
-            .map(|(at, _)| at + 4)
-            .chain(npad_stubs(b))
-            .chain(tick_stubs(b))
-            .chain(znx::resumes(b))
     }
 
     /// Each room and its code as linked.
@@ -195,9 +190,11 @@ impl Hook {
         let rooms = self.linked().map(|(room, code)| {
             let mut bytes = code.bytes.to_vec();
             if room.at == self.build.regions.cave {
-                for (i, to) in self.slot_targets().enumerate() {
-                    let slot = SLOTS + 4 * i as u32;
-                    bytes[slot as usize..][..4].copy_from_slice(&branch(room.at + slot, to, false));
+                let mut at = SLOTS;
+                for slot in self.slots() {
+                    let words = slot.bytes(room.at + at);
+                    bytes[at as usize..][..words.len()].copy_from_slice(&words);
+                    at += words.len() as u32;
                 }
             }
             if (room.at..room.at + bytes.len() as u32).contains(&at) {
@@ -211,8 +208,9 @@ impl Hook {
         Ok(rooms)
     }
 
-    /// What the patch writes over a hooked function's `pacibsp`, if `at` is
-    /// one.
+    /// What the patch writes at `at`, if it's one of the calls and hooked
+    /// functions' sites: a hooked function's `pacibsp`, a body hook's
+    /// point, a call.
     pub fn site(&self, at: u32) -> Option<Vec<u8>> {
         self.sites().find(|p| p.at == at).map(|p| p.bytes)
     }
@@ -319,6 +317,7 @@ mod conversion;
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+mod hooked;
 #[cfg(test)]
 mod pack;
 mod sites;
@@ -374,14 +373,6 @@ mod tests {
         assert_ne!(a.id, b.id);
         assert_ne!(a.build.regions.cave, b.build.regions.cave);
         assert_eq!(b.build.regions.cave, OFFSETS.regions.cave);
-    }
-
-    #[test]
-    fn each_release_checks_baba_bags_at_the_drop_selector() {
-        for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
-            let hook = Hook::of(release);
-            assert!(hook.site(selector).is_some(), "{}", release.name());
-        }
     }
 
     /// Every Dream World chest dealt, each with its Gold Rupee.
@@ -530,35 +521,6 @@ mod tests {
     }
 
     #[test]
-    fn each_slot_branches_past_its_pacibsp_or_to_its_stub() {
-        let word =
-            |b: &[u8], at: u32| u32::from_le_bytes(b[at as usize..][..4].try_into().unwrap());
-        for h in Hook::all() {
-            let (b, cave) = (&h.build, h.build.regions.cave);
-            let (raw, code) = (h.linked.rooms[0].bytes, &h.rooms().unwrap()[0].1);
-            let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
-            let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
-                .chain(tick_stubs(b))
-                .chain(znx::resumes(b))
-                .collect();
-            for (i, &to) in targets.iter().enumerate() {
-                let slot = SLOTS + 4 * i as u32;
-                // brk #0 until the patch fills it.
-                assert_eq!(word(raw, slot), 0xd420_0000, "slot {i}");
-                assert_eq!(code[slot as usize..][..4], branch(cave + slot, to, false));
-            }
-            assert_eq!(code[..SLOTS as usize], raw[..SLOTS as usize]);
-            let end = SLOTS as usize + 4 * targets.len();
-            // Up to the fixed starts, if the cave holds them.
-            let starts = (h.linked.starts.checked_sub(cave)).map_or(raw.len(), |s| s as usize);
-            let rest = end..starts.min(raw.len());
-            assert_eq!(code[rest.clone()], raw[rest]);
-            // Past the last slot is code, not another slot left unfilled.
-            assert_ne!(word(raw, end as u32), 0xd420_0000);
-        }
-    }
-
-    #[test]
     fn the_hook_never_uses_x18() {
         use yaxpeax_arch::{Decoder, U8Reader};
         use yaxpeax_arm::armv8::a64::InstDecoder;
@@ -649,6 +611,26 @@ mod tests {
             let (run, entry) = run_call(b);
             let run_patch = p.iter().find(|p| p.at == run).unwrap();
             assert_eq!(run_patch.bytes, branch(run, b.regions.cave + entry, true));
+            let site = |at: u32| p.iter().find(|p| p.at == at).unwrap().bytes.clone();
+            for w in wraps(b, h.release) {
+                for c in w.calls {
+                    let entry = b.regions.cave + w.entry;
+                    assert_eq!(site(c.at), branch(c.at, entry, c.link), "{:#x}", c.at);
+                }
+            }
+            for body in bodies(b, h.release) {
+                let entry = b.regions.cave + body.entry;
+                assert_eq!(
+                    site(body.at),
+                    branch(body.at, entry, true),
+                    "{:#x}",
+                    body.at
+                );
+            }
+            for l in leaves(b) {
+                let entry = b.regions.cave + l.entry;
+                assert_eq!(site(l.function), branch(l.function, entry, false));
+            }
         }
         assert_eq!(branch(0x100, 0x104, true), 0x9400_0001u32.to_le_bytes());
         assert_eq!(branch(0x104, 0x100, true), 0x97ff_ffffu32.to_le_bytes());
@@ -776,8 +758,6 @@ mod tests {
         let callees = [
             f.setter,
             f.setter,
-            f.reader,
-            f.reader,
             f.childhood,
             f.count,
             f.place_effect,
@@ -798,6 +778,21 @@ mod tests {
         for (at, _) in hooks(b) {
             assert_eq!(word(at), 0xd503_237f, "{at:#x} isn't a pacibsp");
         }
+        let text = &main[..b.regions.text_end as usize];
+        for w in wraps(b, h.release) {
+            assert_eq!(
+                w.calls,
+                branches_to(text, w.function),
+                "{:#x}'s calls",
+                w.function
+            );
+        }
+        for body in bodies(b, h.release) {
+            assert_eq!(word(body.at), body.word, "{:#x}", body.at);
+        }
+        for l in leaves(b) {
+            assert_eq!(word(l.function), l.word, "{:#x}", l.function);
+        }
         for guide in guides(b) {
             assert_eq!(word(guide.at), 0, "{:#x}: an unused guide (Back)", guide.at);
         }
@@ -807,6 +802,23 @@ mod tests {
         let r = &b.regions;
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
+    }
+
+    /// Every direct `b` and `bl` in `text` to `to`, in order.
+    fn branches_to(text: &[u8], to: u32) -> Vec<Call> {
+        let words = text
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&w| u32::from_le_bytes(w));
+        (words.zip((0u32..).step_by(4)))
+            .filter(|&(word, _)| word >> 26 & 0x1f == 0x05)
+            .filter(|&(word, at)| at.wrapping_add_signed(((word << 6) as i32) >> 4) == to)
+            .map(|(word, at)| Call {
+                at,
+                link: word >> 31 == 1,
+            })
+            .collect()
     }
 
     /// The 1.1.1 checks no other build shares: the recorder and the far
@@ -853,7 +865,13 @@ mod tests {
             .chain(gear::sites(b))
             .chain(znx::sites(b))
             .chain(hooks(b));
+        let wrapped = wraps(b, h.release)
+            .into_iter()
+            .flat_map(|w| w.calls.iter().map(|c| c.at));
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
+            .chain(wrapped)
+            .chain(bodies(b, h.release).map(|body| body.at))
+            .chain(leaves(b).map(|l| l.function))
             .chain([run_call(b).0])
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))

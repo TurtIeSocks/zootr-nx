@@ -554,7 +554,7 @@ mod tests {
         );
         install(&dir, release, &SeedTable::default()).unwrap();
         let dev = std::fs::read_to_string(h.path(&dir)).unwrap();
-        let update = h.build.entries.link_update;
+        let (update, _) = h.into_hook(h.build.entries.link_update).unwrap();
         assert!(dev.contains(&format!("{update:08X}")), "{dev}");
         let exefs = dir.join("exefs/zootr.pchtxt");
         assert!(

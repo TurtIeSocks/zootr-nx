@@ -3,6 +3,8 @@
 
 use zootr_hook::{Build, Shared, V65536, V131072, entry, list};
 
+use crate::game::Release;
+
 /// The physics step's `cbz` over the call into Havok's trace recorder, and
 /// where it skips to. Made a `b`, the recorder never runs and holds the
 /// cave.
@@ -28,9 +30,7 @@ pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
 }
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
-/// chest sets its `ContentName`, go to `content_name`. The drop reader's
-/// calls, where a loading room reads a chest's placement, go to
-/// `drop_actor`. The bow draw's child test, which picks its guide, goes
+/// chest sets its `ContentName`, go to `content_name`. The bow draw's child test, which picks its guide, goes
 /// to `seed_guide`, so a child Bow says "Shoot Arrow". The pickup
 /// window's pouch count of the item Link got goes to `pickup_count`, so a
 /// key copy shows its dungeon's key counter, not 0. The shop shelf's
@@ -43,12 +43,10 @@ pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
 /// Bracelet. The equip request's read of whether Link has the Goron
 /// Bracelet goes to `bracelet_worn`, so a child keeps the Power Bracelet on
 /// his wrist. The gear sites are [`gear::sites`].
-pub(super) const fn calls(b: &Build) -> [(u32, u32); 13] {
+pub(super) const fn calls(b: &Build) -> [(u32, u32); 11] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
-        (b.calls.drop1, entry::DROP_ACTOR),
-        (b.calls.drop2, entry::DROP_ACTOR),
         (b.calls.seed_guide, entry::SEED_GUIDE),
         (b.calls.pickup_count, entry::PICKUP_COUNT),
         (b.calls.shop_select, entry::SHOP_SELECT),
@@ -89,22 +87,22 @@ pub(super) const fn npad_stubs(b: &Build) -> [u32; 3] {
 pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
     [b.imports.tick, b.imports.tick_frequency]
 }
-/// Each hooked function and the entry the `b` over its `pacibsp` goes to.
-/// Link's update runs the mailbox's requests and the dev switches in a
-/// seed with [`DEV`], and springs ice traps. The nock sets Link's
-/// projectile to the drawn bow's, so a child Bow fires arrows, and the out
-/// of ammo handler's message follows that projectile, not Link's age.
-pub(super) const fn hooks(b: &Build) -> [(u32, u32); 21] {
+/// Each function hooked at its entry and the hook entry the `b` over its
+/// `pacibsp` goes to. The nock sets Link's projectile to the drawn bow's,
+/// so a child Bow fires arrows, and the out of ammo handler's message
+/// follows that projectile, not Link's age. The other five hooked
+/// functions are [`wraps`] and [`bodies`]: a build that translates the
+/// game's code ahead of time places its own hooks in them, and a `b` over
+/// a function's first word either clashes with one of those or splits the
+/// function where it translates it. The drop reader, which has no
+/// `pacibsp`, is in [`leaves`].
+pub(super) const fn hooks(b: &Build) -> [(u32, u32); 16] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
         (e.chest_made, entry::CHEST_MADE),
-        (e.granted, entry::GRANTED),
-        (e.link_update, entry::LINK_UPDATE),
         (e.picked, entry::PICKED),
-        (e.items_built, entry::ITEMS_BUILT),
         (e.items_left, entry::ITEMS_LEFT),
-        (e.ui_update, entry::UI_UPDATE),
         (e.taken, entry::TAKEN),
         (e.nock, entry::NOCKED),
         (e.emptied, entry::EMPTIED),
@@ -112,7 +110,6 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 21] {
         (e.equipment_left, entry::EQUIPMENT_LEFT),
         (e.resident_create, entry::RESIDENT_MADE),
         (e.ocarina_input, entry::OCARINA_INPUT),
-        (e.select_drops, entry::SELECT_DROPS),
         (e.lift_grade, entry::LIFT_GRADE),
         (e.guides_set, entry::GUIDES_SET),
         (e.system_update, entry::SYSTEM_UPDATE),
@@ -120,6 +117,176 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 21] {
         (e.song_guides, entry::SONG_GUIDES),
     ]
 }
+
+/// A call to a wrapped function: where, and whether it's a `bl` (else a
+/// tail call's `b`). The patch writes the same kind to the hook entry.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Call {
+    pub at: u32,
+    pub link: bool,
+}
+const fn bl(at: u32) -> Call {
+    Call { at, link: true }
+}
+const fn tail(at: u32) -> Call {
+    Call { at, link: false }
+}
+
+/// A function hooked by its calls: the function, its hook entry, and
+/// every direct call to it in `main`, each sent to the entry. The entry's
+/// slot goes on to the function's first word.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Wrap {
+    pub function: u32,
+    pub entry: u32,
+    pub calls: &'static [Call],
+}
+
+/// The pouch add's calls, in [`Release`]'s order. 1.0.0 ends one
+/// function with a tail call to it.
+const POUCH_ADD_CALLS: [&[Call]; 2] = [
+    &[
+        bl(0x113_7864),
+        bl(0x113_850c),
+        bl(0x113_9ce0),
+        bl(0x286_2724),
+        bl(0x2e3_4ffc),
+        bl(0x2e3_508c),
+        bl(0x334_4cdc),
+        tail(0x334_4d20),
+        bl(0x334_991c),
+        bl(0x334_9a74),
+        bl(0x334_b288),
+        bl(0x334_b56c),
+        bl(0x334_bdb0),
+    ],
+    &[
+        bl(0xc6_f72c),
+        bl(0xc6_f7e4),
+        bl(0x110_d064),
+        bl(0x110_d4b4),
+        bl(0x110_e198),
+        bl(0x110_f994),
+        bl(0x28b_50a8),
+        bl(0x33a_4560),
+        bl(0x33a_9218),
+        bl(0x33a_9398),
+        bl(0x33a_abd8),
+        bl(0x33a_aee0),
+        bl(0x33a_b714),
+    ],
+];
+/// The drop selector's calls, in [`Release`]'s order.
+const SELECT_DROPS_CALLS: [&[Call]; 2] = [
+    &[bl(0xad_ada4), bl(0xae_7598), bl(0x2d9_70c0), bl(0x2d9_71f4)],
+    &[
+        bl(0x78_4564),
+        bl(0x11f_7a60),
+        bl(0x2de_b5c0),
+        bl(0x2de_b6f4),
+    ],
+];
+
+/// The call wraps. The pouch add's grant credits its check and gives the
+/// bag a weapon came without; its call inside itself is wrapped as well.
+/// The drop selector skips a Deku Baba's nuts or sticks while their bag
+/// is shuffled and not found. A test checks each list is every `b` and
+/// `bl` to its function in the dumped `main`.
+pub(super) const fn wraps(b: &Build, release: Release) -> [Wrap; 2] {
+    let e = &b.entries;
+    [
+        Wrap {
+            function: e.granted,
+            entry: entry::GRANTED,
+            calls: POUCH_ADD_CALLS[release as usize],
+        },
+        Wrap {
+            function: e.select_drops,
+            entry: entry::SELECT_DROPS,
+            calls: SELECT_DROPS_CALLS[release as usize],
+        },
+    ]
+}
+
+/// A function hooked by a `bl` inside it: the function, where the `bl`
+/// goes, its hook entry, and the word the `bl` takes the place of, which the entry's
+/// slot runs before it returns. Each point comes after the function has
+/// stored `x30`, with no temporary register or flag live across it, and
+/// its word is a load or store off a register.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Body {
+    pub function: u32,
+    pub at: u32,
+    pub entry: u32,
+    pub word: u32,
+}
+
+/// `stp x28, x27, [sp, #0x30]`, Link's update's sixth word.
+const STP_X28_X27_30: u32 = 0xa903_6ffc;
+/// `stp x28, x27, [sp, #0xe0]`, the Items page build's sixth word.
+const STP_X28_X27_E0: u32 = 0xa90e_6ffc;
+/// `ldr x0, [x19, #0x4b8]`, the UI update's load of its tail call's
+/// argument, in its one epilogue.
+const LDR_X0_X19_4B8: u32 = 0xf942_5e60;
+
+/// The body hooks. Link's update runs the mailbox's requests and the dev
+/// switches in a seed with [`DEV`], and springs ice traps: its hook runs
+/// in its prologue, before the update. So does the Items page build's.
+/// The UI update's runs at its end, after the frame's work and before
+/// the tail call it ends with.
+pub(super) const fn bodies(b: &Build, release: Release) -> [Body; 3] {
+    let e = &b.entries;
+    let ui_end = match release {
+        Release::V100 => 0x8a8,
+        Release::V111 => 0x8bc,
+    };
+    [
+        Body {
+            function: e.link_update,
+            at: e.link_update + 0x14,
+            entry: entry::LINK_UPDATE,
+            word: STP_X28_X27_30,
+        },
+        Body {
+            function: e.items_built,
+            at: e.items_built + 0x14,
+            entry: entry::ITEMS_BUILT,
+            word: STP_X28_X27_E0,
+        },
+        Body {
+            function: e.ui_update,
+            at: e.ui_update + ui_end,
+            entry: entry::UI_UPDATE,
+            word: LDR_X0_X19_4B8,
+        },
+    ]
+}
+
+/// A function hooked by a `b` over its first word that has no `pacibsp`
+/// (a leaf, which keeps `x30`): the function, its hook entry, and that
+/// word, which the entry's slot runs before its `b` to the second.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Leaf {
+    pub function: u32,
+    pub entry: u32,
+    pub word: u32,
+}
+
+/// `ldr x8, [x1, #0x40]`, the drop reader's first word.
+const LDR_X8_X1_40: u32 = 0xf940_2028;
+
+/// The leaf hooks. The drop reader, as a loading room reads a chest's
+/// placement, goes to `drop_actor` first. Its two calls sit on words a
+/// build that translates the game's code ahead of time finds its own
+/// hooks by, so the reader is hooked, not its calls.
+pub(super) const fn leaves(b: &Build) -> [Leaf; 1] {
+    [Leaf {
+        function: b.funcs.reader,
+        entry: entry::DROP_ACTOR,
+        word: LDR_X8_X1_40,
+    }]
+}
+
 /// Whether build `b`'s shared state fits under its panic word, 8 byte
 /// aligned, with the list's end right after the panic word.
 pub(super) const fn lists_fit(b: &Build) -> bool {
