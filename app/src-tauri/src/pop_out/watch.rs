@@ -141,9 +141,11 @@ impl Placed {
                 log::warn!("{label}: couldn't let clicks through: {e}");
             }
         }
+        drop(inner);
         if let Err(e) = Arranging(on).emit(app) {
             log::warn!("Couldn't say the overlays are being arranged: {e}");
         }
+        super::menu::refresh(app, None);
     }
 
     /// Where `window` is now, as a part of the game's window, kept as the
@@ -160,6 +162,12 @@ impl Placed {
         let on = OnGame::from(&dock::logical_frame(window)?, &game);
         overlay.on = Some(on);
         Some(on)
+    }
+
+    /// The overlays' labels.
+    pub(crate) fn overlays(&self) -> Vec<String> {
+        let inner = self.0.lock().unwrap();
+        inner.overlays.iter().map(|(l, _)| l.clone()).collect()
     }
 
     pub(crate) fn arranging(&self) -> bool {

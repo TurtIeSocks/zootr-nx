@@ -5,9 +5,10 @@
 //! against a side of the game's window ([`dock`]), or an Overlay: floating
 //! and on the game's picture ([`overlay`]). The game's window places both
 //! ([`watch`]). On the Mac a floating one is a non-activating panel
-//! ([`panel`]).
+//! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]).
 
 mod dock;
+mod menu;
 mod overlay;
 mod panel;
 mod watch;
@@ -21,6 +22,7 @@ use tauri::{
 use zootr_live::game_window::Frame;
 
 pub(crate) use dock::DockSide;
+pub(crate) use menu::{install as install_menu, picked as menu_picked};
 pub(crate) use overlay::{OnGame, OverlayShape};
 pub(crate) use watch::{Arranging, GameFrame, MINIMAP, Placed, hides_minimap};
 
@@ -124,6 +126,7 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if floats && let Err(e) = panel::set(&window, true) {
         log::warn!("{label} floats as a plain window: {e}");
     }
+    menu::refresh(app, None);
     let (app, label) = (app.clone(), label.to_string());
     window.on_window_event(move |event| match event {
         // A panel closes as a window, the plugin's way: WebKit lets go of
@@ -135,7 +138,10 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
                 log::warn!("{label} closes as a panel: {e}");
             }
         }
-        WindowEvent::Destroyed => panel::forget(&app, &label),
+        WindowEvent::Destroyed => {
+            panel::forget(&app, &label);
+            menu::refresh(&app, Some(&label));
+        }
         _ => {}
     });
     Ok(())
