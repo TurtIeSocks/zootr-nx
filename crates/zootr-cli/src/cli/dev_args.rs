@@ -122,7 +122,7 @@ pub(super) enum DevCommand {
     Move {
         /// From his facing, as `scene` reads them: 12 ahead, 3 to his
         /// right. The stick has eight directions, so some hours share one.
-        #[arg(value_parser = clap::value_parser!(u8).range(1..=12))]
+        #[arg(value_parser = hour)]
         hour: u8,
         /// How long to push. Link covers about 5 m a second.
         #[arg(value_parser = positive)]
@@ -293,7 +293,7 @@ pub(super) enum DevCommand {
         #[arg(long, allow_hyphen_values = true, conflicts_with = "dir")]
         to: Option<crate::target::Target>,
         /// Toward this clock hour from Link's facing (12 ahead).
-        #[arg(long, required_unless_present = "to", value_parser = clap::value_parser!(u8).range(1..=12))]
+        #[arg(long, required_unless_present = "to", value_parser = hour)]
         dir: Option<u8>,
         /// Pull instead: Link stands on the way's side and backs off.
         #[arg(long)]
@@ -540,9 +540,12 @@ pub enum MemCommand {
 
 /// A number above zero.
 fn positive(arg: &str) -> Result<f32> {
-    let n: f32 = arg.parse()?;
-    anyhow::ensure!(n > 0.0, "{arg} isn't above zero");
-    Ok(n)
+    crate::nav::shove::positive(arg.parse()?)
+}
+
+/// A clock hour from Link's facing, 1 to 12.
+fn hour(arg: &str) -> Result<u8> {
+    crate::nav::shove::hour(arg.parse()?)
 }
 
 #[cfg(test)]
@@ -560,6 +563,16 @@ mod tests {
     fn a_reach_steps_forward() {
         assert!(parses("zootr dev reach 1 --step 0.2"));
         assert!(!parses("zootr dev reach 1 --step 0"));
+    }
+
+    #[test]
+    fn a_move_and_a_push_take_a_clock_hour_and_a_time_above_zero() {
+        assert!(parses("zootr dev move 12 0.5"));
+        assert!(!parses("zootr dev move 13 1"));
+        assert!(!parses("zootr dev move 0 1"));
+        assert!(!parses("zootr dev move 3 0"));
+        assert!(parses("zootr dev push 1 --dir 12"));
+        assert!(!parses("zootr dev push 1 --dir 13"));
     }
 
     #[test]

@@ -361,6 +361,9 @@ pub fn push<M: Memory, I: Input>(
     way: Way,
     max: usize,
 ) -> Result<Pushed> {
+    if let Toward::Hour(hour) = toward {
+        crate::nav::shove::hour(hour)?;
+    }
     let block = evidence::live(dev, hash)?
         .with_context(|| format!("{hash} has no live actor: not loaded, or not here"))?;
     let start = block.pos;
