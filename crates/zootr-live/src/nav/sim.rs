@@ -33,6 +33,8 @@ pub struct World {
     pub event: bool,
     /// A map loading.
     pub loading: bool,
+    /// The item the last get window named.
+    pub shown: String,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -48,6 +50,8 @@ pub struct World {
     pub after_push: Option<Hook>,
     /// Runs after each button press.
     pub after_press: Option<Hook>,
+    /// Runs before each read of what a get window named.
+    pub before_shown: Option<Hook>,
     /// Whether ZL has put the camera behind him since the last push.
     camera: bool,
 }
@@ -81,6 +85,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         map: "Test".into(),
         event: false,
         loading: false,
+        shown: String::new(),
         hearts: 12,
         walls: vec![],
         pushes: vec![],
@@ -89,6 +94,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         queued: vec![],
         after_push: None,
         after_press: None,
+        before_shown: None,
         camera: false,
     }));
     (Eyes(world.clone()), Hands(world))
@@ -139,6 +145,12 @@ impl Sense for Eyes {
     fn busy(&self) -> Result<bool> {
         let world = self.0.borrow();
         Ok(world.event || world.loading)
+    }
+
+    fn shown(&self) -> Result<String> {
+        let mut world = self.0.borrow_mut();
+        run(&mut world, |w| &mut w.before_shown);
+        Ok(world.shown.clone())
     }
 }
 

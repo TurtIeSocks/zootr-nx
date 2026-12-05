@@ -8,6 +8,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
+use super::Level;
 use super::act::{self, Touch, Used};
 use super::kinds::{self, Act};
 use crate::dev::Dev;
@@ -63,6 +64,7 @@ pub struct Touched {
     pub way: Way,
     pub outcome: Option<Outcome>,
     /// The presses that closed what the use opened, when it opened one.
+    /// Not quiet: the event was still playing when the close gave up.
     pub closed: Option<Dismissed>,
     pub flags: Vec<String>,
     pub changed: Vec<String>,
@@ -71,9 +73,13 @@ pub struct Touched {
 impl fmt::Display for Touched {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let word = self.outcome.map_or("nothing".into(), |o| o.to_string());
+        let open = match &self.closed {
+            Some(closed) if !closed.quiet => " (an event left playing)",
+            _ => "",
+        };
         write!(
             f,
-            "{} {}: {word}, by {}",
+            "{} {}: {word}{open}, by {}",
             self.name,
             self.hash,
             self.way.word()
@@ -126,7 +132,8 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
 /// `use` `target`: a pickup is collected, anything else walked to and used,
 /// saving a frame as `shot` when given: a pickup's while its get plays,
 /// else once it is taken. While what it opened is open, `opened` has its
-/// turn (to save its frame), then it is closed and the flags are read.
+/// turn (to save its frame; a chest's once its get window is up), then it
+/// is closed and the flags are read.
 pub fn touched<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
@@ -141,25 +148,25 @@ pub fn touched<M: Memory, I: Input>(
     if live.as_ref().is_some_and(|a| pickup(&a.name)) {
         return collected(dev, gd, input, hash, shot, opened);
     }
+    let level = Level::read(dev, romfs, game)?;
+    let name = level.placement(hash)?.name.clone();
+    let window = match kinds::is_chest(&name) {
+        true => Some(dev.shown()?),
+        false => None,
+    };
     let mut watch = Watch::start(dev, gd)?;
-    let used = act::used_as(dev, input, romfs, game, hash, shot)?;
+    let used = act::used_in(dev, input, &level, hash, shot)?;
     // An entry is never closed: what follows a door is play beyond it.
     let closed = match used.result {
         Touch::Entered => None,
-        _ => collect::close(dev, input, &mut opened)?,
+        _ => collect::close(dev, input, &mut opened, window.as_deref())?,
     };
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
     let gone = live.is_some() && evidence::live(dev, hash)?.is_none();
     Ok(Touched {
-        outcome: outcome(
-            &used.name,
-            used.result,
-            used.reached,
-            !flags.is_empty(),
-            gone,
-        ),
-        name: used.name.clone(),
+        outcome: outcome(&name, used.result, used.reached, !flags.is_empty(), gone),
+        name,
         hash,
         way: Way::Use(used),
         closed,
@@ -292,6 +299,18 @@ mod tests {
                 .starts_with("Obj_FakeTBox 77: nothing, by use")
         );
         assert!(serde_json::to_value(&nothing).unwrap()["outcome"].is_null());
+        let left = Touched {
+            closed: Some(Dismissed {
+                presses: 33,
+                quiet: false,
+            }),
+            ..nothing
+        };
+        let first = left.to_string().lines().next().unwrap().to_owned();
+        assert_eq!(
+            first,
+            "Obj_FakeTBox 77: nothing (an event left playing), by use"
+        );
     }
 
     #[test]
