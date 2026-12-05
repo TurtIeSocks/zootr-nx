@@ -204,7 +204,10 @@ fn closing<S: Sense, I: Input>(
     if let Some(before) = window {
         while from.elapsed() < pace.window && game.shown()? == before {
             let state = game.state()?;
-            if !state.event || state.loading {
+            if state.loading {
+                return Ok(None);
+            }
+            if !state.event {
                 break;
             }
             std::thread::sleep(pace.look);
@@ -477,6 +480,25 @@ mod tests {
                 quiet: true
             })
         );
+    }
+
+    #[test]
+    fn a_load_in_a_chests_wait_closes_nothing_and_takes_no_turn() {
+        let (eyes, mut hands) = chest(None);
+        let mut looks = 0;
+        eyes.0.borrow_mut().before_shown = Some(Box::new(move |w: &mut sim::World| {
+            looks += 1;
+            w.loading = looks == 3;
+        }));
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let window = Some("Item_FakeNut");
+        let closed = closing(&eyes, &mut hands, &mut opened, window, &FAST).unwrap();
+        assert_eq!((closed, turns), (None, 0));
+        assert!(eyes.0.borrow().presses.is_empty());
     }
 
     #[test]

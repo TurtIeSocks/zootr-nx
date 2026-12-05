@@ -64,8 +64,12 @@ pub struct Touched {
     pub way: Way,
     pub outcome: Option<Outcome>,
     /// The presses that closed what the use opened, when it opened one.
-    /// Not quiet: the event was still playing when the close gave up.
+    /// Not quiet: the event was still playing when the close gave up, or
+    /// a map was loading.
     pub closed: Option<Dismissed>,
+    /// Whether a map was loading once the use and its close were done:
+    /// what the use started took Link elsewhere.
+    pub loading: bool,
     pub flags: Vec<String>,
     pub changed: Vec<String>,
 }
@@ -74,6 +78,7 @@ impl fmt::Display for Touched {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let word = self.outcome.map_or("nothing".into(), |o| o.to_string());
         let open = match &self.closed {
+            _ if self.loading => " (a map loading)",
             Some(closed) if !closed.quiet => " (an event left playing)",
             _ => "",
         };
@@ -165,6 +170,7 @@ pub fn touched<M: Memory, I: Input>(
         Touch::Entered => None,
         _ => collect::close(dev, input, &mut opened, window.as_deref())?,
     };
+    let loading = dev.state()?.loading;
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
     let gone = live.is_some() && evidence::live(dev, hash)?.is_none();
@@ -174,6 +180,7 @@ pub fn touched<M: Memory, I: Input>(
         hash,
         way: Way::Use(used),
         closed,
+        loading,
         flags,
         changed,
     })
@@ -200,11 +207,13 @@ fn collected<M: Memory, I: Input>(
     })?;
     save(input, &mut shot);
     collected.shot = saved;
+    let loading = dev.state()?.loading;
     Ok(Touched {
         name: collected.name.clone(),
         hash,
         outcome: collected.gone.then_some(Outcome::Took),
         closed,
+        loading,
         flags: collected.flags.clone(),
         changed: collected.changed.clone(),
         way: Way::Collect(collected),
@@ -278,6 +287,7 @@ mod tests {
                 presses: 3,
                 quiet: true,
             }),
+            loading: false,
             flags: vec!["FakeChest_Open false -> true".into()],
             changed: vec![],
         };
@@ -310,10 +320,18 @@ mod tests {
             }),
             ..nothing
         };
-        let first = left.to_string().lines().next().unwrap().to_owned();
+        let first = |t: &Touched| t.to_string().lines().next().unwrap().to_owned();
         assert_eq!(
-            first,
+            first(&left),
             "Obj_FakeTBox 77: nothing (an event left playing), by use"
+        );
+        let loaded = Touched {
+            loading: true,
+            ..left
+        };
+        assert_eq!(
+            first(&loaded),
+            "Obj_FakeTBox 77: nothing (a map loading), by use"
         );
     }
 
@@ -337,6 +355,7 @@ mod tests {
                 presses: 1,
                 quiet: true,
             }),
+            loading: false,
             flags: collected.flags.clone(),
             changed: vec![],
             way: Way::Collect(collected),
