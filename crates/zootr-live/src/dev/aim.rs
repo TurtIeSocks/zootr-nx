@@ -18,7 +18,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::evidence::{self, Watch};
@@ -54,7 +54,7 @@ const NEARBY: f32 = 8.0;
 const LEARN: f32 = 1.0;
 
 /// An item that fires on ZR.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum Weapon {
     Bow,
@@ -445,6 +445,11 @@ pub fn aim<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_weapon_reads_as_the_command_line_writes_it() {
+        crate::world::same_words::<Weapon>();
+    }
 
     /// A camera at `at` looking along `look` (a unit vector), with an
     /// upright frame round it.

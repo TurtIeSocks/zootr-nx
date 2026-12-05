@@ -13,7 +13,7 @@
 use std::fmt;
 
 use anyhow::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use crate::around::{clockwise, hour};
@@ -25,7 +25,7 @@ use crate::play::Input;
 const SETTLE: f32 = 1.2;
 
 /// A movement trick.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum Move {
     Backflip,
@@ -135,6 +135,11 @@ pub fn act<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, m: Move) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_move_reads_as_the_command_line_writes_it() {
+        crate::world::same_words::<Move>();
+    }
 
     #[test]
     fn a_flip_and_the_hops_are_a_locked_stick_and_x() {
