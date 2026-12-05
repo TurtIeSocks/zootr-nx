@@ -1,7 +1,7 @@
 //! The real names nearest one that isn't, for a refusal to offer.
 
 /// How many names a refusal offers at most.
-const MOST: usize = 3;
+pub const MOST: usize = 3;
 
 /// Up to [`MOST`] of `known` nearest `name` by edits, ignoring case, the
 /// nearest first. Only those a third of `name`'s length away or less, at

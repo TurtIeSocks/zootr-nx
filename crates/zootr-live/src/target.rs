@@ -12,6 +12,7 @@ use serde::Serialize;
 use crate::dev::{Dev, distance};
 use crate::live::Memory;
 use crate::nav::Level;
+use crate::nearest::MOST;
 use crate::warp::{self, Placement};
 
 /// A target as written: kept as text, so a report says it back the same.
@@ -86,7 +87,8 @@ pub enum Refused {
     /// A point, where the verb needs a placement.
     Point { target: String },
     /// Nothing `map` places has this hash or name. `nearest` are the
-    /// map's names closest to it.
+    /// names (and labels) the map places closest to it: one with the
+    /// name in it, or a few edits off.
     Unplaced {
         target: String,
         map: String,
@@ -123,10 +125,17 @@ impl fmt::Display for Refused {
                 map,
                 nearest,
             } => {
-                let near = crate::nearest::offer(target, nearest.iter().map(String::as_str));
+                write!(f, "{target} isn't placed in {map}. ")?;
+                if target.parse::<u64>().is_ok() {
+                    return f.write_str("`zootr probe actors` lists placed actors");
+                }
+                if !nearest.is_empty() {
+                    write!(f, "Closest it places: {}. ", nearest.join(", "))?;
+                }
                 write!(
                     f,
-                    "{target} isn't placed in {map}. `zootr probe actors` lists placed actors{near}"
+                    "`zootr dev find thing {target}` finds a name by part of it, `zootr probe \
+                     actors` lists placed actors"
                 )
             }
             Self::Several {
@@ -198,8 +207,8 @@ impl Target {
                 if found.is_empty() {
                     let names = rest.iter().flat_map(|p| [Some(&p.name), p.label.as_ref()]);
                     let names: Vec<&str> = names.flatten().map(String::as_str).collect();
-                    let nearest = crate::nearest::nearest(&target, names);
-                    let nearest = nearest.into_iter().map(str::to_owned).collect();
+                    let nearest = crate::find::ranked(&target, names).into_iter();
+                    let nearest = nearest.take(MOST).map(str::to_owned).collect();
                     return Err(Refused::Unplaced {
                         target,
                         map,
@@ -377,10 +386,25 @@ mod tests {
         assert_eq!(
             err.to_string(),
             format!(
-                "Obj_FakePo isn't placed in {MAP}. `zootr probe actors` lists placed actors. \
-                 Nearest: {POT}"
+                "Obj_FakePo isn't placed in {MAP}. Closest it places: {POT}. `zootr dev find \
+                 thing Obj_FakePo` finds a name by part of it, `zootr probe actors` lists placed \
+                 actors"
             )
         );
+        // A name the map places only with more after it is still close.
+        let err = target("Obj_Fake").placement(MAP, map(), None).unwrap_err();
+        let Refused::Unplaced { nearest, .. } = &err else {
+            panic!("{err}");
+        };
+        assert_eq!(nearest, &[POT, SIGN]);
+        // A name matches case and all, and is offered the one it missed.
+        let err = target("obj_fakepot")
+            .placement(MAP, map(), None)
+            .unwrap_err();
+        let Refused::Unplaced { nearest, .. } = &err else {
+            panic!("{err}");
+        };
+        assert_eq!(nearest, &[POT]);
         let hash = target("99").placement(MAP, map(), None).unwrap_err();
         assert_eq!(
             hash.to_string(),
