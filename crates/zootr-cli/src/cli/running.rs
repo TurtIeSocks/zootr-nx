@@ -459,13 +459,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
             said(&stepped, false)?
         }
-        DevCommand::Play { event } => match game.play(&event)? {
-            true => format!("played {event}"),
-            false => format!(
-                "sent {event}, but no event started: the game may hold it back (a door not \
-                 opened, a quest step not reached)"
-            ),
-        },
+        DevCommand::Play { event } => said(&game.play(romfs, &event)?, false)?,
         DevCommand::Apply { name } => {
             let applied = game.apply_in(romfs, &saved_test(&name)?)?;
             let held = applied

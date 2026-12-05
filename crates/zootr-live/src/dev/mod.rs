@@ -25,6 +25,7 @@ pub mod body;
 pub mod checked;
 pub mod clock;
 pub mod collect;
+pub mod event;
 pub mod evidence;
 pub mod fight;
 mod here;
@@ -46,6 +47,7 @@ pub mod teleport;
 pub mod timing;
 mod warp;
 
+pub use event::Started;
 pub use hide::Near;
 pub use place::{Place, known, other_age, places, spots, twin};
 pub use setup::{Applied, Goal, Value, near, refusals, value};
@@ -317,21 +319,6 @@ impl<M: Memory> Dev<M> {
     /// Where `main` keeps the pointer to the event manager's slot.
     fn events_slot(&self) -> u64 {
         self.main + u64::from(patch::OFFSETS.got.events)
-    }
-
-    /// Play `event` with Link as its starter, and say whether it started.
-    /// The hook takes any request, but the game may not start the event
-    /// (Bongo Bongo's appear, 2026-11-30): that read as "sent" alone.
-    pub fn play(&self, event: &str) -> Result<bool> {
-        self.ask(&Request::Play(event.to_owned()))?;
-        let start = Instant::now();
-        while start.elapsed() < PLAY_WAIT {
-            if self.event()? {
-                return Ok(true);
-            }
-            std::thread::sleep(TICK);
-        }
-        Ok(false)
     }
 
     /// An event plays, or the event manager isn't up yet.

@@ -101,7 +101,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         // of it and ask once more.
         for _ in 0..2 {
             let start = Instant::now();
-            while let Err(e) = live.dev.play(autosave::EVENT) {
+            while let Err(e) = live.dev.start(autosave::EVENT) {
                 if start.elapsed() > CALM {
                     return Err(e);
                 }

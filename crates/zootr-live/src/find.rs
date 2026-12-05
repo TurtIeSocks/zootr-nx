@@ -197,7 +197,10 @@ fn bounded(text: &str, kind: Kind, mut hits: Vec<Hit>) -> Found {
 }
 
 /// `lock`'s value, gathered by `gather` the first time.
-fn once<T>(lock: &'static OnceLock<T>, gather: impl FnOnce() -> Result<T>) -> Result<&'static T> {
+pub(crate) fn once<T>(
+    lock: &'static OnceLock<T>,
+    gather: impl FnOnce() -> Result<T>,
+) -> Result<&'static T> {
     if let Some(had) = lock.get() {
         return Ok(had);
     }

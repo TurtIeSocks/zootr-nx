@@ -360,7 +360,7 @@ impl<M: Memory> Dev<M> {
                 return Ok(Fate::Died);
             }
         }
-        match self.play(event)? {
+        match self.start(event)? {
             true => Ok(Fate::Felled),
             false => Ok(Fate::NeverWoke),
         }
