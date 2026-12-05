@@ -188,6 +188,15 @@ pub(crate) fn pop_out_shape(
     })
 }
 
+/// Gives the game its key window back after a click on the calling pop
+/// out that wasn't to type: the game reads the controller only while its
+/// window is key.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn pop_out_release(window: WebviewWindow) -> Res<()> {
+    panel::release(&window).map_err(|e| e.to_string())
+}
+
 /// Why docking can't work here, or none when it can.
 #[tauri::command]
 #[specta::specta]

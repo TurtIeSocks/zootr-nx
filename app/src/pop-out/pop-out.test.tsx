@@ -33,6 +33,9 @@ const popOutShape = vi.fn((s: PopShape) => {
     data: { reopen, game: reopen ? null : game },
   });
 });
+const popOutRelease = vi.fn(() =>
+  Promise.resolve({ status: "ok", data: null }),
+);
 const popOutReopen = vi.fn(() => {
   calls.push("reopen");
   return Promise.resolve({ status: "ok", data: null });
@@ -43,6 +46,7 @@ vi.mock("@/bindings", () => ({
   commands: {
     popOutShape: (s: PopShape) => popOutShape(s),
     popOutReopen: () => popOutReopen(),
+    popOutRelease: () => popOutRelease(),
     dockRefused: () => Promise.resolve(refused),
   },
   events: {
@@ -290,6 +294,34 @@ test("a window opened only to be opened again never shows", async () => {
   await waitFor(() => expect(popOutReopen).toHaveBeenCalled());
   await act(async () => {});
   expect(win.show).not.toHaveBeenCalled();
+});
+
+test("a click on a floating window gives the game its key back", async () => {
+  useUi.setPath("pop.mode", "floating");
+  show();
+  fireEvent.pointerUp(screen.getByText("The map"));
+  await waitFor(() => expect(popOutRelease).toHaveBeenCalledOnce());
+});
+
+test("a click to type keeps the key, and a window never gives it", async () => {
+  useUi.setPath("pop.mode", "floating");
+  render(
+    <PopOut title="Map">
+      <input aria-label="Search" />
+    </PopOut>,
+  );
+  const search = screen.getByRole("textbox", { name: "Search" });
+  search.focus();
+  fireEvent.pointerUp(search);
+  await new Promise((r) => setTimeout(r));
+  expect(popOutRelease).not.toHaveBeenCalled();
+
+  cleanup();
+  useUi.setPath("pop.mode", "window");
+  show();
+  fireEvent.pointerUp(screen.getByText("The map"));
+  await new Promise((r) => setTimeout(r));
+  expect(popOutRelease).not.toHaveBeenCalled();
 });
 
 test("the bar's close closes the window", async () => {

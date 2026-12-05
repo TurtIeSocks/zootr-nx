@@ -11,10 +11,11 @@
 //! between them opens the pop out again.
 
 #[cfg(target_os = "macos")]
-pub(super) use mac::{forget, is, reopens, set};
+pub(super) use mac::{forget, is, release, reopens, set};
 
 #[cfg(target_os = "macos")]
 mod mac {
+    use objc2_app_kit::{NSApplicationActivationOptions, NSWorkspace};
     use tauri::{AppHandle, Manager, WebviewWindow};
     use tauri_nspanel::{
         CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt, tauri_panel,
@@ -35,14 +36,44 @@ mod mac {
     }
 
     /// Makes `window` a panel when it floats, and a window again when it
-    /// doesn't. The plugin calls AppKit on whatever thread calls it, and
-    /// AppKit off the main thread takes the app down, so this runs there
-    /// and waits (inline when already on it).
+    /// doesn't.
     pub(in crate::pop_out) fn set(window: &WebviewWindow, floats: bool) -> tauri::Result<()> {
+        on_main(window, move |w| set_here(w, floats))
+    }
+
+    /// Gives the key window back after a click on the panel that wasn't to
+    /// type. The web view takes key on any click, and the game reads the
+    /// controller only while its window is key. Ordered out and straight
+    /// back without key, the panel leaves key to the active app's window;
+    /// that app is asked to take it too, in case the system wants asking.
+    pub(in crate::pop_out) fn release(window: &WebviewWindow) -> tauri::Result<()> {
+        on_main(window, |w| {
+            let Ok(panel) = w.app_handle().get_webview_panel(w.label()) else {
+                return Ok(());
+            };
+            if !panel.as_panel().isKeyWindow() {
+                return Ok(());
+            }
+            panel.hide();
+            panel.order_front_regardless();
+            if let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() {
+                front.activateWithOptions(NSApplicationActivationOptions::empty());
+            }
+            Ok(())
+        })
+    }
+
+    /// Runs `f` on the main thread and waits for it (inline when already
+    /// there). The plugin calls AppKit on whatever thread calls it, and
+    /// AppKit off the main thread takes the app down.
+    fn on_main<T: Send + 'static>(
+        window: &WebviewWindow,
+        f: impl FnOnce(&WebviewWindow) -> tauri::Result<T> + Send + 'static,
+    ) -> tauri::Result<T> {
         let (done, result) = std::sync::mpsc::channel();
         let on_main = window.clone();
         window.run_on_main_thread(move || {
-            let _ = done.send(set_here(&on_main, floats));
+            let _ = done.send(f(&on_main));
         })?;
         result
             .recv()
@@ -111,6 +142,11 @@ pub(super) fn is(_: &tauri::WebviewWindow) -> bool {
 #[cfg(not(target_os = "macos"))]
 pub(super) fn reopens(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<bool> {
     Ok(false)
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(super) fn release(_: &tauri::WebviewWindow) -> tauri::Result<()> {
+    Ok(())
 }
 
 #[cfg(not(target_os = "macos"))]
