@@ -3,7 +3,8 @@
 //! where the game's window is ten times a second, says so when it changes
 //! ([`GameFrame`]), and moves them to fit. For overlays it also reads the
 //! left stick's clicks, shows and hides each by its [`Show`], and hides the
-//! game's minimap while the app's own is one. Overlays live with the game:
+//! game's minimap while the app's own is one, and tells each overlay when
+//! the cursor moves on it ([`Hovered`]). Overlays live with the game:
 //! they show only while its window is on screen (not with no game, nor
 //! with the game on another desktop), and while being arranged, on the
 //! game's last frame when it's gone.
@@ -12,11 +13,11 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use specta::Type;
-use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, WebviewWindow};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
 use tauri_specta::Event as _;
 use zootr::config::Config;
 use zootr_live::game_window::{self, Frame};
@@ -32,6 +33,9 @@ const TICK: Duration = Duration::from_millis(100);
 const PIDS_EVERY: u32 = 20;
 /// The part of `ui.json` that keeps the game's window as last seen still.
 const LAST_FRAME: &str = "gameFrame";
+/// How long the cursor rests on an overlay before it's no longer hovered,
+/// as when the game is played with a controller.
+const RESTS: Duration = Duration::from_secs(2);
 /// The pop out that stands in for the game's minimap.
 pub(crate) const MINIMAP: &str = "minimap";
 /// Whether the game's minimap is hidden, as the app last asked.
@@ -57,6 +61,18 @@ pub(crate) struct Arranging(bool);
 
 impl tauri_specta::Event for Arranging {
     const NAME: &'static str = "arranging";
+}
+
+/// Whether the cursor is on overlay `label` and moving. A panel that isn't
+/// the key window gets no mouse moves, so its page can't tell by itself.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct Hovered {
+    label: String,
+    on: bool,
+}
+
+impl tauri_specta::Event for Hovered {
+    const NAME: &'static str = "hovered";
 }
 
 /// The docked pop outs, in the order they docked (the order they stack
@@ -206,6 +222,11 @@ struct Seen {
     arranged: bool,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
+    /// The cursor as last read, when it last moved, and each overlay as
+    /// last told whether it's hovered.
+    cursor: Option<PhysicalPosition<f64>>,
+    moved: Option<Instant>,
+    hovered: HashMap<String, bool>,
 }
 
 /// Reads the game's window until nothing is placed, moving the placed
@@ -284,6 +305,7 @@ fn watch(app: &AppHandle) {
             place_overlays(app, game, &overlays);
         }
         show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
+        hover_overlays(app, &mut seen, &overlays);
         std::thread::sleep(TICK);
     }
 }
@@ -375,6 +397,50 @@ fn show_overlays(
             Err(e) => log::warn!("Couldn't show or hide {label}: {e}"),
         }
     }
+}
+
+/// Tells each shown overlay whether the cursor is on it, when that changes.
+/// It counts only while the cursor moves: one left resting there while the
+/// game is played lets the controls fade.
+fn hover_overlays(app: &AppHandle, seen: &mut Seen, overlays: &[(String, OverlayShape)]) {
+    let Ok(cursor) = app.cursor_position() else {
+        return;
+    };
+    if seen.cursor != Some(cursor) {
+        seen.cursor = Some(cursor);
+        seen.moved = Some(Instant::now());
+    }
+    let moving = seen.moved.is_some_and(|t| t.elapsed() < RESTS);
+    seen.hovered
+        .retain(|l, _| overlays.iter().any(|(o, _)| o == l));
+    for (label, _) in overlays {
+        let Some(window) = app.get_webview_window(label) else {
+            continue;
+        };
+        let on = moving && seen.up.get(label) == Some(&true) && covers(&window, cursor);
+        if seen.hovered.get(label) == Some(&on) {
+            continue;
+        }
+        let told = Hovered {
+            label: label.clone(),
+            on,
+        };
+        match told.emit(app) {
+            Ok(()) => {
+                seen.hovered.insert(label.clone(), on);
+            }
+            Err(e) => log::warn!("Couldn't tell {label} it's hovered: {e}"),
+        }
+    }
+}
+
+/// Whether `window` covers `cursor`, both on the desktop in pixels.
+fn covers(window: &WebviewWindow, cursor: PhysicalPosition<f64>) -> bool {
+    let (Ok(at), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+        return false;
+    };
+    let (x, y) = (cursor.x - f64::from(at.x), cursor.y - f64::from(at.y));
+    (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)
 }
 
 #[cfg(test)]

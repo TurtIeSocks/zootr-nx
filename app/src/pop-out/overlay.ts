@@ -1,6 +1,12 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type CSSProperties, useEffect, useState } from "react";
-import { commands, events, type PopMode, type Show } from "@/bindings";
+import {
+  commands,
+  events,
+  type Hovered,
+  type PopMode,
+  type Show,
+} from "@/bindings";
 import { sectionOf } from "@/items/layout";
 import { type Look, MINIMAP, useUi } from "@/stores/ui";
 
@@ -58,6 +64,26 @@ export function useBar(): boolean {
   return hasBar(mode) || arranging;
 }
 
+/** Hands each payload `listen` hears to `on`, until the returned stop,
+ * even one called before the listener is up. */
+function listening<T>(
+  listen: (cb: (e: { payload: T }) => void) => Promise<() => void>,
+  on: (payload: T) => void,
+): () => void {
+  let live = true;
+  let stop = () => {};
+  void listen((e) => {
+    if (live) on(e.payload);
+  }).then((un) => {
+    if (live) stop = un;
+    else un();
+  });
+  return () => {
+    live = false;
+    stop();
+  };
+}
+
 /** Whether the overlays are being arranged, as the app says. */
 export function useArranging(): boolean {
   const [arranging, setArranging] = useState(false);
@@ -65,22 +91,33 @@ export function useArranging(): boolean {
   useEffect(() => {
     if (mode !== "overlay") return;
     let live = true;
-    let stop = () => {};
     void commands.overlayArranging().then((on) => {
       if (live) setArranging(on);
     });
-    void events.arranging
-      .listen((e) => {
-        if (live) setArranging(e.payload);
-      })
-      .then((un) => {
-        if (live) stop = un;
-        else un();
-      });
+    const stop = listening((cb) => events.arranging.listen(cb), setArranging);
     return () => {
       live = false;
       stop();
     };
   }, [mode]);
   return mode === "overlay" && arranging;
+}
+
+/** Whether the cursor moves on this overlay, as the app's watch says: a
+ * panel the game keeps key from gets no mouse moves, so `:hover` sticks.
+ * Null when it isn't an overlay, where `:hover` works. */
+export function useHovered(): boolean | null {
+  const [hovered, setHovered] = useState(false);
+  const [mode] = useUi.usePath("pop.mode");
+  useEffect(() => {
+    if (mode !== "overlay") return;
+    const label = getCurrentWindow().label;
+    return listening(
+      (cb) => events.hovered.listen(cb),
+      (h: Hovered) => {
+        if (h.label === label) setHovered(h.on);
+      },
+    );
+  }, [mode]);
+  return mode === "overlay" ? hovered : null;
 }

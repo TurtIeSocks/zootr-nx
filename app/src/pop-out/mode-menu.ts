@@ -1,12 +1,7 @@
 import { Menu } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type DockSide, type PopMode, type Show } from "@/bindings";
-import {
-  BACKGROUNDS,
-  shows,
-  showsMap,
-  takesClicks,
-} from "@/pop-out/overlay";
+import { BACKGROUNDS, shows, showsMap, takesClicks } from "@/pop-out/overlay";
 import { useUi } from "@/stores/ui";
 
 /** The modes picked outright, and what they're called. Docked is picked

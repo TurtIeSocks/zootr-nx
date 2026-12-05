@@ -360,7 +360,9 @@
    window (pop-out/pop-out.tsx sets data-controls). */
 @utility map-control {
   transition: opacity 150ms ease;
-  [data-controls="fade"]:not(:hover) & {
+  /* An overlay hears from the app whether it's hovered (data-hover). */
+  [data-controls="fade"][data-hover="false"]:not(:focus-within) &,
+  [data-controls="fade"]:not([data-hover]):not(:hover):not(:focus-within) & {
     opacity: 0;
   }
 }

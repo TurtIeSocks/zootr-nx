@@ -19,6 +19,9 @@ let onMove: (() => void) | undefined;
 let onResize: (() => void) | undefined;
 let onGame: ((e: { payload: Frame | null }) => void) | undefined;
 let onArranging: ((e: { payload: boolean }) => void) | undefined;
+let onHovered:
+  | ((e: { payload: { label: string; on: boolean } }) => void)
+  | undefined;
 /** Where an overlay with no spot was put on the game. */
 let putOn: OnGame | null = null;
 /** The spot the app keeps for a drag while arranging, or null. */
@@ -73,6 +76,14 @@ vi.mock("@/bindings", () => ({
           was?.(e);
           cb(e);
         };
+        return Promise.resolve(() => {});
+      },
+    },
+    hovered: {
+      listen: (
+        cb: (e: { payload: { label: string; on: boolean } }) => void,
+      ) => {
+        onHovered = cb;
         return Promise.resolve(() => {});
       },
     },
@@ -159,7 +170,7 @@ afterEach(() => {
   vi.useRealTimers();
   cleanup();
   calls = [];
-  onMove = onResize = onGame = onArranging = undefined;
+  onMove = onResize = onGame = onArranging = onHovered = undefined;
   game = null;
   putOn = spot = null;
   refused = null;
@@ -582,4 +593,18 @@ test("a map's look can fade its controls, and only a map's", async () => {
   } finally {
     win.label = "map";
   }
+});
+
+test("an overlay is hovered as the app says, not as the page thinks", async () => {
+  const { container } = show();
+  const root = container.firstElementChild as HTMLElement;
+  // Off the game, the page's own :hover works.
+  expect(root.dataset.hover).toBeUndefined();
+  useUi.setPath("pop.mode", "overlay");
+  await waitFor(() => expect(onHovered).toBeTruthy());
+  expect(root.dataset.hover).toBe("false");
+  act(() => onHovered?.({ payload: { label: "dev", on: true } }));
+  expect(root.dataset.hover).toBe("false");
+  act(() => onHovered?.({ payload: { label: "map", on: true } }));
+  expect(root.dataset.hover).toBe("true");
 });

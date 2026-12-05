@@ -10,7 +10,13 @@ import { commands } from "@/bindings";
 import { cn } from "@/lib/utils";
 import { FloatBar } from "@/pop-out/float-bar";
 import { openModeMenu } from "@/pop-out/mode-menu";
-import { backdrop, hasBar, useArranging, useBar } from "@/pop-out/overlay";
+import {
+  backdrop,
+  hasBar,
+  useArranging,
+  useBar,
+  useHovered,
+} from "@/pop-out/overlay";
 import { ResizeEdges } from "@/pop-out/resize-edges";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
@@ -63,6 +69,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const floats = mode !== "window";
   const bar = useBar();
   const arranging = useArranging();
+  const hovered = useHovered();
 
   // The window's own background shows only where the page has none.
   useEffect(() => {
@@ -109,6 +116,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       )}
       style={{ ...backdrop(look), opacity: look.opacity }}
       data-controls={look.controls}
+      data-hover={hovered ?? undefined}
       onContextMenu={openMenu}
       onPointerDown={press}
       onFocus={press}

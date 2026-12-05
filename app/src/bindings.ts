@@ -356,6 +356,7 @@ export const events = {
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
+	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
@@ -1149,6 +1150,15 @@ export type Hidden = "shown" |
 "ours" | 
 /**  By the game itself (an actor waiting on a scene). */
 "game";
+
+/**
+ *  Whether the cursor is on overlay `label` and moving. A panel that isn't
+ *  the key window gets no mouse moves, so its page can't tell by itself.
+ */
+export type Hovered = {
+	label: string,
+	on: boolean,
+};
 
 export type IconSize = "Small" | "Medium" | "Large";
 

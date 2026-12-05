@@ -750,7 +750,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             archipelago::ApEvent,
             ui::UiShared,
             pop_out::GameFrame,
-            pop_out::Arranging
+            pop_out::Arranging,
+            pop_out::Hovered
         ])
         .constant("TRACKER_COLUMNS", inventory::COLUMNS)
         .constant("FLOAT_BAR", pop_out::BAR)
