@@ -1,11 +1,11 @@
 //! `probe hurts --by-link`: each of Link's attacks against one damage
-//! table, worked out the way `main` does (see [`super::hurts::damage`]).
+//! table, worked out the way `main` does (see [`crate::damage::damage`]).
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, BymlMap, Romfs, murmur3};
 
 use super::arsenal::file;
-use super::hurts::{Hit, Table, damage, hash, hashes, joined, named};
+use crate::damage::{Hit, Table, damage, hash, hashes, joined, named};
 use crate::known::{Name, actor, item};
 
 /// Where an attack's file is: Link's own (both ages' packs), or a pack.
