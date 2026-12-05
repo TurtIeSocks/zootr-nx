@@ -15,6 +15,8 @@ use ounce_formats::{Byml, Romfs};
 use crate::checks::{GYAML, actors_mut, gate, hash_of, str_field};
 use crate::known::{Name, actor};
 
+pub mod shuffle;
+
 /// The Bool every quiet enemy waits on. Nothing sets it.
 pub const FLAG: &str = "ZootrQuietEnemies";
 

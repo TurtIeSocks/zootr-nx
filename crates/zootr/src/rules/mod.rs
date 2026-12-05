@@ -13,6 +13,7 @@ use crate::world::Era;
 pub mod audit;
 mod ctx;
 pub mod data;
+pub mod defeat;
 mod expand;
 mod files;
 mod halves;

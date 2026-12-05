@@ -17,7 +17,8 @@ use crate::rules::quote;
 // every attack into one of them.
 pub(crate) use crate::rules::{ALWAYS, HIT};
 pub(crate) use crate::tools::any_attack;
-use crate::tools::{PREFIXES, Tools, hurts, is_object};
+pub(crate) use crate::tools::words;
+use crate::tools::{Tools, hurts, is_object};
 
 pub mod rooms;
 
@@ -123,26 +124,6 @@ fn placed_kinds(romfs: &Romfs) -> Result<BTreeMap<String, bool>> {
         }
     }
     Ok(kinds)
-}
-
-/// An actor's name in words: its parts and their capitals split apart.
-pub(crate) fn words(gyaml: &str) -> String {
-    let rest = PREFIXES
-        .iter()
-        .find_map(|p| gyaml.strip_prefix(p))
-        .unwrap_or(gyaml);
-    let mut out = String::new();
-    for part in rest.split('_').filter(|p| !p.is_empty()) {
-        let mut prev_lower = false;
-        for (i, c) in part.chars().enumerate() {
-            if (i == 0 && !out.is_empty()) || (c.is_ascii_uppercase() && prev_lower) {
-                out.push(' ');
-            }
-            out.push(if i == 0 { c.to_ascii_uppercase() } else { c });
-            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
-        }
-    }
-    out
 }
 
 /// Each actor group's derived file and its text, with how many kinds and
@@ -258,15 +239,6 @@ pub fn kinds(romfs: &Romfs, dir: &Path) -> Result<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_name_in_words() {
-        assert_eq!(
-            words("Obj_FakeTemple_SpiderWeb_A_02"),
-            "Fake Temple Spider Web A 02"
-        );
-        assert_eq!(words("FldObj_fakeRupeeCounter_03"), "Fake Rupee Counter 03");
-    }
 
     #[test]
     fn a_kind_is_grouped_by_what_it_sets() {

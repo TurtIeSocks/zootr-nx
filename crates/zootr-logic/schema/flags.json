@@ -65,6 +65,16 @@
             "null"
           ]
         },
+        "defeats": {
+          "default": [],
+          "description": "The enemies among its setters whose kind the seed may draw anew,\nby placement: what its rule's `defeat` asks to beat.",
+          "items": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
         "evidence": {
           "default": [],
           "items": {

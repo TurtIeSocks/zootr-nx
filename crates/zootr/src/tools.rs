@@ -16,6 +16,26 @@ use crate::rules::HIT;
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
 
+/// An actor's name in words: its parts and their capitals split apart.
+pub fn words(gyaml: &str) -> String {
+    let rest = PREFIXES
+        .iter()
+        .find_map(|p| gyaml.strip_prefix(p))
+        .unwrap_or(gyaml);
+    let mut out = String::new();
+    for part in rest.split('_').filter(|p| !p.is_empty()) {
+        let mut prev_lower = false;
+        for (i, c) in part.chars().enumerate() {
+            if (i == 0 && !out.is_empty()) || (c.is_ascii_uppercase() && prev_lower) {
+                out.push(' ');
+            }
+            out.push(if i == 0 { c.to_ascii_uppercase() } else { c });
+            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
+        }
+    }
+    out
+}
+
 /// Obstacles named without a prefix: the cracked walls bombs break in
 /// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
 const NAMED: &[&str] = &["WallCrack"];
@@ -140,6 +160,10 @@ pub struct Tools<'a> {
 }
 
 impl<'a> Tools<'a> {
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
     pub fn new(romfs: &'a Romfs) -> Self {
         Self {
             romfs,
@@ -523,6 +547,16 @@ fn string<'m>(map: &'m BymlMap, key: &str) -> Option<&'m str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_in_words() {
+        assert_eq!(
+            words("Obj_FakeTemple_SpiderWeb_A_02"),
+            "Fake Temple Spider Web A 02"
+        );
+        assert_eq!(words("FldObj_fakeRupeeCounter_03"), "Fake Rupee Counter 03");
+    }
+
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, flag};

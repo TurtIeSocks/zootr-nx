@@ -456,9 +456,11 @@ impl Book {
                 ),
             };
             let name = crate::check_names::of(rule.hash).map(String::from);
+            let mut needs = need(&needs, &origin)?;
+            super::defeat::scope(&mut needs, &rule.hash.to_string());
             let entry = CheckEntry {
                 name: name.unwrap_or(rule.name),
-                needs: need(&needs, &origin)?,
+                needs,
                 place,
                 region: rule.region,
                 optional: rule.setting.is_some(),

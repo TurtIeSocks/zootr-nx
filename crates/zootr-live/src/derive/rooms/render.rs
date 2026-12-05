@@ -170,6 +170,10 @@ pub(super) fn room_files(
                     ("why", quote(&why)),
                 ];
                 in_part(&mut fields);
+                if !lock.defeats.is_empty() {
+                    let each: Vec<String> = lock.defeats.iter().map(u64::to_string).collect();
+                    fields.push(("defeats", format!("[{}]", each.join(", "))));
+                }
                 entry("flag", &fields, guess);
             }
             let mut confirmed_here: Vec<&Flag> = (placed.values())

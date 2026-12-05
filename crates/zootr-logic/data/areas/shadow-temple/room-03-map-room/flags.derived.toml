@@ -3,13 +3,15 @@
 [[flag]]
 hash = 0x022fae3d
 name = "Shadow Temple Room B1 FC Cleared"
-needs = "(damage) and (melee or explosives or hammer or slingshot or bow or boomerang or fire)"
+needs = "defeat"
 why = "Enemy Keese sets it (3): damage; Enemy Re Dead sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [2212206219252305525, 8263563686320747770, 18308261718715805486]
 guess = true
 
 [[flag]]
 hash = 0xeec3e80d
 name = "Shadow Temple Room B1 FC Shutter Open"
-needs = "(damage) and (melee or explosives or hammer or slingshot or bow or boomerang or fire)"
+needs = "defeat"
 why = "Enemy Keese sets it (3): damage; Enemy Re Dead sets it (3): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [2212206219252305525, 8263563686320747770, 18308261718715805486]
 guess = true

@@ -3,13 +3,15 @@
 [[flag]]
 hash = 0x2ad60a3f
 name = "Shadow Temple Room B2 FB Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
 why = "Enemy Gibdo sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [4653286102722751489, 11402370322965111895]
 guess = true
 
 [[flag]]
 hash = 0x8cbb6633
 name = "Shadow Temple Room B2 FB Shutter Open"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
 why = "Enemy Gibdo sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [4653286102722751489, 11402370322965111895]
 guess = true
