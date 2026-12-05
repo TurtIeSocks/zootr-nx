@@ -1,25 +1,11 @@
-//! Docked pop outs: held against a side of the game's window, following it.
-//! While any pop out is docked a thread reads where the game's window is,
-//! ten times a second, says so when it changes ([`GameFrame`]), and moves
-//! the docked windows to fit. The game's window is never moved: that would
-//! take the Accessibility permission on the Mac.
+//! Docked pop outs: held against a side of the game's window, following it
+//! as [`super::watch`] reads it. The game's window is never moved: that
+//! would take the Accessibility permission on the Mac.
 
-use std::path::PathBuf;
-use std::sync::Mutex;
-use std::time::Duration;
-
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use specta::Type;
 use tauri::{AppHandle, LogicalPosition, Manager, WebviewWindow};
-use tauri_specta::Event as _;
-use zootr::config::Config;
-use zootr_live::game_window::{self, Frame};
-
-/// How often the game's window is read.
-const TICK: Duration = Duration::from_millis(100);
-/// Every this many ticks the game's processes are found again, since the
-/// target can change and the game can restart.
-const PIDS_EVERY: u32 = 20;
+use zootr_live::game_window::Frame;
 
 /// The side of the game a pop out docks to.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Type)]
@@ -31,102 +17,8 @@ pub(crate) enum DockSide {
     Bottom,
 }
 
-/// Where the game's window is, or none while there's no game to dock to.
-#[derive(Clone, Serialize, Type)]
-pub(crate) struct GameFrame(Option<Frame>);
-
-impl tauri_specta::Event for GameFrame {
-    const NAME: &'static str = "game-frame";
-}
-
-/// The docked pop outs, in the order they docked, which is the order they
-/// stack in, and the game's window as last seen.
-#[derive(Default)]
-pub(crate) struct Docks(Mutex<Inner>);
-
-#[derive(Default)]
-struct Inner {
-    docked: Vec<(String, DockSide)>,
-    watching: bool,
-    frame: Option<Frame>,
-}
-
-impl Docks {
-    /// Docks `label` to `side` (moving it there if it was docked
-    /// elsewhere), starts the watch if it isn't running, and returns the
-    /// game's window as last seen.
-    pub(crate) fn dock(&self, app: &AppHandle, label: String, side: DockSide) -> Option<Frame> {
-        let mut inner = self.0.lock().unwrap();
-        match inner.docked.iter_mut().find(|(l, _)| *l == label) {
-            Some(entry) => entry.1 = side,
-            None => inner.docked.push((label, side)),
-        }
-        if !inner.watching {
-            inner.watching = true;
-            let app = app.clone();
-            std::thread::spawn(move || watch(&app));
-        }
-        inner.frame
-    }
-
-    /// Takes `label` out of the docked, if it was there. The watch ends on
-    /// its own once none are left.
-    pub(crate) fn undock(&self, label: &str) -> Option<Frame> {
-        let mut inner = self.0.lock().unwrap();
-        inner.docked.retain(|(l, _)| l != label);
-        inner.frame
-    }
-}
-
-/// Reads the game's window until nothing is docked, moving the docked
-/// windows after it.
-fn watch(app: &AppHandle) {
-    let docks = app.state::<Docks>();
-    let mut pids = Vec::new();
-    let mut told: Option<Option<Frame>> = None;
-    for tick in 0u32.. {
-        let docked = {
-            let mut inner = docks.0.lock().unwrap();
-            // A pop out closed while docked never undocks itself.
-            inner
-                .docked
-                .retain(|(l, _)| app.get_webview_window(l).is_some());
-            if inner.docked.is_empty() {
-                inner.watching = false;
-                return;
-            }
-            inner.docked.clone()
-        };
-        if tick % PIDS_EVERY == 0 {
-            pids = target_app()
-                .and_then(|app| game_window::pids(&app).ok())
-                .unwrap_or_default();
-        }
-        let frame = game_window::main_window(&pids)
-            .ok()
-            .flatten()
-            .map(|w| w.frame);
-        docks.0.lock().unwrap().frame = frame;
-        if told != Some(frame) {
-            told = Some(frame);
-            if let Err(e) = GameFrame(frame).emit(app) {
-                log::warn!("Couldn't say where the game's window is: {e}");
-            }
-        }
-        if let Some(game) = frame {
-            place_all(app, game, &docked);
-        }
-        std::thread::sleep(TICK);
-    }
-}
-
-/// The selected target's app, the one Play starts.
-fn target_app() -> Option<PathBuf> {
-    Some(Config::load().ok()?.target().ok()?.app)
-}
-
 /// Moves each docked window to its place beside `game`.
-fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSide)]) {
+pub(super) fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSide)]) {
     let work = work_area(app, &game).unwrap_or(game);
     for side in [
         DockSide::Left,
@@ -157,7 +49,20 @@ fn place_all(app: &AppHandle, game: Frame, docked: &[(String, DockSide)]) {
     }
 }
 
-fn logical_size(window: &WebviewWindow) -> Option<(f64, f64)> {
+/// Where `window` is, in logical pixels.
+pub(super) fn logical_frame(window: &WebviewWindow) -> Option<Frame> {
+    let scale = window.scale_factor().ok()?;
+    let at = window.outer_position().ok()?.to_logical::<f64>(scale);
+    let (width, height) = logical_size(window)?;
+    Some(Frame {
+        x: at.x,
+        y: at.y,
+        width,
+        height,
+    })
+}
+
+pub(super) fn logical_size(window: &WebviewWindow) -> Option<(f64, f64)> {
     let size = window
         .outer_size()
         .ok()?
