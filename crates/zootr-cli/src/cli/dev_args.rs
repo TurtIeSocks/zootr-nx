@@ -98,6 +98,7 @@ pub(super) enum DevCommand {
     /// with a reason (`no route`, `blocked`, `left map`, `event` or
     /// `budget`), never silently.
     Go {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// Print the route (waypoints and the links, door, drop or step,
         /// between them) without moving Link.
@@ -184,6 +185,7 @@ pub(super) enum DevCommand {
     /// each line's edge and every spot tried, by where Link stood. The
     /// holder is its placement hash or a name the map places once.
     Reach {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// The prompt's word, like `Open` or `Lift`.
         #[arg(long, default_value = "Open")]
@@ -252,6 +254,7 @@ pub(super) enum DevCommand {
         r#move: crate::dev::moves::Move,
         /// For `slash`: the target's placement hash, or a name the map
         /// places once.
+        #[arg(allow_hyphen_values = true)]
         target: Option<crate::target::Target>,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -274,6 +277,7 @@ pub(super) enum DevCommand {
     /// it. Says whether its live actor went and the flags and counts that
     /// changed.
     Collect {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -286,6 +290,7 @@ pub(super) enum DevCommand {
     /// `reached`, `stuck`, `climbed` (Link mounted it), `no grab`, `left
     /// map`, `gone` or `max steps`.
     Push {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// Toward this anchor (its placement hash, from `probe
         /// pushables`, or its name) or spot `x,y,z`, until the block
@@ -311,6 +316,7 @@ pub(super) enum DevCommand {
     /// `landed` and which fish (whichever bit), or gives up: `no fish`, `no
     /// bite`, `escaped`, `event`.
     Fish {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// How long to keep casting, in seconds.
         #[arg(long, default_value_t = crate::nav::fish::BUDGET.as_secs())]
@@ -324,6 +330,7 @@ pub(super) enum DevCommand {
     /// A, or for a door walk through. Says `event`, `entered` or
     /// `nothing`, and where a frame of the game was saved.
     Use {
+        #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -595,6 +602,25 @@ mod tests {
         assert!(parses("zootr dev act slash Obj_FakeFoe"));
         assert!(parses("zootr dev push Obj_FakeBlock --to 1,2,3"));
         assert!(!parses("zootr dev use"));
+    }
+
+    #[test]
+    fn every_target_takes_a_point_with_a_leading_minus() {
+        for line in [
+            "warp -40,118,20",
+            "go -40,118,20 --plan",
+            "reach -40,118,20",
+            "face -40,118,20",
+            "aim -40,118,20",
+            "act slash -40,118,20",
+            "collect -40,118,20",
+            "push -40,118,20 --dir 3",
+            "push 1 --to -40,118,20",
+            "fish -40,118,20",
+            "use -40,118,20",
+        ] {
+            assert!(parses(&format!("zootr dev {line}")), "{line}");
+        }
     }
 
     #[test]
