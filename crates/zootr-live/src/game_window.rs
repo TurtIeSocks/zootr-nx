@@ -59,9 +59,10 @@ pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
 #[derive(Clone, Debug)]
 pub struct OnScreen {
     pub game: Window,
-    /// Other apps' normal windows in front of the game that overlap it:
-    /// what covers its picture. Floating windows (the app's overlays among
-    /// them) aren't counted.
+    /// Normal windows in front of the game that overlap it: what covers
+    /// its picture. Other apps' windows, and the game's own title strip
+    /// while fullscreen shows it. Floating windows (the app's overlays
+    /// among them) aren't counted.
     pub above: Vec<Frame>,
 }
 
@@ -83,6 +84,7 @@ impl Frame {
 
 /// A normal-layer window on screen, as the system lists them.
 #[cfg(any(target_os = "macos", test))]
+#[derive(Clone, Copy)]
 struct Listed {
     pid: i32,
     window: Window,
@@ -90,7 +92,9 @@ struct Listed {
 
 /// The game's window among `listed` (front to back): the largest of `pids`'
 /// windows, since in fullscreen the game also has a title strip as tall as
-/// the menu bar, in front of the picture. Then what's in front of it.
+/// the menu bar, in front of the picture. Then what's in front of it,
+/// the strip too once it slides down over the picture: hidden, it waits
+/// above the screen, see-through.
 #[cfg(any(target_os = "macos", test))]
 fn find(listed: Vec<Listed>, pids: &[i32]) -> Option<OnScreen> {
     let area = |w: &Window| w.frame.width * w.frame.height;
@@ -102,7 +106,7 @@ fn find(listed: Vec<Listed>, pids: &[i32]) -> Option<OnScreen> {
         .map(|(at, l)| (at, l.window))?;
     let above = listed[..at]
         .iter()
-        .filter(|l| !pids.contains(&l.pid) && l.window.frame.overlaps(&game.frame))
+        .filter(|l| l.window.frame.overlaps(&game.frame))
         .map(|l| l.window.frame)
         .collect();
     Some(OnScreen { game, above })
@@ -195,23 +199,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_picture_is_the_largest_window_not_the_title_strip() {
-        let window = |id, height| Window {
+    fn the_picture_is_the_largest_window_and_its_strip_covers_it_once_shown() {
+        // As a fullscreen game lists them, its strip above the screen.
+        let window = |id, y, height| Window {
             id,
             frame: Frame {
                 x: 0.0,
-                y: 39.0,
-                width: 1800.0,
+                y,
+                width: 3440.0,
                 height,
             },
         };
         let game = |window| Listed { pid: 7, window };
-        let strip = game(window(1, 32.0));
-        let picture = game(window(2, 1130.0));
-        let found = find(vec![strip, picture], &[7]).unwrap();
+        let hidden = game(window(1, -32.0, 32.0));
+        let picture = game(window(2, 0.0, 1440.0));
+        let found = find(vec![hidden, picture], &[7]).unwrap();
         assert_eq!(found.game.id, 2);
-        // Its own title strip doesn't cover it.
-        assert!(found.above.is_empty());
+        assert!(found.above.is_empty(), "the hidden strip covers nothing");
+        let shown = game(window(1, 0.0, 32.0));
+        let found = find(vec![shown, picture], &[7]).unwrap();
+        assert_eq!((found.game.id, found.above), (2, vec![shown.window.frame]));
         assert!(find(vec![], &[7]).is_none());
     }
 
