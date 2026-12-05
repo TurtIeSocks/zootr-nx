@@ -2,11 +2,17 @@ import type { Row } from "@/bindings";
 import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { SearchInput } from "@/components/search-input";
+import { Tip } from "@/components/tip";
 import { cn } from "@/lib/utils";
 import { TAG_NAMES } from "@/map/check-query";
 import { useDevView } from "@/map/dev-view";
 import { statusOf } from "@/map/levels";
 import { useUi } from "@/stores/ui";
+
+/** What dev mode's search reads, on hover. */
+const TAGS_TIP = `Words search names. Tags search the rest:
+${TAG_NAMES.map((t) => `${t}:`).join(" ")}
+"a phrase" keeps words together, - leaves out`;
 
 /** Props for {@link MapList}. */
 interface MapListProps {
@@ -59,20 +65,17 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
       className="flex min-h-0 w-64 flex-col border-line border-l"
     >
       <div className="border-line border-b p-2">
-        <SearchInput
-          label="Filter checks"
-          // Left, as the area's badge counts, of every check here.
-          placeholder={`${here.filter((r) => !isDone(r)).length} of ${here.length} left`}
-          value={query}
-          onChange={setQuery}
-          onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-          title={
-            dev.on
-              ? `Words search names. Tags search the rest: ${TAG_NAMES.map((t) => `${t}:`).join(" ")}, "quoted phrases", -to leave out`
-              : undefined
-          }
-          className="h-8 text-[13px]"
-        />
+        <Tip tip={dev.on && TAGS_TIP}>
+          <SearchInput
+            label="Filter checks"
+            // Left, as the area's badge counts, of every check here.
+            placeholder={`${here.filter((r) => !isDone(r)).length} of ${here.length} left`}
+            value={query}
+            onChange={setQuery}
+            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            className="h-8 text-[13px]"
+          />
+        </Tip>
       </div>
       <Heading>On the map ({here.length})</Heading>
       <ul
