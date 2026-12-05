@@ -105,6 +105,29 @@ pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a Wind
         .ok_or_else(|| format!("no {entry} window in tauri.conf.json"))
 }
 
+/// Closes every pop out once the main window is gone, so the app quits
+/// with it: an overlay hidden while there's no game is still a window,
+/// and kept the app running with nothing to show and no main window for
+/// the Dock icon to bring back. Pop outs aren't reopened at launch, so
+/// none outlives the app. Each closes as a window (its CloseRequested).
+pub(crate) fn close_with_main(app: &AppHandle) {
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    let app = app.clone();
+    main.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            for (label, window) in app.webview_windows() {
+                if label != "main"
+                    && let Err(e) = window.close()
+                {
+                    log::warn!("{label} didn't close with the app: {e}");
+                }
+            }
+        }
+    });
+}
+
 /// Opens the pop out named `label`, or brings it forward. It's built from
 /// its `tauri.conf.json` entry (a section's from the tracker's) for the
 /// mode it was last in, and starts hidden: the page puts it back where it
