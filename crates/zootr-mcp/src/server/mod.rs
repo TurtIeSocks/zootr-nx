@@ -37,40 +37,29 @@ struct Tool {
     budget: Option<Duration>,
 }
 
-/// The tools on the run's game. `start` and `finish` run alone.
-const PLAYED: [Tool; 5] = [
-    Tool {
-        name: "state",
-        role: Role::Sense,
-        budget: None,
-    },
-    Tool {
-        name: "see",
-        role: Role::Sense,
-        budget: None,
-    },
-    Tool {
-        name: "frame",
-        role: Role::Sense,
-        budget: None,
-    },
-    Tool {
-        name: "answer",
-        role: Role::Neither,
-        budget: None,
-    },
-    // A dozen presses of A with their waits.
-    Tool {
-        name: "dismiss",
-        role: Role::Clears,
-        budget: Some(Duration::from_secs(30)),
-    },
-];
-
-/// The tool on the run's game called `name`.
-fn tool(name: &str) -> &'static Tool {
-    (PLAYED.iter().find(|t| t.name == name)).unwrap_or_else(|| panic!("no tool {name}"))
+/// The row of the tool whose function is `Server::$tool`, named as the
+/// tool macro names it: by the function, so the name is written once and
+/// a row with no function doesn't compile.
+macro_rules! played {
+    ($tool:ident, $role:expr, $budget:expr) => {{
+        let _ = Server::$tool;
+        Tool {
+            name: stringify!($tool),
+            role: $role,
+            budget: $budget,
+        }
+    }};
 }
+
+const STATE: Tool = played!(state, Role::Sense, None);
+const SEE: Tool = played!(see, Role::Sense, None);
+const FRAME: Tool = played!(frame, Role::Sense, None);
+const ANSWER: Tool = played!(answer, Role::Neither, None);
+// A dozen presses of A with their waits.
+const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
+
+/// The tools on the run's game. `start` and `finish` run alone.
+const PLAYED: [Tool; 5] = [STATE, SEE, FRAME, ANSWER, DISMISS];
 
 /// The names of the tools whose role is one of `roles`, as a list.
 fn named(roles: &[Role]) -> String {
@@ -164,17 +153,19 @@ impl Server {
         said.result()
     }
 
-    /// `verb` on the run's game as the tool `name`, its role and budget
-    /// as [`PLAYED`] has them, handed what `ready` makes of `args`.
+    /// `verb` on the run's game as `tool`, with its role and budget,
+    /// handed what `ready` makes of `args`.
     async fn played<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
-        name: &'static str,
+        tool: Tool,
         args: A,
         context: &RequestContext<RoleServer>,
         ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
         verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
-        let Tool { role, budget, .. } = *tool(name);
+        let Tool {
+            name, role, budget, ..
+        } = tool;
         let budget = budget.unwrap_or(self.sense);
         let cancelled = context.ct.cancelled();
         (self.playing(name, role, budget, args, cancelled, ready, verb)).await
@@ -306,7 +297,7 @@ impl Server {
     ) -> CallToolResult {
         let ready = |runner: &Runner, answer| runner.answerable(answer);
         let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answered(game, ready);
-        self.played("answer", answer, &context, ready, verb).await
+        self.played(ANSWER, answer, &context, ready, verb).await
     }
 
     #[tool(
@@ -317,7 +308,7 @@ impl Server {
             let (stated, placed) = game.read()?;
             Ok(read(stated, placed))
         };
-        self.played("state", Nothing {}, &context, |_, _| Ok(()), verb)
+        self.played(STATE, Nothing {}, &context, |_, _| Ok(()), verb)
             .await
     }
 
@@ -354,7 +345,7 @@ impl Server {
                 ..Said::done("seen", why)
             })
         };
-        self.played("see", seeing, &context, ready, verb).await
+        self.played(SEE, seeing, &context, ready, verb).await
     }
 
     #[tool(
@@ -393,7 +384,7 @@ impl Server {
                 ..Said::done("saved", why)
             })
         };
-        self.played("frame", framing, &context, ready, verb).await
+        self.played(FRAME, framing, &context, ready, verb).await
     }
 
     #[tool(
@@ -411,7 +402,7 @@ impl Server {
                 ..said
             })
         };
-        self.played("dismiss", Nothing {}, &context, |_, _| Ok(()), verb)
+        self.played(DISMISS, Nothing {}, &context, |_, _| Ok(()), verb)
             .await
     }
 }
