@@ -130,6 +130,7 @@ impl Server {
     ) -> CallToolResult {
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play| {
+            runner.boxes.acting(role);
             let said = answered(crate::timings::call(tool, || verb(game, &runner)))?;
             let spent = &mut false;
             let said = match role {

@@ -125,7 +125,7 @@ impl Boxes {
             );
             return Some(Said::refused("question over", why));
         }
-        if role == Role::Act && *self.busy.lock().unwrap_or_else(|e| e.into_inner()) {
+        if role == Role::Act && *self.busy() {
             let why = "the screen was still busy after the last act: dismiss closes it, or \
                        state looks again";
             return Some(Said::refused("screen busy", why));
@@ -133,12 +133,26 @@ impl Boxes {
         None
     }
 
-    /// A call of `role` read the screen as `open`: busy after an act
-    /// refuses the next, and quiet after any call lets it go.
+    fn busy(&self) -> MutexGuard<'_, bool> {
+        self.busy.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// A call of `role` begins: an act counts the screen busy until it
+    /// reads it quiet, so one cancelled or crashed leaves it busy. What
+    /// the latch was before.
+    pub fn acting(&self, role: Role) -> bool {
+        let mut busy = self.busy();
+        let was = *busy;
+        *busy |= matches!(role, Role::Act | Role::Clears);
+        was
+    }
+
+    /// A call of `role` read the screen as `open`: after an act it is
+    /// clear only when read quiet, and quiet after any call lets it go.
     pub fn saw(&self, role: Role, open: Option<bool>) {
-        let mut busy = self.busy.lock().unwrap_or_else(|e| e.into_inner());
+        let mut busy = self.busy();
         match role {
-            Role::Act | Role::Clears => *busy = open == Some(true),
+            Role::Act | Role::Clears => *busy = open != Some(false),
             Role::Sense | Role::Neither => *busy &= open != Some(false),
         }
     }
@@ -308,6 +322,28 @@ mod tests {
         boxes.saw(Role::Clears, Some(true));
         assert!(boxes.gate(Role::Act, now).is_some());
         boxes.saw(Role::Clears, Some(false));
+        assert_eq!(outcome(boxes.gate(Role::Act, now)), None);
+    }
+
+    #[test]
+    fn an_act_that_never_read_the_screen_quiet_leaves_it_busy() {
+        let boxes = Boxes::new(MINUTE);
+        let now = Instant::now();
+        boxes.begin(now, 60, &[question(60)]);
+        boxes.saw(Role::Act, None);
+        assert_eq!(
+            outcome(boxes.gate(Role::Act, now)).as_deref(),
+            Some("screen busy")
+        );
+        boxes.saw(Role::Sense, Some(false));
+        // Cancelled mid-verb: begun, never seen.
+        assert!(!boxes.acting(Role::Act));
+        assert_eq!(
+            outcome(boxes.gate(Role::Act, now)).as_deref(),
+            Some("screen busy")
+        );
+        boxes.saw(Role::Sense, Some(false));
+        assert!(!boxes.acting(Role::Sense));
         assert_eq!(outcome(boxes.gate(Role::Act, now)), None);
     }
 
