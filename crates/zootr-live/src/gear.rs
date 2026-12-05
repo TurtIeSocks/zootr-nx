@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::dev::Dev;
 use crate::gamedata::GameData;
-use crate::known::{Name, actor};
+use crate::known::{Name, actor, item};
 use crate::live::{self, Memory};
 use crate::play::Input;
 
@@ -24,42 +24,94 @@ const TUNIC: &str = "#008d7f0c";
 const ZR_CHILD: &str = "#a0029837";
 const ZR_ADULT: &str = "#bc32ce24";
 
-/// The menu's pages, left to right from the first. L and R step a page and
-/// stop at either end, so L three times lands on the first wherever it
-/// opened: it opens on the page last left, not the given item's (other
-/// machine, 2026-12-02).
+/// The menu's pages, left to right from the first: Collection, Equipment,
+/// Items, System. Plus opens on the first. L and R step a page and stop at
+/// either end, so L three times lands on the first wherever it opened: it
+/// opens on the page last left, not the given item's (other machine,
+/// 2026-12-02; the order, `docs/research/in-game-ui.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Page {
+    Collection = 0,
     Equipment = 1,
     Items = 2,
 }
 
-/// The page `item` sits on: swords, shields, tunics, boots and gauntlets
-/// on Equipment, every ZR item (masks too) on Items.
+/// The Collection page, as the game's own `UI/Pouch/PouchTable` lists it on
+/// `CollectArray`: the bags, quivers and wallets, the tokens, the fairy
+/// blessings, the scales, and the gauntlets — which are not on Equipment.
+const COLLECTION: [&Name; 28] = [
+    item::TOKEN_GOLD,
+    item::TOKEN_GERUDO,
+    item::FAIRY_BLESS_MP,
+    item::FAIRY_BLESS_MP_DOUBLE,
+    item::FAIRY_BLESS_DEFENSE_DOUBLE,
+    actor::ARMOR_ADULT_GAUNTLET_GOLD,
+    actor::ARMOR_ADULT_GAUNTLET_SILVER,
+    actor::ARMOR_CHILD_GAUNTLET_GORON,
+    item::SCALE_GOLD,
+    item::SCALE_SILVER,
+    item::WALLET_LARGE,
+    item::WALLET_MEDIUM,
+    item::WALLET_SMALL,
+    item::STICK_BAG_LARGE,
+    item::STICK_BAG_MEDIUM,
+    item::STICK_BAG_SMALL,
+    item::NUT_BAG_LARGE,
+    item::NUT_BAG_MEDIUM,
+    item::NUT_BAG_SMALL,
+    item::BULLET_BAG_LARGE,
+    item::BULLET_BAG_MEDIUM,
+    item::BULLET_BAG_SMALL,
+    item::BOMB_BAG_LARGE,
+    item::BOMB_BAG_MEDIUM,
+    item::BOMB_BAG_SMALL,
+    item::QUIVER_LARGE,
+    item::QUIVER_MEDIUM,
+    item::QUIVER_SMALL,
+];
+
+/// The Equipment page, as the same table lists it on `EquipmentArray`: what
+/// Link wears or holds out in his free hand, every mask, the Stone of Agony
+/// and the Lens of Truth. The Megaton Hammer (`item::HAMMER`) is not here:
+/// its row sits on the Items page with every other ZR item.
+const EQUIPMENT: [&Name; 26] = [
+    actor::WEAPON_SWORD_BIGGORON,
+    actor::WEAPON_SWORD_GIANT,
+    actor::WEAPON_SWORD_BROKEN_GIANT,
+    actor::WEAPON_SWORD_MASTER,
+    actor::WEAPON_SWORD_KOKIRI,
+    actor::WEAPON_SHIELD_MIRROR,
+    actor::WEAPON_SHIELD_HYLIAN,
+    actor::WEAPON_SHIELD_DEKU,
+    actor::ARMOR_ADULT_ZORA,
+    actor::ARMOR_ADULT_GORON,
+    actor::OBJ_ARMOR_CHILD_NORMAL,
+    actor::ARMOR_ADULT_NORMAL,
+    item::AGONY_STONE,
+    actor::ARMOR_GLASS_TRUTH,
+    actor::ARMOR_CHILD_MASK_AMIIBO_0,
+    actor::ARMOR_CHILD_MASK_AMIIBO_1,
+    actor::ARMOR_CHILD_MASK_TRUTH,
+    actor::ARMOR_CHILD_MASK_GORON,
+    actor::ARMOR_CHILD_MASK_ZORA,
+    actor::ARMOR_CHILD_MASK_GERUDO,
+    actor::ARMOR_CHILD_MASK_BUNNY,
+    actor::ARMOR_CHILD_MASK_SPOOKY,
+    actor::ARMOR_CHILD_MASK_SKULL,
+    actor::ARMOR_CHILD_MASK_KEATON,
+    actor::ARMOR_ADULT_HOVER_BOOT,
+    actor::ARMOR_ADULT_HEAVY_BOOT,
+];
+
+/// The page `item` sits on, by the game's own table.
 /// Matched by name, not prefix: without a dump (CI) a name reads as its hash.
 fn page(item: &str) -> Page {
-    use actor::*;
-    let gear = [
-        WEAPON_SWORD_KOKIRI,
-        WEAPON_SWORD_MASTER,
-        WEAPON_SWORD_BIGGORON,
-        WEAPON_SWORD_GIANT,
-        WEAPON_SWORD_BROKEN_GIANT,
-        WEAPON_SHIELD_DEKU,
-        WEAPON_SHIELD_HYLIAN,
-        WEAPON_SHIELD_MIRROR,
-        ARMOR_ADULT_NORMAL,
-        ARMOR_ADULT_GORON,
-        ARMOR_ADULT_ZORA,
-        ARMOR_ADULT_HEAVY_BOOT,
-        ARMOR_ADULT_HOVER_BOOT,
-        ARMOR_ADULT_GAUNTLET_SILVER,
-        ARMOR_ADULT_GAUNTLET_GOLD,
-        ARMOR_CHILD_GAUNTLET_GORON,
-    ];
-    match gear.iter().any(|g| g.get() == item) {
-        true => Page::Equipment,
-        false => Page::Items,
+    match COLLECTION.iter().any(|g| g.get() == item) {
+        true => Page::Collection,
+        false => match EQUIPMENT.iter().any(|g| g.get() == item) {
+            true => Page::Equipment,
+            false => Page::Items,
+        },
     }
 }
 
@@ -164,7 +216,7 @@ pub fn equipped<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Eq
     let item = named(item);
     let zr = match page(item) {
         Page::Items => Some(on_zr(dev, gd)?),
-        Page::Equipment => None,
+        Page::Equipment | Page::Collection => None,
     };
     Ok(Equipped {
         item: item.into(),
@@ -206,8 +258,10 @@ pub fn wear<M: Memory, I: Input>(
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::{Byml, BymlDoc};
+
     use super::*;
-    use crate::known::item;
+    use crate::known::field;
 
     fn buttons(item: &str) -> Vec<&str> {
         steps(item).into_iter().map(|(b, _)| b).collect()
@@ -216,17 +270,70 @@ mod tests {
     #[test]
     fn the_menu_steps_to_the_items_page_wherever_it_opened() {
         let first = ["Plus", "L", "L", "L"];
+        // Every ZR item, the Megaton Hammer among them.
         for zr in [
             item::RANGE_SLING_SHOT,
             item::HOOKSHOT,
             actor::WEAPON_RANGE_BOW,
+            item::HAMMER,
         ] {
             assert_eq!(buttons(zr), [&first[..], &["R", "R", "A", "Plus"]].concat());
         }
-        for gear in [actor::ARMOR_ADULT_HEAVY_BOOT, actor::WEAPON_SHIELD_DEKU] {
+        for gear in [
+            actor::ARMOR_ADULT_HEAVY_BOOT,
+            actor::WEAPON_SHIELD_DEKU,
+            actor::ARMOR_CHILD_MASK_BUNNY,
+            item::AGONY_STONE,
+        ] {
             assert_eq!(buttons(gear), [&first[..], &["R", "A", "Plus"]].concat());
         }
-        assert_eq!(page(actor::ARMOR_CHILD_MASK_BUNNY), Page::Items);
+        // The menu opens on the Collection page, so it takes no step.
+        for held in [
+            actor::ARMOR_ADULT_GAUNTLET_SILVER,
+            item::SCALE_GOLD,
+            item::QUIVER_LARGE,
+        ] {
+            assert_eq!(buttons(held), [&first[..], &["A", "Plus"]].concat());
+        }
+    }
+
+    /// Each page list is the game's own `UI/Pouch/PouchTable` rows, so a row
+    /// the table moves fails here instead of in a playtest.
+    #[test]
+    fn each_page_list_is_the_games_own_pouch_table() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let doc = BymlDoc::parse(&romfs.read(crate::game::POUCH_TABLE).unwrap()).unwrap();
+        let get = |m: &'_ Byml, key: &Name| m.as_map().unwrap().get(&**key).cloned();
+        let rows = |list: &Name| {
+            let entries = get(&doc.root, list).unwrap();
+            (entries.as_array().unwrap().iter())
+                .flat_map(|e| get(e, field::ACTOR).unwrap().as_array().unwrap().to_vec())
+                .map(|a| {
+                    get(&a, field::ACTOR_SHORT)
+                        .unwrap()
+                        .as_string()
+                        .unwrap()
+                        .to_owned()
+                })
+                .filter(|n| !n.starts_with("Pouch_"))
+                .collect::<Vec<_>>()
+        };
+        let ours = |want: Page| {
+            let mut names: Vec<_> = (COLLECTION.iter().chain(EQUIPMENT.iter()))
+                .filter(|n| page(n.get()) == want)
+                .map(|n| n.get().to_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        let (mut equipment, mut collection) =
+            (rows(field::EQUIPMENT_ARRAY), rows(field::COLLECT_ARRAY));
+        equipment.sort();
+        collection.sort();
+        assert_eq!(equipment, ours(Page::Equipment));
+        assert_eq!(collection, ours(Page::Collection));
     }
 
     #[test]
