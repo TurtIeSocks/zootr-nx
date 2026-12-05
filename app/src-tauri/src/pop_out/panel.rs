@@ -17,7 +17,7 @@ pub(super) use mac::{forget, is, reopens, set, typing};
 mod mac {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use objc2_app_kit::{NSApplicationActivationOptions, NSWorkspace};
+    use objc2_app_kit::{NSApplicationActivationOptions, NSWindowAnimationBehavior, NSWorkspace};
     use tauri::{AppHandle, Manager, WebviewWindow};
     use tauri_nspanel::{
         CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt, tauri_panel,
@@ -63,14 +63,36 @@ mod mac {
             if typing && !key {
                 panel.make_key_window();
             } else if !typing && key {
-                panel.hide();
-                panel.order_front_regardless();
                 if let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() {
                     front.activateWithOptions(NSApplicationActivationOptions::empty());
                 }
+                let w = w.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    let _ = on_main(&w, |w| {
+                        hand_back(w);
+                        Ok(())
+                    });
+                });
             }
             Ok(())
         })
+    }
+
+    /// The game asked to take key back may not have: then the panel goes
+    /// out and straight back in, which can't be animated away entirely
+    /// but is one frame with no animation.
+    fn hand_back(window: &WebviewWindow) {
+        let Ok(panel) = window.app_handle().get_webview_panel(window.label()) else {
+            return;
+        };
+        if TYPING.load(Ordering::Relaxed) || !panel.as_panel().isKeyWindow() {
+            log::debug!("{}: the game took key back when asked", window.label());
+            return;
+        }
+        log::debug!("{}: key handed back by ordering out and in", window.label());
+        panel.hide();
+        panel.order_front_regardless();
     }
 
     /// Runs `f` on the main thread and waits for it (inline when already
@@ -99,6 +121,11 @@ mod mac {
             (true, None) => {
                 let panel = window.to_panel::<PopPanel>()?;
                 panel.set_level(PanelLevel::Floating.value());
+                // A panel fades in and out by default, which turns handing
+                // key back into a visible blink.
+                panel
+                    .as_panel()
+                    .setAnimationBehavior(NSWindowAnimationBehavior::None);
                 panel
                     .add_style_mask(nonactivating())
                     .map_err(|e| anyhow::anyhow!("{e:?}"))?;
