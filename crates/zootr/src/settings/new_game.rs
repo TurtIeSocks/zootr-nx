@@ -116,8 +116,13 @@ pub struct NewGame {
     pub magic_with_first_item: bool,
     /// Navi never talks on her own.
     pub quiet_navi: bool,
-    /// Enemies never show, besides those that are checks or hold one.
-    pub quiet_enemies: bool,
+    /// Which enemy stands at each enemy placement.
+    pub enemies: Enemies,
+    /// How Shuffled enemies weigh the kinds they draw.
+    pub enemy_odds: EnemyOdds,
+    /// The enemy families Shuffled draws, by id
+    /// ([`crate::enemies::shuffle::FAMILIES`]).
+    pub enemy_kinds: Vec<&'static str>,
     /// Pond fish bite at once, tire at once and never get loose.
     pub fast_fishing: bool,
     /// Link runs faster in the Bunny Hood.
@@ -323,7 +328,12 @@ impl NewGame {
             shuffle_jump: on(SHUFFLE_JUMP),
             magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
             quiet_navi: on(QUIET_NAVI),
-            quiet_enemies: on(QUIET_ENEMIES),
+            enemies: chosen(settings, ENEMIES),
+            enemy_odds: chosen(settings, ENEMY_ODDS),
+            enemy_kinds: (crate::enemies::shuffle::FAMILIES.iter())
+                .filter(|f| on(&f.toggle()))
+                .map(|f| f.id)
+                .collect(),
             fast_fishing: on(FAST_FISHING),
             bunny_hood: on(BUNNY_HOOD),
             day_skulltulas: on(DAY_SKULLTULAS),
@@ -621,7 +631,12 @@ mod tests {
                 shuffle_jump: false,
                 magic_with_first_item: false,
                 quiet_navi: false,
-                quiet_enemies: false,
+                enemies: Enemies::Vanilla,
+                enemy_odds: EnemyOdds::Weighted,
+                enemy_kinds: crate::enemies::shuffle::FAMILIES
+                    .iter()
+                    .map(|f| f.id)
+                    .collect(),
                 fast_fishing: false,
                 bunny_hood: false,
                 day_skulltulas: false,

@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::ids::Ids;
 use super::when::{Domain, Variant};
-use super::{JOINT, exposed, names, offers, rolls};
+use super::{JOINT, exposed, names, offered, rolls};
 use crate::checks::{self, ItemCheck};
 use crate::fill;
 use crate::ice_traps;
@@ -363,21 +363,19 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
     let mut out = Vec::new();
     for id in &exposed() {
         let def = defs.iter().find(|d| d.id == *id);
-        let values: Vec<Value> = match def
+        let kind = def
             .map(|d| &d.kind)
-            .with_context(|| format!("no setting {id}"))?
-        {
+            .with_context(|| format!("no setting {id}"))?;
+        let values: Vec<Value> = match kind {
             Kind::Toggle { .. } => {
                 let first = base.get(id).and_then(Value::as_bool).unwrap_or(false);
                 vec![first.into(), (!first).into()]
             }
-            Kind::Choice {
-                default, options, ..
-            } => {
+            Kind::Choice { default, .. } => {
                 let first = base.get(id).and_then(Value::as_str).unwrap_or(default);
                 let mut v = vec![Value::String(first.to_owned())];
-                let others = (options.iter())
-                    .filter(|o| o.id != first && offers(id, &o.id) && rolls(id, &o.id).is_none());
+                let others =
+                    offered(id, kind).filter(|o| o.id != first && rolls(id, &o.id).is_none());
                 v.extend(others.map(|o| Value::String(o.id.clone())));
                 v
             }
@@ -537,10 +535,9 @@ pub(super) fn open() -> BTreeSet<String> {
                 out.insert(id.to_owned());
                 out.extend(["on", "off"].map(|v| value_word(id, v)));
             }
-            Kind::Choice { options, .. } => {
-                let offered =
-                    (options.iter()).filter(|o| offers(id, &o.id) && rolls(id, &o.id).is_none());
-                out.extend(offered.map(|o| value_word(id, &o.id)));
+            Kind::Choice { .. } => {
+                let dealt = offered(id, &def.kind).filter(|o| rolls(id, &o.id).is_none());
+                out.extend(dealt.map(|o| value_word(id, &o.id)));
             }
             Kind::Inventory { .. } | Kind::Number { .. } => {}
         }

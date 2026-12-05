@@ -597,3 +597,46 @@ impl StoneHints {
         self != Self::Off
     }
 }
+
+/// Which enemy stands at each enemy placement.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum Enemies {
+    /// As the game places them
+    #[default]
+    Vanilla,
+    /// Each placement draws a kind of its habitat
+    Shuffled,
+    /// None, but those a check or a gate needs: for the play harness's
+    /// seeds. Not offered in the app
+    #[value(hide = true)]
+    None,
+}
+
+impl Enemies {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Vanilla => "Vanilla",
+            Self::Shuffled => "Shuffled",
+            Self::None => "None",
+        }
+    }
+}
+
+/// How Shuffled enemies weigh the kinds they draw.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum EnemyOdds {
+    /// Each kind as often as the game places it
+    #[default]
+    Weighted,
+    /// Every kind left on as often as any other
+    Uniform,
+}
+
+impl EnemyOdds {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Weighted => "Weighted",
+            Self::Uniform => "Uniform",
+        }
+    }
+}

@@ -106,6 +106,12 @@ pub mod place {
         "The Hall of Fallen Foes and its Boss Rush, a side area only the remake has",
     );
     pub const HINTS: Place = rows(group::SHUFFLES, "Hints", "What gossip stones tell Link");
+    pub const ENEMIES: Place = rows(group::SHUFFLES, "Enemies", "Which enemy stands where");
+    pub const ENEMY_KINDS: Place = list(
+        group::SHUFFLES,
+        "Enemy Kinds",
+        "The kinds Shuffled enemies draw from, all on by default",
+    );
     pub const COMFORT: Place = rows(
         group::ENHANCEMENTS,
         "Comfort",
@@ -144,7 +150,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 18] = [
+    pub const ALL: [Place; 20] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -156,6 +162,8 @@ pub mod place {
         DUNGEONS,
         DREAM_WORLD,
         HINTS,
+        ENEMIES,
+        ENEMY_KINDS,
         COMFORT,
         GAMEPLAY,
         BOTH_AGES,
