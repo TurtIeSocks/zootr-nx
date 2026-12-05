@@ -640,15 +640,13 @@ mod tests {
 
     #[test]
     fn a_word_that_names_no_item_is_refused_with_the_closest() {
-        let items: Vec<String> = [item::BOMB, item::BOMB_BAG_SMALL, item::BOOMERANG]
-            .map(|n| n.get().to_owned())
-            .into();
+        let items = ["Item_FakeBomb", "Item_FakeBombBag", "Item_FakeHook"].map(String::from);
         let refused = names_of("bomb", &items).unwrap_err();
         let Refused::Unnamed { item, closest } = &refused else {
             panic!("{refused:?}");
         };
         assert_eq!(item, "bomb");
-        assert_eq!(closest[0], self::item::BOMB.get(), "{closest:?}");
+        assert_eq!(closest, &["Item_FakeBomb", "Item_FakeBombBag"]);
         assert!(
             refused
                 .to_string()
