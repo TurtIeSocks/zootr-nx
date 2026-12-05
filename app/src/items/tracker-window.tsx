@@ -23,7 +23,9 @@ export function TrackerWindow() {
     const el = grid.current;
     if (!ready || !el) return;
     const fit = new ResizeObserver(() => {
-      void frameFor(el).then((size) => getCurrentWindow().setSize(size));
+      void frameFor(el).then((size) => {
+        if (size) void getCurrentWindow().setSize(size);
+      });
     });
     fit.observe(el);
     return () => fit.disconnect();

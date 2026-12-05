@@ -9,10 +9,12 @@ import { dotPath } from "zustand-dot";
 import {
   type CheckKind,
   commands,
+  type DockSide,
   type Edit,
   events,
   type FlagQuery,
   type Level,
+  type PopMode,
   type Value,
   type WarpSpot,
 } from "@/bindings";
@@ -80,14 +82,16 @@ export interface Ui {
   /** Shared: every window shows the main window's. */
   theme: Theme;
   /** Where this window last sat, in physical pixels, or null for wherever
-   * the OS puts it. Each window's part of `ui.json` is its own, so a
-   * tracker section's window keeps its own spot. Only a section's window
-   * reads it. */
+   * the OS puts it. Each window's part of `ui.json` is its own, so every
+   * pop out keeps its own spot. */
   windowAt: { x: number; y: number } | null;
-  /** How big this window last was, in physical pixels. Only ever set when
-   * a tracker section's window was made bigger than what it draws: at null
-   * the window is exactly as big as its tiles. */
+  /** How big this window last was open, in physical pixels, or null for its
+   * own size. A window sized to what it draws (the items, a section) sets
+   * it only when made bigger than that. */
   windowSize: { width: number; height: number } | null;
+  /** A pop out's mode, the side of the game it docks to, and whether it's
+   * collapsed to its bar. */
+  pop: { mode: PopMode; side: DockSide; collapsed: boolean };
   /** The Live tab's columns, view and filter. */
   live: {
     columns: Widths;
@@ -188,8 +192,6 @@ export interface Ui {
   dev: {
     /** The open tab. */
     tab: DevTab;
-    /** The window floats over the game. */
-    pinned: boolean;
     /** Warp's tab and each tab's search. */
     teleport: {
       tab: "places" | "actors";
@@ -228,6 +230,7 @@ const INITIAL: Ui = {
   theme: "system",
   windowAt: null,
   windowSize: null,
+  pop: { mode: "window", side: "right", collapsed: false },
   live: {
     columns: COLUMNS,
     quiet: true,
@@ -272,7 +275,6 @@ const INITIAL: Ui = {
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
   dev: {
     tab: "warp",
-    pinned: true,
     teleport: { tab: "places", places: "", actors: "" },
     give: { item: "", count: 1 },
     set: { name: "" },
@@ -406,16 +408,22 @@ export const backend: PersistStorage<Ui> = {
 export function batched(storage: PersistStorage<Ui>) {
   let pending: [string, Saved] | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const write = (item: [string, Saved]) =>
-    Promise.resolve(storage.setItem(...item)).catch((e) =>
-      console.error(`Couldn't save the view: ${message(e)}`),
+  let writing: Promise<void> = Promise.resolve();
+  const write = (item: [string, Saved]) => {
+    writing = Promise.resolve(storage.setItem(...item)).then(
+      () => {},
+      (e) => console.error(`Couldn't save the view: ${message(e)}`),
     );
+    return writing;
+  };
+  /** Writes what's waiting, and returns once every write has landed. */
   const flush = async () => {
     clearTimeout(timer);
     timer = undefined;
     const item = pending;
     pending = undefined;
     if (item) await write(item);
+    await writing;
   };
   const setItem = (name: string, value: Saved) => {
     if (timer) {
@@ -472,6 +480,11 @@ export const useUi = createUi(
   import.meta.env.MODE === "test" ? memory() : file,
 );
 
+/** Returns once this window's view is in `ui.json`: before another
+ * window is built from it. */
+export const saveUi = (): Promise<void> =>
+  import.meta.env.MODE === "test" ? Promise.resolve() : file.flush();
+
 /** Takes the main window's shared part, unless it already has it. */
 function takeShared(shared: Value) {
   const state = useUi.getState();
@@ -517,10 +530,3 @@ export const nextTheme = () =>
     "theme",
     (t) => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length] ?? t,
   );
-
-/** Keeps the dev window over the game, or lets it drop behind. */
-export async function pin() {
-  const pinned = useUi.getPath("dev.pinned");
-  await getCurrentWindow().setAlwaysOnTop(!pinned);
-  useUi.setPath("dev.pinned", !pinned);
-}

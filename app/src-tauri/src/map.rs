@@ -408,7 +408,7 @@ pub(crate) fn nearest_first<'a>(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_pop_out(app: AppHandle) -> Res<()> {
-    crate::pop_out(&app, WINDOW)
+    crate::pop_out::open(&app, WINDOW)
 }
 
 #[cfg(test)]

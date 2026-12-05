@@ -45,8 +45,7 @@
         "height": 760,
         "minWidth": 340,
         "minHeight": 400,
-        "resizable": true,
-        "alwaysOnTop": true
+        "resizable": true
       }
     ],
     "security": {
@@ -55,8 +54,8 @@
         "default",
         {
           "identifier": "drag",
-          "description": "The main window moves by its sidebar top and topbar, marked data-tauri-drag-region.",
-          "windows": ["main"],
+          "description": "The main window moves by its sidebar top and topbar, and a floating pop out by its bar, marked data-tauri-drag-region.",
+          "windows": ["main", "tracker", "map", "dev", "section-*"],
           "permissions": ["core:window:allow-start-dragging"]
         }
       ]

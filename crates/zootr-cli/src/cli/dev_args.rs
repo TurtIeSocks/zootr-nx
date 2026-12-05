@@ -429,6 +429,9 @@ pub use crate::dev::Switch;
 
 #[derive(Subcommand)]
 pub enum MemCommand {
+    /// Where the game's window sits on screen (x, y, width, height, in
+    /// points), as the app's docked windows see it. Reads no memory.
+    Window,
     /// The mapped regions: start, end, size and protection, the larger
     /// than `--min` MB only.
     Regions {

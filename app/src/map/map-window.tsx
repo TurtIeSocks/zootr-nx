@@ -25,7 +25,7 @@ export function MapWindow() {
 
   if (!state) return null;
   return (
-    <div className="flex h-screen flex-col bg-surface">
+    <div className="flex h-full flex-col bg-surface">
       <MapPanel
         state={state}
         filter={filter}

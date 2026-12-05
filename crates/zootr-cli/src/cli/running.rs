@@ -493,8 +493,19 @@ const CHUNK: usize = 1 << 20;
 const READ: i32 = 1;
 const WRITE: i32 = 2;
 
+/// Where the game's window sits, which needs no attaching.
+fn game_window() -> Result<()> {
+    let app = Config::load()?.target()?.app;
+    let frame = crate::game_window::frame(&app)?.context("the game has no window")?;
+    println!("{} {} {} {}", frame.x, frame.y, frame.width, frame.height);
+    Ok(())
+}
+
 pub(super) fn mem(cmd: MemCommand) -> Result<()> {
     use live::Memory;
+    if let MemCommand::Window = cmd {
+        return game_window();
+    }
     let writes = matches!(
         cmd,
         MemCommand::Write { .. } | MemCommand::Key { set: Some(_), .. }
@@ -503,6 +514,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
     let main = game.global() - u64::from(crate::patch::OFFSETS.got.gamedata);
     let address = |text: &str| address(text, main);
     match cmd {
+        MemCommand::Window => unreachable!("answered before attaching"),
         MemCommand::Actors { prefix } => {
             let wanted = |name: &str| {
                 prefix.is_empty() || prefix.iter().any(|p| name.starts_with(p.as_str()))

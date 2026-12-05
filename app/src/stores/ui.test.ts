@@ -139,6 +139,23 @@ test("batched writes send the first at once, then the last of a beat", async () 
   expect(storage.saved.get("ui")?.state.tab).toBe("Play");
 });
 
+test("a flush waits for a write already on its way", async () => {
+  const storage = memory();
+  let land = () => {};
+  vi.spyOn(storage, "setItem").mockImplementationOnce(
+    () => new Promise<void>((done) => (land = done)),
+  );
+  const file = batched(storage);
+  createUi(file).setPath("tab", "Items");
+  let flushed = false;
+  const flush = file.flush().then(() => (flushed = true));
+  await Promise.resolve();
+  expect(flushed).toBe(false);
+  land();
+  await flush;
+  expect(flushed).toBe(true);
+});
+
 test("a steady stream of changes still saves every beat", async () => {
   vi.useFakeTimers();
   try {

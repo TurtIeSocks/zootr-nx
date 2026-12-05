@@ -240,6 +240,27 @@ export const commands = {
 	 */
 	devWarpPart: (place: string, beside: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, beside, spot })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
+	/**
+	 *  Gives the calling pop out `shape`: its frame and level for the mode,
+	 *  its size for collapsed or not, and its place among the docked. Says
+	 *  where the game's window is, as last seen, for a docked bar to say
+	 *  whether it's waiting for the game, or that the pop out must be opened
+	 *  again for the mode.
+	 */
+	popOutShape: (shape: PopShape) => typedError<Shaped, string>(__TAURI_INVOKE("pop_out_shape", { shape })),
+	/**
+	 *  Closes the calling pop out and opens it again, built for the mode the
+	 *  page just saved: one it can't take where it stands.
+	 */
+	popOutReopen: () => typedError<null, string>(__TAURI_INVOKE("pop_out_reopen")),
+	/**
+	 *  Says whether a field in the calling pop out has focus. A floating one
+	 *  takes the key window only then, and gives it back to the game after:
+	 *  the game reads the controller only while its window is key.
+	 */
+	popOutTyping: (typing: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_typing", { typing })),
+	/**  Why docking can't work here, or none when it can. */
+	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
 	 *  Connect the running game to `server` as the installed seed's slot. It
@@ -310,6 +331,7 @@ export const events = {
 	appLog: makeEvent<AppLogEvent, AppLogEvent>("app-log"),
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
+	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
@@ -320,6 +342,8 @@ export const events = {
 };
 
 /* Constants */
+export const FLOAT_BAR = 28.0 as const;
+
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
 export const TRACKER_COLUMNS = 10 as const;
@@ -790,6 +814,9 @@ export type DevValue = {
 	expr: string | null,
 };
 
+/**  The side of the game a pop out docks to. */
+export type DockSide = "left" | "right" | "top" | "bottom";
+
 /**
  *  A shuffled door and what's behind it: a dungeon door and its dungeon,
  *  or any other way and the arrival it takes.
@@ -975,6 +1002,18 @@ export type Floor = {
 	layers: string[],
 };
 
+/**
+ *  A window's frame in the desktop's coordinates: from the top left of the
+ *  main screen, in points on the Mac (what the app's windows are placed in,
+ *  as logical pixels).
+ */
+export type Frame = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+};
+
 /**  A dungeon's front door, where it stands. */
 export type FrontDoor = {
 	/**  The dungeon behind it in vanilla, by `--door`'s id. */
@@ -992,6 +1031,9 @@ export type GameClock = {
 	hour: number,
 	minute: number,
 };
+
+/**  Where the game's window is, or none while there's no game to dock to. */
+export type GameFrame = Frame | null;
 
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
@@ -1529,6 +1571,24 @@ export type PoolMode =
  */
 "chaos";
 
+/**  How a pop out sits on the screen. */
+export type PopMode = "window" | "floating" | "docked";
+
+/**
+ *  A pop out's mode, the side it docks to, and whether it's collapsed to
+ *  its bar, with the size it goes back to when it opens.
+ */
+export type PopShape = {
+	mode: PopMode,
+	side: DockSide,
+	collapsed: boolean,
+	/**
+	 *  The size it was last given, in physical pixels, or none for its
+	 *  `tauri.conf.json` size.
+	 */
+	size: [number, number] | null,
+};
+
 export type Rebuild = {
 	/**  What rebuilds the game, as arguments. `{game}` becomes the game dump. */
 	command?: string[],
@@ -1773,6 +1833,19 @@ export type SettingsFile = {
 	line: string[],
 	lines?: never,
 });
+
+/**
+ *  What shaping a pop out came to: where the game's window is, as last
+ *  seen, or that the pop out must be opened again for its mode.
+ */
+export type Shaped = {
+	/**
+	 *  The mode needs the other kind of window (on the Mac, a panel for a
+	 *  floating one): save the view and call `pop_out_reopen`.
+	 */
+	reopen: boolean,
+	game: Frame | null,
+};
 
 /**  What a share code builds with, read without building it. */
 export type SharedBuild = {
