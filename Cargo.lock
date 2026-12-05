@@ -6931,6 +6931,8 @@ dependencies = [
  "jiff 0.2.42",
  "libc",
  "log",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
  "ounce-formats",
  "png",
  "roead",
