@@ -227,6 +227,7 @@ pub(crate) mod tests {
     /// tables cover together, and nothing else.
     #[test]
     fn a_dungeon_is_one_of_the_twelve_maps_and_compasses_know() {
+        needs_names!();
         for d in map_copies::DUNGEONS {
             assert!(is_dungeon(d), "{d}");
         }
