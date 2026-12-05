@@ -697,9 +697,17 @@ mod tests {
 
     /// A dev whose hook answers every request, over a fake game.
     pub(super) fn hooked() -> Dev<Hook> {
+        hooked_with(|_| Vec::new())
+    }
+
+    /// [`hooked`], with the blocks of memory `blocks` gives from `main`
+    /// beside the mailbox.
+    pub(super) fn hooked_with(blocks: impl FnOnce(u64) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
         let main = 0x10_0000;
         let mail = main + u64::from(MAILBOX);
-        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        let mut blocks = blocks(main);
+        blocks.insert(0, (mail, vec![0; size_of::<Mailbox>()]));
+        let fake = Fake::new(blocks);
         Dev {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
