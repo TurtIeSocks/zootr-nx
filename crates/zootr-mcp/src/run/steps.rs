@@ -66,6 +66,9 @@ impl Runner {
             }
         };
         self.record().named.get_or_insert_with(|| game.clone());
+        if let Err(e) = self.shots.claim() {
+            eprintln!("zootr-mcp: this run's files won't be kept: {e:#}");
+        }
         let kept = match self.world.keep(&game) {
             Ok(kept) => kept,
             Err(e) => return Err(self.ungranted(failed("holding the slot", e))),

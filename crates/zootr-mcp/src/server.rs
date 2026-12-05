@@ -111,8 +111,7 @@ impl Server {
     /// made for a server no run came to.
     fn said(&self, tool: &str, args: Value, said: Said) -> CallToolResult {
         let said = self.runner.clocked(said);
-        let joined = self.runner.record().joined;
-        let dir = joined.then(|| self.runner.shots.made().ok()).flatten();
+        let dir = self.runner.shots.made().ok();
         self.runner.log.write(dir, tool, args, &said);
         said.result()
     }

@@ -5,6 +5,7 @@
 //! folder's `captions.tsv`: the time, the file and the caption.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{File, TryLockError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
@@ -12,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use zootr_live::live::Deadline;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use serde::Serialize;
@@ -26,6 +27,9 @@ const SIDE: u32 = 900;
 const LANDING: Duration = Duration::from_secs(5);
 /// The runs whose folders are kept, the newest.
 const RUNS: usize = 10;
+/// The file in a run's folder its server holds locked while it lives:
+/// what marks the folder a run's, and a live one.
+const LOCK: &str = "run.lock";
 
 /// Where a run's files go.
 #[derive(Clone, Debug)]
@@ -66,6 +70,8 @@ pub(crate) struct Shots {
     /// The day the run began, its evidence's folder.
     date: String,
     taken: Mutex<Taken>,
+    /// The run folder's lock, held from the claim for the process's life.
+    claimed: Mutex<Option<File>>,
 }
 
 impl Shots {
@@ -74,6 +80,7 @@ impl Shots {
             files,
             date: jiff::Zoned::now().strftime("%F").to_string(),
             taken: Mutex::default(),
+            claimed: Mutex::default(),
         }
     }
 
@@ -101,16 +108,43 @@ impl Shots {
         Some(mirror.join(&self.date).join(&self.files.session).join(name))
     }
 
-    /// The evidence folder, made, the oldest runs past the newest
-    /// [`RUNS`] removed when it's new.
-    pub fn made(&self) -> Result<PathBuf> {
-        let dir = self.evidence_dir();
-        if !dir.is_dir() {
-            std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
-            if let Err(e) = prune(&self.files.plays) {
-                eprintln!("zootr-mcp: pruning old runs: {e:#}");
-            }
+    /// Make the run's folder this server's, its lock held for the
+    /// process's life, then remove the oldest runs past the newest
+    /// [`RUNS`]. Once; slow when there's much to remove, so never on the
+    /// thread that reads the input.
+    pub fn claim(&self) -> Result<()> {
+        let mut claimed = self.claimed.lock().unwrap_or_else(|e| e.into_inner());
+        if claimed.is_some() {
+            return Ok(());
         }
+        let dir = self.files.plays.join(&self.files.run);
+        std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
+        let lock = (File::options().create(true).truncate(false).write(true))
+            .open(dir.join(LOCK))
+            .with_context(|| format!("opening {}", dir.join(LOCK).display()))?;
+        match lock.try_lock() {
+            Ok(()) => *claimed = Some(lock),
+            Err(TryLockError::WouldBlock) => {
+                bail!("{} is another server's run folder", dir.display())
+            }
+            Err(TryLockError::Error(e)) => return Err(e.into()),
+        }
+        drop(claimed);
+        if let Err(e) = prune(&self.files.plays) {
+            eprintln!("zootr-mcp: pruning old runs: {e:#}");
+        }
+        Ok(())
+    }
+
+    /// The evidence folder, made, once the run's folder is claimed.
+    pub fn made(&self) -> Result<PathBuf> {
+        let claimed = self.claimed.lock().unwrap_or_else(|e| e.into_inner());
+        ensure!(
+            claimed.is_some(),
+            "the run has no folder until it has a slot"
+        );
+        let dir = self.evidence_dir();
+        std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
         Ok(dir)
     }
 
@@ -249,18 +283,29 @@ pub(crate) fn landed(path: &Path, deadline: &Deadline) -> Result<()> {
 }
 
 /// Remove all but the newest [`RUNS`] run folders in `plays`, by when
-/// each last changed.
+/// each last changed. Only a run's folder (one with a [`LOCK`]) is ever
+/// removed, never one whose lock is held, nor one whose time can't be
+/// read.
 fn prune(plays: &Path) -> Result<()> {
     let mut runs: Vec<_> = (std::fs::read_dir(plays)?.filter_map(|e| e.ok()))
-        .filter(|e| e.path().is_dir())
-        .map(|e| {
-            let changed = e.metadata().and_then(|m| m.modified()).ok();
-            (changed, e.path())
+        .map(|e| e.path())
+        .filter(|path| path.join(LOCK).is_file())
+        .filter_map(|path| {
+            let changed = path.metadata().and_then(|m| m.modified()).ok()?;
+            Some((changed, path))
         })
         .collect();
     runs.sort();
     for (_, old) in &runs[..runs.len().saturating_sub(RUNS)] {
-        std::fs::remove_dir_all(old).with_context(|| format!("removing {}", old.display()))?;
+        let free = File::open(old.join(LOCK)).is_ok_and(|lock| lock.try_lock().is_ok());
+        // The lock is let go before the removal: a held file can't be
+        // removed everywhere.
+        if !free {
+            continue;
+        }
+        if let Err(e) = std::fs::remove_dir_all(old) {
+            eprintln!("zootr-mcp: removing {}: {e}", old.display());
+        }
     }
     Ok(())
 }
@@ -292,24 +337,60 @@ mod tests {
         assert_eq!((jpeg.width(), jpeg.height()), (900, 506));
     }
 
+    /// A run's folder `name` in `plays`, last changed `n` thousand
+    /// seconds after the epoch, whatever the file system's grain.
+    #[cfg(unix)]
+    fn run(plays: &Path, name: &str, n: u64, lock: bool) -> PathBuf {
+        let dir = plays.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        if lock {
+            File::create(dir.join(LOCK)).unwrap();
+        }
+        let changed = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_000 * n);
+        File::open(&dir).unwrap().set_modified(changed).unwrap();
+        dir
+    }
+
+    #[cfg(unix)]
+    fn kept(plays: &Path) -> Vec<String> {
+        let mut kept: Vec<_> = (std::fs::read_dir(plays).unwrap())
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        kept.sort();
+        kept
+    }
+
     // Windows opens no folder as a file, to date it.
     #[cfg(unix)]
     #[test]
     fn only_the_newest_runs_are_kept() {
         let plays = scratch::dir("zootr-mcp-prune");
         for n in 0..12 {
-            std::fs::create_dir_all(plays.join(format!("run-{n:02}"))).unwrap();
-            // Each a later change than the one before, whatever the file system's grain.
-            let changed = std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(1_000 * n);
-            let dir = std::fs::File::open(plays.join(format!("run-{n:02}"))).unwrap();
-            dir.set_modified(changed).unwrap();
+            run(&plays, &format!("run-{n:02}"), n + 1, true);
         }
         prune(&plays).unwrap();
-        let mut kept: Vec<_> = (std::fs::read_dir(&plays).unwrap())
-            .map(|e| e.unwrap().file_name().into_string().unwrap())
-            .collect();
-        kept.sort();
+        let kept = kept(&plays);
         assert_eq!(kept.len(), RUNS);
         assert_eq!(kept[0], "run-02");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_live_run_and_a_strangers_folder_outlive_newer_runs() {
+        let plays = scratch::dir("zootr-mcp-prune-live");
+        let live = run(&plays, "live", 1, true);
+        let held = File::open(live.join(LOCK)).unwrap();
+        held.try_lock().unwrap();
+        run(&plays, "stranger", 0, false);
+        for n in 0..11 {
+            run(&plays, &format!("run-{n:02}"), n + 2, true);
+        }
+        prune(&plays).unwrap();
+        let kept = kept(&plays);
+        assert!(kept.contains(&"live".to_owned()), "{kept:?}");
+        assert!(kept.contains(&"stranger".to_owned()), "{kept:?}");
+        assert!(!kept.contains(&"run-00".to_owned()), "{kept:?}");
+        assert_eq!(kept.len(), RUNS + 2, "{kept:?}");
+        drop(held);
     }
 }
