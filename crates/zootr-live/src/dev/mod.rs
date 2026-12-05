@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
-use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, switches, traps};
+use zootr_hook::{
+    Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, overlay, switches, traps,
+};
 
 use crate::ammo;
 use crate::checks::Swap;
@@ -131,6 +133,13 @@ impl Switches {
             resources,
         }
     }
+}
+
+/// The left stick's clicks so far, and whether it's held now.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Stick {
+    pub clicks: u32,
+    pub held: bool,
 }
 
 /// A request for the hook.
@@ -372,10 +381,41 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Turn the dev switches on or off. The hook reads them on Link's
-    /// next update.
+    /// next update. The minimap's bit, in the same word, stays as it is.
     pub fn set_switches(&self, switches: Switches) -> Result<()> {
-        let word = switches.word().to_le_bytes();
-        self.game.write(self.main + u64::from(SWITCHES), &word)
+        let at = self.main + u64::from(SWITCHES);
+        let keep = self.game.u32(at)? & switches::HIDE_MINIMAP;
+        self.game.write(at, &(switches.word() | keep).to_le_bytes())
+    }
+
+    /// The left stick's clicks, as the hook counts them for the app's
+    /// overlays.
+    pub fn stick(&self) -> Result<Stick> {
+        let word = self.game.u32(self.main + u64::from(overlay::STICK))?;
+        Ok(Stick {
+            clicks: word & !overlay::HELD,
+            held: word & overlay::HELD != 0,
+        })
+    }
+
+    /// Hide the game's minimap (in any seed, held on Link's update) for
+    /// the app's own, or show it again.
+    pub fn hide_minimap(&self, hide: bool) -> Result<()> {
+        let at = self.main + u64::from(SWITCHES);
+        let word = self.game.u32(at)?;
+        let next = match hide {
+            true => word | switches::HIDE_MINIMAP,
+            false => word & !switches::HIDE_MINIMAP,
+        };
+        if next == word {
+            return Ok(());
+        }
+        self.game.write(at, &next.to_le_bytes())?;
+        if hide {
+            return Ok(());
+        }
+        // The hook only ever held it hidden: showing it is the app's.
+        live::set(&self.game, self.global, switches::NO_MINIMAP, "false")
     }
 
     /// Drop Link's hearts to zero on his next update, as a last hit would.
@@ -796,6 +836,48 @@ mod tests {
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
+    }
+
+    /// A dev over a fake game holding the hook's whole shared page.
+    fn shared() -> Dev<Fake> {
+        let main = 0x10_0000;
+        let page = main + u64::from(zootr_hook::LIST);
+        let fake = Fake::new(vec![(page, vec![0; size_of::<zootr_hook::Shared>()])]);
+        Dev {
+            game: fake,
+            global: main + u64::from(patch::OFFSETS.got.gamedata),
+            main,
+        }
+    }
+
+    #[test]
+    fn the_dev_switches_leave_the_minimap_hidden() {
+        let dev = shared();
+        dev.hide_minimap(true).unwrap();
+        dev.set_switches(Switches {
+            health: true,
+            ..Switches::default()
+        })
+        .unwrap();
+        let word = dev.game.u32(dev.main + u64::from(SWITCHES)).unwrap();
+        assert_eq!(word, switches::HEALTH | switches::HIDE_MINIMAP);
+        assert!(dev.switches().unwrap().health);
+    }
+
+    #[test]
+    fn the_stick_word_reads_as_clicks_and_held() {
+        let dev = shared();
+        let at = dev.main + u64::from(overlay::STICK);
+        dev.game
+            .write(at, &(3 | overlay::HELD).to_le_bytes())
+            .unwrap();
+        assert_eq!(
+            dev.stick().unwrap(),
+            Stick {
+                clicks: 3,
+                held: true
+            }
+        );
     }
 
     #[test]

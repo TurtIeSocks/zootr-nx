@@ -981,6 +981,16 @@ unsafe extern "C" fn link_update(actor: usize) {
             dev::serve(main, table.offsets, actor);
         }
         start::serve(main, &table, actor);
+        // The app's minimap stands in for the game's, in any seed.
+        if shared(main)
+            .switches
+            .load(core::sync::atomic::Ordering::Relaxed)
+            & crate::switches::HIDE_MINIMAP
+            != 0
+            && let Some(gd) = dev::single(main, table.offsets.gamedata)
+        {
+            dev::set_bool(main, table.offsets, gd, crate::switches::NO_MINIMAP, true);
+        }
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);
