@@ -114,31 +114,20 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     let window = build(app, label, saved_mode(label) != PopMode::Window)?;
     menu::refresh(app, None);
     let (app, label) = (app.clone(), label.to_string());
-    window.on_window_event(move |event| match event {
-        // A panel closes as a window, the plugin's way: WebKit lets go of
-        // it through the window's own class.
-        WindowEvent::CloseRequested { .. } => {
-            if let Some(window) = app.get_webview_window(&label)
-                && let Err(e) = panel::set(&window, false)
-            {
-                log::warn!("{label} closes as a panel: {e}");
-            }
-        }
-        WindowEvent::Destroyed => {
-            panel::forget(&app, &label);
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
             menu::refresh(&app, Some(&label));
             if label == MINIMAP {
                 drawer::close(&app);
             }
         }
-        _ => {}
     });
     Ok(())
 }
 
 /// Builds `label` hidden from its `tauri.conf.json` entry: as a window, or
 /// `floats` (borderless, over everything, on every desktop, a panel on the
-/// Mac).
+/// Mac). However it closes, a panel closes as a window.
 fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     let mut config = window_config(app, label)?.clone();
     config.label = label.to_string();
@@ -158,6 +147,21 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     if floats && let Err(e) = panel::set(&window, true) {
         log::warn!("{label} floats as a plain window: {e}");
     }
+    let (app, label) = (app.clone(), label.to_string());
+    window.on_window_event(move |event| match event {
+        // A panel closes as a window, the plugin's way: WebKit lets go of
+        // it through the window's own class. Closed as a panel, WebKit
+        // throws and takes the app down.
+        WindowEvent::CloseRequested { .. } => {
+            if let Some(window) = app.get_webview_window(&label)
+                && let Err(e) = panel::set(&window, false)
+            {
+                log::warn!("{label} closes as a panel: {e}");
+            }
+        }
+        WindowEvent::Destroyed => panel::forget(&app, &label),
+        _ => {}
+    });
     Ok(window)
 }
 
