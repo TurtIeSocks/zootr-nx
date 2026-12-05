@@ -350,14 +350,15 @@ fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u
     )))
 }
 
-/// How many of `item` Link holds, `0` for what has no count.
-pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<i32> {
-    match stock(dev, gd, item)? {
-        Some((_, n)) => n
-            .parse()
-            .with_context(|| format!("{item}'s count reads {n}")),
-        None => Ok(0),
-    }
+/// How many of `item` Link holds: `None` for what has no count.
+pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<i32>> {
+    let Some((_, n)) = stock(dev, gd, item)? else {
+        return Ok(None);
+    };
+    let n = n
+        .parse()
+        .with_context(|| format!("{item}'s count reads {n}"))?;
+    Ok(Some(n))
 }
 
 /// [`equip_item`] of the one of `names` (what `typed` names) Link holds,

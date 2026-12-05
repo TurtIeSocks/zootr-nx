@@ -150,6 +150,10 @@ pub fn touched<M: Memory, I: Input>(
     }
     let level = Level::read(dev, romfs, game)?;
     let name = level.placement(hash)?.name.clone();
+    // Gone or not loaded: collect says which.
+    if pickup(&name) {
+        return collected(dev, gd, input, hash, shot, opened);
+    }
     let window = match kinds::is_chest(&name) {
         true => Some(dev.shown()?),
         false => None,

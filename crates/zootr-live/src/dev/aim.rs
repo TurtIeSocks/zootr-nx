@@ -256,9 +256,10 @@ pub struct Aimed {
     /// and whether an event started (a switch's camera).
     pub moved: Vec<String>,
     pub event: bool,
-    /// The shots fired, by the ammo spent from entering aim to the end:
-    /// none known for what spends none, and 0 while the resources switch
-    /// keeps the ammo full.
+    /// The ammo spent across the aim, from entering it to the end: the
+    /// shots fired, less what the shot picked up (a pot of seeds it broke)
+    /// and 0 while the resources switch keeps the ammo full. Absent when
+    /// it can't be known: a weapon that spends none, or ammo with no count.
     pub fired: Option<i32>,
 }
 
@@ -415,7 +416,7 @@ pub fn aim<M: Memory, I: Input>(
             want
         }
         (None, Some(held)) => held,
-        (None, None) => bail!("ZR holds nothing that fires: name one with --item"),
+        (None, None) => bail!("ZR holds nothing that fires: put a weapon on it first"),
     };
     let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
         .context("no camera actor in the game")?
@@ -436,7 +437,7 @@ pub fn aim<M: Memory, I: Input>(
     let busy = evidence::moved(&still, &scene, at, NEARBY);
     let ammo = |dev| {
         (item.ammo())
-            .map(|a| gear::count(dev, gd, a.get()))
+            .and_then(|a| gear::count(dev, gd, a.get()).transpose())
             .transpose()
     };
     let stocked = ammo(dev)?;
