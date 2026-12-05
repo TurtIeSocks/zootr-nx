@@ -159,7 +159,11 @@ pub fn touched<M: Memory, I: Input>(
     let there = evidence::live(dev, hash)?.is_some();
     let mut watch = Watch::start(dev, gd)?;
     let used = Drive::new(dev, input).touch(&level.graph(), placement, shot)?;
-    let closed = collect::close(dev, input, &mut opened)?;
+    // An entry is never closed: what follows a door is play beyond it.
+    let closed = match used.result {
+        Touch::Entered => None,
+        _ => collect::close(dev, input, &mut opened)?,
+    };
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
     let gone = there && evidence::live(dev, hash)?.is_none();

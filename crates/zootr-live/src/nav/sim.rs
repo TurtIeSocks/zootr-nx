@@ -31,6 +31,8 @@ pub struct World {
     pub stale: Option<f32>,
     pub map: String,
     pub event: bool,
+    /// A map loading.
+    pub loading: bool,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -78,6 +80,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         stale: None,
         map: "Test".into(),
         event: false,
+        loading: false,
         hearts: 12,
         walls: vec![],
         pushes: vec![],
@@ -123,7 +126,7 @@ impl Sense for Eyes {
         Ok(State {
             map: world.map.clone(),
             child: true,
-            loading: false,
+            loading: world.loading,
             event: world.event,
             switches: Switches::default(),
         })
@@ -133,9 +136,9 @@ impl Sense for Eyes {
         Ok(self.0.borrow().hearts)
     }
 
-    /// Nothing loads in this world: only an event holds it.
     fn busy(&self) -> Result<bool> {
-        Ok(self.0.borrow().event)
+        let world = self.0.borrow();
+        Ok(world.event || world.loading)
     }
 }
 

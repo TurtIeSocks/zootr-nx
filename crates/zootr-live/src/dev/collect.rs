@@ -154,7 +154,8 @@ fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Re
 }
 
 /// While an event plays (a get's window), give `opened` its turn, then
-/// [`dismiss`] it. `None` when none played.
+/// [`dismiss`] it. `None` when none played, or a map loads: a load is
+/// nothing to close, and A pressed through it lands in play beyond.
 pub fn close<S: Sense, I: Input>(
     game: &S,
     input: &mut I,
@@ -169,7 +170,8 @@ fn closing<S: Sense, I: Input>(
     opened: &mut impl FnMut(&mut I) -> Result<()>,
     page: Duration,
 ) -> Result<Option<Dismissed>> {
-    if !game.busy()? {
+    let state = game.state()?;
+    if !state.event || state.loading {
         return Ok(None);
     }
     opened(input)?;
@@ -341,6 +343,24 @@ mod tests {
         let closed = closing(&eyes, &mut hands, &mut opened, Duration::ZERO).unwrap();
         assert_eq!((closed, turns), (None, 0));
         assert!(eyes.0.borrow().presses.is_empty());
+    }
+
+    #[test]
+    fn a_load_is_not_something_to_close() {
+        for event in [false, true] {
+            let (eyes, mut hands) = sim::start([0.0; 3], 0.0);
+            let mut world = eyes.0.borrow_mut();
+            (world.loading, world.event) = (true, event);
+            drop(world);
+            let mut turns = 0;
+            let mut opened = |_: &mut sim::Hands| {
+                turns += 1;
+                Ok(())
+            };
+            let closed = closing(&eyes, &mut hands, &mut opened, Duration::ZERO).unwrap();
+            assert_eq!((closed, turns), (None, 0), "event {event}");
+            assert!(eyes.0.borrow().presses.is_empty());
+        }
     }
 
     #[test]
