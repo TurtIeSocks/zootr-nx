@@ -66,7 +66,7 @@ use tuning::{
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
 
-/// `uses` joined: each kept once, more than one in brackets with `and`.
+/// `needs` joined: each kept once, more than one in brackets with `and`.
 fn all_of(uses: &[&str]) -> String {
     let mut kept: Vec<&str> = vec![];
     for u in uses.iter().filter(|u| **u != super::ALWAYS) {
@@ -351,7 +351,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let paid: HashMap<u64, (u64, &Kind)> = (level.placed.iter())
             .filter_map(|p| Some((p.hash?, kind_at(p)?)))
             .filter(|(_, k)| k.sets == Sets::TargetHookshot)
-            .filter(|(_, k)| Some(k.uses.as_str()) != rooms::Via::Hookshot.tool())
+            .filter(|(_, k)| Some(k.needs.as_str()) != rooms::Via::Hookshot.tool())
             .map(|(h, k)| (h, (h, k)))
             .collect();
         let mut note = |a: usize,
@@ -524,7 +524,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
         for (p, kind) in hooks {
             let [x, y, z] = p.pose.at;
-            let at = match kind.uses == PIERRE {
+            let at = match kind.needs == PIERRE {
                 true => [x, y + PIERRE_BODY, z],
                 false => p.pose.at,
             };
@@ -634,7 +634,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 None => {
                     c.tool().is_none()
                         && !c.on.is_empty()
-                        && c.on.iter().all(|(_, k)| k.uses == super::ALWAYS)
+                        && c.on.iter().all(|(_, k)| k.needs == super::ALWAYS)
                 }
             })
             .map(|c| (c.from, c.to))
@@ -667,7 +667,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let sources = past_shutters_from(sources, &opens);
         // An obstacle free by kind may still wait on a flag (a tentacle).
         let locked: HashSet<u64> = traced.locks.keys().copied().collect();
-        let pays = |(h, k): &&(u64, &Kind)| k.uses != super::ALWAYS || locked.contains(h);
+        let pays = |(h, k): &&(u64, &Kind)| k.needs != super::ALWAYS || locked.contains(h);
         for (&(ra, rb, _), s) in traced.seen.iter_mut() {
             if s.puzzle.is_some() {
                 continue;
@@ -854,7 +854,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         .or_insert((lock, kinds));
                 }
             }
-            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
+            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
             if let Some(g) = traced.gates.get(&check.hash).copied() {

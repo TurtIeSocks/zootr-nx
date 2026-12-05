@@ -5,7 +5,7 @@
 [[kind]]
 hash = 0xc6719197
 name = "Crumbling Ganon Castle Hook Shot Target A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -13,7 +13,7 @@ guess = true
 [[kind]]
 hash = 0x7e8f6867
 name = "Deku Move Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -21,7 +21,7 @@ guess = true
 [[kind]]
 hash = 0x5e12ae5f
 name = "Deku Move Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -29,7 +29,7 @@ guess = true
 [[kind]]
 hash = 0xe8b876ef
 name = "Dodongo Cave Move Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -37,7 +37,7 @@ guess = true
 [[kind]]
 hash = 0xefa51ba6
 name = "Dodongo Cave Move Floor A 01 Airwall"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -45,7 +45,7 @@ guess = true
 [[kind]]
 hash = 0x080edd5d
 name = "Dodongo Cave Move Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -53,7 +53,7 @@ guess = true
 [[kind]]
 hash = 0xf14cd2d5
 name = "Fire Temple Hook Shot Target A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -61,7 +61,7 @@ guess = true
 [[kind]]
 hash = 0x50d77378
 name = "Fire Temple Hook Shot Target A 03"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -69,7 +69,7 @@ guess = true
 [[kind]]
 hash = 0x3cc2c5a4
 name = "Fire Temple Move Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -77,7 +77,7 @@ guess = true
 [[kind]]
 hash = 0x95783693
 name = "Fire Temple Move Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -85,7 +85,7 @@ guess = true
 [[kind]]
 hash = 0xb5d9db0f
 name = "Fire Temple Rise Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `RiseFloor`: platform"
 guess = true
@@ -93,7 +93,7 @@ guess = true
 [[kind]]
 hash = 0xec334598
 name = "Fire Temple Rise Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `RiseFloor`: platform"
 guess = true
@@ -101,7 +101,7 @@ guess = true
 [[kind]]
 hash = 0x127250bd
 name = "Fire Temple Rise Floor A 03"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `RiseFloor`: platform"
 guess = true
@@ -109,7 +109,7 @@ guess = true
 [[kind]]
 hash = 0x1c8e73ae
 name = "Fire Temple Sink Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `SinkFloor`: platform"
 guess = true
@@ -117,7 +117,7 @@ guess = true
 [[kind]]
 hash = 0x31ab9e7d
 name = "Fire Temple Sink Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `SinkFloor`: platform"
 guess = true
@@ -125,7 +125,7 @@ guess = true
 [[kind]]
 hash = 0xed5ddb5e
 name = "Fire Temple Spiral Staircase A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `SpiralStaircase`: platform"
 guess = true
@@ -133,7 +133,7 @@ guess = true
 [[kind]]
 hash = 0x8af190c3
 name = "Forest Temple Elevator A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -141,7 +141,7 @@ guess = true
 [[kind]]
 hash = 0x491929a4
 name = "Forest Temple Pivoted Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `PivotedFloor`: platform"
 guess = true
@@ -149,7 +149,7 @@ guess = true
 [[kind]]
 hash = 0x04f839e9
 name = "Forest Temple Water Plane Dynamic A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `WaterPlaneDynamic`: platform"
 guess = true
@@ -157,7 +157,7 @@ guess = true
 [[kind]]
 hash = 0x159efe9b
 name = "Gerudo Rotate Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `RotateFloor`: platform"
 guess = true
@@ -165,7 +165,7 @@ guess = true
 [[kind]]
 hash = 0xbc325cd0
 name = "Hook Shot Target A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -173,7 +173,7 @@ guess = true
 [[kind]]
 hash = 0xe91ab0f1
 name = "Hook Shot Target A 03"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -181,7 +181,7 @@ guess = true
 [[kind]]
 hash = 0x1ac87015
 name = "Hook Shot Target A 09"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -189,7 +189,7 @@ guess = true
 [[kind]]
 hash = 0x1f8471a0
 name = "Hook Shot Target A 12"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -197,7 +197,7 @@ guess = true
 [[kind]]
 hash = 0x00a137d3
 name = "Hook Shot Target A 13"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -205,7 +205,7 @@ guess = true
 [[kind]]
 hash = 0x478a4447
 name = "Hook Shot Target A 14"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -213,7 +213,7 @@ guess = true
 [[kind]]
 hash = 0xcdaee2da
 name = "Inside Ganon Castle Elevated Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `ElevatedFloor`: platform"
 guess = true
@@ -221,7 +221,7 @@ guess = true
 [[kind]]
 hash = 0xfa46999c
 name = "Inside Ganon Castle Extending Platform A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `ExtendingPlatform`: platform"
 guess = true
@@ -229,7 +229,7 @@ guess = true
 [[kind]]
 hash = 0xa3cfbc2d
 name = "Inside Ganon Castle Sink Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `SinkFloor`: platform"
 guess = true
@@ -237,7 +237,7 @@ guess = true
 [[kind]]
 hash = 0xd1f637e5
 name = "Inside Jabu Jabu Elevator Lift A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -245,7 +245,7 @@ guess = true
 [[kind]]
 hash = 0x61f25432
 name = "Inside Jabu Jabu Elevator Lift A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -253,7 +253,7 @@ guess = true
 [[kind]]
 hash = 0x30188143
 name = "Inside Jabu Jabu Move Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -261,7 +261,7 @@ guess = true
 [[kind]]
 hash = 0x8b909bee
 name = "Inside Jabu Jabu Swaying Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `SwayingFloor`: platform"
 guess = true
@@ -269,7 +269,7 @@ guess = true
 [[kind]]
 hash = 0x783ab1fd
 name = "Inside The Deku Tree Elevator Lift A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -277,7 +277,7 @@ guess = true
 [[kind]]
 hash = 0x630f0c1a
 name = "Inside The Deku Tree Elevator Lift A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -285,7 +285,7 @@ guess = true
 [[kind]]
 hash = 0x2a25b81d
 name = "Inside The Deku Tree Elevator Lift A 03"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -293,7 +293,7 @@ guess = true
 [[kind]]
 hash = 0x5f01e508
 name = "Inside The Deku Tree Elevator Lift Lim A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -301,7 +301,7 @@ guess = true
 [[kind]]
 hash = 0x657ce514
 name = "Inside The Deku Tree Elevator Lift Lim A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -309,7 +309,7 @@ guess = true
 [[kind]]
 hash = 0xb0a5f237
 name = "Inside The Deku Tree Elevator Lift Lim A 03"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `Elevator`: platform"
 guess = true
@@ -317,7 +317,7 @@ guess = true
 [[kind]]
 hash = 0xf6935f89
 name = "Scarecrow Marker B 00"
-uses = "scarecrow"
+needs = "scarecrow"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `ScarecrowMarker`: target:hookshot"
 guess = true
@@ -325,7 +325,7 @@ guess = true
 [[kind]]
 hash = 0x0cefd174
 name = "Shadow Temple Gimmick Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `GimmickFloor`: platform"
 guess = true
@@ -333,7 +333,7 @@ guess = true
 [[kind]]
 hash = 0x8c4923f2
 name = "Shadow Temple Move Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -341,7 +341,7 @@ guess = true
 [[kind]]
 hash = 0xc1c87ac8
 name = "Shadow Temple Move Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -349,7 +349,7 @@ guess = true
 [[kind]]
 hash = 0x9e4c77d8
 name = "Shadow Temple Move Floor A 03"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -357,7 +357,7 @@ guess = true
 [[kind]]
 hash = 0xc533c19d
 name = "Shadow Temple Move Floor A 04"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveFloor`: platform"
 guess = true
@@ -365,7 +365,7 @@ guess = true
 [[kind]]
 hash = 0x81cb421f
 name = "Shadow Temple Paddle Ship A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `PaddleShip`: platform"
 guess = true
@@ -373,7 +373,7 @@ guess = true
 [[kind]]
 hash = 0x57ab8ae1
 name = "Shadow Temple Paddle Ship A 01 Attention"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `PaddleShip`: platform"
 guess = true
@@ -381,7 +381,7 @@ guess = true
 [[kind]]
 hash = 0x7c3e4a7e
 name = "Shadow Temple Rotate Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `RotateFloor`: platform"
 guess = true
@@ -389,7 +389,7 @@ guess = true
 [[kind]]
 hash = 0x20a7a1cb
 name = "Spirit Temple Hanging Floor A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `HangingFloor`: platform"
 guess = true
@@ -397,7 +397,7 @@ guess = true
 [[kind]]
 hash = 0x25dbed35
 name = "Spirit Temple Move Climb Wall B 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveClimbWall`: platform"
 guess = true
@@ -405,7 +405,7 @@ guess = true
 [[kind]]
 hash = 0x2bb2be22
 name = "Spirit Temple Move Climb Wall B 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `MoveClimbWall`: platform"
 guess = true
@@ -413,7 +413,7 @@ guess = true
 [[kind]]
 hash = 0x265b8a91
 name = "Water Plane Dynamic A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `WaterPlaneDynamic`: platform"
 guess = true
@@ -421,7 +421,7 @@ guess = true
 [[kind]]
 hash = 0xeed74e29
 name = "Water Temple Float Floor A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `FloatFloor`: platform"
 guess = true
@@ -429,7 +429,7 @@ guess = true
 [[kind]]
 hash = 0x4f454abf
 name = "Water Temple Float Floor A 03"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `FloatFloor`: platform"
 guess = true
@@ -437,7 +437,7 @@ guess = true
 [[kind]]
 hash = 0xf18e220d
 name = "Water Temple Float Floor Hook Shot A 02"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `FloatFloor`: platform"
 guess = true
@@ -445,7 +445,7 @@ guess = true
 [[kind]]
 hash = 0xf6a9c602
 name = "Water Temple Float Floor Manager Hook Shot A 01"
-uses = "always"
+needs = "always"
 sets = "platform"
 why = "no obstacle; name `FloatFloor`: platform"
 guess = true
@@ -453,7 +453,7 @@ guess = true
 [[kind]]
 hash = 0xad95f567
 name = "Water Temple Hook Shot Target A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -461,7 +461,7 @@ guess = true
 [[kind]]
 hash = 0xb142b2a7
 name = "Water Temple Hook Shot Target A 02"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -469,7 +469,7 @@ guess = true
 [[kind]]
 hash = 0x35f51941
 name = "Water Temple Hook Shot Target A 03"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -477,7 +477,7 @@ guess = true
 [[kind]]
 hash = 0x801ca88b
 name = "Water Temple Hook Shot Target B 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -485,7 +485,7 @@ guess = true
 [[kind]]
 hash = 0x248466ad
 name = "Water Temple Hook Shot Target C 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -493,7 +493,7 @@ guess = true
 [[kind]]
 hash = 0x09fda7ed
 name = "Water Temple Hook Shot Target Hole A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -501,7 +501,7 @@ guess = true
 [[kind]]
 hash = 0x51999720
 name = "Water Temple Hook Shot Target Stand A 01"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -509,7 +509,7 @@ guess = true
 [[kind]]
 hash = 0x4597a8c3
 name = "Water Temple Hook Shot Target Stand A 03"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true
@@ -517,7 +517,7 @@ guess = true
 [[kind]]
 hash = 0x31a9a0f5
 name = "Water Temple Hook Shot Target Stand A 05"
-uses = "hookshot"
+needs = "hookshot"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `HookShotTarget`: target:hookshot"
 guess = true

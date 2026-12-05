@@ -5,4031 +5,4031 @@
 [[kind]]
 hash = 0x0d8f057d
 name = "Abyss A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfcdbf9d1
 name = "Air Wall All"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0bbea847
 name = "Air Wall Animal"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1fe7b8e1
 name = "Air Wall Animal Generate Nav Mesh"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdb1dfd2e
 name = "Air Wall Base"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x66e4d5da
 name = "Air Wall Base For NPC Standing Position"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf2e427bd
 name = "Air Wall Camera Sight And Camera Body"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf2bb01bc
 name = "Air Wall Character Sight Generate Nav Mesh"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7dbad3d1
 name = "Air Wall Character Sight Generate Nav Mesh Body"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8d005d30
 name = "Air Wall Climb Player"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x78afc8a0
 name = "Air Wall Common Cube"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8eeb2a7e
 name = "Air Wall Cucco Generate Nav Mesh"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7d611fa4
 name = "Air Wall Dedicated Enemy"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x999a48c0
 name = "Air Wall Dedicated Enemy Cylinder"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xeea7cb61
 name = "Air Wall Enemy Dodongo"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x60ba0b88
 name = "Air Wall Enemy Poe"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xff39c458
 name = "Air Wall Exclude Npc"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8a549104
 name = "Air Wall Exclude Npc And Animal"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2a5589aa
 name = "Air Wall Hiding Hole Cover"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x29d91ab1
 name = "Air Wall Hit Only Bomb"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x05707c05
 name = "Air Wall Hookshot"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3881f8c4
 name = "Air Wall Horse Generate Nav Mesh"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xee7455b5
 name = "Air Wall Lure And Fishing Line"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbcbd0bfe
 name = "Air Wall No Hit Foot Step Cube"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x925f6caa
 name = "Air Wall No Hit Foot Step For Land Lake Hrl Rock B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8ff1d95b
 name = "Air Wall Npc"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x69cf6bdd
 name = "Air Wall Object And Small Object"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa5713058
 name = "Air Wall Only Dungeon Boss Gohma"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc5b17184
 name = "Air Wall Player"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa1f3f78e
 name = "Air Wall Player Cylinder"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe9ef9004
 name = "Air Wall Player Generate Nav Mesh"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x60b37ec8
 name = "Air Wall Player Unridable"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfbeec797
 name = "Air Wall Rolling Rock"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x15a9c088
 name = "Amos Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x45cd0e14
 name = "Attention Rock A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3a456a98
 name = "Attention Rock A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd7b79c17
 name = "Blue Fire A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5c804705
 name = "Blue Fire A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2b60a9a2
 name = "Blue Fire Pedestal A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb167e2e8
 name = "Blue Fire Pedestal Lid A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x177d3da5
 name = "Blue Fire Pedestal Lid A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x189fabed
 name = "Broken Box A 01 Dream"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x217b626e
 name = "Broken Box A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb3a226a2
 name = "Broken Box A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2d642142
 name = "Broken Box A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5cc4ae2a
 name = "Broken Ice Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfe50d64e
 name = "Broken Ice Pillar A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9e97658b
 name = "Broken Ice Pillar A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x53e5dacf
 name = "Broken Ice Pillar A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x30fa8164
 name = "Camera Shake Manager"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x98dda06f
 name = "Chair Bomb Boring Market"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf4239bba
 name = "Common Bed A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe11c29e4
 name = "Common Fragment Broken Iron Rock A 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6a08e6d6
 name = "Common Fragment Broken Iron Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8e40d250
 name = "Common Fragment Broken Iron Rock A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x46fd28b6
 name = "Common Fragment Broken Iron Rock B 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xff541686
 name = "Common Fragment Broken Iron Rock B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x477d46db
 name = "Common Fragment Broken Iron Rock B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb5a84145
 name = "Common Fragment Broken Rock A 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xae48ddb7
 name = "Common Fragment Broken Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9614a9c6
 name = "Common Fragment Broken Rock A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x09277b0b
 name = "Common Fragment Broken Rock B 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x059e0783
 name = "Common Fragment Broken Rock B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5cc10935
 name = "Common Fragment Broken Rock B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x33d7bdcb
 name = "Common Fragment Broken Rock C 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x43aec527
 name = "Common Fragment Broken Rock C 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8d15f906
 name = "Common Fragment Broken Rock C 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa467b71c
 name = "Common Fragment Broken Rock D 00"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9f28b32a
 name = "Common Fragment Broken Rock D 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x05ea7b30
 name = "Common Fragment Broken Rock D 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfacd9fbe
 name = "Crumbling Ganon Castle Crumbling Background A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5b2259d9
 name = "Crumbling Ganon Castle Crumbling Background A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5d25fe93
 name = "Crumbling Ganon Castle Crumbling Background A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa983a20d
 name = "Crumbling Ganon Castle Crumbling Platform A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x02de99bd
 name = "Crumbling Ganon Castle Crumbling Platform A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa3d7d27c
 name = "Crumbling Ganon Castle Crumbling Platform A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x764b1021
 name = "Crumbling Ganon Castle Crumbling Platform A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x82c1752e
 name = "Crumbling Ganon Castle Crumbling Platform A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0b7a74c9
 name = "Crumbling Ganon Castle Crumbling Rubble A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x02ec84c3
 name = "Death Mt Crater Lava Fall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5bfb91e3
 name = "Death Mt Crater Lava Fall A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xff039449
 name = "Death Mt Crater Lava Fall A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x25c47d5c
 name = "Death Mt Crater Signboard A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfccdb662
 name = "Death Mt Crater Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x83bba7de
 name = "Death Mt Trail Signboard A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4d7aae75
 name = "Desert Colossus Rock Place A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf23cdfb7
 name = "Desert Colossus Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4f666d04
 name = "Dodongo Cave Broken Stair A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4f4381fc
 name = "Dodongo Cave Fire Wall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd1cc624f
 name = "Dodongo Cave Huge Bone A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xddd91bab
 name = "Dodongo Cave Huge Bone A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb89d92ec
 name = "Dodongo Cave Lava Dirty A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb3d959d1
 name = "Dodongo Cave Lava Dirty A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5a692dbb
 name = "Dodongo Cave Lava Fall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfa316555
 name = "Dodongo Cave Lava Fall A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2ae3962c
 name = "Dodongo Cave Lava Fall Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x14667191
 name = "Dodongo Cave Lava Fall Rock A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x45a7ebd3
 name = "Dodongo Cave Meat Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3ecca762
 name = "Dodongo Cave Stone Tablet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0f1d2d95
 name = "Dodongo Cave Stone Tablet A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x57099e62
 name = "Door A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5ffe262c
 name = "Door A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfa900776
 name = "Door Hinge A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xac8696ec
 name = "Door Hinge A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5070c9f1
 name = "Door Hinge A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x88c515e0
 name = "Door Hinge A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7913494b
 name = "Door NPCHouse A"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5bd5357f
 name = "Door NPCHouse B"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4567eac4
 name = "Door Pods Room"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x22596525
 name = "Door Shop Anything"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe5792b13
 name = "Door Shop Bomb Boring"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x48b3d6b8
 name = "Door Shop Bomb Chu"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x933ee03d
 name = "Door Shop Hit Target"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xeb19c270
 name = "Door Shop Mask"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4b915a4a
 name = "Door Shop Medicine"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0e749433
 name = "Door Shop Treasure Box"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x06811207
 name = "Dream Battle Stone Monument A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf3e7a354
 name = "Dream Battle Stone Monument A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe668c639
 name = "Dream Battle Stone Monument A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfe11cd31
 name = "Dream Trophy Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf5b34394
 name = "Dream Trophy Statue A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7f28b671
 name = "Dream Trophy Statue A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x46ec0d0e
 name = "Dream World Timer Manager"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc5bb0285
 name = "Fairy"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0fe54350
 name = "Fairy Hiding Hole Fairy Fountain"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2c28438a
 name = "Fairy Spirit"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf265c2d0
 name = "Falling Icicle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6d31c3f9
 name = "Falling Icicle A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9c3d3084
 name = "Falling Rock Manager A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf8a2e885
 name = "Falling Rock Manager A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x08883c5f
 name = "Falling Rock Manager A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6643d24c
 name = "Falling Rock Manager A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe3230dfe
 name = "Fan A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5866b127
 name = "Fire A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1889304f
 name = "Fire Temple Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x720b0e25
 name = "Fire Temple Fire A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x81e91e6c
 name = "Fire Temple Fire Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x15b8b8e6
 name = "Fire Temple Fire Pillar A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x01b61e86
 name = "Fire Temple Fire Pillar A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x66a6bf2b
 name = "Fire Temple Fire Pillar A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb79d22e7
 name = "Fire Temple Fire Wall Trap A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x556e2e6a
 name = "Fire Temple Lava A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x671fb38f
 name = "Fire Temple Lava A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xead2345f
 name = "Fire Temple Lava A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf1261ed9
 name = "Fire Temple Lava Dirty A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1e8999b6
 name = "Fire Temple Lava Fall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc6603dd0
 name = "Fire Temple Lava Fall A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x16fb3794
 name = "Fire Temple Movable Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x000599b3
 name = "Fire Temple Movable Box A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfb1ed61f
 name = "Fire Temple Prison Cage A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7d60838d
 name = "Fire Temple Three Face Fire A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x76bd610c
 name = "Fire Temple Three Face Fire A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x67fad3ca
 name = "Fire Wall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa5f4afaf
 name = "Fire Wall A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6d78fbd6
 name = "Fire Wall A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x28c61371
 name = "Fire Wall Anubis Gimmick"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3764041e
 name = "Fire Wall Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfadba092
 name = "Fire Wall Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x461b1f4a
 name = "Fire Wall Plane A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6c610e5a
 name = "Fire Wall Plane A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7120fed4
 name = "Fire Wall Plane A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1e8481b5
 name = "Fire Wall Plane A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfb2d92b6
 name = "Fire Wall Plane A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6057c998
 name = "Fire Wall Plane A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x79e2f863
 name = "Fire Wall Plane A 09"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xec8d905c
 name = "Fire Wall Trap A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcfbc61ae
 name = "Fire Wall Trap A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x88c04b9f
 name = "Firetemple Rolling Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x304ea33a
 name = "Flag A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc0ac9cc7
 name = "Flag A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7b5b26a9
 name = "Flag A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x245784a8
 name = "Flag A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7f5f4f75
 name = "Flag A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd1221fc7
 name = "Forest Temple Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8b9a4f97
 name = "Forest Temple Falling Ceiling A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x81fe5c01
 name = "Forest Temple Ghost Picture A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc1cb0986
 name = "Forest Temple Ghost Picture A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe236b88f
 name = "Forest Temple Ghost Picture A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdabf4f5c
 name = "Forest Temple Ghost Picture A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xed6025fa
 name = "Forest Temple Ladder A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1c94806b
 name = "Forest Temple Movable Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x71c1bfd1
 name = "Forest Temple Movable Box A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x166815f5
 name = "Forest Temple Movable Box A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcfda5049
 name = "Forest Temple Movable Box A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8c91aa11
 name = "Forest Temple Movable Box A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6677b070
 name = "Forest Temple Phantom Ganon Painting A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1f16e424
 name = "Forest Temple Twist Relief A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x94e6e53a
 name = "Forest Temple Twist Relief A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6414e722
 name = "Forest Temple Twisted Corridor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x20a432f2
 name = "Forest Temple Twisted Corridor A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4180f8e6
 name = "Forest Temple Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x567c655e
 name = "Forest Temple Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x859cfb30
 name = "Ganon Castle Barrier A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe5742cea
 name = "Ganon Castle Bridge A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3124e170
 name = "Ganon Castle Castle Gate A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x038d6333
 name = "Ganon Castle Castle Gate A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa2ce5a60
 name = "Ganon Castle Falling Rock Manager A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf319923b
 name = "Ganon Castle Fire Wall A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbf86be87
 name = "Ganon Castle Fire Wall A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd61814f9
 name = "Ganon Castle Fire Wall Circle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5f502a7b
 name = "Ganon Castle Master Sword A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x935da8a1
 name = "Ganon Castle Rubble A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4d8b2a81
 name = "Ganon Castle Tattered Flag A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe5d641fa
 name = "Ganon Castle Vortex A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4643020f
 name = "Gerudo Cow Bone Decoration B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x551fd0b2
 name = "Gerudo Cow Bone Decoration B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2386d402
 name = "Gerudo Cow Bone Decoration B 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x049a5c2d
 name = "Gerudo Flying Carpet Floor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbfa193cb
 name = "Gerudo Hanging Sign B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3d782462
 name = "Gerudo Horseback Archery Pot A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd8e4aec2
 name = "Gerudo Palm Fruit A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4d2ec261
 name = "Gerudo Palm Tree A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x138a93d4
 name = "Gerudo Pot Furnace A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdc45ca2f
 name = "Gerudo Quick Sand A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x089bab3b
 name = "Gerudo Quick Sand A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1e7d20a2
 name = "Gerudo Quick Sand A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6740ab5e
 name = "Gerudo Quick Sand A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x47cc51d9
 name = "Gerudo Quick Sand A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfe3f8bba
 name = "Gerudo Quick Sand A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0a39a2db
 name = "Gerudo Stone Tablet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x671d80ec
 name = "Gerudo Training Ground Fire Wall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcb08b90b
 name = "Gerudo Training Ground Rolling Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2fea9004
 name = "Gerudo Training Ground Water Plane Flowing A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x95f16ecc
 name = "Gerudo Valley Bridge A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd45f343a
 name = "Gerudo Valley Bridge A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe3861326
 name = "Gerudo Valley Bridge A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf317c22a
 name = "Gerudo Valley Hanging Sign A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa52aa7b3
 name = "Gerudo Valley Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x00687193
 name = "Gerudo Valley Sign Board A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0eae6281
 name = "Gerudo Valley Water Fall Big A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x36d407b7
 name = "Gimmick Answer Pos Anchor"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x161091b4
 name = "Goron Carpet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x67b625cc
 name = "Goron City Large Pot Lid A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa31313e9
 name = "Goron Ruby Base B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb6f7eaca
 name = "Goron Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2797b0f8
 name = "Gossip Stone A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb961a943
 name = "Gossip Stone A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1e66af9d
 name = "Graveyard Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x84e5c4f1
 name = "Graveyard Ground A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb3182463
 name = "Graveyard Monument A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc5bc65e7
 name = "Graveyard Monument A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x46658b72
 name = "Graveyard Tombstone A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x017b1029
 name = "Graveyard Tombstone A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0ae63bbd
 name = "Graveyard Tombstone A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5b29375e
 name = "Graveyard Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x308b5354
 name = "Guide Post A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x692d1076
 name = "Guide Post A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x70189918
 name = "Horse Jump Detect Area"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8f6acd64
 name = "Horse Jump Detect Area High"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6cfb100c
 name = "Horse Jump Event Gerudo Valley"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x87f85e6b
 name = "Horse Jump Forbid Height"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb1a0125e
 name = "Hrl Castle Stone Bird Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa26269b2
 name = "Hrl Castle Water Plane A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x133d80b3
 name = "Hrl City Shop Bed A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7659c06d
 name = "Hrl City Shop Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbcd8b88b
 name = "Hrl City Shop Fake Cucco B 01 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1887ba8d
 name = "Hrl City Shop Fake Cucco B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1b2e993f
 name = "Hrl City Shop Hit Target A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8a765f55
 name = "Hrl City Shop Moving Obstacle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x629b58be
 name = "Hrl City Shop Moving Obstacle B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7cc6bbd2
 name = "Hrl City Shop Soul Cage A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x275ba9ca
 name = "Hrl City Shop TBox A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x36d0213f
 name = "Hrl City Shop Target A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4d324d6f
 name = "Hrl City Shop Target A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1880024e
 name = "Hrl City Shop Target A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3c10e7a0
 name = "Hrl City Shop Target A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf2f1af36
 name = "Hrl City Shop Target A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1af83fb8
 name = "Hrl City Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbfbbb71d
 name = "Hrl City Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8cdb2158
 name = "Hrl Field Big Poe Fence Branch A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x686a7c48
 name = "Hrl Field Big Poe Fence Cantera A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xccebd130
 name = "Hrl Field Big Poe Fence Cantera A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe1ebfcb2
 name = "Hrl Field Big Poe Fence Cloth A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x625d3861
 name = "Hrl Field Big Poe Fence Cloth B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x25b8d10f
 name = "Hrl Field Big Poe Fence Cloth C 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3230e470
 name = "Hrl Field Big Poe Fence Cloth D 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xeb601424
 name = "Hrl Field Big Poe Fence Cloth E 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xca4e8cf2
 name = "Hrl Field Draw Bridge A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xffb72ef5
 name = "Hrl Field Fence A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf021a50e
 name = "Hrl Field Stone Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x978d3b1c
 name = "Hrl Field Stone Sign Board A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x823fc34a
 name = "Ice A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc496f2cf
 name = "Ice Cave Rotate Blade A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x130ea68d
 name = "Ice Cave TBox Pedestal A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc9c24b38
 name = "Inside Ganon Castle Abyss Lava A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3dca8fa8
 name = "Inside Ganon Castle Broken Floor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x753bf8c2
 name = "Inside Ganon Castle Core A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x518e7743
 name = "Inside Ganon Castle Core B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x474aff69
 name = "Inside Ganon Castle Core C 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x88b49bed
 name = "Inside Ganon Castle Core D 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe6176ec2
 name = "Inside Ganon Castle Core E 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa13de534
 name = "Inside Ganon Castle Core F 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x677dea82
 name = "Inside Ganon Castle Fire A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9ffb000a
 name = "Inside Ganon Castle Fire B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3dc1b0b1
 name = "Inside Ganon Castle Fire C 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6e365cbe
 name = "Inside Ganon Castle Fire D 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xff5996ea
 name = "Inside Ganon Castle Fire E 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x176b755f
 name = "Inside Ganon Castle Fire F 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe87a4cbf
 name = "Inside Ganon Castle Iron Knuckle Chair A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7109bac3
 name = "Inside Ganon Castle Lobby Tube A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x145e32a0
 name = "Inside Ganon Castle Lobby Tube A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7bd6584e
 name = "Inside Ganon Castle Lobby Tube A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x852c0d24
 name = "Inside Ganon Castle Lobby Tube A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x875d3cae
 name = "Inside Ganon Castle Lobby Tube A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x095eb410
 name = "Inside Ganon Castle Lobby Tube A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x637f6808
 name = "Inside Ganon Castle Ray Shaft A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x10b6bd3d
 name = "Inside Ganon Castle Roof Black Fade A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x15f87a81
 name = "Inside Ganon Castle Sage Room Tube A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6d0906ee
 name = "Inside Ganon Castle Sage Room Tube A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x437f5748
 name = "Inside Ganon Castle Sage Room Tube A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa1dad74b
 name = "Inside Ganon Castle Sage Room Tube A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4d4f060d
 name = "Inside Ganon Castle Sage Room Tube A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0cc43118
 name = "Inside Ganon Castle Sage Room Tube A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2966ac42
 name = "Inside Ganon Castle Sage Symbol A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf5ebc1e7
 name = "Inside Ganon Castle Sage Symbol A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x073b956e
 name = "Inside Ganon Castle Sage Symbol A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9903ab93
 name = "Inside Ganon Castle Sage Symbol A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0126882f
 name = "Inside Ganon Castle Sage Symbol A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x675ad0a7
 name = "Inside Ganon Castle Sage Symbol A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0b055f42
 name = "Inside Jabu Jabu Hole A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7bcf784d
 name = "Inside Jabu Jabu Hole A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x57509928
 name = "Inside Jabu Jabu Hole Floor Frame A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x97d460f4
 name = "Inside Jabu Jabu Roof Black Fade A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x026b10bb
 name = "Inside Jabu Jabu Stone Water A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x559a3c3a
 name = "Inside Jabu Jabu Tentacle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x42dfc94a
 name = "Inside Jabu Jabu Tentacle A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8970ad05
 name = "Inside Jabu Jabu Tentacle A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0fe745a8
 name = "Inside Jabu Jabu Toggle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe4915d76
 name = "Inside Jabu Jabu Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd72aa087
 name = "Inside The Deku Tree Falling Floor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9ca10314
 name = "Inside The Deku Tree Falling Floor A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8c6c9259
 name = "Inside The Deku Tree Falling Floor A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x03343868
 name = "Inside The Deku Tree Falling Ladder A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5c9a9b38
 name = "Inside The Deku Tree Stopper A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x94c85e0e
 name = "Inside The Deku Tree Stopper Base A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x32509b79
 name = "Inside The Deku Tree Thorn Stick A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf348215e
 name = "Inside The Deku Tree Water Gate A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xeadc1f72
 name = "Inside The Deku Tree Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xef47adf3
 name = "Iron Knuckle Chair A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8dd11ed4
 name = "Iron Knuckle Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xffb80499
 name = "Kakariko Area A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7903b39d
 name = "Kakariko Area A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x18648d16
 name = "Kakariko Bed A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x73d6d4ea
 name = "Kakariko Cooking Pot A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3e6c56af
 name = "Kakariko Cooking Pot A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x75b9a1c5
 name = "Kakariko Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x853b19a8
 name = "Kakariko Door A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1bb33112
 name = "Kakariko Door A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1b4eaf8f
 name = "Kakariko Door A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xccc0933a
 name = "Kakariko Door A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x496e7b2a
 name = "Kakariko Door A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe602828b
 name = "Kakariko Door A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x319943b4
 name = "Kakariko Door A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1660bbe1
 name = "Kakariko Door A 09"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc7d09a4d
 name = "Kakariko Door Hinge A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2d03d028
 name = "Kakariko Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x656c386d
 name = "Kakariko Water Plane A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x21f0fe2c
 name = "Kakariko Water Plane A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7997c332
 name = "Kakariko Water Plane A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcc3032e7
 name = "Kakariko Water Plane A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb19a0244
 name = "Kakariko Water Plane A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7c00b16e
 name = "Kakariko Water Plane A 09"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcf9e3a62
 name = "Kakariko Water Plane A 10"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbd5aa16c
 name = "Kakariko Water Plane A 11"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x797eb0c6
 name = "Kakariko Water Plane A 12"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1f1db690
 name = "Kakariko Windmill A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6da25d81
 name = "Kakariko Windmill A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8bf5eae8
 name = "Kakariko Windmill A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x95df64b5
 name = "Kokiri Bed A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x57a76083
 name = "Kokiri Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcf2d9f94
 name = "Kokiri Door A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x86b15dee
 name = "Kokiri Door A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x477062dc
 name = "Kokiri Door A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdef09098
 name = "Kokiri Door A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd655ae83
 name = "Kokiri Door Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xec6e03e7
 name = "Kokiri Message Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4e410d50
 name = "Kokiri Message Board A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb02a1e56
 name = "Kokiri Rolling Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x909af988
 name = "Kokiri Rupee Sample A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5f5a4c9c
 name = "Kokiri Signboard A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf8d66058
 name = "Kokiri Signboard Guide Action A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x99ba1b85
 name = "Kokiri Signboard Guide Action A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x41a99a79
 name = "Kokiri Signboard Guide Action A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa6dbf1c0
 name = "Lake Hrl Aquarium A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x323aed4d
 name = "Lake Hrl Aquarium A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5ab8a37d
 name = "Lake Hrl Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcecae516
 name = "Lake Hrl Door B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcaf24c02
 name = "Lake Hrl Fishing Pond Flag A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1a6e7688
 name = "Lake Hrl Gate Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x31251c97
 name = "Lake Hrl Ice A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x40211df4
 name = "Lake Hrl Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2e704c7d
 name = "Lake Hrl Stone Tablet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0aed50c3
 name = "Lake Hrl Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe54630e7
 name = "Lake Hrl Water Plane A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe5beb216
 name = "Lake Hrl Water Plane A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x32a1cc70
 name = "Lake Hrl Water Plane A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf5174ef7
 name = "Lake Hrl Water Plane A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc40520c4
 name = "Lake Hrl Water Plane A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdce7140c
 name = "Lon Lon Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1a530045
 name = "Lon Lon Door A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe3b29aec
 name = "Lon Lon Fence A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5bec5772
 name = "Lon Lon Gate A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfa7aa2f1
 name = "Lon Lon Gate A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe4ae25fe
 name = "Lon Lon Gate B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbeb42b07
 name = "Lon Lon Gate B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0ad060ae
 name = "Lon Lon Hurdle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1ae17766
 name = "Lon Lon Hurdle A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x887967b4
 name = "Lon Lon Obstacle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1a4a7fdb
 name = "Lon Lon Ranch Movable Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6f24c2e1
 name = "Lost Wood Target A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3ecdd3a7
 name = "Movable Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5f0c119d
 name = "Movable Box A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0d40827d
 name = "Movable Box Base Pos Anchor"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7151283f
 name = "Move Spike A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x573cf371
 name = "Move Spike A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa5425972
 name = "Move Spike A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0fb4e8fb
 name = "Ocarina Time A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x08dd9846
 name = "Plant Grass A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7fe16bfc
 name = "Plant Magic Bean Bud A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x73c6a5ea
 name = "Plant Magic Bean Leaf A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1fe0b24c
 name = "Plant Magic Bean Leaf A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xba4cc86a
 name = "Pot A 03 Dream"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x51f82b1f
 name = "Pot A 05 Dream"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc15d0949
 name = "Pot A 06 Dream"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7070d4ed
 name = "Rolling Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf9f0172d
 name = "Rolling Rock A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6e712238
 name = "Shadow Temple Area Start A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8e44d073
 name = "Shadow Temple Area Start A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x28137c89
 name = "Shadow Temple Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb7d6beef
 name = "Shadow Temple Drum Field A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x096a4780
 name = "Shadow Temple Fall Down Pillar A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6514c896
 name = "Shadow Temple Falling Ceiling A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcbea0804
 name = "Shadow Temple Falling Floor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xadaf5cfc
 name = "Shadow Temple Falling Floor A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x60f58cfd
 name = "Shadow Temple Guillotine A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x644e3631
 name = "Shadow Temple Hook Shot Decoration A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x346179b2
 name = "Shadow Temple Hook Shot Decoration A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc87442d3
 name = "Shadow Temple Rotate Blade A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf5754317
 name = "Shadow Temple Skull Pot A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6180af9e
 name = "Shadow Temple Spike A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3a37c2d9
 name = "Shadow Temple Spike Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc8e29363
 name = "Shadow Temple Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6f9cde6c
 name = "Shop Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa4ce1078
 name = "Shop Sign Board A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbb28270e
 name = "Shop Target Prize A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8e301e4f
 name = "Shop Target Prize A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb8747642
 name = "Shop Target Prize A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0ce929a5
 name = "Shop Target Prize A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x79c85aa9
 name = "Shop Target Rail A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xab9d367b
 name = "Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x50f7df18
 name = "Silver Rupee Counter"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x18380659
 name = "Silver Rupee Counter 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5da7979c
 name = "Silver Rupee Counter 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbb256028
 name = "Silver Rupee Counter 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x09726de8
 name = "Silver Rupee Counter 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x42290cd3
 name = "Silver Rupee Counter 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5c2bd125
 name = "Sinking Lure"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1d42e2b0
 name = "Slider Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc5ed8f8d
 name = "Small Farm A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8b67faaf
 name = "Small Farm A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xae8bad15
 name = "Small Farm A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x968ec15d
 name = "Song Of Time Sign A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x66fa80f7
 name = "Spirit Poe Flat Event"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x81c74696
 name = "Spirit Poe Imprisoned 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa3a3404c
 name = "Spirit Poe Imprisoned 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x71f98d91
 name = "Spirit Poe Sharp Event"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9432bc94
 name = "Spirit Temple Capstan Mirror A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa69717c5
 name = "Spirit Temple Fall Net B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x349d5a65
 name = "Spirit Temple Fall Net B 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x440a3dc3
 name = "Spirit Temple Fall Net B 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x91c54f86
 name = "Spirit Temple Fall Net B 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd9c4024e
 name = "Spirit Temple Goddess Statue Face A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x25dde96e
 name = "Spirit Temple Mirror A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8c06998c
 name = "Spirit Temple Movable Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x18d56f6b
 name = "Spirit Temple Ray Shaft A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe14e9c95
 name = "Spirit Temple Ray Shaft A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2d1d6eb5
 name = "Spirit Temple Ray Shaft A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xccb273f0
 name = "Spirit Temple Ray Shaft A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x640b3eb0
 name = "Spirit Temple Ray Shaft A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6a43adfc
 name = "Spirit Temple Ray Shaft A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5c2d7333
 name = "Spirit Temple Rolling Rock A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x49a3713a
 name = "Spirit Temple Spike Wall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x945c9857
 name = "Spirit Temple Stone Tablet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa277342a
 name = "Spirit Temple Stone Tablet A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc215f069
 name = "TBox Pedestal A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xce883377
 name = "TBox Pedestal A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe6d2ef06
 name = "Tapestry Challenge Menu Static"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xba07a780
 name = "Time Temple Door A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcf75e945
 name = "Time Temple Master Sword A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd9204042
 name = "Time Temple Master Sword Base A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x757c666c
 name = "Time Temple Master Sword Base A 02 Demo"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x74568ef0
 name = "Time Temple Spirit Stone A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc9d3e9f6
 name = "Time Temple Spirit Stone A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x8cc604b6
 name = "Time Temple Spirit Stone A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb120da92
 name = "Time Temple Spirit Stone Base A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7f304443
 name = "Time Temple Triforce Relief A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xafd645db
 name = "Time Temple Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbabc10c4
 name = "Tombstone A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcf41f3e3
 name = "Tombstone A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xcf80f9b0
 name = "Tombstone A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7e391417
 name = "Tree A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd0df40da
 name = "Tree A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe12f375e
 name = "Tree Tutorial A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2383b292
 name = "Tri Force Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xab9da9ef
 name = "Tri Force Point A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xae9f0580
 name = "Tri Force Point A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x095d8bf6
 name = "Tri Force Point A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1d83163a
 name = "Tri Force Point A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd1de971b
 name = "Tri Force Point A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5ce45f6d
 name = "Tri Force Point A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf00b4af5
 name = "Tri Force Point A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa029c35b
 name = "Tri Force Point A 09"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x99d26d01
 name = "Tri Force Point A 10"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3bde614c
 name = "Tri Force Point A 11"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x17be81f5
 name = "Tri Force Point A 12"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x10883180
 name = "Tri Force Point A 13"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7ae00ed5
 name = "Warp Point A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfd0ff528
 name = "Warp Point A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa658a9a9
 name = "Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x02896059
 name = "Water Plane Circle A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6b97ea43
 name = "Water Plane Circle A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6cba8907
 name = "Water Plane Circle B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6570a050
 name = "Water Plane Dirty A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe507e37f
 name = "Water Plane Dirty A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7b211567
 name = "Water Plane Dirty A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x19967ea3
 name = "Water Plane Dirty A 07"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x27c8e00b
 name = "Water Plane Field A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd62c8871
 name = "Water Temple Fountain A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5421fca6
 name = "Water Temple Hook Shot Decoration A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x1615c72d
 name = "Water Temple Hook Shot Decoration A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2fa8b8e6
 name = "Water Temple Hook Shot Decoration A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc1a99483
 name = "Water Temple Hook Shot Decoration A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5481d0c2
 name = "Water Temple Plant Tree A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x305ba1ff
 name = "Water Temple Shutter Frame A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xbec86f4e
 name = "Water Temple Shutter Frame A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe59a69dd
 name = "Water Temple Shutter Frame A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xaed2cc9f
 name = "Water Temple Shutter Frame B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6cc12c5f
 name = "Water Temple Shutter Frame C 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x56c65e11
 name = "Water Temple Shutter Frame D 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x0da8276e
 name = "Water Temple Stone Tablet A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x352d6892
 name = "Water Temple Stone Tablet A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa1ef831a
 name = "Water Temple Stone Tablet A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe3248348
 name = "Water Temple Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6c940e7d
 name = "Water Temple Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x72251502
 name = "Water Temple Water Plane A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x58eb556a
 name = "Water Temple Water Plane A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6be08a9f
 name = "Water Temple Water Plane A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x5e86e36b
 name = "Water Temple Water Plane A 08"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xfb5d6002
 name = "Water Temple Water Plane A 10"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf295d825
 name = "Water Temple Water Plane A 11"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x47d34a1e
 name = "Water Temple Water Plane Flowing A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9d0c80d1
 name = "Water Temple Water Plane Flowing A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe57977e3
 name = "Well Monument A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6a01b57d
 name = "Well Monument A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x31ed71ca
 name = "Well Monument A 03 B"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe1de9250
 name = "Well Monument A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc4334b75
 name = "Well Monument A 05"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x13b86c0c
 name = "Well Monument A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9f61f9a1
 name = "Well Stone Statue A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xaf1b9751
 name = "Well Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xddc75e3b
 name = "Well Water Plane A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x3d080c1a
 name = "Well Water Plane A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x48e57558
 name = "Wire Mesh A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xd80649e2
 name = "Wire Mesh A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xedbb1c2e
 name = "Wire Mesh A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xff042801
 name = "Zelda Barrier A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x72c11639
 name = "Zora Domain Diving Game A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe8187825
 name = "Zora Fountain Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe7ef5f5c
 name = "Zora Guide Post A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb2530e1e
 name = "Zora Guide Post A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x388c1505
 name = "Zora River Protrude Floor A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x54611ca3
 name = "Zora River Water Fall B 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb5ebf0e1
 name = "Zora Sign Board A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf04f0e36
 name = "Zora Water Fall A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x12df3a70
 name = "Zora Water Plane A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x65938b0f
 name = "Zora Water Plane A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"

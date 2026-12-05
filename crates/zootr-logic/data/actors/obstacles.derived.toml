@@ -5,7 +5,7 @@
 [[kind]]
 hash = 0x44fddcf9
 name = "Air Wall Crawl Hole"
-uses = "child"
+needs = "child"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -13,7 +13,7 @@ guess = true
 [[kind]]
 hash = 0x4c50d135
 name = "Air Wall Hit Bomb Cube"
-uses = "explosives"
+needs = "explosives"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -21,49 +21,49 @@ guess = true
 [[kind]]
 hash = 0xe9cacb49
 name = "Bomb Flower A 02"
-uses = "goron-bracelet"
+needs = "goron-bracelet"
 sets = "opens"
 why = "lift grade Low"
 
 [[kind]]
 hash = 0x1ce18180
 name = "Bomb Flower A 03"
-uses = "goron-bracelet"
+needs = "goron-bracelet"
 sets = "opens"
 why = "lift grade Low"
 
 [[kind]]
 hash = 0xd77199f7
 name = "Bomb Flower Grass For Break Obj Death Mt Trail Broken Rock A 01"
-uses = "goron-bracelet"
+needs = "goron-bracelet"
 sets = "opens"
 why = "lift grade Low"
 
 [[kind]]
 hash = 0x7a717a5d
 name = "Broken Rock A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x18939330
 name = "Broken Rock A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xe018e73a
 name = "Crumbling Ganon Castle Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xf9641ce5
 name = "Death Mt Trail Broken Rock A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -71,42 +71,42 @@ guess = true
 [[kind]]
 hash = 0xbc6305ce
 name = "Desert Colossus Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x90d9acda
 name = "Dodongo Cave Crack Floor A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x065432af
 name = "Dodongo Cave Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x3c97e433
 name = "Dodongo Cave Crack Wall A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x7a0efa38
 name = "Dodongo Cave Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x3a6ef2c2
 name = "Door Chain Lock A 01"
-uses = "small-key"
+needs = "small-key"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -114,7 +114,7 @@ guess = true
 [[kind]]
 hash = 0xcce4960d
 name = "Door Chain Lock A 02"
-uses = "small-key"
+needs = "small-key"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -122,7 +122,7 @@ guess = true
 [[kind]]
 hash = 0x33d406cb
 name = "Door Chain Lock A 04"
-uses = "small-key"
+needs = "small-key"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -130,21 +130,21 @@ guess = true
 [[kind]]
 hash = 0x99da18c4
 name = "Fire Temple Crack Floor A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x702b64f7
 name = "Fire Temple Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xebbdb1e0
 name = "Fire Temple Hammer Drop Floor A 01"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -152,7 +152,7 @@ guess = true
 [[kind]]
 hash = 0x8fdf29f7
 name = "Fire Temple Hammer Drop Pillar A 01"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -160,7 +160,7 @@ guess = true
 [[kind]]
 hash = 0x396f3c64
 name = "Fire Temple Hammer Slip Pillar A 01"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -168,7 +168,7 @@ guess = true
 [[kind]]
 hash = 0xae7fecc0
 name = "Fire Temple Hammer Slip Pillar A 02"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -176,7 +176,7 @@ guess = true
 [[kind]]
 hash = 0xbc57218c
 name = "Fire Temple Hammer Stair A 01"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -184,231 +184,231 @@ guess = true
 [[kind]]
 hash = 0x3be221ca
 name = "Fire Temple Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xa95d3e30
 name = "Fire Temple Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x51138417
 name = "Fire Temple Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x156a5ba2
 name = "Forest Temple Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xcb428ed0
 name = "Forest Temple Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x01cb5503
 name = "Forest Temple Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xa08cc5e7
 name = "Forest Temple Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x2742931e
 name = "Ganon Castle Broken Rubble A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x4bfdf7c8
 name = "Ganon Castle Broken Rubble A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xb22a317f
 name = "Ganon Castle Broken Rubble A 03"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x15e58668
 name = "Ganon Castle Broken Rubble A 04"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xfe154f75
 name = "Ganon Castle Broken Rubble A 05"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xbb5d0bdd
 name = "Ganon Castle Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x7df442be
 name = "Ganon Castle Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xc29b8289
 name = "Ganon Castle Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x0d2885fa
 name = "Gerudo Glass Truth A 01"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x446194e6
 name = "Gerudo Glass Truth A 02"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x4d22e3bd
 name = "Gerudo Stone Statue B 01"
-uses = "damage"
+needs = "damage"
 sets = "opens"
 why = "no obstacle; a hit switch: any attack"
 
 [[kind]]
 hash = 0x5ff5e339
 name = "Gerudo Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xcdb47134
 name = "Gerudo Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xdbe531b9
 name = "Gerudo Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x05030c9b
 name = "Gerudo Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x7c96384d
 name = "Gerudo Switch Shutter A 05"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xe5d5419e
 name = "Gerudo Switch Shutter A 06"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xb5081527
 name = "Gerudo Switch Shutter A 07"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xed19be20
 name = "Gerudo Switch Shutter A 08"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x379bf7b7
 name = "Gerudo Switch Shutter B 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x16e75e7a
 name = "Gerudo Training Ground Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xc895acd4
 name = "Goron Broken Rock A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xa39426fc
 name = "Goron Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x3f71a9b4
 name = "Goron Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x925b6d84
 name = "Goron Switch Shutter Check Actor"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x81291661
 name = "Graveyard Digging Hole Soil A 01"
-uses = "digging"
+needs = "digging"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -416,7 +416,7 @@ guess = true
 [[kind]]
 hash = 0xa6dd39f6
 name = "Graveyard Digging Hole Soil A 02"
-uses = "digging"
+needs = "digging"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -424,7 +424,7 @@ guess = true
 [[kind]]
 hash = 0xb7a94370
 name = "Graveyard Digging Hole Soil A 04"
-uses = "digging"
+needs = "digging"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -432,35 +432,35 @@ guess = true
 [[kind]]
 hash = 0x0cc2afa0
 name = "Graveyard Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x9a84cd2e
 name = "Graveyard Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xcd3e119f
 name = "Graveyard Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x86b7bb96
 name = "Hrl Castle Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xd89f55fe
 name = "Hrl City Shop Door Chain Lock A 01"
-uses = "small-key"
+needs = "small-key"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -468,28 +468,28 @@ guess = true
 [[kind]]
 hash = 0x1e92c526
 name = "Ice Cave Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x61ca2cc6
 name = "Inside Ganon Castle Glass Truth A 01"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x4b763519
 name = "Inside Ganon Castle Glass Truth A 02"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x15bdae85
 name = "Inside Ganon Castle Glass Truth A 03"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -497,7 +497,7 @@ guess = true
 [[kind]]
 hash = 0x82d35e16
 name = "Inside Ganon Castle Glass Truth A 04"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -505,7 +505,7 @@ guess = true
 [[kind]]
 hash = 0xae978a92
 name = "Inside Ganon Castle Glass Truth A 05"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -513,63 +513,63 @@ guess = true
 [[kind]]
 hash = 0x68ffc96a
 name = "Inside Ganon Castle Spider Web A 01"
-uses = "explosives or fire"
+needs = "explosives or fire"
 sets = "opens"
 why = "full damage from Bomb, Fire (its material burns)"
 
 [[kind]]
 hash = 0xe23b6b79
 name = "Inside Ganon Castle Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xb3dde1c6
 name = "Inside Ganon Castle Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x3cb96934
 name = "Inside Ganon Castle Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x9949350f
 name = "Inside Ganon Castle Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x0f8df44f
 name = "Inside Ganon Castle Switch Shutter A 05"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xe70cd34d
 name = "Inside Jabu Jabu Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xe811b4db
 name = "Inside Jabu Jabu Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x6f16435b
 name = "Inside The Deku Tree Interactive Spider Web Parts A 01"
-uses = "explosives or fire"
+needs = "explosives or fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -577,7 +577,7 @@ guess = true
 [[kind]]
 hash = 0xba60952b
 name = "Inside The Deku Tree Interactive Spider Web Parts A 02"
-uses = "explosives or fire"
+needs = "explosives or fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -585,98 +585,98 @@ guess = true
 [[kind]]
 hash = 0x13f1cf0d
 name = "Inside The Deku Tree Spider Web A 01"
-uses = "fire"
+needs = "fire"
 sets = "opens"
 why = "full damage from Fire (its material burns)"
 
 [[kind]]
 hash = 0xaee9e5ae
 name = "Inside The Deku Tree Spider Web A 02"
-uses = "explosives or fire"
+needs = "explosives or fire"
 sets = "opens"
 why = "full damage from Bomb, Fire (its material burns)"
 
 [[kind]]
 hash = 0xe930819e
 name = "Inside The Deku Tree Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x42bf4995
 name = "Kakariko Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xaa931320
 name = "Lake Hrl Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x7c6ae260
 name = "Land Gerudo Hiding Hole Cover A 02"
-uses = "song-of-storms"
+needs = "song-of-storms"
 sets = "opens"
 why = "a grotto cover on the storm cover's base"
 
 [[kind]]
 hash = 0xcb4fc776
 name = "Land Hrl Field Hiding Hole Cover A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x632ed051
 name = "Land Hrl Field Hiding Hole Cover A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xa7a6b1fa
 name = "Land Kakariko Hiding Hole Cover A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x4acb52eb
 name = "Land Kokiri Hiding Hole Cover A 01"
-uses = "song-of-storms"
+needs = "song-of-storms"
 sets = "opens"
 why = "a grotto cover on the storm cover's base"
 
 [[kind]]
 hash = 0x6fc1e917
 name = "Land Sacred Forest Hiding Hole Cover A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x83835f40
 name = "Land Zora Hiding Hole Cover A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x19adb125
 name = "Lift Rock A 01"
-uses = "lift"
+needs = "lift"
 sets = "opens"
 why = "lift grade None"
 
 [[kind]]
 hash = 0x1148ddb8
 name = "Lift Rock A 02"
-uses = "gold-gauntlets"
+needs = "gold-gauntlets"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -684,35 +684,35 @@ guess = true
 [[kind]]
 hash = 0xe02604d7
 name = "Lift Rock A 03"
-uses = "lift"
+needs = "lift"
 sets = "opens"
 why = "lift grade None"
 
 [[kind]]
 hash = 0x4f962d07
 name = "Lift Rock B 01"
-uses = "silver-gauntlets"
+needs = "silver-gauntlets"
 sets = "opens"
 why = "lift grade Middle"
 
 [[kind]]
 hash = 0x92364e48
 name = "Lift Rock C 01"
-uses = "gold-gauntlets"
+needs = "gold-gauntlets"
 sets = "opens"
 why = "lift grade High"
 
 [[kind]]
 hash = 0xfd297f4a
 name = "Lift Rock C 05"
-uses = "gold-gauntlets"
+needs = "gold-gauntlets"
 sets = "opens"
 why = "lift grade High"
 
 [[kind]]
 hash = 0x2cb9e91f
 name = "Movable Box A 04"
-uses = "silver-gauntlets"
+needs = "silver-gauntlets"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -720,7 +720,7 @@ guess = true
 [[kind]]
 hash = 0x785aa110
 name = "Red Ice A 01"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -728,7 +728,7 @@ guess = true
 [[kind]]
 hash = 0x5ce85c7d
 name = "Red Ice A 02"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -736,7 +736,7 @@ guess = true
 [[kind]]
 hash = 0x2d9391ef
 name = "Red Ice A 03"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -744,7 +744,7 @@ guess = true
 [[kind]]
 hash = 0xae5992f7
 name = "Red Ice A 04"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -752,7 +752,7 @@ guess = true
 [[kind]]
 hash = 0x3fe85c35
 name = "Red Ice A 06"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -760,7 +760,7 @@ guess = true
 [[kind]]
 hash = 0x06f2e31b
 name = "Red Ice A 07"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -768,7 +768,7 @@ guess = true
 [[kind]]
 hash = 0x369893ef
 name = "Red Ice A 08"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -776,7 +776,7 @@ guess = true
 [[kind]]
 hash = 0xf1cb2e9f
 name = "Red Ice A 09"
-uses = "blue-fire"
+needs = "blue-fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -784,63 +784,63 @@ guess = true
 [[kind]]
 hash = 0xf8341df5
 name = "Sacred Forest Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x08254071
 name = "Shadow Temple Crack Wall A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x7741cb75
 name = "Shadow Temple Crack Wall A 03"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x822074c7
 name = "Shadow Temple Glass Truth A 02"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xe8ccef53
 name = "Shadow Temple Glass Truth A 03"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xc010916a
 name = "Shadow Temple Glass Truth A 06"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa5129206
 name = "Shadow Temple Glass Truth A 08"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x6c788344
 name = "Shadow Temple Glass Truth A 09"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x676d21c8
 name = "Shadow Temple Glass Truth A 10"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -848,21 +848,21 @@ guess = true
 [[kind]]
 hash = 0x71cd4ca0
 name = "Shadow Temple Glass Truth A 11"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x286ea427
 name = "Shadow Temple Glass Truth A 12"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3133df8e
 name = "Shadow Temple Glass Truth A 13"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -870,7 +870,7 @@ guess = true
 [[kind]]
 hash = 0xc0323523
 name = "Shadow Temple Glass Truth A 16"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -878,7 +878,7 @@ guess = true
 [[kind]]
 hash = 0x5f0e6a58
 name = "Shadow Temple Glass Truth A 17"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -886,7 +886,7 @@ guess = true
 [[kind]]
 hash = 0x1ae0f773
 name = "Shadow Temple Glass Truth A 18"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -894,7 +894,7 @@ guess = true
 [[kind]]
 hash = 0x1e3176cb
 name = "Shadow Temple Glass Truth A 19"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -902,7 +902,7 @@ guess = true
 [[kind]]
 hash = 0x7a6a4e3a
 name = "Shadow Temple Glass Truth A 20"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -910,7 +910,7 @@ guess = true
 [[kind]]
 hash = 0x1303ba89
 name = "Shadow Temple Glass Truth A 21"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -918,7 +918,7 @@ guess = true
 [[kind]]
 hash = 0xb27da20d
 name = "Shadow Temple Glass Truth A 22"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -926,35 +926,35 @@ guess = true
 [[kind]]
 hash = 0x012b74a3
 name = "Shadow Temple Glass Truth A 24"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x16bc2d72
 name = "Shadow Temple Glass Truth A 25"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3566b754
 name = "Shadow Temple Glass Truth A 26"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd564d371
 name = "Shadow Temple Glass Truth A 27"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xeb71f743
 name = "Shadow Temple Interactive Spider Web Parts A 01"
-uses = "explosives or fire"
+needs = "explosives or fire"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -962,7 +962,7 @@ guess = true
 [[kind]]
 hash = 0xe5bce6a5
 name = "Shadow Temple Rotate Blade Glass Truth A 01"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -970,35 +970,35 @@ guess = true
 [[kind]]
 hash = 0xdc950b99
 name = "Shadow Temple Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x77af9597
 name = "Shadow Temple Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xe31f57a0
 name = "Shadow Temple Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x4c929911
 name = "Shadow Temple Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xec1c4fe6
 name = "Song Of Time Block A 01"
-uses = "song-of-time"
+needs = "song-of-time"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -1006,21 +1006,21 @@ guess = true
 [[kind]]
 hash = 0x0e56319f
 name = "Spirit Temple Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x548e0485
 name = "Spirit Temple Crack Wall A 02"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x98c2d1c1
 name = "Spirit Temple Door Chain Lock A 01"
-uses = "small-key"
+needs = "small-key"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -1028,63 +1028,63 @@ guess = true
 [[kind]]
 hash = 0xff5e872e
 name = "Spirit Temple Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x0d882589
 name = "Spirit Temple Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xb1741e27
 name = "Spirit Temple Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x9faf5827
 name = "Spirit Temple Switch Shutter A 05"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x92158cd9
 name = "Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x2124815e
 name = "Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x933a29ce
 name = "Switch Shutter A 05"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x3a943a87
 name = "Switch Shutter A 06"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xca95f08d
 name = "TBox Glass Truth A 01"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -1092,147 +1092,147 @@ guess = true
 [[kind]]
 hash = 0xc1b098ed
 name = "Under The Grave Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x8c2b6061
 name = "Wall Crack"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x003559ad
 name = "Water Temple Crack Wall A 01"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xd2facd94
 name = "Water Temple Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x9ad3746b
 name = "Water Temple Switch Shutter A 02"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xb327d7f1
 name = "Water Temple Switch Shutter A 03"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x9f5f654e
 name = "Water Temple Switch Shutter A 04"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0xc820d21b
 name = "Water Temple Switch Shutter A 07"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
 
 [[kind]]
 hash = 0x6e396d78
 name = "Well Glass Truth A 01"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xb8bcc97e
 name = "Well Glass Truth A 02"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x9752a334
 name = "Well Glass Truth A 03"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xc3802df5
 name = "Well Glass Truth A 04"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x0b454b09
 name = "Well Glass Truth A 05"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x57304452
 name = "Well Glass Truth A 06"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xed70ce3a
 name = "Well Glass Truth A 07"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x3f616b54
 name = "Well Glass Truth A 08"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x04dace09
 name = "Well Glass Truth A 09"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa8bc14de
 name = "Well Glass Truth A 10"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xa5aff271
 name = "Well Glass Truth A 11"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x111a1bb9
 name = "Well Glass Truth A 12"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xf551fe9f
 name = "Well Glass Truth A 13"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
@@ -1240,76 +1240,76 @@ guess = true
 [[kind]]
 hash = 0x3d4f659a
 name = "Well Glass Truth A 14"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x7cc692d9
 name = "Well Glass Truth A 15"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x93e8b15e
 name = "Well Glass Truth A 16"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x5b85d2a4
 name = "Well Glass Truth A 17"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xf6312555
 name = "Well Glass Truth A 29"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd68ddb07
 name = "Well Glass Truth A 30"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xd2385440
 name = "Well Glass Truth A 31"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x98b52a5d
 name = "Well Glass Truth A 32"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xab8a360b
 name = "Well Glass Truth A 33"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0xecb48a72
 name = "Well Glass Truth A 34"
-uses = "lens"
+needs = "lens"
 sets = "opens"
 why = "a pass-through area: unseen without the Lens; name `GlassTruth`: opens"
 
 [[kind]]
 hash = 0x39fdd51e
 name = "Well Switch Shutter A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"

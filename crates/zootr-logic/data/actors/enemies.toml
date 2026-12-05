@@ -4,7 +4,7 @@
 [[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
-uses = "explosives or mirror-shield"
+needs = "explosives or mirror-shield"
 sets = "defeat"
 why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
 evidence = [
@@ -18,7 +18,7 @@ evidence = [
 [[kind]]
 hash = 0x613fde19
 name = "Enemy Beamos For High Place"
-uses = "explosives or mirror-shield"
+needs = "explosives or mirror-shield"
 sets = "defeat"
 guess = true
 why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
@@ -34,7 +34,7 @@ evidence = [
 [[kind]]
 hash = 0x68f501c5
 name = "Enemy Wolfos White"
-uses = "melee or hammer or slingshot or bow or explosives or dins-fire"
+needs = "melee or hammer or slingshot or bow or explosives or dins-fire"
 sets = "defeat"
 why = "falls to anything but the Boomerang and the Hookshot"
 evidence = [
@@ -44,7 +44,7 @@ evidence = [
 [[kind]]
 hash = 0x42fb4c0a
 name = "Enemy Middle Boss Flare Dancer"
-uses = "flare-dancer"
+needs = "flare-dancer"
 sets = "defeat"
 why = "its fire has to come off before its core can be hit: a hammer blow, the Hookshot or a bomb strips it, then the core is hit; the hammer does both"
 evidence = [

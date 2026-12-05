@@ -5,7 +5,7 @@
 [[kind]]
 hash = 0x0919586e
 name = "Enemy Amos"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by ThrustWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -13,7 +13,7 @@ guess = true
 [[kind]]
 hash = 0x869c9349
 name = "Enemy Amos Always Respawn"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by ThrustWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -21,7 +21,7 @@ guess = true
 [[kind]]
 hash = 0x9fb0d7e4
 name = "Enemy Amos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -29,7 +29,7 @@ guess = true
 [[kind]]
 hash = 0x86ad5045
 name = "Enemy Amos Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -37,7 +37,7 @@ guess = true
 [[kind]]
 hash = 0xfbbb7b77
 name = "Enemy Anubis"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -45,7 +45,7 @@ guess = true
 [[kind]]
 hash = 0xef62c9bb
 name = "Enemy Anubis Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -53,7 +53,7 @@ guess = true
 [[kind]]
 hash = 0x8154cc9f
 name = "Enemy Anubis Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -61,7 +61,7 @@ guess = true
 [[kind]]
 hash = 0xe05aaad1
 name = "Enemy Baby Dodongo"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -69,7 +69,7 @@ guess = true
 [[kind]]
 hash = 0x0dd2df79
 name = "Enemy Baby Dodongo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -77,7 +77,7 @@ guess = true
 [[kind]]
 hash = 0x90ee428d
 name = "Enemy Baby Dodongo Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -85,7 +85,7 @@ guess = true
 [[kind]]
 hash = 0xe9e0d6df
 name = "Enemy Bari"
-uses = "melee or explosives or hammer or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -93,7 +93,7 @@ guess = true
 [[kind]]
 hash = 0x085780b2
 name = "Enemy Bari Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -101,7 +101,7 @@ guess = true
 [[kind]]
 hash = 0x3c2d9717
 name = "Enemy Bari Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -109,7 +109,7 @@ guess = true
 [[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -117,7 +117,7 @@ guess = true
 [[kind]]
 hash = 0x9751cfde
 name = "Enemy Beamos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -125,7 +125,7 @@ guess = true
 [[kind]]
 hash = 0x166a0a2d
 name = "Enemy Beamos Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -133,7 +133,7 @@ guess = true
 [[kind]]
 hash = 0x613fde19
 name = "Enemy Beamos For High Place"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -141,7 +141,7 @@ guess = true
 [[kind]]
 hash = 0x42ad12e4
 name = "Enemy Biri"
-uses = "melee or explosives or hammer or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -149,7 +149,7 @@ guess = true
 [[kind]]
 hash = 0xa0397554
 name = "Enemy Biri Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -157,7 +157,7 @@ guess = true
 [[kind]]
 hash = 0xa8818aba
 name = "Enemy Biri Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -165,7 +165,7 @@ guess = true
 [[kind]]
 hash = 0x2072325a
 name = "Enemy Bubble Blue"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -173,7 +173,7 @@ guess = true
 [[kind]]
 hash = 0x3e86838c
 name = "Enemy Bubble Blue Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -181,7 +181,7 @@ guess = true
 [[kind]]
 hash = 0x718ff7bc
 name = "Enemy Bubble Blue Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -189,7 +189,7 @@ guess = true
 [[kind]]
 hash = 0xd0d16cd2
 name = "Enemy Bubble Green"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -197,7 +197,7 @@ guess = true
 [[kind]]
 hash = 0x913b5158
 name = "Enemy Bubble Green Big"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -205,7 +205,7 @@ guess = true
 [[kind]]
 hash = 0xd0085159
 name = "Enemy Bubble Green Big Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -213,7 +213,7 @@ guess = true
 [[kind]]
 hash = 0xbd48338f
 name = "Enemy Bubble Green Big Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -221,7 +221,7 @@ guess = true
 [[kind]]
 hash = 0xd80dc20e
 name = "Enemy Bubble Green Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -229,7 +229,7 @@ guess = true
 [[kind]]
 hash = 0x38098791
 name = "Enemy Bubble Green Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -237,7 +237,7 @@ guess = true
 [[kind]]
 hash = 0x10f91a80
 name = "Enemy Bubble Green Haribote"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -245,7 +245,7 @@ guess = true
 [[kind]]
 hash = 0x9088387b
 name = "Enemy Bubble Red"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -253,7 +253,7 @@ guess = true
 [[kind]]
 hash = 0xcf12096a
 name = "Enemy Bubble Red Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -261,7 +261,7 @@ guess = true
 [[kind]]
 hash = 0x4a9b6052
 name = "Enemy Bubble Red Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -269,7 +269,7 @@ guess = true
 [[kind]]
 hash = 0x7e965363
 name = "Enemy Bubble White"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -277,7 +277,7 @@ guess = true
 [[kind]]
 hash = 0x1dadda21
 name = "Enemy Bubble White Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -285,7 +285,7 @@ guess = true
 [[kind]]
 hash = 0x95df554d
 name = "Enemy Bubble White Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -293,7 +293,7 @@ guess = true
 [[kind]]
 hash = 0x0e89415e
 name = "Enemy Crazy Floor Tile"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -301,7 +301,7 @@ guess = true
 [[kind]]
 hash = 0xf8283161
 name = "Enemy Crazy Floor Tile Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -309,7 +309,7 @@ guess = true
 [[kind]]
 hash = 0xfc55947b
 name = "Enemy Crazy Floor Tile Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -317,7 +317,7 @@ guess = true
 [[kind]]
 hash = 0x100f858f
 name = "Enemy Dead Hand"
-uses = "melee or explosives or hammer or bow or fire"
+needs = "melee or explosives or hammer or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -325,7 +325,7 @@ guess = true
 [[kind]]
 hash = 0x45033743
 name = "Enemy Dead Hand Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -333,7 +333,7 @@ guess = true
 [[kind]]
 hash = 0x951497ff
 name = "Enemy Dead Hand Hand"
-uses = "melee or explosives or hammer or bow or fire"
+needs = "melee or explosives or hammer or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -341,7 +341,7 @@ guess = true
 [[kind]]
 hash = 0xe64d67eb
 name = "Enemy Dead Hand Hand Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -349,7 +349,7 @@ guess = true
 [[kind]]
 hash = 0x201cc54e
 name = "Enemy Dead Hand Hand Sub Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -357,7 +357,7 @@ guess = true
 [[kind]]
 hash = 0x501a66a3
 name = "Enemy Dekubaba"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -365,7 +365,7 @@ guess = true
 [[kind]]
 hash = 0xa31c3bba
 name = "Enemy Dekubaba Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -373,7 +373,7 @@ guess = true
 [[kind]]
 hash = 0xb854b5ba
 name = "Enemy Dekubaba Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -381,7 +381,7 @@ guess = true
 [[kind]]
 hash = 0x1f662165
 name = "Enemy Dekubaba Withered"
-uses = "melee or explosives or hammer or slingshot or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -389,7 +389,7 @@ guess = true
 [[kind]]
 hash = 0x549b7609
 name = "Enemy Dekubaba Withered Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -397,7 +397,7 @@ guess = true
 [[kind]]
 hash = 0x4ad6d730
 name = "Enemy Dinolfos"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -405,7 +405,7 @@ guess = true
 [[kind]]
 hash = 0x5cd03d2c
 name = "Enemy Dinolfos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -413,7 +413,7 @@ guess = true
 [[kind]]
 hash = 0x7b29a9a5
 name = "Enemy Dinolfos Haribote"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -421,7 +421,7 @@ guess = true
 [[kind]]
 hash = 0xcbe99447
 name = "Enemy Dodongo"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -429,7 +429,7 @@ guess = true
 [[kind]]
 hash = 0xb1a39f52
 name = "Enemy Dodongo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -437,7 +437,7 @@ guess = true
 [[kind]]
 hash = 0xe66e56f5
 name = "Enemy Dodongo Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -445,7 +445,7 @@ guess = true
 [[kind]]
 hash = 0xffb3beb9
 name = "Enemy Dungeon Boss Barinade"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -453,7 +453,7 @@ guess = true
 [[kind]]
 hash = 0xe5c91c8c
 name = "Enemy Dungeon Boss Barinade Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -461,7 +461,7 @@ guess = true
 [[kind]]
 hash = 0xc0e85f2a
 name = "Enemy Dungeon Boss Barinade Jellyfish Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -469,7 +469,7 @@ guess = true
 [[kind]]
 hash = 0xb87d359e
 name = "Enemy Dungeon Boss Bongo Bongo"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -477,7 +477,7 @@ guess = true
 [[kind]]
 hash = 0x5a42a320
 name = "Enemy Dungeon Boss Bongo Bongo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -485,7 +485,7 @@ guess = true
 [[kind]]
 hash = 0xd9d9fe27
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -493,7 +493,7 @@ guess = true
 [[kind]]
 hash = 0xadfddede
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -501,7 +501,7 @@ guess = true
 [[kind]]
 hash = 0x779e51de
 name = "Enemy Dungeon Boss Bongo Bongo Right Hand"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -509,7 +509,7 @@ guess = true
 [[kind]]
 hash = 0x952e544f
 name = "Enemy Dungeon Boss Bongo Bongo Right Hand Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -517,7 +517,7 @@ guess = true
 [[kind]]
 hash = 0x2e908456
 name = "Enemy Dungeon Boss Dodongo"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot; how it fights isn't traced"
 guess = true
@@ -525,7 +525,7 @@ guess = true
 [[kind]]
 hash = 0x53ae3901
 name = "Enemy Dungeon Boss Dodongo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -533,7 +533,7 @@ guess = true
 [[kind]]
 hash = 0x2b9afb24
 name = "Enemy Dungeon Boss Ganon"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -541,7 +541,7 @@ guess = true
 [[kind]]
 hash = 0x03239fae
 name = "Enemy Dungeon Boss Ganon Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -549,7 +549,7 @@ guess = true
 [[kind]]
 hash = 0x069efa3b
 name = "Enemy Dungeon Boss Ganon Second Half Battle"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -557,7 +557,7 @@ guess = true
 [[kind]]
 hash = 0x367c8cc6
 name = "Enemy Dungeon Boss Ganondorf"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -565,7 +565,7 @@ guess = true
 [[kind]]
 hash = 0x65723551
 name = "Enemy Dungeon Boss Ganondorf Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -573,7 +573,7 @@ guess = true
 [[kind]]
 hash = 0x593c9652
 name = "Enemy Dungeon Boss Gohma"
-uses = "melee or explosives or hammer or slingshot or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -581,7 +581,7 @@ guess = true
 [[kind]]
 hash = 0x76bf6cc6
 name = "Enemy Dungeon Boss Gohma Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -589,7 +589,7 @@ guess = true
 [[kind]]
 hash = 0xfa6437b1
 name = "Enemy Dungeon Boss Kotake"
-uses = "never"
+needs = "never"
 sets = "defeat"
 why = "its damage table zeroes every hit; how it fights isn't traced"
 guess = true
@@ -597,7 +597,7 @@ guess = true
 [[kind]]
 hash = 0xff16d983
 name = "Enemy Dungeon Boss Kotake Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -605,7 +605,7 @@ guess = true
 [[kind]]
 hash = 0xfb62d0d6
 name = "Enemy Dungeon Boss Koume"
-uses = "never"
+needs = "never"
 sets = "defeat"
 why = "its damage table zeroes every hit; how it fights isn't traced"
 guess = true
@@ -613,7 +613,7 @@ guess = true
 [[kind]]
 hash = 0xfff44b6d
 name = "Enemy Dungeon Boss Koume Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -621,7 +621,7 @@ guess = true
 [[kind]]
 hash = 0x07ab5c27
 name = "Enemy Dungeon Boss Morpha"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -629,7 +629,7 @@ guess = true
 [[kind]]
 hash = 0x42ea311e
 name = "Enemy Dungeon Boss Morpha Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -637,7 +637,7 @@ guess = true
 [[kind]]
 hash = 0x222deded
 name = "Enemy Dungeon Boss Morpha Tentacle Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -645,7 +645,7 @@ guess = true
 [[kind]]
 hash = 0xa78dceab
 name = "Enemy Dungeon Boss Phantom Ganon"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -653,7 +653,7 @@ guess = true
 [[kind]]
 hash = 0x34cdc868
 name = "Enemy Dungeon Boss Phantom Ganon Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -661,7 +661,7 @@ guess = true
 [[kind]]
 hash = 0xa077db7e
 name = "Enemy Dungeon Boss Twinrova"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -669,7 +669,7 @@ guess = true
 [[kind]]
 hash = 0x580f072a
 name = "Enemy Dungeon Boss Twinrova Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -677,7 +677,7 @@ guess = true
 [[kind]]
 hash = 0x021b9599
 name = "Enemy Dungeon Boss Volvagia"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang; how it fights isn't traced"
 guess = true
@@ -685,7 +685,7 @@ guess = true
 [[kind]]
 hash = 0x54ba72c4
 name = "Enemy Dungeon Boss Volvagia Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -693,7 +693,7 @@ guess = true
 [[kind]]
 hash = 0x5085e84b
 name = "Enemy Flock Guay Manager"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -701,7 +701,7 @@ guess = true
 [[kind]]
 hash = 0xf7992217
 name = "Enemy Floormaster"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -709,7 +709,7 @@ guess = true
 [[kind]]
 hash = 0xee06d7ab
 name = "Enemy Floormaster Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -717,7 +717,7 @@ guess = true
 [[kind]]
 hash = 0x7120c69a
 name = "Enemy Floormaster Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -725,7 +725,7 @@ guess = true
 [[kind]]
 hash = 0x3a094088
 name = "Enemy Floormaster Little Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -733,7 +733,7 @@ guess = true
 [[kind]]
 hash = 0x0778c81e
 name = "Enemy Floormaster Truth"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -741,7 +741,7 @@ guess = true
 [[kind]]
 hash = 0x6052895d
 name = "Enemy Flying Pot Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -749,7 +749,7 @@ guess = true
 [[kind]]
 hash = 0x0f92eccc
 name = "Enemy Flying Pot Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -757,7 +757,7 @@ guess = true
 [[kind]]
 hash = 0x4d46d82d
 name = "Enemy Flying Pot Ice Cavern"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -765,7 +765,7 @@ guess = true
 [[kind]]
 hash = 0x4ffbe2da
 name = "Enemy Flying Pot Shadow Temple"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -773,7 +773,7 @@ guess = true
 [[kind]]
 hash = 0x916bc2c2
 name = "Enemy Flying Pot Spirit Temple"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -781,7 +781,7 @@ guess = true
 [[kind]]
 hash = 0xfb39d3e3
 name = "Enemy Freezard"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -789,7 +789,7 @@ guess = true
 [[kind]]
 hash = 0xaa612497
 name = "Enemy Freezard Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -797,7 +797,7 @@ guess = true
 [[kind]]
 hash = 0x5df434f3
 name = "Enemy Freezard Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -805,7 +805,7 @@ guess = true
 [[kind]]
 hash = 0xf1f394f5
 name = "Enemy Freezard Fixed"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -813,7 +813,7 @@ guess = true
 [[kind]]
 hash = 0x2402ee0b
 name = "Enemy Ghost Picture Performer Phantom Ganon"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -821,7 +821,7 @@ guess = true
 [[kind]]
 hash = 0xb32fbbbd
 name = "Enemy Ghost Picture Performer Phantom Ganon Horse"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -829,7 +829,7 @@ guess = true
 [[kind]]
 hash = 0x7b24e78e
 name = "Enemy Ghost Picture Performer Phantom Ganon Horse Imitation"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -837,7 +837,7 @@ guess = true
 [[kind]]
 hash = 0x828ca9fd
 name = "Enemy Ghost Picture Performer Phantom Ganon Imitation"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -845,7 +845,7 @@ guess = true
 [[kind]]
 hash = 0xcec5601b
 name = "Enemy Ghost Picture Performer Poe Amy"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -853,7 +853,7 @@ guess = true
 [[kind]]
 hash = 0x490bcaff
 name = "Enemy Ghost Picture Performer Poe Beth"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -861,7 +861,7 @@ guess = true
 [[kind]]
 hash = 0x32396e4a
 name = "Enemy Ghost Picture Performer Poe Joelle"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -869,7 +869,7 @@ guess = true
 [[kind]]
 hash = 0xdbb33730
 name = "Enemy Ghost Picture Performer Poe Meg"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -877,7 +877,7 @@ guess = true
 [[kind]]
 hash = 0xf1ad958d
 name = "Enemy Gibdo"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -885,7 +885,7 @@ guess = true
 [[kind]]
 hash = 0xf645d7b1
 name = "Enemy Gibdo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -893,7 +893,7 @@ guess = true
 [[kind]]
 hash = 0xb44f3046
 name = "Enemy Gibdo Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -901,7 +901,7 @@ guess = true
 [[kind]]
 hash = 0xe3c6f86e
 name = "Enemy Gohma Egg"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -909,7 +909,7 @@ guess = true
 [[kind]]
 hash = 0x20d783d8
 name = "Enemy Gohma Egg Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -917,7 +917,7 @@ guess = true
 [[kind]]
 hash = 0x6778a160
 name = "Enemy Gohma Larva Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -925,7 +925,7 @@ guess = true
 [[kind]]
 hash = 0x6ba0e232
 name = "Enemy Gohma Larva Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -933,7 +933,7 @@ guess = true
 [[kind]]
 hash = 0xfa1341ed
 name = "Enemy Guay Boss Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -941,7 +941,7 @@ guess = true
 [[kind]]
 hash = 0x66a8b4bc
 name = "Enemy Guay Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -949,7 +949,7 @@ guess = true
 [[kind]]
 hash = 0x08c73fb0
 name = "Enemy Guay Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -957,7 +957,7 @@ guess = true
 [[kind]]
 hash = 0xf6fc2105
 name = "Enemy Guay Fixed"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -965,7 +965,7 @@ guess = true
 [[kind]]
 hash = 0x33b59f6b
 name = "Enemy Iron Knuckle Black"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -973,7 +973,7 @@ guess = true
 [[kind]]
 hash = 0x8eeb41a3
 name = "Enemy Iron Knuckle Black Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -981,7 +981,7 @@ guess = true
 [[kind]]
 hash = 0x64e545c4
 name = "Enemy Iron Knuckle Silver"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -989,7 +989,7 @@ guess = true
 [[kind]]
 hash = 0xe69a060d
 name = "Enemy Iron Knuckle Silver Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -997,7 +997,7 @@ guess = true
 [[kind]]
 hash = 0xc3e5de63
 name = "Enemy Iron Knuckle White"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1005,7 +1005,7 @@ guess = true
 [[kind]]
 hash = 0xde162756
 name = "Enemy Iron Knuckle White Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1013,7 +1013,7 @@ guess = true
 [[kind]]
 hash = 0xe75c3490
 name = "Enemy Keese"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1021,7 +1021,7 @@ guess = true
 [[kind]]
 hash = 0xa3ba9993
 name = "Enemy Keese Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1029,7 +1029,7 @@ guess = true
 [[kind]]
 hash = 0x976a57cc
 name = "Enemy Keese Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1037,7 +1037,7 @@ guess = true
 [[kind]]
 hash = 0xfbbbe216
 name = "Enemy Keese Fire"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1045,7 +1045,7 @@ guess = true
 [[kind]]
 hash = 0x22251f6e
 name = "Enemy Keese Fire Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1053,7 +1053,7 @@ guess = true
 [[kind]]
 hash = 0x92b38f7a
 name = "Enemy Keese Fire Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1061,7 +1061,7 @@ guess = true
 [[kind]]
 hash = 0x85a68fcb
 name = "Enemy Keese Ice"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1069,7 +1069,7 @@ guess = true
 [[kind]]
 hash = 0x5b7e4c7d
 name = "Enemy Keese Ice Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1077,7 +1077,7 @@ guess = true
 [[kind]]
 hash = 0x08c29b63
 name = "Enemy Keese Ice Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1085,7 +1085,7 @@ guess = true
 [[kind]]
 hash = 0xbca51b7b
 name = "Enemy Keese Truth"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1093,7 +1093,7 @@ guess = true
 [[kind]]
 hash = 0x8daaa810
 name = "Enemy Kotake Koume Battle Manager"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1101,7 +1101,7 @@ guess = true
 [[kind]]
 hash = 0x45bff9b4
 name = "Enemy Leever Big Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1109,7 +1109,7 @@ guess = true
 [[kind]]
 hash = 0xe290ac06
 name = "Enemy Leever Big Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1117,7 +1117,7 @@ guess = true
 [[kind]]
 hash = 0x6e37d35a
 name = "Enemy Leever Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1125,7 +1125,7 @@ guess = true
 [[kind]]
 hash = 0x8f1a0284
 name = "Enemy Leever Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1133,7 +1133,7 @@ guess = true
 [[kind]]
 hash = 0x8b3078ef
 name = "Enemy Leever Fixed"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1141,7 +1141,7 @@ guess = true
 [[kind]]
 hash = 0xa455a312
 name = "Enemy Like Like"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1149,7 +1149,7 @@ guess = true
 [[kind]]
 hash = 0x1cc838bf
 name = "Enemy Like Like Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1157,7 +1157,7 @@ guess = true
 [[kind]]
 hash = 0xec0e225c
 name = "Enemy Like Like Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1165,7 +1165,7 @@ guess = true
 [[kind]]
 hash = 0xfccdd78b
 name = "Enemy Lizalfos"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1173,7 +1173,7 @@ guess = true
 [[kind]]
 hash = 0x1b9da0b8
 name = "Enemy Middle Boss Big Octo"
-uses = "melee or hammer or bow or hookshot"
+needs = "melee or hammer or bow or hookshot"
 sets = "defeat"
 why = "hurt by SmallWeapon, Hammer, Arrow, Hookshot; how it fights isn't traced"
 guess = true
@@ -1181,7 +1181,7 @@ guess = true
 [[kind]]
 hash = 0x352ec1f0
 name = "Enemy Middle Boss Big Octo Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1189,7 +1189,7 @@ guess = true
 [[kind]]
 hash = 0x692bf267
 name = "Enemy Middle Boss Dark Link"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1197,7 +1197,7 @@ guess = true
 [[kind]]
 hash = 0x38959c01
 name = "Enemy Middle Boss Dark Link Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1205,7 +1205,7 @@ guess = true
 [[kind]]
 hash = 0x42fb4c0a
 name = "Enemy Middle Boss Flare Dancer"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang; how it fights isn't traced"
 guess = true
@@ -1213,7 +1213,7 @@ guess = true
 [[kind]]
 hash = 0xec72ecda
 name = "Enemy Middle Boss Flare Dancer Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1221,7 +1221,7 @@ guess = true
 [[kind]]
 hash = 0xdc5c87ec
 name = "Enemy Middle Boss Flare Dancer Fire Body Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1229,7 +1229,7 @@ guess = true
 [[kind]]
 hash = 0x04f56cec
 name = "Enemy Middle Boss Gerudo Thief"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1237,7 +1237,7 @@ guess = true
 [[kind]]
 hash = 0x1da88846
 name = "Enemy Middle Boss Gerudo Thief 02"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1245,7 +1245,7 @@ guess = true
 [[kind]]
 hash = 0x5e1a303a
 name = "Enemy Middle Boss Gerudo Thief 03"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1253,7 +1253,7 @@ guess = true
 [[kind]]
 hash = 0x7523728f
 name = "Enemy Middle Boss Gerudo Thief 04"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1261,7 +1261,7 @@ guess = true
 [[kind]]
 hash = 0x50aa5d9e
 name = "Enemy Middle Boss Gerudo Thief Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1269,7 +1269,7 @@ guess = true
 [[kind]]
 hash = 0xdf31cb9a
 name = "Enemy Middle Boss Iron Knuckle Nabooru"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1277,7 +1277,7 @@ guess = true
 [[kind]]
 hash = 0xac84fed9
 name = "Enemy Middle Boss Iron Knuckle Nabooru Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1285,7 +1285,7 @@ guess = true
 [[kind]]
 hash = 0x3926dccd
 name = "Enemy Middle Boss Lizalfos"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1293,7 +1293,7 @@ guess = true
 [[kind]]
 hash = 0xed54feaf
 name = "Enemy Middle Boss Lizalfos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1301,7 +1301,7 @@ guess = true
 [[kind]]
 hash = 0x436c4b90
 name = "Enemy Middle Boss Poe Meg"
-uses = "melee or explosives or hammer or bow or hookshot or fire"
+needs = "melee or explosives or hammer or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1309,7 +1309,7 @@ guess = true
 [[kind]]
 hash = 0x4289269d
 name = "Enemy Middle Boss Poe Meg Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1317,7 +1317,7 @@ guess = true
 [[kind]]
 hash = 0x06dfc97e
 name = "Enemy Moblin"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1325,7 +1325,7 @@ guess = true
 [[kind]]
 hash = 0x74b2db7f
 name = "Enemy Moblin Club"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1333,7 +1333,7 @@ guess = true
 [[kind]]
 hash = 0xb2b07806
 name = "Enemy Moblin Club Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1341,7 +1341,7 @@ guess = true
 [[kind]]
 hash = 0xc2df0e25
 name = "Enemy Moblin Club Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1349,7 +1349,7 @@ guess = true
 [[kind]]
 hash = 0x4d5f8e53
 name = "Enemy Moblin Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1357,7 +1357,7 @@ guess = true
 [[kind]]
 hash = 0xd0485c4b
 name = "Enemy Moblin Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1365,7 +1365,7 @@ guess = true
 [[kind]]
 hash = 0xb443b717
 name = "Enemy Octorok"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1373,7 +1373,7 @@ guess = true
 [[kind]]
 hash = 0xc225b148
 name = "Enemy Octorok Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1381,7 +1381,7 @@ guess = true
 [[kind]]
 hash = 0x3fe163d7
 name = "Enemy Octorok Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1389,7 +1389,7 @@ guess = true
 [[kind]]
 hash = 0xcd059a3c
 name = "Enemy Peahat"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1397,7 +1397,7 @@ guess = true
 [[kind]]
 hash = 0x98c4287e
 name = "Enemy Peahat Aircraft Carrier"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1405,7 +1405,7 @@ guess = true
 [[kind]]
 hash = 0x00ead0d2
 name = "Enemy Peahat Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1413,7 +1413,7 @@ guess = true
 [[kind]]
 hash = 0x91360e1a
 name = "Enemy Peahat Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1421,7 +1421,7 @@ guess = true
 [[kind]]
 hash = 0xc840e164
 name = "Enemy Peahat Larva Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1429,7 +1429,7 @@ guess = true
 [[kind]]
 hash = 0x56156ae0
 name = "Enemy Peahat Larva Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1437,7 +1437,7 @@ guess = true
 [[kind]]
 hash = 0x72056ac4
 name = "Enemy Peahat Larva Independent"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1445,7 +1445,7 @@ guess = true
 [[kind]]
 hash = 0x57c14fd4
 name = "Enemy Phantom Ganon Horse Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1453,7 +1453,7 @@ guess = true
 [[kind]]
 hash = 0x7edb9c2d
 name = "Enemy Poe"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1461,7 +1461,7 @@ guess = true
 [[kind]]
 hash = 0xd6a1c83a
 name = "Enemy Poe Amy"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1469,7 +1469,7 @@ guess = true
 [[kind]]
 hash = 0xfdc3885f
 name = "Enemy Poe Amy Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1477,7 +1477,7 @@ guess = true
 [[kind]]
 hash = 0xeb3e5482
 name = "Enemy Poe Amy Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1485,7 +1485,7 @@ guess = true
 [[kind]]
 hash = 0x2fa24fbe
 name = "Enemy Poe Beth"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1493,7 +1493,7 @@ guess = true
 [[kind]]
 hash = 0x94add14f
 name = "Enemy Poe Beth Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1501,7 +1501,7 @@ guess = true
 [[kind]]
 hash = 0x170ab1dd
 name = "Enemy Poe Beth Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1509,7 +1509,7 @@ guess = true
 [[kind]]
 hash = 0xf21777c6
 name = "Enemy Poe Big"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1517,7 +1517,7 @@ guess = true
 [[kind]]
 hash = 0xb6a4d787
 name = "Enemy Poe Big Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1525,7 +1525,7 @@ guess = true
 [[kind]]
 hash = 0xe6e2ceba
 name = "Enemy Poe Big Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1533,7 +1533,7 @@ guess = true
 [[kind]]
 hash = 0x2a0f8299
 name = "Enemy Poe Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1541,7 +1541,7 @@ guess = true
 [[kind]]
 hash = 0x63413db4
 name = "Enemy Poe Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1549,7 +1549,7 @@ guess = true
 [[kind]]
 hash = 0xab776a4b
 name = "Enemy Poe Flat"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1557,7 +1557,7 @@ guess = true
 [[kind]]
 hash = 0x7a7b4867
 name = "Enemy Poe Flat Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1565,7 +1565,7 @@ guess = true
 [[kind]]
 hash = 0xc52f1cc6
 name = "Enemy Poe Flat Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1573,7 +1573,7 @@ guess = true
 [[kind]]
 hash = 0xfa4feb17
 name = "Enemy Poe Hyrule"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1581,7 +1581,7 @@ guess = true
 [[kind]]
 hash = 0xa0aa6839
 name = "Enemy Poe Hyrule Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1589,7 +1589,7 @@ guess = true
 [[kind]]
 hash = 0x2c7fe618
 name = "Enemy Poe Hyrule Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1597,7 +1597,7 @@ guess = true
 [[kind]]
 hash = 0xc3bfbe72
 name = "Enemy Poe Joelle"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1605,7 +1605,7 @@ guess = true
 [[kind]]
 hash = 0x18971cbb
 name = "Enemy Poe Joelle Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1613,7 +1613,7 @@ guess = true
 [[kind]]
 hash = 0x4c09f367
 name = "Enemy Poe Joelle Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1621,7 +1621,7 @@ guess = true
 [[kind]]
 hash = 0x516590b8
 name = "Enemy Poe Sharp"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1629,7 +1629,7 @@ guess = true
 [[kind]]
 hash = 0xedc91c21
 name = "Enemy Poe Sharp Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1637,7 +1637,7 @@ guess = true
 [[kind]]
 hash = 0xe73ebf8f
 name = "Enemy Poe Sharp Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1645,7 +1645,7 @@ guess = true
 [[kind]]
 hash = 0x2e4fca4e
 name = "Enemy Re Dead"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1653,7 +1653,7 @@ guess = true
 [[kind]]
 hash = 0x24fd74ff
 name = "Enemy Re Dead Always Respawn"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1661,7 +1661,7 @@ guess = true
 [[kind]]
 hash = 0x4227626c
 name = "Enemy Re Dead Climax Only"
-uses = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Fire; how it fights isn't traced"
 guess = true
@@ -1669,7 +1669,7 @@ guess = true
 [[kind]]
 hash = 0xd3ea2bf4
 name = "Enemy Re Dead Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1677,7 +1677,7 @@ guess = true
 [[kind]]
 hash = 0x8257753d
 name = "Enemy Re Dead Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1685,7 +1685,7 @@ guess = true
 [[kind]]
 hash = 0x32e9f2e1
 name = "Enemy Scrub Business"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1693,7 +1693,7 @@ guess = true
 [[kind]]
 hash = 0xfccd8dcb
 name = "Enemy Scrub Business Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1701,7 +1701,7 @@ guess = true
 [[kind]]
 hash = 0x754eef33
 name = "Enemy Scrub Business Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1709,7 +1709,7 @@ guess = true
 [[kind]]
 hash = 0x0cc7f211
 name = "Enemy Scrub Business Leaf"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1717,7 +1717,7 @@ guess = true
 [[kind]]
 hash = 0x00365e03
 name = "Enemy Scrub Business Leaf Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1725,7 +1725,7 @@ guess = true
 [[kind]]
 hash = 0x7a26b7b0
 name = "Enemy Scrub Deku"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1733,7 +1733,7 @@ guess = true
 [[kind]]
 hash = 0xc3aabdc7
 name = "Enemy Scrub Deku Brothers"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1741,7 +1741,7 @@ guess = true
 [[kind]]
 hash = 0xa2394b4b
 name = "Enemy Scrub Deku Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1749,7 +1749,7 @@ guess = true
 [[kind]]
 hash = 0x3a94a305
 name = "Enemy Scrub Deku Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1757,7 +1757,7 @@ guess = true
 [[kind]]
 hash = 0xe5de73bb
 name = "Enemy Scrub Deku Leaf"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1765,7 +1765,7 @@ guess = true
 [[kind]]
 hash = 0xf240bcf4
 name = "Enemy Scrub Deku Leaf Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1773,7 +1773,7 @@ guess = true
 [[kind]]
 hash = 0xeb906432
 name = "Enemy Scrub Forest Stage"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1781,7 +1781,7 @@ guess = true
 [[kind]]
 hash = 0xb3fcfd66
 name = "Enemy Scrub Forest Stage Elder"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1789,7 +1789,7 @@ guess = true
 [[kind]]
 hash = 0x141a9212
 name = "Enemy Scrub Forest Stage Elder Leaf"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1797,7 +1797,7 @@ guess = true
 [[kind]]
 hash = 0x0ea8d91e
 name = "Enemy Scrub Forest Stage Leaf"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1805,7 +1805,7 @@ guess = true
 [[kind]]
 hash = 0xe21b048c
 name = "Enemy Scrub Mad"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1813,7 +1813,7 @@ guess = true
 [[kind]]
 hash = 0x9917ab95
 name = "Enemy Scrub Mad Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1821,7 +1821,7 @@ guess = true
 [[kind]]
 hash = 0x246da743
 name = "Enemy Scrub Mad Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1829,7 +1829,7 @@ guess = true
 [[kind]]
 hash = 0x058c7534
 name = "Enemy Scrub Mad Leaf"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1837,7 +1837,7 @@ guess = true
 [[kind]]
 hash = 0x7bb98830
 name = "Enemy Scrub Mad Leaf Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1845,7 +1845,7 @@ guess = true
 [[kind]]
 hash = 0xf9de681a
 name = "Enemy Shabom"
-uses = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1853,7 +1853,7 @@ guess = true
 [[kind]]
 hash = 0x9752dde2
 name = "Enemy Shabom Always Respawn"
-uses = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1861,7 +1861,7 @@ guess = true
 [[kind]]
 hash = 0x2968a167
 name = "Enemy Shabom Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1869,7 +1869,7 @@ guess = true
 [[kind]]
 hash = 0xf776a5a6
 name = "Enemy Shabom Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1877,7 +1877,7 @@ guess = true
 [[kind]]
 hash = 0x2a5a4611
 name = "Enemy Shell Blade"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1885,7 +1885,7 @@ guess = true
 [[kind]]
 hash = 0x7fbe5c30
 name = "Enemy Shell Blade Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1893,7 +1893,7 @@ guess = true
 [[kind]]
 hash = 0x6a3afb4b
 name = "Enemy Shell Blade Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1901,7 +1901,7 @@ guess = true
 [[kind]]
 hash = 0xc352f264
 name = "Enemy Skull Kid"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1909,7 +1909,7 @@ guess = true
 [[kind]]
 hash = 0x50be8a7e
 name = "Enemy Skull Kid Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1917,7 +1917,7 @@ guess = true
 [[kind]]
 hash = 0x7d91907a
 name = "Enemy Skull Kid Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1925,7 +1925,7 @@ guess = true
 [[kind]]
 hash = 0xe45da66e
 name = "Enemy Skulltula"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1933,7 +1933,7 @@ guess = true
 [[kind]]
 hash = 0xe44468b3
 name = "Enemy Skulltula Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1941,7 +1941,7 @@ guess = true
 [[kind]]
 hash = 0xc4344516
 name = "Enemy Skulltula Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1949,7 +1949,7 @@ guess = true
 [[kind]]
 hash = 0x07b99dec
 name = "Enemy Skulltula Gold"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1957,7 +1957,7 @@ guess = true
 [[kind]]
 hash = 0x40a9b5ad
 name = "Enemy Skulltula Gold Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1965,7 +1965,7 @@ guess = true
 [[kind]]
 hash = 0xed8c5549
 name = "Enemy Skulltula Gold Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1973,7 +1973,7 @@ guess = true
 [[kind]]
 hash = 0xf875a1fe
 name = "Enemy Skulltula Truth"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -1981,7 +1981,7 @@ guess = true
 [[kind]]
 hash = 0x8a372325
 name = "Enemy Skullwalltula"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -1989,7 +1989,7 @@ guess = true
 [[kind]]
 hash = 0xce3a136a
 name = "Enemy Skullwalltula Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -1997,7 +1997,7 @@ guess = true
 [[kind]]
 hash = 0x8c7a4bd1
 name = "Enemy Skullwalltula Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2005,7 +2005,7 @@ guess = true
 [[kind]]
 hash = 0x336c8a74
 name = "Enemy Spike"
-uses = "damage"
+needs = "damage"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2013,7 +2013,7 @@ guess = true
 [[kind]]
 hash = 0xefb41195
 name = "Enemy Spike Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2021,7 +2021,7 @@ guess = true
 [[kind]]
 hash = 0x1e0deafb
 name = "Enemy Spike Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2029,7 +2029,7 @@ guess = true
 [[kind]]
 hash = 0x0fb051a5
 name = "Enemy Spike Stone Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2037,7 +2037,7 @@ guess = true
 [[kind]]
 hash = 0x5f3db496
 name = "Enemy Stalchild Big Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2045,7 +2045,7 @@ guess = true
 [[kind]]
 hash = 0x4d2da425
 name = "Enemy Stalchild Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2053,7 +2053,7 @@ guess = true
 [[kind]]
 hash = 0xf2eaa56c
 name = "Enemy Stalchild Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2061,7 +2061,7 @@ guess = true
 [[kind]]
 hash = 0x3e08a48b
 name = "Enemy Stalfos"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2069,7 +2069,7 @@ guess = true
 [[kind]]
 hash = 0x577abab5
 name = "Enemy Stalfos Always Respawn"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2077,7 +2077,7 @@ guess = true
 [[kind]]
 hash = 0x6713a248
 name = "Enemy Stalfos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2085,7 +2085,7 @@ guess = true
 [[kind]]
 hash = 0x74fac2c4
 name = "Enemy Stalfos For Child"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2093,7 +2093,7 @@ guess = true
 [[kind]]
 hash = 0x0231c765
 name = "Enemy Stalfos Haribote"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2101,7 +2101,7 @@ guess = true
 [[kind]]
 hash = 0x81733929
 name = "Enemy Stalfos Weak"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2109,7 +2109,7 @@ guess = true
 [[kind]]
 hash = 0x971164e3
 name = "Enemy Stalfos Weak Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2117,7 +2117,7 @@ guess = true
 [[kind]]
 hash = 0xd2c5d73b
 name = "Enemy Stinger"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2125,7 +2125,7 @@ guess = true
 [[kind]]
 hash = 0xefdec464
 name = "Enemy Stinger Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2133,7 +2133,7 @@ guess = true
 [[kind]]
 hash = 0x4e4d2eab
 name = "Enemy Stinger Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2141,7 +2141,7 @@ guess = true
 [[kind]]
 hash = 0x856c2371
 name = "Enemy Stinger Under Water"
-uses = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
+needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2149,7 +2149,7 @@ guess = true
 [[kind]]
 hash = 0x8e00031d
 name = "Enemy Tailpasaran"
-uses = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
+needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Boomerang, Hookshot, Fire; how it fights isn't traced"
 guess = true
@@ -2157,7 +2157,7 @@ guess = true
 [[kind]]
 hash = 0x4d3cbc2e
 name = "Enemy Tailpasaran Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2165,7 +2165,7 @@ guess = true
 [[kind]]
 hash = 0x8ae6c9e5
 name = "Enemy Tailpasaran Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2173,7 +2173,7 @@ guess = true
 [[kind]]
 hash = 0x336071f1
 name = "Enemy Tektite Blue"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2181,7 +2181,7 @@ guess = true
 [[kind]]
 hash = 0xf311c6d2
 name = "Enemy Tektite Blue Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2189,7 +2189,7 @@ guess = true
 [[kind]]
 hash = 0xa78ecdf0
 name = "Enemy Tektite Blue Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2197,7 +2197,7 @@ guess = true
 [[kind]]
 hash = 0x9acc5cfd
 name = "Enemy Tektite Red"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2205,7 +2205,7 @@ guess = true
 [[kind]]
 hash = 0x73c377d5
 name = "Enemy Tektite Red Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2213,7 +2213,7 @@ guess = true
 [[kind]]
 hash = 0x851d1b78
 name = "Enemy Tektite Red Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2221,7 +2221,7 @@ guess = true
 [[kind]]
 hash = 0x831516af
 name = "Enemy Tentacle Blue"
-uses = "melee or explosives or boomerang"
+needs = "melee or explosives or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Boomerang; how it fights isn't traced"
 guess = true
@@ -2229,7 +2229,7 @@ guess = true
 [[kind]]
 hash = 0xec2de0f9
 name = "Enemy Tentacle Green"
-uses = "melee or explosives or boomerang"
+needs = "melee or explosives or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Boomerang; how it fights isn't traced"
 guess = true
@@ -2237,7 +2237,7 @@ guess = true
 [[kind]]
 hash = 0xd44706a3
 name = "Enemy Tentacle Red"
-uses = "melee or explosives or boomerang"
+needs = "melee or explosives or boomerang"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Boomerang; how it fights isn't traced"
 guess = true
@@ -2245,7 +2245,7 @@ guess = true
 [[kind]]
 hash = 0x293bd762
 name = "Enemy Torch Slug"
-uses = "melee or explosives or hammer or bow or fire"
+needs = "melee or explosives or hammer or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2253,7 +2253,7 @@ guess = true
 [[kind]]
 hash = 0x1ab8890e
 name = "Enemy Torch Slug Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2261,7 +2261,7 @@ guess = true
 [[kind]]
 hash = 0x98ec0044
 name = "Enemy Torch Slug Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2269,7 +2269,7 @@ guess = true
 [[kind]]
 hash = 0x7b604ffd
 name = "Enemy Tricky Door"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "defeat"
 why = "hurt by Bomb, Hammer; how it fights isn't traced"
 guess = true
@@ -2277,7 +2277,7 @@ guess = true
 [[kind]]
 hash = 0x0dffbd83
 name = "Enemy Tricky Door Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2285,7 +2285,7 @@ guess = true
 [[kind]]
 hash = 0x3a47f42f
 name = "Enemy Tricky Door Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2293,7 +2293,7 @@ guess = true
 [[kind]]
 hash = 0x0fdd8b80
 name = "Enemy Tricky Door Spirit Temple"
-uses = "explosives or hammer"
+needs = "explosives or hammer"
 sets = "defeat"
 why = "hurt by Bomb, Hammer; how it fights isn't traced"
 guess = true
@@ -2301,7 +2301,7 @@ guess = true
 [[kind]]
 hash = 0x43abe6cc
 name = "Enemy Tricky Door Spirit Temple Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2309,7 +2309,7 @@ guess = true
 [[kind]]
 hash = 0x502e25f7
 name = "Enemy Tricky Door Spirit Temple Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2317,7 +2317,7 @@ guess = true
 [[kind]]
 hash = 0xc5898880
 name = "Enemy Wallmaster"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2325,7 +2325,7 @@ guess = true
 [[kind]]
 hash = 0x50fb6f7b
 name = "Enemy Wallmaster Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2333,7 +2333,7 @@ guess = true
 [[kind]]
 hash = 0x6dba4109
 name = "Enemy Wallmaster Dictionary Undefeated"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2341,7 +2341,7 @@ guess = true
 [[kind]]
 hash = 0x20a322e0
 name = "Enemy Wolfos"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2349,7 +2349,7 @@ guess = true
 [[kind]]
 hash = 0xf6d9b88b
 name = "Enemy Wolfos Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true
@@ -2357,7 +2357,7 @@ guess = true
 [[kind]]
 hash = 0x68f501c5
 name = "Enemy Wolfos White"
-uses = "melee or explosives or hammer or slingshot or bow or fire"
+needs = "melee or explosives or hammer or slingshot or bow or fire"
 sets = "defeat"
 why = "hurt by SmallWeapon, Bomb, Hammer, SlingshotBullet, Arrow, Fire; how it fights isn't traced"
 guess = true
@@ -2365,7 +2365,7 @@ guess = true
 [[kind]]
 hash = 0x1b9d191d
 name = "Enemy Wolfos White Dictionary"
-uses = "always"
+needs = "always"
 sets = "defeat"
 why = "no damage table; how it fights isn't traced"
 guess = true

@@ -184,10 +184,10 @@ pub(super) fn link(
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
-        if flower && k.uses.split(' ').any(|w| w == EXPLOSIVES) {
-            let uses = match k.uses.contains(" and ") {
-                true => format!("({}) or goron-bracelet", k.uses),
-                false => format!("{} or goron-bracelet", k.uses),
+        if flower && k.needs.split(' ').any(|w| w == EXPLOSIVES) {
+            let uses = match k.needs.contains(" and ") {
+                true => format!("({}) or goron-bracelet", k.needs),
+                false => format!("{} or goron-bracelet", k.needs),
             };
             write!(
                 why,
@@ -207,10 +207,10 @@ pub(super) fn link(
             return;
         }
         let before = needs.len();
-        if k.uses != ALWAYS {
-            write!(why, "; {} {h}{across}: {}", k.name, k.uses).unwrap();
+        if k.needs != ALWAYS {
+            write!(why, "; {} {h}{across}: {}", k.name, k.needs).unwrap();
             guess |= k.guess;
-            needs.push(k.uses.clone());
+            needs.push(k.needs.clone());
         } else {
             let what = format!("{} {h}{across} shut", k.name);
             wait_on(locks, *h, &what, (from, to), (&mut why, needs, &mut guess));
@@ -344,7 +344,7 @@ mod tests {
     #[test]
     fn a_bomb_flower_on_the_near_side_blasts_a_crack() {
         let kind: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Crack\"\nuses = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Crack\"\nneeds = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let mut s = Seen::default();
@@ -368,7 +368,7 @@ mod tests {
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
         let kind: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Rock\"\nuses = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Rock\"\nneeds = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let mut s = Seen::default();
@@ -399,7 +399,7 @@ mod tests {
     fn each_edge_is_its_own_way_across() {
         let rock = |uses: &str| -> Kind {
             toml::from_str(&format!(
-                "hash = 1\nname = \"Fake Rock\"\nuses = \"{uses}\"\nsets = \"opens\"\nwhy = \"fake\""
+                "hash = 1\nname = \"Fake Rock\"\nneeds = \"{uses}\"\nsets = \"opens\"\nwhy = \"fake\""
             ))
             .unwrap()
         };
@@ -467,7 +467,7 @@ mod tests {
     #[test]
     fn a_locked_shutter_across_the_room_holds_the_link() {
         let kind: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Shutter\"\nuses = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Shutter\"\nneeds = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let lock = Lock {
@@ -536,7 +536,7 @@ mod tests {
     #[test]
     fn a_gap_a_door_stands_on_takes_no_jump() {
         let door: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Door\"\nuses = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Door\"\nneeds = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let mut s = Seen::default();

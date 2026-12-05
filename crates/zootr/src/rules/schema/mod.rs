@@ -134,7 +134,7 @@ fn hold(schema: &mut Value, name: &str, values: &Value, at: &[(&str, &str)]) {
     }
 }
 
-/// Every `needs`, and `uses` in `extra`, offering one word, an
+/// Every `needs`, and the one named in `extra`, offering one word, an
 /// expression still a plain string: JSON Schema can't read one.
 fn needs(schema: &mut Value, words: &Value, extra: &[(&str, &str)]) {
     let one = json!({ "anyOf": [words, { "type": "string" }] });
@@ -282,7 +282,7 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     out.push(("actors", s, "A place's actors", standard_files("actors")));
 
     let mut s = root::<KindFile>();
-    needs(&mut s, &words, &[("Kind", "uses")]);
+    needs(&mut s, &words, &[("Kind", "needs")]);
     hold(
         &mut s,
         "kind",
