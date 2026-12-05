@@ -335,6 +335,9 @@ mod tests {
             "said back as written"
         );
         assert_eq!(Target::from(9), target("9"));
+        let long = target("123456789012345678901234567890");
+        assert_eq!(long.written_hash(), None, "too long for a hash: a name");
+        assert_eq!(target("nan,1,2").point(), None, "not a number: a name");
     }
 
     #[test]
