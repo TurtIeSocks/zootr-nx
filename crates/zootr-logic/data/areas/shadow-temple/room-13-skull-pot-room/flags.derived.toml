@@ -3,6 +3,7 @@
 [[flag]]
 hash = 0x6da58703
 name = "Shadow Temple Room B3 FB4 FF Defeat Keith"
-needs = "damage"
+needs = "defeat"
 why = "Enemy Keese sets it (4): damage; Enemy Keese Fire sets it (4): damage"
+defeats = [7529349591828161840, 7640724180709746205, 15777802234440659692, 16928509803966571765]
 guess = true

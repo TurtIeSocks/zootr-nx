@@ -3,8 +3,9 @@
 [[flag]]
 hash = 0x85ec522f
 name = "Gerudo Training Ground Dungeon Room03 Defeat Enemy"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Wolfos White sets it (8): melee or explosives or hammer or slingshot or bow or fire; Enemy Wolfos sets it (8): melee or explosives or hammer or slingshot or bow or fire"
+needs = "defeat"
+why = "Enemy Wolfos White sets it (8): melee or hammer or slingshot or bow or explosives or dins-fire; Enemy Wolfos sets it (8): melee or explosives or hammer or slingshot or bow or fire"
+defeats = [1701254371889731661, 5116560407848715706, 6658667009361842063, 8496709525513812147, 8956991345055770591, 9823233588499794409, 16971004441720339738, 17216215487921589389]
 guess = true
 
 [[flag]]

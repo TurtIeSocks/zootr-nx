@@ -3,13 +3,15 @@
 [[flag]]
 hash = 0x77964795
 name = "Inside Ganon Castle Dungeon Room24 Unlocked"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
 why = "Enemy Iron Knuckle White sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire; Enemy Iron Knuckle Black sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [5229286725123048971, 7746535626190745576]
 guess = true
 
 [[flag]]
 hash = 0xa03ca29b
 name = "Inside Ganon Castle Dungeon Room24 Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
 why = "Enemy Iron Knuckle White sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire; Enemy Iron Knuckle Black sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+defeats = [5229286725123048971, 7746535626190745576]
 guess = true

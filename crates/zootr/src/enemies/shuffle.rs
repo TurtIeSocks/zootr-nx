@@ -468,6 +468,8 @@ pub fn place(root: &mut Byml, drawn: &EnemyMap) -> Result<Vec<u64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::kinds::Sets;
+    use crate::rules::{Book, Ctx, Expr, Need, flag_hash};
 
     fn every_family() -> Vec<&'static str> {
         FAMILIES.iter().map(|f| f.id).collect()
@@ -484,6 +486,18 @@ mod tests {
 
     fn class(kind: &str) -> u8 {
         family_of(kind).expect("a pool kind").habitat.class()
+    }
+
+    #[test]
+    fn every_pool_kind_has_a_defeat_row() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
+            let hash = murmur3(kind.as_bytes());
+            let row = (book.kinds.iter().find(|r| r.hash == hash))
+                .unwrap_or_else(|| panic!("{} has no kinds row", &***kind));
+            assert_eq!(row.sets, Sets::Defeat, "{}", &***kind);
+        }
     }
 
     #[test]
@@ -573,5 +587,85 @@ mod tests {
             Byml::from_iter([("Actors", Byml::from(vec![at(1, gibdo), at(2, &knuckle)]))]);
         assert_eq!(root, want);
         assert!(place(&mut want, &EnemyMap::new()).unwrap().is_empty());
+    }
+
+    /// Whether `expr` asks to beat its enemies: `defeat`, or a room flag
+    /// whose own rule does.
+    fn asks(expr: &Expr, flags: &HashMap<u32, bool>) -> bool {
+        match expr {
+            Expr::Word(w) if w.starts_with("defeat:") => true,
+            Expr::Word(w) => (w.strip_prefix("flag:"))
+                .and_then(flag_hash)
+                .is_some_and(|h| flags.get(&h) == Some(&true)),
+            Expr::All(es) | Expr::Any(es) => es.iter().any(|e| asks(e, flags)),
+        }
+    }
+
+    #[test]
+    fn every_check_a_drawn_enemy_gates_asks_to_defeat_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dump = Dump::of(&romfs).unwrap();
+        let book = Book::load().unwrap();
+        let live = book.rooms.iter().filter(|r| r.live);
+        let flags: HashMap<u32, bool> = (live.clone().flat_map(|r| &r.file.flag))
+            .map(|f| (f.hash, !f.defeats.is_empty()))
+            .collect();
+        let rooms: HashMap<u64, &Expr> = (live.flat_map(|r| &r.file.check))
+            .map(|c| (c.hash, &c.expr))
+            .collect();
+        let mut missing: Vec<String> = (dump.chests.keys())
+            .filter_map(|h| {
+                let rule = rooms.get(h).copied();
+                let (name, rule) = match rule {
+                    Some(rule) => (h.to_string(), rule),
+                    None => book.check(*h).map(|c| (c.name.clone(), &c.needs))?,
+                };
+                (!asks(rule, &flags)).then_some(name)
+            })
+            .collect();
+        missing.sort();
+        assert!(
+            missing.is_empty(),
+            "these don't ask to defeat their gate's enemies: {missing:#?}"
+        );
+    }
+
+    #[test]
+    fn defeat_asks_for_what_beats_the_kind_drawn() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let flag = (book.rooms.iter().flat_map(|r| &r.file.flag))
+            .find(|f| f.defeats.len() >= 2)
+            .expect("a room flag two enemies set");
+        let word = Expr::Word(format!("defeat:#{:08x}", flag.hash));
+        let dump = Dump::of(&romfs).unwrap();
+        let resolve = |drawn: EnemyMap| {
+            let defeats = Defeats {
+                dump: dump.clone(),
+                drawn,
+            };
+            let ctx = Ctx {
+                defeats: Some(Arc::new(defeats)),
+                ..Ctx::for_checks()
+            };
+            book.need(&word, &ctx).unwrap()
+        };
+        let need_of = |kind: &str| {
+            let hash = murmur3(kind.as_bytes());
+            let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
+            book.need(&row.expr, &Ctx::for_checks()).unwrap()
+        };
+        let vanilla = (flag.defeats.iter()).map(|h| need_of(&dump.placed[h].kind));
+        assert_eq!(resolve(EnemyMap::new()), Need::All(vanilla.collect()));
+        let knuckle = String::from(&**actor::ENEMY_IRON_KNUCKLE_SILVER);
+        let drawn = (flag.defeats.iter()).map(|h| (*h, knuckle.clone()));
+        let all_knuckles = vec![need_of(&knuckle); flag.defeats.len()];
+        assert_eq!(resolve(drawn.collect()), Need::All(all_knuckles));
+        // Unread, as tools and the load check have it, it's always met.
+        assert_eq!(book.need(&word, &Ctx::for_checks()).unwrap(), Need::Always);
     }
 }

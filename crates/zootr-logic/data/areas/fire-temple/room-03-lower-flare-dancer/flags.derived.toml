@@ -3,13 +3,13 @@
 [[flag]]
 hash = 0x09efdbb8
 name = "Gimmick Defeat Enemy Open Fire Temple 03"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang"
-why = "Enemy Middle Boss Flare Dancer sets it (1): melee or explosives or hammer or slingshot or bow or boomerang"
-guess = true
+needs = "defeat"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
+defeats = [16988850121550021009]
 
 [[flag]]
 hash = 0xbded4a86
 name = "Fire Temple Room03 Event Has Played"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang"
-why = "Enemy Middle Boss Flare Dancer sets it (1): melee or explosives or hammer or slingshot or bow or boomerang"
-guess = true
+needs = "defeat"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
+defeats = [16988850121550021009]

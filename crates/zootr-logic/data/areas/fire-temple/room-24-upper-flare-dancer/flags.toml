@@ -4,24 +4,22 @@
 # shaft to the grating under the Bomb Flower Room. The floor is a moving
 # actor the navmesh leaves out, so derive saw no way up.
 
-# The Flare Dancer's fire has to come off before its core can be hit:
-# derive's kill rule took any weapon.
+# What beats the Flare Dancer is its kind's row (actors/enemies.toml):
+# whatever kind the seed stands there, beating it sets the flag.
 [[flag]]
 hash = 0xcbcbc9b8
 name = "Fire Temple Room24 Event Has Played"
-needs = "flare-dancer"
-why = "a Hookshot or a bomb strips the Flare Dancer's fire while it spins, then its core is chased down and hit; the hammer does both"
+needs = "defeat"
+why = "the Flare Dancer's death sets it"
 guess = false
 evidence = [
-    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
     "playtest 2026-12-01 (fire-hammer): Fire Temple Room24 Event Has Played read false before the Flare Dancer died and true after, set by the game",
-    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
 ]
 
 [[flag]]
 hash = 0xf764d7da
 name = "Gimmick Defeat Enemy Open Fire Temple 01"
-needs = "flare-dancer"
+needs = "flag:#cbcbc9b8"
 why = "the room's graph sets it as the Flare Dancer dies, beside Fire Temple Room24 Event Has Played, and the rising floor waits on it"
 guess = false
 evidence = [

@@ -1645,7 +1645,7 @@ kind #42ad12e4	cf77a6c2ec377a70
 kind #42bf4995	c8321b9de11a5140
 kind #42dfc94a	a2e45f0c1fae0a18
 kind #42ea311e	b00b83a98b6ff03d
-kind #42fb4c0a	6d30c5254651deac
+kind #42fb4c0a	a68a7e6cb6fdacce
 kind #436c4b90	87bc63dd0f041359
 kind #437f5748	dbc23d780cc9dcfc
 kind #43abe6cc	5eb6d240d2fdf108
@@ -1832,7 +1832,7 @@ kind #67b625cc	16b86e53f1be33f3
 kind #67fad3ca	0170c0bc447adace
 kind #686a7c48	53008037f36b8859
 kind #68808322	b62c66558e2e5abd
-kind #68f501c5	fcba895f0d6db7e4
+kind #68f501c5	556aa62b03574a94
 kind #68ffc96a	e1b49ffd68c3d547
 kind #692bf267	0aa87bbf92647db2
 kind #692d1076	391c9b015939cd7a
@@ -2567,7 +2567,7 @@ room dodongo-cavern 01	759eb24577169337
 room dodongo-cavern 02	56dc20a1f8a88c59
 room dodongo-cavern 03	4adccc27931c345e
 room dodongo-cavern 04	d869c558e82d2c1f
-room dodongo-cavern 05	60ec3351c80134c9
+room dodongo-cavern 05	a7ca2288f13510bd
 room dodongo-cavern 06	9da4fb28bf2b0948
 room dodongo-cavern 07	c9730f508fed93a8
 room dodongo-cavern 08	0ecf65b1e1d9f0c4
@@ -2578,7 +2578,7 @@ room dodongo-cavern 12	d0a157d4d97479b9
 room dodongo-cavern 13	8d6dc034fdfc925a
 room dodongo-cavern 14	4c49b26ec82f6761
 room dodongo-cavern 15	e7704cf001f6483c
-room dodongo-cavern 16	6934915a9beb2420
+room dodongo-cavern 16	9528e5ee6c9d23f4
 room dodongo-cavern 17	1ee2120acf49f89c
 room dodongo-cavern 18	3513db74aeb0f8cf
 room dodongo-cavern 19	f6d88fb00505975d
@@ -2588,7 +2588,7 @@ room dodongo-cavern 22	defcf29922ed1cb7
 room fire-temple 00	b063390f4f6ab3e3
 room fire-temple 01	4e0765b568b23e71
 room fire-temple 02	f1aa0499de40de17
-room fire-temple 03	67af6e7e087f4ed8
+room fire-temple 03	e0c281f408a24936
 room fire-temple 04	bb09ad60ff2c7388
 room fire-temple 05	984e68252675f9f8
 room fire-temple 06	8187edb42a8a388b
@@ -2600,14 +2600,14 @@ room fire-temple 11	6e769e630729ec7c
 room fire-temple 12	5852d8fd20e64c49
 room fire-temple 13	4115bd10fe6fa709
 room fire-temple 14	855c0e23fcf4e2a6
-room fire-temple 15	dbcfc8197fc5debf
+room fire-temple 15	fe1c4fdd9a40e3d7
 room fire-temple 16	1d34c32a7292a1c1
 room fire-temple 17	a11c6d2be37adf76
 room fire-temple 18	d702b891c2ed9d53
 room fire-temple 19	7748e51cbfbc0ee5
 room fire-temple 21	2144b9cb43d31133
 room fire-temple 22	8e4a27ad33e16fd6
-room fire-temple 24	f4f964e5eba10697
+room fire-temple 24	2a71a33243357d60
 room fire-temple 25	13c7dd1abb2fdb9e
 room fire-temple 27	f5898eab067b4a89
 room fire-temple 33	60c1ad64ef363911
@@ -2615,7 +2615,7 @@ room forest-temple 00	f4c184416d5d0bb6
 room forest-temple 01	4f7b4b4fb07ccf30
 room forest-temple 02	3b81f2dcb6a209a5
 room forest-temple 03	293b7d95d57ae83f
-room forest-temple 04	ad02376d8768dcee
+room forest-temple 04	dd4214d4be75a8ef
 room forest-temple 05	73f02ab5a9caa155
 room forest-temple 06	88b9d5053ba79d03
 room forest-temple 07	255ea69595555fcc
@@ -2627,12 +2627,12 @@ room forest-temple 12	a5fae9ab3668df70
 room forest-temple 14	a6c51160faeb7fd8
 room forest-temple 15	6ef55905f11287f2
 room forest-temple 16	904c55f254c50b40
-room forest-temple 17	e424568c9c27b4a1
+room forest-temple 17	29350d5f7568b292
 room forest-temple 18	614afd3672dccb09
 room forest-temple 19	7490a3c51fa9d3c0
 room forest-temple 20	38dfc3d07aaa88d4
 room forest-temple 21	a3e921d41668fa09
-room forest-temple 22	bfd789204ea089cd
+room forest-temple 22	3757638d05beb4e8
 room forest-temple 23	900e92605987eeda
 room forest-temple 24	6b3fcce225c9e4a8
 room forest-temple 25	4148d83934af0db5
@@ -2641,16 +2641,16 @@ room forest-temple 27	0e09525680d14ecb
 room forest-temple 29	4ec956bf2847887c
 room gerudo-fortress-adult 01	e0a47f81d629b55d
 room gerudo-training-ground 00	8ce1690196455c07
-room gerudo-training-ground 01	c80d6cffce48ca4f
+room gerudo-training-ground 01	cd0d89e48b85f38b
 room gerudo-training-ground 02	556bc58e8b22b89c
-room gerudo-training-ground 03	fbed9d603335c555
+room gerudo-training-ground 03	8a84ed9cfc6758c1
 room gerudo-training-ground 04	8777c7cf10dc7016
-room gerudo-training-ground 05	dc9bf24f6e50ce61
+room gerudo-training-ground 05	22df46febb2fdf7c
 room gerudo-training-ground 06	27fea8648d613a72
-room gerudo-training-ground 07	b755ad8c292f3aec
+room gerudo-training-ground 07	c0815a2e8c92da9c
 room gerudo-training-ground 08	f2b2afc010738ff9
 room gerudo-training-ground 09	34122d5a1d95e5ef
-room gerudo-training-ground 10	c039141cfea22799
+room gerudo-training-ground 10	599f5c48be2f83ca
 room gerudo-valley-adult 01	7851961f24f36a9b
 room gerudo-valley-child 02	b687952cda92ac64
 room goron-city-adult 01	18e7fadb3543845c
@@ -2670,11 +2670,11 @@ room ice-cavern 06	c09015be93bf07db
 room ice-cavern 07	64497c3c8df529b7
 room ice-cavern 08	708be0720efa2e36
 room ice-cavern 09	10b713d1aba3d099
-room ice-cavern 10	5934999fcfb21f04
+room ice-cavern 10	0e96ef6e7e8d9ed6
 room ice-cavern 11	9528a8e16bf1ffa2
 room inside-ganon-castle 00	5a86ebab1c9b4fda
 room inside-ganon-castle 01	07bf0d043cac2737
-room inside-ganon-castle 02	22cacf8eb9c7d732
+room inside-ganon-castle 02	4ca4e358a9555950
 room inside-ganon-castle 03	3014ee56c8acdab5
 room inside-ganon-castle 04	ac9ed2355f3448ab
 room inside-ganon-castle 05	4712fba85da3e763
@@ -2689,14 +2689,14 @@ room inside-ganon-castle 13	bfc80a523285385e
 room inside-ganon-castle 14	b423e8b747b6094b
 room inside-ganon-castle 15	9122050c2fabc969
 room inside-ganon-castle 16	24196fcbcad4cd04
-room inside-ganon-castle 17	f8d02761c835c92f
+room inside-ganon-castle 17	7adfa93d8e903f93
 room inside-ganon-castle 18	6329a8755fb81e42
 room inside-ganon-castle 19	b086147028a22f69
-room inside-ganon-castle 20	3ffaeda1e5b77984
+room inside-ganon-castle 20	fa2e7cc00b6be8e6
 room inside-ganon-castle 21	e7661a66e39b78f1
-room inside-ganon-castle 22	355cf3987138144f
+room inside-ganon-castle 22	50323e3844c15f75
 room inside-ganon-castle 23	d71429dd61fd9651
-room inside-ganon-castle 24	915b4165c9f4cd3c
+room inside-ganon-castle 24	b8cc8247613269f0
 room inside-ganon-castle 25	b313fb47efe6be71
 room inside-ganon-castle 62	f229e747f36dddaa
 room inside-ganon-castle 63	eb2a265bc8a678d1
@@ -2740,25 +2740,25 @@ room lost-wood-adult 01	1adef42fa8ba6e0a
 room lost-wood-child 02	d571186401cb8c26
 room market-adult 01	b511d5ceca072a91
 room market-child 02	9f05cb31d94004a0
-room sacred-forest-meadow-adult 01	680f70ae11863363
-room sacred-forest-meadow-child 02	d82834bfd7c150ea
+room sacred-forest-meadow-adult 01	5c3856d91e825bde
+room sacred-forest-meadow-child 02	a1dccf1bfb80433e
 room shadow-temple 00	a3cc0a804dbb2d31
 room shadow-temple 01	8d3067b2593f4c5f
 room shadow-temple 02	103a8119239caa3e
-room shadow-temple 03	aa4823fc6c63118e
+room shadow-temple 03	8d26c2495390e41d
 room shadow-temple 04	24fb67e4ea8eaaf8
 room shadow-temple 05	b655b36885d983a4
 room shadow-temple 06	50fd86aa3a2138f2
-room shadow-temple 07	40c451266ce8507f
+room shadow-temple 07	41f8546ded6bdb35
 room shadow-temple 08	81c6f56f716b8999
 room shadow-temple 09	d88897f9f8f9be4f
 room shadow-temple 10	c12bd31558b5dea2
 room shadow-temple 11	2b053741a63f3311
 room shadow-temple 12	5c56ea6a41907812
-room shadow-temple 13	68fa77d1becc4dcb
+room shadow-temple 13	41bf0687d2180690
 room shadow-temple 14	e6c842377e0a4449
-room shadow-temple 15	87230a41231494f9
-room shadow-temple 16	feee4094b4c31b11
+room shadow-temple 15	ae99f0f85ed440a6
+room shadow-temple 16	5831ceac962e2170
 room shadow-temple 17	6d6909e86cc2ec7b
 room shadow-temple 18	a4526ab080f0e8c3
 room shadow-temple 19	e1d8918eb8c0adb4
@@ -2772,9 +2772,9 @@ room shadow-temple 29	d8e8411f72af4f93
 room shadow-temple 30	4870850fe5860885
 room shadow-temple 31	b3ec343dd0e6b9cd
 room spirit-temple 00	54e8dbbcdf427812
-room spirit-temple 01	009c4bfdf34527c9
+room spirit-temple 01	306687e78c2c6b5d
 room spirit-temple 02	9ac75b3fa620ffea
-room spirit-temple 03	c6ce98d8098d9d94
+room spirit-temple 03	e9078bac5c0893f0
 room spirit-temple 04	1ec600c770abfb1d
 room spirit-temple 05	346f42c288debe88
 room spirit-temple 06	de8c387dc622181c
@@ -2782,7 +2782,7 @@ room spirit-temple 07	463d9caddefa44b4
 room spirit-temple 08	a947627f0978297f
 room spirit-temple 09	51993dfa6953a41e
 room spirit-temple 10	87991319faa39902
-room spirit-temple 11	bbf9e6c33e0a5181
+room spirit-temple 11	35445f947b4e9164
 room spirit-temple 12	e733793821b7867f
 room spirit-temple 13	4b0f476336c9611a
 room spirit-temple 14	398230216141f913
@@ -2792,10 +2792,10 @@ room spirit-temple 17	42638fe180ca173e
 room spirit-temple 18	3462ecb9a3220f7f
 room spirit-temple 19	f0b495b7fc43a310
 room spirit-temple 20	0c0838e0390dc1a5
-room spirit-temple 21	2b4b3b41a1af720f
+room spirit-temple 21	e2168198b5c71eed
 room spirit-temple 22	158b3fa815fd5abc
 room spirit-temple 23	efee5bb82b24be84
-room spirit-temple 24	aa3104c40cd58b6a
+room spirit-temple 24	44dd7cc008c4da9c
 room spirit-temple 25	4b12691b4a516872
 room spirit-temple 26	867434c245375457
 room spirit-temple 27	5f0b70175d04eae5
@@ -2820,7 +2820,7 @@ room water-temple 12	05734b999738d457
 room water-temple 14	b83e6ce7e09c5a1d
 room water-temple 15	42f100dbeaa53068
 room water-temple 17	60766f6ba8dc5039
-room water-temple 18	4cadb5be6e1539a9
+room water-temple 18	08a10a95d54b44ae
 room water-temple 20	b1bce7d67e50bec0
 room water-temple 21	6787e89d7690283a
 room water-temple 22	5991f47c8c7c5294
