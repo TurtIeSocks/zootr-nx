@@ -66,6 +66,7 @@ pub(crate) mod sim;
 pub mod sink;
 pub mod stitch;
 pub mod terrain;
+pub mod touched;
 pub mod trace;
 pub mod water;
 pub mod went;

@@ -153,6 +153,29 @@ fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Re
     })
 }
 
+/// While an event plays (a get's window), give `opened` its turn, then
+/// [`dismiss`] it. `None` when none played.
+pub fn close<S: Sense, I: Input>(
+    game: &S,
+    input: &mut I,
+    opened: &mut impl FnMut(&mut I) -> Result<()>,
+) -> Result<Option<Dismissed>> {
+    closing(game, input, opened, PAGE)
+}
+
+fn closing<S: Sense, I: Input>(
+    game: &S,
+    input: &mut I,
+    opened: &mut impl FnMut(&mut I) -> Result<()>,
+    page: Duration,
+) -> Result<Option<Dismissed>> {
+    if !game.busy()? {
+        return Ok(None);
+    }
+    opened(input)?;
+    dismissing(game, input, page).map(Some)
+}
+
 /// Collect the pickup whose placement hash is `hash`, trying each way in
 /// turn until its live actor is gone.
 pub fn collect<M: Memory, I: Input>(
@@ -160,6 +183,18 @@ pub fn collect<M: Memory, I: Input>(
     gd: &GameData,
     input: &mut I,
     hash: u64,
+) -> Result<Collected> {
+    collect_with(dev, gd, input, hash, |_| Ok(()))
+}
+
+/// [`collect`], giving `opened` its turn while a try's get plays, before
+/// it closes.
+pub fn collect_with<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    hash: u64,
+    mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Collected> {
     let pickup = evidence::live(dev, hash)?
         .with_context(|| format!("{hash} has no live actor: taken already, or not loaded"))?;
@@ -182,7 +217,7 @@ pub fn collect<M: Memory, I: Input>(
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
-        dismiss(dev, input)?;
+        close(dev, input, &mut opened)?;
         if evidence::live(dev, hash)?.is_none() {
             gone = true;
             break;
@@ -274,6 +309,38 @@ mod tests {
             }
         );
         assert_eq!(presses, ["A"; 3]);
+    }
+
+    #[test]
+    fn the_caller_gets_its_turn_before_the_close() {
+        let (eyes, mut hands) = text(Some(2));
+        let mut turns = vec![];
+        let mut opened = |hands: &mut sim::Hands| {
+            turns.push(hands.0.borrow().presses.len());
+            Ok(())
+        };
+        let closed = closing(&eyes, &mut hands, &mut opened, Duration::ZERO).unwrap();
+        assert_eq!(turns, [0], "once, before any A");
+        assert_eq!(
+            closed,
+            Some(Dismissed {
+                presses: 2,
+                quiet: true
+            })
+        );
+    }
+
+    #[test]
+    fn nothing_open_takes_no_turn_and_no_press() {
+        let (eyes, mut hands) = text(Some(0));
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let closed = closing(&eyes, &mut hands, &mut opened, Duration::ZERO).unwrap();
+        assert_eq!((closed, turns), (None, 0));
+        assert!(eyes.0.borrow().presses.is_empty());
     }
 
     #[test]

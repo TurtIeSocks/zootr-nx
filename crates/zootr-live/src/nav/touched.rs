@@ -1,0 +1,271 @@
+//! `use` in one call: a pickup is collected, anything else used, and what
+//! it opened is closed before the flags are read, as they move only then.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use ounce_formats::Romfs;
+use serde::Serialize;
+
+use super::Level;
+use super::act::{Touch, Used};
+use super::drive::Drive;
+use super::kinds::{self, Act};
+use crate::dev::Dev;
+use crate::dev::collect::{self, Collected, Dismissed};
+use crate::dev::evidence::{self, Watch};
+use crate::gamedata::GameData;
+use crate::live::Memory;
+use crate::play::Input;
+use crate::target::Target;
+use crate::warp;
+
+/// What a use did, in the words a player says it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Outcome {
+    Opened,
+    Talked,
+    Entered,
+    Took,
+    Broke,
+}
+
+said!(Outcome {
+    Opened => "opened",
+    Talked => "talked",
+    Entered => "entered",
+    Took => "took",
+    Broke => "broke",
+});
+
+/// The way a use took, with that way's own report.
+#[derive(Debug, Serialize)]
+#[serde(tag = "way", content = "report", rename_all = "snake_case")]
+pub enum Way {
+    Use(Used),
+    Collect(Collected),
+}
+
+impl Way {
+    fn word(&self) -> &'static str {
+        match self {
+            Way::Use(_) => "use",
+            Way::Collect(_) => "collect",
+        }
+    }
+}
+
+/// What a use came to: the way taken, its word (none when nothing came of
+/// it), what closing took, and the flags and values that moved.
+#[derive(Debug, Serialize)]
+pub struct Touched {
+    pub name: String,
+    pub hash: u64,
+    #[serde(flatten)]
+    pub way: Way,
+    pub outcome: Option<Outcome>,
+    /// The presses that closed what the use opened, when it opened one.
+    pub closed: Option<Dismissed>,
+    pub flags: Vec<String>,
+    pub changed: Vec<String>,
+}
+
+impl fmt::Display for Touched {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let word = self.outcome.map_or("nothing".into(), |o| o.to_string());
+        write!(
+            f,
+            "{} {}: {word}, by {}",
+            self.name,
+            self.hash,
+            self.way.word()
+        )?;
+        match &self.way {
+            Way::Use(used) => write!(f, "\n{used}")?,
+            // A collect's report lists the flags itself.
+            Way::Collect(collected) => return write!(f, "\n{collected}"),
+        }
+        if let Some(closed) = &self.closed {
+            write!(f, "\nclosed: {closed}")?;
+        }
+        for line in &self.flags {
+            write!(f, "\nflag {line}")?;
+        }
+        for line in &self.changed {
+            write!(f, "\nchanged {line}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Whether a placement named `name` is a pickup, which `collect` takes.
+fn pickup(name: &str) -> bool {
+    kinds::is_item(name)
+}
+
+/// The word for a use of `name` that came to `touch`, from what was seen
+/// after: whether a flag moved, and whether its live actor went.
+fn outcome(name: &str, touch: Touch, flags: bool, gone: bool) -> Option<Outcome> {
+    let said = |seen: bool, word| seen.then_some(word);
+    match kinds::kind_of(name)?.act? {
+        Act::Through { .. } => said(touch == Touch::Entered, Outcome::Entered),
+        Act::Break { .. } => said(gone, Outcome::Broke),
+        Act::Over => said(gone, Outcome::Took),
+        Act::Face { .. } if kinds::is_item(name) => said(gone || flags, Outcome::Took),
+        Act::Face { .. } if kinds::is_chest(name) || kinds::is_lock(name) => {
+            said(gone || flags, Outcome::Opened)
+        }
+        Act::Face { .. } => said(touch == Touch::Event, Outcome::Talked),
+    }
+}
+
+/// `use` `target`: a pickup is collected, anything else walked to and used,
+/// saving a frame as `shot` when given. While what it opened is open,
+/// `opened` has its turn (to save its frame), then it is closed and the
+/// flags are read.
+pub fn touched<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    (romfs, game): (&Romfs, &Path),
+    target: &Target,
+    shot: Option<PathBuf>,
+    mut opened: impl FnMut(&mut I) -> Result<()>,
+) -> Result<Touched> {
+    let hash = target.hash(dev, romfs)?;
+    let map = dev.state()?.map;
+    let name = (warp::placements_in(romfs, &map)?.into_iter())
+        .find(|p| p.hash == Some(hash))
+        .map(|p| p.name)
+        .with_context(|| format!("{hash} isn't placed in {map}"))?;
+    if pickup(&name) {
+        let collected = collect::collect_with(dev, gd, input, hash, opened)?;
+        return Ok(Touched {
+            name,
+            hash,
+            outcome: collected.gone.then_some(Outcome::Took),
+            closed: None,
+            flags: collected.flags.clone(),
+            changed: collected.changed.clone(),
+            way: Way::Collect(collected),
+        });
+    }
+    let level = Level::read(dev, romfs, game)?;
+    let placement = level.placement(hash)?;
+    let there = evidence::live(dev, hash)?.is_some();
+    let mut watch = Watch::start(dev, gd)?;
+    let used = Drive::new(dev, input).touch(&level.graph(), placement, shot)?;
+    let closed = collect::close(dev, input, &mut opened)?;
+    let changes = watch.changes()?;
+    let (flags, changed) = evidence::split(&changes);
+    let gone = there && evidence::live(dev, hash)?.is_none();
+    Ok(Touched {
+        outcome: outcome(&name, used.result, !flags.is_empty(), gone),
+        name,
+        hash,
+        way: Way::Use(used),
+        closed,
+        flags,
+        changed,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nav::went::Went;
+
+    fn said(name: &str, touch: Touch, flags: bool, gone: bool) -> Option<Outcome> {
+        outcome(name, touch, flags, gone)
+    }
+
+    #[test]
+    fn the_words_come_from_what_was_seen_not_the_kind_alone() {
+        use Outcome::*;
+        let chest = "Obj_FakeTBox";
+        assert_eq!(said(chest, Touch::Event, true, false), Some(Opened));
+        assert_eq!(
+            said(chest, Touch::Event, false, false),
+            None,
+            "no flag moved"
+        );
+        assert_eq!(
+            said("Obj_FakeLock", Touch::Event, false, true),
+            Some(Opened)
+        );
+        assert_eq!(
+            said("Npc_FakeKid", Touch::Event, false, false),
+            Some(Talked)
+        );
+        assert_eq!(said("Npc_FakeKid", Touch::Nothing, true, false), None);
+        assert_eq!(
+            said("Obj_FakeDoor", Touch::Entered, false, false),
+            Some(Entered)
+        );
+        assert_eq!(said("Obj_FakeDoor", Touch::Event, true, false), None);
+        assert_eq!(said("Obj_FakePot", Touch::Event, false, true), Some(Broke));
+        assert_eq!(said("Obj_FakePot", Touch::Event, true, false), None);
+        assert_eq!(
+            said("Obj_FakeHeartPiece", Touch::Event, false, true),
+            Some(Took)
+        );
+        assert_eq!(said("Obj_FakeHeartPiece", Touch::Event, false, false), None);
+        assert_eq!(said("Obj_FakeTree", Touch::Event, true, true), None);
+    }
+
+    #[test]
+    fn a_pickup_is_collected_and_the_rest_used() {
+        assert!(pickup("Obj_FakeHeartPiece"));
+        assert!(pickup("Item_FakeRupee"));
+        assert!(!pickup("Obj_FakeTBox"));
+        assert!(!pickup("Npc_FakeKid"));
+    }
+
+    #[test]
+    fn a_use_says_its_way_its_word_and_the_flags() {
+        let used = Used {
+            name: "Obj_FakeTBox".into(),
+            hash: Some(77),
+            result: Touch::Event,
+            went: Went::here(),
+            hurt: None,
+            side: None,
+            shot: None,
+        };
+        let touched = Touched {
+            name: "Obj_FakeTBox".into(),
+            hash: 77,
+            way: Way::Use(used),
+            outcome: Some(Outcome::Opened),
+            closed: Some(Dismissed {
+                presses: 3,
+                quiet: true,
+            }),
+            flags: vec!["FakeChest_Open false -> true".into()],
+            changed: vec![],
+        };
+        let json = serde_json::to_value(&touched).unwrap();
+        assert_eq!(json["way"], "use");
+        assert_eq!(json["outcome"], "opened");
+        assert_eq!(json["report"]["result"], "event");
+        assert_eq!(json["closed"]["presses"], 3);
+        assert_eq!(json["flags"][0], "FakeChest_Open false -> true");
+        let text = touched.to_string();
+        assert!(text.starts_with("Obj_FakeTBox 77: opened, by use\nuse Obj_FakeTBox 77: event"));
+        assert!(text.contains("\nclosed: quiet after 3 presses of A"));
+        assert!(text.ends_with("\nflag FakeChest_Open false -> true"));
+        let nothing = Touched {
+            outcome: None,
+            closed: None,
+            flags: vec![],
+            ..touched
+        };
+        assert!(
+            nothing
+                .to_string()
+                .starts_with("Obj_FakeTBox 77: nothing, by use")
+        );
+        assert!(serde_json::to_value(&nothing).unwrap()["outcome"].is_null());
+    }
+}

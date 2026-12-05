@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand};
 use crate::config::{Config, Target, TestSetup};
+use crate::nav::touched::touched;
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
@@ -371,7 +372,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             )?;
             said(&fished, json)?
         }
-        DevCommand::Use { target, json } => {
+        DevCommand::Use {
+            target,
+            close: true,
+            json,
+        } => {
+            let gd = recorder::gamedata(romfs)?;
+            let hash = target.hash(&game, romfs)?;
+            let (input, paths, shot) = (&mut input()?, (romfs, game_path), act::frame(hash)?);
+            let touched = touched(&game, &gd, input, paths, &hash.into(), Some(shot), |_| {
+                Ok(())
+            })?;
+            said(&touched, json)?
+        }
+        DevCommand::Use { target, json, .. } => {
             let hash = target.hash(&game, romfs)?;
             said(
                 &act::used(&game, &mut input()?, romfs, game_path, hash)?,

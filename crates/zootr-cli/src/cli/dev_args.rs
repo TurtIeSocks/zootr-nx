@@ -356,6 +356,11 @@ pub(super) enum DevCommand {
     Use {
         #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
+        /// Pick the way by what the target is, a pickup collected, close
+        /// what the use opened, and say what it did (opened, talked,
+        /// entered, took, broke) and the flags that moved.
+        #[arg(long)]
+        close: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -643,6 +648,7 @@ mod tests {
             "push 1 --to -40,118,20",
             "fish -40,118,20",
             "use -40,118,20",
+            "use -40,118,20 --close",
         ] {
             assert!(parses(&format!("zootr dev {line}")), "{line}");
         }

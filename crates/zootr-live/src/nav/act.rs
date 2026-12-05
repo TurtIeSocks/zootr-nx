@@ -240,8 +240,13 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// Walk to the spot `placement` needs and use it, saving a frame of
-    /// what came of it as `shot`.
-    pub fn touch(&mut self, graph: &Graph, placement: &Placement, shot: PathBuf) -> Result<Used> {
+    /// what came of it as `shot`, when given.
+    pub fn touch(
+        &mut self,
+        graph: &Graph,
+        placement: &Placement,
+        shot: impl Into<Option<PathBuf>>,
+    ) -> Result<Used> {
         let act = act_of(placement)?;
         let hearts = self.sense.hearts()?;
         let link = self.sense.link()?;
@@ -305,7 +310,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         placement: &Placement,
         button: &str,
         ms: u64,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let hearts = self.sense.hearts()?;
         self.input.hold(button, ms)?;
@@ -314,7 +319,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// What came of using `placement`, with the hearts lost since Link had
-    /// `hearts`, and a frame saved as `shot`.
+    /// `hearts`, and a frame saved as `shot`, when given.
     fn used(
         &mut self,
         placement: &Placement,
@@ -322,7 +327,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         went: Went,
         hearts: i32,
         side: Option<Side>,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let lost = hearts - self.sense.hearts()?;
         Ok(Used {
@@ -332,7 +337,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             went,
             hurt: (lost > 0).then_some(lost),
             side,
-            shot: self.input.shot(&shot).is_ok().then_some(shot),
+            shot: shot.into().filter(|s| self.input.shot(s).is_ok()),
         })
     }
 }
