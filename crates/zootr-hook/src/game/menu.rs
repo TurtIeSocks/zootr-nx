@@ -123,16 +123,21 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
     let (pads, cycling) = shared(main)
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
-    // The Randomizer tab's page takes its keys, as the rows read them.
-    let znx_takes = Buttons(shared(main).znx_takes.load(Relaxed));
-    if znx_takes.0 != 0 {
+    // The Randomizer tab's page or the app's dev panel takes its keys, as
+    // the rows read them.
+    let takes = Buttons(shared(main).takes.load(Relaxed) & !crate::overlay::BY_APP);
+    if takes.0 != 0 {
         // SAFETY: as above.
-        let y = unsafe { *((state(0) + NPAD_STICK_Y) as *const i32) };
-        shared(main)
-            .znx_held
-            .store(now.0 | crate::ui::znx::stick(y).0, Relaxed);
+        let (x, y) = unsafe {
+            (
+                *((state(0) + NPAD_STICK_X) as *const i32),
+                *((state(0) + NPAD_STICK_Y) as *const i32),
+            )
+        };
+        let held = now | crate::ui::input::leans(x, y);
+        shared(main).held.store(held.0, Relaxed);
     }
-    let hide = pads.hide | znx_takes;
+    let hide = pads.hide | takes;
     for i in 0..n {
         // SAFETY: as above.
         unsafe {
@@ -141,10 +146,10 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
             // The menu moves on the stick's position, not only its
             // direction bits, and left and right belong to the cycle.
             // Up and down still reach the menu, to leave the slot.
-            if cycling {
+            if cycling || takes.any(Buttons::STICK_LEFT | Buttons::STICK_RIGHT) {
                 *((state(i) + NPAD_STICK_X) as *mut i32) = 0;
             }
-            if znx_takes.0 != 0 {
+            if takes.any(Buttons::STICK_UP | Buttons::STICK_DOWN) {
                 *((state(i) + NPAD_STICK_Y) as *mut i32) = 0;
             }
         }
