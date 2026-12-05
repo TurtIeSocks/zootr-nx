@@ -134,10 +134,10 @@ pub fn arrive<M: Memory>(
             if let Some(why) = refused(to, near, age, child) {
                 bail!(why);
             }
-            let resolved = stand::resolve(dev, romfs, target, side)?;
+            let resolved = stand::resolve(dev, romfs, game, target, side)?;
             hold::check(dev, hold)?;
             hold::hold(dev, hold)?;
-            (None, Some(resolved.land(dev, romfs, game)?))
+            (None, Some(resolved.land(dev)?))
         }
     };
     let landed = match reader.read(dev) {
@@ -159,7 +159,7 @@ mod tests {
 
     use super::super::tests::{Hook, hooked_game};
     use super::*;
-    use crate::live::tests::{hash, ints};
+    use crate::live::tests::{entry, game as tables, hash, ints};
 
     /// A hooked dev over a fake game of two Ints, and an entry holding the
     /// first at 42.
@@ -208,6 +208,35 @@ mod tests {
         let to: To = "Obj_FakeChest".parse().unwrap();
         assert!(arrive(&dev, &reader, &to, None, Spot::default(), None, &[held]).is_err());
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
+    }
+
+    /// Everything a refusal turns on is decided before a value is written:
+    /// here where the placed actor stands live, which the fake game, in a
+    /// map that places it, has no actors to say.
+    #[test]
+    fn a_target_refused_once_it_resolves_writes_nothing() {
+        let Some(reader) = reader() else { return };
+        let romfs = reader.romfs();
+        let places = super::super::places(romfs).unwrap();
+        let (map, placed) = (places.into_iter())
+            .find_map(|p| {
+                let placed = crate::warp::placements_in(romfs, &p.map).ok()?;
+                Some((p.map, placed.into_iter().find_map(|p| p.hash)?))
+            })
+            .unwrap();
+        let ints = [5u32, 7].map(|v| entry(2, &[(0x1c, &v.to_le_bytes())]));
+        let named = entry(16, &[(0x74, map.as_bytes())]);
+        let fake = tables(&[(2, ints.into()), (16, vec![named])], &[]);
+        let current = crate::live::hash(super::super::MAP).unwrap();
+        fake.write(0x28000, &current.to_le_bytes()).unwrap();
+        let dev = hooked_game(fake, 0x1000);
+        assert_eq!(dev.map().unwrap(), map);
+        let held = format!("#{:08x}=42", hash(2, 0));
+        let to: To = placed.to_string().parse().unwrap();
+        let err = arrive(&dev, &reader, &to, None, Spot::default(), None, &[held])
+            .err()
+            .unwrap();
+        assert_eq!((first(&dev), asked(&dev)), (5, 0), "{err:#}");
     }
 
     #[test]

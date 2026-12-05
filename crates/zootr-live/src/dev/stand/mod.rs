@@ -22,7 +22,7 @@ use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 mod aim;
 
-pub use aim::{Aim, Resolved, aim, resolve, warp};
+pub use aim::{Aim, Planned, Resolved, aim, resolve, warp};
 
 /// How far past its body a side warp lands, in m.
 const CLEAR: f32 = 0.6;

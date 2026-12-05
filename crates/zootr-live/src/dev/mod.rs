@@ -306,11 +306,16 @@ impl<M: Memory> Dev<M> {
         self.flag(IS_CHILD)
     }
 
-    pub fn state(&self) -> Result<State> {
+    /// The map Link is in.
+    pub fn map(&self) -> Result<String> {
         let map = self.value(MAP)?;
         let map = map.split(|&b| b == 0).next().unwrap_or_default();
+        Ok(String::from_utf8_lossy(map).into())
+    }
+
+    pub fn state(&self) -> Result<State> {
         Ok(State {
-            map: String::from_utf8_lossy(map).into(),
+            map: self.map()?,
             child: self.child()?,
             loading: self.flag(LOADING)?,
             event: self.event()?,
