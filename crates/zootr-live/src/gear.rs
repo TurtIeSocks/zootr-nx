@@ -3,17 +3,21 @@
 //! taken off from the menu, which also puts items on ZR.
 
 use std::fmt;
+use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
+use ounce_formats::Romfs;
 use serde::Serialize;
 
 use crate::dev::Dev;
+use crate::dev::aim::{self, Aimed, Weapon};
 use crate::gamedata::GameData;
 use crate::known::{Name, actor};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use crate::target::Target;
 
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";
@@ -131,8 +135,19 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<()> {
+    put_on(dev, gd, input, item, 1)
+}
+
+/// [`equip`], the give writing `count` over the item's stock.
+pub(crate) fn put_on<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+    count: i32,
+) -> Result<()> {
     let item = named(item);
-    dev.give(gd, item, 1)?;
+    dev.give(gd, item, count)?;
     for (button, wait) in steps(item) {
         input.press(button)?;
         sleep(wait);
@@ -180,11 +195,190 @@ pub fn equip_item<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<Equipped> {
-    match crate::dev::aim::weapon(item) {
-        Some(w) => crate::dev::aim::equip(dev, gd, input, w)?,
-        None => equip(dev, gd, input, item)?,
+    wield(dev, gd, input, item, 1)
+}
+
+/// [`equip_item`], each give writing `count` over the item's stock.
+fn wield<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+    count: i32,
+) -> Result<Equipped> {
+    match aim::weapon(item) {
+        Some(w) => aim::equip_with(dev, gd, input, w, count)?,
+        None => put_on(dev, gd, input, item, count)?,
     }
     equipped(dev, gd, item)
+}
+
+/// Why an item call pressed nothing.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "refused", rename_all = "snake_case")]
+pub enum Refused {
+    /// Link doesn't hold `item`. `held` is what he holds that the menu
+    /// puts on.
+    Unheld { item: String, held: Vec<String> },
+    /// `item` doesn't fire at a target. `aimed` are those that do.
+    Unaimed { item: String, aimed: Vec<String> },
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Unheld { item, held } if held.is_empty() => {
+                write!(
+                    f,
+                    "Link doesn't hold {item}. He holds nothing the menu puts on"
+                )
+            }
+            Self::Unheld { item, held } => {
+                write!(f, "Link doesn't hold {item}. He holds {}", held.join(", "))
+            }
+            Self::Unaimed { item, aimed } => {
+                write!(f, "{item} can't be aimed. These can: {}", aimed.join(", "))
+            }
+        }
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// The top tier held of each of `cells`, given whether each tier is held,
+/// cell by cell.
+fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
+    let mut held = held.iter().copied();
+    (cells.iter())
+        .filter_map(|cell| {
+            let on: Vec<_> = (cell.iter())
+                .filter(|_| held.next().unwrap_or(false))
+                .collect();
+            on.last().map(|&&n| n)
+        })
+        .collect()
+}
+
+/// What Link holds that the menu puts on, each cell's top tier, read in
+/// one request.
+pub fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
+    let key = crate::inventory::held_key(gd)?;
+    let cells = crate::inventory::menu();
+    let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
+    let on = live::nonzero(dev.game(), dev.global(), &keys)?;
+    Ok(tops(&cells, &on))
+}
+
+/// Refuses `item` (a game name) unless it is in `held`.
+fn check_held(item: &str, held: &[&'static Name]) -> Result<(), Refused> {
+    match held.iter().any(|h| h.get() == item) {
+        true => Ok(()),
+        false => Err(Refused::Unheld {
+            item: item.into(),
+            held: held.iter().map(|h| h.get().to_owned()).collect(),
+        }),
+    }
+}
+
+/// How many of `item` Link holds, for a give to write back so his count
+/// stays: 1 for what has no count.
+fn kept<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<i32> {
+    let Some(stock) = crate::inventory::stock(gd, item)? else {
+        return Ok(1);
+    };
+    let n = live::read(dev.game(), gd, dev.global(), stock)?;
+    n.parse()
+        .with_context(|| format!("{item}'s count reads {n}"))
+}
+
+/// [`equip_item`] of what Link holds only, refused with what he holds
+/// otherwise. The give that moves the menu's cursor to it keeps his count.
+pub fn equip_held<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+) -> Result<Equipped> {
+    let item = named(item);
+    check_held(item, &held(dev, gd)?)?;
+    wield(dev, gd, input, item, kept(dev, gd, item)?)
+}
+
+/// The weapon `item` is, refused with those there are.
+fn aimable(item: &str) -> Result<Weapon, Refused> {
+    aim::weapon(item).ok_or_else(|| Refused::Unaimed {
+        item: item.into(),
+        aimed: (Weapon::ALL.iter())
+            .map(|w| w.item().get().to_owned())
+            .collect(),
+    })
+}
+
+/// What an item call came to.
+#[derive(Debug, Serialize)]
+pub struct Wielded {
+    pub item: String,
+    /// Whether the menu put it on: not when ZR held it already.
+    pub equipped: bool,
+    /// What ZR holds after, for a ZR item.
+    pub zr: Option<String>,
+    /// With a target, whether the evidence says the shot hit, and the shot.
+    pub hit: Option<bool>,
+    pub aimed: Option<Aimed>,
+}
+
+impl fmt::Display for Wielded {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.equipped {
+            true => write!(f, "equipped {}", self.item)?,
+            false => write!(f, "{} was on ZR", self.item)?,
+        }
+        if let Some(zr) = &self.zr {
+            write!(f, ": ZR holds {zr}")?;
+        }
+        if let Some(aimed) = &self.aimed {
+            write!(f, "\n{aimed}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Put `name` (a name `give` or `--start` takes) on if Link holds it, and
+/// with `at`, aim it there and fire. Nothing is given that he lacks.
+pub fn item<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    romfs: &Romfs,
+    game: &Path,
+    name: &str,
+    at: Option<&Target>,
+) -> Result<Wielded> {
+    let name = named(name);
+    let Some(at) = at else {
+        let Equipped { item, zr } = equip_held(dev, gd, input, name)?;
+        return Ok(Wielded {
+            item,
+            equipped: true,
+            zr,
+            hit: None,
+            aimed: None,
+        });
+    };
+    let weapon = aimable(name)?;
+    let on = Weapon::on_ring(&on_zr(dev, gd)?) == Some(weapon);
+    if !on {
+        equip_held(dev, gd, input, name)?;
+    }
+    let aimed = aim::aim(dev, gd, input, romfs, game, at, Some(weapon))?;
+    let Equipped { item, zr } = equipped(dev, gd, name)?;
+    Ok(Wielded {
+        item,
+        equipped: !on,
+        zr,
+        hit: Some(aimed.hit()),
+        aimed: Some(aimed),
+    })
 }
 
 /// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
@@ -274,6 +468,100 @@ mod tests {
             toggles(false, &(false, zora)).is_empty(),
             "the tunic stays on"
         );
+    }
+
+    #[test]
+    fn what_he_holds_is_each_cells_top_tier_held() {
+        let cells = vec![
+            vec![item::HOOKSHOT, item::LONGSHOT],
+            vec![item::DEKU_STICK],
+            vec![item::BOOMERANG],
+        ];
+        let held = tops(&cells, &[true, true, false, true]);
+        assert_eq!(held, [item::LONGSHOT, item::BOOMERANG]);
+        assert_eq!(
+            tops(&cells, &[true, false, true, false]),
+            [item::HOOKSHOT, item::DEKU_STICK]
+        );
+    }
+
+    #[test]
+    fn an_item_he_doesnt_hold_is_refused_with_what_he_does() {
+        let held = [item::LONGSHOT, item::BOOMERANG];
+        assert_eq!(check_held(item::BOOMERANG.get(), &held), Ok(()));
+        let refused = check_held(item::HOOKSHOT.get(), &held).unwrap_err();
+        assert_eq!(
+            refused,
+            Refused::Unheld {
+                item: item::HOOKSHOT.get().into(),
+                held: vec![item::LONGSHOT.get().into(), item::BOOMERANG.get().into()],
+            }
+        );
+        assert_eq!(
+            refused.to_string(),
+            format!(
+                "Link doesn't hold {}. He holds {}, {}",
+                item::HOOKSHOT.get(),
+                item::LONGSHOT.get(),
+                item::BOOMERANG.get()
+            )
+        );
+        let none = check_held(item::HOOKSHOT.get(), &[]).unwrap_err();
+        assert!(
+            none.to_string()
+                .ends_with("He holds nothing the menu puts on")
+        );
+        let json = serde_json::to_value(&none).unwrap();
+        assert_eq!(json["refused"], "unheld");
+    }
+
+    #[test]
+    fn an_item_that_cant_be_aimed_is_refused_with_those_that_can() {
+        assert_eq!(aimable("slingshot"), Ok(crate::dev::aim::Weapon::Slingshot));
+        let refused = aimable("deku-shield").unwrap_err();
+        let Refused::Unaimed { item, aimed } = &refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(item, "deku-shield");
+        assert_eq!(aimed.len(), 5);
+        assert!(aimed.contains(&item::LONGSHOT.get().to_owned()));
+        assert!(
+            refused
+                .to_string()
+                .starts_with("deku-shield can't be aimed. These can: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "unaimed"
+        );
+    }
+
+    #[test]
+    fn wielded_says_what_zr_holds_and_the_hit_as_a_field() {
+        let put_on = Wielded {
+            item: item::BOOMERANG.get().into(),
+            equipped: true,
+            zr: Some("Boomerang".into()),
+            hit: None,
+            aimed: None,
+        };
+        assert_eq!(
+            put_on.to_string(),
+            format!("equipped {}: ZR holds Boomerang", item::BOOMERANG.get())
+        );
+        let json = serde_json::to_value(&put_on).unwrap();
+        assert_eq!(json["zr"], "Boomerang");
+        assert!(json["hit"].is_null());
+        let held = Wielded {
+            equipped: false,
+            hit: Some(true),
+            ..put_on
+        };
+        assert_eq!(
+            held.to_string(),
+            format!("{} was on ZR: ZR holds Boomerang", item::BOOMERANG.get())
+        );
+        assert_eq!(serde_json::to_value(&held).unwrap()["hit"], true);
     }
 
     #[test]

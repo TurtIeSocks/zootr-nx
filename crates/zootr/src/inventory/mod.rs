@@ -19,11 +19,13 @@ mod art;
 mod edit;
 mod glyph;
 mod layout;
+mod menu;
 pub mod pickups;
 pub use art::{art, icons, place};
 pub use edit::{Intent, Pouch};
 pub use glyph::Glyph;
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
+pub use menu::menu;
 
 const POUCH: &str = "PouchData";
 

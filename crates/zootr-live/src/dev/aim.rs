@@ -65,7 +65,7 @@ pub enum Weapon {
 }
 
 impl Weapon {
-    const ALL: [Weapon; 5] = [
+    pub(crate) const ALL: [Weapon; 5] = [
         Weapon::Bow,
         Weapon::Hookshot,
         Weapon::Longshot,
@@ -85,7 +85,7 @@ impl Weapon {
     }
 
     /// The one the ZR item's Enum names `name`.
-    fn on_ring(name: &str) -> Option<Self> {
+    pub(crate) fn on_ring(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|w| w.ring() == name)
     }
 
@@ -346,8 +346,19 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     want: Weapon,
 ) -> Result<()> {
+    equip_with(dev, gd, input, want, 1)
+}
+
+/// [`equip`], each give writing `count` over the weapon's stock.
+pub(crate) fn equip_with<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    want: Weapon,
+    count: i32,
+) -> Result<()> {
     for _ in 0..2 {
-        gear::equip(dev, gd, input, want.item())?;
+        gear::put_on(dev, gd, input, want.item(), count)?;
         if gear::on_zr(dev, gd)? == want.ring() {
             return Ok(());
         }
