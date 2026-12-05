@@ -709,6 +709,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::pop_out_menu,
             pop_out::overlay_arrange,
             pop_out::overlay_arranging,
+            pop_out::overlay_put_down,
             pop_out::overlay_spot,
             pop_out::drawer::minimap_drawer,
             pop_out::drawer::drawer_card,
@@ -756,7 +757,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::GameFrame,
             pop_out::Arranging,
             pop_out::Hovered,
-            pop_out::DrawerCard
+            pop_out::DrawerCard,
+            pop_out::PadPressed
         ])
         .constant("TRACKER_COLUMNS", inventory::COLUMNS)
         .constant("FLOAT_BAR", pop_out::BAR)

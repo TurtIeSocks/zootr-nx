@@ -1,4 +1,5 @@
 import { LoaderCircle, Moon, PanelTop, Search, Sun } from "lucide-react";
+import { useState } from "react";
 import { commands } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
@@ -16,8 +17,10 @@ import { openPalette } from "@/dev/nav";
 import { call } from "@/lib/api";
 import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
+import { ModeList } from "@/pop-out/mode-list";
 import { openModeMenu } from "@/pop-out/mode-menu";
 import { useBar } from "@/pop-out/overlay";
+import { padDriven } from "@/pop-out/pad";
 import { send, useCanSend, useDev } from "@/stores/dev";
 
 /** The window's head, always on screen: where Link is, his age, the
@@ -186,17 +189,31 @@ function TimeChip() {
 }
 
 /** The window's mode: a window, floating over the game, or docked to it.
- * Hidden while the bar shows, since the bar has the same button. */
+ * Hidden while the bar shows, since the bar has the same button. The
+ * system menu by pointer, the same picks as a list by controller, which
+ * can't drive a system menu. */
 function ModeButton() {
+  const [open, setOpen] = useState(false);
   if (useBar()) return null;
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label="Window mode"
-      onClick={() => void openModeMenu()}
-    >
-      <PanelTop />
-    </Button>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Window mode"
+          onClick={(e) => {
+            if (padDriven()) return;
+            e.preventDefault();
+            void openModeMenu();
+          }}
+        >
+          <PanelTop />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-60 p-1">
+        <ModeList close={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
   );
 }

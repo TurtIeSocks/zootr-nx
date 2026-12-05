@@ -46,6 +46,24 @@ impl Buttons {
     }
 }
 
+/// How far the stick leans before it counts as a direction: half its
+/// range, as the controller's own direction bits (which a slot doesn't
+/// always send).
+const LEAN: i32 = 0x4000;
+
+/// The left stick's direction bits for where it is, `x` right and `y` up
+/// positive.
+#[inline(always)]
+pub fn leans(x: i32, y: i32) -> Buttons {
+    let lean = |v: i32, less: Buttons, more: Buttons| match v {
+        v if v >= LEAN => more,
+        v if v <= -LEAN => less,
+        _ => Buttons::NONE,
+    };
+    lean(x, Buttons::STICK_LEFT, Buttons::STICK_RIGHT)
+        | lean(y, Buttons::STICK_DOWN, Buttons::STICK_UP)
+}
+
 impl BitOr for Buttons {
     type Output = Self;
     fn bitor(self, other: Self) -> Self {
@@ -151,5 +169,17 @@ mod tests {
         assert!(after(&[Buttons::L, held]).combo(Buttons::L, Buttons::D_UP));
         assert!(!after(&[held, held]).combo(Buttons::L, Buttons::D_UP));
         assert!(!after(&[Buttons::D_UP]).combo(Buttons::L, Buttons::D_UP));
+    }
+
+    #[test]
+    fn the_stick_counts_from_half_its_range_either_way() {
+        assert_eq!(leans(0, 0x7fff), Buttons::STICK_UP);
+        assert_eq!(leans(0, -0x7fff), Buttons::STICK_DOWN);
+        assert_eq!(leans(0x7fff, 0), Buttons::STICK_RIGHT);
+        assert_eq!(
+            leans(-0x7fff, 0x7fff),
+            Buttons::STICK_LEFT | Buttons::STICK_UP
+        );
+        assert_eq!(leans(0x3fff, -0x3fff), Buttons::NONE);
     }
 }

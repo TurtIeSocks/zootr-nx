@@ -265,11 +265,14 @@ pub struct Shared {
     pub stick: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
-    /// The buttons the Randomizer tab's page takes while it shows (none
-    /// while it doesn't), the buttons held as the controller last read
-    /// while it did, and its cursor.
-    pub znx_takes: AtomicU32,
-    pub znx_held: AtomicU32,
+    /// The buttons taken from the game: by the Randomizer tab's page while
+    /// it shows, or by the app's dev panel, marked [`crate::overlay::BY_APP`]
+    /// and leased ([`crate::overlay::LEASE`]), while the controller drives
+    /// it. Then the buttons held as the
+    /// controller last read while any were taken, the stick's leans
+    /// among them. Last the page's cursor.
+    pub takes: AtomicU32,
+    pub held: AtomicU32,
 
     pub znx: UiOnly<crate::ui::znx::Page>,
 }

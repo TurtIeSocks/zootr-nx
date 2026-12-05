@@ -249,7 +249,8 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             .filter(|&s| *((s + SCREEN_OPEN) as *const u8) != 0)
             .and_then(|s| at(s, SCREEN_ROOT));
         let Some(root) = root else {
-            shared.znx_takes.store(0, Relaxed);
+            // The app's take is its own to let go.
+            let _ = (shared.takes).fetch_update(Relaxed, Relaxed, crate::overlay::page_gone);
             // SAFETY: only the UI update reaches it.
             shared.znx.get().close();
             return;
@@ -260,7 +261,7 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let areas = areas.map(Text::bytes).unwrap_or_default();
         let flags = flags.map(Text::bytes).unwrap_or_default();
         let n = Digits::new(areas).areas().min(MAX_AREAS);
-        let held = Buttons(shared.znx_held.load(Relaxed));
+        let held = Buttons(shared.held.load(Relaxed));
         let gd = single(main, o.gamedata);
         let maps = line(main, o, file, znx::MAPS)
             .map(Text::bytes)
@@ -286,14 +287,14 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
         let page = shared.znx.get();
         if let Some(gd) = gd.filter(|_| page.checks.is_some()) {
             check_view(main, o, (root, file), page, held, (areas, flags), gd);
-            shared.znx_takes.store(page.takes().0, Relaxed);
+            shared.takes.store(page.takes().0, Relaxed);
             if page.checks.is_none() && page.overlay != 0 {
                 guides(main, o, page.overlay);
             }
             return;
         }
         let refill = page.step(held, &order, &mut sort);
-        shared.znx_takes.store(page.takes().0, Relaxed);
+        shared.takes.store(page.takes().0, Relaxed);
         put_marks(main, o, (root, file), page);
         if page.checks.is_some() != page.footer && page.overlay != 0 {
             guides(main, o, page.overlay);

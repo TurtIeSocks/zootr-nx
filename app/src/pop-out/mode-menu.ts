@@ -40,13 +40,27 @@ const percent = (n: number) => `${Math.round(n * 100)}%`;
  * must outlive the popup's promise. */
 let shown: Menu | undefined;
 
+/** An item of the mode menu: a pick (checked or not), a submenu of its
+ * own items, a line of text (no action), or a separator. Shaped as the
+ * native menu takes it, so the dev panel's list for the controller shows
+ * the same picks. */
+export type ModeItem =
+  | { item: "Separator" }
+  | {
+      text: string;
+      checked?: boolean;
+      enabled?: boolean;
+      action?: () => void;
+      items?: ModeItem[];
+    };
+
 /** A checked item per choice, picking it with `pick`. */
 const choices = <T>(
   list: [T, string][],
   now: T | null,
   pick: (v: T) => void,
   enabled = true,
-) =>
+): ModeItem[] =>
   list.map(([v, text]) => ({
     text,
     checked: v === now,
@@ -55,17 +69,12 @@ const choices = <T>(
   }));
 
 /**
- * Opens the mode menu at the cursor, as a system menu so it isn't cut to a
- * collapsed window's bar. Over the fullscreen game the app lets it open
- * there (`popOutMenu`).
- *
- * Window, Floating, Overlay, then Docked's sides (the game's modes
- * unpickable, with why, where its window can't be found). An overlay adds
- * Arrange, when it shows and whether it takes clicks. Every mode has its
- * Look (a map's with Controls), and Close. The bar's button, the dev header's and a right-click
- * all open it.
+ * The mode menu's items: Window, Floating, Overlay, then Docked's sides
+ * (the game's modes unpickable, with why, where its window can't be
+ * found). An overlay adds Arrange, when it shows and whether it takes
+ * clicks. Every mode has its Look (a map's with Controls), and Close.
  */
-export async function openModeMenu(): Promise<void> {
+export async function modeItems(): Promise<ModeItem[]> {
   const [why, arranging] = await Promise.all([
     commands.dockRefused(),
     commands.overlayArranging(),
@@ -75,7 +84,7 @@ export async function openModeMenu(): Promise<void> {
     useUi.setPath("pop.mode", next);
     if (at) useUi.setPath("pop.side", at);
   };
-  const overlay =
+  const overlay: ModeItem[] =
     mode === "overlay"
       ? [
           { item: "Separator" as const },
@@ -96,65 +105,75 @@ export async function openModeMenu(): Promise<void> {
           },
         ]
       : [];
+  return [
+    ...choices(MODES, mode, (m) => pick(m)),
+    {
+      text: "Overlay on the game",
+      checked: mode === "overlay",
+      enabled: !why,
+      action: () => pick("overlay"),
+    },
+    {
+      text: "Docked",
+      enabled: !why,
+      items: choices(SIDES, mode === "docked" ? side : null, (s) =>
+        pick("docked", s),
+      ),
+    },
+    ...(why ? [{ text: why, enabled: false }] : []),
+    ...overlay,
+    { item: "Separator" as const },
+    {
+      text: "Look",
+      items: [
+        {
+          text: "Background",
+          items: choices(BACKGROUNDS, look.background, (b) =>
+            useUi.setPath("pop.look.background", b),
+          ),
+        },
+        {
+          text: "Opacity",
+          items: choices(
+            OPACITIES.map((o) => [o, percent(o)]),
+            look.opacity,
+            (o) => useUi.setPath("pop.look.opacity", o),
+          ),
+        },
+        {
+          text: "Scale",
+          items: choices(
+            SCALES.map((s) => [s, percent(s)]),
+            look.scale,
+            (s) => useUi.setPath("pop.look.scale", s),
+          ),
+        },
+        ...(showsMap()
+          ? [
+              {
+                text: "Controls",
+                items: choices(CONTROLS, look.controls, (c) =>
+                  useUi.setPath("pop.look.controls", c),
+                ),
+              },
+            ]
+          : []),
+      ],
+    },
+    { item: "Separator" as const },
+    { text: "Close", action: () => void getCurrentWindow().close() },
+  ];
+}
+
+/**
+ * Opens the mode menu at the cursor, as a system menu so it isn't cut to a
+ * collapsed window's bar. Over the fullscreen game the app lets it open
+ * there (`popOutMenu`). The bar's button, the dev header's and a
+ * right-click all open it.
+ */
+export async function openModeMenu(): Promise<void> {
   const menu = await Menu.new({
-    items: [
-      ...choices(MODES, mode, (m) => pick(m)),
-      {
-        text: "Overlay on the game",
-        checked: mode === "overlay",
-        enabled: !why,
-        action: () => pick("overlay"),
-      },
-      {
-        text: "Docked",
-        enabled: !why,
-        items: choices(SIDES, mode === "docked" ? side : null, (s) =>
-          pick("docked", s),
-        ),
-      },
-      ...(why ? [{ text: why, enabled: false }] : []),
-      ...overlay,
-      { item: "Separator" as const },
-      {
-        text: "Look",
-        items: [
-          {
-            text: "Background",
-            items: choices(BACKGROUNDS, look.background, (b) =>
-              useUi.setPath("pop.look.background", b),
-            ),
-          },
-          {
-            text: "Opacity",
-            items: choices(
-              OPACITIES.map((o) => [o, percent(o)]),
-              look.opacity,
-              (o) => useUi.setPath("pop.look.opacity", o),
-            ),
-          },
-          {
-            text: "Scale",
-            items: choices(
-              SCALES.map((s) => [s, percent(s)]),
-              look.scale,
-              (s) => useUi.setPath("pop.look.scale", s),
-            ),
-          },
-          ...(showsMap()
-            ? [
-                {
-                  text: "Controls",
-                  items: choices(CONTROLS, look.controls, (c) =>
-                    useUi.setPath("pop.look.controls", c),
-                  ),
-                },
-              ]
-            : []),
-        ],
-      },
-      { item: "Separator" as const },
-      { text: "Close", action: () => void getCurrentWindow().close() },
-    ],
+    items: await modeItems(),
   });
   void shown?.close();
   shown = menu;

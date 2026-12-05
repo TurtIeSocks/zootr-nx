@@ -13,6 +13,7 @@ mod dock;
 pub(crate) mod drawer;
 mod menu;
 mod overlay;
+mod pad;
 mod panel;
 mod watch;
 
@@ -28,7 +29,8 @@ pub(crate) use dock::DockSide;
 pub(crate) use drawer::{Drawer, DrawerCard};
 pub(crate) use menu::{install as install_menu, picked as menu_picked};
 pub(crate) use overlay::{OnGame, OverlayShape};
-pub(crate) use watch::{Arranging, GameFrame, Hovered, MINIMAP, Placed, hides_minimap};
+pub(crate) use pad::PadPressed;
+pub(crate) use watch::{Arranging, DEV, GameFrame, Hovered, MINIMAP, Placed, hides_minimap};
 
 use crate::Res;
 
@@ -195,7 +197,7 @@ pub(crate) fn pop_out_reopen(app: AppHandle, window: WebviewWindow) -> Res<()> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_pop_out(app: AppHandle) -> Res<()> {
-    open(&app, "dev")
+    open(&app, DEV)
 }
 
 /// Gives the calling pop out `shape`: its frame and level for the mode,
@@ -276,6 +278,14 @@ pub(crate) fn overlay_spot(window: WebviewWindow, placed: State<'_, Placed>) -> 
 #[specta::specta]
 pub(crate) fn overlay_arranging(placed: State<'_, Placed>) -> bool {
     placed.arranging()
+}
+
+/// Puts the toggled overlays down, as a left stick click would: B on the
+/// dev panel by controller, with nothing open in it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn overlay_put_down(placed: State<'_, Placed>) {
+    placed.close_toggled();
 }
 
 /// Says a menu is about to open from the calling pop out, or has closed,

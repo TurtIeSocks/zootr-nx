@@ -4,13 +4,14 @@ import { Activity } from "@/dev/activity";
 import { ActorsTab, LiveReads } from "@/dev/actors-tab";
 import { GiveTab } from "@/dev/give-tab";
 import { Header } from "@/dev/header";
-import { openPalette, PANEL, tabId } from "@/dev/nav";
+import { openPalette, openTab, PANEL, TABS, tabId } from "@/dev/nav";
 import { NotRunning } from "@/dev/not-running";
 import { Palette } from "@/dev/palette";
 import { Tabs } from "@/dev/tabs";
 import { TestsTab } from "@/dev/tests-tab";
 import { ValuesTab } from "@/dev/values-tab";
 import { WarpTab } from "@/dev/warp-tab";
+import { type PadOptions, usePad } from "@/pop-out/pad";
 import { init, useDev } from "@/stores/dev";
 import { type DevTab, useUi } from "@/stores/ui";
 
@@ -23,14 +24,25 @@ const BODIES: Record<DevTab, ComponentType> = {
   tests: TestsTab,
 };
 
+/** L and R step through the tabs, the controller's place going along. */
+const PAD: PadOptions = {
+  section: (by) => {
+    const at = TABS.findIndex((t) => t.id === useUi.getState().dev.tab);
+    const next = TABS[(at + by + TABS.length) % TABS.length];
+    if (next) openTab(next.id);
+  },
+};
+
 /** The dev panel's window: a fixed header, five tabs and the activity
  * line, with Find anything over it on ⌘K. It floats over the game until
- * unpinned. */
+ * unpinned, and the controller drives it as an overlay a left stick click
+ * brought up. */
 export function DevWindow() {
   useEffect(() => {
     void init();
   }, []);
   usePaletteKey(openPalette);
+  usePad(PAD);
 
   return (
     <div className="relative flex h-full flex-col bg-backdrop-canvas text-ink">

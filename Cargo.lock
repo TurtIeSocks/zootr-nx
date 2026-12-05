@@ -6969,6 +6969,7 @@ dependencies = [
  "tauri-specta",
  "zootr",
  "zootr-cli",
+ "zootr-hook",
  "zootr-live",
 ]
 
