@@ -140,13 +140,13 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut rows = Vec::new();
     for (gyaml, dealt) in placed_kinds(romfs)? {
         if gyaml.starts_with(ENEMY) {
-            let (uses, why) =
+            let (needs, why) =
                 hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
             let why = format!("{why}; how it fights isn't traced");
             rows.push((
                 words(&gyaml),
                 murmur3(gyaml.as_bytes()),
-                uses,
+                needs,
                 Sets::Defeat,
                 why,
                 true,
@@ -156,15 +156,15 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         }
         let said = tools.explain(&gyaml)?;
         let family = FAMILIES.iter().find(|(f, ..)| gyaml.contains(f));
-        let (mut uses, mut why, mut guess) = match said {
+        let (mut needs, mut why, mut guess) = match said {
             Some((rule, why, guess)) => (rule.unwrap_or_else(|| ALWAYS.into()), why, guess),
             None => (ALWAYS.into(), "no obstacle".into(), false),
         };
-        if uses == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
-            uses = LIGHT.into();
+        if needs == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
+            needs = LIGHT.into();
             write!(why, "; a torch: {LIGHT}")?;
-        } else if uses == ALWAYS && hit_switch(romfs, &gyaml)? {
-            uses = HIT.into();
+        } else if needs == ALWAYS && hit_switch(romfs, &gyaml)? {
+            needs = HIT.into();
             write!(why, "; a hit switch: any attack")?;
         }
         let sets = match family {
@@ -173,13 +173,13 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
                 guess |= family_guess;
                 *sets
             }
-            None if uses != ALWAYS => Sets::Opens,
+            None if needs != ALWAYS => Sets::Opens,
             None => Sets::None,
         };
         rows.push((
             words(&gyaml),
             murmur3(gyaml.as_bytes()),
-            uses,
+            needs,
             sets,
             why,
             guess,
@@ -199,13 +199,13 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             (g, head)
         })
         .collect();
-    for (name, hash, uses, sets, why, guess, group) in rows {
+    for (name, hash, needs, sets, why, guess, group) in rows {
         let out = &mut files.iter_mut().find(|(g, _)| *g == group).unwrap().1;
         write!(
             out,
-            "\n[[kind]]\nhash = 0x{hash:08x}\nname = {}\nuses = {}\nsets = {}\nwhy = {}\n",
+            "\n[[kind]]\nhash = 0x{hash:08x}\nname = {}\nneeds = {}\nsets = {}\nwhy = {}\n",
             quote(&name),
-            quote(&uses),
+            quote(&needs),
             quote(sets.word()),
             quote(&why)
         )?;

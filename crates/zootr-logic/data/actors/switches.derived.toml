@@ -5,7 +5,7 @@
 [[kind]]
 hash = 0xb7c6dec0
 name = "Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -13,7 +13,7 @@ guess = true
 [[kind]]
 hash = 0xd8b24e09
 name = "Candle Stick A 02"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -21,7 +21,7 @@ guess = true
 [[kind]]
 hash = 0xee781f29
 name = "Candle Stick A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -29,7 +29,7 @@ guess = true
 [[kind]]
 hash = 0x2c499922
 name = "Candle Stick Glass Truth A 02"
-uses = "fire"
+needs = "fire"
 sets = "flag"
 why = "full damage from Fire (its material burns); name `CandleStick`: flag"
 guess = true
@@ -37,7 +37,7 @@ guess = true
 [[kind]]
 hash = 0x8d67553c
 name = "Candle Stick Time Extinguish A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -45,7 +45,7 @@ guess = true
 [[kind]]
 hash = 0xa1d79b9f
 name = "Chemical Collision For Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -53,7 +53,7 @@ guess = true
 [[kind]]
 hash = 0xe91e9891
 name = "Dive Switch A 01"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -61,7 +61,7 @@ guess = true
 [[kind]]
 hash = 0x5b9d1e03
 name = "Enemy Counter A 01"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
@@ -69,7 +69,7 @@ guess = true
 [[kind]]
 hash = 0x6f1d3365
 name = "Enemy Counter A 05"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
@@ -77,7 +77,7 @@ guess = true
 [[kind]]
 hash = 0x0597d01a
 name = "Enemy Counter A 06"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
@@ -85,7 +85,7 @@ guess = true
 [[kind]]
 hash = 0x0361e1c6
 name = "Enemy Counter A 08"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
@@ -93,7 +93,7 @@ guess = true
 [[kind]]
 hash = 0xaa839586
 name = "Enemy Counter A 09"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `EnemyCounter`: flag"
 guess = true
@@ -101,49 +101,49 @@ guess = true
 [[kind]]
 hash = 0x7edc387d
 name = "Eye Switch A 01"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x5a2d69bf
 name = "Eye Switch A 02"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x963e9ad8
 name = "Eye Switch A 03"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0xea589e84
 name = "Eye Switch A 05"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x46c7f6a3
 name = "Eye Switch A 07"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0xebc1c8c2
 name = "Eye Switch Glass Truth A 02"
-uses = "slingshot or bow or boomerang or hookshot"
+needs = "slingshot or bow or boomerang or hookshot"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x9087dfa9
 name = "Fire Temple Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -151,7 +151,7 @@ guess = true
 [[kind]]
 hash = 0x663b6edd
 name = "Fire Temple Candle Stick A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -159,7 +159,7 @@ guess = true
 [[kind]]
 hash = 0xa25dd7ac
 name = "Forest Temple Switch Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -167,7 +167,7 @@ guess = true
 [[kind]]
 hash = 0xdf3a68c8
 name = "Forest Temple Switch Candle Stick A 02"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -175,7 +175,7 @@ guess = true
 [[kind]]
 hash = 0x153e8558
 name = "Forest Temple Switch Candle Stick A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -183,7 +183,7 @@ guess = true
 [[kind]]
 hash = 0xe5e310f2
 name = "Forest Temple Switch Candle Stick A 04"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -191,7 +191,7 @@ guess = true
 [[kind]]
 hash = 0xbf247a88
 name = "Forest Temple Switch Lamp A 01"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -199,7 +199,7 @@ guess = true
 [[kind]]
 hash = 0x54655f3b
 name = "Ganon Castle Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -207,7 +207,7 @@ guess = true
 [[kind]]
 hash = 0x2fb93342
 name = "Ganon Castle Candle Stick A 02"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -215,7 +215,7 @@ guess = true
 [[kind]]
 hash = 0x1bb5a693
 name = "Ganon Castle Candle Stick A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -223,7 +223,7 @@ guess = true
 [[kind]]
 hash = 0x97aa03b1
 name = "Hammer Switch A 01"
-uses = "hammer"
+needs = "hammer"
 sets = "flag"
 why = "its name; its pack says nothing; name `Switch`: flag"
 guess = true
@@ -231,7 +231,7 @@ guess = true
 [[kind]]
 hash = 0x2e4a18bf
 name = "Inside Ganon Castle Candle Stand A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -239,7 +239,7 @@ guess = true
 [[kind]]
 hash = 0x87d45224
 name = "Inside Ganon Castle Candle Stand A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -247,7 +247,7 @@ guess = true
 [[kind]]
 hash = 0x6582411f
 name = "Inside Ganon Castle Candle Stand A 04"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -255,7 +255,7 @@ guess = true
 [[kind]]
 hash = 0x7356b8fc
 name = "Inside Ganon Castle Candle Stand A 05"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -263,7 +263,7 @@ guess = true
 [[kind]]
 hash = 0x58300dd1
 name = "Inside Ganon Castle Candle Stand A 06"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -271,7 +271,7 @@ guess = true
 [[kind]]
 hash = 0x3a13326b
 name = "Inside Ganon Castle Candle Stand A 08"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStand`: flag"
 guess = true
@@ -279,7 +279,7 @@ guess = true
 [[kind]]
 hash = 0x57e04081
 name = "Inside Jabu Jabu Step Switch A 03"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -287,7 +287,7 @@ guess = true
 [[kind]]
 hash = 0x27ba2fa1
 name = "Inside Jabu Jabu Step Switch A 04"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -295,7 +295,7 @@ guess = true
 [[kind]]
 hash = 0xc4185576
 name = "Inside Jabu Jabu Stepswitch A 02"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `switch`: flag"
 guess = true
@@ -303,7 +303,7 @@ guess = true
 [[kind]]
 hash = 0x599d0868
 name = "Inside Jabu Jabu Switch Hit A 01"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -311,7 +311,7 @@ guess = true
 [[kind]]
 hash = 0x9bec711a
 name = "Inside Jabu Jabu Switch Hit A 02"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -319,7 +319,7 @@ guess = true
 [[kind]]
 hash = 0x0cd097e6
 name = "Inside Jabu Jabu Switch Hit A 03"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -327,7 +327,7 @@ guess = true
 [[kind]]
 hash = 0xd6b6c578
 name = "Lake Hrl Switch Hit A 01"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -335,7 +335,7 @@ guess = true
 [[kind]]
 hash = 0xf1269113
 name = "Rupee Token Silver"
-uses = "silver-rupees"
+needs = "silver-rupees"
 sets = "flag"
 why = "its name; its pack says nothing; name `RupeeToken`: flag"
 guess = true
@@ -343,7 +343,7 @@ guess = true
 [[kind]]
 hash = 0x053ff63a
 name = "Shadow Temple Candle Stick A 02"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -351,7 +351,7 @@ guess = true
 [[kind]]
 hash = 0xfd04d985
 name = "Shadow Temple Candle Stick A 04"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -359,7 +359,7 @@ guess = true
 [[kind]]
 hash = 0x3a78ee9b
 name = "Shadow Temple Candle Stick A 05"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true
@@ -367,7 +367,7 @@ guess = true
 [[kind]]
 hash = 0x4caec988
 name = "Solar Switch A 01"
-uses = "light"
+needs = "light"
 sets = "flag"
 why = "its name; its pack says nothing; name `Switch`: flag"
 guess = true
@@ -375,7 +375,7 @@ guess = true
 [[kind]]
 hash = 0xb2a15f35
 name = "Solar Switch A 02"
-uses = "light"
+needs = "light"
 sets = "flag"
 why = "its name; its pack says nothing; name `Switch`: flag"
 guess = true
@@ -383,7 +383,7 @@ guess = true
 [[kind]]
 hash = 0x99ca5635
 name = "Solar Switch A 03"
-uses = "light"
+needs = "light"
 sets = "flag"
 why = "its name; its pack says nothing; name `Switch`: flag"
 guess = true
@@ -391,7 +391,7 @@ guess = true
 [[kind]]
 hash = 0xc418fce4
 name = "Step Switch A 01"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -399,7 +399,7 @@ guess = true
 [[kind]]
 hash = 0x4f8882f8
 name = "Step Switch A 02"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -407,7 +407,7 @@ guess = true
 [[kind]]
 hash = 0x4fa36e15
 name = "Step Switch A 04"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -415,7 +415,7 @@ guess = true
 [[kind]]
 hash = 0x322fe17d
 name = "Step Switch A 05"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `Switch`: flag"
 guess = true
@@ -423,7 +423,7 @@ guess = true
 [[kind]]
 hash = 0x13e6247c
 name = "Stepswitch A 03"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `switch`: flag"
 guess = true
@@ -431,7 +431,7 @@ guess = true
 [[kind]]
 hash = 0xf0a78d3e
 name = "Stepswitch A 03 Amos"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `switch`: flag"
 guess = true
@@ -439,7 +439,7 @@ guess = true
 [[kind]]
 hash = 0xeacea413
 name = "Switch Candle Stick A 01"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -447,7 +447,7 @@ guess = true
 [[kind]]
 hash = 0x135bab25
 name = "Switch Candle Stick A 02"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `Switch`: flag"
 guess = true
@@ -455,7 +455,7 @@ guess = true
 [[kind]]
 hash = 0x6e1a577d
 name = "Switch Hit A 02"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -463,7 +463,7 @@ guess = true
 [[kind]]
 hash = 0x70181b71
 name = "Switch Hit A 03"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -471,7 +471,7 @@ guess = true
 [[kind]]
 hash = 0x6ec7cdff
 name = "Switch Hit A 04"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -479,7 +479,7 @@ guess = true
 [[kind]]
 hash = 0x98c467b8
 name = "Switch Hit A 05"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -487,7 +487,7 @@ guess = true
 [[kind]]
 hash = 0xe0b502c3
 name = "Switch Hit A 06"
-uses = "damage"
+needs = "damage"
 sets = "flag"
 why = "no obstacle; a hit switch: any attack; name `Switch`: flag"
 guess = true
@@ -495,7 +495,7 @@ guess = true
 [[kind]]
 hash = 0x1bf3e05b
 name = "Water Temple Stepswitch A 03"
-uses = "always"
+needs = "always"
 sets = "flag"
 why = "no obstacle; name `switch`: flag"
 guess = true
@@ -503,7 +503,7 @@ guess = true
 [[kind]]
 hash = 0x9b1ce8ff
 name = "Well Candle Stick A 03"
-uses = "sticks or fire"
+needs = "sticks or fire"
 sets = "flag"
 why = "no obstacle; a torch: sticks or fire; name `CandleStick`: flag"
 guess = true

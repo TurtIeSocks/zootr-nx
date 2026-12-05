@@ -24,12 +24,12 @@
         "name": {
           "type": "string"
         },
-        "sets": {
-          "$ref": "#/definitions/Sets"
-        },
-        "uses": {
+        "needs": {
           "$ref": "#/definitions/needs",
           "description": "What getting past or using one needs."
+        },
+        "sets": {
+          "$ref": "#/definitions/Sets"
         },
         "why": {
           "description": "For people reading the file: nothing reads it back.",
@@ -39,7 +39,7 @@
       "required": [
         "hash",
         "name",
-        "uses",
+        "needs",
         "sets",
         "why"
       ],

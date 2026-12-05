@@ -110,7 +110,7 @@ pub(super) fn way<'a, 'k>(
 /// "NAME HASH in front: USES" for each of `blocking`.
 pub(super) fn in_front(blocking: &[(u64, &Kind)]) -> String {
     (blocking.iter())
-        .map(|(h, k)| format!("{} {h} in front: {}", k.name, k.uses))
+        .map(|(h, k)| format!("{} {h} in front: {}", k.name, k.needs))
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -173,7 +173,7 @@ impl<'k> TakenBy<'_, '_, 'k> {
         let (mut needs, mut guess, mut puzzles) = (vec![], false, vec![]);
         let (mut vias, mut blind) = (vec![], false);
         for c in way {
-            blocking.extend(c.on.iter().filter(|(_, k)| k.uses != ALWAYS).cloned());
+            blocking.extend(c.on.iter().filter(|(_, k)| k.needs != ALWAYS).cloned());
             vias.extend(c.tool().map(|_| c.via));
             blind |= c.blind;
             if let Some(p) = c.puzzle {
@@ -236,7 +236,7 @@ mod tests {
 
     fn web() -> Kind {
         let kind =
-            "hash = 1\nname = \"Fake Web\"\nuses = \"fire\"\nsets = \"opens\"\nwhy = \"fake\"";
+            "hash = 1\nname = \"Fake Web\"\nneeds = \"fire\"\nsets = \"opens\"\nwhy = \"fake\"";
         toml::from_str(kind).unwrap()
     }
 

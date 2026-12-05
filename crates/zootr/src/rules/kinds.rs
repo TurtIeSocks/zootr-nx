@@ -79,7 +79,7 @@ pub struct Kind {
     pub hash: u32,
     pub name: String,
     /// What getting past or using one needs.
-    pub uses: String,
+    pub needs: String,
     pub sets: Sets,
     /// For people reading the file: nothing reads it back.
     pub why: String,
@@ -97,7 +97,7 @@ pub struct Kind {
 debug_but_origin!(Kind {
     hash,
     name,
-    uses,
+    needs,
     sets,
     why,
     guess,
@@ -111,17 +111,17 @@ impl Kind {
     /// Whether it's a hit switch: a flag any attack sets, so where it
     /// hangs says which attacks reach it.
     pub fn hit(&self) -> bool {
-        self.sets == Sets::Flag && self.uses == super::HIT
+        self.sets == Sets::Flag && self.needs == super::HIT
     }
 
-    /// A copy that uses `uses`, for `why`: one placement's own rule, like
+    /// A copy that needs `needs`, for `why`: one placement's own rule, like
     /// a web a stick lit nearby burns.
-    pub fn using(&self, uses: String, why: String) -> Result<Self> {
+    pub fn needing(&self, needs: String, why: String) -> Result<Self> {
         Ok(Self {
             hash: self.hash,
             name: self.name.clone(),
-            expr: rule(&uses).with_context(|| self.key())?,
-            uses,
+            expr: rule(&needs).with_context(|| self.key())?,
+            needs,
             sets: self.sets,
             why,
             guess: self.guess,
@@ -184,7 +184,7 @@ fn parse(path: &str, text: &str) -> Result<Vec<Kind>> {
     let mut kinds = lines.place(toml::from_str::<KindFile>(text)?.kind);
     unique(&kinds)?;
     for k in &mut kinds {
-        k.expr = rule(&k.uses).with_context(|| format!("{}: {}", k.origin, k.key()))?;
+        k.expr = rule(&k.needs).with_context(|| format!("{}: {}", k.origin, k.key()))?;
     }
     Ok(kinds)
 }
@@ -228,13 +228,13 @@ mod tests {
         [[kind]]
         hash = 0x5e6f7a8b
         name = "Fake Web A 02"
-        uses = "explosives or fire"
+        needs = "explosives or fire"
         sets = "opens"
         why = "full damage from Bomb, Fire"
         [[kind]]
         hash = 0x00000001
         name = "Fake Eye"
-        uses = "slingshot"
+        needs = "slingshot"
         sets = "flag"
         why = "its name"
         guess = true
@@ -246,7 +246,7 @@ mod tests {
             [[kind]]
             hash = 1
             name = "Fake Eye"
-            uses = "slingshot or bow"
+            needs = "slingshot or bow"
             sets = "flag"
             why = "live: bow hit it"
             evidence = ["fake-trace"]
@@ -257,7 +257,7 @@ mod tests {
         ])
         .unwrap();
         let eye = kinds.iter().find(|k| k.hash == 1).unwrap();
-        assert_eq!((eye.uses.as_str(), eye.guess), ("slingshot or bow", false));
+        assert_eq!((eye.needs.as_str(), eye.guess), ("slingshot or bow", false));
         assert_eq!(eye.origin.to_string(), "actors/obstacles.toml:2");
         assert_eq!(
             kinds[1].origin.to_string(),
@@ -272,7 +272,7 @@ mod tests {
             [[kind]]
             hash = 2
             name = "Fake Gone"
-            uses = "always"
+            needs = "always"
             sets = "none"
             why = "gone"
             evidence = ["fake-trace"]
@@ -291,7 +291,7 @@ mod tests {
 
     #[test]
     fn the_groups_load_as_one_list_in_derives_order() {
-        let web = "[[kind]]\nhash = 3\nname = \"Fake Bush\"\nuses = \"always\"\nsets = \"none\"\nwhy = \"x\"\n";
+        let web = "[[kind]]\nhash = 3\nname = \"Fake Bush\"\nneeds = \"always\"\nsets = \"none\"\nwhy = \"x\"\n";
         let kinds = load(&[
             ("actors/obstacles.derived.toml", BASE),
             ("actors/scenery.derived.toml", web),
@@ -308,7 +308,7 @@ mod tests {
             [[kind]]
             hash = 1
             name = "Fake Eye"
-            uses = "bow"
+            needs = "bow"
             sets = "opens"
             why = "live"
             evidence = ["fake-trace"]
@@ -325,7 +325,7 @@ mod tests {
 
     #[test]
     fn a_kind_twice_in_yours_is_an_error() {
-        let eye = "[[kind]]\nhash = 1\nname = \"Fake Eye\"\nuses = \"bow\"\nsets = \"flag\"\nwhy = \"live\"\nevidence = [\"fake-trace\"]\n";
+        let eye = "[[kind]]\nhash = 1\nname = \"Fake Eye\"\nneeds = \"bow\"\nsets = \"flag\"\nwhy = \"live\"\nevidence = [\"fake-trace\"]\n";
         let err = load(&[
             ("actors/obstacles.derived.toml", BASE),
             ("actors/obstacles.toml", eye),

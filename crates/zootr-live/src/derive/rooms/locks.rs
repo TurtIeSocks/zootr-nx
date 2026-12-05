@@ -122,7 +122,7 @@ pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) 
     // A kind the seed may draw anew is `defeat`'s, read per seed.
     let drawn = |k: &Kind| !lock.defeats.is_empty() && shuffles_hash(k.hash);
     let mut uses: Vec<&str> = (kinds.iter().filter(|k| !hit(k) && !drawn(k)))
-        .map(|k| k.uses.as_str())
+        .map(|k| k.needs.as_str())
         .collect();
     if !lock.defeats.is_empty() {
         uses.push(DEFEAT);
@@ -130,7 +130,7 @@ pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) 
     let mut seen = BTreeSet::new();
     let mut why = (kinds.iter())
         .filter(|k| seen.insert(k.hash))
-        .map(|k| format!("{} sets it ({}): {}", k.name, lock.setters.len(), k.uses))
+        .map(|k| format!("{} sets it ({}): {}", k.name, lock.setters.len(), k.needs))
         .collect::<Vec<_>>()
         .join("; ");
     let mut guess = kinds.iter().any(|k| k.guess);
