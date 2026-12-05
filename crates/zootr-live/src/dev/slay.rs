@@ -77,7 +77,10 @@ fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
     let Ok(entry) = history.installed_entry() else {
         return Ok(EnemyMap::new());
     };
-    let new_game = crate::settings::NewGame::from_settings(&entry.settings, &[])?;
+    let new_game = crate::settings::NewGame {
+        seed: entry.brief.seed,
+        ..crate::settings::NewGame::from_settings(&entry.settings, &[])?
+    };
     crate::enemies::shuffle::draw(romfs, &new_game)
 }
 

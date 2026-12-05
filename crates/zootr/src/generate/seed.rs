@@ -436,6 +436,7 @@ fn need(world: &World, words: &crate::rules::Words, hash: u64) -> (String, Vec<S
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> {
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
+        seed,
         spawn: extras.spawn.clone(),
         door_pins: extras.doors.clone(),
         random_age,
@@ -578,6 +579,14 @@ mod tests {
         let game = new_game(&settings, &extras, 0).unwrap();
         let presets = crate::presets::fields(&[crate::presets::JABU_OPEN.into()]).unwrap();
         assert_eq!(game.fields, [presets, extras.fields].concat());
+    }
+
+    /// The spoiler draws the enemies from this new game, the maps from
+    /// shuffle's: both need the seed, or the spoiler names other kinds.
+    #[test]
+    fn the_new_game_carries_its_seed() {
+        let game = new_game(&Settings::new(), &Extras::default(), 4242).unwrap();
+        assert_eq!(game.seed, 4242);
     }
 
     #[test]
