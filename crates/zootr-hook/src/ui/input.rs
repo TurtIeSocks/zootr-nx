@@ -13,6 +13,8 @@ impl Buttons {
     pub const B: Self = Self(1 << 1);
     pub const X: Self = Self(1 << 2);
     pub const Y: Self = Self(1 << 3);
+    /// The left stick's press. Nothing in the game uses it.
+    pub const STICK_PRESS: Self = Self(1 << 4);
     pub const L: Self = Self(1 << 6);
     pub const R: Self = Self(1 << 7);
     pub const ZL: Self = Self(1 << 8);

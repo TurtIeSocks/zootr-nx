@@ -692,6 +692,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_here,
             map::map_unseen,
             map::map_pop_out,
+            map::minimap_pop_out,
             map::dev_warp_check,
             map_dev::dev_logic,
             map_dev::dev_check_card,
@@ -705,6 +706,10 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::pop_out_shape,
             pop_out::pop_out_reopen,
             pop_out::pop_out_typing,
+            pop_out::pop_out_menu,
+            pop_out::overlay_arrange,
+            pop_out::overlay_arranging,
+            pop_out::overlay_spot,
             pop_out::dock_refused,
             archipelago::ap_state,
             archipelago::ap_connect,
@@ -744,7 +749,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             timeline::VisitEvent,
             archipelago::ApEvent,
             ui::UiShared,
-            pop_out::GameFrame
+            pop_out::GameFrame,
+            pop_out::Arranging
         ])
         .constant("TRACKER_COLUMNS", inventory::COLUMNS)
         .constant("FLOAT_BAR", pop_out::BAR)
@@ -832,7 +838,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
-            app.manage(pop_out::Docks::default());
+            app.manage(pop_out::Placed::default());
             // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();
             std::thread::spawn(move || {

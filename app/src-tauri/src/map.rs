@@ -411,6 +411,14 @@ pub(crate) async fn map_pop_out(app: AppHandle) -> Res<()> {
     crate::pop_out::open(&app, WINDOW)
 }
 
+/// Opens the minimap, or brings it forward: the map, bare, as an overlay
+/// over the game in place of its own minimap.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn minimap_pop_out(app: AppHandle) -> Res<()> {
+    crate::pop_out::open(&app, crate::pop_out::MINIMAP)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

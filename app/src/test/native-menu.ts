@@ -7,6 +7,8 @@ interface Item {
   checked?: boolean;
   enabled?: boolean;
   action?: () => void;
+  /** A submenu's own items. */
+  items?: Item[];
 }
 
 /** The items of the menu last shown. */

@@ -11,13 +11,16 @@
 //! between them opens the pop out again.
 
 #[cfg(target_os = "macos")]
-pub(super) use mac::{forget, is, reopens, set, typing};
+pub(super) use mac::{forget, is, menu_opens, reopens, set, typing};
 
 #[cfg(target_os = "macos")]
 mod mac {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use objc2_app_kit::{NSApplicationActivationOptions, NSWindowAnimationBehavior, NSWorkspace};
+    use objc2_app_kit::{
+        NSApplication, NSApplicationActivationOptions, NSApplicationActivationPolicy,
+        NSWindowAnimationBehavior, NSWorkspace,
+    };
     use tauri::{AppHandle, Manager, WebviewWindow};
     use tauri_nspanel::{
         CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt, tauri_panel,
@@ -149,6 +152,43 @@ mod mac {
         Ok(())
     }
 
+    /// Whether a menu made the app an accessory, to be undone once it
+    /// closes.
+    static ACCESSORY: AtomicBool = AtomicBool::new(false);
+
+    /// A menu opens on the app's own desktop. Over the fullscreen game
+    /// that's out of sight, and the menu held the input until it was
+    /// dismissed. An accessory app's menu opens on the desktop showing, so
+    /// while a menu is `open` and the app's main window isn't on the
+    /// desktop showing, the app is one. That hides its Dock icon, which the
+    /// fullscreen game hides anyway.
+    pub(in crate::pop_out) fn menu_opens(window: &WebviewWindow, open: bool) -> tauri::Result<()> {
+        let home = window.app_handle().get_webview_window("main");
+        on_main(window, move |_| {
+            let Some(mtm) = MainThreadMarker::new() else {
+                return Ok(());
+            };
+            let policy = if open {
+                // SAFETY: a window's `ns_window` is its NSWindow.
+                let showing = home
+                    .and_then(|w| w.ns_window().ok())
+                    .is_some_and(|w| unsafe { &*w.cast::<NSWindow>() }.isOnActiveSpace());
+                if showing || ACCESSORY.swap(true, Ordering::Relaxed) {
+                    return Ok(());
+                }
+                NSApplicationActivationPolicy::Accessory
+            } else if ACCESSORY.swap(false, Ordering::Relaxed) {
+                NSApplicationActivationPolicy::Regular
+            } else {
+                return Ok(());
+            };
+            if !NSApplication::sharedApplication(mtm).setActivationPolicy(policy) {
+                log::warn!("The app couldn't become {policy:?} for a menu");
+            }
+            Ok(())
+        })
+    }
+
     /// Whether `window` is a panel now.
     pub(in crate::pop_out) fn is(window: &WebviewWindow) -> bool {
         window
@@ -188,6 +228,11 @@ pub(super) fn typing(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<()> {
 
 #[cfg(not(target_os = "macos"))]
 pub(super) fn set(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<()> {
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(super) fn menu_opens(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<()> {
     Ok(())
 }
 

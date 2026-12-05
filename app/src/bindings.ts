@@ -200,6 +200,11 @@ export const commands = {
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	/**
+	 *  Opens the minimap, or brings it forward: the map, bare, as an overlay
+	 *  over the game in place of its own minimap.
+	 */
+	minimapPopOut: () => typedError<null, string>(__TAURI_INVOKE("minimap_pop_out")),
+	/**
 	 *  Teleport Link to a map placing check `hash`, then to `spot` by its
 	 *  placement: dev mode's "Warp here". Says what the game did.
 	 */
@@ -259,6 +264,24 @@ export const commands = {
 	 *  the game reads the controller only while its window is key.
 	 */
 	popOutTyping: (typing: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_typing", { typing })),
+	/**
+	 *  Says a menu is about to open from the calling pop out, or has closed,
+	 *  so it opens over the fullscreen game ([`panel::menu_opens`]).
+	 */
+	popOutMenu: (open: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_menu", { open })),
+	/**
+	 *  Starts or ends arranging the overlays: while it lasts each shows its
+	 *  bar, takes clicks and stays where it's dragged.
+	 */
+	overlayArrange: (on: boolean) => __TAURI_INVOKE<void>("overlay_arrange", { on }),
+	/**  Whether the overlays are being arranged. */
+	overlayArranging: () => __TAURI_INVOKE<boolean>("overlay_arranging"),
+	/**
+	 *  Where the calling overlay is now, as a part of the game's window: the
+	 *  spot it keeps once it's been dragged or resized while arranging, or
+	 *  once the game is first seen if it had none.
+	 */
+	overlaySpot: () => __TAURI_INVOKE<OnGame | null>("overlay_spot"),
 	/**  Why docking can't work here, or none when it can. */
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
@@ -329,6 +352,7 @@ export const commands = {
 export const events = {
 	apEvent: makeEvent<ApEvent, ApEvent>("ap-event"),
 	appLog: makeEvent<AppLogEvent, AppLogEvent>("app-log"),
+	arranging: makeEvent<Arranging, Arranging>("arranging"),
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
@@ -443,6 +467,12 @@ export type Area = {
 	/**  Drawn from its navmesh: the game has no map art for it. */
 	plan: boolean,
 };
+
+/**
+ *  Whether the overlays are being arranged: each shows its bar and takes
+ *  clicks, to be dragged and resized.
+ */
+export type Arranging = boolean;
 
 /**
  *  Where a line is written: a data file's path under the data root, and
@@ -1032,7 +1062,7 @@ export type GameClock = {
 	minute: number,
 };
 
-/**  Where the game's window is, or none while there's no game to dock to. */
+/**  Where the game's window is, or none while there's no game. */
 export type GameFrame = Frame | null;
 
 /**  What the dev panel, the test setup and plando pick from. */
@@ -1374,6 +1404,17 @@ export type Numbered = {
 	event: Event,
 };
 
+/**
+ *  Where an overlay sits, as fractions of the game's window: 0 is its left
+ *  or top edge, 1 its right or bottom.
+ */
+export type OnGame = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+};
+
 /**  Why a plando can't pin an item with these settings. */
 export type Outside = 
 /**  Link starts with it, so it left the pool. */
@@ -1391,6 +1432,17 @@ export type OutsideItem = {
 export type Overlay = {
 	path: string,
 	on: boolean,
+};
+
+/**  An overlay's part of a pop out's shape. */
+export type OverlayShape = {
+	/**  Where it sits, or none to take where the window is now. */
+	on: OnGame | null,
+	show: Show,
+	/**  It takes clicks; otherwise they reach the game through it. */
+	clicks: boolean,
+	/**  It sizes itself to what it draws, so only its spot is the game's. */
+	fits: boolean,
 };
 
 /**  One palette as the pane lists it. */
@@ -1572,7 +1624,7 @@ export type PoolMode =
 "chaos";
 
 /**  How a pop out sits on the screen. */
-export type PopMode = "window" | "floating" | "docked";
+export type PopMode = "window" | "floating" | "docked" | "overlay";
 
 /**
  *  A pop out's mode, the side it docks to, and whether it's collapsed to
@@ -1587,6 +1639,8 @@ export type PopShape = {
 	 *  `tauri.conf.json` size.
 	 */
 	size: [number, number] | null,
+	/**  Where it sits on the game and when it shows, as an overlay. */
+	overlay: OverlayShape,
 };
 
 export type Rebuild = {
@@ -1845,6 +1899,11 @@ export type Shaped = {
 	 */
 	reopen: boolean,
 	game: Frame | null,
+	/**
+	 *  Where an overlay with no spot of its own was put on the game: the
+	 *  page keeps it.
+	 */
+	on: OnGame | null,
 };
 
 /**  What a share code builds with, read without building it. */
@@ -1854,6 +1913,13 @@ export type SharedBuild = {
 	pins: number,
 	test: TestSetup,
 };
+
+/**  When an overlay shows. */
+export type Show = "always" | 
+/**  Each left stick click shows or hides it. */
+"toggle" | 
+/**  While the left stick's click is held. */
+"held";
 
 /**  Which side of the actor Link lands on, by its facing. */
 export type Side = "front" | "back" | "left" | "right";

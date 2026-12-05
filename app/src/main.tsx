@@ -18,6 +18,7 @@ import "@/styles/globals.css";
 const WINDOWS: Record<string, [string, ReactNode, boolean]> = {
   tracker: ["Items", <TrackerWindow key="tracker" />, true],
   map: ["Map", <MapWindow key="map" />, false],
+  minimap: ["Minimap", <MapWindow key="minimap" bare />, false],
   dev: ["Dev", <DevWindow key="dev" />, false],
 };
 

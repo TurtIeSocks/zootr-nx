@@ -50,9 +50,19 @@ pub struct Window {
     pub frame: Frame,
 }
 
-/// The front normal window owned by one of `pids`, if any.
+/// The game's largest normal window owned by one of `pids`, if any.
 pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
     imp::main_window(pids)
+}
+
+/// The window Link is in: the largest. In fullscreen the game also has a
+/// title strip as tall as the menu bar, in front of the picture.
+#[cfg(any(target_os = "macos", test))]
+fn largest(windows: impl Iterator<Item = Window>) -> Option<Window> {
+    windows.max_by(|a, b| {
+        let area = |w: &Window| w.frame.width * w.frame.height;
+        area(a).total_cmp(&area(b))
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -70,8 +80,8 @@ mod imp {
 
     type Info = CFDictionary<CFString, CFType>;
 
-    /// The list is front to back, so the first normal-layer window of the
-    /// game's is the one Link is in.
+    /// The game's normal-layer windows, of which [`largest`] is the one
+    /// Link is in.
     pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
         if pids.is_empty() {
             return Ok(None);
@@ -84,18 +94,21 @@ mod imp {
         // SAFETY: the window list is an array of dictionaries keyed by
         // strings, as `CGWindowListCopyWindowInfo` documents.
         let list = unsafe { CFRetained::cast_unchecked::<CFArray<Info>>(list) };
-        Ok((0..list.len())
-            .filter_map(|i| list.get(i))
-            .find(|w| {
-                number(w, unsafe { kCGWindowLayer }) == Some(0)
-                    && number(w, unsafe { kCGWindowOwnerPID }).is_some_and(|p| pids.contains(&p))
-            })
-            .and_then(|w| {
-                Some(Window {
-                    id: u32::try_from(number(&w, unsafe { kCGWindowNumber })?).ok()?,
-                    frame: bounds(&w)?,
+        Ok(super::largest(
+            (0..list.len())
+                .filter_map(|i| list.get(i))
+                .filter(|w| {
+                    number(w, unsafe { kCGWindowLayer }) == Some(0)
+                        && number(w, unsafe { kCGWindowOwnerPID })
+                            .is_some_and(|p| pids.contains(&p))
                 })
-            }))
+                .filter_map(|w| {
+                    Some(Window {
+                        id: u32::try_from(number(&w, unsafe { kCGWindowNumber })?).ok()?,
+                        frame: bounds(&w)?,
+                    })
+                }),
+        ))
     }
 
     fn number(info: &Info, key: &CFString) -> Option<i32> {
@@ -127,15 +140,35 @@ mod imp {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_picture_is_the_largest_window_not_the_title_strip() {
+        let window = |id, height| Window {
+            id,
+            frame: Frame {
+                x: 0.0,
+                y: 39.0,
+                width: 1800.0,
+                height,
+            },
+        };
+        let strip = window(1, 32.0);
+        let picture = window(2, 1130.0);
+        let found = largest([strip, picture].into_iter()).unwrap();
+        assert_eq!(found.id, 2);
+        assert!(largest(std::iter::empty()).is_none());
+    }
+
+    #[cfg(target_os = "macos")]
     #[test]
     fn no_process_has_no_window() {
         assert!(main_window(&[]).unwrap().is_none());
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn this_test_has_no_window_either() {
         // A test runner owns no on-screen window, so its pid finds none,

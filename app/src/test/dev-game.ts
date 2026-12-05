@@ -183,6 +183,8 @@ export const bindings = {
       ok({ targets: [{ name: "FakeNative", build: { status: build } }] }),
     play: (t: string) => play(t),
     dockRefused: () => Promise.resolve(null),
+    overlayArranging: () => Promise.resolve(false),
+    popOutMenu: () => Promise.resolve({ status: "ok", data: null }),
   },
 };
 
@@ -205,5 +207,5 @@ export function resetGame() {
 
 /** Tauri's window, which the dev panel asks nothing of. */
 export const fakeWindow = {
-  getCurrentWindow: () => ({}),
+  getCurrentWindow: () => ({ label: "dev" }),
 };

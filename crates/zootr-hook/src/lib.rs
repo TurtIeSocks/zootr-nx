@@ -43,6 +43,7 @@ pub mod keys;
 pub mod landing;
 pub mod look;
 mod mailbox;
+pub mod overlay;
 pub mod rescue;
 mod shared;
 mod spots;
