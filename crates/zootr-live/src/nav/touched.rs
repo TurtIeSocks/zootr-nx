@@ -104,19 +104,22 @@ fn pickup(name: &str) -> bool {
     kinds::is_item(name)
 }
 
-/// The word for a use of `name` that came to `touch`, from what was seen
-/// after: whether a flag moved, and whether its live actor went.
-fn outcome(name: &str, touch: Touch, flags: bool, gone: bool) -> Option<Outcome> {
+/// The word for a use of `name` that came to `touch`, Link having got
+/// close enough to act (`reached`) or not, from what was seen after:
+/// whether a flag moved, and whether its live actor went. Only what the
+/// use itself came to earns a word, whatever moved elsewhere.
+fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> Option<Outcome> {
     let said = |seen: bool, word| seen.then_some(word);
     match kinds::kind_of(name)?.act? {
         Act::Through { .. } => said(touch == Touch::Entered, Outcome::Entered),
-        Act::Break { .. } => said(gone, Outcome::Broke),
-        Act::Over => said(gone, Outcome::Took),
-        Act::Face { .. } if kinds::is_item(name) => said(gone || flags, Outcome::Took),
-        Act::Face { .. } if kinds::is_chest(name) || kinds::is_lock(name) => {
-            said(gone || flags, Outcome::Opened)
-        }
+        Act::Break { .. } => said(reached && gone, Outcome::Broke),
+        Act::Face { .. } if kinds::is_chest(name) || kinds::is_lock(name) => said(
+            (touch == Touch::Event && flags) || (reached && gone),
+            Outcome::Opened,
+        ),
         Act::Face { .. } => said(touch == Touch::Event, Outcome::Talked),
+        // A pickup goes the collect way.
+        Act::Over => None,
     }
 }
 
@@ -161,7 +164,7 @@ pub fn touched<M: Memory, I: Input>(
     let (flags, changed) = evidence::split(&changes);
     let gone = there && evidence::live(dev, hash)?.is_none();
     Ok(Touched {
-        outcome: outcome(&name, used.result, !flags.is_empty(), gone),
+        outcome: outcome(&name, used.result, used.reached, !flags.is_empty(), gone),
         name,
         hash,
         way: Way::Use(used),
@@ -176,42 +179,37 @@ mod tests {
     use super::*;
     use crate::nav::went::Went;
 
-    fn said(name: &str, touch: Touch, flags: bool, gone: bool) -> Option<Outcome> {
-        outcome(name, touch, flags, gone)
-    }
-
     #[test]
-    fn the_words_come_from_what_was_seen_not_the_kind_alone() {
+    fn a_word_needs_the_use_to_have_come_to_something() {
         use Outcome::*;
-        let chest = "Obj_FakeTBox";
-        assert_eq!(said(chest, Touch::Event, true, false), Some(Opened));
+        let said = |name, touch, reached, flags, gone| outcome(name, touch, reached, flags, gone);
+        let (chest, lock, kid) = ("Obj_FakeTBox", "Obj_FakeLock", "Npc_FakeKid");
+        let (door, pot) = ("Obj_FakeDoor", "Obj_FakePot");
+        assert_eq!(said(chest, Touch::Event, true, true, false), Some(Opened));
         assert_eq!(
-            said(chest, Touch::Event, false, false),
+            said(chest, Touch::Event, true, false, false),
             None,
-            "no flag moved"
+            "no flag"
         );
+        assert_eq!(said(lock, Touch::Nothing, true, false, true), Some(Opened));
+        assert_eq!(said(kid, Touch::Event, true, false, false), Some(Talked));
         assert_eq!(
-            said("Obj_FakeLock", Touch::Event, false, true),
-            Some(Opened)
-        );
-        assert_eq!(
-            said("Npc_FakeKid", Touch::Event, false, false),
-            Some(Talked)
-        );
-        assert_eq!(said("Npc_FakeKid", Touch::Nothing, true, false), None);
-        assert_eq!(
-            said("Obj_FakeDoor", Touch::Entered, false, false),
+            said(door, Touch::Entered, true, false, false),
             Some(Entered)
         );
-        assert_eq!(said("Obj_FakeDoor", Touch::Event, true, false), None);
-        assert_eq!(said("Obj_FakePot", Touch::Event, false, true), Some(Broke));
-        assert_eq!(said("Obj_FakePot", Touch::Event, true, false), None);
-        assert_eq!(
-            said("Obj_FakeHeartPiece", Touch::Event, false, true),
-            Some(Took)
-        );
-        assert_eq!(said("Obj_FakeHeartPiece", Touch::Event, false, false), None);
-        assert_eq!(said("Obj_FakeTree", Touch::Event, true, true), None);
+        assert_eq!(said(pot, Touch::Nothing, true, false, true), Some(Broke));
+        // Never reached, or nothing came of it: no word, whatever moved.
+        for name in [chest, lock, kid, door, pot, "Obj_FakeTree"] {
+            assert_eq!(
+                said(name, Touch::Nothing, false, true, true),
+                None,
+                "{name}"
+            );
+        }
+        assert_eq!(said(chest, Touch::Nothing, true, true, false), None);
+        assert_eq!(said(kid, Touch::Nothing, true, true, false), None);
+        assert_eq!(said(door, Touch::Event, true, true, false), None);
+        assert_eq!(said(pot, Touch::Nothing, true, true, false), None);
     }
 
     #[test]
@@ -232,6 +230,7 @@ mod tests {
             hurt: None,
             side: None,
             shot: None,
+            reached: true,
         };
         let touched = Touched {
             name: "Obj_FakeTBox".into(),

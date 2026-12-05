@@ -67,6 +67,9 @@ pub struct Used {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub side: Option<Side>,
     pub shot: Option<PathBuf>,
+    /// Whether Link got close enough to act on it: a dive's is where he is.
+    #[serde(skip)]
+    pub reached: bool,
 }
 
 impl fmt::Display for Used {
@@ -300,7 +303,8 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             (_, Act::Over) if went.reason == Some(Reason::Event) => Touch::Event,
             _ => Touch::Nothing,
         };
-        self.used(placement, result, went, hearts, side, shot)
+        let used = self.used(placement, result, went, hearts, side, shot)?;
+        Ok(Used { reached, ..used })
     }
 
     /// Hold `button` for `ms` where Link is, and watch for what it starts
@@ -336,6 +340,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             result,
             went,
             hurt: (lost > 0).then_some(lost),
+            reached: true,
             side,
             shot: shot.into().filter(|s| self.input.shot(s).is_ok()),
         })
