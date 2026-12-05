@@ -522,6 +522,8 @@ test("a look paints the page, fades it and scales what it holds", async () => {
   const page = screen.getByText("The map").parentElement as HTMLElement;
   const root = page.parentElement as HTMLElement;
   expect(root.style.background).toBe("rgb(0, 177, 64)");
+  // The page's own backdrop gives way to it.
+  expect(root.style.getPropertyValue("--backdrop")).toBe("transparent");
   expect(root.style.opacity).toBe("0.6");
   expect(page.style.zoom).toBe("1.5");
   // The window is see-through, so only the page's own paint shows.

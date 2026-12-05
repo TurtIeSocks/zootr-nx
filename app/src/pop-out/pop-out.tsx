@@ -106,7 +106,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
         "flex h-screen flex-col",
         look.background === "theme" && "bg-background",
       )}
-      style={{ background: backdrop(look), opacity: look.opacity }}
+      style={{ ...backdrop(look), opacity: look.opacity }}
       onContextMenu={openMenu}
       onPointerDown={press}
       onFocus={press}

@@ -26,7 +26,7 @@ export function MapWindow({ bare = false }: { bare?: boolean }) {
 
   if (!state) return null;
   return (
-    <div className={cn("flex h-full flex-col", !bare && "bg-surface")}>
+    <div className={cn("flex h-full flex-col", !bare && "bg-backdrop-surface")}>
       <MapPanel
         state={state}
         filter={filter}

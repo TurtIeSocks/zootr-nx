@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { commands, events, type PopMode, type Show } from "@/bindings";
 import { sectionOf } from "@/items/layout";
 import { type Look, useUi } from "@/stores/ui";
@@ -34,9 +34,15 @@ export const BACKGROUNDS: [string, string][] = [
   ["#000000", "Black"],
 ];
 
-/** The style a look's background gives the page: none for the theme's. */
-export function backdrop(look: Look): string | undefined {
-  return look.background === "theme" ? undefined : look.background;
+/** The style a look's background gives a pop out: none for the theme's.
+ * Otherwise it paints the color itself, and the page's own backdrop
+ * (`bg-backdrop-*`) gives way to it. */
+export function backdrop(look: Look): CSSProperties | undefined {
+  if (look.background === "theme") return undefined;
+  return {
+    background: look.background,
+    "--backdrop": "transparent",
+  } as CSSProperties;
 }
 
 /** Whether the overlays are being arranged, as the app says. */
