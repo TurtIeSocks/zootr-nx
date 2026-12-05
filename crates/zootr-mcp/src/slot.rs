@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use zootr::config::{Config, Target, TestSetup};
+use zootr::config::{Config, TestSetup};
 use zootr::game;
 use zootr::gamedata::GameData;
 use zootr::generate::{self, Out};
@@ -21,7 +21,7 @@ use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
-use zootr_live::play::{self, Input, Launch};
+use zootr_live::play::{self, Input, Launch, Native};
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
@@ -189,10 +189,14 @@ impl World for Slot {
 
     fn reach(&self) -> Result<Reach> {
         let config = Config::load()?;
-        let target = Arc::new(config.target()?);
+        let target = config.target()?;
         let socket =
             (target.bridge.clone()).context("the slot's game has no bridge to reach it by")?;
-        let game = config.game.clone();
+        let (app, args) = (
+            target.app.clone(),
+            target.launch_args(config.game.as_deref())?,
+        );
+        let env = target.harness_env()?;
         let dump = config.dump();
         let romfs = game::prepare(&dump, None, &Run::silent())?;
         let gd = Arc::new(GameData::named(&romfs)?);
@@ -200,12 +204,13 @@ impl World for Slot {
         Ok(Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
             let dev = Dev::new(Game::over(bridge)?)?;
+            let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
+            input.obey(deadline.clone());
             Ok(Box::new(Live {
                 dev,
                 reader: reader.clone(),
                 gd: gd.clone(),
-                target: target.clone(),
-                game: game.clone(),
+                input,
                 deadline: deadline.clone(),
             }) as Box<dyn Play>)
         }))
@@ -218,19 +223,10 @@ struct Live {
     dev: Dev,
     reader: Arc<bounds::Reader>,
     gd: Arc<GameData>,
-    /// The slot, and the dump it names, its input is made for.
-    target: Arc<Target>,
-    game: Option<PathBuf>,
+    /// The game's input for the connection's life, its presses ended at
+    /// the connection's deadline.
+    input: Native,
     deadline: Deadline,
-}
-
-impl Live {
-    /// The game's input, its presses ended at the connection's deadline.
-    fn input(&self) -> Result<Box<dyn Input>> {
-        let mut input = play::input(&self.target, self.game.as_deref())?;
-        input.obey(self.deadline.clone());
-        Ok(input)
-    }
 }
 
 impl Play for Live {
@@ -274,7 +270,7 @@ impl Play for Live {
     }
 
     fn shot(&mut self, to: &Path) -> Result<()> {
-        part("shot", || self.input()?.shot(to))?;
+        part("shot", || self.input.shot(to))?;
         part("landed", || crate::shots::landed(to, &self.deadline))
     }
 
@@ -287,8 +283,6 @@ impl Play for Live {
     }
 
     fn dismiss(&mut self) -> Result<Dismissed> {
-        part("dismiss", || {
-            collect::dismiss(&self.dev, &mut self.input()?)
-        })
+        part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
     }
 }
