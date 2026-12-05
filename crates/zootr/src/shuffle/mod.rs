@@ -183,11 +183,13 @@ impl<'a> Dealer<'a, '_> {
     }
 
     /// What `c` brings to the pool. With every map and compass held from the
-    /// start, a map or compass chest brings a Red Rupee instead of its copy,
-    /// as a key chest does ([`keys::pooled`]).
+    /// start, a map or compass chest brings a filler instead of its copy. A
+    /// map isn't a key, so it takes the started items' filler
+    /// ([`starting::FILLER`]) rather than the key chest's stand-in, which
+    /// only exists to hold a slot for a dealt key copy ([`keys::swap_in`]).
     fn pooled(&self, c: &'a ItemCheck) -> &'a str {
         match self.open.maps {
-            MapsCompasses::Start if map_copies::pooled(c).is_some() => keys::INSTEAD,
+            MapsCompasses::Start if map_copies::pooled(c).is_some() => starting::FILLER,
             _ => pooled(c),
         }
     }
