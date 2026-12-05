@@ -21,6 +21,7 @@ use serde::Serialize;
 
 use super::Dev;
 use crate::enemies::ENEMY;
+use crate::enemies::shuffle::EnemyMap;
 use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
@@ -67,6 +68,17 @@ impl fmt::Display for Quarry {
             Self::At(n, [x, y, z]) => write!(f, "{n} at {x:.1},{y:.1},{z:.1}"),
         }
     }
+}
+
+/// The installed seed's enemy draw: empty with none installed, or one
+/// that keeps every enemy where the game puts it.
+fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
+    let history = crate::history::History::load()?;
+    let Ok(entry) = history.installed_entry() else {
+        return Ok(EnemyMap::new());
+    };
+    let new_game = crate::settings::NewGame::from_settings(&entry.settings, &[])?;
+    crate::enemies::shuffle::draw(romfs, &new_game)
 }
 
 /// An enemy near Link, with the Life it has left.
@@ -225,7 +237,9 @@ impl<M: Memory> Dev<M> {
                 let placed = (warp::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.hash == Some(*hash))
                     .with_context(|| format!("{map} has no placement {hash}"))?;
-                (placed.name, Some(placed.pose.at))
+                // The kind the installed seed drew there, if it drew anew.
+                let name = (installed_draw(romfs)?.remove(hash)).unwrap_or(placed.name);
+                (name, Some(placed.pose.at))
             }
         };
         // NPCs have a Life too, and a write leaves them at 0 until it's put back.

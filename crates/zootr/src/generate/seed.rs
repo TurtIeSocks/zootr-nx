@@ -509,9 +509,12 @@ pub fn generate(
     let report = report?;
     run.step(Step::Spoiler)?;
     let icons = icons::icons(seed, settings, extras);
+    let dump = crate::enemies::shuffle::Dump::of(romfs)?;
+    let drawn = crate::enemies::shuffle::Draw::of(&new_game).draw(&dump);
     let spoiler = format!(
-        "{}{}{}",
+        "{}{}{}{}",
         report.spoiler(&icons),
+        crate::enemies::shuffle::spoiler(&dump, &drawn)?,
         crate::colors::spoiler(&extras.colors),
         crate::audio::spoiler(&extras.audio)
     );
