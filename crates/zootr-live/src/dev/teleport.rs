@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
 use super::timing::timed;
-use super::{Dev, Place, State, known, places};
+use super::{Dev, Place, State, hold, known, places};
 use crate::live::Memory;
 use crate::world::Era;
 
@@ -48,26 +48,44 @@ impl<M: Memory> Dev<M> {
         spot: Spot,
         age: Option<Era>,
     ) -> Result<Teleported> {
+        self.teleport_holding(romfs, game, place, near, spot, age, None)
+    }
+
+    /// [`Dev::teleport`], and with `hold` it writes those entries
+    /// ([`hold::preset`]) before the teleport and all through its load,
+    /// which it waits for.
+    #[allow(clippy::too_many_arguments)]
+    pub fn teleport_holding(
+        &self,
+        romfs: &Romfs,
+        game: &Path,
+        place: &str,
+        near: Option<&str>,
+        spot: Spot,
+        age: Option<Era>,
+        hold: Option<&[String]>,
+    ) -> Result<Teleported> {
         let place = Place::parse(place)?;
         timed("places", || known(&place, &places(romfs)?))?;
         let aim = timed("aim", || {
             near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
         })?;
+        let entries = hold.unwrap_or_default();
+        hold::check(self, entries)?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
-        let went = if there {
-            ALREADY_THERE
-        } else {
-            timed("go", || self.go_as(&place, child))?
+        let go = || timed("go", || self.go_as(&place, child));
+        let went = match (there, aim.is_some() || hold.is_some()) {
+            (true, _) => {
+                hold::hold(self, entries)?;
+                ALREADY_THERE
+            }
+            (false, true) => self.go_holding(&place.map, entries, go)?,
+            (false, false) => go()?,
         };
         let beside = match aim {
-            Some(aim) => {
-                if !there {
-                    timed("land", || self.land(&place.map))?;
-                }
-                Some(aim.land(self, romfs, game)?)
-            }
+            Some(aim) => Some(aim.land(self, romfs, game)?),
             None => None,
         };
         Ok(Teleported { went, beside })

@@ -628,9 +628,15 @@ pub fn after<M: Memory, T>(
     let verdict = crate::dev::timing::timed("where", || match read(dev, romfs, game) {
         Ok(w) if w.verdict.is_in() && !always => None,
         Ok(w) => Some(w.verdict),
-        Err(e) => Some(Verdict::Unknown(format!("where: {e:#}"))),
+        Err(e) => Some(unread(&e)),
     });
     Followed { report, verdict }
+}
+
+/// The verdict when where Link stands couldn't be read: said, not an
+/// error, after a command that already ran.
+pub fn unread(e: &anyhow::Error) -> Verdict {
+    Verdict::Unknown(format!("where: {e:#}"))
 }
 
 #[cfg(test)]

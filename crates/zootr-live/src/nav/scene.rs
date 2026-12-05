@@ -219,10 +219,7 @@ impl fmt::Display for Entry {
         match self.border {
             Some(BorderKind::Drop) => write!(f, " to {:.1} m below", -height)?,
             Some(BorderKind::Step) => write!(f, " to {height:.1} m up")?,
-            None if height.abs() >= LEVEL => {
-                let way = if height > 0.0 { "up" } else { "down" };
-                write!(f, ", {:.1} m {way}", height.abs())?;
-            }
+            None => rise(f, height)?,
             _ => {}
         }
         if self.behind_wall {
@@ -246,15 +243,34 @@ impl fmt::Display for Entry {
     }
 }
 
+/// A thing's `height` above Link in words, unless it's level with him.
+pub(crate) fn rise(f: &mut fmt::Formatter, height: f32) -> fmt::Result {
+    if height.abs() < LEVEL {
+        return Ok(());
+    }
+    let way = if height > 0.0 { "up" } else { "down" };
+    write!(f, ", {:.1} m {way}", height.abs())
+}
+
+/// The first line of what's around Link: where he stands in `map`, and
+/// whether that's on its mesh.
+pub(crate) fn header(
+    f: &mut fmt::Formatter,
+    map: &str,
+    link: [f32; 3],
+    on_mesh: bool,
+) -> fmt::Result {
+    let [x, y, z] = link;
+    let mesh = if on_mesh { "on" } else { "off" };
+    write!(
+        f,
+        "Link in {map} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00"
+    )
+}
+
 impl fmt::Display for Scene {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let [x, y, z] = self.link;
-        let mesh = if self.on_mesh { "on" } else { "off" };
-        write!(
-            f,
-            "Link in {} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00",
-            self.map
-        )?;
+        header(f, &self.map, self.link, self.on_mesh)?;
         for e in &self.entries {
             write!(f, "\n{e}")?;
         }

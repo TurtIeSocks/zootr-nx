@@ -57,6 +57,12 @@ impl Aim {
     /// Warp Link there, by where the actor stands live when it's aimed at
     /// by hash and loaded, else by its placement.
     pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Warped> {
+        self.plan(dev, romfs, game)?.go(dev)
+    }
+
+    /// Decide where Link lands and how he faces, without moving him: a
+    /// spot no side clears, or the level unread, is refused here.
+    pub fn plan<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Planned> {
         let Self {
             target,
             spot,
@@ -89,7 +95,36 @@ impl Aim {
                 (at, None)
             }
         };
-        let yaw = yaw(&placed.name, &pose, at);
+        Ok(Planned {
+            target,
+            at,
+            yaw: yaw(&placed.name, &pose, at),
+            placed: Placed {
+                spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
+                live: live.is_some(),
+                auto,
+            },
+        })
+    }
+}
+
+/// An [`Aim`] decided: where Link lands, how he faces, and why there.
+pub struct Planned {
+    target: String,
+    at: [f32; 3],
+    yaw: Option<f32>,
+    placed: Placed,
+}
+
+impl Planned {
+    /// Warp Link there, and watch whether the game throws him back.
+    pub fn go<M: Memory>(self, dev: &Dev<M>) -> Result<Warped> {
+        let Self {
+            target,
+            at,
+            yaw,
+            placed,
+        } = self;
         let done = timed("warp", || dev.warp_facing(at, yaw))?;
         let thrown = timed("watch", || dev.thrown_back(at))?.map(|here| Thrown {
             at: here,
@@ -98,14 +133,50 @@ impl Aim {
         Ok(Warped {
             done: thrown.map_or(done, |_| "thrown back"),
             target,
-            placed: Some(Placed {
-                spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
-                live: live.is_some(),
-                auto,
-            }),
+            placed: Some(placed),
             yaw,
             thrown,
         })
+    }
+}
+
+/// A warp to a target, decided before anything is sent: onto a point, or
+/// beside a placement of Link's map, planned.
+pub enum Resolved {
+    Point(String, [f32; 3]),
+    Aimed(Planned),
+}
+
+/// Resolve a warp to `spot` of `target`, a placement hash or name of the
+/// map Link is in, or a point. Refuses as [`aim`] and [`Aim::plan`] do.
+pub fn resolve<M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    game: &Path,
+    target: &Target,
+    spot: Spot,
+) -> Result<Resolved> {
+    if let Some(at) = target.point() {
+        return Ok(Resolved::Point(target.to_string(), at));
+    }
+    let map = dev.map()?;
+    let aimed = aim(romfs, &map, target, spot, target.link(dev)?)?;
+    Ok(Resolved::Aimed(aimed.plan(dev, romfs, game)?))
+}
+
+impl Resolved {
+    /// Warp Link there.
+    pub fn land<M: Memory>(self, dev: &Dev<M>) -> Result<Warped> {
+        match self {
+            Resolved::Point(target, at) => Ok(Warped {
+                done: dev.warp(at)?,
+                target,
+                placed: None,
+                yaw: None,
+                thrown: None,
+            }),
+            Resolved::Aimed(planned) => planned.go(dev),
+        }
     }
 }
 
@@ -118,16 +189,5 @@ pub fn warp<M: Memory>(
     target: &Target,
     spot: Spot,
 ) -> Result<Warped> {
-    if let Some(at) = target.point() {
-        let done = dev.warp(at)?;
-        return Ok(Warped {
-            done,
-            target: target.to_string(),
-            placed: None,
-            yaw: None,
-            thrown: None,
-        });
-    }
-    let map = dev.state()?.map;
-    aim(romfs, &map, target, spot, target.link(dev)?)?.land(dev, romfs, game)
+    resolve(dev, romfs, game, target, spot)?.land(dev)
 }

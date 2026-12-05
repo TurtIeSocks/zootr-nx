@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 
 use super::Shape::Inline;
 use super::{
@@ -333,10 +333,20 @@ fn nonzero_of(
 /// and width. A scalar's saved copy sits right after. See
 /// [`value::encode`] for what's writable.
 pub fn locate(mem: &impl Memory, global: u64, hash: u32) -> Result<(&'static str, u64, usize)> {
+    inline(mem, global, hash)?
+        .with_context(|| format!("{hash:#010x} isn't a value the game holds inline"))
+}
+
+/// [`locate`], `None` for a hash the game holds no inline value for.
+pub fn inline(
+    mem: &impl Memory,
+    global: u64,
+    hash: u32,
+) -> Result<Option<(&'static str, u64, usize)>> {
     if let Some(((_, kind, _, Inline(off, len)), entry)) = find(mem, global, hash)? {
-        return Ok((kind, entry + *off as u64, *len));
+        return Ok(Some((kind, entry + *off as u64, *len)));
     }
-    bail!("{hash:#010x} isn't a value the game holds inline")
+    Ok(None)
 }
 
 /// The most array elements [`read`] spells out.

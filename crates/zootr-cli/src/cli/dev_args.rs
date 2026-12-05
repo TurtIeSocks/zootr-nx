@@ -48,6 +48,7 @@ pub(super) enum DevCommand {
     /// Send Link to `MAP/SPOT`, switching age first when it's the other
     /// age's map.
     Teleport {
+        #[arg(allow_hyphen_values = true)]
         place: String,
         /// Then warp beside this placed actor of the map, e.g.
         /// the one `probe actors` lists.
@@ -60,6 +61,13 @@ pub(super) enum DevCommand {
         /// map tests a target that age has no map for.
         #[arg(long = "as", value_enum)]
         age: Option<crate::world::Era>,
+        /// Write this GameData value before the teleport and all through
+        /// its load, which a load clears (a Business Scrub's seller flag):
+        /// `NAME=VALUE`, or a bare `NAME` for true. Repeat for more. Then
+        /// waits for the landing and says where Link is and whether he's in
+        /// bounds. `PLACE` may then be a target of Link's map too.
+        #[arg(long, value_name = "NAME=VALUE")]
+        hold: Vec<String>,
     },
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot
@@ -88,6 +96,12 @@ pub(super) enum DevCommand {
         /// Also terrain, areas, anchors and locators.
         #[arg(long)]
         all: bool,
+        /// One answer from the placements, the navmesh and the live
+        /// actors: the ground (walls, drops, steps) by clock hour, then
+        /// each thing once, `placed`, or `live` where a loaded actor
+        /// stands now.
+        #[arg(long, conflicts_with = "all")]
+        live: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -688,6 +702,34 @@ mod tests {
         };
         assert_eq!(secs, 60);
         assert_eq!(secs, crate::dev::REDIRECT_WAIT.as_secs());
+    }
+
+    #[test]
+    fn a_teleport_holds_each_value_it_is_given() {
+        let DevCommand::Teleport { hold, .. } =
+            dev("zootr dev teleport FakeTemple/FakeGate --hold FakeFlag --hold FakeDepth=9")
+        else {
+            panic!()
+        };
+        assert_eq!(hold, ["FakeFlag", "FakeDepth=9"]);
+        let DevCommand::Teleport { place, hold, .. } =
+            dev("zootr dev teleport -40,118,20 --hold FakeFlag")
+        else {
+            panic!()
+        };
+        assert_eq!((place.as_str(), hold.len()), ("-40,118,20", 1));
+        let DevCommand::Teleport { hold, .. } = dev("zootr dev teleport FakeTemple/FakeGate")
+        else {
+            panic!()
+        };
+        assert!(hold.is_empty());
+    }
+
+    #[test]
+    fn around_answers_live_or_with_all_never_both() {
+        assert!(parses("zootr dev around --live --radius 8 --json"));
+        assert!(parses("zootr dev around --all"));
+        assert!(!parses("zootr dev around --live --all"));
     }
 
     #[test]

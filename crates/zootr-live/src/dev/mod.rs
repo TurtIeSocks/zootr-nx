@@ -21,6 +21,7 @@ use crate::patch;
 
 pub mod aged;
 pub mod aim;
+pub mod arrive;
 pub mod body;
 pub mod checked;
 pub mod clock;
@@ -30,6 +31,7 @@ pub mod evidence;
 pub mod fight;
 mod here;
 mod hide;
+pub mod hold;
 pub mod moves;
 pub mod ocarina;
 mod place;
@@ -304,11 +306,16 @@ impl<M: Memory> Dev<M> {
         self.flag(IS_CHILD)
     }
 
-    pub fn state(&self) -> Result<State> {
+    /// The map Link is in.
+    pub fn map(&self) -> Result<String> {
         let map = self.value(MAP)?;
         let map = map.split(|&b| b == 0).next().unwrap_or_default();
+        Ok(String::from_utf8_lossy(map).into())
+    }
+
+    pub fn state(&self) -> Result<State> {
         Ok(State {
-            map: String::from_utf8_lossy(map).into(),
+            map: self.map()?,
             child: self.child()?,
             loading: self.flag(LOADING)?,
             event: self.event()?,
@@ -681,8 +688,13 @@ mod tests {
     use crate::live::tests::Fake;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
-    /// each write's field.
-    pub(super) struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
+    /// each write's field. A write below the mailbox (a GameData value) is
+    /// noted by nothing.
+    pub(super) struct Hook(
+        pub(super) Fake,
+        pub(super) u64,
+        pub(super) std::cell::RefCell<Vec<usize>>,
+    );
 
     impl Memory for Hook {
         fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
@@ -690,7 +702,9 @@ mod tests {
         }
 
         fn write(&self, at: u64, data: &[u8]) -> Result<()> {
-            let field = (at - self.1) as usize;
+            let Some(field) = at.checked_sub(self.1).map(|f| f as usize) else {
+                return self.0.write(at, data);
+            };
             self.2.borrow_mut().push(field);
             self.0.write(at, data)?;
             if field == offset_of!(Mailbox, asked) {
@@ -707,6 +721,15 @@ mod tests {
     /// A dev whose hook answers every request, over a fake game.
     pub(super) fn hooked() -> Dev<Hook> {
         hooked_with(|_| Vec::new())
+    }
+
+    /// [`hooked`] over `game`, a fake game whose GameData global is at
+    /// `global`.
+    pub(super) fn hooked_game(game: Fake, global: u64) -> Dev<Hook> {
+        Dev {
+            global,
+            ..hooked_with(|_| game.blocks())
+        }
     }
 
     /// [`hooked`], with the blocks of memory `blocks` gives from `main`
