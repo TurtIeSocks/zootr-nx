@@ -421,6 +421,32 @@ fn pick<T: Copy>(rng: &mut Rng, items: Vec<(T, u64)>) -> Option<T> {
     unreachable!("the roll is below the total")
 }
 
+/// What logic's `defeat` reads: the kind standing at each placement once
+/// the seed has drawn, and what each chest's gate waits on.
+pub struct Defeats {
+    dump: Arc<Dump>,
+    drawn: EnemyMap,
+}
+
+impl Defeats {
+    pub fn new(dump: Arc<Dump>, draw: &Draw) -> Self {
+        let drawn = draw.draw(&dump);
+        Self { dump, drawn }
+    }
+
+    /// The kind at placement `hash` on this seed, if it takes part.
+    pub fn kind(&self, hash: u64) -> Option<&str> {
+        (self.drawn.get(&hash))
+            .or_else(|| Some(&self.dump.placed.get(&hash)?.kind))
+            .map(String::as_str)
+    }
+
+    /// The placements chest `hash`'s gate waits on to die.
+    pub fn chest(&self, hash: u64) -> Option<&[u64]> {
+        self.dump.chests.get(&hash).map(Vec::as_slice)
+    }
+}
+
 /// Give each placement in `root` the kind `drawn` holds for it. Returns
 /// the hashes changed.
 pub fn place(root: &mut Byml, drawn: &EnemyMap) -> Result<Vec<u64>> {

@@ -140,6 +140,10 @@ pub struct Tools<'a> {
 }
 
 impl<'a> Tools<'a> {
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
     pub fn new(romfs: &'a Romfs) -> Self {
         Self {
             romfs,
