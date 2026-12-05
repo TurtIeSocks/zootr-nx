@@ -430,6 +430,11 @@ pub(crate) mod tests {
             Self(std::cell::RefCell::new(blocks))
         }
 
+        /// Its blocks, each a start and its bytes.
+        pub(crate) fn blocks(self) -> Vec<(u64, Vec<u8>)> {
+            self.0.into_inner()
+        }
+
         /// The block holding `at`, and how far into it `at` is.
         fn find<T>(&self, at: u64, f: impl FnOnce(&mut Vec<u8>, usize) -> Result<T>) -> Result<T> {
             let mut blocks = self.0.borrow_mut();

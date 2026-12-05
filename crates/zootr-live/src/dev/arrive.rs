@@ -89,8 +89,9 @@ impl fmt::Display for Arrived {
 }
 
 /// Why a warp to `to` asked `near` and as `age` is refused, with Link a
-/// `child` or not, before anything is sent.
-fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: bool) -> Option<String> {
+/// `child` or not (read only when an age is asked), before anything is
+/// sent.
+fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: Option<bool>) -> Option<String> {
     let To::Target(target) = to else {
         return None;
     };
@@ -99,10 +100,10 @@ fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: bool) -> Option
             "{target} is a target of Link's map: beside one goes with a MAP/SPOT"
         ));
     }
-    let asked = age.filter(|a| *a != Era::from(child))?;
+    let was = Era::from(child?);
+    let asked = age.filter(|a| *a != was)?;
     Some(format!(
-        "Link is {} and {target} is in his map: a warp as {asked} takes a MAP/SPOT",
-        Era::from(child)
+        "Link is {was} and {target} is in his map: a warp as {asked} takes a MAP/SPOT"
     ))
 }
 
@@ -129,11 +130,13 @@ pub fn arrive<M: Memory>(
             (Some(teleported.went), teleported.beside)
         }
         To::Target(target) => {
-            if let Some(why) = refused(to, near, age, dev.child()?) {
+            let child = age.map(|_| dev.child()).transpose()?;
+            if let Some(why) = refused(to, near, age, child) {
                 bail!(why);
             }
+            let resolved = stand::resolve(dev, romfs, target, side)?;
             hold::hold(dev, hold)?;
-            (None, Some(stand::warp(dev, romfs, game, target, side)?))
+            (None, Some(resolved.land(dev, romfs, game)?))
         }
     };
     let landed = match reader.read(dev) {
@@ -151,7 +154,96 @@ pub fn arrive<M: Memory>(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    use super::super::tests::{Hook, hooked_game};
     use super::*;
+    use crate::live::tests::{hash, ints};
+
+    /// A hooked dev over a fake game of two Ints, and an entry holding the
+    /// first at 42.
+    fn game() -> (Dev<Hook>, String) {
+        let dev = hooked_game(ints([5, 7]), 0x1000);
+        (dev, format!("#{:08x}=42", hash(2, 0)))
+    }
+
+    fn first(dev: &Dev<Hook>) -> u32 {
+        let bytes = crate::live::value(dev.game(), dev.global(), hash(2, 0)).unwrap();
+        u32::from_le_bytes(bytes[..4].try_into().unwrap())
+    }
+
+    /// What the hook was asked: the mailbox fields written.
+    fn asked(dev: &Dev<Hook>) -> usize {
+        dev.game().2.borrow().len()
+    }
+
+    fn reader() -> Option<Reader> {
+        let romfs = crate::game::dev_dump()?;
+        Some(Reader::new(romfs, Path::new(crate::game::DEV_DUMP)).unwrap())
+    }
+
+    #[test]
+    fn a_point_warps_with_its_values_held() {
+        let Some(reader) = reader() else { return };
+        let (dev, held) = game();
+        let to: To = "0,0,0".parse().unwrap();
+        let hold = [held];
+        let arrived = arrive(&dev, &reader, &to, None, Spot::default(), None, &hold).unwrap();
+        assert_eq!(first(&dev), 42);
+        assert_eq!(arrived.went, None);
+        let beside = arrived.beside.as_ref().unwrap();
+        assert_eq!((beside.done, beside.target.as_str()), ("warped", "0,0,0"));
+        assert_eq!(arrived.held, hold);
+        // The fake game has no map for the verdict to read.
+        assert!(matches!(arrived.landed, Landing::Unread(_)));
+    }
+
+    /// A name is resolved before anything is written: here it can't be,
+    /// as the fake game has no map to look it up in.
+    #[test]
+    fn a_target_that_does_not_resolve_writes_nothing() {
+        let Some(reader) = reader() else { return };
+        let (dev, held) = game();
+        let to: To = "Obj_FakeChest".parse().unwrap();
+        assert!(arrive(&dev, &reader, &to, None, Spot::default(), None, &[held]).is_err());
+        assert_eq!((first(&dev), asked(&dev)), (5, 0));
+    }
+
+    #[test]
+    fn a_spot_writes_its_values_before_the_go() {
+        let Some(reader) = reader() else { return };
+        let place = super::super::places(reader.romfs()).unwrap();
+        let place = place.into_iter().next().unwrap();
+        let (dev, held) = game();
+        let hold = [held];
+        // The fake game can't say Link's age, so the go is never asked.
+        let sent = arrive(
+            &dev,
+            &reader,
+            &To::Place(place),
+            None,
+            Spot::default(),
+            None,
+            &hold,
+        );
+        assert!(sent.is_err());
+        assert_eq!((first(&dev), asked(&dev)), (42, 0));
+        let (dev, held) = game();
+        let nowhere = To::Place(Place::parse("FakeNowhere/FakeGate").unwrap());
+        assert!(
+            arrive(
+                &dev,
+                &reader,
+                &nowhere,
+                None,
+                Spot::default(),
+                None,
+                &[held]
+            )
+            .is_err()
+        );
+        assert_eq!((first(&dev), asked(&dev)), (5, 0));
+    }
 
     #[test]
     fn a_spot_teleports_and_anything_else_is_a_target() {
@@ -172,15 +264,18 @@ mod tests {
     #[test]
     fn a_target_keeps_link_s_age_and_takes_no_near() {
         let target: To = "123".parse().unwrap();
-        assert_eq!(refused(&target, None, None, true), None);
-        assert_eq!(refused(&target, None, Some(Era::Child), true), None);
+        assert_eq!(refused(&target, None, None, None), None);
+        assert_eq!(refused(&target, None, Some(Era::Child), Some(true)), None);
         assert_eq!(
-            refused(&target, None, Some(Era::Adult), true).unwrap(),
+            refused(&target, None, Some(Era::Adult), Some(true)).unwrap(),
             "Link is child and 123 is in his map: a warp as adult takes a MAP/SPOT"
         );
-        assert!(refused(&target, Some("Obj_FakeChest"), None, true).is_some());
+        assert!(refused(&target, Some("Obj_FakeChest"), None, None).is_some());
         let place: To = "FakeTemple/FakeGate".parse().unwrap();
-        assert_eq!(refused(&place, Some("123"), Some(Era::Adult), true), None);
+        assert_eq!(
+            refused(&place, Some("123"), Some(Era::Adult), Some(true)),
+            None
+        );
     }
 
     fn arrived(went: Option<&'static str>, beside: Option<Warped>, held: &[&str]) -> Arrived {

@@ -109,6 +109,50 @@ impl Aim {
     }
 }
 
+/// A warp to a target, resolved before anything is sent: onto a point,
+/// or by an aim at a placement of Link's map.
+pub enum Resolved {
+    Point(String, [f32; 3]),
+    Aimed(Aim),
+}
+
+/// Resolve a warp to `spot` of `target`, a placement hash or name of the
+/// map Link is in, or a point. Refuses as [`aim`] does.
+pub fn resolve<M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    target: &Target,
+    spot: Spot,
+) -> Result<Resolved> {
+    if let Some(at) = target.point() {
+        return Ok(Resolved::Point(target.to_string(), at));
+    }
+    let map = dev.state()?.map;
+    Ok(Resolved::Aimed(aim(
+        romfs,
+        &map,
+        target,
+        spot,
+        target.link(dev)?,
+    )?))
+}
+
+impl Resolved {
+    /// Warp Link there.
+    pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Warped> {
+        match self {
+            Resolved::Point(target, at) => Ok(Warped {
+                done: dev.warp(at)?,
+                target,
+                placed: None,
+                yaw: None,
+                thrown: None,
+            }),
+            Resolved::Aimed(aim) => aim.land(dev, romfs, game),
+        }
+    }
+}
+
 /// Warp Link to `spot` of `target`, a placement hash or name of the map
 /// he's in, or onto `target`'s point.
 pub fn warp<M: Memory>(
@@ -118,16 +162,5 @@ pub fn warp<M: Memory>(
     target: &Target,
     spot: Spot,
 ) -> Result<Warped> {
-    if let Some(at) = target.point() {
-        let done = dev.warp(at)?;
-        return Ok(Warped {
-            done,
-            target: target.to_string(),
-            placed: None,
-            yaw: None,
-            thrown: None,
-        });
-    }
-    let map = dev.state()?.map;
-    aim(romfs, &map, target, spot, target.link(dev)?)?.land(dev, romfs, game)
+    resolve(dev, romfs, target, spot)?.land(dev, romfs, game)
 }
