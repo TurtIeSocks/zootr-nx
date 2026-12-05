@@ -3,6 +3,28 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.26.0] - 2026-12-05
+
+### Added
+
+- Read a check search's tags in dev mode
+- Narrow the map's pins and badges by the list's search
+- Find where the game's window sits on screen
+- Floating and docked pop outs
+- Floating pop outs are non-activating panels on the Mac
+- The mode menu is a system menu, so a collapsed pop out can open it
+
+### Fixed
+
+- The search's tag hint is a Tip, not a native title
+- Give the windmill's check whether Link holds the song
+- A panel never changes shape, so switching modes reopens it
+- Make and unmake panels on the main thread
+- A floating pop out leaves the game its key window
+- A click on a floating pop out gives the game its key back
+- A floating pop out takes key only to type, so clicks never flicker
+- Hand key back to the game without the panel blinking
+
 ## [0.25.1] - 2026-12-04
 
 ### Fixed
