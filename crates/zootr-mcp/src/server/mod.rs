@@ -27,7 +27,7 @@ use crate::stream::Ended;
 use crate::world::{Times, World};
 
 /// The control card: what each button does, for a player.
-pub(crate) const CARD: &str = include_str!("card.txt");
+pub(crate) const CARD: &str = include_str!("../card.txt");
 
 /// A tool that runs on the run's game: what it is to the gate, and its
 /// budget past a sense's.
