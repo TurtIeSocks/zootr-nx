@@ -346,6 +346,14 @@ test("the menu checks the mode the window is in", async () => {
   ]);
 });
 
+test("the menu's Close closes the pop out, in any mode", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await openMenu();
+  act(() => shownItem("Close").action?.());
+  expect(win.close).toHaveBeenCalled();
+});
+
 test("the menu says it's open while it shows, so it opens over a fullscreen game", async () => {
   show();
   await openMenu();

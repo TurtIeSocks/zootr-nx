@@ -1,4 +1,5 @@
 import { Menu } from "@tauri-apps/api/menu";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type DockSide, type PopMode, type Show } from "@/bindings";
 import { BACKGROUNDS, shows, takesClicks } from "@/pop-out/overlay";
 import { useUi } from "@/stores/ui";
@@ -55,7 +56,7 @@ const choices = <T>(
  * Window, Floating, Overlay, then Docked's sides (the game's modes
  * unpickable, with why, where its window can't be found). An overlay adds
  * Arrange, when it shows and whether it takes clicks. Every mode has its
- * Look. The bar's button, the dev header's and a right-click
+ * Look, and Close. The bar's button, the dev header's and a right-click
  * all open it.
  */
 export async function openModeMenu(): Promise<void> {
@@ -135,6 +136,8 @@ export async function openModeMenu(): Promise<void> {
           },
         ],
       },
+      { item: "Separator" as const },
+      { text: "Close", action: () => void getCurrentWindow().close() },
     ],
   });
   void shown?.close();

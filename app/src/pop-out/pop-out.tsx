@@ -10,7 +10,7 @@ import { commands } from "@/bindings";
 import { cn } from "@/lib/utils";
 import { FloatBar } from "@/pop-out/float-bar";
 import { openModeMenu } from "@/pop-out/mode-menu";
-import { backdrop, hasBar, useArranging } from "@/pop-out/overlay";
+import { backdrop, hasBar, useBar } from "@/pop-out/overlay";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
 
@@ -59,9 +59,8 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const [mode] = useUi.usePath("pop.mode");
   const [collapsed] = useUi.usePath("pop.collapsed");
   const [look] = useUi.usePath("pop.look");
-  const arranging = useArranging();
   const floats = mode !== "window";
-  const bar = hasBar(mode) || arranging;
+  const bar = useBar();
 
   // The window's own background shows only where the page has none.
   useEffect(() => {

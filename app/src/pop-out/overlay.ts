@@ -45,6 +45,15 @@ export function backdrop(look: Look): CSSProperties | undefined {
   } as CSSProperties;
 }
 
+/** Whether this pop out shows its bar: floating or docked, or an overlay
+ * being arranged. The bar holds the mode button then, so the page's own
+ * can hide. */
+export function useBar(): boolean {
+  const [mode] = useUi.usePath("pop.mode");
+  const arranging = useArranging();
+  return hasBar(mode) || arranging;
+}
+
 /** Whether the overlays are being arranged, as the app says. */
 export function useArranging(): boolean {
   const [arranging, setArranging] = useState(false);
