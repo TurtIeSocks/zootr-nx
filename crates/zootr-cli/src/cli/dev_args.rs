@@ -43,10 +43,11 @@ pub(super) enum DevCommand {
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot
     /// given as `x,y,z`. By hash it goes by where the actor stands now (a
-    /// pushed block), and lands clear of its collision.
+    /// pushed block), and lands clear of its collision. A name the map
+    /// places more than once is refused with each one's hash.
     Warp {
         #[arg(allow_hyphen_values = true)]
-        actor: String,
+        actor: crate::target::Target,
         /// Where by the actor to land. `auto` tries the spot `use` stands
         /// at, its top, its sides clear of it, then the floor under it, and
         /// lands on the first `dev where` judges in bounds, clear of other
@@ -81,10 +82,11 @@ pub(super) enum DevCommand {
         json: bool,
     },
     /// Walk Link to a placed actor of the current map, by its placement
-    /// hash from `probe actors`. Gives up with a reason (`no route`,
-    /// `blocked`, `left map`, `event` or `budget`), never silently.
+    /// hash from `probe actors` or a name the map places once. Gives up
+    /// with a reason (`no route`, `blocked`, `left map`, `event` or
+    /// `budget`), never silently.
     Go {
-        hash: u64,
+        target: crate::target::Target,
         /// Print the route (waypoints and the links, door, drop or step,
         /// between them) without moving Link.
         #[arg(long, conflicts_with_all = ["use_it", "warp", "budget"])]
@@ -167,9 +169,10 @@ pub(super) enum DevCommand {
     /// How far from a placed holder of the current map its button prompt
     /// shows: warp Link to spots along lines out from its front, farthest
     /// first, face it, and ask the vision model whether `word` is up. Says
-    /// each line's edge and every spot tried, by where Link stood.
+    /// each line's edge and every spot tried, by where Link stood. The
+    /// holder is its placement hash or a name the map places once.
     Reach {
-        hash: u64,
+        target: crate::target::Target,
         /// The prompt's word, like `Open` or `Lift`.
         #[arg(long, default_value = "Open")]
         word: String,
@@ -203,20 +206,22 @@ pub(super) enum DevCommand {
     /// after.
     Equip { item: String },
     /// Turn Link to face a placed actor of the current map, by its
-    /// placement hash, or a spot given as `x,y,z`, then ZL, for aiming: a
-    /// slingshot shot, a bomb throw or a run then goes its way. Says
-    /// whether he faces it and how far off it is.
+    /// placement hash or a name the map places once, or a spot given as
+    /// `x,y,z`, then ZL, for aiming: a slingshot shot, a bomb throw or a
+    /// run then goes its way. Says whether he faces it and how far off it
+    /// is.
     Face {
         #[arg(allow_hyphen_values = true)]
-        target: String,
+        target: crate::target::Target,
     },
-    /// Shoot an item on ZR at a placement hash or a spot `x,y,z`, above or
-    /// below Link too: face it, turn the camera until it looks through it,
-    /// then fire. Says `hit` from evidence (a flag changed, a hook pulled
-    /// Link, the target gone) and how far off the look was.
+    /// Shoot an item on ZR at a placement hash, a name the map places once
+    /// or a spot `x,y,z`, above or below Link too: face it, turn the camera
+    /// until it looks through it, then fire. Says `hit` from evidence (a
+    /// flag changed, a hook pulled Link, the target gone) and how far off
+    /// the look was.
     Aim {
         #[arg(allow_hyphen_values = true)]
-        target: String,
+        target: crate::target::Target,
         /// The item to fire, put on ZR through the menu unless it's there.
         /// Without it, whatever ZR holds fires.
         #[arg(long, value_enum)]
@@ -233,8 +238,9 @@ pub(super) enum DevCommand {
     Act {
         #[arg(value_enum)]
         r#move: crate::dev::moves::Move,
-        /// For `slash`: the target's placement hash.
-        target: Option<u64>,
+        /// For `slash`: the target's placement hash, or a name the map
+        /// places once.
+        target: Option<crate::target::Target>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -251,26 +257,29 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Take a pickup by its placement hash, as a player does: run through
-    /// it, then jump through it, then A on it. Says whether its live actor
-    /// went and the flags and counts that changed.
+    /// Take a pickup by its placement hash or a name the map places once,
+    /// as a player does: run through it, then jump through it, then A on
+    /// it. Says whether its live actor went and the flags and counts that
+    /// changed.
     Collect {
-        hash: u64,
+        target: crate::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
     },
-    /// Push (or pull) a block by its placement hash, from where its live
-    /// actor stands now: Link beside the face away from the way, facing
-    /// it, then A held with the stick, a step at a time. Says each step's
-    /// block and Link, and how it ended: `reached`, `stuck`, `climbed`
-    /// (Link mounted it), `no grab`, `left map`, `gone` or `max steps`.
+    /// Push (or pull) a block by its placement hash or a name the map
+    /// places once, from where its live actor stands now: Link beside the
+    /// face away from the way, facing it, then A held with the stick, a
+    /// step at a time. Says each step's block and Link, and how it ended:
+    /// `reached`, `stuck`, `climbed` (Link mounted it), `no grab`, `left
+    /// map`, `gone` or `max steps`.
     Push {
-        hash: u64,
+        target: crate::target::Target,
         /// Toward this anchor (its placement hash, from `probe
-        /// pushables`) or spot `x,y,z`, until the block reaches it.
+        /// pushables`, or its name) or spot `x,y,z`, until the block
+        /// reaches it.
         #[arg(long, allow_hyphen_values = true, conflicts_with = "dir")]
-        to: Option<String>,
+        to: Option<crate::target::Target>,
         /// Toward this clock hour from Link's facing (12 ahead).
         #[arg(long, required_unless_present = "to", value_parser = clap::value_parser!(u8).range(1..=12))]
         dir: Option<u8>,
@@ -284,12 +293,13 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Land a pond fish by its placement hash (fishsanity): cast from the
-    /// shore nearest it, let it bite, strike and reel, renting the rod
-    /// first if Link has none. Says `landed` and which fish (whichever
-    /// bit), or gives up: `no fish`, `no bite`, `escaped`, `event`.
+    /// Land a pond fish by its placement hash or a name the map places
+    /// once (fishsanity): cast from the shore nearest it, let it bite,
+    /// strike and reel, renting the rod first if Link has none. Says
+    /// `landed` and which fish (whichever bit), or gives up: `no fish`, `no
+    /// bite`, `escaped`, `event`.
     Fish {
-        hash: u64,
+        target: crate::target::Target,
         /// How long to keep casting, in seconds.
         #[arg(long, default_value_t = 600)]
         budget: u64,
@@ -297,11 +307,12 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Walk to where a placed actor of the current map is used from, face
-    /// it, then press A, or for a door walk through. Says `event`,
-    /// `entered` or `nothing`, and where a frame of the game was saved.
+    /// Walk to where a placed actor of the current map is used from, by its
+    /// placement hash or a name the map places once, face it, then press
+    /// A, or for a door walk through. Says `event`, `entered` or
+    /// `nothing`, and where a frame of the game was saved.
     Use {
-        hash: u64,
+        target: crate::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -548,6 +559,16 @@ mod tests {
     fn ocarina_takes_a_song_by_its_start_word() {
         assert!(parses("zootr dev ocarina song-of-time --json"));
         assert!(!parses("zootr dev ocarina scarecrow"));
+    }
+
+    #[test]
+    fn a_target_is_a_hash_a_name_or_a_point() {
+        assert!(parses("zootr dev go 42 --use"));
+        assert!(parses("zootr dev go Obj_FakePot"));
+        assert!(parses("zootr dev face -1.5,2,3"));
+        assert!(parses("zootr dev act slash Obj_FakeFoe"));
+        assert!(parses("zootr dev push Obj_FakeBlock --to 1,2,3"));
+        assert!(!parses("zootr dev use"));
     }
 
     #[test]

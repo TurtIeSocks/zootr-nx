@@ -26,6 +26,7 @@ use crate::live::Memory;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::shape::Solid;
 use crate::nav::{Level, act, clear, kept, kinds};
+use crate::target::Target;
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
 
 /// How far past its body a side warp lands, in m.
@@ -452,22 +453,25 @@ pub struct Aim {
     body: Option<Body>,
 }
 
-/// Aim at `spot` of `target`, a placement hash or actor name `map`
-/// places. Refuses an actor the map doesn't place, and `top` or `below`
+/// Aim at `spot` of `target`, a placement hash or a name `map` places
+/// once. Refuses one the map doesn't place, a name it places more than
+/// once (`link`, where Link stands, ranks the list), and `top` or `below`
 /// of one with no collision shape.
-pub fn aim(romfs: &Romfs, map: &str, target: &str, spot: Spot) -> Result<Aim> {
-    let hash = target.parse::<u64>().ok();
-    let placed = (warp::placements_in(romfs, map)?.into_iter())
-        .find(|p| hash.is_some() && p.hash == hash || p.name == target)
-        .with_context(|| {
-            format!("{target} isn't placed in {map}. `zootr probe actors` lists placed actors")
-        })?;
+pub fn aim(
+    romfs: &Romfs,
+    map: &str,
+    target: &Target,
+    spot: Spot,
+    link: Option<[f32; 3]>,
+) -> Result<Aim> {
+    let hash = target.written_hash();
+    let placed = target.placement(map, warp::placements_in(romfs, map)?, link)?;
     let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
     if body.is_none() && matches!(spot, Spot::Top | Spot::Below) {
         bail!("{} has no collision shape to land {spot} of", placed.name);
     }
     Ok(Aim {
-        target: target.into(),
+        target: target.to_string(),
         spot,
         hash,
         placed,
@@ -531,26 +535,27 @@ impl Aim {
     }
 }
 
-/// Warp Link to `spot` of `target`, a placement hash or actor name of the
-/// map he's in, or onto `target` read as a spot `x,y,z`.
+/// Warp Link to `spot` of `target`, a placement hash or name of the map
+/// he's in, or onto `target`'s point.
 pub fn warp<M: Memory>(
     dev: &Dev<M>,
     romfs: &Romfs,
     game: &Path,
-    target: &str,
+    target: &Target,
     spot: Spot,
 ) -> Result<Warped> {
-    if let Some(at) = warp::point(target) {
+    if let Some(at) = target.point() {
         let done = dev.warp(at)?;
         return Ok(Warped {
             done,
-            target: target.into(),
+            target: target.to_string(),
             placed: None,
             yaw: None,
             thrown: None,
         });
     }
-    aim(romfs, &dev.state()?.map, target, spot)?.land(dev, romfs, game)
+    let map = dev.state()?.map;
+    aim(romfs, &map, target, spot, target.link(dev)?)?.land(dev, romfs, game)
 }
 
 #[cfg(test)]

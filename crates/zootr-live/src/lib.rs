@@ -24,4 +24,5 @@ pub mod nav;
 pub mod play;
 pub mod recorder;
 pub mod sweep;
+pub mod target;
 pub mod timeline;

@@ -28,11 +28,10 @@ use crate::gear;
 use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
-use crate::nav::Level;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
-use crate::warp;
+use crate::target::{Picked, Target};
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -337,17 +336,6 @@ fn turn_to<M: Memory, I: Input>(
     Ok((look, TURNS))
 }
 
-/// `target` as a spot: `x,y,z`, or a placement hash of the current map.
-pub fn spot<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, target: &str) -> Result<[f32; 3]> {
-    Ok(match warp::point(target) {
-        Some(at) => at,
-        None => {
-            let hash = target.parse().context("a placement hash or a spot x,y,z")?;
-            Level::read(dev, romfs, game)?.placement(hash)?.pose.at
-        }
-    })
-}
-
 /// Put `want` on ZR through the menu, a second time if the first missed:
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
@@ -374,20 +362,23 @@ pub fn weapon(item: &str) -> Option<Weapon> {
     Weapon::ALL.into_iter().find(|w| w.item().get() == item)
 }
 
-/// Aim `item` at `target` (a placement hash or `x,y,z`) and fire, with
-/// the item put on ZR first unless it's there, or without `item` whatever
-/// ZR holds.
+/// Aim `item` at `target` and fire, with the item put on ZR first unless
+/// it's there, or without `item` whatever ZR holds.
 pub fn aim<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
-    target: &str,
+    target: &Target,
     item: Option<Weapon>,
 ) -> Result<Aimed> {
-    let at = spot(dev, romfs, game, target)?;
-    let hash = target.parse::<u64>().ok();
+    let picked = target.picked(dev, romfs)?;
+    let at = picked.spot(dev, romfs, game)?;
+    let hash = match picked {
+        Picked::Hash(hash) => Some(hash),
+        Picked::Point(_) => None,
+    };
     let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
     let item = match (item, held) {
         (Some(want), Some(held)) if want == held => want,

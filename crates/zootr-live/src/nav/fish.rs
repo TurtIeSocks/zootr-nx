@@ -241,7 +241,7 @@ fn cast<M: Memory, I: Input>(
     at: [f32; 3],
 ) -> Result<()> {
     let spot = format!("{},{},{}", at[0], at[1], at[2]);
-    act::faced(dev, input, romfs, game, &spot)?;
+    act::faced(dev, input, romfs, game, &spot.parse()?)?;
     input.hold("ZR", 1500)?;
     input.hold("ZR+X", 1000)?;
     sleep(Duration::from_millis(2500));
