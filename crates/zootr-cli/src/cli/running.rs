@@ -460,19 +460,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&stepped, false)?
         }
         DevCommand::Play { event } => said(&game.play(romfs, &event)?, false)?,
-        DevCommand::Apply { name } => {
-            let applied = game.apply_in(romfs, &saved_test(&name)?)?;
-            let held = applied
-                .held
-                .iter()
-                .map(|g| format!("{g} held before Apply"));
-            applied
-                .done
-                .into_iter()
-                .chain(held)
-                .collect::<Vec<_>>()
-                .join("\n")
-        }
+        DevCommand::Apply { name } => said(&game.apply_in(romfs, &saved_test(&name)?)?, false)?,
         DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
