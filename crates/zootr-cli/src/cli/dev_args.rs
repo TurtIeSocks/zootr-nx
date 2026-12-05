@@ -81,6 +81,18 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// The exact names the other commands take, from part of one: the
+    /// exact name first, then names holding the text (case ignored), then
+    /// near misses. `thing`s are the placements of Link's map with their
+    /// hashes, nearest first, or every map's names with no game up.
+    Find {
+        #[arg(value_enum)]
+        kind: crate::find::Kind,
+        text: String,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Walk Link to a placed actor of the current map, by its placement
     /// hash from `probe actors` or a name the map places once. Gives up
     /// with a reason (`no route`, `blocked`, `left map`, `event` or
@@ -569,6 +581,14 @@ mod tests {
         assert!(parses("zootr dev act slash Obj_FakeFoe"));
         assert!(parses("zootr dev push Obj_FakeBlock --to 1,2,3"));
         assert!(!parses("zootr dev use"));
+    }
+
+    #[test]
+    fn find_takes_a_kind_then_text() {
+        assert!(parses("zootr dev find item hook"));
+        assert!(parses("zootr dev find thing Obj_FakePot --json"));
+        assert!(!parses("zootr dev find hook"));
+        assert!(!parses("zootr dev find items hook"));
     }
 
     #[test]

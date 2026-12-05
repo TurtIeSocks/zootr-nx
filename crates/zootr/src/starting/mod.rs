@@ -12,7 +12,7 @@ use crate::{grant as inline, items};
 mod inventory;
 pub use inventory::{
     ARSENAL, BARRED, DEFAULT, Grant, NONE, SETTING, Start, WORDS, chest_item, click, granted,
-    grid_actor, items as view, onto, parse, upgrade,
+    grid_actor, items as view, onto, parse, upgrade, words,
 };
 
 /// What a starting item's chest holds instead.

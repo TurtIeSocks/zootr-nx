@@ -15,6 +15,7 @@ pub mod ap;
 pub mod around;
 pub mod derive;
 pub mod dev;
+pub mod find;
 pub mod game_window;
 pub mod gear;
 pub mod live;
