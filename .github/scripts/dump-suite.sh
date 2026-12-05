@@ -46,7 +46,7 @@ always=(
   a_check_without_a_rule_reads_in_ability_words
   a_rule_in_words_drops_the_age_and_opens_abilities_in_missing
   every_gift_has_a_giver
-  live_areas_maps_match_a_fresh_derive
+  derived_areas_maps_match_a_fresh_derive
   a_reached_check_says_what_it_lacks
   the_logic_matches_its_snapshot
   the_logic_schemas_are_fresh
