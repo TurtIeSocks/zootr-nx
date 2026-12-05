@@ -242,11 +242,17 @@ export const commands = {
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	/**
 	 *  Gives the calling pop out `shape`: its frame and level for the mode,
-	 *  its size for collapsed or not, and its place among the docked. Returns
+	 *  its size for collapsed or not, and its place among the docked. Says
 	 *  where the game's window is, as last seen, for a docked bar to say
-	 *  whether it's waiting for the game.
+	 *  whether it's waiting for the game, or that the pop out must be opened
+	 *  again for the mode.
 	 */
-	popOutShape: (shape: PopShape) => typedError<Frame | null, string>(__TAURI_INVOKE("pop_out_shape", { shape })),
+	popOutShape: (shape: PopShape) => typedError<Shaped, string>(__TAURI_INVOKE("pop_out_shape", { shape })),
+	/**
+	 *  Closes the calling pop out and opens it again, built for the mode the
+	 *  page just saved: one it can't take where it stands.
+	 */
+	popOutReopen: () => typedError<null, string>(__TAURI_INVOKE("pop_out_reopen")),
 	/**  Why docking can't work here, or none when it can. */
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
@@ -1821,6 +1827,19 @@ export type SettingsFile = {
 	line: string[],
 	lines?: never,
 });
+
+/**
+ *  What shaping a pop out came to: where the game's window is, as last
+ *  seen, or that the pop out must be opened again for its mode.
+ */
+export type Shaped = {
+	/**
+	 *  The mode needs the other kind of window (on the Mac, a panel for a
+	 *  floating one): save the view and call `pop_out_reopen`.
+	 */
+	reopen: boolean,
+	game: Frame | null,
+};
 
 /**  What a share code builds with, read without building it. */
 export type SharedBuild = {

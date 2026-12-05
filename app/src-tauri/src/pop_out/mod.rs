@@ -8,7 +8,7 @@
 mod dock;
 mod panel;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::utils::config::WindowConfig;
 use tauri::{
@@ -49,6 +49,23 @@ pub(crate) struct PopShape {
     size: Option<(u32, u32)>,
 }
 
+/// What shaping a pop out came to: where the game's window is, as last
+/// seen, or that the pop out must be opened again for its mode.
+#[derive(Debug, Serialize, Type)]
+pub(crate) struct Shaped {
+    /// The mode needs the other kind of window (on the Mac, a panel for a
+    /// floating one): save the view and call `pop_out_reopen`.
+    reopen: bool,
+    game: Option<Frame>,
+}
+
+/// The mode `label` was last in, as `ui.json` has it: what it's built for.
+fn saved_mode(label: &str) -> PopMode {
+    crate::ui::saved(label)
+        .and_then(|part| serde_json::from_value(part.pointer("/state/pop/mode")?.clone()).ok())
+        .unwrap_or(PopMode::Window)
+}
+
 /// The `tauri.conf.json` entry for `label`, or the error naming it. A
 /// section's window has the tracker's.
 pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a WindowConfig> {
@@ -66,26 +83,68 @@ pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a Wind
 }
 
 /// Opens the pop out named `label`, or brings it forward. It's built from
-/// its `tauri.conf.json` entry (a section's from the tracker's) and starts
-/// hidden: the page puts it back where it last sat, in the mode it had,
-/// then shows it, so it never lands somewhere and jumps.
+/// its `tauri.conf.json` entry (a section's from the tracker's) for the
+/// mode it was last in, and starts hidden: the page puts it back where it
+/// last sat, then shows it, so it never lands somewhere and jumps.
 pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
+    let floats = saved_mode(label) != PopMode::Window;
     let mut config = window_config(app, label)?.clone();
     config.label = label.to_string();
     config.visible = false;
+    config.decorations &= !floats;
+    config.always_on_top = floats;
+    config.visible_on_all_workspaces = floats;
     let window = tauri::WebviewWindowBuilder::from_config(app, &config)
         .and_then(|b| b.build())
         .map_err(|e| e.to_string())?;
+    if floats && let Err(e) = panel::set(&window, true) {
+        log::warn!("{label} floats as a plain window: {e}");
+    }
     let (app, label) = (app.clone(), label.to_string());
-    window.on_window_event(move |event| {
-        if let WindowEvent::Destroyed = event {
-            panel::forget(&app, &label);
+    window.on_window_event(move |event| match event {
+        // A panel closes as a window, the plugin's way: WebKit lets go of
+        // it through the window's own class.
+        WindowEvent::CloseRequested { .. } => {
+            if let Some(window) = app.get_webview_window(&label)
+                && let Err(e) = panel::set(&window, false)
+            {
+                log::warn!("{label} closes as a panel: {e}");
+            }
         }
+        WindowEvent::Destroyed => panel::forget(&app, &label),
+        _ => {}
     });
     Ok(())
+}
+
+/// Closes the calling pop out and opens it again, built for the mode the
+/// page just saved: one it can't take where it stands.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn pop_out_reopen(app: AppHandle, window: WebviewWindow) -> Res<()> {
+    panel::set(&window, false).map_err(|e| e.to_string())?;
+    let label = window.label().to_string();
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            let (app, label) = (app.clone(), label.clone());
+            std::thread::spawn(move || {
+                // Its label is free once the old window is gone.
+                for _ in 0..50 {
+                    if app.get_webview_window(&label).is_none() {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                if let Err(e) = open(&app, &label) {
+                    log::warn!("Couldn't open {label} again: {e}");
+                }
+            });
+        }
+    });
+    window.destroy().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -95,9 +154,10 @@ pub(crate) async fn dev_pop_out(app: AppHandle) -> Res<()> {
 }
 
 /// Gives the calling pop out `shape`: its frame and level for the mode,
-/// its size for collapsed or not, and its place among the docked. Returns
+/// its size for collapsed or not, and its place among the docked. Says
 /// where the game's window is, as last seen, for a docked bar to say
-/// whether it's waiting for the game.
+/// whether it's waiting for the game, or that the pop out must be opened
+/// again for the mode.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn pop_out_shape(
@@ -105,12 +165,23 @@ pub(crate) fn pop_out_shape(
     window: WebviewWindow,
     docks: State<'_, Docks>,
     shape: PopShape,
-) -> Res<Option<Frame>> {
+) -> Res<Shaped> {
+    let floats = shape.mode != PopMode::Window;
+    if panel::reopens(&window, floats).map_err(|e| e.to_string())? {
+        return Ok(Shaped {
+            reopen: true,
+            game: None,
+        });
+    }
     apply(&app, &window, &shape).map_err(|e| e.to_string())?;
     let label = window.label().to_string();
-    Ok(match shape.mode {
+    let game = match shape.mode {
         PopMode::Docked => docks.dock(&app, label, shape.side),
         _ => docks.undock(&label),
+    };
+    Ok(Shaped {
+        reopen: false,
+        game,
     })
 }
 
@@ -123,16 +194,12 @@ pub(crate) fn dock_refused() -> Option<String> {
 
 fn apply(app: &AppHandle, window: &WebviewWindow, shape: &PopShape) -> tauri::Result<()> {
     let floats = shape.mode != PopMode::Window;
-    // A window first stops being a panel, then takes its level back; a
-    // floating one becomes a panel last, so the panel's level stands.
-    if !floats {
-        panel::set(window, false)?;
-    }
-    window.set_decorations(!floats)?;
-    window.set_always_on_top(floats)?;
-    window.set_visible_on_all_workspaces(floats)?;
-    if floats {
-        panel::set(window, true)?;
+    // A panel was built floating and stays so: its level and desktops are
+    // its own, and a new title bar would crash it.
+    if !panel::is(window) {
+        window.set_decorations(!floats)?;
+        window.set_always_on_top(floats)?;
+        window.set_visible_on_all_workspaces(floats)?;
     }
     let config = window_config(app, window.label()).ok();
     if floats && shape.collapsed {

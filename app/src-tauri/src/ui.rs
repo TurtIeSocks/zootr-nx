@@ -100,6 +100,12 @@ fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<O
     Ok(changed.then_some(now))
 }
 
+/// `label`'s own part of `ui.json` as last saved, if there is one: what a
+/// window is built for before its page loads.
+pub(crate) fn saved(label: &str) -> Option<Value> {
+    load(&path().ok()?, label).ok()?.own
+}
+
 /// The calling window's part of `ui.json`, and the shared part.
 #[tauri::command]
 #[specta::specta]

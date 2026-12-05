@@ -2,7 +2,7 @@ import { getCurrentWindow, PhysicalPosition } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import { commands, events, type Frame } from "@/bindings";
 import { message } from "@/lib/api";
-import { useUi } from "@/stores/ui";
+import { saveUi, useUi } from "@/stores/ui";
 
 /** Whether this pop out is collapsed to its bar: only a floating or docked
  * one has a bar to collapse to. */
@@ -15,7 +15,8 @@ export const isCollapsed = () => {
  * Keeps this pop out's frame: puts it back where it last sat, in the mode
  * it had, then shows it (it opens hidden, so it never lands somewhere and
  * jumps); saves where it moves, and its size as it's resized while open;
- * and gives it its mode, side and collapse again whenever they change. A
+ * and gives it its mode, side and collapse again whenever they change,
+ * opening it again when the mode needs another kind of window. A
  * window that `fits` what it draws (the items, a section) sizes itself, so
  * its size isn't saved here.
  *
@@ -36,6 +37,7 @@ export function useWindowFrame(fits: boolean): Frame | null {
     const at = useUi.getPath("windowAt");
     const size = useUi.getPath("windowSize");
     let live = true;
+    let reopens = false;
     const placed =
       first && at && mode !== "docked"
         ? win.setPosition(new PhysicalPosition(at.x, at.y))
@@ -50,16 +52,22 @@ export function useWindowFrame(fits: boolean): Frame | null {
           size: size && [size.width, size.height],
         }),
       )
-      .then((r) => {
+      .then(async (r) => {
         if (r.status === "error")
           console.error(`Couldn't shape the window: ${r.error}`);
-        else if (live) setGame(r.data);
+        else if (r.data.reopen) {
+          // The mode needs another kind of window, built from what's saved.
+          await saveUi();
+          const done = await commands.popOutReopen();
+          if (done.status === "error") throw new Error(done.error);
+          reopens = true;
+        } else if (live) setGame(r.data.game);
       })
       .catch((e) => console.error(`Couldn't shape the window: ${message(e)}`))
       // It shows whatever the shaping did or didn't do, so it's never a
-      // window you can't see.
+      // window you can't see, unless another takes its place.
       .finally(() => {
-        if (first) void win.show();
+        if (first && !reopens) void win.show();
       });
     return () => {
       live = false;

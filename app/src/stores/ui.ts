@@ -408,16 +408,22 @@ export const backend: PersistStorage<Ui> = {
 export function batched(storage: PersistStorage<Ui>) {
   let pending: [string, Saved] | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const write = (item: [string, Saved]) =>
-    Promise.resolve(storage.setItem(...item)).catch((e) =>
-      console.error(`Couldn't save the view: ${message(e)}`),
+  let writing: Promise<void> = Promise.resolve();
+  const write = (item: [string, Saved]) => {
+    writing = Promise.resolve(storage.setItem(...item)).then(
+      () => {},
+      (e) => console.error(`Couldn't save the view: ${message(e)}`),
     );
+    return writing;
+  };
+  /** Writes what's waiting, and returns once every write has landed. */
   const flush = async () => {
     clearTimeout(timer);
     timer = undefined;
     const item = pending;
     pending = undefined;
     if (item) await write(item);
+    await writing;
   };
   const setItem = (name: string, value: Saved) => {
     if (timer) {
@@ -473,6 +479,11 @@ const file = batched(backend);
 export const useUi = createUi(
   import.meta.env.MODE === "test" ? memory() : file,
 );
+
+/** Returns once this window's view is in `ui.json`: before another
+ * window is built from it. */
+export const saveUi = (): Promise<void> =>
+  import.meta.env.MODE === "test" ? Promise.resolve() : file.flush();
 
 /** Takes the main window's shared part, unless it already has it. */
 function takeShared(shared: Value) {

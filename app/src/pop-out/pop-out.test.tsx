@@ -20,18 +20,29 @@ let onGame: ((e: { payload: Frame | null }) => void) | undefined;
 let game: Frame | null = null;
 /** Why docking can't work, or null when it can. */
 let refused: string | null = null;
+/** The mode the window needs another kind of window for, if any. */
+let reopenFor: string | null = null;
 
 const GAME: Frame = { x: 100, y: 100, width: 1280, height: 720 };
 
-const popOutShape = vi.fn((_: PopShape) => {
+const popOutShape = vi.fn((s: PopShape) => {
   calls.push("shape");
-  return Promise.resolve({ status: "ok", data: game });
+  const reopen = s.mode === reopenFor;
+  return Promise.resolve({
+    status: "ok",
+    data: { reopen, game: reopen ? null : game },
+  });
+});
+const popOutReopen = vi.fn(() => {
+  calls.push("reopen");
+  return Promise.resolve({ status: "ok", data: null });
 });
 
 vi.mock("@/bindings", () => ({
   FLOAT_BAR: 28,
   commands: {
     popOutShape: (s: PopShape) => popOutShape(s),
+    popOutReopen: () => popOutReopen(),
     dockRefused: () => Promise.resolve(refused),
   },
   events: {
@@ -109,6 +120,7 @@ afterEach(() => {
   onMove = onResize = onGame = undefined;
   game = null;
   refused = null;
+  reopenFor = null;
   vi.clearAllMocks();
 });
 
@@ -260,6 +272,24 @@ test("where docking can't work, its sides say why and can't be picked", async ()
   expect(await screen.findByText(refused)).toBeTruthy();
   const left = screen.getByRole("menuitemradio", { name: "Left of the game" });
   expect(left.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("a mode this window can't take opens it again, from the saved view", async () => {
+  reopenFor = "floating";
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+  await pick("Floating");
+  await waitFor(() => expect(popOutReopen).toHaveBeenCalled());
+  expect(calls.slice(-2)).toEqual(["shape", "reopen"]);
+  expect(useUi.getState().pop.mode).toBe("floating");
+});
+
+test("a window opened only to be opened again never shows", async () => {
+  reopenFor = "window";
+  show();
+  await waitFor(() => expect(popOutReopen).toHaveBeenCalled());
+  await act(async () => {});
+  expect(win.show).not.toHaveBeenCalled();
 });
 
 test("the bar's close closes the window", async () => {

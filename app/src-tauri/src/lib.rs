@@ -703,6 +703,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::parts::dev_warp_part,
             pop_out::dev_pop_out,
             pop_out::pop_out_shape,
+            pop_out::pop_out_reopen,
             pop_out::dock_refused,
             archipelago::ap_state,
             archipelago::ap_connect,

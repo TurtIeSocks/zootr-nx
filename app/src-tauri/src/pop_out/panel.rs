@@ -2,9 +2,16 @@
 //! click on it leaves the game the active app, so the game keeps reading
 //! the controller, and it shows over the game in fullscreen. A plain
 //! window did neither (PR #981). Elsewhere the window stays as it is.
+//!
+//! A window becomes a panel by a change of class, and WebKit watches the
+//! window through the class it had. Any change to the panel's frame view
+//! after that (its title bar, a close) throws in WebKit and takes the app
+//! down. So a panel is built borderless and floating and never changes
+//! shape: Window and Floating are different windows, and switching
+//! between them opens the pop out again.
 
 #[cfg(target_os = "macos")]
-pub(super) use mac::{forget, set};
+pub(super) use mac::{forget, is, reopens, set};
 
 #[cfg(target_os = "macos")]
 mod mac {
@@ -58,11 +65,36 @@ mod mac {
         Ok(())
     }
 
+    /// Whether `window` is a panel now.
+    pub(in crate::pop_out) fn is(window: &WebviewWindow) -> bool {
+        window
+            .app_handle()
+            .get_webview_panel(window.label())
+            .is_ok()
+    }
+
+    /// Whether `window` must be opened again to float, or to stop: it was
+    /// built with a title bar for a window, without one to float.
+    pub(in crate::pop_out) fn reopens(window: &WebviewWindow, floats: bool) -> tauri::Result<bool> {
+        Ok(window.is_decorated()? == floats)
+    }
+
     /// Forgets the panel a closed pop out was, so opening it again makes a
     /// new one: the plugin keeps it otherwise.
     pub(in crate::pop_out) fn forget(app: &AppHandle, label: &str) {
         app.remove_webview_panel(label);
     }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(super) fn is(_: &tauri::WebviewWindow) -> bool {
+    false
+}
+
+/// Elsewhere a window changes mode where it stands.
+#[cfg(not(target_os = "macos"))]
+pub(super) fn reopens(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<bool> {
+    Ok(false)
 }
 
 #[cfg(not(target_os = "macos"))]
