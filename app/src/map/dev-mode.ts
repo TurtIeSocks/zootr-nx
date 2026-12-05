@@ -2,14 +2,14 @@ import { useEffect } from "react";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
-/** Whether the map is in dev mode: kept on in this window, with Developer
- * Tools on. */
+/** Whether the map is in dev mode: one switch for every map window, with
+ * Developer Tools on. */
 export function useMapDev() {
   const [on] = useUi.usePath("mapDev");
   return useDevTools() && on;
 }
 
-/** Turns this window's map dev mode on or off. */
+/** Turns map dev mode on or off, in every map window. */
 export const toggleMapDev = () => useUi.setPath("mapDev", (on) => !on);
 
 /** Toggles map dev mode on ⌘⇧D (Ctrl+Shift+D), anywhere in the window,

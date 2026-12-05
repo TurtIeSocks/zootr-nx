@@ -338,16 +338,19 @@ const SHARED = [
   "mapBackground",
   "mapPinSize",
   "mapHiddenKinds",
+  "mapDev",
   "warpSpot",
 ] as const satisfies (keyof Ui)[];
 
 /** The shared keys any window sets, not only the main one: a pick in a
  * pop out leads in every window. The map's own settings are here because
- * the map pop out has its own copy of that popover. */
+ * the map pop out has its own copy of that popover, and dev mode is one
+ * switch for every map. */
 const ANY_WINDOW = [
   "warpSpot",
   "mapPinSize",
   "mapHiddenKinds",
+  "mapDev",
 ] as const satisfies (typeof SHARED)[number][];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
