@@ -236,6 +236,54 @@ test("a layer stays off in dev mode", async () => {
   expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
 });
 
+/** Types `query` into the list's search. */
+const search = (query: string) =>
+  fireEvent.change(screen.getByLabelText("Filter checks"), {
+    target: { value: query },
+  });
+
+test("the search takes the pins and the area's badge with it, as a layer does", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+  });
+  render(<MapTab />);
+  const badge = () =>
+    screen.getByRole("button", { name: "Fake Field" }).textContent;
+  expect(await badge()).toBe("2");
+  search("far");
+  await waitFor(() => expect(badge()).toBe("1"));
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
+  expect(mapList().queryByRole("button", { name: "Near" })).toBeNull();
+});
+
+test("in dev mode a tag searches its field, and out of it it's a word", async () => {
+  useConfig.setPath("config.dev_tools", true);
+  useUi.setPath("mapDev", true);
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  search("kind:pot");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
+  );
+  expect(screen.getByRole("button", { name: /^Near,/ })).toBeTruthy();
+  useUi.setPath("mapDev", false);
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
+  );
+});
+
 test("the layers button counts what's hidden, and Show all puts them back", async () => {
   await open();
   expect(screen.queryByRole("button", { name: /hidden/ })).toBeNull();
@@ -580,9 +628,7 @@ test("the list beside the map has this map's checks, then those off it", async (
   expect(here.getAllByRole("button").map((b) => b.textContent)).toEqual([
     "Far",
   ]);
-  expect(off.queryAllByRole("button")).toHaveLength(0);
   expect(list.getByRole("heading", { name: "On the map (1)" })).toBeTruthy();
-  expect(
-    list.getByRole("heading", { name: "Not on the map (0)" }),
-  ).toBeTruthy();
+  // No check off the map matches: its section goes.
+  expect(list.queryByRole("list", { name: "Not on the map" })).toBeNull();
 });

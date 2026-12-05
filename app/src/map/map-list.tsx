@@ -3,14 +3,16 @@ import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { SearchInput } from "@/components/search-input";
 import { cn } from "@/lib/utils";
+import { TAG_NAMES } from "@/map/check-query";
+import { useDevView } from "@/map/dev-view";
 import { statusOf } from "@/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapList}. */
 interface MapListProps {
-  /** The checks the map shows now. */
+  /** The checks the map shows now, the search kept. */
   here: Row[];
-  /** The checks no map shows. */
+  /** The checks no map shows, the search kept. */
   off: Row[];
   picked: string | null;
   onPick: (row: Row) => void;
@@ -18,15 +20,13 @@ interface MapListProps {
   onHover: (row: Row | null) => void;
 }
 
-/** Beside the map: the checks it shows now, then those no map shows,
- * both narrowed by a search kept with the window's view. */
+/** Beside the map: the checks it shows now, then those no map shows, and
+ * the search, kept with the window's view, that narrows them and the map. */
 export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
+  const dev = useDevView();
   const [query, setQuery] = useUi.usePath("map.query");
-  const q = query.trim().toLowerCase();
-  const found = (rows: Row[]) =>
-    q ? rows.filter((r) => nameOf(r).toLowerCase().includes(q)) : rows;
   const entries = (rows: Row[]) =>
-    found(rows).map((r) => (
+    rows.map((r) => (
       <li key={r.spot.hash}>
         <button
           type="button"
@@ -66,10 +66,15 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
           value={query}
           onChange={setQuery}
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+          title={
+            dev.on
+              ? `Words search names. Tags search the rest: ${TAG_NAMES.map((t) => `${t}:`).join(" ")}, "quoted phrases", -to leave out`
+              : undefined
+          }
           className="h-8 text-[13px]"
         />
       </div>
-      <Heading>On the map ({found(here).length})</Heading>
+      <Heading>On the map ({here.length})</Heading>
       <ul
         aria-label="Here"
         className="min-h-0 flex-1 overflow-auto text-[13px]"
@@ -80,9 +85,7 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
         // Its own list with its own scroll, so it stays in view however
         // long the list above runs.
         <>
-          <Heading className="border-t">
-            Not on the map ({found(off).length})
-          </Heading>
+          <Heading className="border-t">Not on the map ({off.length})</Heading>
           <ul
             aria-label="Not on the map"
             className="max-h-[40%] min-h-0 shrink-0 overflow-auto text-[13px]"
