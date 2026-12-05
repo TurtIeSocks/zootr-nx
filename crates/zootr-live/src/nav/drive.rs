@@ -99,6 +99,8 @@ pub trait Sense {
     fn hearts(&self) -> Result<i32>;
     /// Loading or in an event, so not in play.
     fn busy(&self) -> Result<bool>;
+    /// The item the last get window named, until another names one.
+    fn shown(&self) -> Result<String>;
 }
 
 impl<M: Memory> Sense for Dev<M> {
@@ -120,6 +122,10 @@ impl<M: Memory> Sense for Dev<M> {
 
     fn busy(&self) -> Result<bool> {
         Dev::busy(self)
+    }
+
+    fn shown(&self) -> Result<String> {
+        Dev::shown(self)
     }
 }
 

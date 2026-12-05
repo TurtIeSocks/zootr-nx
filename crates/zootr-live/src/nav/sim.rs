@@ -31,6 +31,10 @@ pub struct World {
     pub stale: Option<f32>,
     pub map: String,
     pub event: bool,
+    /// A map loading.
+    pub loading: bool,
+    /// The item the last get window named.
+    pub shown: String,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -40,10 +44,14 @@ pub struct World {
     /// Each button pressed.
     pub presses: Vec<String>,
     pub shots: Vec<PathBuf>,
+    /// Each control line queued.
+    pub queued: Vec<String>,
     /// Runs after each stick push has moved Link.
     pub after_push: Option<Hook>,
     /// Runs after each button press.
     pub after_press: Option<Hook>,
+    /// Runs before each read of what a get window named.
+    pub before_shown: Option<Hook>,
     /// Whether ZL has put the camera behind him since the last push.
     camera: bool,
 }
@@ -76,13 +84,17 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         stale: None,
         map: "Test".into(),
         event: false,
+        loading: false,
+        shown: String::new(),
         hearts: 12,
         walls: vec![],
         pushes: vec![],
         presses: vec![],
         shots: vec![],
+        queued: vec![],
         after_push: None,
         after_press: None,
+        before_shown: None,
         camera: false,
     }));
     (Eyes(world.clone()), Hands(world))
@@ -120,7 +132,7 @@ impl Sense for Eyes {
         Ok(State {
             map: world.map.clone(),
             child: true,
-            loading: false,
+            loading: world.loading,
             event: world.event,
             switches: Switches::default(),
         })
@@ -130,9 +142,15 @@ impl Sense for Eyes {
         Ok(self.0.borrow().hearts)
     }
 
-    /// Nothing loads in this world: only an event holds it.
     fn busy(&self) -> Result<bool> {
-        Ok(self.0.borrow().event)
+        let world = self.0.borrow();
+        Ok(world.event || world.loading)
+    }
+
+    fn shown(&self) -> Result<String> {
+        let mut world = self.0.borrow_mut();
+        run(&mut world, |w| &mut w.before_shown);
+        Ok(world.shown.clone())
     }
 }
 
@@ -204,6 +222,11 @@ impl Input for Hands {
 
     fn shot(&mut self, to: &Path) -> Result<()> {
         self.0.borrow_mut().shots.push(to.to_owned());
+        Ok(())
+    }
+
+    fn queue(&mut self, line: &str) -> Result<()> {
+        self.0.borrow_mut().queued.push(line.into());
         Ok(())
     }
 }

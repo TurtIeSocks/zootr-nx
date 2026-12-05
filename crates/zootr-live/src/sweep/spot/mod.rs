@@ -771,6 +771,7 @@ mod tests {
             hurt: None,
             side: None,
             shot: None,
+            reached: false,
         };
         // The sticks scrub's sweep rows: no route, 87.7 m off, no step.
         assert!(voided(&used(Touch::Nothing, 0, Some(87.7))));

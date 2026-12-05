@@ -67,6 +67,9 @@ pub struct Used {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub side: Option<Side>,
     pub shot: Option<PathBuf>,
+    /// Whether Link got close enough to act on it: a dive's is where he is.
+    #[serde(skip)]
+    pub reached: bool,
 }
 
 impl fmt::Display for Used {
@@ -240,8 +243,13 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// Walk to the spot `placement` needs and use it, saving a frame of
-    /// what came of it as `shot`.
-    pub fn touch(&mut self, graph: &Graph, placement: &Placement, shot: PathBuf) -> Result<Used> {
+    /// what came of it as `shot`, when given.
+    pub fn touch(
+        &mut self,
+        graph: &Graph,
+        placement: &Placement,
+        shot: impl Into<Option<PathBuf>>,
+    ) -> Result<Used> {
         let act = act_of(placement)?;
         let hearts = self.sense.hearts()?;
         let link = self.sense.link()?;
@@ -295,7 +303,8 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             (_, Act::Over) if went.reason == Some(Reason::Event) => Touch::Event,
             _ => Touch::Nothing,
         };
-        self.used(placement, result, went, hearts, side, shot)
+        let used = self.used(placement, result, went, hearts, side, shot)?;
+        Ok(Used { reached, ..used })
     }
 
     /// Hold `button` for `ms` where Link is, and watch for what it starts
@@ -305,7 +314,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         placement: &Placement,
         button: &str,
         ms: u64,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let hearts = self.sense.hearts()?;
         self.input.hold(button, ms)?;
@@ -314,7 +323,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// What came of using `placement`, with the hearts lost since Link had
-    /// `hearts`, and a frame saved as `shot`.
+    /// `hearts`, and a frame saved as `shot`, when given.
     fn used(
         &mut self,
         placement: &Placement,
@@ -322,7 +331,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         went: Went,
         hearts: i32,
         side: Option<Side>,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let lost = hearts - self.sense.hearts()?;
         Ok(Used {
@@ -331,8 +340,9 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             result,
             went,
             hurt: (lost > 0).then_some(lost),
+            reached: true,
             side,
-            shot: self.input.shot(&shot).is_ok().then_some(shot),
+            shot: shot.into().filter(|s| self.input.shot(s).is_ok()),
         })
     }
 }
@@ -347,9 +357,19 @@ pub fn used<M: Memory, I: Input>(
     hash: u64,
 ) -> Result<Used> {
     let level = Level::read(dev, romfs, game)?;
-    let graph = level.graph();
+    used_in(dev, input, &level, hash, Some(frame(hash)?))
+}
+
+/// [`used`] in `level`, Link's, saving a frame as `shot` when given.
+pub(crate) fn used_in<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    level: &Level,
+    hash: u64,
+    shot: Option<PathBuf>,
+) -> Result<Used> {
     let placement = level.placement(hash)?;
-    Drive::new(dev, input).touch(&graph, placement, frame(hash)?)
+    Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 
 /// Turn Link toward `at`, then ZL, so the camera sits behind him (or

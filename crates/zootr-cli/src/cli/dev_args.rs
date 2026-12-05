@@ -145,7 +145,9 @@ pub(super) enum DevCommand {
     /// `shot`) while reading where Link stands every frame, then say how
     /// far he went, how high and low, and how far he got before he fell
     /// below his start height. With `--out`, saves the frames and
-    /// `trace.json` there.
+    /// `trace.json` there. A button that steps in a row name stays held
+    /// across them (`ZR~1 ZR+X~0.2` holds ZR 1.2 s): a double tap needs a
+    /// `wait` between.
     Trace {
         #[arg(required = true, value_parser = crate::nav::trace::Step::parse)]
         steps: Vec<crate::nav::trace::Step>,
@@ -253,6 +255,20 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Put an item Link holds on through the menu, as a player can: one he
+    /// lacks is refused with what he holds, and nothing is given. With
+    /// `--at`, aim it there and fire as `aim` does, putting it on only when
+    /// ZR holds another. Says what ZR holds, and `hit` with `--at`.
+    Item {
+        /// The item, as `give` or `--start` names it.
+        name: String,
+        /// A placement hash, a name the map places once or a spot `x,y,z`.
+        #[arg(long, allow_hyphen_values = true)]
+        at: Option<crate::target::Target>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
     /// a jump attack; or a running roll), played while Link's position is
     /// read: says how far it took him and which way by clock hour. `slash`
@@ -342,6 +358,11 @@ pub(super) enum DevCommand {
     Use {
         #[arg(allow_hyphen_values = true)]
         target: crate::target::Target,
+        /// Pick the way by what the target is, a pickup collected, close
+        /// what the use opened, and say what it did (opened, talked,
+        /// entered, took, broke) and the flags that moved.
+        #[arg(long)]
+        close: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -622,12 +643,14 @@ mod tests {
             "reach -40,118,20",
             "face -40,118,20",
             "aim -40,118,20",
+            "item slingshot --at -40,118,20",
             "act slash -40,118,20",
             "collect -40,118,20",
             "push -40,118,20 --dir 3",
             "push 1 --to -40,118,20",
             "fish -40,118,20",
             "use -40,118,20",
+            "use -40,118,20 --close",
         ] {
             assert!(parses(&format!("zootr dev {line}")), "{line}");
         }

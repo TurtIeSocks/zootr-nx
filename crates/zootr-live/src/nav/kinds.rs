@@ -60,6 +60,7 @@ const fn kind(segment: &'static str, word: &'static str, act: Option<Act>) -> Ki
 /// The words logic tells kinds apart by, beside showing them.
 const DOOR: &str = "door";
 const CHEST: &str = "chest";
+const LOCK: &str = "lock";
 const POT: &str = "pot";
 const ITEM: &str = "item";
 const LADDER: &str = "ladder";
@@ -71,7 +72,7 @@ const KINDS: &[Kind] = &[
     kind("Door", DOOR, Some(Act::Through { stand: 1.0 })),
     // A chained door: A spends a key, from 0.6 m off the lock (Forest
     // Temple, Mac, 2026-11-16).
-    kind("Lock", "lock", Some(Act::Face { stand: 0.6 })),
+    kind("Lock", LOCK, Some(Act::Face { stand: 0.6 })),
     kind("TBox", CHEST, Some(Act::Face { stand: 0.8 })),
     kind("Pot", POT, Some(SLASH)),
     // Hyrule Field's shrubs are named for their drop table, not as grass.
@@ -141,6 +142,11 @@ pub fn is_door(name: &str) -> bool {
 /// Whether a placement named `name` is a chest.
 pub fn is_chest(name: &str) -> bool {
     word(name) == Some(CHEST)
+}
+
+/// Whether a placement named `name` is a chained door's lock.
+pub fn is_lock(name: &str) -> bool {
+    word(name) == Some(LOCK)
 }
 
 /// Whether a placement named `name` is a chest or a pot.

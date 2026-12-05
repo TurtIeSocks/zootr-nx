@@ -258,6 +258,12 @@ fn gathered(romfs: &Romfs) -> Result<Arc<(Vec<String>, Vec<String>)>> {
     })
 }
 
+/// The item names a find of items looks through, once per dump: the
+/// names `give` takes, the `--start` words and the progressive ids.
+pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
+    Ok(gathered(romfs)?.0.clone())
+}
+
 /// Every `MAP/SPOT`, once per dump.
 fn places(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
     static PLACES: PerDump<Arc<Vec<String>>> = PerDump::new();

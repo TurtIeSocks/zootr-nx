@@ -84,6 +84,8 @@ const IS_CHILD: &Name = flag::SEQUENCE_IS_CHILDHOOD;
 const LOADING: &Name = flag::SEQUENCE_IS_LOADING_BANC;
 /// Set as the title's menu opens.
 const TITLE: &Name = flag::UI_DEBUG_IS_OPENED_TITLE;
+/// The item the last get window named.
+const SHOWN: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 /// The event manager's playing event.
 const PLAYING: u64 = 104;
 /// How long a quest step's or grant's event gets to finish, and how often to look. The
@@ -283,6 +285,13 @@ impl<M: Memory> Dev<M> {
 
     fn flag(&self, name: &str) -> Result<bool> {
         Ok(self.value(name)?[0] & 1 == 1)
+    }
+
+    /// The item the last get window named, until another names one.
+    pub fn shown(&self) -> Result<String> {
+        let shown = self.value(SHOWN)?;
+        let shown = shown.split(|&b| b == 0).next().unwrap_or_default();
+        Ok(String::from_utf8_lossy(shown).into())
     }
 
     /// Whether the title's menu has opened, so it takes buttons.
