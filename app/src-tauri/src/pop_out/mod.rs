@@ -202,6 +202,12 @@ pub(crate) fn pop_out_shape(
         });
     }
     apply(&app, &window, &shape).map_err(|e| e.to_string())?;
+    // The system traces a window's shadow round what its page draws, so
+    // an overlay's see-through page would wear an outline that follows the
+    // map about.
+    if let Err(e) = window.set_shadow(shape.mode != PopMode::Overlay) {
+        log::warn!("{}: couldn't set its shadow: {e}", window.label());
+    }
     let label = window.label().to_string();
     if shape.mode == PopMode::Overlay {
         let (game, on) = placed.overlay(&app, &window, shape.overlay);
