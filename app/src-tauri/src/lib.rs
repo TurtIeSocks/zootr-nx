@@ -774,12 +774,14 @@ pub fn run() -> tauri::Result<()> {
         log::warn!("Couldn't write the bindings: {e}");
     }
     let builder = commands();
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(builder.invoke_handler())
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    let app = app.plugin(tauri_nspanel::init());
+    app.invoke_handler(builder.invoke_handler())
         .register_asynchronous_uri_scheme_protocol(colors::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             std::thread::spawn(move || {

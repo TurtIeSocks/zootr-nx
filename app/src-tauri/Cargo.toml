@@ -28,6 +28,9 @@ zootr = { workspace = true, features = ["specta"] }
 zootr-cli.workspace = true
 zootr-live = { workspace = true, features = ["specta"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-nspanel.workspace = true
+
 [dev-dependencies]
 scratch.workspace = true
 

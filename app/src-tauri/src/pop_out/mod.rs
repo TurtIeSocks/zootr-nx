@@ -2,14 +2,18 @@
 //! panel): opening them, and their modes. A pop out is a titled Window, or
 //! Floating (borderless, over everything, on every desktop, with the
 //! frontend's bar on top that it collapses to), or Docked: floating and
-//! held against a side of the game's window ([`dock`]).
+//! held against a side of the game's window ([`dock`]). On the Mac a
+//! floating one is a non-activating panel ([`panel`]).
 
 mod dock;
+mod panel;
 
 use serde::Deserialize;
 use specta::Type;
 use tauri::utils::config::WindowConfig;
-use tauri::{AppHandle, LogicalSize, Manager, PhysicalSize, Size, State, WebviewWindow};
+use tauri::{
+    AppHandle, LogicalSize, Manager, PhysicalSize, Size, State, WebviewWindow, WindowEvent,
+};
 use zootr_live::game_window::Frame;
 
 pub(crate) use dock::{DockSide, Docks, GameFrame};
@@ -72,10 +76,16 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     let mut config = window_config(app, label)?.clone();
     config.label = label.to_string();
     config.visible = false;
-    tauri::WebviewWindowBuilder::from_config(app, &config)
+    let window = tauri::WebviewWindowBuilder::from_config(app, &config)
         .and_then(|b| b.build())
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    let (app, label) = (app.clone(), label.to_string());
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            panel::forget(&app, &label);
+        }
+    });
+    Ok(())
 }
 
 #[tauri::command]
@@ -113,9 +123,17 @@ pub(crate) fn dock_refused() -> Option<String> {
 
 fn apply(app: &AppHandle, window: &WebviewWindow, shape: &PopShape) -> tauri::Result<()> {
     let floats = shape.mode != PopMode::Window;
+    // A window first stops being a panel, then takes its level back; a
+    // floating one becomes a panel last, so the panel's level stands.
+    if !floats {
+        panel::set(window, false)?;
+    }
     window.set_decorations(!floats)?;
     window.set_always_on_top(floats)?;
     window.set_visible_on_all_workspaces(floats)?;
+    if floats {
+        panel::set(window, true)?;
+    }
     let config = window_config(app, window.label()).ok();
     if floats && shape.collapsed {
         window.set_min_size(None::<Size>)?;
