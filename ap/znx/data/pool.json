@@ -924,7 +924,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -948,7 +948,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1422,7 +1422,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1434,7 +1434,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1458,7 +1458,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1470,7 +1470,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1615,7 +1615,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1639,7 +1639,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1687,7 +1687,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -1711,7 +1711,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -2467,7 +2467,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -2479,7 +2479,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -2555,7 +2555,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -2567,7 +2567,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3008,6 +3008,12 @@
           }
         },
         {
+          "count": 20,
+          "when": {
+            "setting": "maps-compasses=start"
+          }
+        },
+        {
           "count": 8,
           "when": {
             "setting": "cows"
@@ -3258,7 +3264,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3282,7 +3288,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3552,7 +3558,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3576,7 +3582,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3720,7 +3726,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
@@ -3744,7 +3750,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "maps-compasses"
+            "setting": "maps-compasses=anywhere"
           }
         }
       ],
