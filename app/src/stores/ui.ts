@@ -9,10 +9,12 @@ import { dotPath } from "zustand-dot";
 import {
   type CheckKind,
   commands,
+  type DockSide,
   type Edit,
   events,
   type FlagQuery,
   type Level,
+  type PopMode,
   type Value,
   type WarpSpot,
 } from "@/bindings";
@@ -80,14 +82,16 @@ export interface Ui {
   /** Shared: every window shows the main window's. */
   theme: Theme;
   /** Where this window last sat, in physical pixels, or null for wherever
-   * the OS puts it. Each window's part of `ui.json` is its own, so a
-   * tracker section's window keeps its own spot. Only a section's window
-   * reads it. */
+   * the OS puts it. Each window's part of `ui.json` is its own, so every
+   * pop out keeps its own spot. */
   windowAt: { x: number; y: number } | null;
-  /** How big this window last was, in physical pixels. Only ever set when
-   * a tracker section's window was made bigger than what it draws: at null
-   * the window is exactly as big as its tiles. */
+  /** How big this window last was open, in physical pixels, or null for its
+   * own size. A window sized to what it draws (the items, a section) sets
+   * it only when made bigger than that. */
   windowSize: { width: number; height: number } | null;
+  /** A pop out's mode, the side of the game it docks to, and whether it's
+   * collapsed to its bar. */
+  pop: { mode: PopMode; side: DockSide; collapsed: boolean };
   /** The Live tab's columns, view and filter. */
   live: {
     columns: Widths;
@@ -188,8 +192,6 @@ export interface Ui {
   dev: {
     /** The open tab. */
     tab: DevTab;
-    /** The window floats over the game. */
-    pinned: boolean;
     /** Warp's tab and each tab's search. */
     teleport: {
       tab: "places" | "actors";
@@ -228,6 +230,7 @@ const INITIAL: Ui = {
   theme: "system",
   windowAt: null,
   windowSize: null,
+  pop: { mode: "window", side: "right", collapsed: false },
   live: {
     columns: COLUMNS,
     quiet: true,
@@ -272,7 +275,6 @@ const INITIAL: Ui = {
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
   dev: {
     tab: "warp",
-    pinned: true,
     teleport: { tab: "places", places: "", actors: "" },
     give: { item: "", count: 1 },
     set: { name: "" },
@@ -517,10 +519,3 @@ export const nextTheme = () =>
     "theme",
     (t) => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length] ?? t,
   );
-
-/** Keeps the dev window over the game, or lets it drop behind. */
-export async function pin() {
-  const pinned = useUi.getPath("dev.pinned");
-  await getCurrentWindow().setAlwaysOnTop(!pinned);
-  useUi.setPath("dev.pinned", !pinned);
-}

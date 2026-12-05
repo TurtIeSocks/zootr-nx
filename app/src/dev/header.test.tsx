@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { DevWindow } from "@/dev/dev-window";
 import { useDev } from "@/stores/dev";
+import { useUi } from "@/stores/ui";
 import {
   devAge,
   devSwitches,
   devTeleport,
   devTime,
   game,
-  setAlwaysOnTop,
 } from "@/test/dev-game";
 import { fakeGame, renderReady } from "@/test/dev-window";
 
@@ -109,12 +109,16 @@ test("the switch chips show what the game holds, and a toggle sets one", async (
   expect(magic.getAttribute("aria-pressed")).toBe("true");
 });
 
-test("the pin takes the window off the top and back", async () => {
+test("the mode button floats the window over the game", async () => {
   await renderReady();
-  fireEvent.click(screen.getByRole("button", { name: "Unpin from the top" }));
-  await vi.waitFor(() => expect(setAlwaysOnTop).toHaveBeenCalledWith(false));
-  fireEvent.click(await screen.findByRole("button", { name: "Keep on top" }));
-  await vi.waitFor(() => expect(setAlwaysOnTop).toHaveBeenCalledWith(true));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Window mode" }), {
+    key: "Enter",
+  });
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "Floating" }),
+  );
+  expect(useUi.getState().pop.mode).toBe("floating");
+  act(() => useUi.setPath("pop.mode", "window"));
 });
 
 test("a poll that finds the game unchanged keeps what it held", async () => {

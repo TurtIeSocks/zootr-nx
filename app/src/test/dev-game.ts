@@ -139,7 +139,6 @@ export const devTime = vi.fn((_hour: number) => ok("set"));
 export const play = vi.fn((_t: string) => ok(null));
 /** The picked target's build status. */
 export const build = { kind: "current" };
-export const setAlwaysOnTop = vi.fn((_on: boolean) => Promise.resolve());
 
 /** What the dev window picks from. */
 export const OPTIONS = {
@@ -183,6 +182,7 @@ export const bindings = {
     status: () =>
       ok({ targets: [{ name: "FakeNative", build: { status: build } }] }),
     play: (t: string) => play(t),
+    dockRefused: () => Promise.resolve(null),
   },
 };
 
@@ -203,7 +203,7 @@ export function resetGame() {
   build.kind = "current";
 }
 
-/** Tauri's window, for the pin. */
+/** Tauri's window, which the dev panel asks nothing of. */
 export const fakeWindow = {
-  getCurrentWindow: () => ({ setAlwaysOnTop }),
+  getCurrentWindow: () => ({}),
 };

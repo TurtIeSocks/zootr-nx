@@ -1,9 +1,14 @@
-import { LoaderCircle, Moon, Pin, PinOff, Search, Sun } from "lucide-react";
+import { LoaderCircle, Moon, PanelTop, Search, Sun } from "lucide-react";
 import { commands } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -16,11 +21,11 @@ import { openPalette } from "@/dev/nav";
 import { call } from "@/lib/api";
 import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
+import { ModeItems } from "@/pop-out/mode-menu";
 import { send, useCanSend, useDev } from "@/stores/dev";
-import { pin, useUi } from "@/stores/ui";
 
 /** The window's head, always on screen: where Link is, his age, the
- * search and the pin, and the infinite switches. */
+ * search and the window mode, and the infinite switches. */
 export function Header() {
   return (
     <header className="flex flex-col gap-3 bg-surface p-4 pb-3">
@@ -36,7 +41,7 @@ export function Header() {
         >
           <Search />
         </TipButton>
-        <PinButton />
+        <ModeButton />
       </div>
       <InfinitySwitches />
     </header>
@@ -184,19 +189,18 @@ function TimeChip() {
   );
 }
 
-/** Keeps the window over the game, or lets it drop behind. */
-function PinButton() {
-  const [pinned] = useUi.usePath("dev.pinned");
+/** The window's mode: a window, floating over the game, or docked to it. */
+function ModeButton() {
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      className={cn(pinned && "text-primary-ink")}
-      aria-label={pinned ? "Unpin from the top" : "Keep on top"}
-      aria-pressed={pinned}
-      onClick={pin}
-    >
-      {pinned ? <Pin /> : <PinOff />}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-sm" variant="ghost" aria-label="Window mode">
+          <PanelTop />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <ModeItems />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

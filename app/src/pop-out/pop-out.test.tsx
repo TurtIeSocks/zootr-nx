@@ -1,0 +1,270 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Frame, PopShape } from "@/bindings";
+import { PopOut } from "@/pop-out/pop-out";
+import { useUi } from "@/stores/ui";
+
+/** What the window was asked to do, in the order it was asked. */
+let calls: string[] = [];
+let onMove: (() => void) | undefined;
+let onResize: (() => void) | undefined;
+let onGame: ((e: { payload: Frame | null }) => void) | undefined;
+/** Where the game's window is, as the backend last saw it. */
+let game: Frame | null = null;
+/** Why docking can't work, or null when it can. */
+let refused: string | null = null;
+
+const GAME: Frame = { x: 100, y: 100, width: 1280, height: 720 };
+
+const popOutShape = vi.fn((_: PopShape) => {
+  calls.push("shape");
+  return Promise.resolve({ status: "ok", data: game });
+});
+
+vi.mock("@/bindings", () => ({
+  FLOAT_BAR: 28,
+  commands: {
+    popOutShape: (s: PopShape) => popOutShape(s),
+    dockRefused: () => Promise.resolve(refused),
+  },
+  events: {
+    gameFrame: {
+      listen: (cb: (e: { payload: Frame | null }) => void) => {
+        onGame = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+  },
+}));
+
+const win = {
+  show: vi.fn(() => {
+    calls.push("show");
+    return Promise.resolve();
+  }),
+  setPosition: vi.fn(() => {
+    calls.push("move");
+    return Promise.resolve();
+  }),
+  close: vi.fn(() => Promise.resolve()),
+  startDragging: vi.fn(() => Promise.resolve()),
+  outerPosition: vi.fn(() => Promise.resolve({ x: 120, y: 240 })),
+  outerSize: vi.fn(() => Promise.resolve({ width: 640, height: 480 })),
+  onMoved: vi.fn((cb: () => void) => {
+    onMove = cb;
+    return Promise.resolve(() => {});
+  }),
+  onResized: vi.fn((cb: () => void) => {
+    onResize = cb;
+    return Promise.resolve(() => {});
+  }),
+};
+
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => win,
+  PhysicalPosition: class {
+    constructor(
+      public x: number,
+      public y: number,
+    ) {}
+  },
+}));
+
+/** A pop out holding a line of text, shown as its window's root does. */
+function show(fits = false) {
+  return render(
+    <PopOut title="Map" fits={fits}>
+      <p>The map</p>
+    </PopOut>,
+  );
+}
+
+/** The shape the window was last given. */
+const lastShape = () => popOutShape.mock.calls.at(-1)?.[0];
+
+/** Opens the right-click menu and picks `name`. */
+async function pick(name: string) {
+  fireEvent.contextMenu(screen.getByText("The map"));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+}
+
+beforeEach(() => {
+  useUi.setState({
+    windowAt: null,
+    windowSize: null,
+    pop: { mode: "window", side: "right", collapsed: false },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  calls = [];
+  onMove = onResize = onGame = undefined;
+  game = null;
+  refused = null;
+  vi.clearAllMocks();
+});
+
+test("a saved spot moves the window, then it's shaped, then it shows", async () => {
+  useUi.setPath("windowAt", { x: 300, y: 120 });
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+  expect(win.setPosition).toHaveBeenCalledWith({ x: 300, y: 120 });
+  expect(calls).toEqual(["move", "shape", "show"]);
+});
+
+test("with no saved spot it shows wherever the OS put it", async () => {
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+  expect(win.setPosition).not.toHaveBeenCalled();
+});
+
+test("a spot that can't be set still shows the window", async () => {
+  useUi.setPath("windowAt", { x: 300, y: 120 });
+  win.setPosition.mockImplementationOnce(() =>
+    Promise.reject(new Error("gone")),
+  );
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+});
+
+test("a window that can't be shaped still shows", async () => {
+  popOutShape.mockImplementationOnce(() =>
+    Promise.resolve({ status: "error", error: "gone" } as never),
+  );
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+});
+
+test("moving the window saves where it landed", async () => {
+  show();
+  await waitFor(() => expect(onMove).toBeTruthy());
+  await act(async () => onMove?.());
+  expect(useUi.getState().windowAt).toEqual({ x: 120, y: 240 });
+});
+
+test("it opens at the size it last had", async () => {
+  useUi.setPath("windowSize", { width: 800, height: 600 });
+  show();
+  await waitFor(() => expect(popOutShape).toHaveBeenCalled());
+  expect(lastShape()).toEqual({
+    mode: "window",
+    side: "right",
+    collapsed: false,
+    size: [800, 600],
+  });
+});
+
+test("resizing the window keeps its size, unless it fits what it draws", async () => {
+  show();
+  await waitFor(() => expect(onResize).toBeTruthy());
+  await act(async () => onResize?.());
+  expect(useUi.getState().windowSize).toEqual({ width: 640, height: 480 });
+
+  cleanup();
+  onResize = undefined;
+  useUi.setPath("windowSize", null);
+  show(true);
+  await waitFor(() => expect(win.onMoved).toHaveBeenCalledTimes(2));
+  expect(onResize).toBeUndefined();
+});
+
+test("a window has the system's bar, a floating one its own", async () => {
+  show();
+  expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
+  await pick("Floating");
+  expect(screen.getByText("Map")).toBeTruthy();
+  await waitFor(() => expect(lastShape()?.mode).toBe("floating"));
+});
+
+test("collapsing leaves the bar alone and keeps the open size", async () => {
+  useUi.setPath("pop.mode", "floating");
+  show();
+  await waitFor(() => expect(onResize).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Collapse" }));
+  await waitFor(() => expect(lastShape()?.collapsed).toBe(true));
+  expect(screen.getByText("The map").parentElement?.className).toContain(
+    "hidden",
+  );
+  // The shrink to the bar is no size to come back to.
+  await act(async () => onResize?.());
+  expect(useUi.getState().windowSize).toBeNull();
+
+  fireEvent.doubleClick(screen.getByText("Map"));
+  await waitFor(() => expect(lastShape()?.collapsed).toBe(false));
+});
+
+test("a window collapsed while floating opens as a window", async () => {
+  useUi.setPath("pop", { mode: "floating", side: "right", collapsed: true });
+  show();
+  await pick("Window");
+  await waitFor(() =>
+    expect(lastShape()).toMatchObject({ mode: "window", collapsed: false }),
+  );
+  expect(screen.getByText("The map").parentElement?.className).not.toContain(
+    "hidden",
+  );
+});
+
+test("docking picks the side and waits for the game until it's seen", async () => {
+  show();
+  await pick("Left of the game");
+  await waitFor(() =>
+    expect(lastShape()).toMatchObject({ mode: "docked", side: "left" }),
+  );
+  expect(await screen.findByText(/Waiting for the game/)).toBeTruthy();
+  await waitFor(() => expect(onGame).toBeTruthy());
+  act(() => onGame?.({ payload: GAME }));
+  expect(screen.queryByText(/Waiting for the game/)).toBeNull();
+});
+
+test("a docked window opens beside a game already seen", async () => {
+  game = GAME;
+  useUi.setPath("pop", { mode: "docked", side: "right", collapsed: false });
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+  expect(screen.queryByText(/Waiting for the game/)).toBeNull();
+});
+
+test("a docked window goes where the game says, not where it last sat", async () => {
+  useUi.setState({
+    windowAt: { x: 300, y: 120 },
+    pop: { mode: "docked", side: "right", collapsed: false },
+  });
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+  expect(win.setPosition).not.toHaveBeenCalled();
+  await act(async () => onMove?.());
+  expect(useUi.getState().windowAt).toEqual({ x: 300, y: 120 });
+});
+
+test("dragging a docked window's bar floats it", async () => {
+  useUi.setPath("pop", { mode: "docked", side: "right", collapsed: false });
+  show();
+  fireEvent.mouseDown(await screen.findByText("Map"), { button: 0 });
+  expect(useUi.getState().pop.mode).toBe("floating");
+  expect(win.startDragging).toHaveBeenCalled();
+});
+
+test("where docking can't work, its sides say why and can't be picked", async () => {
+  refused = "Docking finds the game's window on the Mac only, so far";
+  show();
+  fireEvent.contextMenu(screen.getByText("The map"));
+  expect(await screen.findByText(refused)).toBeTruthy();
+  const left = screen.getByRole("menuitemradio", { name: "Left of the game" });
+  expect(left.getAttribute("aria-disabled")).toBe("true");
+});
+
+test("the bar's close closes the window", async () => {
+  useUi.setPath("pop.mode", "floating");
+  show();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(win.close).toHaveBeenCalled();
+});
