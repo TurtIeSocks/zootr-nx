@@ -841,7 +841,6 @@ pub fn run() -> tauri::Result<()> {
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());
-            #[cfg(target_os = "macos")]
             pop_out::install_menu(app.handle())?;
             // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();

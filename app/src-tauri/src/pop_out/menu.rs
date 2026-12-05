@@ -26,7 +26,12 @@ struct Checks {
 }
 
 /// Sets the app's menu bar: the system's own, with Overlays before Window.
+/// Only on the Mac, like overlays: elsewhere a menu bar would sit on every
+/// window, pop outs included.
 pub(crate) fn install(app: &AppHandle) -> tauri::Result<()> {
+    if !cfg!(target_os = "macos") {
+        return Ok(());
+    }
     let check =
         |id: &str, text: &str| CheckMenuItem::with_id(app, id, text, true, false, None::<&str>);
     let arrange = check(ARRANGE, "Arrange overlays")?;
