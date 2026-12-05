@@ -146,6 +146,62 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
 }
 
 #[tokio::test]
+async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
+    let (server, world) =
+        crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
+    world.grant();
+    let (client, ..) = crate::fake_world::client(server.clone(), std::future::pending()).await;
+    crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+    world.fakes.opening(false);
+    let (began, begun) = std::sync::mpsc::channel();
+    let (go, gone) = std::sync::mpsc::channel::<()>();
+    let (cancel, cancelled) = tokio::sync::oneshot::channel::<()>();
+    let verb = move |_: &mut dyn Play, _: &Runner, _| {
+        began.send(()).unwrap();
+        gone.recv_timeout(Duration::from_secs(60)).unwrap();
+        anyhow::bail!("FakeCutShort")
+    };
+    let cancelled = async {
+        let _ = cancelled.await;
+    };
+    let acting = server.clone();
+    let first = tokio::spawn(async move {
+        let act = Duration::from_secs(10);
+        let ready = |_: &Runner, _| Ok(());
+        (acting.playing(
+            "FakeAct",
+            Role::Act,
+            act,
+            Nothing {},
+            cancelled,
+            ready,
+            verb,
+        ))
+        .await
+    });
+    tokio::task::spawn_blocking(move || begun.recv_timeout(Duration::from_secs(60)).unwrap())
+        .await
+        .unwrap();
+    cancel.send(()).unwrap();
+    go.send(()).unwrap();
+    let cut = first.await.unwrap().structured_content.unwrap();
+    assert_ne!(cut["kind"], "done", "{cut}");
+    let verb = |_: &mut dyn Play, _: &Runner, _| Ok(Said::done("FakeActed", "fake"));
+    let next = server.playing(
+        "FakeAct",
+        Role::Act,
+        Duration::from_secs(10),
+        Nothing {},
+        std::future::pending(),
+        |_, _| Ok(()),
+        verb,
+    );
+    let next = next.await.structured_content.unwrap();
+    assert_eq!(next["outcome"], "screen busy", "{next}");
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test]
 async fn see_and_frame_give_up_when_the_game_shows_nothing() {
     let (client, world) = playing().await;
     world.fakes.blinding(true);
