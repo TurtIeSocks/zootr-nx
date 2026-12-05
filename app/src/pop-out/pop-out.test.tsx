@@ -7,9 +7,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Frame, PopShape } from "@/bindings";
+import type { Frame, OnGame, PopShape } from "@/bindings";
 import { PopOut } from "@/pop-out/pop-out";
-import { useUi } from "@/stores/ui";
+import { POP, useUi } from "@/stores/ui";
 import { Menu, shownItem } from "@/test/native-menu";
 
 /** What the window was asked to do, in the order it was asked. */
@@ -17,6 +17,11 @@ let calls: string[] = [];
 let onMove: (() => void) | undefined;
 let onResize: (() => void) | undefined;
 let onGame: ((e: { payload: Frame | null }) => void) | undefined;
+let onArranging: ((e: { payload: boolean }) => void) | undefined;
+/** Where an overlay with no spot was put on the game. */
+let putOn: OnGame | null = null;
+/** The spot the app keeps for a drag while arranging, or null. */
+let spot: OnGame | null = null;
 /** Where the game's window is, as the backend last saw it. */
 let game: Frame | null = null;
 /** Why docking can't work, or null when it can. */
@@ -31,12 +36,13 @@ const popOutShape = vi.fn((s: PopShape) => {
   const reopen = s.mode === reopenFor;
   return Promise.resolve({
     status: "ok",
-    data: { reopen, game: reopen ? null : game },
+    data: { reopen, game: reopen ? null : game, on: putOn },
   });
 });
 const popOutTyping = vi.fn((_: boolean) =>
   Promise.resolve({ status: "ok", data: null }),
 );
+const overlayArrange = vi.fn((_: boolean) => Promise.resolve());
 const popOutReopen = vi.fn(() => {
   calls.push("reopen");
   return Promise.resolve({ status: "ok", data: null });
@@ -49,8 +55,17 @@ vi.mock("@/bindings", () => ({
     popOutReopen: () => popOutReopen(),
     popOutTyping: (t: boolean) => popOutTyping(t),
     dockRefused: () => Promise.resolve(refused),
+    overlayArranging: () => Promise.resolve(false),
+    overlayArrange: (on: boolean) => overlayArrange(on),
+    overlaySpot: () => Promise.resolve(spot),
   },
   events: {
+    arranging: {
+      listen: (cb: (e: { payload: boolean }) => void) => {
+        onArranging = cb;
+        return Promise.resolve(() => {});
+      },
+    },
     gameFrame: {
       listen: (cb: (e: { payload: Frame | null }) => void) => {
         onGame = cb;
@@ -61,6 +76,7 @@ vi.mock("@/bindings", () => ({
 }));
 
 const win = {
+  label: "map",
   show: vi.fn(() => {
     calls.push("show");
     return Promise.resolve();
@@ -124,15 +140,16 @@ beforeEach(() => {
   useUi.setState({
     windowAt: null,
     windowSize: null,
-    pop: { mode: "window", side: "right", collapsed: false },
+    pop: { ...POP, mode: "window", side: "right", collapsed: false },
   });
 });
 
 afterEach(() => {
   cleanup();
   calls = [];
-  onMove = onResize = onGame = undefined;
+  onMove = onResize = onGame = onArranging = undefined;
   game = null;
+  putOn = spot = null;
   refused = null;
   reopenFor = null;
   vi.clearAllMocks();
@@ -185,6 +202,7 @@ test("it opens at the size it last had", async () => {
     side: "right",
     collapsed: false,
     size: [800, 600],
+    overlay: { on: null, show: "always", clicks: true, fits: false },
   });
 });
 
@@ -228,7 +246,12 @@ test("collapsing leaves the bar alone and keeps the open size", async () => {
 });
 
 test("a window collapsed while floating opens as a window", async () => {
-  useUi.setPath("pop", { mode: "floating", side: "right", collapsed: true });
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "floating",
+    side: "right",
+    collapsed: true,
+  });
   show();
   await pick("Window");
   await waitFor(() =>
@@ -253,7 +276,12 @@ test("docking picks the side and waits for the game until it's seen", async () =
 
 test("a docked window opens beside a game already seen", async () => {
   game = GAME;
-  useUi.setPath("pop", { mode: "docked", side: "right", collapsed: false });
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "docked",
+    side: "right",
+    collapsed: false,
+  });
   show();
   await waitFor(() => expect(win.show).toHaveBeenCalled());
   expect(screen.queryByText(/Waiting for the game/)).toBeNull();
@@ -262,7 +290,7 @@ test("a docked window opens beside a game already seen", async () => {
 test("a docked window goes where the game says, not where it last sat", async () => {
   useUi.setState({
     windowAt: { x: 300, y: 120 },
-    pop: { mode: "docked", side: "right", collapsed: false },
+    pop: { ...POP, mode: "docked", side: "right", collapsed: false },
   });
   show();
   await waitFor(() => expect(win.show).toHaveBeenCalled());
@@ -272,7 +300,12 @@ test("a docked window goes where the game says, not where it last sat", async ()
 });
 
 test("dragging a docked window's bar floats it", async () => {
-  useUi.setPath("pop", { mode: "docked", side: "right", collapsed: false });
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "docked",
+    side: "right",
+    collapsed: false,
+  });
   show();
   fireEvent.mouseDown(await screen.findByText("Map"), { button: 0 });
   expect(useUi.getState().pop.mode).toBe("floating");
@@ -288,7 +321,12 @@ test("where docking can't work, its sides say why and can't be picked", async ()
 });
 
 test("the menu checks the mode the window is in", async () => {
-  useUi.setPath("pop", { mode: "docked", side: "top", collapsed: false });
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "docked",
+    side: "top",
+    collapsed: false,
+  });
   show();
   await openMenu();
   expect(shownItem("Above the game").checked).toBe(true);
@@ -379,4 +417,90 @@ test("the bar's close closes the window", async () => {
   show();
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(win.close).toHaveBeenCalled();
+});
+
+const ON: OnGame = { x: 0.75, y: 0.05, width: 0.2, height: 0.3 };
+
+test("an overlay keeps where the game put it, and has no bar till arranged", async () => {
+  game = GAME;
+  putOn = ON;
+  useUi.setPath("windowAt", { x: 300, y: 120 });
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(useUi.getState().pop.on).toEqual(ON));
+  // The game places it, so its floating spot isn't used.
+  expect(win.setPosition).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Window mode" })).toBeNull();
+
+  await waitFor(() => expect(onArranging).toBeTruthy());
+  act(() => onArranging?.({ payload: true }));
+  expect(screen.getByRole("button", { name: "Window mode" })).toBeTruthy();
+  // It has nothing to collapse to.
+  expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
+});
+
+test("an overlay moved while arranging keeps its spot on the game, not a window's", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(onMove).toBeTruthy());
+  spot = ON;
+  await act(async () => onMove?.());
+  expect(useUi.getState().pop.on).toEqual(ON);
+  expect(useUi.getState().windowAt).toBeNull();
+  // Moved by the game, not arranged: the app has no new spot.
+  spot = null;
+  useUi.setPath("pop.on", null);
+  await act(async () => onResize?.());
+  expect(useUi.getState().pop.on).toBeNull();
+  expect(useUi.getState().windowSize).toBeNull();
+});
+
+test("an overlay's menu arranges it and says when it shows", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await openMenu();
+  expect(shownItem("Overlay on the game").checked).toBe(true);
+  act(() => shownItem("Arrange overlays").action?.());
+  expect(overlayArrange).toHaveBeenCalledWith(true);
+  const shows = shownItem("Shows") as { items: { text: string }[] };
+  expect(shows.items.map((i) => i.text)).toContain(
+    "Left stick click toggles it",
+  );
+  expect(shownItem("Takes clicks").checked).toBe(true);
+});
+
+test("the game's modes can't be picked without the game's window", async () => {
+  refused = "Docking finds the game's window on the Mac only, so far";
+  show();
+  await openMenu();
+  expect(shownItem("Overlay on the game").enabled).toBe(false);
+  expect(() => shownItem("Arrange overlays")).toThrow();
+});
+
+test("a look paints the page, fades it and scales what it holds", async () => {
+  useUi.setPath("pop.mode", "floating");
+  useUi.setPath("pop.look", {
+    background: "#00b140",
+    opacity: 0.6,
+    scale: 1.5,
+  });
+  show();
+  const page = screen.getByText("The map").parentElement as HTMLElement;
+  const root = page.parentElement as HTMLElement;
+  expect(root.style.background).toBe("rgb(0, 177, 64)");
+  expect(root.style.opacity).toBe("0.6");
+  expect(page.style.zoom).toBe("1.5");
+  // The window is see-through, so only the page's own paint shows.
+  expect(document.body.style.backgroundColor).toBe("transparent");
+});
+
+test("the menu's look picks the background", async () => {
+  show();
+  await openMenu();
+  const look = shownItem("Look") as {
+    items: { text: string; items: { text: string; action: () => void }[] }[];
+  };
+  const background = look.items.find((i) => i.text === "Background");
+  act(() => background?.items.find((i) => i.text === "Transparent")?.action());
+  expect(useUi.getState().pop.look.background).toBe("transparent");
 });

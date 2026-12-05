@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Radar } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { commands, type MapState, type Row, type Stone } from "@/bindings";
 import { type Filter, keeps } from "@/checks/rows";
@@ -45,6 +45,8 @@ interface MapPanelProps {
   popOut?: boolean;
   /** Lists the checks the map shows beside it. */
   list?: boolean;
+  /** The minimap: the map and its pins alone, with no controls over it. */
+  bare?: boolean;
 }
 
 /** The map with every control over it, as the Map tab and the pop out
@@ -57,6 +59,7 @@ export function MapPanel({
   follow: mode,
   popOut,
   list,
+  bare,
 }: MapPanelProps) {
   const devTools = useDevTools();
   const { state, all, doors, view, error } = useDevMap(seeded);
@@ -97,8 +100,12 @@ export function MapPanel({
   );
   return (
     <DevContext value={view}>
-      <InlineError error={popping.error ?? error} className="px-3 pt-2" />
-      <LogicBanner className="px-3 pt-2" />
+      {!bare && (
+        <>
+          <InlineError error={popping.error ?? error} className="px-3 pt-2" />
+          <LogicBanner className="px-3 pt-2" />
+        </>
+      )}
       <div ref={box} className="flex min-h-0 flex-1">
         <MapView
           state={state}
@@ -117,39 +124,64 @@ export function MapPanel({
           following={follow.following}
           onMove={follow.moved}
           hidden={reveal.hidden}
-          keep="map"
+          keep={bare ? "minimap" : "map"}
           clock={clock}
-          follow={follow.button}
+          follow={bare ? undefined : follow.button}
           corner={
-            <>
-              {popOut && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      size="icon-sm"
-                      variant="secondary"
-                      className="shadow-md"
-                      aria-label="Pop out"
-                      disabled={popping.busy}
-                      onClick={() =>
-                        popping.run(() => call(commands.mapPopOut()))
-                      }
-                    >
-                      <ExternalLink />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="left">Pop the map out</TooltipContent>
-                </Tooltip>
-              )}
-              <MapSettings
-                filter={filter}
-                onFilter={onFilter}
-                lost={reveal.lost}
-                dev={view.on}
-              />
-              <MapLayers />
-              {devTools && <MapDevButton />}
-            </>
+            !bare && (
+              <>
+                {popOut && (
+                  <>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="secondary"
+                          className="shadow-md"
+                          aria-label="Pop out"
+                          disabled={popping.busy}
+                          onClick={() =>
+                            popping.run(() => call(commands.mapPopOut()))
+                          }
+                        >
+                          <ExternalLink />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        Pop the map out
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="secondary"
+                          className="shadow-md"
+                          aria-label="Minimap"
+                          disabled={popping.busy}
+                          onClick={() =>
+                            popping.run(() => call(commands.minimapPopOut()))
+                          }
+                        >
+                          <Radar />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        A minimap over the game, in place of its own
+                      </TooltipContent>
+                    </Tooltip>
+                  </>
+                )}
+                <MapSettings
+                  filter={filter}
+                  onFilter={onFilter}
+                  lost={reveal.lost}
+                  dev={view.on}
+                />
+                <MapLayers />
+                {devTools && <MapDevButton />}
+              </>
+            )
           }
         />
         {list && (

@@ -14,7 +14,9 @@ import {
   events,
   type FlagQuery,
   type Level,
+  type OnGame,
   type PopMode,
+  type Show,
   type Value,
   type WarpSpot,
 } from "@/bindings";
@@ -74,6 +76,16 @@ export type ActorSort = "az" | "near";
 /** Link's arrow on the pause map: its red. */
 export const LINK_RED = "#c62828";
 
+/** How a pop out looks, in every mode: a streamer's capture keys on it. */
+export interface Look {
+  /** "theme", "transparent", or a CSS color. */
+  background: string;
+  /** From 0.2 to 1. */
+  opacity: number;
+  /** Its content's zoom, from 0.5 to 2. */
+  scale: number;
+}
+
 export interface Ui {
   /** The view showing. */
   tab: Tab | "Settings";
@@ -89,9 +101,19 @@ export interface Ui {
    * own size. A window sized to what it draws (the items, a section) sets
    * it only when made bigger than that. */
   windowSize: { width: number; height: number } | null;
-  /** A pop out's mode, the side of the game it docks to, and whether it's
-   * collapsed to its bar. */
-  pop: { mode: PopMode; side: DockSide; collapsed: boolean };
+  /** A pop out's mode, the side of the game it docks to, whether it's
+   * collapsed to its bar, and as an overlay: its spot on the game, when it
+   * shows and whether it takes clicks (null for its own default, see
+   * `pop-out/overlay.ts`). Its look is every mode's. */
+  pop: {
+    mode: PopMode;
+    side: DockSide;
+    collapsed: boolean;
+    on: OnGame | null;
+    show: Show | null;
+    clicks: boolean | null;
+    look: Look;
+  };
   /** The Live tab's columns, view and filter. */
   live: {
     columns: Widths;
@@ -224,13 +246,24 @@ export interface Ui {
   };
 }
 
+/** A pop out's shape before it's changed. */
+export const POP: Ui["pop"] = {
+  mode: "window",
+  side: "right",
+  collapsed: false,
+  on: null,
+  show: null,
+  clicks: null,
+  look: { background: "theme", opacity: 1, scale: 1 },
+};
+
 const INITIAL: Ui = {
   tab: "Play",
   section: "settings",
   theme: "system",
   windowAt: null,
   windowSize: null,
-  pop: { mode: "window", side: "right", collapsed: false },
+  pop: POP,
   live: {
     columns: COLUMNS,
     quiet: true,
@@ -292,6 +325,8 @@ export type PlandoView = "table" | "map";
 
 /** The main window's label, the one that sets every shared key. */
 const MAIN = "main";
+/** The minimap's window, as `pop_out::MINIMAP` names it. */
+export const MINIMAP = "minimap";
 
 /** Keys the main window sets for every window. */
 const SHARED = [
@@ -447,13 +482,23 @@ export function memory(): PersistStorage<Ui> & { saved: Map<string, Saved> } {
   };
 }
 
+/** The mode a pop out opens in the first time: the minimap is an overlay,
+ * the rest windows. */
+function firstMode(): PopMode {
+  try {
+    return getCurrentWindow().label === MINIMAP ? "overlay" : "window";
+  } catch {
+    return "window";
+  }
+}
+
 export function createUi(
   storage: PersistStorage<Ui>,
   upgrades: Upgrade[] = UPGRADES,
 ) {
   return create<Ui>()(
     persist(
-      dotPath(() => INITIAL),
+      dotPath(() => ({ ...INITIAL, pop: { ...POP, mode: firstMode() } })),
       {
         name: "ui",
         storage,

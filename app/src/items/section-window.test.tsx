@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Cell, ItemsState, Section } from "@/bindings";
 import { SectionWindow } from "@/items/section-window";
 import { stop, useItems } from "@/stores/items";
-import { useUi } from "@/stores/ui";
+import { POP, useUi } from "@/stores/ui";
 
 const cell = (label: string, section: Section): Cell => ({
   section,
@@ -57,6 +57,7 @@ Object.defineProperty(window, "innerHeight", {
 /** The window a piece gets, with every call recorded. Its frame is 332x128
  * over a 300x100 page, so its own bar takes 32x28. */
 const win = {
+  label: "section-fake",
   setTitle: vi.fn(() => Promise.resolve()),
   setSize: vi.fn(() => Promise.resolve()),
   outerSize: vi.fn(() => Promise.resolve({ width: 332, height: 128 })),
@@ -112,7 +113,7 @@ afterEach(() => {
   useUi.setState({
     windowAt: null,
     windowSize: null,
-    pop: { mode: "window", side: "right", collapsed: false },
+    pop: { ...POP, mode: "window", side: "right", collapsed: false },
   });
   vi.clearAllMocks();
 });
@@ -172,7 +173,12 @@ test("a floating piece makes room for its bar", async () => {
 });
 
 test("a collapsed piece doesn't fit itself to its hidden tiles", async () => {
-  useUi.setPath("pop", { mode: "floating", side: "right", collapsed: true });
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "floating",
+    side: "right",
+    collapsed: true,
+  });
   show("Inventory");
   await waitFor(() => expect(recheck).toBeTruthy());
   await act(async () => recheck?.());

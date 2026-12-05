@@ -200,6 +200,11 @@ export const commands = {
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	/**
+	 *  Opens the minimap, or brings it forward: the map, bare, as an overlay
+	 *  over the game in place of its own minimap.
+	 */
+	minimapPopOut: () => typedError<null, string>(__TAURI_INVOKE("minimap_pop_out")),
+	/**
 	 *  Teleport Link to a map placing check `hash`, then to `spot` by its
 	 *  placement: dev mode's "Warp here". Says what the game did.
 	 */

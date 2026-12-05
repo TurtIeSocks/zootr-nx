@@ -7,8 +7,10 @@ import {
   useRef,
 } from "react";
 import { commands } from "@/bindings";
+import { cn } from "@/lib/utils";
 import { FloatBar } from "@/pop-out/float-bar";
 import { openModeMenu } from "@/pop-out/mode-menu";
+import { backdrop, hasBar, useArranging } from "@/pop-out/overlay";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
 
@@ -44,7 +46,11 @@ interface PopOutProps {
  * Every pop out's frame: back where it sat, in its mode, with the bar on
  * top while it floats or docks, and the mode menu on a right-click
  * anywhere in it. Collapsed, the page stays (and keeps its state) but only
- * the bar shows. A floating one takes the key window only while a field
+ * the bar shows. An overlay shows its bar only while the overlays are
+ * arranged. Every mode wears its look: a background (the theme's, none,
+ * or a color to key out), an opacity and a scale. A floating one's window
+ * is see-through, so the page paints its own background. A floating one
+ * takes the key window only while a field
  * in it has focus, and gives it back to the game after: the game reads the
  * controller only while its window is key.
  */
@@ -52,7 +58,17 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const game = useWindowFrame(fits);
   const [mode] = useUi.usePath("pop.mode");
   const [collapsed] = useUi.usePath("pop.collapsed");
+  const [look] = useUi.usePath("pop.look");
+  const arranging = useArranging();
   const floats = mode !== "window";
+  const bar = hasBar(mode) || arranging;
+
+  // The window's own background shows only where the page has none.
+  useEffect(() => {
+    const clear = floats ? "transparent" : "";
+    document.documentElement.style.backgroundColor = clear;
+    document.body.style.backgroundColor = clear;
+  }, [floats]);
 
   const typingNow = useRef(false);
   const say = (now: boolean) => {
@@ -86,16 +102,21 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the right-click menu is a shortcut; the bar's mode button and the dev header's reach it by keyboard.
     <div
-      className="flex h-screen flex-col"
+      className={cn(
+        "flex h-screen flex-col",
+        look.background === "theme" && "bg-background",
+      )}
+      style={{ background: backdrop(look), opacity: look.opacity }}
       onContextMenu={openMenu}
       onPointerDown={press}
       onFocus={press}
       onBlur={leave}
     >
-      {floats && (
-        <FloatBar title={title} waiting={mode === "docked" && !game} />
-      )}
-      <div className={floats && collapsed ? "hidden" : "min-h-0 flex-1"}>
+      {bar && <FloatBar title={title} waiting={mode === "docked" && !game} />}
+      <div
+        className={hasBar(mode) && collapsed ? "hidden" : "min-h-0 flex-1"}
+        style={look.scale === 1 ? undefined : { zoom: look.scale }}
+      >
         {children}
       </div>
     </div>

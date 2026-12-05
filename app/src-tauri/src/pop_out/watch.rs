@@ -131,9 +131,13 @@ impl Placed {
     }
 
     /// Where `window` is now, as a part of the game's window, kept as the
-    /// overlay's spot: none with no game, or for no overlay.
+    /// overlay's spot: none unless arranging (the watch's own moves aren't
+    /// a new spot), with no game, or for no overlay.
     pub(crate) fn spot(&self, window: &WebviewWindow) -> Option<OnGame> {
         let mut inner = self.0.lock().unwrap();
+        if !inner.arranging {
+            return None;
+        }
         let game = inner.frame?;
         let on = OnGame::from(&dock::logical_frame(window)?, &game);
         let (_, overlay) = (inner.overlays.iter_mut()).find(|(l, _)| l == window.label())?;

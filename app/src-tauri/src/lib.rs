@@ -692,6 +692,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_here,
             map::map_unseen,
             map::map_pop_out,
+            map::minimap_pop_out,
             map::dev_warp_check,
             map_dev::dev_logic,
             map_dev::dev_check_card,

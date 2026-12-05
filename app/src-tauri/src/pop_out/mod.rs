@@ -22,7 +22,7 @@ use zootr_live::game_window::Frame;
 
 pub(crate) use dock::DockSide;
 pub(crate) use overlay::{OnGame, OverlayShape};
-pub(crate) use watch::{Arranging, GameFrame, Placed};
+pub(crate) use watch::{Arranging, GameFrame, MINIMAP, Placed};
 
 use crate::Res;
 
@@ -75,7 +75,10 @@ pub(crate) struct Shaped {
 fn saved_mode(label: &str) -> PopMode {
     crate::ui::saved(label)
         .and_then(|part| serde_json::from_value(part.pointer("/state/pop/mode")?.clone()).ok())
-        .unwrap_or(PopMode::Window)
+        .unwrap_or(match label {
+            MINIMAP => PopMode::Overlay,
+            _ => PopMode::Window,
+        })
 }
 
 /// The `tauri.conf.json` entry for `label`, or the error naming it. A
