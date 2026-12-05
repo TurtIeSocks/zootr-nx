@@ -20,6 +20,7 @@ mod rolling;
 mod sales;
 mod table;
 mod weeding;
+mod windmill;
 mod zora;
 
 use sales::{
@@ -506,6 +507,10 @@ pub fn give_all(
     flows::edit(romfs, rewrites, rock_circle::FLOW, |f| {
         rock_circle::paid_once_cleared(f, &circle)
     })?;
+    // The windmill man teaches only while Link holds the Song of Storms, so a
+    // seed that put that song at another check leaves his check ungiven. With
+    // the songs shuffled he asks his own scene's played flag instead.
+    windmill::teach(romfs, rewrites, on)?;
     flows::edit(romfs, rewrites, FOUNTAIN, ungated)
 }
 
