@@ -356,6 +356,26 @@
 }
 
 /* Type styles from the tokens, for what Tailwind has no utility for. */
+/* A map's controls, which its Look can fade until the cursor is over the
+   window (pop-out/pop-out.tsx sets data-controls). */
+@utility map-control {
+  transition: opacity 150ms ease;
+  /* An overlay hears from the app whether it's hovered (data-hover). */
+  [data-controls="fade"][data-hover="false"]:not(:focus-within) &,
+  [data-controls="fade"]:not([data-hover]):not(:hover):not(:focus-within) & {
+    opacity: 0;
+  }
+}
+
+/* A page's own backdrop: the theme's color, unless its pop out's look
+   paints one (pop-out/overlay.ts, backdrop). */
+@utility bg-backdrop-canvas {
+  background-color: var(--backdrop, var(--canvas));
+}
+@utility bg-backdrop-surface {
+  background-color: var(--backdrop, var(--surface));
+}
+
 @utility type-display-sm {
   font-family: var(--font-display-stack);
   font-variation-settings:

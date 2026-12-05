@@ -17,6 +17,7 @@ import { call } from "@/lib/api";
 import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import { openModeMenu } from "@/pop-out/mode-menu";
+import { useBar } from "@/pop-out/overlay";
 import { send, useCanSend, useDev } from "@/stores/dev";
 
 /** The window's head, always on screen: where Link is, his age, the
@@ -184,8 +185,10 @@ function TimeChip() {
   );
 }
 
-/** The window's mode: a window, floating over the game, or docked to it. */
+/** The window's mode: a window, floating over the game, or docked to it.
+ * Hidden while the bar shows, since the bar has the same button. */
 function ModeButton() {
+  if (useBar()) return null;
   return (
     <Button
       size="icon-sm"

@@ -25,7 +25,8 @@ const toggle = () => useUi.setPath("pop.collapsed", (c) => !c);
 export function FloatBar({ title, waiting }: FloatBarProps) {
   const [mode] = useUi.usePath("pop.mode");
   const [collapsed] = useUi.usePath("pop.collapsed");
-  const drags = mode === "floating" || undefined;
+  // An overlay drags while it's arranged, the only time it has a bar.
+  const drags = mode === "floating" || mode === "overlay" || undefined;
 
   const undock = (e: MouseEvent) => {
     if (mode !== "docked" || e.button !== 0 || e.detail > 1) return;
@@ -40,18 +41,20 @@ export function FloatBar({ title, waiting }: FloatBarProps) {
       data-tauri-drag-region={drags}
       style={{ height: FLOAT_BAR }}
       className="flex shrink-0 select-none items-center gap-0.5 border-line border-b bg-surface px-1 text-ink text-xs"
-      onDoubleClick={toggle}
+      onDoubleClick={mode === "overlay" ? undefined : toggle}
       onMouseDown={undock}
     >
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label={collapsed ? "Open" : "Collapse"}
-        aria-expanded={!collapsed}
-        onClick={toggle}
-      >
-        {collapsed ? <ChevronRight /> : <ChevronDown />}
-      </Button>
+      {mode !== "overlay" && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={collapsed ? "Open" : "Collapse"}
+          aria-expanded={!collapsed}
+          onClick={toggle}
+        >
+          {collapsed ? <ChevronRight /> : <ChevronDown />}
+        </Button>
+      )}
       <span data-tauri-drag-region={drags} className="min-w-0 flex-1 truncate">
         {title}
         {waiting && (

@@ -7,6 +7,8 @@ interface Item {
   checked?: boolean;
   enabled?: boolean;
   action?: () => void;
+  /** A submenu's own items. */
+  items?: Item[];
 }
 
 /** The items of the menu last shown. */
@@ -23,9 +25,17 @@ export const Menu = {
   })),
 };
 
-/** The shown menu's item called `text`. */
+/** The item called `text` in `items` or a submenu of theirs. */
+const find = (items: Item[], text: string): Item | undefined => {
+  for (const i of items) {
+    const found = i.text === text ? i : i.items && find(i.items, text);
+    if (found) return found;
+  }
+};
+
+/** The shown menu's item called `text`, in it or a submenu. */
 export function shownItem(text: string): Item {
-  const found = shownItems.find((i) => i.text === text);
+  const found = find(shownItems, text);
   if (!found) throw new Error(`no "${text}" in ${JSON.stringify(shownItems)}`);
   return found;
 }

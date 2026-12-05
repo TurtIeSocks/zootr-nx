@@ -5,11 +5,12 @@
 //! writes through [`live`].
 
 use std::mem::offset_of;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use serde::{Deserialize, Serialize};
-use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, switches, traps};
+use serde::Serialize;
+use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, traps};
 
 use crate::ammo;
 use crate::checks::Swap;
@@ -39,6 +40,7 @@ mod setup;
 mod slay;
 pub mod stand;
 pub mod status;
+mod switch;
 pub use status::Switch;
 pub mod teleport;
 pub mod timing;
@@ -50,6 +52,7 @@ pub use setup::{Applied, Goal, Value, near, refusals, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
+pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the
 // AP client's to read.
@@ -99,38 +102,6 @@ pub struct State {
     /// An event is playing.
     pub event: bool,
     pub switches: Switches,
-}
-
-/// The dev switches: what the hook keeps at its cap on Link's update.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename = "DevSwitches")]
-pub struct Switches {
-    pub health: bool,
-    pub magic: bool,
-    /// Every ammo kind and rupees.
-    pub resources: bool,
-}
-
-impl Switches {
-    const BITS: [u32; 3] = [switches::HEALTH, switches::MAGIC, switches::RESOURCES];
-
-    /// The word the hook reads.
-    pub fn word(self) -> u32 {
-        let on = [self.health, self.magic, self.resources];
-        (Self::BITS.iter().zip(on))
-            .filter(|(_, on)| *on)
-            .fold(0, |word, (bit, _)| word | bit)
-    }
-
-    pub fn from_word(word: u32) -> Self {
-        let [health, magic, resources] = Self::BITS.map(|bit| word & bit != 0);
-        Self {
-            health,
-            magic,
-            resources,
-        }
-    }
 }
 
 /// A request for the hook.
@@ -210,6 +181,10 @@ pub struct Dev<M = Game> {
     game: M,
     global: u64,
     main: u64,
+    /// Held while a request is in the mailbox: the app asks from several
+    /// threads (the maps' polls, the dev panel), and two at once would
+    /// each count the other's answer as theirs.
+    asking: Mutex<()>,
 }
 
 impl Dev<Game> {
@@ -231,7 +206,12 @@ impl<M: Memory> Dev<M> {
             game.read(main + u64::from(at), want.len())? == want,
             "the dev panel's hook isn't in the game. Reinstall the seed, then restart the game"
         );
-        Ok(Self { game, global, main })
+        Ok(Self {
+            game,
+            global,
+            main,
+            asking: Mutex::new(()),
+        })
     }
 
     pub fn game(&self) -> &M {
@@ -365,26 +345,6 @@ impl<M: Memory> Dev<M> {
         Ok(events == 0 || self.game.u64(events + PLAYING)? != 0)
     }
 
-    /// The dev switches the hook holds.
-    pub fn switches(&self) -> Result<Switches> {
-        let word = self.game.u32(self.main + u64::from(SWITCHES))?;
-        Ok(Switches::from_word(word))
-    }
-
-    /// Turn the dev switches on or off. The hook reads them on Link's
-    /// next update.
-    pub fn set_switches(&self, switches: Switches) -> Result<()> {
-        let word = switches.word().to_le_bytes();
-        self.game.write(self.main + u64::from(SWITCHES), &word)
-    }
-
-    /// Drop Link's hearts to zero on his next update, as a last hit would.
-    pub fn kill(&self) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
-        let word = self.game.u32(at)? | switches::KILL;
-        self.game.write(at, &word.to_le_bytes())
-    }
-
     /// Spring an ice trap on Link: he freezes once he's free to. How many
     /// were waiting before it.
     pub fn freeze(&self) -> Result<u32> {
@@ -420,6 +380,7 @@ impl<M: Memory> Dev<M> {
 
     /// Hand `request` to the hook and wait for its answer.
     fn send(&self, request: &Request) -> Result<Outcome> {
+        let _one = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         let mail = self.main + u64::from(MAILBOX);
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {
@@ -755,6 +716,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         }
     }
 
@@ -768,6 +730,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global,
             main,
+            asking: Default::default(),
         };
         let give = Request::Give("Item_FakeSword".into(), false);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
@@ -792,29 +755,11 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
-    }
-
-    #[test]
-    fn switches_are_the_hooks_bits() {
-        let all = Switches {
-            health: true,
-            magic: true,
-            resources: true,
-        };
-        assert_eq!(all.word(), 7);
-        assert_eq!(Switches::default().word(), 0);
-        let magic = Switches {
-            magic: true,
-            ..Switches::default()
-        };
-        assert_eq!(magic.word(), switches::MAGIC);
-        for word in 0..8 {
-            assert_eq!(Switches::from_word(word).word(), word);
-        }
     }
 
     #[test]
@@ -872,6 +817,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let give = Request::Give(item::SWORD_KOKIRI.to_string(), true);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);

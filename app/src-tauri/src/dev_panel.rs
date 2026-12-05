@@ -59,6 +59,13 @@ pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
     }
     *kept = None;
     let dev = Arc::new(Dev::new(live::Game::attach(&target)?)?);
+    // A save made while the app hid the game's minimap would keep it hidden
+    // after the app quit or crashed.
+    if !crate::pop_out::hides_minimap()
+        && let Err(e) = dev.hide_minimap(false)
+    {
+        log::debug!("The game's minimap can't be given back: {e:#}");
+    }
     *kept = Some((target, dev.clone()));
     Ok(dev)
 }

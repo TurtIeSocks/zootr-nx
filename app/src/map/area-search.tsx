@@ -44,7 +44,7 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const title = areaOf(state, level)?.label ?? "World map";
   const shown = open && found.length > 0;
   return (
-    <div className="absolute top-3 left-1/2 z-10 -translate-x-1/2">
+    <div className="map-control absolute top-3 left-1/2 z-10 -translate-x-1/2">
       <div
         className={cn(
           GLASS,

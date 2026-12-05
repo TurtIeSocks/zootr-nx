@@ -33,7 +33,7 @@ export function DevWindow() {
   usePaletteKey(openPalette);
 
   return (
-    <div className="relative flex h-full flex-col bg-canvas text-ink">
+    <div className="relative flex h-full flex-col bg-backdrop-canvas text-ink">
       <LiveReads />
       <Header />
       <Tabs />

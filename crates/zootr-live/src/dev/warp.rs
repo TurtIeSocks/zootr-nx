@@ -120,6 +120,7 @@ mod tests {
             game: Late,
             global: 0,
             main: 0,
+            asking: Default::default(),
         };
         let start = Instant::now();
         assert!(dev.warp([0.0; 3]).unwrap_err().is::<live::OutOfTime>());

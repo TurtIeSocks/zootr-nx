@@ -259,6 +259,10 @@ pub struct Shared {
     /// 1 from the equip request's `IsGet` read answering true for the Power
     /// Bracelet until the bracelet is made, see [`crate::GORON_WORN`].
     pub bracelet_forced: AtomicU32,
+    /// The left stick's clicks, for the app's overlays, see
+    /// [`crate::overlay`]. In the 4 bytes [`Self::rescue`]'s alignment
+    /// left free: the page has no other room.
+    pub stick: AtomicU32,
     /// The black screen rescue's watch.
     pub rescue: Watch,
     /// The buttons the Randomizer tab's page takes while it shows (none
@@ -266,6 +270,7 @@ pub struct Shared {
     /// while it did, and its cursor.
     pub znx_takes: AtomicU32,
     pub znx_held: AtomicU32,
+
     pub znx: UiOnly<crate::ui::znx::Page>,
 }
 

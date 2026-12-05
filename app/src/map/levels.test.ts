@@ -130,6 +130,11 @@ test("Follow has three modes, as a locate control does", () => {
   expect(follow({ mode: "off", level: WORLD }, { type: "moved" }).mode).toBe(
     "off",
   );
+  // Back follows from any mode, the minimap's way once Link moves.
+  expect(follow(f, { type: "back", level: area })).toEqual({
+    mode: "following",
+    level: area,
+  });
 });
 
 test("Link is drawn at his spot on his level, and at his area on the world", () => {

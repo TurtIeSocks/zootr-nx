@@ -981,6 +981,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             dev::serve(main, table.offsets, actor);
         }
         start::serve(main, &table, actor);
+        dev::hide_minimap(main, table.offsets);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);

@@ -33,7 +33,8 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-80 origin-(--radix-popover-content-transform-origin) rounded-lg border border-line bg-surface-raised p-3 text-ink shadow-md outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=top]:slide-in-from-bottom-1",
+          POPOVER_SURFACE,
+          "z-50 w-80 origin-(--radix-popover-content-transform-origin) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=top]:slide-in-from-bottom-1",
           className,
         )}
         {...props}
@@ -42,4 +43,14 @@ function PopoverContent({
   );
 }
 
-export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger };
+/** How a popover's box looks, for a card drawn the same way without one. */
+const POPOVER_SURFACE =
+  "rounded-lg border border-line bg-surface-raised p-3 text-ink shadow-md outline-none";
+
+export {
+  POPOVER_SURFACE,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+};

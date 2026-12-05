@@ -1,9 +1,11 @@
 import { Menu } from "@tauri-apps/api/menu";
-import { commands, type DockSide, type PopMode } from "@/bindings";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { commands, type DockSide, type PopMode, type Show } from "@/bindings";
+import { BACKGROUNDS, shows, showsMap, takesClicks } from "@/pop-out/overlay";
 import { useUi } from "@/stores/ui";
 
 /** The modes picked outright, and what they're called. Docked is picked
- * by its side. */
+ * by its side, in its submenu. */
 const MODES: [PopMode, string][] = [
   ["window", "Window"],
   ["floating", "Floating"],
@@ -17,42 +19,149 @@ const SIDES: [DockSide, string][] = [
   ["bottom", "Below the game"],
 ];
 
+/** How a map's Look shows its controls. */
+const CONTROLS: ["shown" | "fade", string][] = [
+  ["shown", "Always shown"],
+  ["fade", "Fade until hovered"],
+];
+
+/** When an overlay can show. */
+const SHOWS: [Show, string][] = [
+  ["always", "Always"],
+  ["toggle", "Left stick click toggles it"],
+  ["held", "While left stick is held in"],
+];
+
+const OPACITIES = [1, 0.8, 0.6, 0.4, 0.2];
+const SCALES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const percent = (n: number) => `${Math.round(n * 100)}%`;
+
 /** The menu last shown, freed when the next one opens: its items' actions
  * must outlive the popup's promise. */
 let shown: Menu | undefined;
 
+/** A checked item per choice, picking it with `pick`. */
+const choices = <T>(
+  list: [T, string][],
+  now: T | null,
+  pick: (v: T) => void,
+  enabled = true,
+) =>
+  list.map(([v, text]) => ({
+    text,
+    checked: v === now,
+    enabled,
+    action: () => pick(v),
+  }));
+
 /**
  * Opens the mode menu at the cursor, as a system menu so it isn't cut to a
- * collapsed window's bar: Window, Floating, then each side Docked can take
- * (unpickable, with why, where the game's window can't be found). The bar's
- * button, the dev header's and a right-click all open it.
+ * collapsed window's bar. Over the fullscreen game the app lets it open
+ * there (`popOutMenu`).
+ *
+ * Window, Floating, Overlay, then Docked's sides (the game's modes
+ * unpickable, with why, where its window can't be found). An overlay adds
+ * Arrange, when it shows and whether it takes clicks. Every mode has its
+ * Look (a map's with Controls), and Close. The bar's button, the dev header's and a right-click
+ * all open it.
  */
 export async function openModeMenu(): Promise<void> {
-  const why = await commands.dockRefused();
-  const { mode, side } = useUi.getState().pop;
-  const pick = (next: PopMode, at?: DockSide) => () => {
+  const [why, arranging] = await Promise.all([
+    commands.dockRefused(),
+    commands.overlayArranging(),
+  ]);
+  const { mode, side, show, clicks, look } = useUi.getState().pop;
+  const pick = (next: PopMode, at?: DockSide) => {
     useUi.setPath("pop.mode", next);
     if (at) useUi.setPath("pop.side", at);
   };
+  const overlay =
+    mode === "overlay"
+      ? [
+          { item: "Separator" as const },
+          {
+            text: arranging ? "Done arranging" : "Arrange overlays",
+            action: () => void commands.overlayArrange(!arranging),
+          },
+          {
+            text: "Shows",
+            items: choices(SHOWS, shows(show), (s) =>
+              useUi.setPath("pop.show", s),
+            ),
+          },
+          {
+            text: "Takes clicks",
+            checked: takesClicks(clicks),
+            action: () => useUi.setPath("pop.clicks", !takesClicks(clicks)),
+          },
+        ]
+      : [];
   const menu = await Menu.new({
     items: [
-      ...MODES.map(([m, text]) => ({
-        text,
-        checked: mode === m,
-        action: pick(m),
-      })),
-      { item: "Separator" as const },
-      { text: "Docked", enabled: false },
-      ...SIDES.map(([s, text]) => ({
-        text,
-        checked: mode === "docked" && side === s,
+      ...choices(MODES, mode, (m) => pick(m)),
+      {
+        text: "Overlay on the game",
+        checked: mode === "overlay",
         enabled: !why,
-        action: pick("docked", s),
-      })),
+        action: () => pick("overlay"),
+      },
+      {
+        text: "Docked",
+        enabled: !why,
+        items: choices(SIDES, mode === "docked" ? side : null, (s) =>
+          pick("docked", s),
+        ),
+      },
       ...(why ? [{ text: why, enabled: false }] : []),
+      ...overlay,
+      { item: "Separator" as const },
+      {
+        text: "Look",
+        items: [
+          {
+            text: "Background",
+            items: choices(BACKGROUNDS, look.background, (b) =>
+              useUi.setPath("pop.look.background", b),
+            ),
+          },
+          {
+            text: "Opacity",
+            items: choices(
+              OPACITIES.map((o) => [o, percent(o)]),
+              look.opacity,
+              (o) => useUi.setPath("pop.look.opacity", o),
+            ),
+          },
+          {
+            text: "Scale",
+            items: choices(
+              SCALES.map((s) => [s, percent(s)]),
+              look.scale,
+              (s) => useUi.setPath("pop.look.scale", s),
+            ),
+          },
+          ...(showsMap()
+            ? [
+                {
+                  text: "Controls",
+                  items: choices(CONTROLS, look.controls, (c) =>
+                    useUi.setPath("pop.look.controls", c),
+                  ),
+                },
+              ]
+            : []),
+        ],
+      },
+      { item: "Separator" as const },
+      { text: "Close", action: () => void getCurrentWindow().close() },
     ],
   });
   void shown?.close();
   shown = menu;
-  await menu.popup();
+  await commands.popOutMenu(true);
+  try {
+    await menu.popup();
+  } finally {
+    void commands.popOutMenu(false);
+  }
 }

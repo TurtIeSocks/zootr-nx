@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Radar } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { commands, type MapState, type Row, type Stone } from "@/bindings";
 import { type Filter, keeps } from "@/checks/rows";
@@ -28,10 +28,18 @@ import { useCard } from "@/map/use-card";
 import { useClock } from "@/map/use-clock";
 import { useDevMap } from "@/map/use-dev-map";
 import { useFollow } from "@/map/use-follow";
+import { useMinimapDrawer } from "@/map/use-minimap-drawer";
 import { useReveal } from "@/map/use-reveal";
+import { useArranging } from "@/pop-out/overlay";
 import { useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
+
+/** No card beside a mark: the minimap's open in its drawer. */
+const NOWHERE = {
+  picked: { hash: null, anchor: null },
+  hovered: { hash: null, anchor: null },
+} as const;
 
 /** Props for {@link MapPanel}. */
 interface MapPanelProps {
@@ -45,6 +53,9 @@ interface MapPanelProps {
   popOut?: boolean;
   /** Lists the checks the map shows beside it. */
   list?: boolean;
+  /** The minimap: the map with only its level, floor and zoom controls,
+   * following Link at his age (back to him whenever he moves). */
+  bare?: boolean;
 }
 
 /** The map with every control over it, as the Map tab and the pop out
@@ -57,13 +68,14 @@ export function MapPanel({
   follow: mode,
   popOut,
   list,
+  bare,
 }: MapPanelProps) {
   const devTools = useDevTools();
   const { state, all, doors, view, error } = useDevMap(seeded);
   const [stones] = useChecks.usePath("stones");
   const [hidden] = useUi.usePath("mapHiddenKinds");
   const [query] = useUi.usePath("map.query");
-  const follow = useFollow(state, mode);
+  const follow = useFollow(state, mode, bare);
   const clock = useClock();
   const reveal = useReveal(state, view.on);
   const popping = useRequestState();
@@ -78,6 +90,16 @@ export function MapPanel({
     s ? card.enter(stoneKey(s.name)) : card.leave();
   const stoneAt = (key: string | null) =>
     stones.find((s) => s.name === stoneOf(key));
+  // On the minimap a card opens in its drawer, beside it: here it would
+  // be clipped by the map and cover it. Not while it's being arranged.
+  const arranging = useArranging();
+  const drawn = card.hovered.hash ?? card.picked.hash;
+  useMinimapDrawer(!!bare, arranging ? null : drawn, () => {
+    card.unpick();
+    card.unhover();
+  });
+  // Elsewhere it sits beside its mark.
+  const beside = bare ? NOWHERE : card;
   // The age picked leaves out the checks only the other age can get.
   const age = follow.level.age;
   const aged = useMemo(() => all.filter(forAge(age)), [all, age]);
@@ -97,8 +119,12 @@ export function MapPanel({
   );
   return (
     <DevContext value={view}>
-      <InlineError error={popping.error ?? error} className="px-3 pt-2" />
-      <LogicBanner className="px-3 pt-2" />
+      {!bare && (
+        <>
+          <InlineError error={popping.error ?? error} className="px-3 pt-2" />
+          <LogicBanner className="px-3 pt-2" />
+        </>
+      )}
       <div ref={box} className="flex min-h-0 flex-1">
         <MapView
           state={state}
@@ -117,39 +143,65 @@ export function MapPanel({
           following={follow.following}
           onMove={follow.moved}
           hidden={reveal.hidden}
-          keep="map"
+          keep={bare ? "minimap" : "map"}
           clock={clock}
-          follow={follow.button}
+          follow={bare ? undefined : follow.button}
+          ages={!bare}
           corner={
-            <>
-              {popOut && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      size="icon-sm"
-                      variant="secondary"
-                      className="shadow-md"
-                      aria-label="Pop out"
-                      disabled={popping.busy}
-                      onClick={() =>
-                        popping.run(() => call(commands.mapPopOut()))
-                      }
-                    >
-                      <ExternalLink />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="left">Pop the map out</TooltipContent>
-                </Tooltip>
-              )}
-              <MapSettings
-                filter={filter}
-                onFilter={onFilter}
-                lost={reveal.lost}
-                dev={view.on}
-              />
-              <MapLayers />
-              {devTools && <MapDevButton />}
-            </>
+            !bare && (
+              <>
+                {popOut && (
+                  <>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="secondary"
+                          className="shadow-md"
+                          aria-label="Pop out"
+                          disabled={popping.busy}
+                          onClick={() =>
+                            popping.run(() => call(commands.mapPopOut()))
+                          }
+                        >
+                          <ExternalLink />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        Pop the map out
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon-sm"
+                          variant="secondary"
+                          className="shadow-md"
+                          aria-label="Minimap"
+                          disabled={popping.busy}
+                          onClick={() =>
+                            popping.run(() => call(commands.minimapPopOut()))
+                          }
+                        >
+                          <Radar />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        A minimap over the game, in place of its own
+                      </TooltipContent>
+                    </Tooltip>
+                  </>
+                )}
+                <MapSettings
+                  filter={filter}
+                  onFilter={onFilter}
+                  lost={reveal.lost}
+                  dev={view.on}
+                />
+                <MapLayers />
+                {devTools && <MapDevButton />}
+              </>
+            )
           }
         />
         {list && (
@@ -163,27 +215,27 @@ export function MapPanel({
         )}
       </div>
       <CheckCard
-        row={rowOf(card.picked.hash)}
-        anchor={card.picked.anchor}
+        row={rowOf(beside.picked.hash)}
+        anchor={beside.picked.anchor}
         pinned
         onClose={card.unpick}
       />
       <CheckCard
-        row={rowOf(card.hovered.hash)}
-        anchor={card.hovered.anchor}
+        row={rowOf(beside.hovered.hash)}
+        anchor={beside.hovered.anchor}
         pinned={false}
         onClose={card.unhover}
         onEnter={card.stay}
         onLeave={card.leave}
       />
       <StoneCard
-        stone={stoneAt(card.picked.hash)}
-        anchor={card.picked.anchor}
+        stone={stoneAt(beside.picked.hash)}
+        anchor={beside.picked.anchor}
         onClose={card.unpick}
       />
       <StoneCard
-        stone={stoneAt(card.hovered.hash)}
-        anchor={card.hovered.anchor}
+        stone={stoneAt(beside.hovered.hash)}
+        anchor={beside.hovered.anchor}
         onClose={card.unhover}
         onEnter={card.stay}
         onLeave={card.leave}
