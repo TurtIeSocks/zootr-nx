@@ -3,6 +3,61 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.26.0] - 2026-12-05
+
+### Added
+
+- Read a check search's tags in dev mode
+- Narrow the map's pins and badges by the list's search
+- Find where the game's window sits on screen
+- Floating and docked pop outs
+- Floating pop outs are non-activating panels on the Mac
+- The mode menu is a system menu, so a collapsed pop out can open it
+- Count the left stick's clicks and hold the minimap hidden
+- Overlay pop outs, placed on the game's picture
+- The overlay page, its look, and the minimap
+- Map dev mode is one switch for every map window
+- The mode menu's docked sides go into a Docked submenu
+- Close in the mode menu, and one mode button on the dev panel
+- A map's Look can fade its controls until hovered
+- Overlays live with the game
+- An Overlays menu in the Mac menu bar
+- An overlay being arranged shows its edges and resizes by them
+- The minimap always follows Link, at his age
+- Overlays snap to the game's edges while arranging
+- The minimap opens a check's card in a drawer beside it
+- An overlay steps aside for a window over the game
+
+### Fixed
+
+- The search's tag hint is a Tip, not a native title
+- Give the windmill's check whether Link holds the song
+- A panel never changes shape, so switching modes reopens it
+- Make and unmake panels on the main thread
+- A floating pop out leaves the game its key window
+- A click on a floating pop out gives the game its key back
+- A floating pop out takes key only to type, so clicks never flicker
+- Hand key back to the game without the panel blinking
+- The game's window is its largest, not its front one
+- An overlay made before the game is seen takes its spot later
+- Overlays stay visible while there's no game
+- The minimap pop out gets the app's permissions
+- A pop out's mode menu opens over the fullscreen game
+- A late overlay spot waits for the game's window to hold still
+- Give the game's minimap back when the app attaches
+- A pop out's Look background shows behind the page
+- An overlay wears no window shadow
+- A map overlay's controls fade by where the cursor is
+- The Overlays menu builds on Linux and Windows
+- The minimap's drawer fits its card
+- The minimap's drawer closes as a window, not a panel
+- An overlay on a second monitor knows when it's hovered
+- The sweep's always list names the areas' derive test as it's called now
+- The table credits a name by its hash, so every seed fits
+- A pouch name the same as its drop is written once
+- A slow start is never taken for a stuck arrival
+- A report too long for a link goes on the clipboard
+
 ## [0.25.1] - 2026-12-04
 
 ### Fixed
