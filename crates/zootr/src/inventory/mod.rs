@@ -8,242 +8,30 @@ use anyhow::{Context, Result};
 use ounce_formats::{Romfs, Save, murmur3};
 use serde::Serialize;
 
-use crate::bombchu_bags;
 use crate::checks::{self, ItemCheck};
 use crate::gamedata::GameData;
 use crate::keys;
-use crate::known::{Name, actor, field, flag, flow, item};
+use crate::known::{Name, flag, flow, item};
 use crate::savefile::Change;
 
 mod art;
 mod edit;
 mod glyph;
+mod grid;
 mod layout;
 mod menu;
 pub mod pickups;
 pub use art::{art, icons, place};
 pub use edit::{Intent, Pouch};
 pub use glyph::Glyph;
+use grid::{CHECKS_ONLY, GRID, Slot};
+pub use grid::{Held, below, held, section, tiers_at, tiers_of};
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
 pub use menu::menu;
 
 const POUCH: &str = "PouchData";
 
-/// Counted from the checks alone: no pouch entry holds it, and a new game
-/// gets it as hearts, never as a grid item. Drawn only with counts.
-const CHECKS_ONLY: &Name = actor::OBJ_HEART_CONTAINER;
 const STOCK: &Name = flag::STOCK_NUM;
-
-/// One cell of the grid.
-struct Slot {
-    section: Section,
-    label: &'static str,
-    /// What fills it, lowest tier first. Held is a `StockNum` above 0, or
-    /// `IsGet` for what the pouch doesn't keep.
-    tiers: &'static [&'static Name],
-    /// Drawn instead of the held tier.
-    icon: Option<&'static Name>,
-    /// Shown as a number.
-    count: Option<&'static Name>,
-    /// Held one tier at a time: an egg or what hatches from it.
-    exclusive: bool,
-}
-
-const fn slot(section: Section, label: &'static str, tiers: &'static [&'static Name]) -> Slot {
-    Slot {
-        section,
-        label,
-        tiers,
-        icon: None,
-        count: None,
-        exclusive: false,
-    }
-}
-
-/// An egg's cell: the egg, then what hatches from it, never both.
-const fn hatch(label: &'static str, tiers: &'static [&'static Name]) -> Slot {
-    Slot {
-        exclusive: true,
-        ..slot(Trade, label, tiers)
-    }
-}
-
-const fn ammo(
-    label: &'static str,
-    tiers: &'static [&'static Name],
-    icon: Option<&'static Name>,
-    count: &'static Name,
-) -> Slot {
-    Slot {
-        icon,
-        count: Some(count),
-        ..slot(Section::Inventory, label, tiers)
-    }
-}
-
-const fn bottle(label: &'static str, tiers: &'static [&'static Name]) -> Slot {
-    Slot {
-        icon: Some(item::BOTTLE),
-        ..slot(Section::Inventory, label, tiers)
-    }
-}
-
-use Section::*;
-
-/// The pause screen's order, row by row.
-#[rustfmt::skip]
-const GRID: &[Slot] = &[
-    ammo("Deku Sticks", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE], Some(item::DEKU_STICK), item::DEKU_STICK),
-    ammo("Deku Nuts", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE], Some(item::DEKU_NUT), item::DEKU_NUT),
-    ammo("Bombs", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE], Some(item::BOMB), item::BOMB),
-    ammo("Fairy Bow", &[actor::WEAPON_RANGE_BOW], None, item::ARROW_NORMAL),
-    slot(Inventory, "Fire Arrow", &[item::ARROW_FIRE]),
-    slot(Inventory, "Din's Fire", &[item::DIN_FIRE]),
-    ammo("Slingshot", &[actor::WEAPON_RANGE_SLING_SHOT], None, item::DEKU_SEED),
-    slot(Inventory, "Ocarina", &[item::OCARINA_FAIRY, item::OCARINA_TIME]),
-    ammo("Bombchus", &[item::BOMBCHU], None, item::BOMBCHU),
-    slot(Inventory, "Hookshot", &[item::HOOKSHOT, item::LONGSHOT]),
-    slot(Inventory, "Ice Arrow", &[item::ARROW_ICE]),
-    slot(Inventory, "Farore's Wind", &[item::FARORE_WIND]),
-    slot(Inventory, "Boomerang", &[item::BOOMERANG]),
-    slot(Inventory, "Lens of Truth", &[actor::ARMOR_GLASS_TRUTH]),
-    ammo("Magic Beans", &[item::MAGIC_BEAN], None, item::MAGIC_BEAN),
-    slot(Inventory, "Megaton Hammer", &[item::HAMMER]),
-    slot(Inventory, "Light Arrow", &[item::ARROW_LIGHT]),
-    slot(Inventory, "Nayru's Love", &[item::NAYRU_LOVE]),
-    bottle("Bottle", &[field::BOTTLE_A]),
-    bottle("Bottle", &[field::BOTTLE_B]),
-    bottle("Bottle", &[field::BOTTLE_C]),
-    bottle("Bottle", &[field::BOTTLE_D]),
-    bottle("Bottle", &[field::BOTTLE_E]),
-    ammo("Business Scrub Seeds", &[item::SCRUB_BUSINESS_SEED], None, item::SCRUB_BUSINESS_SEED),
-    // Link can hold every trade item at once, so each has a cell, but
-    // an egg shares its cell with what hatches from it.
-    hatch("Weird Egg", &[item::WEIRD_EGG, item::ALARM_CUCCO]),
-    slot(Trade, "Zelda's Letter", &[item::ZELDA_LETTER]),
-    hatch("Pocket Egg", &[item::POCKET_EGG, item::POCKET_CUCCO]),
-    slot(Trade, "Cojiro", &[item::COJIRO_CUCCO]),
-    slot(Trade, "Odd Mushroom", &[item::ODD_MUSHROOM]),
-    slot(Trade, "Odd Potion", &[item::ODD_POWDER]),
-    slot(Trade, "Poacher's Saw", &[item::POACHER_SAW]),
-    slot(Trade, "Broken Goron's Sword", &[item::BROKEN_SWORD]),
-    slot(Trade, "Prescription", &[item::PRESCRIPTION]),
-    slot(Trade, "Eyeball Frog", &[item::EYEBALL_FROG]),
-    slot(Trade, "Eye Drops", &[item::EYE_DROP]),
-    slot(Trade, "Claim Check", &[item::CLAIM_CHECK]),
-    // Link can hold every mask at once (the mask slot), so each has a cell.
-    slot(Masks, "Keaton Mask", &[actor::ARMOR_CHILD_MASK_KEATON]),
-    slot(Masks, "Skull Mask", &[actor::ARMOR_CHILD_MASK_SKULL]),
-    slot(Masks, "Spooky Mask", &[actor::ARMOR_CHILD_MASK_SPOOKY]),
-    slot(Masks, "Bunny Hood", &[actor::ARMOR_CHILD_MASK_BUNNY]),
-    slot(Masks, "Goron Mask", &[actor::ARMOR_CHILD_MASK_GORON]),
-    slot(Masks, "Zora Mask", &[actor::ARMOR_CHILD_MASK_ZORA]),
-    slot(Masks, "Gerudo Mask", &[actor::ARMOR_CHILD_MASK_GERUDO]),
-    slot(Masks, "Mask of Truth", &[actor::ARMOR_CHILD_MASK_TRUTH]),
-    slot(Equipment, "Kokiri Sword", &[actor::WEAPON_SWORD_KOKIRI]),
-    slot(Equipment, "Master Sword", &[actor::WEAPON_SWORD_MASTER]),
-    slot(Equipment, "Biggoron's Sword", &[actor::WEAPON_SWORD_GIANT, actor::WEAPON_SWORD_BIGGORON]),
-    slot(Equipment, "Deku Shield", &[actor::WEAPON_SHIELD_DEKU]),
-    slot(Equipment, "Hylian Shield", &[actor::WEAPON_SHIELD_HYLIAN]),
-    slot(Equipment, "Mirror Shield", &[actor::WEAPON_SHIELD_MIRROR]),
-    slot(Equipment, "Kokiri Tunic", &[actor::ARMOR_ADULT_NORMAL]),
-    slot(Equipment, "Goron Tunic", &[actor::ARMOR_ADULT_GORON]),
-    slot(Equipment, "Zora Tunic", &[actor::ARMOR_ADULT_ZORA]),
-    slot(Equipment, "Iron Boots", &[actor::ARMOR_ADULT_HEAVY_BOOT]),
-    slot(Equipment, "Hover Boots", &[actor::ARMOR_ADULT_HOVER_BOOT]),
-    slot(Equipment, "Roc's Feather", &[crate::rocs_feather::FEATHER]),
-    slot(Upgrades, "Strength", &[crate::power_bracelet::BRACELET, actor::ARMOR_CHILD_GAUNTLET_GORON, actor::ARMOR_ADULT_GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_GOLD]),
-    slot(Upgrades, "Scale", &[crate::bronze_scale::SCALE, item::SCALE_SILVER, item::SCALE_GOLD]),
-    slot(Upgrades, "Wallet", &[item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE]),
-    slot(Upgrades, "Bomb Bag", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE]),
-    slot(Upgrades, "Bombchu Bag", &[bombchu_bags::SMALL, bombchu_bags::MEDIUM, bombchu_bags::LARGE]),
-    slot(Upgrades, "Quiver", &[item::QUIVER_SMALL, item::QUIVER_MEDIUM, item::QUIVER_LARGE]),
-    slot(Upgrades, "Bullet Bag", &[item::BULLET_BAG_SMALL, item::BULLET_BAG_MEDIUM, item::BULLET_BAG_LARGE]),
-    slot(Upgrades, "Stick Capacity", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE]),
-    slot(Upgrades, "Nut Capacity", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE]),
-    Slot { count: Some(actor::OBJ_HEART_PIECE), ..slot(Quest, "Heart Pieces", &[actor::OBJ_HEART_PIECE]) },
-    Slot { count: Some(CHECKS_ONLY), ..slot(Quest, "Heart Containers", &[CHECKS_ONLY]) },
-    slot(Quest, "Magic", &[crate::magic::meter::METER, item::FAIRY_BLESS_MP_DOUBLE]),
-    slot(Quest, "Improved Spin", &[item::FAIRY_BLESS_MP]),
-    slot(Quest, "Double Defense", &[item::FAIRY_BLESS_DEFENSE_DOUBLE]),
-    slot(Quest, "Gerudo Card", &[item::TOKEN_GERUDO]),
-    slot(Quest, "Stone of Agony", &[item::AGONY_STONE]),
-    Slot { count: Some(item::TOKEN_GOLD), ..slot(Quest, "Gold Skulltulas", &[item::TOKEN_GOLD]) },
-    slot(Songs, "Zelda's Lullaby", &[item::MELODY_ZELDA_LULLABY]),
-    slot(Songs, "Epona's Song", &[item::MELODY_EPONA_SONG]),
-    slot(Songs, "Saria's Song", &[item::MELODY_SARIA_SONG]),
-    slot(Songs, "Sun's Song", &[item::MELODY_SUN_SONG]),
-    slot(Songs, "Song of Time", &[item::MELODY_TIME_SONG]),
-    slot(Songs, "Song of Storms", &[item::MELODY_STORM_SONG]),
-    slot(Songs, "Minuet of Forest", &[item::MELODY_FOREST_MINUET]),
-    slot(Songs, "Bolero of Fire", &[item::MELODY_FIRE_BOLERO]),
-    slot(Songs, "Serenade of Water", &[item::MELODY_WATER_SERENADE]),
-    slot(Songs, "Requiem of Spirit", &[item::MELODY_SPIRIT_REQUIEM]),
-    slot(Songs, "Nocturne of Shadow", &[item::MELODY_SHADOW_NOCTURNE]),
-    slot(Songs, "Prelude of Light", &[item::MELODY_LIGHT_PRELUDE]),
-    slot(Stones, "Kokiri Emerald", &[item::STONE_FOREST]),
-    slot(Stones, "Goron Ruby", &[item::STONE_FIRE]),
-    slot(Stones, "Zora Sapphire", &[item::STONE_WATER]),
-    slot(Medallions, "Forest", &[item::MEDAL_FOREST]),
-    slot(Medallions, "Fire", &[item::MEDAL_FIRE]),
-    slot(Medallions, "Water", &[item::MEDAL_WATER]),
-    slot(Medallions, "Spirit", &[item::MEDAL_SPIRIT]),
-    slot(Medallions, "Shadow", &[item::MEDAL_SHADOW]),
-    slot(Medallions, "Light", &[item::MEDAL_LIGHT]),
-];
-
-/// The tiers of grid cell `at`, lowest first: none past the grid.
-pub fn tiers_at(at: usize) -> &'static [&'static Name] {
-    GRID.get(at).map_or(&[], |s| s.tiers)
-}
-
-/// One actor of the grid, as a new game can start holding it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Held {
-    pub actor: &'static Name,
-    /// A count that isn't one of its cell's tiers, like the bombs a bag
-    /// holds. A count that is, like a Gold Skulltula's, is the item itself.
-    pub ammo: bool,
-}
-
-/// Every actor in the grid once, in its order: each cell's tiers lowest
-/// first, then its count.
-pub fn held() -> Vec<Held> {
-    let mut out: Vec<Held> = Vec::new();
-    for s in GRID.iter().filter(|s| !s.tiers.contains(&CHECKS_ONLY)) {
-        let tiers = s.tiers.iter().map(|&actor| Held { actor, ammo: false });
-        let count =
-            (s.count.filter(|c| !s.tiers.contains(c))).map(|actor| Held { actor, ammo: true });
-        for h in tiers.chain(count) {
-            if !out.iter().any(|o| o.actor == h.actor) {
-                out.push(h);
-            }
-        }
-    }
-    out
-}
-
-/// The section of the cell `actor` fills.
-pub fn section(actor: &Name) -> Option<Section> {
-    let cell = GRID.iter().find(|s| s.tiers.contains(&actor));
-    cell.map(|s| s.section)
-}
-
-/// The tiers below `actor` in its cell, which holding it holds too: none
-/// in an egg's cell, held one tier at a time.
-pub fn below(actor: &Name) -> Vec<&'static Name> {
-    let cell = GRID
-        .iter()
-        .find(|s| !s.exclusive && s.tiers.contains(&actor));
-    let tiers = cell.map_or(&[][..], |s| s.tiers);
-    tiers.iter().take_while(|&&t| t != actor).copied().collect()
-}
-
-/// Every tier of the cell `actor` fills, lowest first.
-pub fn tiers_of(actor: &Name) -> &'static [&'static Name] {
-    let cell = GRID.iter().find(|s| s.tiers.contains(&actor));
-    cell.map_or(&[], |s| s.tiers)
-}
 
 /// The dungeons the Dungeons section has a row for, in game order: the
 /// `DungeonInfo` member, which is also the dungeon's Banc folder, its name,
@@ -581,85 +369,7 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
-    use crate::known::{actor, field, flag, item};
-
-    /// The masks, in the game's order.
-    const MASKS: [&Name; 8] = [
-        actor::ARMOR_CHILD_MASK_KEATON,
-        actor::ARMOR_CHILD_MASK_SKULL,
-        actor::ARMOR_CHILD_MASK_SPOOKY,
-        actor::ARMOR_CHILD_MASK_BUNNY,
-        actor::ARMOR_CHILD_MASK_GORON,
-        actor::ARMOR_CHILD_MASK_ZORA,
-        actor::ARMOR_CHILD_MASK_GERUDO,
-        actor::ARMOR_CHILD_MASK_TRUTH,
-    ];
-
-    /// Every trade item's cell, child then adult, as the Trade section
-    /// lists them: an egg's holds what hatches from it too.
-    const TRADE: [&[&Name]; 12] = [
-        &[item::WEIRD_EGG, item::ALARM_CUCCO],
-        &[item::ZELDA_LETTER],
-        &[item::POCKET_EGG, item::POCKET_CUCCO],
-        &[item::COJIRO_CUCCO],
-        &[item::ODD_MUSHROOM],
-        &[item::ODD_POWDER],
-        &[item::POACHER_SAW],
-        &[item::BROKEN_SWORD],
-        &[item::PRESCRIPTION],
-        &[item::EYEBALL_FROG],
-        &[item::EYE_DROP],
-        &[item::CLAIM_CHECK],
-    ];
-
-    #[test]
-    fn each_trade_item_has_a_cell_in_trade_an_egg_s_shared_with_its_hatch() {
-        let trade: Vec<_> = GRID.iter().filter(|s| s.section == Trade).collect();
-        let held: Vec<_> = trade.iter().map(|s| s.tiers).collect();
-        assert_eq!(held, TRADE);
-        let eggs: Vec<_> = trade
-            .iter()
-            .filter(|s| s.exclusive)
-            .map(|s| s.label)
-            .collect();
-        assert_eq!(eggs, ["Weird Egg", "Pocket Egg"]);
-    }
-
-    #[test]
-    fn a_hatch_holds_nothing_below_it() {
-        assert!(below(item::ALARM_CUCCO).is_empty());
-        assert!(below(item::POCKET_CUCCO).is_empty());
-        assert_eq!(below(item::LONGSHOT), [item::HOOKSHOT]);
-    }
-
-    #[test]
-    fn each_mask_has_a_cell_of_its_own_in_masks() {
-        let masks: Vec<_> = (GRID.iter())
-            .filter(|s| s.section == Masks)
-            .map(|s| s.tiers.to_vec())
-            .collect();
-        assert_eq!(masks, MASKS.map(|a| vec![a]));
-        let elsewhere = (GRID.iter())
-            .filter(|s| s.section != Masks)
-            .any(|s| MASKS.iter().any(|m| s.tiers.contains(m)));
-        assert!(!elsewhere);
-    }
-
-    #[test]
-    fn the_grid_has_a_cell_for_each_of_the_five_bottles() {
-        let bottles: Vec<_> = (GRID.iter())
-            .filter(|s| s.icon == Some(item::BOTTLE))
-            .map(|s| s.tiers.to_vec())
-            .collect();
-        let slots = [
-            field::BOTTLE_A,
-            field::BOTTLE_B,
-            field::BOTTLE_C,
-            field::BOTTLE_D,
-            field::BOTTLE_E,
-        ];
-        assert_eq!(bottles, slots.map(|b| vec![b]));
-    }
+    use crate::known::{actor, flag, item};
 
     /// Keys as if every actor were its own hash.
     pub(super) fn inventory() -> Inventory {
@@ -731,7 +441,7 @@ pub(super) mod tests {
         let seeds = cell(&cells, "Business Scrub Seeds");
         assert_eq!(
             (seeds.section, seeds.tier, seeds.count),
-            (Inventory, 1, Some(7))
+            (Section::Inventory, 1, Some(7))
         );
 
         let missing = cell(&cells, "Megaton Hammer");
