@@ -60,9 +60,11 @@ pub fn pairs<N: AsRef<str>>(files: &[(N, String)]) -> Vec<(&str, &str)> {
 }
 
 /// The first of `files` that isn't TOML at all: where it breaks, and why.
+/// Syntax only: a `toml::Table` holds integers as i64 and would refuse
+/// every u64 hash past i64's max, which the loaders read fine.
 pub fn unparsed(files: &[(&str, &str)]) -> Option<(Origin, String)> {
     files.iter().find_map(|&(path, text)| {
-        let err = toml::from_str::<toml::Table>(text).err()?;
+        let err = toml::de::DeTable::parse(text).err()?;
         let at = err.span().map_or(0, |s| s.start);
         Some((Lines::new(path, text).at(at), err.message().to_owned()))
     })
@@ -232,6 +234,12 @@ mod tests {
         let (at, why) = unparsed(&[good, bad]).unwrap();
         assert_eq!(at.to_string(), "b/c.toml:3");
         assert!(!why.is_empty());
+    }
+
+    #[test]
+    fn a_hash_past_i64_is_still_toml() {
+        let big = ("a.toml", "[[check]]\nhash = 13514633590582184597\n");
+        assert!(unparsed(&[big]).is_none());
     }
 
     #[test]
