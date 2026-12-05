@@ -1,7 +1,12 @@
 import { Menu } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type DockSide, type PopMode, type Show } from "@/bindings";
-import { BACKGROUNDS, shows, takesClicks } from "@/pop-out/overlay";
+import {
+  BACKGROUNDS,
+  shows,
+  showsMap,
+  takesClicks,
+} from "@/pop-out/overlay";
 import { useUi } from "@/stores/ui";
 
 /** The modes picked outright, and what they're called. Docked is picked
@@ -17,6 +22,12 @@ const SIDES: [DockSide, string][] = [
   ["right", "Right of the game"],
   ["top", "Above the game"],
   ["bottom", "Below the game"],
+];
+
+/** How a map's Look shows its controls. */
+const CONTROLS: ["shown" | "fade", string][] = [
+  ["shown", "Always shown"],
+  ["fade", "Fade until hovered"],
 ];
 
 /** When an overlay can show. */
@@ -56,7 +67,7 @@ const choices = <T>(
  * Window, Floating, Overlay, then Docked's sides (the game's modes
  * unpickable, with why, where its window can't be found). An overlay adds
  * Arrange, when it shows and whether it takes clicks. Every mode has its
- * Look, and Close. The bar's button, the dev header's and a right-click
+ * Look (a map's with Controls), and Close. The bar's button, the dev header's and a right-click
  * all open it.
  */
 export async function openModeMenu(): Promise<void> {
@@ -134,6 +145,16 @@ export async function openModeMenu(): Promise<void> {
               (s) => useUi.setPath("pop.look.scale", s),
             ),
           },
+          ...(showsMap()
+            ? [
+                {
+                  text: "Controls",
+                  items: choices(CONTROLS, look.controls, (c) =>
+                    useUi.setPath("pop.look.controls", c),
+                  ),
+                },
+              ]
+            : []),
         ],
       },
       { item: "Separator" as const },

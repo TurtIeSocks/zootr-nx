@@ -2,11 +2,15 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type CSSProperties, useEffect, useState } from "react";
 import { commands, events, type PopMode, type Show } from "@/bindings";
 import { sectionOf } from "@/items/layout";
-import { type Look, useUi } from "@/stores/ui";
+import { type Look, MINIMAP, useUi } from "@/stores/ui";
 
 /** The modes with a bar on top, which collapse to it. */
 export const hasBar = (mode: PopMode) =>
   mode === "floating" || mode === "docked";
+
+/** Whether this pop out shows a map, whose Look can fade its controls. */
+export const showsMap = () =>
+  ["map", MINIMAP].includes(getCurrentWindow().label);
 
 /** Trackers (the items, a section) are glanced at, so clicks go through
  * them to the game. */

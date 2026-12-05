@@ -400,7 +400,7 @@ export function MapView({
         )}
       </Corner>
       {(clock || note) && (
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
+        <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
           {clock && (
             <span
               className={cn(
@@ -444,7 +444,9 @@ function Corner({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("absolute z-10 flex flex-col gap-1", className)}>
+    <div
+      className={cn("map-control absolute z-10 flex flex-col gap-1", className)}
+    >
       {children}
     </div>
   );

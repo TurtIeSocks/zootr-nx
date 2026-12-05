@@ -531,6 +531,7 @@ test("a look paints the page, fades it and scales what it holds", async () => {
     background: "#00b140",
     opacity: 0.6,
     scale: 1.5,
+    controls: "fade",
   });
   show();
   const page = screen.getByText("The map").parentElement as HTMLElement;
@@ -540,6 +541,8 @@ test("a look paints the page, fades it and scales what it holds", async () => {
   expect(root.style.getPropertyValue("--backdrop")).toBe("transparent");
   expect(root.style.opacity).toBe("0.6");
   expect(page.style.zoom).toBe("1.5");
+  // A map's controls fade until the cursor is over it, by CSS.
+  expect(root.dataset.controls).toBe("fade");
   // The window is see-through, so only the page's own paint shows.
   expect(document.body.style.backgroundColor).toBe("transparent");
 });
@@ -553,4 +556,18 @@ test("the menu's look picks the background", async () => {
   const background = look.items.find((i) => i.text === "Background");
   act(() => background?.items.find((i) => i.text === "Transparent")?.action());
   expect(useUi.getState().pop.look.background).toBe("transparent");
+});
+
+test("a map's look can fade its controls, and only a map's", async () => {
+  show();
+  await openMenu();
+  act(() => shownItem("Fade until hovered").action?.());
+  expect(useUi.getState().pop.look.controls).toBe("fade");
+  win.label = "dev";
+  try {
+    await openMenu();
+    expect(() => shownItem("Controls")).toThrow();
+  } finally {
+    win.label = "map";
+  }
 });

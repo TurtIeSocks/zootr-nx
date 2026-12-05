@@ -106,6 +106,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
         look.background === "theme" && "bg-background",
       )}
       style={{ ...backdrop(look), opacity: look.opacity }}
+      data-controls={look.controls}
       onContextMenu={openMenu}
       onPointerDown={press}
       onFocus={press}

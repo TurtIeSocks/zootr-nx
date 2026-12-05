@@ -84,6 +84,8 @@ export interface Look {
   opacity: number;
   /** Its content's zoom, from 0.5 to 2. */
   scale: number;
+  /** A map's controls: always shown, or faded until the cursor is over it. */
+  controls: "shown" | "fade";
 }
 
 export interface Ui {
@@ -254,7 +256,7 @@ export const POP: Ui["pop"] = {
   on: null,
   show: null,
   clicks: null,
-  look: { background: "theme", opacity: 1, scale: 1 },
+  look: { background: "theme", opacity: 1, scale: 1, controls: "shown" },
 };
 
 const INITIAL: Ui = {
