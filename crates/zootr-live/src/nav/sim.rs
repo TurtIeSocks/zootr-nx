@@ -40,6 +40,8 @@ pub struct World {
     /// Each button pressed.
     pub presses: Vec<String>,
     pub shots: Vec<PathBuf>,
+    /// Each control line queued.
+    pub queued: Vec<String>,
     /// Runs after each stick push has moved Link.
     pub after_push: Option<Hook>,
     /// Runs after each button press.
@@ -81,6 +83,7 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         pushes: vec![],
         presses: vec![],
         shots: vec![],
+        queued: vec![],
         after_push: None,
         after_press: None,
         camera: false,
@@ -204,6 +207,11 @@ impl Input for Hands {
 
     fn shot(&mut self, to: &Path) -> Result<()> {
         self.0.borrow_mut().shots.push(to.to_owned());
+        Ok(())
+    }
+
+    fn queue(&mut self, line: &str) -> Result<()> {
+        self.0.borrow_mut().queued.push(line.into());
         Ok(())
     }
 }
