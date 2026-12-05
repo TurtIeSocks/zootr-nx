@@ -52,17 +52,60 @@ pub struct Window {
 
 /// The game's largest normal window owned by one of `pids`, if any.
 pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
-    imp::main_window(pids)
+    Ok(on_screen(pids)?.map(|s| s.game))
 }
 
-/// The window Link is in: the largest. In fullscreen the game also has a
-/// title strip as tall as the menu bar, in front of the picture.
+/// The game's window, and what's in front of it.
+#[derive(Clone, Debug)]
+pub struct OnScreen {
+    pub game: Window,
+    /// Other apps' normal windows in front of the game that overlap it:
+    /// what covers its picture. Floating windows (the app's overlays among
+    /// them) aren't counted.
+    pub above: Vec<Frame>,
+}
+
+/// The game's window owned by one of `pids` ([`main_window`]), and the
+/// windows in front of it, if it has one.
+pub fn on_screen(pids: &[i32]) -> Result<Option<OnScreen>> {
+    imp::on_screen(pids)
+}
+
+impl Frame {
+    /// Whether the two share any area.
+    pub fn overlaps(&self, other: &Frame) -> bool {
+        self.x < other.x + other.width
+            && other.x < self.x + self.width
+            && self.y < other.y + other.height
+            && other.y < self.y + self.height
+    }
+}
+
+/// A normal-layer window on screen, as the system lists them.
 #[cfg(any(target_os = "macos", test))]
-fn largest(windows: impl Iterator<Item = Window>) -> Option<Window> {
-    windows.max_by(|a, b| {
-        let area = |w: &Window| w.frame.width * w.frame.height;
-        area(a).total_cmp(&area(b))
-    })
+struct Listed {
+    pid: i32,
+    window: Window,
+}
+
+/// The game's window among `listed` (front to back): the largest of `pids`'
+/// windows, since in fullscreen the game also has a title strip as tall as
+/// the menu bar, in front of the picture. Then what's in front of it.
+#[cfg(any(target_os = "macos", test))]
+fn find(listed: Vec<Listed>, pids: &[i32]) -> Option<OnScreen> {
+    let area = |w: &Window| w.frame.width * w.frame.height;
+    let (at, game) = listed
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| pids.contains(&l.pid))
+        .max_by(|(_, a), (_, b)| area(&a.window).total_cmp(&area(&b.window)))
+        .map(|(at, l)| (at, l.window))?;
+    let above = listed[..at]
+        .iter()
+        .filter(|l| !pids.contains(&l.pid) && l.window.frame.overlaps(&game.frame))
+        .map(|l| l.window.frame)
+        .collect();
+    Some(OnScreen { game, above })
 }
 
 #[cfg(target_os = "macos")]
@@ -73,16 +116,17 @@ mod imp {
     };
     use objc2_core_graphics::{
         CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption,
-        kCGNullWindowID, kCGWindowBounds, kCGWindowLayer, kCGWindowNumber, kCGWindowOwnerPID,
+        kCGNullWindowID, kCGWindowAlpha, kCGWindowBounds, kCGWindowLayer, kCGWindowNumber,
+        kCGWindowOwnerPID,
     };
 
-    use super::{Frame, Window};
+    use super::{Frame, Listed, OnScreen, Window};
 
     type Info = CFDictionary<CFString, CFType>;
 
-    /// The game's normal-layer windows, of which [`largest`] is the one
-    /// Link is in.
-    pub fn main_window(pids: &[i32]) -> Result<Option<Window>> {
+    /// The normal-layer windows that can be seen, front to back, and
+    /// among them the game's ([`super::find`]).
+    pub fn on_screen(pids: &[i32]) -> Result<Option<OnScreen>> {
         if pids.is_empty() {
             return Ok(None);
         }
@@ -94,25 +138,34 @@ mod imp {
         // SAFETY: the window list is an array of dictionaries keyed by
         // strings, as `CGWindowListCopyWindowInfo` documents.
         let list = unsafe { CFRetained::cast_unchecked::<CFArray<Info>>(list) };
-        Ok(super::largest(
-            (0..list.len())
-                .filter_map(|i| list.get(i))
-                .filter(|w| {
-                    number(w, unsafe { kCGWindowLayer }) == Some(0)
-                        && number(w, unsafe { kCGWindowOwnerPID })
-                            .is_some_and(|p| pids.contains(&p))
-                })
-                .filter_map(|w| {
-                    Some(Window {
+        let listed = (0..list.len())
+            .filter_map(|i| list.get(i))
+            .filter(|w| {
+                number(w, unsafe { kCGWindowLayer }) == Some(0)
+                    && alpha(w).is_none_or(|a| a > 0.0)
+            })
+            .filter_map(|w| {
+                Some(Listed {
+                    pid: number(&w, unsafe { kCGWindowOwnerPID })?,
+                    window: Window {
                         id: u32::try_from(number(&w, unsafe { kCGWindowNumber })?).ok()?,
                         frame: bounds(&w)?,
-                    })
-                }),
-        ))
+                    },
+                })
+            })
+            .collect();
+        Ok(super::find(listed, pids))
     }
 
     fn number(info: &Info, key: &CFString) -> Option<i32> {
         info.get(key)?.downcast_ref::<CFNumber>()?.as_i32()
+    }
+
+    /// How opaque a window is drawn: some apps keep see-through ones up.
+    fn alpha(info: &Info) -> Option<f64> {
+        info.get(unsafe { kCGWindowAlpha })?
+            .downcast_ref::<CFNumber>()?
+            .as_f64()
     }
 
     fn bounds(info: &Info) -> Option<Frame> {
@@ -133,9 +186,7 @@ mod imp {
 mod imp {
     use anyhow::Result;
 
-    use super::Window;
-
-    pub fn main_window(_: &[i32]) -> Result<Option<Window>> {
+    pub fn on_screen(_: &[i32]) -> Result<Option<super::OnScreen>> {
         Err(crate::live::Unsupported.into())
     }
 }
@@ -155,11 +206,57 @@ mod tests {
                 height,
             },
         };
-        let strip = window(1, 32.0);
-        let picture = window(2, 1130.0);
-        let found = largest([strip, picture].into_iter()).unwrap();
-        assert_eq!(found.id, 2);
-        assert!(largest(std::iter::empty()).is_none());
+        let game = |window| Listed { pid: 7, window };
+        let strip = game(window(1, 32.0));
+        let picture = game(window(2, 1130.0));
+        let found = find(vec![strip, picture], &[7]).unwrap();
+        assert_eq!(found.game.id, 2);
+        // Its own title strip doesn't cover it.
+        assert!(found.above.is_empty());
+        assert!(find(vec![], &[7]).is_none());
+    }
+
+    #[test]
+    fn what_covers_the_game_is_what_overlaps_it_in_front() {
+        let at = |id, x, y| Window {
+            id,
+            frame: Frame {
+                x,
+                y,
+                width: 400.0,
+                height: 300.0,
+            },
+        };
+        let game = Window {
+            id: 1,
+            frame: Frame {
+                x: 0.0,
+                y: 0.0,
+                width: 1280.0,
+                height: 720.0,
+            },
+        };
+        let listed = vec![
+            Listed {
+                pid: 3,
+                window: at(10, 1000.0, 600.0),
+            },
+            Listed {
+                pid: 3,
+                window: at(11, 2000.0, 0.0),
+            },
+            Listed {
+                pid: 7,
+                window: game,
+            },
+            Listed {
+                pid: 4,
+                window: at(12, 100.0, 100.0),
+            },
+        ];
+        let found = find(listed, &[7]).unwrap();
+        // Off to the side, or behind it, doesn't count.
+        assert_eq!(found.above, vec![at(10, 1000.0, 600.0).frame]);
     }
 
     #[cfg(target_os = "macos")]

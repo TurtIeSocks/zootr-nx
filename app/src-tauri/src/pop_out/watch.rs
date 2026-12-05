@@ -244,6 +244,9 @@ struct Seen {
     cursor: Option<PhysicalPosition<f64>>,
     moved: Option<Instant>,
     hovered: HashMap<String, bool>,
+    /// Other apps' windows in front of the game: an overlay one covers
+    /// steps aside.
+    above: Vec<Frame>,
 }
 
 /// Reads the game's window until nothing is placed, moving the placed
@@ -287,10 +290,9 @@ fn watch(app: &AppHandle) {
                 .and_then(|app| game_window::pids(&app).ok())
                 .unwrap_or_default();
         }
-        let frame = game_window::main_window(&seen.pids)
-            .ok()
-            .flatten()
-            .map(|w| w.frame);
+        let screen = game_window::on_screen(&seen.pids).ok().flatten();
+        let frame = screen.as_ref().map(|s| s.game.frame);
+        seen.above = screen.map(|s| s.above).unwrap_or_default();
         // Read off the lock: it waits on the main thread, which may be
         // waiting on the lock.
         let last = frame.or(placed.0.lock().unwrap().last);
@@ -460,13 +462,20 @@ fn show_overlays(
 ) {
     seen.up.retain(|l, _| overlays.iter().any(|(o, _)| o == l));
     for (label, overlay) in overlays {
-        let up = (game || arranging) && seen.toggle.shows(overlay.show, arranging);
-        if seen.up.get(label) == Some(&up) {
-            continue;
-        }
         let Some(window) = app.get_webview_window(label) else {
             continue;
         };
+        // Another app's window over it is over the game there: it steps
+        // aside, as if it were part of the picture.
+        let covered = || {
+            dock::logical_frame(&window).is_some_and(|f| seen.above.iter().any(|a| a.overlaps(&f)))
+        };
+        let up = (game || arranging)
+            && seen.toggle.shows(overlay.show, arranging)
+            && (arranging || !covered());
+        if seen.up.get(label) == Some(&up) {
+            continue;
+        }
         let done = match up {
             true => window.show(),
             false => window.hide(),
