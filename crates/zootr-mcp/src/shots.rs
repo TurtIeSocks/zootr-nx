@@ -1,14 +1,16 @@
 //! The run's frames and its evidence: every act's picture, numbered in
 //! order (`f001`) under `<plays>/<run>/frames/`, and the ones a player
-//! names or cites, as 900 px JPEGs with a `captions.tsv` line under
-//! `<plays>/<run>/evidence/<date>/<session>/`, as `evidence-shot` writes
-//! them.
+//! names or cites, as 900 px JPEGs under
+//! `<plays>/<run>/evidence/<date>/<session>/`, each with a line in that
+//! folder's `captions.tsv`: the time, the file and the caption.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
+
+use zootr_live::live::Deadline;
 
 use anyhow::{Context, Result, ensure};
 use image::codecs::jpeg::JpegEncoder;
@@ -18,7 +20,7 @@ use serde::Serialize;
 use crate::frame::Play;
 use crate::said::Said;
 
-/// The longest side of an evidence frame, as `evidence-shot` sizes them.
+/// The longest side of an evidence frame.
 const SIDE: u32 = 900;
 /// How long a shot has to land in its file.
 const LANDING: Duration = Duration::from_secs(5);
@@ -50,7 +52,10 @@ pub struct Evidenced {
 /// The frames taken, and which are evidence.
 #[derive(Default)]
 struct Taken {
+    /// The ids used so far, landed or not: none is used twice.
     count: u32,
+    /// The frames this run saw land: the only frames it has.
+    landed: BTreeSet<String>,
     /// Evidence by frame id.
     evidence: BTreeMap<String, Evidenced>,
 }
@@ -113,17 +118,27 @@ impl Shots {
         self.frames().join(format!("{id}.png"))
     }
 
-    /// Save the game's picture now as the run's next frame: its id.
+    /// Save the game's picture now as the run's next frame: its id. The
+    /// id is used up whether or not the picture lands, and a file found
+    /// at its path is removed first, so no frame is ever another's.
     pub fn take(&self, game: &mut dyn Play) -> Result<String> {
         self.made()?;
         let frames = self.frames();
         std::fs::create_dir_all(&frames).with_context(|| format!("making {}", frames.display()))?;
-        let mut taken = self.taken();
-        let id = format!("f{:03}", taken.count + 1);
+        let id = {
+            let mut taken = self.taken();
+            taken.count += 1;
+            format!("f{:03}", taken.count)
+        };
         let path = self.png(&id);
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                Err(e).with_context(|| format!("removing an old {}", path.display()))?
+            }
+            _ => {}
+        }
         game.shot(&path)?;
-        landed(&path)?;
-        taken.count += 1;
+        self.taken().landed.insert(id.clone());
         Ok(id)
     }
 
@@ -141,12 +156,9 @@ impl Shots {
         }
     }
 
-    /// Whether `id` is a frame of this run.
+    /// Whether `id` is a frame this run saw land.
     pub fn has(&self, id: &str) -> bool {
-        let ours = id
-            .strip_prefix('f')
-            .is_some_and(|n| n.parse::<u32>().is_ok());
-        ours && self.png(id).is_file()
+        self.taken().landed.contains(id)
     }
 
     /// The evidence frame `id` is, if it is.
@@ -213,8 +225,8 @@ fn jpeg(png: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Wait until the shot at `path` is written: there, and no longer
-/// growing.
-fn landed(path: &Path) -> Result<()> {
+/// growing. Out of time at `deadline`, and given up after [`LANDING`].
+pub(crate) fn landed(path: &Path, deadline: &Deadline) -> Result<()> {
     let start = Instant::now();
     let mut last = None;
     loop {
@@ -225,6 +237,7 @@ fn landed(path: &Path) -> Result<()> {
         if size.is_some() && size == last {
             return Ok(());
         }
+        deadline.left()?;
         ensure!(
             start.elapsed() < LANDING,
             "the game's picture never landed in {}",
@@ -255,6 +268,17 @@ fn prune(plays: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_landing_wait_ends_with_the_calls_deadline() {
+        let path = scratch::dir("zootr-mcp-landing").join("f001.png");
+        let deadline = Deadline::default();
+        deadline.now();
+        let start = Instant::now();
+        let err = landed(&path, &deadline).unwrap_err();
+        assert!(zootr_live::live::is_final(&err), "{err:#}");
+        assert!(start.elapsed() < LANDING, "it waited past the deadline");
+    }
 
     #[test]
     fn a_frame_becomes_a_jpeg_no_wider_than_900() {

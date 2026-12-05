@@ -274,7 +274,8 @@ impl Play for Live {
     }
 
     fn shot(&mut self, to: &Path) -> Result<()> {
-        part("shot", || self.input()?.shot(to))
+        part("shot", || self.input()?.shot(to))?;
+        part("landed", || crate::shots::landed(to, &self.deadline))
     }
 
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {

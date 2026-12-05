@@ -117,9 +117,9 @@ impl Fakes {
         self.sticky.store(true, Ordering::SeqCst);
     }
 
-    /// Every shot from now on saves nothing.
-    pub fn blinding(&self) {
-        self.blind.store(true, Ordering::SeqCst);
+    /// Every shot from now on saves nothing, or saves again.
+    pub fn blinding(&self, blind: bool) {
+        self.blind.store(blind, Ordering::SeqCst);
     }
 
     /// The goals can't be read from now on.

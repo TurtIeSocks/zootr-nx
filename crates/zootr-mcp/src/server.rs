@@ -677,7 +677,7 @@ mod tests {
     #[tokio::test]
     async fn an_act_with_no_picture_says_why_and_still_answers() {
         let (client, world) = playing().await;
-        world.fakes.blinding();
+        world.fakes.blinding(true);
         let said = crate::fake_world::call(&client, "dismiss", json!({})).await;
         assert_eq!(said["kind"], "done", "{said}");
         assert_eq!(said.get("frame"), None);
@@ -688,6 +688,49 @@ mod tests {
                 .contains("the fake game shows nothing"),
             "{said}"
         );
+        client.cancel().await.unwrap();
+    }
+
+    /// A 4x4 PNG at `path`, as a picture from elsewhere.
+    fn stray(path: &Path) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        image::RgbImage::new(4, 4)
+            .save_with_format(path, image::ImageFormat::Png)
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_picture_that_lands_late_is_never_a_frame_and_its_id_isnt_used_again() {
+        let (client, world) = playing().await;
+        world.fakes.blinding(true);
+        let unframed = crate::fake_world::call(&client, "dismiss", json!({})).await;
+        assert!(unframed.get("frame").is_none(), "{unframed}");
+        let files = world.files();
+        stray(&files.plays.join(&files.run).join("frames").join("f001.png"));
+        world.fakes.blinding(false);
+        let said = crate::fake_world::call(&client, "dismiss", json!({})).await;
+        assert_eq!(said["frame"], "f002", "{said}");
+        let late = crate::fake_world::call(&client, "see", json!({ "frame": "f001" })).await;
+        assert_eq!(late["outcome"], "unknown frame", "{late}");
+        let frames = files.plays.join(&files.run).join("frames");
+        assert_eq!(image::open(frames.join("f002.png")).unwrap().width(), 1280);
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn frames_left_in_the_folder_by_an_earlier_server_are_not_this_runs() {
+        let (server, world) =
+            crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
+        let files = world.files();
+        stray(&files.plays.join(&files.run).join("frames").join("f001.png"));
+        world.grant();
+        let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
+        crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+        let seen = crate::fake_world::call(&client, "see", json!({ "frame": "f001" })).await;
+        assert_eq!(seen["outcome"], "unknown frame", "{seen}");
+        let args = json!({ "question": 1, "verdict": "yes", "frames": ["f001"] });
+        let answer = crate::fake_world::call(&client, "answer", args).await;
+        assert_eq!(answer["outcome"], "unknown frame", "{answer}");
         client.cancel().await.unwrap();
     }
 
