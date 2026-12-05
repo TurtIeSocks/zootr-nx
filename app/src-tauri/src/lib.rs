@@ -704,7 +704,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::dev_pop_out,
             pop_out::pop_out_shape,
             pop_out::pop_out_reopen,
-            pop_out::pop_out_release,
+            pop_out::pop_out_typing,
             pop_out::dock_refused,
             archipelago::ap_state,
             archipelago::ap_connect,

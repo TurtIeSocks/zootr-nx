@@ -188,13 +188,13 @@ pub(crate) fn pop_out_shape(
     })
 }
 
-/// Gives the game its key window back after a click on the calling pop
-/// out that wasn't to type: the game reads the controller only while its
-/// window is key.
+/// Says whether a field in the calling pop out has focus. A floating one
+/// takes the key window only then, and gives it back to the game after:
+/// the game reads the controller only while its window is key.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn pop_out_release(window: WebviewWindow) -> Res<()> {
-    panel::release(&window).map_err(|e| e.to_string())
+pub(crate) fn pop_out_typing(window: WebviewWindow, typing: bool) -> Res<()> {
+    panel::typing(&window, typing).map_err(|e| e.to_string())
 }
 
 /// Why docking can't work here, or none when it can.

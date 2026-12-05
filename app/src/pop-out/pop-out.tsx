@@ -1,4 +1,12 @@
-import { type MouseEvent, type ReactNode, useState } from "react";
+import {
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { commands } from "@/bindings";
 import {
   DropdownMenu,
@@ -42,8 +50,8 @@ interface PopOutProps {
  * Every pop out's frame: back where it sat, in its mode, with the bar on
  * top while it floats or docks, and the mode menu on a right-click
  * anywhere in it. Collapsed, the page stays (and keeps its state) but only
- * the bar shows. A floating one gives the game back its key window after
- * any click that doesn't land somewhere to type: the game reads the
+ * the bar shows. A floating one takes the key window only while a field
+ * in it has focus, and gives it back to the game after: the game reads the
  * controller only while its window is key.
  */
 export function PopOut({ title, fits = false, children }: PopOutProps) {
@@ -53,11 +61,28 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const floats = mode !== "window";
 
-  // After the click, once focus has landed where it's going.
-  const release = () =>
+  const typingNow = useRef(false);
+  const say = (now: boolean) => {
+    if (!floats || typingNow.current === now) return;
+    typingNow.current = now;
+    void commands.popOutTyping(now);
+  };
+  // Key gone to the game (a click on it) ends the typing, field or not.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `say` reads the latest mode through `floats` on each render; the listener only needs swapping when that changes.
+  useEffect(() => {
+    const gone = () => say(false);
+    window.addEventListener("blur", gone);
+    return () => window.removeEventListener("blur", gone);
+  }, [floats]);
+  // A press on a field asks for key before the field takes focus, since a
+  // panel without key gets no typing.
+  const press = (e: PointerEvent | FocusEvent) => {
+    if (typing(e.target as Element)) say(true);
+  };
+  // Once focus has landed wherever it's going.
+  const leave = () =>
     setTimeout(() => {
-      if (floats && !typing(document.activeElement))
-        void commands.popOutRelease();
+      if (!typing(document.activeElement)) say(false);
     });
 
   const openMenu = (e: MouseEvent) => {
@@ -70,7 +95,9 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
     <div
       className="flex h-screen flex-col"
       onContextMenu={openMenu}
-      onPointerUp={release}
+      onPointerDown={press}
+      onFocus={press}
+      onBlur={leave}
     >
       {floats && (
         <FloatBar title={title} waiting={mode === "docked" && !game} />

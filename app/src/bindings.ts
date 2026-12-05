@@ -254,11 +254,11 @@ export const commands = {
 	 */
 	popOutReopen: () => typedError<null, string>(__TAURI_INVOKE("pop_out_reopen")),
 	/**
-	 *  Gives the game its key window back after a click on the calling pop
-	 *  out that wasn't to type: the game reads the controller only while its
-	 *  window is key.
+	 *  Says whether a field in the calling pop out has focus. A floating one
+	 *  takes the key window only then, and gives it back to the game after:
+	 *  the game reads the controller only while its window is key.
 	 */
-	popOutRelease: () => typedError<null, string>(__TAURI_INVOKE("pop_out_release")),
+	popOutTyping: (typing: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_typing", { typing })),
 	/**  Why docking can't work here, or none when it can. */
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),

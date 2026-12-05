@@ -33,7 +33,7 @@ const popOutShape = vi.fn((s: PopShape) => {
     data: { reopen, game: reopen ? null : game },
   });
 });
-const popOutRelease = vi.fn(() =>
+const popOutTyping = vi.fn((_: boolean) =>
   Promise.resolve({ status: "ok", data: null }),
 );
 const popOutReopen = vi.fn(() => {
@@ -46,7 +46,7 @@ vi.mock("@/bindings", () => ({
   commands: {
     popOutShape: (s: PopShape) => popOutShape(s),
     popOutReopen: () => popOutReopen(),
-    popOutRelease: () => popOutRelease(),
+    popOutTyping: (t: boolean) => popOutTyping(t),
     dockRefused: () => Promise.resolve(refused),
   },
   events: {
@@ -296,14 +296,29 @@ test("a window opened only to be opened again never shows", async () => {
   expect(win.show).not.toHaveBeenCalled();
 });
 
-test("a click on a floating window gives the game its key back", async () => {
+test("a floating window asks for key only while a field has focus", async () => {
   useUi.setPath("pop.mode", "floating");
-  show();
-  fireEvent.pointerUp(screen.getByText("The map"));
-  await waitFor(() => expect(popOutRelease).toHaveBeenCalledOnce());
+  render(
+    <PopOut title="Map">
+      <input aria-label="Search" />
+      <button type="button">Go</button>
+    </PopOut>,
+  );
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Go" }));
+  expect(popOutTyping).not.toHaveBeenCalled();
+
+  const search = screen.getByRole("textbox", { name: "Search" });
+  fireEvent.pointerDown(search);
+  act(() => search.focus());
+  expect(popOutTyping.mock.calls).toEqual([[true]]);
+
+  act(() => screen.getByRole("button", { name: "Go" }).focus());
+  await waitFor(() =>
+    expect(popOutTyping.mock.calls).toEqual([[true], [false]]),
+  );
 });
 
-test("a click to type keeps the key, and a window never gives it", async () => {
+test("key gone to the game ends the typing", async () => {
   useUi.setPath("pop.mode", "floating");
   render(
     <PopOut title="Map">
@@ -311,17 +326,24 @@ test("a click to type keeps the key, and a window never gives it", async () => {
     </PopOut>,
   );
   const search = screen.getByRole("textbox", { name: "Search" });
-  search.focus();
-  fireEvent.pointerUp(search);
-  await new Promise((r) => setTimeout(r));
-  expect(popOutRelease).not.toHaveBeenCalled();
+  fireEvent.pointerDown(search);
+  act(() => search.focus());
+  fireEvent.blur(window);
+  expect(popOutTyping.mock.calls).toEqual([[true], [false]]);
+});
 
-  cleanup();
-  useUi.setPath("pop.mode", "window");
-  show();
-  fireEvent.pointerUp(screen.getByText("The map"));
+test("a window never asks about key", async () => {
+  render(
+    <PopOut title="Map">
+      <input aria-label="Search" />
+    </PopOut>,
+  );
+  const search = screen.getByRole("textbox", { name: "Search" });
+  fireEvent.pointerDown(search);
+  act(() => search.focus());
+  act(() => search.blur());
   await new Promise((r) => setTimeout(r));
-  expect(popOutRelease).not.toHaveBeenCalled();
+  expect(popOutTyping).not.toHaveBeenCalled();
 });
 
 test("the bar's close closes the window", async () => {

@@ -11,24 +11,30 @@
 //! between them opens the pop out again.
 
 #[cfg(target_os = "macos")]
-pub(super) use mac::{forget, is, release, reopens, set};
+pub(super) use mac::{forget, is, reopens, set, typing};
 
 #[cfg(target_os = "macos")]
 mod mac {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
     use objc2_app_kit::{NSApplicationActivationOptions, NSWorkspace};
     use tauri::{AppHandle, Manager, WebviewWindow};
     use tauri_nspanel::{
         CollectionBehavior, ManagerExt, PanelLevel, StyleMask, WebviewWindowExt, tauri_panel,
     };
 
+    /// Whether a pop out has a field focused: only then may a panel take
+    /// key. One flag for every panel, since only one field has focus.
+    static TYPING: AtomicBool = AtomicBool::new(false);
+
     tauri_panel! {
         panel!(PopPanel {
             config: {
-                can_become_key_window: true,
+                // The game reads the controller only while its own window
+                // is key, and the web view would take key on every click:
+                // a panel takes it only while there's typing to do.
+                can_become_key_window: TYPING.load(Ordering::Relaxed),
                 can_become_main_window: false,
-                // The game reads the controller only while its window is
-                // key: a click takes key only where it's needed to type.
-                becomes_key_only_if_needed: true,
                 is_floating_panel: true,
                 hides_on_deactivate: false
             }
@@ -41,23 +47,27 @@ mod mac {
         on_main(window, move |w| set_here(w, floats))
     }
 
-    /// Gives the key window back after a click on the panel that wasn't to
-    /// type. The web view takes key on any click, and the game reads the
-    /// controller only while its window is key. Ordered out and straight
-    /// back without key, the panel leaves key to the active app's window;
-    /// that app is asked to take it too, in case the system wants asking.
-    pub(in crate::pop_out) fn release(window: &WebviewWindow) -> tauri::Result<()> {
-        on_main(window, |w| {
+    /// Lets `window` take key while a field in it has focus, and gives
+    /// key back to the game once none does. The panel is ordered out and
+    /// straight back without key, which leaves key to the active app's
+    /// window, and that app is asked to take it too, in case the system
+    /// wants asking. That shows as one flicker, so it happens once a
+    /// field loses focus, never on a click.
+    pub(in crate::pop_out) fn typing(window: &WebviewWindow, typing: bool) -> tauri::Result<()> {
+        TYPING.store(typing, Ordering::Relaxed);
+        on_main(window, move |w| {
             let Ok(panel) = w.app_handle().get_webview_panel(w.label()) else {
                 return Ok(());
             };
-            if !panel.as_panel().isKeyWindow() {
-                return Ok(());
-            }
-            panel.hide();
-            panel.order_front_regardless();
-            if let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() {
-                front.activateWithOptions(NSApplicationActivationOptions::empty());
+            let key = panel.as_panel().isKeyWindow();
+            if typing && !key {
+                panel.make_key_window();
+            } else if !typing && key {
+                panel.hide();
+                panel.order_front_regardless();
+                if let Some(front) = NSWorkspace::sharedWorkspace().frontmostApplication() {
+                    front.activateWithOptions(NSApplicationActivationOptions::empty());
+                }
             }
             Ok(())
         })
@@ -145,7 +155,7 @@ pub(super) fn reopens(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<bool> 
 }
 
 #[cfg(not(target_os = "macos"))]
-pub(super) fn release(_: &tauri::WebviewWindow) -> tauri::Result<()> {
+pub(super) fn typing(_: &tauri::WebviewWindow, _: bool) -> tauri::Result<()> {
     Ok(())
 }
 
