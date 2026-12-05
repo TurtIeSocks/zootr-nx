@@ -504,7 +504,9 @@ mod tests {
         assert_eq!(box_.hidden, Hidden::Game);
         assert!(box_.to_string().ends_with(", live, hidden by the game"));
         assert_eq!(serde_json::to_value(box_).unwrap()["hidden"], "game");
-        assert_eq!(things.carried, 3);
+        // Without the game's files her name reads as its hash, which no family holds.
+        let navi = usize::from(seen(actor::NPC_NAVI.get()));
+        assert_eq!(things.carried, 2 + navi);
     }
 
     /// Only what stands inside Link's body goes with him: a thing above
