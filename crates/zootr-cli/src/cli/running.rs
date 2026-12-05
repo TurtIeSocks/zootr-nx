@@ -166,6 +166,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             near,
             side,
             age,
+            hold,
+        } if !hold.is_empty() => {
+            let reader = bounds::Reader::new(romfs.clone(), game_path)?;
+            let to = place.parse()?;
+            let arrived =
+                dev::arrive::arrive(&game, &reader, &to, near.as_deref(), side, age, &hold)?;
+            said(&arrived, false)?
+        }
+        DevCommand::Teleport {
+            place,
+            near,
+            side,
+            age,
+            ..
         } => {
             let teleported = game.teleport(romfs, game_path, &place, near.as_deref(), side, age)?;
             said(&teleported, false)?

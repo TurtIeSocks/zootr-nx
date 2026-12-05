@@ -13,12 +13,11 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use super::clock::NOON;
-use super::plan::preset;
 use super::spot::{arrival, gone, quiet, teleport};
+use crate::dev::hold::hold;
 use crate::dev::{Dev, Place, Request};
 use crate::gamedata::GameData;
 use crate::known::actor;
-use crate::live;
 use crate::look::look_at;
 use crate::nav::Level;
 use crate::nav::drive::Drive;
@@ -639,16 +638,6 @@ fn landing(
     (tries.iter().copied())
         .find(|(t, _)| pick.is_none_or(|p| *t == p))
         .context("no such side and step")
-}
-
-/// Write each `NAME=VALUE` of `entries`: a load clears some, so it's
-/// written again all through one.
-fn hold(dev: &Dev, entries: &[String]) -> Result<()> {
-    for entry in entries {
-        let (name, value) = preset(entry);
-        live::set(dev.game(), dev.global(), live::hash(name)?, value)?;
-    }
-    Ok(())
 }
 
 /// Hob's 1 to 5 score, given as a number or in words, or 0 for none.

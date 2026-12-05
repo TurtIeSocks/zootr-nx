@@ -21,6 +21,7 @@ use crate::patch;
 
 pub mod aged;
 pub mod aim;
+pub mod arrive;
 pub mod body;
 pub mod checked;
 pub mod clock;
@@ -30,6 +31,7 @@ pub mod evidence;
 pub mod fight;
 mod here;
 mod hide;
+pub mod hold;
 pub mod moves;
 pub mod ocarina;
 mod place;

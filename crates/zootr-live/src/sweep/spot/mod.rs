@@ -11,11 +11,12 @@ use ounce_formats::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
-use super::plan::{Halt, Planned, Trigger, preset};
+use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::carpenters::guards;
+use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, Request};
 use crate::gamedata::GameData;
 use crate::gear;
@@ -292,15 +293,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Sets each entry, and names those that weren't set.
     fn hold(&self, entries: &[String]) -> Result<Vec<String>> {
-        let mut cleared = vec![];
-        for entry in entries {
-            let (hash, value, differs) = self.differs(entry)?;
-            if differs {
-                cleared.push(entry.clone());
-            }
-            self.dev.game().set(hash, value)?;
-        }
-        Ok(cleared)
+        held(self.dev, entries, |entry| Ok(self.differs(entry)?.2))
     }
 
     /// The hash and value of the preset `entry`, and whether the game
