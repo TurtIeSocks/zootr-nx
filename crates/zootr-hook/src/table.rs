@@ -115,7 +115,8 @@ impl Header {
 
 /// The table at `TABLE`. Each line is a level count, [`KEYED`] or not,
 /// then each level lowest first: the actor it drops, then the pouch name
-/// it's owned as, each a length byte and the name with a NUL.
+/// it's owned as, each a length byte and the name with a NUL. A pouch
+/// name the same as the drop is [`SAME`] alone.
 ///
 /// The credits follow: each the name's [`fnv`], then the [`Credit`] its
 /// find sets. A chest's flow credits a dungeon item by its exact name, so a
@@ -197,6 +198,9 @@ impl<'a> Table<'a> {
         })
     }
 }
+
+/// A level's pouch name the same as its drop: a length no name has.
+const SAME: u8 = 0;
 
 /// A line count's bit for a line that acts only on its bottom level's drop,
 /// a name nothing but its own holders carry. A grant reaches it by the
@@ -390,10 +394,15 @@ impl<'a> Iterator for Levels<'a> {
             return None;
         }
         self.left -= 1;
-        Some(Level {
-            drop: self.name()?,
-            pouch: self.name()?,
-        })
+        let drop = self.name()?;
+        let pouch = match self.rest.split_first()? {
+            (&SAME, after) => {
+                self.rest = after;
+                drop
+            }
+            _ => self.name()?,
+        };
+        Some(Level { drop, pouch })
     }
 }
 
@@ -471,8 +480,13 @@ pub fn encode(
     for (line, mark) in marked {
         let n = u8::try_from(line.len()).ok().filter(|&n| n & KEYED == 0);
         body.push(n.expect("a line has under 128 levels") | mark);
-        for name in line.iter().flat_map(|&(drop, pouch)| [drop, pouch]) {
-            push_name(&mut body, name);
+        for &(drop, pouch) in line.iter() {
+            assert!(!pouch.is_empty(), "a pouch name isn't empty");
+            push_name(&mut body, drop);
+            match pouch == drop {
+                true => body.push(SAME),
+                false => push_name(&mut body, pouch),
+            }
         }
     }
     let size = body.len();
@@ -621,6 +635,22 @@ mod tests {
             );
             assert!(t.find(b"Bag").is_none());
             assert_eq!(t.find(b"Arm_S").unwrap().2, gloves[0]);
+        });
+    }
+
+    #[test]
+    fn a_pouch_name_the_same_as_its_drop_is_written_once() {
+        let size = |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[]).len();
+        // Two levels each: the gloves' write both names (a length byte,
+        // the name, a NUL), the hook's its name and a [`SAME`] byte.
+        let named = |n: &str| n.len() + 2;
+        let gloves = 2 * (named("Glove_S") + named("Arm_S"));
+        let hook = 2 * (named("Hook") + 1);
+        assert_eq!(size(GLOVES) - size(HOOK), gloves - hook);
+        with_table(|t| {
+            let (_, levels, _) = t.find(b"Long").unwrap();
+            let pouches: Vec<_> = levels.map(|l| l.pouch).collect();
+            assert_eq!(pouches, [&b"Hook"[..], b"Long"]);
         });
     }
 
