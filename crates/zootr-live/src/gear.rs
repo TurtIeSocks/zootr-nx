@@ -221,10 +221,15 @@ fn wield<M: Memory, I: Input>(
     equipped(dev, gd, item)
 }
 
+/// How many of the closest names a word that names no item is offered.
+const CLOSEST: usize = 5;
+
 /// Why an item call pressed nothing.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "refused", rename_all = "snake_case")]
 pub enum Refused {
+    /// `item` names no item `find` knows. `closest` are the nearest that do.
+    Unnamed { item: String, closest: Vec<String> },
     /// Link doesn't hold `item`. `held` is what he holds that the menu
     /// puts on.
     Unheld { item: String, held: Vec<String> },
@@ -235,6 +240,12 @@ pub enum Refused {
 impl fmt::Display for Refused {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
+            Self::Unnamed { item, closest } if closest.is_empty() => {
+                write!(f, "{item} names no item, and none is close")
+            }
+            Self::Unnamed { item, closest } => {
+                write!(f, "{item} names no item. Closest: {}", closest.join(", "))
+            }
             Self::Unheld { item, held } if held.is_empty() => {
                 write!(
                     f,
@@ -277,16 +288,40 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
     Ok(tops(&cells, &on))
 }
 
-/// Refuses `typed` (a name `give` or `--start` takes) unless it is in
-/// `held`, naming it as typed.
-fn check_held(typed: &str, held: &[&'static Name]) -> Result<(), Refused> {
-    match held.iter().any(|h| h.get() == named(typed)) {
-        true => Ok(()),
-        false => Err(Refused::Unheld {
-            item: typed.into(),
-            held: held.iter().map(|h| h.get().to_owned()).collect(),
-        }),
+/// The game names `word` may mean, any of which Link may hold: a name
+/// `give` takes, a `--start` word, or a progressive line's word or id (each
+/// of its levels). Refused with the closest of `items` (what `find` lists)
+/// when it names none.
+fn names_of(word: &str, items: &[String]) -> Result<Vec<String>, Refused> {
+    let line = crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word));
+    if let Some(line) = line {
+        let levels = line.levels.iter().flat_map(|&(drop, pouch)| [drop, pouch]);
+        return Ok(levels.map(|n| n.get().to_owned()).collect());
     }
+    if named(word) != word || items.iter().any(|i| i == word) {
+        return Ok(vec![named(word).to_owned()]);
+    }
+    let closest = crate::find::ranked(word, items.iter().map(String::as_str));
+    Err(Refused::Unnamed {
+        item: word.into(),
+        closest: (closest.into_iter().take(CLOSEST))
+            .map(str::to_owned)
+            .collect(),
+    })
+}
+
+/// The one of `names` (what `typed` names) that Link holds, refused with
+/// what he holds otherwise, naming it as typed.
+fn check_held(
+    typed: &str,
+    names: &[String],
+    held: &[&'static Name],
+) -> Result<&'static Name, Refused> {
+    let found = held.iter().find(|h| names.iter().any(|n| n == h.get()));
+    found.copied().ok_or_else(|| Refused::Unheld {
+        item: typed.into(),
+        held: held.iter().map(|h| h.get().to_owned()).collect(),
+    })
 }
 
 /// The hash of Link's count of `item` and its value as read: `None` for
@@ -311,28 +346,36 @@ pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Resul
     }
 }
 
-/// [`equip_item`] of what Link holds only, refused with what he holds
-/// otherwise. The give that moves the menu's cursor to it keeps his count.
+/// [`equip_item`] of the one of `names` (what `typed` names) Link holds,
+/// refused with what he holds otherwise. The give that moves the menu's
+/// cursor to it keeps his count.
 pub fn equip_held<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    item: &str,
+    typed: &str,
+    names: &[String],
 ) -> Result<Equipped> {
-    check_held(item, &menu_held(dev, gd)?)?;
-    wield(dev, gd, input, item, true)
+    let item = check_held(typed, names, &menu_held(dev, gd)?)?;
+    wield(dev, gd, input, item.get(), true)
 }
 
-/// Whether ZR, holding `ring` (its menu name), holds `item` already. Known
-/// for a weapon alone: the menu's names of the other ZR items aren't.
-fn on_zr_already(item: &str, ring: &str) -> bool {
-    aim::weapon(item).is_some_and(|w| Weapon::on_ring(ring) == Some(w))
+/// The weapons among `names`.
+fn weapons(names: &[String]) -> impl Iterator<Item = Weapon> + '_ {
+    names.iter().filter_map(|n| aim::weapon(n))
 }
 
-/// The weapon `item` is, refused with those there are.
-fn aimable(item: &str) -> Result<Weapon, Refused> {
-    aim::weapon(item).ok_or_else(|| Refused::Unaimed {
-        item: item.into(),
+/// The weapon of `names` that ZR, holding `ring`, holds already. Known for
+/// a weapon alone: the menu's names of the other ZR items aren't.
+fn already_on(names: &[String], ring: Option<Weapon>) -> Option<Weapon> {
+    ring.filter(|&r| weapons(names).any(|w| w == r))
+}
+
+/// The weapon of `names` (what `typed` names), refused with those there
+/// are.
+fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
+    weapons(names).next().ok_or_else(|| Refused::Unaimed {
+        item: typed.into(),
         aimed: (Weapon::ALL.iter())
             .map(|w| w.item().get().to_owned())
             .collect(),
@@ -380,22 +423,28 @@ pub fn item<M: Memory, I: Input>(
     name: &str,
     at: Option<&Target>,
 ) -> Result<Wielded> {
+    let names = names_of(name, &crate::find::items(romfs)?)?;
     if at.is_some() {
-        aimable(name)?;
+        aimable(name, &names)?;
     }
-    let on = on_zr_already(name, &on_zr(dev, gd)?);
-    if !on {
-        equip_held(dev, gd, input, name)?;
-    }
+    let ring = match weapons(&names).next() {
+        Some(_) => Weapon::on_ring(&on_zr(dev, gd)?),
+        None => None,
+    };
+    let on = already_on(&names, ring);
+    let item = match on {
+        Some(w) => w.item().get().to_owned(),
+        None => equip_held(dev, gd, input, name, &names)?.item,
+    };
     // Whatever ZR holds now: nothing left to equip, so nothing to give.
     let aimed = match at {
         Some(at) => Some(aim::aim(dev, gd, input, romfs, game, at, None)?),
         None => None,
     };
-    let Equipped { item, zr } = equipped(dev, gd, name)?;
+    let Equipped { item, zr } = equipped(dev, gd, &item)?;
     Ok(Wielded {
         item,
-        equipped: !on,
+        equipped: on.is_none(),
         zr,
         hit: aimed.as_ref().map(Aimed::hit),
         aimed,
@@ -506,28 +555,36 @@ mod tests {
         );
     }
 
+    /// What `word` names, `find` listing it.
+    fn names(word: &str) -> Vec<String> {
+        names_of(word, &[word.to_owned()]).unwrap()
+    }
+
     #[test]
     fn an_item_he_doesnt_hold_is_refused_with_what_he_does() {
         let held = [item::LONGSHOT, item::BOOMERANG];
-        assert_eq!(check_held(item::BOOMERANG.get(), &held), Ok(()));
-        let refused = check_held(item::HOOKSHOT.get(), &held).unwrap_err();
+        let boomerang = names(item::BOOMERANG.get());
+        assert_eq!(
+            check_held("boomerang", &boomerang, &held),
+            Ok(item::BOOMERANG)
+        );
+        let refused = check_held("hookshot", &names("hookshot"), &held).unwrap_err();
         assert_eq!(
             refused,
             Refused::Unheld {
-                item: item::HOOKSHOT.get().into(),
+                item: "hookshot".into(),
                 held: vec![item::LONGSHOT.get().into(), item::BOOMERANG.get().into()],
             }
         );
         assert_eq!(
             refused.to_string(),
             format!(
-                "Link doesn't hold {}. He holds {}, {}",
-                item::HOOKSHOT.get(),
+                "Link doesn't hold hookshot. He holds {}, {}",
                 item::LONGSHOT.get(),
                 item::BOOMERANG.get()
             )
         );
-        let none = check_held(item::HOOKSHOT.get(), &[]).unwrap_err();
+        let none = check_held("hookshot", &names("hookshot"), &[]).unwrap_err();
         assert!(
             none.to_string()
                 .ends_with("He holds nothing the menu puts on")
@@ -537,36 +594,102 @@ mod tests {
     }
 
     #[test]
+    fn a_progressive_word_is_held_by_whichever_level_he_holds() {
+        let line = crate::progressive::named(item::LONGSHOT).unwrap();
+        for word in [line.word(), line.id()] {
+            let names = names(&word);
+            let held = [item::BOOMERANG, item::LONGSHOT];
+            assert_eq!(check_held(&word, &names, &held), Ok(item::LONGSHOT));
+        }
+    }
+
+    #[test]
+    fn a_word_that_names_no_item_is_refused_with_the_closest() {
+        let items: Vec<String> = [item::BOMB, item::BOMB_BAG_SMALL, item::BOOMERANG]
+            .map(|n| n.get().to_owned())
+            .into();
+        let refused = names_of("bomb", &items).unwrap_err();
+        let Refused::Unnamed { item, closest } = &refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(item, "bomb");
+        assert_eq!(closest[0], self::item::BOMB.get(), "{closest:?}");
+        assert!(
+            refused
+                .to_string()
+                .starts_with("bomb names no item. Closest: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "unnamed"
+        );
+        let none = names_of("Fake", &[]).unwrap_err();
+        assert_eq!(none.to_string(), "Fake names no item, and none is close");
+    }
+
+    #[test]
+    fn every_word_and_id_find_offers_names_an_item() {
+        let offered = (crate::starting::word_list().into_iter())
+            .chain(crate::progressive::ids())
+            .chain([item::BOMB.get().to_owned()]);
+        let items: Vec<String> = offered.collect();
+        for word in &items {
+            assert!(names_of(word, &items).is_ok(), "{word}");
+        }
+    }
+
+    #[test]
+    fn every_name_finds_item_list_holds_names_an_item() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let items = crate::find::items(&romfs).unwrap();
+        assert!(items.len() > 100, "{}", items.len());
+        for word in &items {
+            assert!(names_of(word, &items).is_ok(), "{word}");
+        }
+    }
+
+    #[test]
     fn a_refusal_names_the_item_as_it_was_typed() {
         let held = [actor::WEAPON_RANGE_SLING_SHOT];
-        assert_eq!(check_held("slingshot", &held), Ok(()), "a start word");
-        let typed = |word: &str| match check_held(word, &held).unwrap_err() {
+        let sling = names("slingshot");
+        assert_eq!(
+            check_held("slingshot", &sling, &held),
+            Ok(actor::WEAPON_RANGE_SLING_SHOT),
+            "a start word"
+        );
+        let typed = |word: &str| match check_held(word, &names(word), &held).unwrap_err() {
             Refused::Unheld { item, .. } => item,
             other => panic!("{other:?}"),
         };
         assert_eq!(typed("hookshot"), "hookshot");
-        assert_eq!(typed("deku-stick"), "deku-stick");
+        assert_eq!(typed("deku-sticks"), "deku-sticks");
         assert_eq!(typed(item::HOOKSHOT.get()), item::HOOKSHOT.get());
     }
 
     #[test]
     fn zr_holds_a_weapon_already_by_its_ring_name() {
-        assert!(on_zr_already("slingshot", "SlingShot"));
-        assert!(on_zr_already(item::LONGSHOT.get(), "Longshot"));
-        assert!(!on_zr_already("bow", "SlingShot"));
-        assert!(!on_zr_already("deku-sticks", "Empty"), "no ring name known");
+        let on = |word: &str, ring: &str| already_on(&names(word), Weapon::on_ring(ring));
+        assert_eq!(on("slingshot", "SlingShot"), Some(Weapon::Slingshot));
+        assert_eq!(on(item::LONGSHOT.get(), "Longshot"), Some(Weapon::Longshot));
+        assert_eq!(on("bow", "SlingShot"), None);
+        assert_eq!(on("deku-sticks", "Empty"), None, "no ring name known");
     }
 
     #[test]
     fn an_item_that_cant_be_aimed_is_refused_with_those_that_can() {
-        assert_eq!(aimable("slingshot"), Ok(crate::dev::aim::Weapon::Slingshot));
-        let refused = aimable("deku-shield").unwrap_err();
+        assert_eq!(
+            aimable("slingshot", &names("slingshot")),
+            Ok(Weapon::Slingshot)
+        );
+        let refused = aimable("deku-shield", &names("deku-shield")).unwrap_err();
         let Refused::Unaimed { item, aimed } = &refused else {
             panic!("{refused:?}");
         };
         assert_eq!(item, "deku-shield");
         assert_eq!(aimed.len(), 5);
-        assert!(aimed.contains(&item::LONGSHOT.get().to_owned()));
+        assert!(aimed.contains(&self::item::LONGSHOT.get().to_owned()));
         assert!(
             refused
                 .to_string()
