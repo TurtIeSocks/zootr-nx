@@ -350,7 +350,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// Load `map` from its arrival point, holding the spot's [`presets`]
-    /// and `more` through the load.
+    /// and `more` through the load. It goes, then lands with its writes,
+    /// and writes nothing before the go: a second order to
+    /// [`Dev::go_holding`]'s, on purpose.
     fn reload(&mut self, p: &Planned, map: &str, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;

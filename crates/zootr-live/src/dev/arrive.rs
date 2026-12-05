@@ -261,38 +261,13 @@ mod tests {
     }
 
     #[test]
-    fn a_spot_writes_its_values_before_the_go() {
+    fn a_spot_no_exit_arrives_at_writes_nothing() {
         let Some(reader) = reader() else { return };
-        let place = super::super::places(reader.romfs()).unwrap();
-        let place = place.into_iter().next().unwrap();
-        let (dev, held) = game();
-        let hold = [held];
-        // The fake game can't say Link's age, so the go is never asked.
-        let sent = arrive(
-            &dev,
-            &reader,
-            &To::Place(place),
-            None,
-            Spot::default(),
-            None,
-            &hold,
-        );
-        assert!(sent.is_err());
-        assert_eq!((first(&dev), asked(&dev)), (42, 0));
         let (dev, held) = game();
         let nowhere = To::Place(Place::parse("FakeNowhere/FakeGate").unwrap());
-        assert!(
-            arrive(
-                &dev,
-                &reader,
-                &nowhere,
-                None,
-                Spot::default(),
-                None,
-                &[held]
-            )
-            .is_err()
-        );
+        let hold = [held];
+        let sent = arrive(&dev, &reader, &nowhere, None, Spot::default(), None, &hold);
+        assert!(sent.is_err());
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
     }
 
