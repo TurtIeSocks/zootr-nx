@@ -147,6 +147,11 @@ impl Boxes {
         was
     }
 
+    /// The call refused: it did nothing, so the latch is as it `was`.
+    pub fn refused(&self, was: bool) {
+        *self.busy() = was;
+    }
+
     /// A call of `role` read the screen as `open`: after an act it is
     /// clear only when read quiet, and quiet after any call lets it go.
     pub fn saw(&self, role: Role, open: Option<bool>) {
@@ -343,6 +348,10 @@ mod tests {
             Some("screen busy")
         );
         boxes.saw(Role::Sense, Some(false));
+        // Refused: as it was.
+        let was = boxes.acting(Role::Act);
+        boxes.refused(was);
+        assert_eq!(outcome(boxes.gate(Role::Act, now)), None);
         assert!(!boxes.acting(Role::Sense));
         assert_eq!(outcome(boxes.gate(Role::Act, now)), None);
     }

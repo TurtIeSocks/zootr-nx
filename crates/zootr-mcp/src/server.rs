@@ -21,7 +21,7 @@ use crate::end::{End, Finished};
 use crate::frame::{Frame, Play, Run, answered, completed, off};
 use crate::questions::Answer;
 use crate::run::Runner;
-use crate::said::{Link, Said};
+use crate::said::{Kind, Link, Said};
 use crate::shots::Files;
 use crate::stream::Ended;
 use crate::world::{Times, World};
@@ -118,7 +118,8 @@ impl Server {
 
     /// `verb` on the run's game as `tool`, a `role`, within `budget`,
     /// once the gate lets it: an act's frame saved as it ends, then the
-    /// answer completed from the game.
+    /// answer completed from the game, all timed as the call. A verb
+    /// that refuses did nothing: no frame, no reads, the latch as it was.
     async fn played(
         &self,
         tool: &'static str,
@@ -130,16 +131,22 @@ impl Server {
     ) -> CallToolResult {
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play| {
-            runner.boxes.acting(role);
-            let said = answered(crate::timings::call(tool, || verb(game, &runner)))?;
-            let spent = &mut false;
-            let said = match role {
-                Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
-                Role::Sense | Role::Neither => said,
-            };
-            let said = completed(game, said, spent);
-            runner.boxes.saw(role, said.open);
-            Ok(said)
+            crate::timings::call(tool, || {
+                let was = runner.boxes.acting(role);
+                let said = answered(verb(game, &runner))?;
+                if said.kind == Kind::Refused {
+                    runner.boxes.refused(was);
+                    return Ok(said);
+                }
+                let spent = &mut false;
+                let said = match role {
+                    Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
+                    Role::Sense | Role::Neither => said,
+                };
+                let said = completed(game, said, spent);
+                runner.boxes.saw(role, said.open);
+                Ok(said)
+            })
         };
         let gate = || self.runner.boxes.gate(role, self.runner.world.now());
         let cancelled = context.ct.cancelled();
@@ -797,6 +804,7 @@ mod tests {
             (&bad["kind"], &bad["outcome"]),
             (&json!("refused"), &json!("bad name"))
         );
+        assert!(bad.get("link").is_none(), "a refusal reads nothing: {bad}");
         let seen = crate::fake_world::call(&client, "see", json!({ "frame": "f001" })).await;
         assert!(
             seen["why"].as_str().unwrap().contains("evidence at"),
