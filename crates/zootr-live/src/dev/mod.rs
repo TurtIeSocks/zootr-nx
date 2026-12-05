@@ -9,10 +9,8 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use serde::{Deserialize, Serialize};
-use zootr_hook::{
-    Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, overlay, switches, traps,
-};
+use serde::Serialize;
+use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, traps};
 
 use crate::ammo;
 use crate::checks::Swap;
@@ -42,6 +40,7 @@ mod setup;
 mod slay;
 pub mod stand;
 pub mod status;
+mod switch;
 pub use status::Switch;
 pub mod teleport;
 pub mod timing;
@@ -53,6 +52,7 @@ pub use setup::{Applied, Goal, Value, near, refusals, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
+pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the
 // AP client's to read.
@@ -102,45 +102,6 @@ pub struct State {
     /// An event is playing.
     pub event: bool,
     pub switches: Switches,
-}
-
-/// The dev switches: what the hook keeps at its cap on Link's update.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename = "DevSwitches")]
-pub struct Switches {
-    pub health: bool,
-    pub magic: bool,
-    /// Every ammo kind and rupees.
-    pub resources: bool,
-}
-
-impl Switches {
-    const BITS: [u32; 3] = [switches::HEALTH, switches::MAGIC, switches::RESOURCES];
-
-    /// The word the hook reads.
-    pub fn word(self) -> u32 {
-        let on = [self.health, self.magic, self.resources];
-        (Self::BITS.iter().zip(on))
-            .filter(|(_, on)| *on)
-            .fold(0, |word, (bit, _)| word | bit)
-    }
-
-    pub fn from_word(word: u32) -> Self {
-        let [health, magic, resources] = Self::BITS.map(|bit| word & bit != 0);
-        Self {
-            health,
-            magic,
-            resources,
-        }
-    }
-}
-
-/// The left stick's clicks so far, and whether it's held now.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Stick {
-    pub clicks: u32,
-    pub held: bool,
 }
 
 /// A request for the hook.
@@ -382,58 +343,6 @@ impl<M: Memory> Dev<M> {
     fn event_under(&self, slot: u64) -> Result<bool> {
         let events = self.game.u64(slot)?;
         Ok(events == 0 || self.game.u64(events + PLAYING)? != 0)
-    }
-
-    /// The dev switches the hook holds.
-    pub fn switches(&self) -> Result<Switches> {
-        let word = self.game.u32(self.main + u64::from(SWITCHES))?;
-        Ok(Switches::from_word(word))
-    }
-
-    /// Turn the dev switches on or off. The hook reads them on Link's
-    /// next update. The minimap's bit, in the same word, stays as it is.
-    pub fn set_switches(&self, switches: Switches) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
-        let keep = self.game.u32(at)? & switches::HIDE_MINIMAP;
-        self.game.write(at, &(switches.word() | keep).to_le_bytes())
-    }
-
-    /// The left stick's clicks, as the hook counts them for the app's
-    /// overlays.
-    pub fn stick(&self) -> Result<Stick> {
-        let word = self.game.u32(self.main + u64::from(overlay::STICK))?;
-        Ok(Stick {
-            clicks: word & !overlay::HELD,
-            held: word & overlay::HELD != 0,
-        })
-    }
-
-    /// Hide the game's minimap (in any seed, held on Link's update) for
-    /// the app's own, or show it again.
-    pub fn hide_minimap(&self, hide: bool) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
-        let word = self.game.u32(at)?;
-        let next = match hide {
-            true => word | switches::HIDE_MINIMAP,
-            false => word & !switches::HIDE_MINIMAP,
-        };
-        if next != word {
-            self.game.write(at, &next.to_le_bytes())?;
-        }
-        if hide {
-            return Ok(());
-        }
-        // The hook only ever held it hidden: showing it is the app's. Written
-        // even with the switch already off, since a save made while it was
-        // on keeps the minimap hidden after the app quits.
-        live::set(&self.game, self.global, switches::NO_MINIMAP, "false")
-    }
-
-    /// Drop Link's hearts to zero on his next update, as a last hit would.
-    pub fn kill(&self) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
-        let word = self.game.u32(at)? | switches::KILL;
-        self.game.write(at, &word.to_le_bytes())
     }
 
     /// Spring an ice trap on Link: he freezes once he's free to. How many
@@ -851,68 +760,6 @@ mod tests {
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
-    }
-
-    /// A dev over a fake game holding the hook's whole shared page.
-    fn shared() -> Dev<Fake> {
-        let main = 0x10_0000;
-        let page = main + u64::from(zootr_hook::LIST);
-        let fake = Fake::new(vec![(page, vec![0; size_of::<zootr_hook::Shared>()])]);
-        Dev {
-            game: fake,
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        }
-    }
-
-    #[test]
-    fn the_dev_switches_leave_the_minimap_hidden() {
-        let dev = shared();
-        dev.hide_minimap(true).unwrap();
-        dev.set_switches(Switches {
-            health: true,
-            ..Switches::default()
-        })
-        .unwrap();
-        let word = dev.game.u32(dev.main + u64::from(SWITCHES)).unwrap();
-        assert_eq!(word, switches::HEALTH | switches::HIDE_MINIMAP);
-        assert!(dev.switches().unwrap().health);
-    }
-
-    #[test]
-    fn the_stick_word_reads_as_clicks_and_held() {
-        let dev = shared();
-        let at = dev.main + u64::from(overlay::STICK);
-        dev.game
-            .write(at, &(3 | overlay::HELD).to_le_bytes())
-            .unwrap();
-        assert_eq!(
-            dev.stick().unwrap(),
-            Stick {
-                clicks: 3,
-                held: true
-            }
-        );
-    }
-
-    #[test]
-    fn switches_are_the_hooks_bits() {
-        let all = Switches {
-            health: true,
-            magic: true,
-            resources: true,
-        };
-        assert_eq!(all.word(), 7);
-        assert_eq!(Switches::default().word(), 0);
-        let magic = Switches {
-            magic: true,
-            ..Switches::default()
-        };
-        assert_eq!(magic.word(), switches::MAGIC);
-        for word in 0..8 {
-            assert_eq!(Switches::from_word(word).word(), word);
-        }
     }
 
     #[test]
