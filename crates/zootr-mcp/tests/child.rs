@@ -130,7 +130,10 @@ fn a_closed_input_stops_the_server_once_and_its_print_stays_off_the_stream() {
     let listed = protocol(&served.line());
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|tool| tool["name"].clone()).collect();
-    assert_eq!(names, [json!("finish"), json!("start"), json!("state")]);
+    let all = [
+        "answer", "dismiss", "finish", "frame", "see", "start", "state",
+    ];
+    assert_eq!(names, all.map(|name| json!(name)));
     served.input = None;
     let (status, rest, err) = served.ended(PATIENCE);
     assert!(status.success(), "{status}\n{err}");

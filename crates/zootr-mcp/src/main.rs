@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use clap::{Parser, Subcommand};
-use zootr_mcp::{Ended, SENSE, Server, Slot, Times, serve};
+use zootr_mcp::{Ended, Files, SENSE, Server, Slot, Times, serve};
 
 /// The MCP server player agents drive the game through.
 #[derive(Parser)]
@@ -29,6 +29,16 @@ enum Command {
         /// Log each call's milliseconds, and its parts', on standard error.
         #[arg(long)]
         timings: bool,
+        /// The folder each run's own folder goes in, the newest 10 kept.
+        /// Beside the folders a boot keeps when not given.
+        #[arg(long, value_name = "DIR")]
+        plays: Option<PathBuf>,
+        /// This run's folder's name. The session's when not given.
+        #[arg(long, value_name = "NAME")]
+        run: Option<String>,
+        /// Where the evidence folder is copied to, as answers name it.
+        #[arg(long, value_name = "DIR")]
+        mirror: Option<PathBuf>,
     },
     /// Check the start `DIR/NAME.toml` before a player is spent on it:
     /// every name in it, and its seed built where nothing plays it. Prints
@@ -47,11 +57,23 @@ fn main() -> Result<()> {
             starts,
             session,
             timings,
+            plays,
+            run,
+            mirror,
         } => {
             if timings {
                 zootr_mcp::timings::on();
             }
-            served(starts, session)
+            let files = Files {
+                plays: plays.map_or_else(
+                    || Ok(zootr::logging::logs()?.with_file_name("plays")),
+                    anyhow::Ok,
+                )?,
+                run: run.unwrap_or_else(|| session.clone()),
+                session: session.clone(),
+                mirror,
+            };
+            served(starts, session, files)
         }
         Command::Check { name, starts } => {
             let game = zootr::config::Config::load()?.dump();
@@ -64,7 +86,7 @@ fn main() -> Result<()> {
     }
 }
 
-fn served(starts: PathBuf, session: String) -> Result<()> {
+fn served(starts: PathBuf, session: String, files: Files) -> Result<()> {
     zootr::turn::name_session(&session)?;
     let world = Arc::new(Slot::new(starts, session));
     #[cfg(unix)]
@@ -79,7 +101,7 @@ fn served(starts: PathBuf, session: String) -> Result<()> {
         runtime.block_on(async {
             let signal = signal()?;
             serve(
-                Server::new(SENSE, world, Times::default()),
+                Server::new(SENSE, world, Times::default(), files),
                 tokio::io::stdin(),
                 writer,
                 signal,

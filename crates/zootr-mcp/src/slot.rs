@@ -1,23 +1,27 @@
 //! The real world: the turn queue, the slot it grants, and the game on
 //! it, through the library the command line uses.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use zootr::config::Config;
+use zootr::config::{Config, TestSetup};
 use zootr::game;
+use zootr::gamedata::GameData;
 use zootr::generate::{self, Out};
 use zootr::history::Label;
 use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
+use zootr_live::dev::collect::{self, Dismissed};
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Dev, State};
+use zootr_live::dev::{Dev, Goal, State};
+use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
-use zootr_live::play::{self, Input, Launch};
+use zootr_live::play::{self, Input, Launch, Native};
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
@@ -185,27 +189,44 @@ impl World for Slot {
 
     fn reach(&self) -> Result<Reach> {
         let config = Config::load()?;
+        let target = config.target()?;
         let socket =
-            (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
+            (target.bridge.clone()).context("the slot's game has no bridge to reach it by")?;
+        let (app, args) = (
+            target.app.clone(),
+            target.launch_args(config.game.as_deref())?,
+        );
+        let env = target.harness_env()?;
         let dump = config.dump();
-        let reader = bounds::Reader::new(game::prepare(&dump, None, &Run::silent())?, &dump)?;
-        let reader = std::sync::Arc::new(reader);
+        let romfs = game::prepare(&dump, None, &Run::silent())?;
+        let gd = Arc::new(GameData::named(&romfs)?);
+        let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
         Ok(Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
             let dev = Dev::new(Game::over(bridge)?)?;
+            let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
+            input.obey(deadline.clone());
             Ok(Box::new(Live {
                 dev,
                 reader: reader.clone(),
+                gd: gd.clone(),
+                input,
+                deadline: deadline.clone(),
             }) as Box<dyn Play>)
         }))
     }
 }
 
 /// The slot's game as the tools reach it, with the game files where Link
-/// stands is judged by.
+/// stands is judged by and its names read by.
 struct Live {
     dev: Dev,
-    reader: std::sync::Arc<bounds::Reader>,
+    reader: Arc<bounds::Reader>,
+    gd: Arc<GameData>,
+    /// The game's input for the connection's life, its presses ended at
+    /// the connection's deadline.
+    input: Native,
+    deadline: Deadline,
 }
 
 impl Play for Live {
@@ -234,5 +255,34 @@ impl Play for Live {
         part("verdict", || {
             reader.judged(&state.map, state.child, &have, at)
         })
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        part("busy", || self.dev.busy())
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        part("hearts", || self.dev.hearts())
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        part("zr", || gear::on_zr(&self.dev, &self.gd))
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        part("shot", || self.input.shot(to))?;
+        part("landed", || crate::shots::landed(to, &self.deadline))
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        let setup = TestSetup {
+            goals: lines.to_vec(),
+            ..Default::default()
+        };
+        Ok(part("goals", || self.dev.goals(&self.gd, &setup)))
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
     }
 }

@@ -2,9 +2,11 @@
 
 use std::fmt;
 
-use rmcp::model::CallToolResult;
+use rmcp::model::{CallToolResult, ContentBlock};
 use serde::Serialize;
 use serde_json::Value;
+use zootr::world::Era;
+use zootr_live::nav::bounds::Where;
 
 /// How a call ended. Each is an answer, never a protocol error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -40,15 +42,21 @@ pub struct Said {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub link: Option<Value>,
+    pub link: Option<Link>,
     /// Whether an event is still playing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub open: Option<bool>,
     /// The id of the frame saved as the call ended.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
+    /// Why an act's frame is missing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unframed: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clock: Option<Clock>,
+    /// A JPEG the answer shows, beside its fields.
+    #[serde(skip)]
+    pub picture: Option<Vec<u8>>,
 }
 
 /// Minutes used of the run's box and of the question's.
@@ -56,6 +64,47 @@ pub struct Said {
 pub struct Clock {
     pub run: u32,
     pub question: u32,
+}
+
+/// Where Link is and what he has, as far as it could be read.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Link {
+    pub map: String,
+    /// Where he stands, `x,y,z`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+    /// The part of the map he stands in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
+    pub age: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hearts: Option<f32>,
+    /// The menu's name for what ZR holds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zr: Option<String>,
+}
+
+impl Link {
+    /// Link where he stands, with nothing he has read yet.
+    pub fn placed(placed: &Where) -> Self {
+        Self {
+            at: Some(placed.at.clone()),
+            part: placed.part.clone(),
+            ..Self::on(&placed.map, placed.child)
+        }
+    }
+
+    /// Link on `map`, a child or not, his place unread.
+    pub fn on(map: &str, child: bool) -> Self {
+        Self {
+            map: map.into(),
+            at: None,
+            part: None,
+            age: Era::from(child).to_string(),
+            hearts: None,
+            zr: None,
+        }
+    }
 }
 
 impl Said {
@@ -68,7 +117,9 @@ impl Said {
             link: None,
             open: None,
             frame: None,
+            unframed: None,
             clock: None,
+            picture: None,
         }
     }
 
@@ -84,9 +135,16 @@ impl Said {
         Self::new(Kind::Refused, outcome, why)
     }
 
-    /// The tool result: structured, and never `isError`.
+    /// The tool result: structured, its picture after, and never
+    /// `isError`.
     pub fn result(&self) -> CallToolResult {
-        CallToolResult::structured(serde_json::to_value(self).expect("a Said is plain JSON"))
+        let value = serde_json::to_value(self).expect("a Said is plain JSON");
+        let mut result = CallToolResult::structured(value);
+        if let Some(jpeg) = &self.picture {
+            let image = ContentBlock::image(zootr::vision::base64(jpeg), "image/jpeg");
+            result.content.push(image);
+        }
+        result
     }
 }
 

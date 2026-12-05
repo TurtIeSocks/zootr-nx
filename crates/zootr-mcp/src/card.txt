@@ -1,0 +1,20 @@
+The control card: what each button does in the game.
+
+- Left stick: walk. It follows the camera.
+- A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. While holding something: throw.
+- B: put away what's in hand, bombs too.
+- X: hop. It fires nothing, aiming or not.
+- Y: sword. Held: spin attack.
+- ZL: lock on. With nothing to lock, the camera swings behind Link.
+- ZL, stick back, A: backflip.
+- ZL, stick left or right, A: side hop.
+- ZL, stick forward, A: jump slash.
+- ZR: use the item on ZR. Held: aim it. Let go: it fires.
+- L or R, held: the item ring.
+- Plus: pause: Items, Equipment, Collection.
+- Minus: the second menu: Randomizer, Key Items, Threads of Time, Map.
+- D-pad Left: ocarina out.
+- RS click: camera behind Link, no lock.
+- LS click: nothing.
+
+Aiming, settled by play: the Slingshot fires when ZR is let go. X hops and fires nothing, aiming or not.

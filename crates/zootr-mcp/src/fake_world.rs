@@ -4,8 +4,9 @@
 
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use zootr::progress::Stopper;
@@ -16,11 +17,15 @@ use zootr_live::play::{Closed, Input};
 use crate::check::Checked;
 use crate::fake::Fakes;
 use crate::frame::Reach;
+use crate::shots::{Files, Shots};
 use crate::start::Start;
 use crate::world::{Seeded, Times, World};
 
 /// The slot the fake queue grants.
 pub const SLOT: &str = "FakeSlot";
+
+/// The number of the next world's folder.
+static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// What the world holds, behind one lock.
 #[derive(Default)]
@@ -50,6 +55,8 @@ struct State {
     seed_fails: bool,
     /// Keepers whose thread still runs.
     keepers: u32,
+    /// The time the test has moved on by.
+    passed: Duration,
 }
 
 /// What the fake queue says to a renewal.
@@ -65,6 +72,11 @@ pub enum Renewal {
 pub struct FakeWorld {
     state: Arc<(Mutex<State>, Condvar)>,
     pub fakes: Fakes,
+    /// The time when the world was made: its clock stands there until
+    /// moved.
+    began: Instant,
+    /// The folder the run's files go in, gone with the last clone.
+    plays: Arc<scratch::Scratch>,
 }
 
 /// Times short enough for a test: a note every 100 ms, and an end that
@@ -81,6 +93,35 @@ impl FakeWorld {
         Self {
             state: Arc::default(),
             fakes: Fakes::run([]).1,
+            began: Instant::now(),
+            plays: Arc::new(scratch::dir(&format!(
+                "zootr-mcp-plays-{}",
+                NEXT.fetch_add(1, Ordering::SeqCst)
+            ))),
+        }
+    }
+
+    /// Where the run's files go.
+    pub fn files(&self) -> Files {
+        Files {
+            plays: self.plays.to_path_buf(),
+            run: "fake-run-0101".into(),
+            session: "fake-session".into(),
+            mirror: Some("fake-mirror".into()),
+        }
+    }
+
+    /// The run's evidence folder: under the day the server made it,
+    /// today's until it has.
+    pub fn evidence(&self) -> std::path::PathBuf {
+        let files = self.files();
+        let days = files.plays.join(&files.run).join("evidence");
+        let made = std::fs::read_dir(&days)
+            .ok()
+            .and_then(|mut days| days.next());
+        match made {
+            Some(day) => day.unwrap().path().join(&files.session),
+            None => Shots::new(files).evidence_dir(),
         }
     }
 
@@ -121,6 +162,11 @@ impl FakeWorld {
     /// Wait until no keeper's thread runs, so no renewal comes after.
     pub async fn unkept(&self) {
         self.until("keeper's end", |s| s.keepers == 0).await;
+    }
+
+    /// Move the world's clock on by `by`.
+    pub fn pass(&self, by: Duration) {
+        self.with(|s| s.passed += by);
     }
 
     /// Grant the slot to whoever waits.
@@ -232,13 +278,17 @@ impl World for FakeWorld {
         let text = r#"
 note = "a fake run"
 save = "fake-save"
-box = 1
+box = 20
 [seed]
 seed = 7
 [[question]]
 ask = "Does the fake door open?"
 minutes = 5
+yes = ["FakeDoor_Open=true"]
 guide = "fake guide, lines 1-2"
+[[question]]
+ask = "Does the fake door close?"
+minutes = 10
 "#;
         let start = Start {
             name: name.into(),
@@ -323,6 +373,7 @@ guide = "fake guide, lines 1-2"
 
     fn input(&self) -> Result<Box<dyn Input>> {
         self.did("input");
+        self.held("input");
         Ok(Box::new(self.clone()))
     }
 
@@ -384,6 +435,10 @@ guide = "fake guide, lines 1-2"
     fn reach(&self) -> Result<Reach> {
         Ok(self.fakes.reach())
     }
+
+    fn now(&self) -> Instant {
+        self.began + self.with(|s| s.passed)
+    }
 }
 
 impl Input for FakeWorld {
@@ -438,10 +493,8 @@ impl Input for FakeWorld {
 /// A server on a fresh fake world, whose senses get `sense`.
 pub fn served(sense: Duration, times: Times) -> (crate::Server, FakeWorld) {
     let world = FakeWorld::new();
-    (
-        crate::Server::new(sense, Arc::new(world.clone()), times),
-        world,
-    )
+    let server = crate::Server::new(sense, Arc::new(world.clone()), times, world.files());
+    (server, world)
 }
 
 /// A client that keeps the progress notes it's sent.

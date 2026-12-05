@@ -2,14 +2,16 @@
 //! waits to be let go, or panics, call by call as its script says.
 
 use std::collections::VecDeque;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, bail, ensure};
 use tokio::sync::mpsc;
+use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{State, Switches};
+use zootr_live::dev::{Goal, State, Switches};
 use zootr_live::live::Deadline;
 
 use zootr_live::nav::bounds::{Under, Verdict, Where};
@@ -43,6 +45,14 @@ pub struct Fakes {
     /// The map Link's settle ends on, once.
     moves_to: Arc<Mutex<Option<String>>>,
     busy: Arc<AtomicBool>,
+    /// The screen is busy: an event plays.
+    open: Arc<AtomicBool>,
+    /// A dismiss leaves the screen busy.
+    sticky: Arc<AtomicBool>,
+    /// A shot saves nothing.
+    blind: Arc<AtomicBool>,
+    /// The goals can't be read.
+    unread: Arc<AtomicBool>,
     released: Arc<AtomicBool>,
     enters: mpsc::UnboundedSender<usize>,
     entered: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<usize>>>,
@@ -60,6 +70,10 @@ impl Fakes {
             map: Arc::new(Mutex::new("FakeHill_Child".into())),
             moves_to: Arc::default(),
             busy: Arc::default(),
+            open: Arc::default(),
+            sticky: Arc::default(),
+            blind: Arc::default(),
+            unread: Arc::default(),
             released: Arc::default(),
             enters,
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
@@ -91,6 +105,26 @@ impl Fakes {
     /// Link's next settle ends on `map`.
     pub fn moving_to(&self, map: &str) {
         *self.moves_to.lock().unwrap() = Some(map.into());
+    }
+
+    /// An event plays on the screen from now on, or none.
+    pub fn opening(&self, open: bool) {
+        self.open.store(open, Ordering::SeqCst);
+    }
+
+    /// A dismiss leaves the screen busy from now on.
+    pub fn sticking(&self) {
+        self.sticky.store(true, Ordering::SeqCst);
+    }
+
+    /// Every shot from now on saves nothing, or saves again.
+    pub fn blinding(&self, blind: bool) {
+        self.blind.store(blind, Ordering::SeqCst);
+    }
+
+    /// The goals can't be read from now on.
+    pub fn failing_goals(&self) {
+        self.unread.store(true, Ordering::SeqCst);
     }
 
     /// Let a call that [`Act::Waits`] answer.
@@ -126,6 +160,7 @@ impl Fake {
 
 impl Play for Fake {
     fn settled(&mut self) -> Result<[f32; 3]> {
+        self.deadline.left()?;
         if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
             *self.fakes.map.lock().unwrap() = map;
         }
@@ -151,6 +186,67 @@ impl Play for Fake {
             reach: None,
             abyss: None,
             verdict: Verdict::InBounds,
+        })
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        Ok(self.fakes.open.load(Ordering::SeqCst))
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        Ok(12)
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        Ok("FakeSling".into())
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        ensure!(
+            !self.fakes.blind.load(Ordering::SeqCst),
+            "the fake game shows nothing"
+        );
+        let picture = image::RgbImage::from_pixel(1280, 720, image::Rgb([20, 120, 40]));
+        picture.save_with_format(to, image::ImageFormat::Png)?;
+        Ok(())
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        ensure!(
+            !self.fakes.unread.load(Ordering::SeqCst),
+            "the fake goals can't be read"
+        );
+        let goal = |line: &String| {
+            let (name, want) = line.split_once('=').unwrap_or((line, ""));
+            Goal {
+                name: name.into(),
+                want: want.into(),
+                now: Some("true".into()),
+                met: want == "true",
+                error: None,
+            }
+        };
+        Ok(lines.iter().map(goal).collect())
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        let fakes = &self.fakes;
+        if !fakes.open.load(Ordering::SeqCst) {
+            return Ok(Dismissed {
+                presses: 0,
+                quiet: true,
+            });
+        }
+        if fakes.sticky.load(Ordering::SeqCst) {
+            return Ok(Dismissed {
+                presses: 12,
+                quiet: false,
+            });
+        }
+        fakes.open.store(false, Ordering::SeqCst);
+        Ok(Dismissed {
+            presses: 2,
+            quiet: true,
         })
     }
 
