@@ -6,6 +6,11 @@ needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
+hash = 3512162152062029293
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 3721220525082878677
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: explosives or hammer"
@@ -29,6 +34,16 @@ why = "broken from the floor beside it; Lift Rock B 01 7587980043199731531 in fr
 hash = 8668774813841012997
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Goron Broken Rock A 01 8668774813841012997 in front: explosives or hammer"
+
+[[check]]
+hash = 9587346236695312499
+needs = "always"
+why = "Goron Switch Shutter A 02 3066135931501246204 in front: always"
+
+[[check]]
+hash = 10981256749588857721
+needs = "always"
+why = "Goron Switch Shutter A 02 3066135931501246204 in front: always"
 
 [[check]]
 hash = 12582170880756375404
@@ -61,6 +76,11 @@ needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
+hash = 16994919311159696078
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 18139423190738716302
 needs = "boomerang or hookshot"
 why = "4.4 m from its room's floor: its token stays there, in each one's range"
@@ -70,6 +90,30 @@ hash = 13689358890044195995
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 part = "e"
+
+[[check]]
+hash = 2540830164358535343
+needs = "always"
+why = "in reach from its room"
+part = "f"
+
+[[check]]
+hash = 5465750003560413462
+needs = "always"
+why = "in reach from its room"
+part = "f"
+
+[[check]]
+hash = 9081723785715040392
+needs = "always"
+why = "in reach from its room"
+part = "f"
+
+[[check]]
+hash = 14612795868360326117
+needs = "always"
+why = "in reach from its room"
+part = "f"
 
 [[check]]
 hash = 1270547072074120036

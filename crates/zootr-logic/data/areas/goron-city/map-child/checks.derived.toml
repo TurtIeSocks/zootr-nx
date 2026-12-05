@@ -26,6 +26,11 @@ needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3009822989781876601 in front: explosives or hammer"
 
 [[check]]
+hash = 3512162152062029293
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 3721220525082878677
 needs = "explosives or hammer"
 why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: explosives or hammer"
@@ -66,9 +71,19 @@ needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
+hash = 9587346236695312499
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 10821248355098448742
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 10821248355098448742 in front: silver-gauntlets"
+
+[[check]]
+hash = 10981256749588857721
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 11492358040392662459
@@ -86,15 +101,44 @@ needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
 
 [[check]]
+hash = 16994919311159696078
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 2540830164358535343
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
 hash = 5321285816867041493
 needs = "always"
 why = "0.9 m from its room's floor, within a pot's reach (1.04 m)"
 part = "b"
 
 [[check]]
+hash = 5465750003560413462
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
+hash = 9081723785715040392
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
 hash = 10324626920382966851
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+part = "b"
+
+[[check]]
+hash = 14612795868360326117
+needs = "always"
+why = "in reach from its room"
 part = "b"
 
 [[check]]
