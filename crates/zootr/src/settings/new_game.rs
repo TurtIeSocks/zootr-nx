@@ -59,6 +59,9 @@ pub struct NewGame {
     pub cows: bool,
     /// Each pond fish gives a check the first time Link lands it.
     pub fishsanity: bool,
+    /// Where each dungeon's map and compass are. Unless vanilla, their
+    /// chests are checks.
+    pub maps: MapsCompasses,
     /// Where every dungeon's small keys are, and Ganon's Castle's boss
     /// key. Unless vanilla, their chests are checks.
     pub keys: DungeonKeys,
@@ -217,6 +220,12 @@ impl NewGame {
             .filter(|p| on(p.name))
             .map(|p| p.name.to_owned())
             .collect();
+        // With chests kept, each map and compass stays in the chest that
+        // held it.
+        let maps = match on(CHESTS) {
+            true => chosen::<MapsCompasses>(settings, MAPS_COMPASSES),
+            false => MapsCompasses::Vanilla,
+        };
         let keys = chosen::<DungeonKeys>(settings, KEYS);
         let boss_keys = chosen::<BossKeys>(settings, BOSS_KEYS);
         let gerudo_fortress = chosen::<GerudoFortress>(settings, GERUDO_FORTRESS);
@@ -251,6 +260,7 @@ impl NewGame {
                     _ => 0,
                 },
             ),
+            crate::map_copies::defaults(maps),
             choice_edits(&start, bridge, trials, on(MET_ZELDA)),
             crate::beans::defaults(beans, plant_beans, &start),
             edits.to_vec(),
@@ -295,6 +305,7 @@ impl NewGame {
             hives: on(HIVES),
             cows: on(COWS),
             fishsanity: on(FISHSANITY),
+            maps,
             keys,
             boss_keys,
             fortress_keys,
@@ -575,6 +586,7 @@ mod tests {
                 chest_looks: false,
                 vanilla: false,
                 keep_chests: true,
+                maps: MapsCompasses::Vanilla,
                 boss_keys: BossKeys::Vanilla,
                 keep_gifts: true,
                 start: starting::Start::of(&starting::DEFAULT),

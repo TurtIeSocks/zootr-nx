@@ -10,7 +10,7 @@ use ounce_formats::par_map;
 use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::logic::{Play, World};
-use crate::narrowing::allowed;
+use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
 use crate::rules::Have;
@@ -21,8 +21,9 @@ use crate::shuffle::{Deal, Placement};
 pub const TRIES: u64 = 20;
 
 /// What a new game starts with: its starting items, every dungeon key
-/// copy its keys settings hold from the start, what presets hand over,
-/// and what their edits own or set.
+/// copy its keys settings hold from the start, every map and compass copy
+/// its maps setting holds, what presets hand over, and what their edits
+/// own or set.
 pub fn start(new_game: &NewGame) -> Have {
     let mut have = Have::default();
     new_game.start.owned().into_iter().for_each(|i| have.add(i));
@@ -32,6 +33,9 @@ pub fn start(new_game: &NewGame) -> Have {
         .iter()
         .for_each(|k| have.add(k));
     new_game.give.iter().for_each(|i| have.add(i));
+    if new_game.maps.held() {
+        crate::map_copies::copies().for_each(|c| have.add(&c));
+    }
     for edit in &new_game.defaults {
         let Some((name, "true")) = edit.split_once('=') else {
             continue;
@@ -116,20 +120,19 @@ pub fn fill<'a>(
     let provable = provable(world, checks, &deal, &start);
     let mentioned = world.items();
     let important = |i: &str| mentioned.contains(i);
+    let open = Let::of(new_game);
+    let may = |c: &ItemCheck, i: &str| narrowing::holds(c, i, new_game.progressive, open);
+    // A map or compass copy a region pick pins has to be dealt ahead of
+    // everything that may go anywhere: the filler spends the region's checks
+    // first, and then nothing is left the copy may land in.
+    let pinned = |i: &str| open.maps.pinned() && crate::map_copies::is_copy(i);
     let mut last = None;
     for t in 0..TRIES {
         run.detail(format!("try {} of {TRIES}", t + 1));
         run.check()?;
         let mut rng = Rng::new(seed.wrapping_add(t));
         match once(
-            world,
-            &deal,
-            &base,
-            &provable,
-            &start,
-            &important,
-            &mut rng,
-            new_game.progressive,
+            world, &deal, &base, &provable, &start, &important, &pinned, &mut rng, &may,
         ) {
             Ok((dealt, at, play)) => {
                 let mut placements = deal.placed.clone();
@@ -149,8 +152,9 @@ pub fn fill<'a>(
     bail!("no beatable seed in {TRIES} tries. The last: {why}")
 }
 
-/// One try: important items first, each where Link reaches it without it,
-/// then filler, gifts first since they can't hold everything.
+/// One try: the copies a region pick pins first, then the important items,
+/// each where Link reaches it without it, then filler, gifts first since
+/// they can't hold everything.
 #[allow(clippy::too_many_arguments)]
 fn once<'a>(
     world: &World,
@@ -159,13 +163,16 @@ fn once<'a>(
     provable: &HashSet<u64>,
     start: &Have,
     important: &dyn Fn(&str) -> bool,
+    pinned: &dyn Fn(&str) -> bool,
     rng: &mut Rng,
-    progressive: bool,
+    may: &dyn Fn(&ItemCheck, &str) -> bool,
 ) -> Result<(Vec<Placement<'a>>, HashMap<u64, &'a str>, Play)> {
     let (mut todo, mut filler): (Vec<&str>, Vec<&str>) =
-        deal.items.iter().partition(|i| important(i));
+        deal.items.iter().partition(|i| important(i) || pinned(i));
     rng.shuffle(&mut todo);
     rng.shuffle(&mut filler);
+    // The loop pops from the back, so the pinned copies sort to the end.
+    todo.sort_by_key(|i| pinned(i));
     let mut empty = deal.free.clone();
     rng.shuffle(&mut empty);
     let mut at = base.clone();
@@ -174,9 +181,10 @@ fn once<'a>(
         let mut have = start.clone();
         todo.iter().for_each(|i| have.add(i));
         let reached = world.play(&have, &at).reached;
-        let Some(spot) = empty.iter().position(|c| {
-            provable.contains(&c.hash) && reached.contains(&c.hash) && allowed(c, item, progressive)
-        }) else {
+        let Some(spot) = empty
+            .iter()
+            .position(|c| provable.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
+        else {
             bail!("nowhere Link reaches without {item} can hold it");
         };
         let check = empty.swap_remove(spot);
@@ -186,7 +194,7 @@ fn once<'a>(
     // Stable, so gifts come first and the rest keep their shuffle.
     empty.sort_by_key(|c| !gifts::is_gift(c));
     for check in empty {
-        let Some(i) = filler.iter().position(|f| allowed(check, f, progressive)) else {
+        let Some(i) = filler.iter().position(|f| may(check, f)) else {
             bail!("no filler left that {} can hold", check.holder);
         };
         let item = filler.swap_remove(i);

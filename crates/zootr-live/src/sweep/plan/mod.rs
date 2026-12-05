@@ -522,7 +522,6 @@ mod tests {
                 settings::NPC_GIFTS,
                 settings::DUNGEON_REWARDS,
                 settings::SONGS,
-                settings::MAPS_COMPASSES,
                 settings::SHOPS,
                 settings::FREESTANDING,
                 settings::SKULLTULAS,
@@ -541,6 +540,8 @@ mod tests {
                 ids.map(|id| (id.into(), true.into())).into();
             let all = settings::choice_id(settings::Scrubs::All);
             settings.insert(settings::SCRUBS.into(), all.into());
+            let anywhere = settings::choice_id(settings::MapsCompasses::Anywhere);
+            settings.insert(settings::MAPS_COMPASSES.into(), anywhere.into());
             let settings = crate::settings::favorites::randomizer_and(settings);
             let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(

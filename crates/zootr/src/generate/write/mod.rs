@@ -458,7 +458,7 @@ fn write_text(
     lines.extend(scrubs::sold_out(drops, new_game.scrubs));
     let fortress = new_game.fortress_keys.copies();
     let mut key_lines = key_tints::captions(&new_game.key_modes(), BOSS_COPIES, fortress);
-    if maps_move(new_game) {
+    if maps_move(new_game).dealt() {
         key_lines.new.extend(map_copies::captions());
     }
     // Copies' own lines before the shelves', so a copy on a shelf takes its
@@ -801,7 +801,7 @@ impl<'a> Parts<'a> {
             &new_game.key_modes(),
             fortress,
         )?;
-        if maps_move(new_game) {
+        if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;
         }
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
@@ -840,7 +840,7 @@ fn levels(
 fn sets(new_game: &NewGame) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(BOSS_COPIES, &new_game.key_modes(), fortress);
-    if maps_move(new_game) {
+    if maps_move(new_game).dealt() {
         sets.extend(map_copies::sets());
     }
     sets.extend(crate::silver::items::sets(new_game.silver_rupees));

@@ -1,6 +1,8 @@
 //! Seeds that move keys, maps and compasses: the checks they open and the
 //! copies they deal.
 
+use anyhow::Context as _;
+
 use super::*;
 
 #[test]
@@ -260,46 +262,84 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
     }
 }
 
+/// Each Maps and Compasses pick deals the 20 copies where it says, and names
+/// each after its own dungeon. With Start with them none is dealt: every
+/// dungeon's two flags come from the start instead.
 #[test]
-fn maps_and_compasses_deal_their_dungeon_s_copies_anywhere_and_name_it() {
+fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = scratch::dir("map-copies");
-    let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-        crate::settings::MAPS_COMPASSES.into(),
-        true.into(),
-    )]));
-    let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-    let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
-    let copies: Vec<_> = (report.spots.iter())
-        .filter(|s| crate::map_copies::is_copy(&s.item))
-        .collect();
-    assert_eq!(copies.len(), 20);
+    use crate::settings::MapsCompasses;
     let vanilla = crate::narrowing::MAPS_COMPASSES;
-    assert!(
-        !report
-            .spots
-            .iter()
-            .any(|s| vanilla.iter().any(|m| **m == *s.item))
-    );
-    let mut away = 0;
-    for s in &copies {
-        assert!(
-            dir.join("romfs")
-                .join(ounce_formats::pack_file(&s.item))
-                .is_file()
+    let flag = |d: &&String| d.contains(".IsGetMap:") || d.contains(".IsGetCompass:");
+    for pick in [
+        MapsCompasses::Vanilla,
+        MapsCompasses::Start,
+        MapsCompasses::OwnDungeon,
+        MapsCompasses::AnyDungeon,
+        MapsCompasses::Overworld,
+        MapsCompasses::Anywhere,
+    ] {
+        let dir = scratch::dir("map-copies");
+        let settings = crate::settings::favorites::randomizer_and(Settings::from([(
+            crate::settings::MAPS_COMPASSES.into(),
+            crate::settings::choice_id(pick).into(),
+        )]));
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent())
+            .with_context(|| format!("{pick:?}"))
+            .unwrap();
+        let copies: Vec<_> = (report.spots.iter())
+            .filter(|s| crate::map_copies::is_copy(&s.item))
+            .collect();
+        assert_eq!(copies.len(), usize::from(pick.dealt()) * 20, "{pick:?}");
+        assert_eq!(
+            report.written.defaults.iter().filter(flag).count(),
+            usize::from(pick.held()) * 20,
+            "{pick:?}"
         );
-        // Named after its own dungeon, wherever it lies.
+        if pick == MapsCompasses::Vanilla {
+            continue;
+        }
+        // The game's own map and compass never come off a chest.
         assert!(
-            s.item_name.ends_with(" Map") || s.item_name.ends_with(" Compass"),
-            "{}",
-            s.item_name
+            !report
+                .spots
+                .iter()
+                .any(|s| vanilla.iter().any(|m| **m == *s.item)),
+            "{pick:?}"
         );
-        let own = crate::map_copies::copy_name(&s.item, |id| id.to_owned()).unwrap();
-        away += usize::from(!own.starts_with(&s.area));
+        let mut away = 0;
+        for s in &copies {
+            assert!(
+                dir.join("romfs")
+                    .join(ounce_formats::pack_file(&s.item))
+                    .is_file(),
+                "{pick:?} {}",
+                s.item
+            );
+            // Named after its own dungeon, wherever it lies.
+            assert!(
+                s.item_name.ends_with(" Map") || s.item_name.ends_with(" Compass"),
+                "{}",
+                s.item_name
+            );
+            let own = crate::map_copies::copy_name(&s.item, |id| id.to_owned())
+                .unwrap()
+                .starts_with(&s.area);
+            let inside = crate::narrowing::is_dungeon(&s.area);
+            match pick {
+                MapsCompasses::OwnDungeon => assert!(own, "{pick:?} {}", s.item),
+                MapsCompasses::AnyDungeon => assert!(inside, "{pick:?} {}", s.item),
+                MapsCompasses::Overworld => assert!(!inside, "{pick:?} {}", s.item),
+                _ => away += usize::from(!own),
+            }
+        }
+        if pick == MapsCompasses::Anywhere {
+            assert!(away > 0, "every copy stayed in its own dungeon");
+        }
     }
-    assert!(away > 0, "every copy stayed in its own dungeon");
 }
 
 #[test]
@@ -310,8 +350,9 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     // A Kokiri Forest pot, its vanilla drop a Blue Rupee.
     const POT: u64 = 5133775918408786238;
     let dir = scratch::dir("pot-compass");
+    let anywhere = crate::settings::choice_id(crate::settings::MapsCompasses::Anywhere);
     let settings = crate::settings::favorites::randomizer_and(Settings::from([
-        (crate::settings::MAPS_COMPASSES.into(), true.into()),
+        (crate::settings::MAPS_COMPASSES.into(), anywhere.into()),
         (crate::settings::POTS.into(), true.into()),
     ]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();

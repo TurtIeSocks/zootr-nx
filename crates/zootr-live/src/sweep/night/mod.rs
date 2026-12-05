@@ -99,7 +99,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::DUNGEON_REWARDS,
             SCRUBS_ALL,
             settings::SHOPS,
-            settings::MAPS_COMPASSES,
+            "maps-compasses=anywhere",
             settings::FREESTANDING,
             settings::SKULLTULAS,
             settings::BOSS_HEARTS,

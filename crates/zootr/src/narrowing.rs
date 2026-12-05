@@ -6,8 +6,8 @@
 use crate::checks::ItemCheck;
 use crate::gifts::levels;
 use crate::known::{Name, item};
-use crate::settings::{self, NewGame};
-use crate::{cows, dampe, gifts, keys, pickups, scrubs, shops};
+use crate::settings::{MapsCompasses, NewGame};
+use crate::{cows, dampe, gifts, keys, map_copies, pickups, scrubs, shops};
 
 /// One narrowing from the EIE spec's list: #1, #4 and #8.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -49,16 +49,21 @@ pub enum LeftOut {
 /// (`map_copies`).
 pub(crate) const MAPS_COMPASSES: [&Name; 2] = [item::DUNGEON_MAP, item::DUNGEON_COMPASS];
 
-/// Whether `new_game` deals maps and compasses, as copies, to any check.
-pub(crate) fn maps_move(new_game: &NewGame) -> bool {
-    !new_game.vanilla && !new_game.keep_chests && new_game.on.contains(settings::MAPS_COMPASSES)
+/// Where `new_game` deals maps and compasses, as copies. On a vanilla seed
+/// each stays in the chest that held it, and a seed with its chests kept
+/// reads so already ([`NewGame::maps`]).
+pub(crate) fn maps_move(new_game: &NewGame) -> MapsCompasses {
+    match new_game.vanilla {
+        true => MapsCompasses::Vanilla,
+        false => new_game.maps,
+    }
 }
 
 /// What `shuffleable` lets in beyond the plain chests.
 #[derive(Clone, Copy)]
 pub(crate) struct Let {
-    /// Maps and compasses.
-    pub(crate) maps: bool,
+    /// Maps and compasses: where they are, and where a copy may land.
+    pub(crate) maps: MapsCompasses,
     /// The chests of small keys moved, and Ganon's Castle's boss key.
     pub(crate) keys: bool,
     /// The chests of the temples' boss keys moved.
@@ -89,7 +94,8 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
     }
     // Keys moved around can soft-lock, since logic doesn't count them.
     // Keys Link starts with aren't moved: their chests bring a rupee.
-    let moves = open.maps && MAPS_COMPASSES.iter().any(|d| **d == *c.item) || key_moves(c, open);
+    let moves =
+        open.maps.moved() && MAPS_COMPASSES.iter().any(|d| **d == *c.item) || key_moves(c, open);
     if c.item.starts_with("Item_Dungeon_") && !moves {
         return Some(LeftOut::Setting);
     }
@@ -156,6 +162,35 @@ pub fn refusal(check: &ItemCheck, item: &str, progressive: bool) -> Option<Narro
     (!credited && keys::is_shuffled(item)).then_some(Narrowing::Uncredited)
 }
 
+/// The dungeons a map or compass may be dealt inside: the ten with a map and
+/// compass (`map_copies::DUNGEONS`), plus the two key dungeons with neither,
+/// the Gerudo Training Ground and Ganon's Castle.
+pub(crate) fn is_dungeon(area: &str) -> bool {
+    map_copies::DUNGEONS.iter().any(|d| **d == *area) || keys::dungeon_in(area).is_some()
+}
+
+/// Where the maps-compasses pick lets map and compass copy `item` land. True
+/// for every other item, and for either under the picks that deal none.
+pub(crate) fn lands(check: &ItemCheck, item: &str, open: Let) -> bool {
+    if !map_copies::is_copy(item) {
+        return true;
+    }
+    match open.maps {
+        MapsCompasses::OwnDungeon => map_copies::dungeon(item).is_some_and(|d| **d == *check.area),
+        MapsCompasses::AnyDungeon => is_dungeon(&check.area),
+        MapsCompasses::Overworld => !is_dungeon(&check.area),
+        _ => true,
+    }
+}
+
+/// Whether `check` may hold `item`: what its holder can give it, and where
+/// the maps-compasses pick lets a map or compass land. A region the player
+/// picked is the every-item-everywhere spec's setting exception, so it never
+/// enters [`refusal`]'s debt.
+pub(crate) fn holds(check: &ItemCheck, item: &str, progressive: bool, open: Let) -> bool {
+    allowed(check, item, progressive) && lands(check, item, open)
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use std::collections::BTreeSet;
@@ -182,10 +217,86 @@ pub(crate) mod tests {
     /// Nothing beyond plain chests.
     pub(crate) fn no() -> Let {
         Let {
-            maps: false,
+            maps: MapsCompasses::Vanilla,
             keys: false,
             bosses: false,
         }
+    }
+
+    /// What a map or compass may be dealt inside: the twelve dungeons the two
+    /// tables cover together, and nothing else.
+    #[test]
+    fn a_dungeon_is_one_of_the_twelve_maps_and_compasses_know() {
+        for d in map_copies::DUNGEONS {
+            assert!(is_dungeon(d), "{d}");
+        }
+        for d in keys::DUNGEONS {
+            assert!(is_dungeon(d.name), "{}", d.name);
+        }
+        for area in [
+            flag::KOKIRI_FOREST,
+            flag::KAKARIKO_VILLAGE,
+            flag::GERUDO_FORTRESS,
+        ] {
+            assert!(!is_dungeon(area), "{area}");
+        }
+    }
+
+    /// Where each pick lets a map or compass copy land. No pick limits any
+    /// other item.
+    #[test]
+    fn the_maps_pick_limits_where_a_copy_lands_and_nothing_else() {
+        needs_names!();
+        let copy = (map_copies::copies())
+            .find(|c| map_copies::dungeon(c) == Some(flag::FOREST_TEMPLE))
+            .unwrap();
+        let at = |area: &Name| ItemCheck {
+            area: area.get().into(),
+            ..chest(1, &copy)
+        };
+        let open = |maps| Let { maps, ..no() };
+        let (forest, castle, wood) = (
+            at(flag::FOREST_TEMPLE),
+            at(flag::INSIDE_GANON_CASTLE),
+            at(flag::KOKIRI_FOREST),
+        );
+        for maps in [
+            MapsCompasses::Vanilla,
+            MapsCompasses::Start,
+            MapsCompasses::Anywhere,
+        ] {
+            for check in [&forest, &castle, &wood] {
+                assert!(lands(check, &copy, open(maps)), "{maps:?} {:?}", check.area);
+            }
+        }
+        let own = open(MapsCompasses::OwnDungeon);
+        assert!(lands(&forest, &copy, own));
+        assert!(!lands(&castle, &copy, own));
+        assert!(!lands(&wood, &copy, own));
+        let any = open(MapsCompasses::AnyDungeon);
+        assert!(lands(&castle, &copy, any));
+        assert!(!lands(&wood, &copy, any));
+        let out = open(MapsCompasses::Overworld);
+        assert!(lands(&wood, &copy, out));
+        assert!(!lands(&forest, &copy, out));
+        for maps in [
+            MapsCompasses::OwnDungeon,
+            MapsCompasses::AnyDungeon,
+            MapsCompasses::Overworld,
+        ] {
+            for check in [&forest, &castle, &wood] {
+                assert!(lands(check, item::HOOKSHOT, open(maps)), "{maps:?}");
+            }
+        }
+        // A gift in a dungeon can give a copy, so only the region keeps it
+        // out.
+        let gift = ItemCheck {
+            hash: gifts::GIFTS[0].hash(),
+            ..forest.clone()
+        };
+        assert!(allowed(&gift, &copy, false));
+        assert!(!holds(&gift, &copy, false, out));
+        assert!(holds(&gift, &copy, false, any));
     }
 
     #[test]

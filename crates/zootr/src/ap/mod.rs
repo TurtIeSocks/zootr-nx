@@ -279,6 +279,9 @@ const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for
 /// it.
 const ROCS_FEATHER: &str = "Roc's Feather";
+/// Where a map or compass copy may land, which every check row's forbid list
+/// would have to carry per seed.
+const REGIONS: &str = "location item rules";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
@@ -305,13 +308,16 @@ fn on_in_ap(def: &SettingDef) -> bool {
     }
 }
 
-/// Whether the world offers `option` of choice `id`, as the app marks it:
-/// the key options wait for the keys.
+/// Whether the world offers `option` of choice `id`, as the app marks it: a
+/// held option waits on the stage its setting needs.
 pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
-    match offers(id, option) {
-        true => Offered,
-        false => Later(KEYS),
+    if offers(id, option) {
+        return Offered;
     }
+    Later(match id {
+        "maps-compasses" => REGIONS,
+        _ => KEYS,
+    })
 }
 
 /// Exposed options that change the checks or the pool together, beyond
@@ -366,6 +372,23 @@ const HELD: &[(&str, &str, &str)] = &[
         "keys",
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
+    ),
+    // Each limits where a map or compass copy may land, which a check row's
+    // forbid list can't say: a row is written by the first seed that holds it.
+    (
+        "maps-compasses",
+        "own-dungeon",
+        " With Own Dungeon each copy turns up at a check in its own dungeon.",
+    ),
+    (
+        "maps-compasses",
+        "any-dungeon",
+        " With Any Dungeon each copy turns up at a check in any dungeon.",
+    ),
+    (
+        "maps-compasses",
+        "overworld",
+        " With Overworld each copy turns up at a check outside every dungeon.",
     ),
 ];
 

@@ -24,8 +24,8 @@ mod upgrade;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, Scrubs,
-    ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    DungeonKeys, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys, Logic, MapsCompasses,
+    Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
 };
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::{NewGame, barred, fit_bottles, fit_start};

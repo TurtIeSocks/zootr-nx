@@ -15,7 +15,7 @@ use crate::known::{Name, actor};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
-use crate::settings::{self, Kind, NewGame, Settings, group};
+use crate::settings::{self, Kind, MapsCompasses, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::{cows, gifts, pickups, scrubs, shops};
@@ -505,7 +505,7 @@ fn explain(c: &ItemCheck, new_game: &NewGame, breakable: &BTreeSet<String>) -> W
 /// Chest Game's room chests, Dampe's repeat prizes): never a check.
 pub(crate) fn kept_out(c: &ItemCheck) -> bool {
     let open = Let {
-        maps: true,
+        maps: MapsCompasses::Anywhere,
         keys: true,
         bosses: true,
     };

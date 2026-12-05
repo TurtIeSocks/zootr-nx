@@ -22,7 +22,7 @@ use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::{Edge, World};
-use crate::narrowing::allowed;
+use crate::narrowing::{Let, holds};
 use crate::rules::Need;
 use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
@@ -429,12 +429,13 @@ impl Ctx<'_> {
                 }
                 let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
                     .with_context(|| format!("no check {hash}"))?;
+                let open = Let::of(&seed.dealt.new_game);
                 let row = || -> Result<Value> {
                     // What a check may not hold, in either form, since a row
                     // holds for both.
                     let mut forbid = BTreeSet::new();
                     for form in [true, false] {
-                        for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
+                        for actor in pooled.iter().filter(|a| !holds(check, a, form, open)) {
                             forbid.insert(names.item_in(actor, Some(form))?);
                             forbid.extend(names::ring_name(actor));
                         }
