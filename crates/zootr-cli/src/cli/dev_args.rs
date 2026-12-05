@@ -5,6 +5,27 @@ use clap::Subcommand;
 
 use anyhow::Result;
 
+/// A `dev` command: `find`, which answers from the dump, or one that acts
+/// on the running game.
+#[derive(Subcommand)]
+pub(super) enum Dev {
+    /// The exact names the other commands take, from part of one: the
+    /// exact name first, then names holding the text (case ignored), then
+    /// near misses. `thing`s are the placements of Link's map with their
+    /// hashes, nearest first, or every map's names with no game up.
+    Find {
+        #[arg(value_enum)]
+        kind: crate::find::Kind,
+        text: String,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(flatten)]
+    Running(DevCommand),
+}
+
+/// The `dev` commands that act on the running game.
 #[derive(Subcommand)]
 pub(super) enum DevCommand {
     /// The map, the age, and whether a teleport would be refused.
@@ -77,18 +98,6 @@ pub(super) enum DevCommand {
         /// How far to look, measured flat.
         #[arg(long, default_value_t = 8.0)]
         radius: f32,
-        /// One JSON object instead of lines.
-        #[arg(long)]
-        json: bool,
-    },
-    /// The exact names the other commands take, from part of one: the
-    /// exact name first, then names holding the text (case ignored), then
-    /// near misses. `thing`s are the placements of Link's map with their
-    /// hashes, nearest first, or every map's names with no game up.
-    Find {
-        #[arg(value_enum)]
-        kind: crate::find::Kind,
-        text: String,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -247,8 +256,9 @@ pub(super) enum DevCommand {
     /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
     /// a jump attack; or a running roll), played while Link's position is
     /// read: says how far it took him and which way by clock hour. `slash`
-    /// with a target's placement hash turns Link to it, closes to sword
-    /// range, locks on and swings, then says whether its Life dropped.
+    /// with a target (its placement hash, or a name the map places once)
+    /// turns Link to it, closes to sword range, locks on and swings, then
+    /// says whether its Life dropped.
     Act {
         #[arg(value_enum)]
         r#move: crate::dev::moves::Move,
@@ -633,7 +643,7 @@ mod tests {
 
     fn dev(line: &str) -> DevCommand {
         match Cli::try_parse_from(line.split(' ')).unwrap().command {
-            super::super::args::Command::Dev(cmd) => cmd,
+            super::super::args::Command::Dev(super::Dev::Running(cmd)) => cmd,
             _ => panic!("{line} isn't a dev command"),
         }
     }

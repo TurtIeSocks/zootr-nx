@@ -54,7 +54,7 @@ pub use redirect::REDIRECT_WAIT;
 pub use setup::{Applied, Goal, Value, near, refusals, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
-pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
+pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain};
 pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the

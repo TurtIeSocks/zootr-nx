@@ -45,21 +45,21 @@ const BROOD: f32 = 10.0;
 
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
-pub enum Target {
+pub enum Quarry {
     Placement(u64),
     Name(String),
     /// The actor of a name nearest a point: one seen there just now.
     At(String, [f32; 3]),
 }
 
-impl Target {
+impl Quarry {
     pub fn parse(s: &str) -> Self {
         s.parse()
             .map_or_else(|_| Self::Name(s.into()), Self::Placement)
     }
 }
 
-impl fmt::Display for Target {
+impl fmt::Display for Quarry {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Self::Placement(h) => write!(f, "placement {h}"),
@@ -210,7 +210,7 @@ impl<M: Memory> Dev<M> {
     pub fn slay(
         &self,
         romfs: &Romfs,
-        target: &Target,
+        target: &Quarry,
         within: f32,
         budget: Duration,
     ) -> Result<Lines<Slain>> {
@@ -218,9 +218,9 @@ impl<M: Memory> Dev<M> {
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
         let (name, spot) = match target {
-            Target::Name(name) => (name.clone(), None),
-            Target::At(name, at) => (name.clone(), Some(*at)),
-            Target::Placement(hash) => {
+            Quarry::Name(name) => (name.clone(), None),
+            Quarry::At(name, at) => (name.clone(), Some(*at)),
+            Quarry::Placement(hash) => {
                 let map = self.state()?.map;
                 let placed = (warp::placements_in(romfs, &map)?.into_iter())
                     .find(|p| p.hash == Some(*hash))
@@ -679,12 +679,12 @@ mod tests {
     #[test]
     fn a_target_is_a_hash_or_a_name() {
         assert_eq!(
-            Target::parse("9866222048459639395"),
-            Target::Placement(9866222048459639395)
+            Quarry::parse("9866222048459639395"),
+            Quarry::Placement(9866222048459639395)
         );
         assert_eq!(
-            Target::parse("Enemy_FakeBat"),
-            Target::Name("Enemy_FakeBat".into())
+            Quarry::parse("Enemy_FakeBat"),
+            Quarry::Name("Enemy_FakeBat".into())
         );
     }
 

@@ -144,10 +144,6 @@ pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
 
 pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()> {
     use crate::dev::{self, Dev};
-    let cmd = match cmd {
-        DevCommand::Find { kind, text, json } => return find(romfs, kind, &text, json),
-        cmd => cmd,
-    };
     let reads = matches!(
         cmd,
         DevCommand::State
@@ -161,7 +157,6 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     );
     let game = Dev::new(attach(!reads)?)?;
     let said = match cmd {
-        DevCommand::Find { .. } => unreachable!("answered before attaching"),
         DevCommand::State => said(&game.stated()?, false)?,
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Where { json } => said(&bounds::read(&game, romfs, game_path)?, json)?,
@@ -409,7 +404,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             match (target, list) {
                 (_, true) => said(&game.foes(within)?, json)?,
                 (Some(t), false) => {
-                    let target = dev::Target::parse(&t);
+                    let target = dev::Quarry::parse(&t);
                     said(&game.slay(romfs, &target, within, budget)?, json)?
                 }
                 (None, false) => said(&game.slay_all(romfs, within, budget)?, json)?,
@@ -486,7 +481,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
 
 /// `dev find`, which needs no game: things are Link's map's when one is
 /// up, else every map's.
-fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: bool) -> Result<()> {
+pub(super) fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: bool) -> Result<()> {
     use crate::find::{Here, Kind, find};
     let here = match kind {
         Kind::Thing => (attach(false).and_then(crate::dev::Dev::new))

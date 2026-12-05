@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 
-use super::dev_args::{DevCommand, MemCommand};
+use super::dev_args::{Dev, MemCommand};
 use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
 use crate::sweep::drills::Skill;
@@ -334,7 +334,7 @@ pub(super) enum Command {
     /// Dev panel requests for the running game, run by our hook on Link's
     /// next update.
     #[command(subcommand)]
-    Dev(DevCommand),
+    Dev(Dev),
     /// Sweep every spot of new seeds, round after round,
     /// a vision model judging the spots that don't resolve by themselves.
     /// Results go to `<out>/results.jsonl`. Runs on the Mac too.

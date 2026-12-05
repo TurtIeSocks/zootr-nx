@@ -232,20 +232,6 @@ pub fn moved<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_move_takes_a_clock_hour_and_a_time_above_zero() {
-        assert_eq!(hour(12).unwrap(), 12);
-        assert_eq!(hour(1).unwrap(), 1);
-        for bad in [0, 13] {
-            let err = hour(bad).unwrap_err().to_string();
-            assert_eq!(err, format!("{bad} isn't a clock hour, 1 to 12"));
-        }
-        assert_eq!(positive(0.5).unwrap(), 0.5);
-        for bad in [0.0, -1.0, f32::NAN] {
-            assert!(positive(bad).is_err(), "{bad}");
-        }
-    }
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::sim;
     use crate::warp::{Placement, Pose};
@@ -395,5 +381,19 @@ mod tests {
         assert_eq!(Contact::Climbed(0.75).to_string(), "climbed 0.8 m");
         let json = serde_json::to_string(&Contact::Dropped(1.5)).unwrap();
         assert_eq!(json, r#"{"verdict":"dropped","by":1.5}"#);
+    }
+
+    #[test]
+    fn a_move_takes_a_clock_hour_and_a_time_above_zero() {
+        assert_eq!(hour(12).unwrap(), 12);
+        assert_eq!(hour(1).unwrap(), 1);
+        for bad in [0, 13] {
+            let err = hour(bad).unwrap_err().to_string();
+            assert_eq!(err, format!("{bad} isn't a clock hour, 1 to 12"));
+        }
+        assert_eq!(positive(0.5).unwrap(), 0.5);
+        for bad in [0.0, -1.0, f32::NAN] {
+            assert!(positive(bad).is_err(), "{bad}");
+        }
     }
 }
