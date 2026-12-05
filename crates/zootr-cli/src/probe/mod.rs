@@ -37,6 +37,7 @@ mod rails;
 mod rooms;
 mod shapes;
 mod silver;
+mod strikes;
 mod text;
 mod uvs;
 mod warp_spots;
@@ -101,6 +102,10 @@ pub enum Probe {
         /// dungeon's name.
         #[arg(long)]
         map: Option<String>,
+        /// Each of Link's attacks against each actor too: its damage and
+        /// whether it breaks it.
+        #[arg(long)]
+        by_link: bool,
     },
     /// Each text's murmur3, the way GameData keys its names, then the
     /// `n!(0x…)` that names it in our source (`known::hash`).
@@ -683,7 +688,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Key { hash } => gamedata::key(romfs, hash),
         Probe::Tables { table } => crate::gamedata::print_tables(romfs, table.as_deref()),
         Probe::Arsenal { grep } => arsenal::arsenal(romfs, grep.as_deref()),
-        Probe::Hurts { actors, map } => hurts::print(romfs, &actors, map),
+        Probe::Hurts {
+            actors,
+            map,
+            by_link,
+        } => hurts::print(romfs, &actors, map, by_link),
         Probe::Pack {
             actor,
             file,
