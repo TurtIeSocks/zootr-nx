@@ -540,6 +540,16 @@ impl Reader {
         })
     }
 
+    /// The game files it reads.
+    pub fn romfs(&self) -> &Romfs {
+        &self.romfs
+    }
+
+    /// The dump's path it was given.
+    pub fn game(&self) -> &Path {
+        &self.game
+    }
+
     /// [`read`], with what it read before.
     pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
         let at = settled(dev)?;
@@ -626,6 +636,21 @@ pub fn after<M: Memory, T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reader_hands_back_the_dump_it_was_given() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let reader = Reader::new(romfs.clone(), game).unwrap();
+        assert_eq!(reader.game(), game);
+        let path = crate::gamedata::PATH;
+        assert_eq!(
+            reader.romfs().read(path).unwrap(),
+            romfs.read(path).unwrap()
+        );
+    }
 
     #[test]
     fn a_verdict_reads_in_words_and_json() {
