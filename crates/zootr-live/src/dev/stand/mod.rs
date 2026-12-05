@@ -7,27 +7,22 @@
 //! those, and lands on the first that `dev where` judges in bounds.
 
 use std::fmt;
-use std::path::Path;
-
 use std::sync::LazyLock;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use clap::ValueEnum;
 use clap::builder::PossibleValue;
-use ounce_formats::Romfs;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::Dev;
-use super::body::{self, Body};
-use super::evidence;
-use super::timing::timed;
-use crate::checks::flat;
-use crate::live::Memory;
+use super::body::Body;
 use crate::nav::bounds::{Sight, Verdict};
 use crate::nav::shape::Solid;
-use crate::nav::{Level, act, clear, kept, kinds};
-use crate::target::Target;
+use crate::nav::{act, clear, kinds};
 use crate::warp::{self, AHEAD, Placement, Pose, Side};
+
+mod aim;
+
+pub use aim::{Aim, aim, warp};
 
 /// How far past its body a side warp lands, in m.
 const CLEAR: f32 = 0.6;
@@ -442,128 +437,13 @@ impl fmt::Display for Warped {
     }
 }
 
-/// A warp to a placed actor, checked against the map's files before
-/// anything is sent: the actor is placed there, and `top` and `below`
-/// have its body to land by.
-pub struct Aim {
-    target: String,
-    spot: Spot,
-    hash: Option<u64>,
-    placed: Placement,
-    body: Option<Body>,
-}
-
-/// Aim at `spot` of `target`, a placement hash or a name `map` places
-/// once. Refuses one the map doesn't place, a name it places more than
-/// once (`link`, where Link stands, ranks the list), and `top` or `below`
-/// of one with no collision shape.
-pub fn aim(
-    romfs: &Romfs,
-    map: &str,
-    target: &Target,
-    spot: Spot,
-    link: Option<[f32; 3]>,
-) -> Result<Aim> {
-    let hash = target.written_hash();
-    let placed = target.placement(map, warp::placements_in(romfs, map)?, link)?;
-    let body = body::body(romfs, &placed.name, placed.pose.scale).unwrap_or(None);
-    if body.is_none() && matches!(spot, Spot::Top | Spot::Below) {
-        bail!("{} has no collision shape to land {spot} of", placed.name);
-    }
-    Ok(Aim {
-        target: target.to_string(),
-        spot,
-        hash,
-        placed,
-        body,
-    })
-}
-
-impl Aim {
-    /// Warp Link there, by where the actor stands live when it's aimed at
-    /// by hash and loaded, else by its placement.
-    pub fn land<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Warped> {
-        let Self {
-            target,
-            spot,
-            hash,
-            placed,
-            body,
-        } = self;
-        let live = match hash {
-            Some(h) => evidence::live(dev, h)?.map(|a| a.pos),
-            None => None,
-        };
-        let pose = Pose {
-            at: live.unwrap_or(placed.pose.at),
-            ..placed.pose
-        };
-        let (at, auto) = match spot {
-            Spot::Auto => {
-                let level = timed("level", || kept::floored(dev, romfs, game))?;
-                let sight = timed("sight", || Sight::physical(romfs, &level))?;
-                let chosen = choose(&sight, &placed, pose.at, body)?;
-                (chosen.at, Some(chosen))
-            }
-            asked_for => {
-                let floor = |under| {
-                    let level = Level::read(dev, romfs, game)?;
-                    Ok((level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]))
-                };
-                let at = asked(&placed.name, &pose, asked_for, body, floor)
-                    .with_context(|| format!("{} {target}", asked_for.words()))?;
-                (at, None)
-            }
-        };
-        let yaw = yaw(&placed.name, &pose, at);
-        let done = timed("warp", || dev.warp_facing(at, yaw))?;
-        let thrown = timed("watch", || dev.thrown_back(at))?.map(|here| Thrown {
-            at: here,
-            off: flat(here, at),
-        });
-        Ok(Warped {
-            done: thrown.map_or(done, |_| "thrown back"),
-            target,
-            placed: Some(Placed {
-                spot: auto.as_ref().map_or(spot, |c| c.tried.spot()),
-                live: live.is_some(),
-                auto,
-            }),
-            yaw,
-            thrown,
-        })
-    }
-}
-
-/// Warp Link to `spot` of `target`, a placement hash or name of the map
-/// he's in, or onto `target`'s point.
-pub fn warp<M: Memory>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    target: &Target,
-    spot: Spot,
-) -> Result<Warped> {
-    if let Some(at) = target.point() {
-        let done = dev.warp(at)?;
-        return Ok(Warped {
-            done,
-            target: target.to_string(),
-            placed: None,
-            yaw: None,
-            thrown: None,
-        });
-    }
-    let map = dev.state()?.map;
-    aim(romfs, &map, target, spot, target.link(dev)?)?.land(dev, romfs, game)
-}
-
 #[cfg(test)]
 mod tests {
     use std::f32::consts::{FRAC_PI_2, PI};
 
     use super::*;
     use crate::known::actor;
+    use crate::nav::Level;
     use crate::nav::fixture::{mesh, placed, quad, turned};
     use crate::nav::kinds::Act;
 
