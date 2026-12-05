@@ -30,7 +30,7 @@ use crate::{NAME, Offsets, Outcome, Table};
 /// name, empty once it starts.
 const RESERVED: usize = 0xc0;
 /// Times a rescue's request may go unanswered before it stops.
-const ATTEMPTS: u32 = 30;
+const ATTEMPTS: u16 = 30;
 
 /// A String64's saved copy, past its current text.
 const SAVED: usize = 0x50;
@@ -75,7 +75,12 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
         };
         let since = state.since.load(Relaxed);
         let armed = state.armed.load(Relaxed) != 0;
-        let mut clock = Clock { since, armed };
+        let updates = state.updates.load(Relaxed);
+        let mut clock = Clock {
+            since,
+            updates,
+            armed,
+        };
         let act = decide(&mut clock, seen, super::songbook::now());
         // Link's update may run on two threads at once: only the one that
         // takes the clock or the load acts on it.
@@ -88,6 +93,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
                 .is_ok(),
             _ => {
                 state.since.store(clock.since, Relaxed);
+                state.updates.store(clock.updates, Relaxed);
                 took(armed, clock.armed, &state.armed)
             }
         };
@@ -104,13 +110,14 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             }
             Act::Rescue => {
                 state.armed.store(0, Relaxed);
+                state.updates.store(0, Relaxed);
                 let tries = state.tries.load(Relaxed);
                 state.tries.store(tries + 1, Relaxed);
                 record(main, o, gd);
                 if let Some(p) = name {
                     *p = 0;
                 }
-                let stage = match target(tries, whole(gd, LAST[0])) {
+                let stage = match target(u32::from(tries), whole(gd, LAST[0])) {
                     Target::Last => Stage::Last,
                     Target::Start => Stage::Start,
                     Target::GiveUp => Stage::None,
