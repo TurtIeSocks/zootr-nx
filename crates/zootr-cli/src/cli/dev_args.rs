@@ -96,6 +96,12 @@ pub(super) enum DevCommand {
         /// Also terrain, areas, anchors and locators.
         #[arg(long)]
         all: bool,
+        /// One answer from the placements, the navmesh and the live
+        /// actors: the ground (walls, drops, steps) by clock hour, then
+        /// each thing once, `placed`, or `live` where a loaded actor
+        /// stands now.
+        #[arg(long, conflicts_with = "all")]
+        live: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -717,6 +723,13 @@ mod tests {
             panic!()
         };
         assert!(hold.is_empty());
+    }
+
+    #[test]
+    fn around_answers_live_or_with_all_never_both() {
+        assert!(parses("zootr dev around --live --radius 8 --json"));
+        assert!(parses("zootr dev around --all"));
+        assert!(!parses("zootr dev around --live --all"));
     }
 
     #[test]

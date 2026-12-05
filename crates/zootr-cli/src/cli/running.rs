@@ -191,9 +191,18 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 false,
             )?
         }
-        DevCommand::Around { radius, all, json } => {
-            said(&crate::around::read(&game, romfs, radius, all)?, json)?
-        }
+        DevCommand::Around {
+            radius,
+            live: true,
+            json,
+            ..
+        } => said(
+            &crate::around::surveyed(&game, romfs, game_path, radius)?,
+            json,
+        )?,
+        DevCommand::Around {
+            radius, all, json, ..
+        } => said(&crate::around::read(&game, romfs, radius, all)?, json)?,
         DevCommand::Scene { radius, json } => said(
             &crate::nav::scene::read(&game, romfs, game_path, radius)?,
             json,

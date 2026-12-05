@@ -1,9 +1,12 @@
 //! What's around Link: the current map's placements, nearest first, each
 //! with a clock bearing from his facing. Placements don't move, so a
-//! rolling Goron or a dropped item isn't where this says.
+//! rolling Goron or a dropped item isn't where this says. [`surveyed`]
+//! answers from the placements, the navmesh and the live actors at once.
 
+use std::collections::HashSet;
 use std::f32::consts::{PI, TAU};
 use std::fmt;
+use std::path::Path;
 use std::sync::LazyLock;
 
 use anyhow::Result;
@@ -14,6 +17,8 @@ use crate::checks::flat;
 use crate::dev::Dev;
 use crate::known::{field, flag};
 use crate::live::Memory;
+use crate::nav::kept;
+use crate::nav::scene::{self, Entry};
 use crate::warp::{self, Placement};
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
@@ -88,24 +93,139 @@ pub(crate) fn seen(name: &str) -> bool {
     })
 }
 
+/// `at` from Link at `link` facing by `yaw`: how far, measured flat, how
+/// high above him, and the clock hour.
+fn bearing(link: [f32; 3], yaw: f32, at: [f32; 3]) -> (f32, f32, u8) {
+    let hour = hour(clockwise(yaw, link, at));
+    (flat(link, at), at[1] - link[1], hour)
+}
+
 /// Of `placed`, what's within `radius` of Link at `link` facing by `yaw`,
 /// nearest first. Only what he can see or touch, unless `all`.
 pub fn near(placed: Vec<Placement>, link: [f32; 3], yaw: f32, radius: f32, all: bool) -> Vec<Near> {
     let mut near: Vec<Near> = placed
         .into_iter()
         .filter(|p| all || seen(&p.name))
-        .map(|p| Near {
-            distance: flat(link, p.pose.at),
-            height: p.pose.at[1] - link[1],
-            hour: hour(clockwise(yaw, link, p.pose.at)),
-            at: p.pose.at,
-            name: p.name,
-            hash: p.hash,
+        .map(|p| {
+            let (distance, height, hour) = bearing(link, yaw, p.pose.at);
+            Near {
+                distance,
+                height,
+                hour,
+                at: p.pose.at,
+                name: p.name,
+                hash: p.hash,
+            }
         })
         .filter(|n| n.distance <= radius)
         .collect();
     near.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     near
+}
+
+/// Where a thing around Link is known from.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    /// The map places it, and no live actor is its.
+    Placed,
+    /// A loaded actor, where it stands now.
+    Live,
+}
+
+/// One thing in reach, placed or live.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Thing {
+    pub name: String,
+    /// Its placement's, `None` for a live actor no placement made.
+    pub hash: Option<u64>,
+    /// Measured flat.
+    pub distance: f32,
+    /// Above Link, or below when negative.
+    pub height: f32,
+    pub hour: u8,
+    pub from: Source,
+}
+
+/// Of `placed` and the `live` actors, what Link can see or touch within
+/// `radius` of `link` facing by `yaw`, each once, nearest first: a
+/// placement whose actor is loaded is that actor, where it stands now.
+pub fn things(
+    placed: Vec<Placement>,
+    live: Vec<crate::dev::Near>,
+    link: [f32; 3],
+    yaw: f32,
+    radius: f32,
+) -> Vec<Thing> {
+    let loaded: HashSet<u64> = live.iter().filter_map(|a| a.hash).collect();
+    let placed = near(placed, link, yaw, radius, false)
+        .into_iter()
+        .filter(|n| n.hash.is_none_or(|h| !loaded.contains(&h)))
+        .map(|n| Thing {
+            name: n.name,
+            hash: n.hash,
+            distance: n.distance,
+            height: n.height,
+            hour: n.hour,
+            from: Source::Placed,
+        });
+    let live = (live.into_iter())
+        .filter(|a| seen(&a.name))
+        .map(|a| {
+            let (distance, height, hour) = bearing(link, yaw, a.at);
+            Thing {
+                name: a.name,
+                hash: a.hash,
+                distance,
+                height,
+                hour,
+                from: Source::Live,
+            }
+        })
+        .filter(|t| t.distance <= radius);
+    let mut things: Vec<Thing> = placed.chain(live).collect();
+    things.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+    things
+}
+
+/// The ground around Link by clock hour and each thing in reach, from the
+/// placements, the navmesh and the live actors at once.
+#[derive(Debug, Serialize)]
+pub struct Surveyed {
+    pub map: String,
+    pub link: [f32; 3],
+    /// Radians: he faces `(sin, 0, cos)` of it.
+    pub yaw: f32,
+    pub on_mesh: bool,
+    /// The navmesh's nearest wall, drop or step at each hour.
+    pub ground: Vec<Entry>,
+    pub things: Vec<Thing>,
+}
+
+/// [`Surveyed`] in the running game, within `radius`: the navmesh is the
+/// one [`kept`] keeps for the map, and the live actors are
+/// [`Dev::nearby`]'s.
+pub fn surveyed<M: Memory>(
+    dev: &Dev<M>,
+    romfs: &Romfs,
+    game: &Path,
+    radius: f32,
+) -> Result<Surveyed> {
+    let level = kept::floored(dev, romfs, game)?;
+    let live = dev.nearby(true)?.0;
+    let (link, yaw) = (dev.link()?, dev.yaw()?);
+    let scene = scene::scene(&level.map, &level.mesh, &level.placed, link, yaw, radius);
+    let ground = (scene.entries.into_iter())
+        .filter(|e| e.border.is_some())
+        .collect();
+    Ok(Surveyed {
+        map: scene.map,
+        link,
+        yaw,
+        on_mesh: scene.on_mesh,
+        ground,
+        things: things(level.placed.clone(), live, link, yaw, radius),
+    })
 }
 
 /// What's around Link in the running game.
@@ -139,6 +259,47 @@ impl fmt::Display for Around {
             )?;
         }
         write!(f, "{} placements", self.near.len())
+    }
+}
+
+impl fmt::Display for Thing {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let hash = self.hash.map(|h| format!(" {h}")).unwrap_or_default();
+        let from = match self.from {
+            Source::Placed => "placed",
+            Source::Live => "live",
+        };
+        write!(
+            f,
+            "{:>2}:00  {}{hash} {:.1} m",
+            self.hour, self.name, self.distance
+        )?;
+        if self.height.abs() >= 0.5 {
+            let way = if self.height > 0.0 { "up" } else { "down" };
+            write!(f, ", {:.1} m {way}", self.height.abs())?;
+        }
+        write!(f, ", {from}")
+    }
+}
+
+impl fmt::Display for Surveyed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let [x, y, z] = self.link;
+        let mesh = if self.on_mesh { "on" } else { "off" };
+        write!(
+            f,
+            "Link in {} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00",
+            self.map
+        )?;
+        write!(f, "\nground:")?;
+        for e in &self.ground {
+            write!(f, "\n{e}")?;
+        }
+        write!(f, "\nthings:")?;
+        for t in &self.things {
+            write!(f, "\n{t}")?;
+        }
+        Ok(())
     }
 }
 
@@ -196,6 +357,57 @@ mod tests {
             (3.0, 2.0, 12)
         );
         assert!(!seen("Objective_FakeThing") && seen("Obj_T"));
+    }
+
+    fn live(name: &str, hash: Option<u64>, at: [f32; 3]) -> crate::dev::Near {
+        crate::dev::Near {
+            hash,
+            name: name.into(),
+            at,
+            distance: 0.0,
+            hidden: crate::live::actors::Hidden::Shown,
+        }
+    }
+
+    #[test]
+    fn a_thing_both_placed_and_live_is_listed_once_where_it_stands() {
+        let mut pot = placed("Obj_FakePot", [0.0, 0.0, 4.0]);
+        pot.hash = Some(7);
+        let mut chest = placed("Obj_FakeChest", [0.0, 0.0, 6.0]);
+        chest.hash = Some(8);
+        let mut far = placed("Obj_FakeFar", [0.0, 0.0, 30.0]);
+        far.hash = Some(9);
+        let actors = vec![
+            // The pot, rolled off its placement.
+            live("Obj_FakePot", Some(7), [-2.0, 1.0, 0.0]),
+            live("Item_FakeHeart", None, [0.0, 0.0, -3.0]),
+            live("FakeEffect", None, [0.0, 0.0, 1.0]),
+            live("Enemy_FakeFar", None, [0.0, 0.0, -40.0]),
+        ];
+        let things = things(vec![pot, chest, far], actors, HERE, 0.0, 15.0);
+        let listed: Vec<_> = (things.iter())
+            .map(|t| (t.name.as_str(), t.hash, t.from))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("Obj_FakePot", Some(7), Source::Live),
+                ("Item_FakeHeart", None, Source::Live),
+                ("Obj_FakeChest", Some(8), Source::Placed),
+            ]
+        );
+        assert_eq!(
+            (things[0].distance, things[0].height, things[0].hour),
+            (2.0, 1.0, 3)
+        );
+        assert_eq!(
+            things[0].to_string(),
+            " 3:00  Obj_FakePot 7 2.0 m, 1.0 m up, live"
+        );
+        assert_eq!(things[1].to_string(), " 6:00  Item_FakeHeart 3.0 m, live");
+        let json = serde_json::to_value(&things[2]).unwrap();
+        assert_eq!(json["from"], "placed");
+        assert_eq!(json["hash"], 8);
     }
 
     #[test]
