@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
-use std::sync::OnceLock;
+use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::Result;
@@ -14,6 +14,7 @@ use serde::Serialize;
 
 use super::{Dev, PLAY_WAIT, Request, TICK};
 use crate::live::Memory;
+use crate::per_dump::PerDump;
 use crate::{nearest, rsdb};
 
 /// What playing an event did.
@@ -46,11 +47,13 @@ impl fmt::Display for Started {
     }
 }
 
-/// Every event the plain dump starts by name, its own lookup's, from the
-/// first dump asked. A seed's game may have more.
-pub fn events(romfs: &Romfs) -> Result<&'static BTreeSet<String>> {
-    static EVENTS: OnceLock<BTreeSet<String>> = OnceLock::new();
-    crate::find::once(&EVENTS, || Ok(rsdb::events(romfs)?.into_keys().collect()))
+/// Every event the plain dump starts by name, its own lookup's, once per
+/// dump. A seed's game may have more.
+pub fn events(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
+    static EVENTS: PerDump<Arc<BTreeSet<String>>> = PerDump::new();
+    EVENTS.get(romfs, || {
+        Ok(Arc::new(rsdb::events(romfs)?.into_keys().collect()))
+    })
 }
 
 /// The names in `events` nearest `event`, none when it is one of them.
@@ -71,15 +74,15 @@ impl<M: Memory> Dev<M> {
 
     /// [`Dev::play`], reading the dump's events from `events` only when
     /// the event didn't start. Failing to read them only loses the hint.
-    fn played<'a>(
+    fn played(
         &self,
         event: &str,
-        events: impl FnOnce() -> Result<&'a BTreeSet<String>>,
+        events: impl FnOnce() -> Result<Arc<BTreeSet<String>>>,
     ) -> Result<Started> {
         let started = self.start(event)?;
         let like = match started {
             true => Vec::new(),
-            false => events().map(|e| like(event, e)).unwrap_or_default(),
+            false => events().map(|e| like(event, &e)).unwrap_or_default(),
         };
         Ok(Started {
             event: event.into(),
@@ -133,8 +136,7 @@ mod tests {
                 (0x20_0000, vec![0; 8]),
             ]
         });
-        let names = names();
-        let started = dev.played("Zzz_FakeEvent", || Ok(&names)).unwrap();
+        let started = (dev.played("Zzz_FakeEvent", || Ok(Arc::new(names())))).unwrap();
         assert!(started.started);
         assert!(started.like.is_empty());
         let mail = dev.main + u64::from(MAILBOX) + offset_of!(Mailbox, map) as u64;

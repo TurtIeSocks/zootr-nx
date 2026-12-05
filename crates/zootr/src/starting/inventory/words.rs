@@ -87,14 +87,19 @@ pub fn parse(arg: &str) -> Result<(String, i32)> {
     Ok((word.to_owned(), n))
 }
 
-/// Every word `--start` takes.
-pub fn words() -> String {
+/// Every word `--start` takes, as its help lists them.
+pub fn word_list() -> Vec<String> {
     let items = WORDS.iter().filter(|(_, a)| !barred(a)).map(|(w, _)| *w);
     let all = items
         .chain([HEARTS, RUPEE_WORD, NONE, ARSENAL])
         .map(str::to_owned);
     let lines = crate::progressive::NAMED.iter().map(|l| l.word());
-    all.chain(lines).collect::<Vec<_>>().join(", ")
+    all.chain(lines).collect()
+}
+
+/// [`word_list`] as one line.
+pub fn words() -> String {
+    word_list().join(", ")
 }
 
 /// Whether grid actor `a` is a stone or medallion, which no new game

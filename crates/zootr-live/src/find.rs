@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
-use std::sync::OnceLock;
+use std::sync::Arc;
 
 use anyhow::{Result, anyhow, ensure};
 use clap::ValueEnum;
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dev::{Dev, distance};
 use crate::live::Memory;
+use crate::per_dump::PerDump;
 use crate::warp::{self, Placement};
 use crate::{gamedata, nearest, progressive, recorder, starting};
 
@@ -67,8 +68,32 @@ pub struct Hit {
 pub struct Found {
     pub text: String,
     pub kind: Kind,
+    /// For things, where it looked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub searched: Option<Searched>,
     pub hits: Vec<Hit>,
     pub left: usize,
+}
+
+/// Where a find of things looked.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "in", rename_all = "snake_case")]
+pub enum Searched {
+    /// The placements of Link's map.
+    Map { map: String },
+    /// Every map's actor names, as no game answered.
+    EveryMap,
+}
+
+impl fmt::Display for Searched {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Map { map } => write!(f, "in {map}, Link's map"),
+            Self::EveryMap => {
+                f.write_str("in every map's names, as no game answered (no hashes or distances)")
+            }
+        }
+    }
 }
 
 impl fmt::Display for Found {
@@ -76,9 +101,13 @@ impl fmt::Display for Found {
         let Self {
             text,
             kind,
+            searched,
             hits,
             left,
         } = self;
+        if let Some(searched) = searched {
+            writeln!(f, "{searched}:")?;
+        }
         if hits.is_empty() {
             return write!(f, "no {kind} is named like {text}");
         }
@@ -108,14 +137,17 @@ impl fmt::Display for Hit {
 pub struct Here {
     pub placed: Vec<Placement>,
     pub link: [f32; 3],
+    pub map: String,
 }
 
 impl Here {
     /// The map Link is in.
     pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs) -> Result<Self> {
+        let map = dev.state()?.map;
         Ok(Self {
-            placed: warp::placements_in(romfs, &dev.state()?.map)?,
+            placed: warp::placements_in(romfs, &map)?,
             link: dev.link()?,
+            map,
         })
     }
 }
@@ -129,10 +161,21 @@ pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Resul
         (Kind::Thing, Some(here)) => things(text, here),
         (Kind::Item, _) => named(text, kind, &gathered(romfs)?.0),
         (Kind::Flag, _) => named(text, kind, &gathered(romfs)?.1),
-        (Kind::Place, _) => named(text, kind, places(romfs)?),
-        (Kind::Thing, None) => named(text, kind, actors(romfs)?),
+        (Kind::Place, _) => named(text, kind, &places(romfs)?),
+        (Kind::Thing, None) => named(text, kind, &actors(romfs)?),
     };
-    Ok(bounded(text, kind, hits))
+    Ok(bounded(text, kind, hits, searched(kind, here)))
+}
+
+/// Where a find of `kind` looked, for things.
+fn searched(kind: Kind, here: Option<&Here>) -> Option<Searched> {
+    match (kind, here) {
+        (Kind::Thing, Some(here)) => Some(Searched::Map {
+            map: here.map.clone(),
+        }),
+        (Kind::Thing, None) => Some(Searched::EveryMap),
+        _ => None,
+    }
 }
 
 /// The names of `known` matching `text`, best first, each once.
@@ -185,67 +228,56 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
         .collect()
 }
 
-fn bounded(text: &str, kind: Kind, mut hits: Vec<Hit>) -> Found {
+fn bounded(text: &str, kind: Kind, mut hits: Vec<Hit>, searched: Option<Searched>) -> Found {
     let left = hits.len().saturating_sub(MOST);
     hits.truncate(MOST);
     Found {
         text: text.into(),
         kind,
+        searched,
         hits,
         left,
     }
 }
 
-/// `lock`'s value, gathered by `gather` the first time.
-pub(crate) fn once<T>(
-    lock: &'static OnceLock<T>,
-    gather: impl FnOnce() -> Result<T>,
-) -> Result<&'static T> {
-    if let Some(had) = lock.get() {
-        return Ok(had);
-    }
-    let _ = lock.set(gather()?);
-    Ok(lock.get().expect("just set"))
-}
-
-/// The item names and every GameData name, from the first dump asked.
-fn gathered(romfs: &Romfs) -> Result<&'static (Vec<String>, Vec<String>)> {
-    static GATHERED: OnceLock<(Vec<String>, Vec<String>)> = OnceLock::new();
-    once(&GATHERED, || {
+/// The item names and every GameData name, once per dump.
+fn gathered(romfs: &Romfs) -> Result<Arc<(Vec<String>, Vec<String>)>> {
+    static GATHERED: PerDump<Arc<(Vec<String>, Vec<String>)>> = PerDump::new();
+    GATHERED.get(romfs, || {
         let gd = recorder::gamedata(romfs)?;
         let given =
             (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
-        let started = starting::words();
         let items = (given.map(str::to_owned))
-            .chain(started.split(", ").map(str::to_owned))
+            .chain(starting::word_list())
             .chain(progressive::ids())
             .collect::<BTreeSet<_>>();
-        Ok((
+        Ok(Arc::new((
             items.into_iter().collect(),
             gd.names().map(str::to_owned).collect(),
-        ))
+        )))
     })
 }
 
-fn places(romfs: &Romfs) -> Result<&'static Vec<String>> {
-    static PLACES: OnceLock<Vec<String>> = OnceLock::new();
-    once(&PLACES, || {
-        Ok(crate::dev::places(romfs)?
-            .iter()
-            .map(ToString::to_string)
-            .collect())
+/// Every `MAP/SPOT`, once per dump.
+fn places(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
+    static PLACES: PerDump<Arc<Vec<String>>> = PerDump::new();
+    PLACES.get(romfs, || {
+        let places = crate::dev::places(romfs)?;
+        Ok(Arc::new(places.iter().map(ToString::to_string).collect()))
     })
 }
 
-/// Every placed actor's name, in any map.
-fn actors(romfs: &Romfs) -> Result<&'static Vec<String>> {
-    static ACTORS: OnceLock<Vec<String>> = OnceLock::new();
-    once(&ACTORS, || {
+/// Every placed actor's name, in any map, once per dump.
+fn actors(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
+    static ACTORS: PerDump<Arc<Vec<String>>> = PerDump::new();
+    ACTORS.get(romfs, || {
         let all = warp::placed_by_map(romfs, |_| true)?;
         let names = (all.into_values().flatten())
             .map(|p| p.name)
             .filter(|n| !n.is_empty());
-        Ok(names.collect::<BTreeSet<_>>().into_iter().collect())
+        Ok(Arc::new(
+            names.collect::<BTreeSet<_>>().into_iter().collect(),
+        ))
     })
 }
 
@@ -292,12 +324,17 @@ mod tests {
     #[test]
     fn a_find_keeps_the_first_few_and_counts_the_rest() {
         let known: Vec<String> = (0..25).map(|i| format!("FakeRupee{i:02}")).collect();
-        let found = bounded("Rupee", Kind::Item, named("Rupee", Kind::Item, &known));
+        let found = bounded(
+            "Rupee",
+            Kind::Item,
+            named("Rupee", Kind::Item, &known),
+            None,
+        );
         assert_eq!((found.hits.len(), found.left), (MOST, 5));
         assert_eq!(found.hits[0].name, "FakeRupee00");
         let said = found.to_string();
         assert!(said.ends_with("and 5 more"), "{said}");
-        let none = bounded("Nope", Kind::Flag, vec![]);
+        let none = bounded("Nope", Kind::Flag, vec![], None);
         assert_eq!(none.to_string(), "no flag is named like Nope");
     }
 
@@ -311,6 +348,7 @@ mod tests {
                 placed(POT, None, [1.0, 0.0, 0.0]),
             ],
             link: [0.0; 3],
+            map: "FakeHill_Child".into(),
         };
         let hits = things("fakepot", &here);
         let hashes: Vec<_> = hits.iter().map(|h| h.hash).collect();
@@ -321,8 +359,29 @@ mod tests {
         );
         assert_eq!(hits[0].distance, Some(3.0));
         assert_eq!(hits[0].kind, Kind::Thing);
-        let said = bounded("fakepot", Kind::Thing, hits).to_string();
-        assert_eq!(said, format!("{POT} 2, 3.0 m\n{POT} 1, 9.0 m"));
+        let found = bounded(
+            "fakepot",
+            Kind::Thing,
+            hits,
+            searched(Kind::Thing, Some(&here)),
+        );
+        assert_eq!(
+            found.to_string(),
+            format!("in FakeHill_Child, Link's map:\n{POT} 2, 3.0 m\n{POT} 1, 9.0 m")
+        );
+        let json = serde_json::to_value(&found).unwrap();
+        assert_eq!(json["searched"]["map"], "FakeHill_Child");
+        let none = bounded("Nope", Kind::Thing, vec![], searched(Kind::Thing, None));
+        assert_eq!(
+            none.to_string(),
+            "in every map's names, as no game answered (no hashes or distances):\nno thing \
+             is named like Nope"
+        );
+        assert_eq!(
+            searched(Kind::Item, Some(&here)),
+            None,
+            "only things are anywhere"
+        );
     }
 
     #[test]
