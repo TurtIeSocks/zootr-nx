@@ -272,6 +272,49 @@ mod tests {
         }
     }
 
+    /// A derived area's shelf stands in the part its shop is in, in each
+    /// age's map, so it asks for its price and nothing else: never for
+    /// every obstacle in its map (the Kokiri Forest's lift and Song of
+    /// Storms).
+    #[test]
+    fn the_kokiri_shop_asks_only_for_its_price() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame {
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
+        let mut rich = Have::default();
+        for wallet in [item::WALLET_MEDIUM, item::WALLET_LARGE] {
+            rich.add(wallet);
+        }
+        for (slot, era) in kokiri.flat_map(|s| [(s, Era::Child), (s, Era::Adult)]) {
+            let spots = (world.locations.iter())
+                .filter(|l| l.hash == slot.hash() && world.places[l.place].1 == era)
+                .collect::<Vec<_>>();
+            assert!(
+                !spots.is_empty(),
+                "slot {} has no {era:?} place",
+                slot.number
+            );
+            for spot in spots {
+                let (place, _) = &world.places[spot.place];
+                assert!(
+                    spot.need.met(&rich, era),
+                    "slot {} at {place}: {}",
+                    slot.number,
+                    spot.need
+                );
+            }
+        }
+    }
+
     /// A check behind a puzzle's door asks for its rupees once they move,
     /// and for nothing more while they lie in their room: Sheik in the Ice
     /// Cavern, by hash, and the Shadow Temple's Falling Spikes Room, by

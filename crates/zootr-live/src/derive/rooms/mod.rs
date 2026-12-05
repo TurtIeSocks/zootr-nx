@@ -693,12 +693,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         };
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
-            let Ok(holder) = level.placement(check.hash) else {
+            let placements = whole.placements(check.hash);
+            let found = placements
+                .iter()
+                .find_map(|&h| Some((h, level.placement(h).ok()?)));
+            let Some((placed, holder)) = found else {
                 continue;
             };
             // A holder whose placement names no room (the Forest Temple's
-            // Boss Key chest) takes the nearest floor's, as a guess.
-            let named_room = check.room.or_else(|| rooms_of.get(&check.hash).copied());
+            // Boss Key chest) takes the nearest floor's, as a guess. A
+            // stand-in's room is its own, not the check's.
+            let own = (placed == check.hash).then_some(check.room).flatten();
+            let named_room = own.or_else(|| rooms_of.get(&placed).copied());
             let unnamed = named_room.is_none();
             let in_game = named_room.map(|r| confirmed::in_part(r, floor_at(holder)));
             let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {

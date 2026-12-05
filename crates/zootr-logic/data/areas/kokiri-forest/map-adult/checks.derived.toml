@@ -7,6 +7,11 @@ why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
+hash = 4804777660082210636
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 6618764049130440222
 needs = "always"
 why = "in reach from its room; lies 11.6 m from its room's floor, past a walk's reach; what takes it isn't traced"
@@ -16,6 +21,11 @@ guess = true
 hash = 7116603238806634901
 needs = "boomerang or hookshot"
 why = "7.1 m from this part's floor: its token stays there, in each one's range"
+
+[[check]]
+hash = 12274555791381804315
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 46774521065789894
@@ -36,7 +46,19 @@ why = "broken from the floor beside it; Lift Rock A 01 802407974539353270 in fro
 part = "c"
 
 [[check]]
+hash = 1212183037605930043
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 1214219023609128151
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 1748192465494650957
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -114,6 +136,12 @@ why = "6.0 m from its room's floor: its token stays there, in each one's range"
 part = "c"
 
 [[check]]
+hash = 8161552603046357963
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 8931631613049749371
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 8931631613049749371 in front: lift"
@@ -144,6 +172,12 @@ why = "in reach from its room"
 part = "c"
 
 [[check]]
+hash = 11595064306709942551
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 11634540265512998108
 needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
@@ -157,6 +191,12 @@ part = "c"
 
 [[check]]
 hash = 12317452644253046635
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 12416733255464110660
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -177,6 +217,12 @@ part = "c"
 hash = 13164882936498639212
 needs = "lift"
 why = "broken from the floor beside it; Lift Rock A 01 13164882936498639212 in front: lift"
+part = "c"
+
+[[check]]
+hash = 13192127861177212694
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]

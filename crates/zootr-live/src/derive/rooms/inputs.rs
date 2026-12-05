@@ -1,7 +1,7 @@
 //! What a derive reads from the game: its scope's maps, and every check
 //! with its name in words.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
@@ -163,11 +163,22 @@ fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
         .collect())
 }
 
-/// Every check, every pickup kind included whatever the settings deal.
-fn checks(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+/// The placements standing for a check in each map it's in, by its hash.
+type StandIns = HashMap<u64, Vec<u64>>;
+
+/// Every check, every pickup kind and every shop slot included whatever
+/// the settings deal, with the placements standing for each shop slot. A
+/// slot left out here gets no part, and logic would ask for every
+/// obstacle in its map.
+fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
-    Ok(checks)
+    let slots = crate::shops::slots(romfs)?;
+    checks.extend(crate::shops::checks(&slots, crate::shops::Counts::EVERY));
+    let stand_ins = (slots.into_iter())
+        .map(|s| (s.hash(), s.placements))
+        .collect();
+    Ok((checks, stand_ins))
 }
 
 /// What a derive reads of the whole game, the same for every scope: read
@@ -180,11 +191,20 @@ pub(super) struct Whole {
     pub chest_gates: Vec<Gate>,
     /// Every check.
     pub checks: Vec<ItemCheck>,
+    /// The placements standing for a check in each map it's in (a shop
+    /// slot's goods in each age's), by its hash.
+    stand_ins: StandIns,
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
 }
 
 impl Whole {
+    /// The placements standing for check `hash`: its own, else those of
+    /// its shop slot.
+    pub fn placements(&self, hash: u64) -> Vec<u64> {
+        (self.stand_ins.get(&hash)).map_or_else(|| vec![hash], Vec::clone)
+    }
+
     /// The dump's, read the first time it's asked.
     pub fn of(romfs: &Romfs) -> Result<Arc<Self>> {
         static KEPT: PerDump<Arc<Whole>> = PerDump::new();
@@ -203,11 +223,13 @@ impl Whole {
         };
         let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
             par_join(logic, rest);
+        let (checks, stand_ins) = checks?;
         Ok(Self {
             shutters: shutters?,
             lifts: lifts?,
             chest_gates: chest_gates?,
-            checks: checks?,
+            checks,
+            stand_ins,
             game_data: game_data?,
             exits: exits?,
         })
