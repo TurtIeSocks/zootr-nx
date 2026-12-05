@@ -397,7 +397,8 @@ mod tests {
 
     #[test]
     fn the_fullest_table_fits() {
-        use crate::settings::DungeonKeys;
+        use crate::copies::as_credits;
+        use crate::settings::{DungeonKeys, SilverRupees};
         // The longest ammo lines, one for each prize chest. Their names
         // come from the dump.
         let mut keyed: Vec<_> = match crate::game::dev_dump() {
@@ -412,14 +413,31 @@ mod tests {
             |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
         keyed.sort_by_key(|l| std::cmp::Reverse(size(l)));
         keyed.truncate(crate::gifts::PRIZE_CHESTS.len());
+        // An Archipelago seed's ice traps: a look sized by its shells.
+        let ice_trap_look = LookSpec {
+            sizes: zootr_hook::look::Sizes {
+                masks: [0; 2],
+                values: [0; 2],
+                value_at: 0,
+                count: crate::ice_traps::SHELLS as u32,
+            },
+            records: vec![0; crate::ice_traps::SHELLS],
+        };
         for h in Hook::all() {
-            for keys in [
+            for (keys, silver) in [
                 DungeonKeys::Vanilla,
                 DungeonKeys::Rings,
                 DungeonKeys::Singles,
-            ] {
-                let credits =
+            ]
+            .into_iter()
+            .flat_map(|k| [SilverRupees::Shuffled, SilverRupees::Pouches].map(|s| (k, s)))
+            {
+                // Every credit a seed can write: keys, maps and compasses
+                // moved, and silver rupees as items.
+                let mut credits =
                     crate::key_tints::credits(true, &crate::keys::KeyModes::fixed(keys), true);
+                credits.extend(as_credits(crate::map_copies::sets()));
+                credits.extend(as_credits(crate::silver::items::sets(silver)));
                 let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
                 let p = h.patches(
                     &progressive::LINES,
@@ -427,13 +445,13 @@ mod tests {
                     ALL,
                     &credits,
                     &[SPOT],
-                    None,
+                    Some(&ice_trap_look),
                     &crate::return_start::seed_starts(),
                     &every_dream_chest(),
                 );
                 assert!(
                     p.is_ok(),
-                    "{} {keys:?}: {}",
+                    "{} {keys:?} {silver:?}: {}",
                     h.release.name(),
                     p.unwrap_err()
                 );

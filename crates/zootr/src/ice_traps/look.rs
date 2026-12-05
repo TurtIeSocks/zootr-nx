@@ -25,7 +25,7 @@ const USER: &Name = actor::PLAYER_ADULT;
 const FROZEN: &Name = field::CONDITION_FROZEN;
 /// How many body shells the full body's switch picks from. The hat
 /// pieces stay as they are.
-const SHELLS: usize = 16;
+pub(crate) const SHELLS: usize = 16;
 /// The fields a shell's size is set by: the adult binds it to a bone,
 /// the child gets a scale.
 const BONE: u32 = 12;
