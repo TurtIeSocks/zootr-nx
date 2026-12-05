@@ -91,8 +91,9 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
 /// A dev panel on a game that holds only its hook: any other read fails.
 pub fn dev() -> Dev<Fake> {
     let main = 0x10_0000;
-    let at = patch::OFFSETS.entries.link_update;
-    let hook = (patch::Hook::of(crate::game::Release::V111).site(at)).unwrap();
+    let h = patch::Hook::of(crate::game::Release::V111);
+    let (at, _) = h.into_hook(patch::OFFSETS.entries.link_update).unwrap();
+    let hook = h.site(at).unwrap();
     let game = Fake::new(vec![(main + u64::from(at), hook)]);
     Dev::with(game, main + u64::from(patch::OFFSETS.got.gamedata)).unwrap()
 }

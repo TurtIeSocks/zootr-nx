@@ -320,7 +320,9 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
 fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
     for mut m in machines() {
         let b = m.h.build;
-        for (hooked, _) in hooks(&b) {
+        let wrapped = wraps(&b, m.h.release).map(|w| (w.function, w.entry));
+        for (hooked, _) in hooks(&b).into_iter().chain(wrapped) {
+            let (start, on) = m.h.into_hook(hooked).unwrap();
             // The body is the whole function: every argument register. The
             // lift grade getter returns an int, which its hook passes on.
             let result = if hooked == b.entries.lift_grade {
@@ -330,12 +332,66 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
             };
             let all = Reads(INTS.len(), FLOATS.len(), result);
             m.passes_through(
-                hooked,
-                hooked + 4,
+                start,
+                on,
                 SENTINEL,
                 all,
                 &format!("{} hook at {hooked:#x}", m.h.release.name()),
             );
+        }
+    }
+}
+
+/// Register `n` of an instruction, an `x` register or `sp`, of those a
+/// body hook's word may name.
+fn x(n: u32) -> R {
+    match n {
+        0..=8 => INTS[n as usize],
+        19..=29 => KEPT[n as usize - 18],
+        31 => R::SP,
+        _ => panic!("x{n}"),
+    }
+}
+
+#[test]
+fn without_a_table_each_body_hook_runs_its_word_and_nothing_else() {
+    for mut m in machines() {
+        let b = m.h.build;
+        for body in bodies(&b, m.h.release) {
+            let what = format!("{} body hook at {:#x}", m.h.release.name(), body.at);
+            let mut set = m.set_registers();
+            // Its word is `ldr xt, [xn, #imm]` or `stp xt, xt2, [xn, #imm]`.
+            let w = body.word;
+            let (t, n) = (w & 0x1f, (w >> 5) & 0x1f);
+            let (load, off) = match w & 0xffc0_0000 {
+                0xf940_0000 => (true, u64::from((w >> 10) & 0xfff) * 8),
+                0xa900_0000 => (false, u64::from((w >> 15) & 0x7f) * 8),
+                _ => panic!("{what}: {w:#x}"),
+            };
+            if n != 31 {
+                let base = SCRATCH + 0x8000 - off;
+                m.uc.reg_write(x(n), base).unwrap();
+                set.iter_mut().find(|(r, _)| *r == x(n)).unwrap().1 = base;
+            }
+            let base = m.uc.reg_read(x(n)).unwrap();
+            let value = |r: R| set.iter().find(|&&(s, _)| s == r).unwrap().1;
+            if load {
+                // The word it loads is the one `xt` holds, so a load leaves
+                // every register as it was.
+                m.uc.mem_write(base + off, &value(x(t)).to_le_bytes())
+                    .unwrap();
+            }
+            m.run(at(body.at), at(body.at + 4), &what);
+            if !load {
+                let mut stored = [0; 16];
+                m.uc.mem_read(base + off, &mut stored).unwrap();
+                let t2 = (w >> 10) & 0x1f;
+                let want = [value(x(t)).to_le_bytes(), value(x(t2)).to_le_bytes()].concat();
+                assert_eq!(stored[..], want, "{what}: the pair it stores");
+            }
+            let all = [&INTS[..], &FLOATS[..], &KEPT[..]].concat();
+            assert_eq!(m.changed(&set, &all), [""; 0], "{what}");
+            assert_eq!(m.uc.reg_read(R::X30).unwrap(), at(body.at + 4), "{what}");
         }
     }
 }
@@ -356,6 +412,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
         let (slot, stride, value) = STRING64;
         let table = gd + 8 + (slot * TABLE) as u64;
         let selector = m.h.build.entries.select_drops;
+        let (entry, on) = m.h.into_hook(selector).unwrap();
         let mut write =
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
         write(at(m.h.build.got.gamedata), cell);
@@ -395,11 +452,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
                         "{} {source}, flags {flags:#x}, bags {owned:#x}",
                         m.h.release.name()
                     );
-                    m.run(
-                        at(selector),
-                        if skip { SENTINEL } else { at(selector + 4) },
-                        &what,
-                    );
+                    m.run(at(entry), if skip { SENTINEL } else { at(on) }, &what);
                     assert!(m.changed(&set, &KEPT).is_empty(), "{what}");
                     if !skip {
                         assert!(m.changed(&set, &INTS).is_empty(), "{what}");

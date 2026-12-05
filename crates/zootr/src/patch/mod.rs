@@ -88,6 +88,28 @@ fn branch(from: u32, to: u32, link: bool) -> [u8; 4] {
     (op | ((delta >> 2) as u32 & 0x03ff_ffff)).to_le_bytes()
 }
 
+/// `ret`.
+const RET: u32 = 0xd65f_03c0;
+
+/// What one of the hook's slots holds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Slot {
+    /// A `b` to where its hook goes on in the game.
+    To(u32),
+    /// A body hook's: the word its `bl` took the place of, then `ret`.
+    Run(u32),
+}
+
+impl Slot {
+    /// Its words, placed at `at`.
+    fn bytes(self, at: u32) -> Vec<u8> {
+        match self {
+            Slot::To(to) => branch(at, to, false).to_vec(),
+            Slot::Run(word) => [word, RET].iter().flat_map(|w| w.to_le_bytes()).collect(),
+        }
+    }
+}
+
 /// `bytes` at `at`, padded to a word, or an error past `end` naming
 /// `release`'s `what`.
 fn fit(at: u32, mut bytes: Vec<u8>, end: u32, release: Release, what: &str) -> Result<Patch> {
@@ -134,6 +156,10 @@ impl Hook {
     fn sites(&self) -> impl Iterator<Item = Patch> + use<> {
         let b = &self.build;
         let cave = b.regions.cave;
+        let wrapped = wraps(b, self.release)
+            .into_iter()
+            .flat_map(|w| w.calls.iter().map(move |c| (c.at, w.entry, c.link)));
+        let bodies = (bodies(b, self.release).into_iter()).map(|body| (body.at, body.entry, true));
         let calls = calls(b)
             .into_iter()
             .chain(npad_calls(b))
@@ -145,6 +171,8 @@ impl Hook {
         let (run, run_entry) = run_call(b);
         calls
             .chain(hooks)
+            .chain(wrapped)
+            .chain(bodies)
             .chain([(run, run_entry, true)])
             .map(move |(at, entry, link)| Patch {
                 at,
@@ -153,16 +181,44 @@ impl Hook {
             .chain(guides(b))
     }
 
-    /// Where each of the hook's slots branches, in their order: past each
-    /// hooked function's `pacibsp`, then to each controller read's stub,
-    /// then to the system tick's.
-    fn slot_targets(&self) -> impl Iterator<Item = u32> + use<> {
+    /// What each of the hook's slots holds, in their order: a `b` past each
+    /// entry hook's `pacibsp`, to each wrapped function, then each body
+    /// hook's word and `ret`, then a `b` to each controller read's stub,
+    /// to the system tick's, and back into the Randomizer tab's code.
+    fn slots(&self) -> impl Iterator<Item = Slot> + use<> {
         let b = &self.build;
-        (hooks(b).into_iter())
+        let to = (hooks(b).into_iter())
             .map(|(at, _)| at + 4)
-            .chain(npad_stubs(b))
+            .chain(wraps(b, self.release).map(|w| w.function))
+            .map(Slot::To);
+        let run = (bodies(b, self.release).into_iter()).map(|body| Slot::Run(body.word));
+        let stubs = (npad_stubs(b).into_iter())
             .chain(tick_stubs(b))
             .chain(znx::resumes(b))
+            .map(Slot::To);
+        to.chain(run).chain(stubs)
+    }
+
+    /// Where a run into the hook for the hooked function at `function`
+    /// starts, and where it goes on in the game: an entry hook's `b` and
+    /// the word past it, a body hook's `bl` and the word past that, a call
+    /// wrap's hook entry and the function itself.
+    pub fn into_hook(&self, function: u32) -> Option<(u32, u32)> {
+        let b = &self.build;
+        let entry = (hooks(b).into_iter())
+            .find(|&(at, _)| at == function)
+            .map(|(at, _)| (at, at + 4));
+        let body = || {
+            (bodies(b, self.release).into_iter())
+                .find(|body| body.function == function)
+                .map(|body| (body.at, body.at + 4))
+        };
+        let wrap = || {
+            (wraps(b, self.release).into_iter())
+                .find(|w| w.function == function)
+                .map(|w| (b.regions.cave + w.entry, function))
+        };
+        entry.or_else(body).or_else(wrap)
     }
 
     /// Each room and its code as linked.
@@ -195,9 +251,11 @@ impl Hook {
         let rooms = self.linked().map(|(room, code)| {
             let mut bytes = code.bytes.to_vec();
             if room.at == self.build.regions.cave {
-                for (i, to) in self.slot_targets().enumerate() {
-                    let slot = SLOTS + 4 * i as u32;
-                    bytes[slot as usize..][..4].copy_from_slice(&branch(room.at + slot, to, false));
+                let mut at = SLOTS;
+                for slot in self.slots() {
+                    let words = slot.bytes(room.at + at);
+                    bytes[at as usize..][..words.len()].copy_from_slice(&words);
+                    at += words.len() as u32;
                 }
             }
             if (room.at..room.at + bytes.len() as u32).contains(&at) {
@@ -211,8 +269,9 @@ impl Hook {
         Ok(rooms)
     }
 
-    /// What the patch writes over a hooked function's `pacibsp`, if `at` is
-    /// one.
+    /// What the patch writes at `at`, if it's one of the calls and hooked
+    /// functions' sites: a hooked function's `pacibsp`, a body hook's
+    /// point, a call.
     pub fn site(&self, at: u32) -> Option<Vec<u8>> {
         self.sites().find(|p| p.at == at).map(|p| p.bytes)
     }
@@ -377,10 +436,19 @@ mod tests {
     }
 
     #[test]
-    fn each_release_checks_baba_bags_at_the_drop_selector() {
+    fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
         for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
             let hook = Hook::of(release);
-            assert!(hook.site(selector).is_some(), "{}", release.name());
+            let (entry, on) = hook.into_hook(selector).unwrap();
+            assert_eq!(on, selector, "{}", release.name());
+            assert_eq!(hook.site(selector), None, "{}", release.name());
+            let wrap = (wraps(&hook.build, release).into_iter())
+                .find(|w| w.function == selector)
+                .unwrap();
+            for c in wrap.calls {
+                let want = branch(c.at, entry, c.link).to_vec();
+                assert_eq!(hook.site(c.at), Some(want), "{}", release.name());
+            }
         }
     }
 
@@ -530,25 +598,36 @@ mod tests {
     }
 
     #[test]
-    fn each_slot_branches_past_its_pacibsp_or_to_its_stub() {
+    fn each_slot_goes_on_past_its_pacibsp_into_its_function_or_to_its_stub() {
         let word =
             |b: &[u8], at: u32| u32::from_le_bytes(b[at as usize..][..4].try_into().unwrap());
         for h in Hook::all() {
             let (b, cave) = (&h.build, h.build.regions.cave);
             let (raw, code) = (h.linked.rooms[0].bytes, &h.rooms().unwrap()[0].1);
-            let resumes = hooks(b).into_iter().map(|(at, _)| at + 4);
-            let targets: Vec<_> = (resumes.chain(npad_stubs(b)))
+            let resumes = (hooks(b).into_iter()).map(|(at, _)| at + 4);
+            let wrapped = wraps(b, h.release).map(|w| w.function);
+            let stubs = (npad_stubs(b).into_iter())
                 .chain(tick_stubs(b))
-                .chain(znx::resumes(b))
-                .collect();
-            for (i, &to) in targets.iter().enumerate() {
-                let slot = SLOTS + 4 * i as u32;
-                // brk #0 until the patch fills it.
-                assert_eq!(word(raw, slot), 0xd420_0000, "slot {i}");
-                assert_eq!(code[slot as usize..][..4], branch(cave + slot, to, false));
+                .chain(znx::resumes(b));
+            let mut slots: Vec<_> = resumes.chain(wrapped).map(Slot::To).collect();
+            slots.extend(bodies(b, h.release).map(|body| Slot::Run(body.word)));
+            slots.extend(stubs.map(Slot::To));
+            let mut at = SLOTS;
+            for (i, slot) in slots.into_iter().enumerate() {
+                let want = match slot {
+                    Slot::To(to) => branch(cave + at, to, false).to_vec(),
+                    // The word, then `ret`.
+                    Slot::Run(word) => [word.to_le_bytes(), 0xd65f_03c0u32.to_le_bytes()].concat(),
+                };
+                for w in (at..).step_by(4).take(want.len() / 4) {
+                    // brk #0 until the patch fills it.
+                    assert_eq!(word(raw, w), 0xd420_0000, "slot {i}");
+                }
+                assert_eq!(code[at as usize..][..want.len()], want, "slot {i}");
+                at += want.len() as u32;
             }
             assert_eq!(code[..SLOTS as usize], raw[..SLOTS as usize]);
-            let end = SLOTS as usize + 4 * targets.len();
+            let end = at as usize;
             // Up to the fixed starts, if the cave holds them.
             let starts = (h.linked.starts.checked_sub(cave)).map_or(raw.len(), |s| s as usize);
             let rest = end..starts.min(raw.len());
@@ -649,6 +728,22 @@ mod tests {
             let (run, entry) = run_call(b);
             let run_patch = p.iter().find(|p| p.at == run).unwrap();
             assert_eq!(run_patch.bytes, branch(run, b.regions.cave + entry, true));
+            let site = |at: u32| p.iter().find(|p| p.at == at).unwrap().bytes.clone();
+            for w in wraps(b, h.release) {
+                for c in w.calls {
+                    let entry = b.regions.cave + w.entry;
+                    assert_eq!(site(c.at), branch(c.at, entry, c.link), "{:#x}", c.at);
+                }
+            }
+            for body in bodies(b, h.release) {
+                let entry = b.regions.cave + body.entry;
+                assert_eq!(
+                    site(body.at),
+                    branch(body.at, entry, true),
+                    "{:#x}",
+                    body.at
+                );
+            }
         }
         assert_eq!(branch(0x100, 0x104, true), 0x9400_0001u32.to_le_bytes());
         assert_eq!(branch(0x104, 0x100, true), 0x97ff_ffffu32.to_le_bytes());
@@ -798,6 +893,18 @@ mod tests {
         for (at, _) in hooks(b) {
             assert_eq!(word(at), 0xd503_237f, "{at:#x} isn't a pacibsp");
         }
+        let text = &main[..b.regions.text_end as usize];
+        for w in wraps(b, h.release) {
+            assert_eq!(
+                w.calls,
+                branches_to(text, w.function),
+                "{:#x}'s calls",
+                w.function
+            );
+        }
+        for body in bodies(b, h.release) {
+            assert_eq!(word(body.at), body.word, "{:#x}", body.at);
+        }
         for guide in guides(b) {
             assert_eq!(word(guide.at), 0, "{:#x}: an unused guide (Back)", guide.at);
         }
@@ -807,6 +914,85 @@ mod tests {
         let r = &b.regions;
         let table = &main[r.table as usize..r.table_end as usize];
         assert!(table.iter().all(|&b| b == 0), "the table's room");
+    }
+
+    /// Every direct `b` and `bl` in `text` to `to`, in order.
+    fn branches_to(text: &[u8], to: u32) -> Vec<Call> {
+        let words = text
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&w| u32::from_le_bytes(w));
+        (words.zip((0u32..).step_by(4)))
+            .filter(|&(word, _)| word >> 26 & 0x1f == 0x05)
+            .filter(|&(word, at)| at.wrapping_add_signed(((word << 6) as i32) >> 4) == to)
+            .map(|(word, at)| Call {
+                at,
+                link: word >> 31 == 1,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_body_hook_s_word_runs_as_well_in_the_hook() {
+        use yaxpeax_arch::{Decoder, U8Reader};
+        use yaxpeax_arm::armv8::a64::InstDecoder;
+        for h in Hook::all() {
+            for body in bodies(&h.build, h.release) {
+                let bytes = body.word.to_le_bytes();
+                let inst = InstDecoder::default()
+                    .decode(&mut U8Reader::new(&bytes))
+                    .unwrap();
+                let text = inst.to_string();
+                let mut words = text
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty());
+                // A load or store off a register: no literal, no branch,
+                // and nothing of x30, which the `bl` changed.
+                let op = words.next().unwrap();
+                assert!(["ldr", "str", "ldp", "stp"].contains(&op), "{text}");
+                assert!(text.contains('['), "{text}");
+                assert!(words.all(|w| w != "x30" && w != "w30"), "{text}");
+            }
+        }
+    }
+
+    /// The hook words of the build that translates the game's code ahead
+    /// of time, in the functions we hook that it hooks as well, 1.1.1's,
+    /// from its build of 2026-12-05: each
+    /// `(start, length)`, a hook's point or the words it's found by, but
+    /// for a masked `bl`, which our `bl`s there still match. It refuses a
+    /// patch that writes one.
+    const AHEAD_OF_TIME_HOOK_WORDS: [(u32, u32); 14] = [
+        (0x6e_6cc0, 0x8),
+        (0xa7_140c, 0x8),
+        (0xa7_1418, 0x8),
+        (0xa7_1478, 0xc),
+        (0xa7_16a8, 0x18),
+        (0xa7_180c, 0x1c),
+        (0xa7_24e8, 0xc),
+        (0x110_d570, 0x4),
+        (0x110_d590, 0x10),
+        (0x110_de20, 0x10),
+        (0x2c2_171c, 0x14),
+        (0x2c2_1774, 0xc),
+        (0x2ef_4878, 0x10),
+        (0x2ef_488c, 0x4),
+    ];
+
+    #[test]
+    fn the_patch_writes_none_of_the_ahead_of_time_build_s_hook_words() {
+        for p in v111().plain(0, &[]).unwrap() {
+            let end = p.at + p.bytes.len() as u32;
+            for (at, len) in AHEAD_OF_TIME_HOOK_WORDS {
+                assert!(
+                    end <= at || at + len <= p.at,
+                    "{:#x}..{end:#x} writes {at:#x}..{:#x}",
+                    p.at,
+                    at + len
+                );
+            }
+        }
     }
 
     /// The 1.1.1 checks no other build shares: the recorder and the far
@@ -853,7 +1039,12 @@ mod tests {
             .chain(gear::sites(b))
             .chain(znx::sites(b))
             .chain(hooks(b));
+        let wrapped = wraps(b, h.release)
+            .into_iter()
+            .flat_map(|w| w.calls.iter().map(|c| c.at));
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
+            .chain(wrapped)
+            .chain(bodies(b, h.release).map(|body| body.at))
             .chain([run_call(b).0])
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))

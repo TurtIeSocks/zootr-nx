@@ -53,19 +53,27 @@ const MAX: usize = 128;
 const ACTOR: usize = 0x1f0;
 
 // The call sites `bl` to content_name, drop_actor, run_speed, the
-// controller reads and seed_guide, and the hooked functions `b` to their
-// entries in place of their pacibsp, each at its offset in `entry`, one
-// word apart in the order the table below lays them out.
+// controller reads and seed_guide, and the hooked functions reach their
+// entries, each at its offset in `entry`, one word apart in the order the
+// table below lays them out. A hooked function comes in one of three
+// ways: a `b` over its pacibsp (an entry hook), a `bl` from each of its
+// callers in place of theirs to it (a call wrap: the pouch add, the drop
+// selector), or a `bl` inside its body (a body hook: Link's update, the
+// Items page build, the UI update). The last two leave the function's
+// first word alone, and nothing branches into its middle, so a build that
+// translates the game's code ahead of time lifts it whole.
 // The opening node is in x20 at both content_name call sites.
 //
 // A function hook keeps every argument register and the link register,
 // calls its handler, runs the pacibsp it replaced with the same sp, and
 // goes on through its slot at `SLOTS`, where the patch writes a `b`
-// past that pacibsp. A controller read calls the game's `GetNpadStates`
-// stub through its own slot, where the patch writes a `b` to the stub.
-// Every branch is direct, so a build that translates the game's code
-// ahead of time can follow each one: it lifts an import stub as an
-// import, never as code a pointer could reach.
+// past that pacibsp. With `sign` off it runs no pacibsp: a call wrap's
+// slot `b`s to the function's own, and a body hook's slot runs the word
+// its `bl` took the place of, then `ret`s past that `bl`. A controller
+// read calls the game's `GetNpadStates` stub through its own slot, where
+// the patch writes a `b` to the stub. Every branch is direct, so a build
+// that translates the game's code ahead of time can follow each one: it
+// lifts an import stub as an import, never as code a pointer could reach.
 global_asm!(
     ".macro function_hook handler, resume, may_skip=0, sign=1",
     "sub sp, sp, #0xd0",
@@ -194,17 +202,9 @@ global_asm!(
     "brk #0",
     "chest_made_resume:",
     "brk #0",
-    "granted_resume:",
-    "brk #0",
-    "link_update_resume:",
-    "brk #0",
     "picked_resume:",
     "brk #0",
-    "items_built_resume:",
-    "brk #0",
     "items_left_resume:",
-    "brk #0",
-    "ui_update_resume:",
     "brk #0",
     "taken_resume:",
     "brk #0",
@@ -220,8 +220,6 @@ global_asm!(
     "brk #0",
     "ocarina_input_resume:",
     "brk #0",
-    "select_drops_resume:",
-    "brk #0",
     "lift_grade_resume:",
     "brk #0",
     "guides_set_resume:",
@@ -231,6 +229,25 @@ global_asm!(
     "jump_check_resume:",
     "brk #0",
     "song_guides_resume:",
+    "brk #0",
+    // The call wraps' slots: each a `b` to its function's first word.
+    // The hook's own calls of the pouch add come here too.
+    ".global add_to_pouch",
+    "add_to_pouch:",
+    "granted_resume:",
+    "brk #0",
+    "select_drops_resume:",
+    "brk #0",
+    // The body hooks' slots, two words each: the word the `bl` took the
+    // place of, then `ret`.
+    "link_update_resume:",
+    "brk #0",
+    "brk #0",
+    "items_built_resume:",
+    "brk #0",
+    "brk #0",
+    "ui_update_resume:",
+    "brk #0",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -344,7 +361,7 @@ global_asm!(
     "ldr x2, [sp, #0x20]",
     "b gear_mark",
     "select_drops_entry:",
-    "function_hook skip_baba_drop, select_drops_resume, 1",
+    "function_hook skip_baba_drop, select_drops_resume, 1, 0",
     ".popsection",
     // Link's lift grade, as the game works it out: `lift_grade` answers in
     // the getter's place.
@@ -387,12 +404,8 @@ global_asm!(
     "ldp x29, x30, [sp, #0x10]",
     "add sp, sp, #0x30",
     "ret",
-    ".global add_to_pouch",
-    "add_to_pouch:",
-    "pacibsp",
-    "b granted_resume",
     "link_update_entry:",
-    "function_hook link_update, link_update_resume",
+    "function_hook link_update, link_update_resume, 0, 0",
     "picked_entry:",
     "function_hook picked, picked_resume",
     "taken_entry:",
@@ -408,11 +421,11 @@ global_asm!(
     "npad_dual_entry:",
     "npad_read npad_dual_stub",
     "items_built_entry:",
-    "function_hook items_built, items_built_resume",
+    "function_hook items_built, items_built_resume, 0, 0",
     "items_left_entry:",
     "function_hook items_left, items_left_resume",
     "ui_update_entry:",
-    "function_hook_after ui_update, ui_update_resume",
+    "function_hook ui_update, ui_update_resume, 0, 0",
     "equipment_built_entry:",
     "function_hook equipment_built, equipment_built_resume",
     "equipment_left_entry:",

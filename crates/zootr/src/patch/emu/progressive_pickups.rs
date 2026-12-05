@@ -60,7 +60,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         let take = b.entries.taken;
         assert_eq!(m.next_call(at(take)), Some(take + 4));
 
-        let update = b.entries.link_update;
+        let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
         write64(&mut m, events + 0x68, 1);
         m.set_registers();
         to_own_body(&mut m);
@@ -72,7 +72,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         let mut created = 0;
         loop {
             let call = m.next_call(resume).expect("link update's own body");
-            if call == update + 4 {
+            if call == on {
                 break;
             }
             resume = m.uc.reg_read(R::X30).unwrap();
@@ -115,11 +115,11 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
 /// each frame (not loading) and failing on any other call into the game.
 fn to_own_body(m: &mut Machine) {
     let b = m.h.build;
-    let update = b.entries.link_update;
+    let (update, on) = m.h.into_hook(b.entries.link_update).unwrap();
     let mut resume = at(update);
     loop {
         let call = m.next_call(resume).expect("link update's own body");
-        if call == update + 4 {
+        if call == on {
             return;
         }
         assert_eq!(call, b.funcs.get_bool, "unexpected game call at {call:#x}");
