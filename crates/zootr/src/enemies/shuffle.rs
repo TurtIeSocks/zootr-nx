@@ -7,13 +7,13 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{Byml, Romfs, murmur3};
 
 use crate::checks::{
-    DYNAMIC, GYAML, TRANSLATE, actors, actors_mut, banc_files, hash_of, load_bancs, str_field,
+    DYNAMIC, GYAML, actors, actors_mut, banc_files, hash_of, load_bancs, str_field,
 };
-use crate::known::{self, Name, actor, field};
+use crate::known::{Name, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
 use crate::settings::{Enemies, EnemyOdds, NewGame};
@@ -84,11 +84,12 @@ use Habitat::{Air, Ground, Wall, Water};
 /// never stays beaten (spec, "The kind table"). Every kind here can be
 /// beaten, so any of them may stand where a gate reads a death.
 ///
-/// Played on a slot, two more stay out: the Lizalfos miniboss, which
-/// fights in a pair leaping between its room's platforms and stood still
-/// alone, and the Wallmaster, whose drop names its dungeon's return to the
-/// entrance and never came abroad.
-pub const FAMILIES: [Family; 37] = [
+/// Played on a slot, three more stay out, each standing still in a foreign
+/// spot: the Lizalfos miniboss, which fights in a pair leaping between its
+/// room's platforms; the Wallmaster, whose drop names its dungeon's return
+/// to the entrance; and the Flare Dancer, even with the landing spot every
+/// one of its own links.
+pub const FAMILIES: [Family; 36] = [
     row(
         "stalfos",
         "Stalfos",
@@ -133,12 +134,6 @@ pub const FAMILIES: [Family; 37] = [
         "Dark Link",
         Ground,
         &[actor::ENEMY_MIDDLE_BOSS_DARK_LINK],
-    ),
-    row(
-        "flare-dancer",
-        "Flare Dancer",
-        Ground,
-        &[actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER],
     ),
     row("like-like", "Like Like", Ground, &[actor::ENEMY_LIKE_LIKE]),
     row(
@@ -453,54 +448,15 @@ pub fn place(root: &mut Byml, drawn: &EnemyMap) -> Result<Vec<u64>> {
     if drawn.is_empty() {
         return Ok(changed);
     }
-    let mut anchors = Vec::new();
     for a in actors_mut(root)? {
         let Some((hash, kind)) = hash_of(a).and_then(|h| Some((h, drawn.get(&h)?))) else {
             continue;
         };
         a.as_mut_map()?
             .insert(GYAML.into(), Byml::String(kind.as_str().into()));
-        if **actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER == *kind {
-            anchors.push(anchor(a, hash)?);
-        }
         changed.push(hash);
     }
-    if let Some(list) = root.as_mut_map()?.get_mut("Actors") {
-        list.as_mut_array()?.extend(anchors);
-    }
     Ok(changed)
-}
-
-/// The spot a Flare Dancer drawn at `dancer` (placement `hash`) lands on
-/// as it starts its fight, linked from it: it stands dormant without one.
-/// Every Flare Dancer the game places links one.
-fn anchor(dancer: &mut Byml, hash: u64) -> Result<Byml> {
-    let at = known::hash(&format!("enemies/anchor/{hash}"));
-    let name = |n: &Name| Byml::String(n.to_string().into());
-    let map = dancer.as_mut_map()?;
-    let link = Byml::from_iter([
-        ("Dst", Byml::U64(at)),
-        ("Gyaml", name(field::REFERENCE)),
-        ("Name", name(field::REFERENCE)),
-        ("Src", Byml::U64(hash)),
-    ]);
-    match map.get_mut("Links") {
-        Some(links) => links.as_mut_array()?.push(link),
-        None => {
-            map.insert("Links".into(), Byml::from(vec![link]));
-        }
-    }
-    let translate = (map.get(TRANSLATE).cloned()).context("an enemy placed nowhere")?;
-    Ok(Byml::from_iter([
-        (GYAML, name(field::DESTINATION_ANCHOR)),
-        ("Hash", Byml::U64(at)),
-        ("Name", name(field::FIRST_JUMP_TARGET_POS)),
-        (
-            "Phive",
-            Byml::from_iter([("Placement", Byml::from_iter([("ID", Byml::U64(at))]))]),
-        ),
-        (TRANSLATE, translate),
-    ]))
 }
 
 /// The spoiler's section: each swap by area and room, with its Hash.
@@ -661,40 +617,6 @@ mod tests {
             Byml::from_iter([("Actors", Byml::from(vec![at(1, gibdo), at(2, &knuckle)]))]);
         assert_eq!(root, want);
         assert!(place(&mut want, &EnemyMap::new()).unwrap().is_empty());
-    }
-
-    #[test]
-    fn a_drawn_flare_dancer_links_a_spot_to_land_on() {
-        needs_names!();
-        let spot = Byml::from(vec![
-            Byml::from(1.0f32),
-            Byml::from(2.0f32),
-            Byml::from(3.0f32),
-        ]);
-        let tektite = Byml::from_iter([
-            ("Hash", Byml::U64(5)),
-            (GYAML, (&**actor::ENEMY_GIBDO).into()),
-            (TRANSLATE, spot.clone()),
-        ]);
-        let mut root = Byml::from_iter([("Actors", Byml::from(vec![tektite]))]);
-        let dancer = String::from(&**actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER);
-        assert_eq!(
-            place(&mut root, &EnemyMap::from([(5, dancer)])).unwrap(),
-            [5]
-        );
-        let list = actors(&root).unwrap();
-        let [placed, anchor] = list else {
-            panic!("{} actors", list.len())
-        };
-        assert_eq!(str_field(anchor, GYAML), Some(&**field::DESTINATION_ANCHOR));
-        assert_eq!(
-            str_field(anchor, "Name"),
-            Some(&**field::FIRST_JUMP_TARGET_POS)
-        );
-        assert_eq!(anchor.as_map().unwrap()[TRANSLATE], spot);
-        let links = placed.as_map().unwrap()["Links"].as_array().unwrap();
-        let dst = links[0].as_map().unwrap()["Dst"].as_int::<u64>().unwrap();
-        assert_eq!(Some(dst), hash_of(anchor));
     }
 
     /// Whether `expr` asks to beat its enemies: `defeat`, or a room flag

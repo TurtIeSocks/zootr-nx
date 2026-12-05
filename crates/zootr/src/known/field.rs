@@ -228,7 +228,6 @@ pub const FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR: &Name = &n!(0x94a2be4e
 pub const FILE_PATH: &Name = &n!(0x539b73265db72ca4);
 pub const FIRST_BANC_PARAM: &Name = &n!(0x5154ecbeaa6fb240);
 pub const FIRST_EVENT_NAME: &Name = &n!(0xeee7147d422d6740);
-pub const FIRST_JUMP_TARGET_POS: &Name = &n!(0x45ec4d0089debfb6);
 pub const FIRST_ON: &Name = &n!(0x7fb86743a22a55cc);
 pub const FISH_PARAM: &Name = &n!(0x22e81bb090f37780);
 pub const FIXED_BURNING_DURATION: &Name = &n!(0x43bad116951121a4);

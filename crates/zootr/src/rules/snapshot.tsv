@@ -2588,7 +2588,7 @@ room dodongo-cavern 22	defcf29922ed1cb7
 room fire-temple 00	b063390f4f6ab3e3
 room fire-temple 01	4e0765b568b23e71
 room fire-temple 02	f1aa0499de40de17
-room fire-temple 03	e0c281f408a24936
+room fire-temple 03	67af6e7e087f4ed8
 room fire-temple 04	bb09ad60ff2c7388
 room fire-temple 05	984e68252675f9f8
 room fire-temple 06	8187edb42a8a388b
@@ -2607,7 +2607,7 @@ room fire-temple 18	d702b891c2ed9d53
 room fire-temple 19	7748e51cbfbc0ee5
 room fire-temple 21	2144b9cb43d31133
 room fire-temple 22	8e4a27ad33e16fd6
-room fire-temple 24	2a71a33243357d60
+room fire-temple 24	f4f964e5eba10697
 room fire-temple 25	13c7dd1abb2fdb9e
 room fire-temple 27	f5898eab067b4a89
 room fire-temple 33	60c1ad64ef363911
@@ -2836,4 +2836,4 @@ room zora-river-adult 01	c3c3275a4fd458b6
 room zora-river-child 02	77c3f9ba65199ce4
 silver rupees	93abb5baea1292f2
 sources	969931afed35d439
-toggles	7eb8fb85295de74e
+toggles	394a4c86e67a1c97
