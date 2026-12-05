@@ -1,7 +1,7 @@
 //! What a run does outside the server: the queue, the seed, the boot, the
 //! setup and the game. Tests fill it with fakes.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use zootr::progress::Stopper;
@@ -59,6 +59,11 @@ pub trait World: Send + Sync + 'static {
 
     /// How the tools reach the game.
     fn reach(&self) -> Result<Reach>;
+
+    /// The time now, by which the run's minutes are counted.
+    fn now(&self) -> Instant {
+        Instant::now()
+    }
 }
 
 /// A seed built and installed: its number, and what of it the run must

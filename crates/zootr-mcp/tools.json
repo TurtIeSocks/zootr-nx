@@ -1,15 +1,119 @@
 [
   {
-    "name": "finish",
-    "description": "End the run: quit the game it booted, then give the slot back. Nothing works after it.",
+    "name": "answer",
+    "description": "Answer the open question: yes, no or couldn't test, citing at least one frame of this run, with a note. Answers with the question's goals as they read now and the next question.",
+    "inputSchema": {
+      "$defs": {
+        "Verdict": {
+          "description": "What a player found.",
+          "enum": [
+            "yes",
+            "no",
+            "couldn't test"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "frames": {
+          "description": "The ids of this run's frames the verdict rests on (`f003`): at\nleast one.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "description": "What was seen, in a line or two.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The open question's number, from 1.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "question",
+        "verdict",
+        "frames"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "dismiss",
+    "description": "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse.",
     "inputSchema": {
       "properties": {},
       "type": "object"
     }
   },
   {
+    "name": "finish",
+    "description": "End the run: quit the game it booted, give the slot back, and write the run's report with your surprises. Answers with the report's path and its summary. Nothing works after it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "surprises": {
+          "default": [],
+          "description": "What surprised you in the run, each a plain fact.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "frame",
+    "description": "Save the game's picture now as evidence called NAME, with a caption: a 900 px JPEG an answer or the report can point to. Answers with the frame's id and its path.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caption": {
+          "default": "",
+          "description": "What the frame shows.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The evidence's name, one plain word: its file is NAME.jpg.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "see",
+    "description": "The game's picture: now, saved as the run's next frame, or an earlier frame of this run by its id. The only tool that shows a picture. Says the frame's evidence path once it is evidence.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "frame": {
+          "description": "An earlier frame of this run by its id (`f003`). Now when left out.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
     "name": "start",
-    "description": "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes and the run's box. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands.",
+    "description": "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes, the open one, the run's box and the control card. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {

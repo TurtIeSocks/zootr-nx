@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use zootr_live::play::Closed;
 
+use crate::report::Reported;
 use crate::run::{Runner, Step};
 use crate::said::Said;
 use crate::stream::Ended;
@@ -32,7 +33,7 @@ pub enum End {
 
 impl End {
     /// What every call says from now on.
-    fn over(&self) -> Said {
+    pub(crate) fn over(&self) -> Said {
         let (outcome, why) = match self {
             End::Finish => (
                 "finished",
@@ -70,6 +71,9 @@ pub struct Finished {
     pub freed: bool,
     /// Why it wasn't, when it was held.
     pub kept: Option<String>,
+    /// The run's report, once its start was read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<Reported>,
 }
 
 impl fmt::Display for Finished {
@@ -171,16 +175,20 @@ impl Runner {
             },
         };
         finished.freed = joined && finished.kept.is_none();
+        // Last: the game is quit and the turn free whatever becomes of it.
+        finished.report = self.report(&why, &finished);
         drop(ended);
         Ok(finished)
     }
 
-    /// `finish`, on the line: the game quit, then the turn given back.
-    pub fn finish(&self, line: &mut Option<crate::frame::Run>) -> Said {
+    /// `finish`, on the line: the game quit, then the turn given back,
+    /// then the report written with the player's `surprises`.
+    pub fn finish(&self, line: &mut Option<crate::frame::Run>, surprises: Vec<String>) -> Said {
         if !self.record().joined {
             return crate::frame::no_run();
         }
         *line = None;
+        self.log.surprised(surprises);
         match self.end(End::Finish, true) {
             Ok(finished) => {
                 let said = match finished.unclosed.is_none() && finished.freed {
@@ -755,8 +763,13 @@ mod tests {
     fn finish_on_the_line_while_another_end_waits_for_it_answers_with_that_end() {
         let world = FakeWorld::new();
         let frame = std::sync::Arc::new(crate::frame::Frame::default());
-        let runner =
-            crate::run::Runner::new(std::sync::Arc::new(world), frame.clone(), QUICK, SENSE);
+        let runner = crate::run::Runner::new(
+            std::sync::Arc::new(world.clone()),
+            frame.clone(),
+            QUICK,
+            SENSE,
+            world.files(),
+        );
         let runner = std::sync::Arc::new(runner);
         {
             let mut record = runner.record();
@@ -774,7 +787,7 @@ mod tests {
         let (send, said) = std::sync::mpsc::channel();
         std::thread::spawn({
             let runner = runner.clone();
-            move || send.send(runner.finish(turn.line())).unwrap()
+            move || send.send(runner.finish(turn.line(), vec![])).unwrap()
         });
         let said = said.recv_timeout(Duration::from_secs(5));
         let said = said.expect("finish answered while the end waited for its line");

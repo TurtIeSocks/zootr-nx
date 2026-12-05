@@ -1,0 +1,240 @@
+//! `answer`: a verdict on the open question, resting on frames of this
+//! run, with the question's `yes` goals as they read at the answer.
+
+use std::fmt;
+
+use rmcp::schemars;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use zootr_live::dev::Goal;
+use zootr_live::live;
+
+use crate::boxes::asked;
+use crate::frame::Play;
+use crate::run::Runner;
+use crate::said::Said;
+use crate::start::Question;
+
+/// What a player found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
+pub enum Verdict {
+    #[serde(rename = "yes")]
+    Yes,
+    #[serde(rename = "no")]
+    No,
+    #[serde(rename = "couldn't test")]
+    CouldntTest,
+}
+
+impl fmt::Display for Verdict {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(match self {
+            Verdict::Yes => "yes",
+            Verdict::No => "no",
+            Verdict::CouldntTest => "couldn't test",
+        })
+    }
+}
+
+/// `answer`'s arguments.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Answer {
+    /// The open question's number, from 1.
+    pub question: usize,
+    pub verdict: Verdict,
+    /// The ids of this run's frames the verdict rests on (`f003`): at
+    /// least one.
+    pub frames: Vec<String>,
+    /// What was seen, in a line or two.
+    #[serde(default)]
+    pub note: String,
+}
+
+/// A question answered.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Answered {
+    pub question: usize,
+    pub ask: String,
+    pub verdict: Verdict,
+    pub note: String,
+    pub frames: Vec<String>,
+    /// The question's `yes` goals as they read at the answer.
+    pub goals: Vec<Goal>,
+    /// Why the goals couldn't be read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unread: Option<String>,
+    /// Its minutes, from the answer before it.
+    pub minutes: u32,
+}
+
+impl Answered {
+    /// Question `n`, `question`, answered `verdict`, with nothing more.
+    pub fn new(n: usize, question: &Question, verdict: Verdict) -> Self {
+        Self {
+            question: n,
+            ask: question.ask.clone(),
+            verdict,
+            note: String::new(),
+            frames: Vec::new(),
+            goals: Vec::new(),
+            unread: None,
+            minutes: 0,
+        }
+    }
+}
+
+impl fmt::Display for Answered {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "question {}: {}", self.question, self.verdict)?;
+        if !self.goals.is_empty() {
+            let met = self.goals.iter().filter(|g| g.met).count();
+            write!(f, ", {met} of {} goals met as they read", self.goals.len())?;
+        }
+        Ok(())
+    }
+}
+
+impl Runner {
+    /// `answer` on the line: refused unless it answers the open question
+    /// and cites only frames of this run, at least one. Its goals read,
+    /// its frames made evidence, the next question opened.
+    pub(crate) fn answered(&self, game: &mut dyn Play, answer: Answer) -> anyhow::Result<Said> {
+        let question = match self.boxes.answering(answer.question) {
+            Ok(question) => question,
+            Err(refused) => return Ok(*refused),
+        };
+        if answer.frames.is_empty() {
+            let why = "an answer cites at least one frame of this run by its id (f003): every \
+                       act saves one, and see and frame save one now";
+            return Ok(Said::refused("no frame", why));
+        }
+        let unknown: Vec<_> = (answer.frames.iter())
+            .filter(|id| !self.shots.has(id))
+            .cloned()
+            .collect();
+        if !unknown.is_empty() {
+            let why = format!("not frames of this run: {}", unknown.join(", "));
+            return Ok(Said::refused("unknown frame", why));
+        }
+        let (goals, unread) = match question.yes.is_empty() {
+            true => (Vec::new(), None),
+            false => match game.goals(&question.yes) {
+                Ok(goals) => (goals, None),
+                Err(e) if live::is_final(&e) => return Err(e),
+                Err(e) => (Vec::new(), Some(format!("{e:#}"))),
+            },
+        };
+        let caption = format!("question {}: {}", answer.question, answer.verdict);
+        let frames: Vec<_> = (answer.frames.iter())
+            .map(|id| match self.shots.evidence(id, id, &caption) {
+                Ok(evidenced) => json!(evidenced),
+                Err(e) => json!({ "frame": id, "unsaved": format!("{e:#}") }),
+            })
+            .collect();
+        let answered = Answered {
+            note: answer.note,
+            frames: answer.frames,
+            goals,
+            unread,
+            ..Answered::new(answer.question, &question, answer.verdict)
+        };
+        let next = self.boxes.answer(self.world.now(), answered.clone());
+        let then = match &next {
+            Some((n, question)) => format!("question {n} is open: {}", question.ask),
+            None => "every question is answered: call finish".into(),
+        };
+        Ok(Said {
+            evidence: Some(json!({
+                "answered": answered,
+                "frames": frames,
+                "next": next.map(|(n, q)| asked(n, &q)),
+            })),
+            ..Said::done("answered", format!("{answered}; {then}"))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future::pending;
+
+    use serde_json::{Value, json};
+
+    use crate::fake_world::{Client, FakeWorld, QUICK, call, client, served};
+
+    const SENSE: std::time::Duration = std::time::Duration::from_secs(10);
+
+    /// A run on a fake world, in play.
+    async fn playing() -> (Client, FakeWorld) {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        (client, world)
+    }
+
+    fn answer(question: usize, frames: &[&str]) -> Value {
+        json!({ "question": question, "verdict": "yes", "frames": frames, "note": "the fake door opened" })
+    }
+
+    #[tokio::test]
+    async fn an_answer_reads_the_goals_makes_its_frame_evidence_and_opens_the_next() {
+        let (client, world) = playing().await;
+        let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
+        let frame = frame.as_str().unwrap().to_owned();
+        let said = call(&client, "answer", answer(1, &[&frame])).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("done"), &json!("answered")),
+            "{said}"
+        );
+        let goals = &said["evidence"]["answered"]["goals"];
+        assert_eq!(goals[0]["name"], "FakeDoor_Open", "{said}");
+        assert_eq!(goals[0]["met"], true, "{said}");
+        assert_eq!(said["evidence"]["next"]["question"], 2, "{said}");
+        let path = said["evidence"]["frames"][0]["path"].as_str().unwrap();
+        assert!(path.ends_with(&format!("{frame}.jpg")), "{said}");
+        assert!(std::path::Path::new(path).is_file());
+        let captions = std::fs::read_to_string(world.evidence().join("captions.tsv")).unwrap();
+        assert!(
+            captions.contains(&format!("\t{frame}.jpg\tquestion 1: yes\n")),
+            "{captions}"
+        );
+        let again = call(&client, "answer", answer(1, &[&frame])).await;
+        assert_eq!(again["outcome"], "not the open question", "{again}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_answer_with_no_frame_of_this_run_is_refused_and_nothing_is_answered() {
+        let (client, _) = playing().await;
+        let none = call(&client, "answer", answer(1, &[])).await;
+        assert_eq!(
+            (&none["kind"], &none["outcome"]),
+            (&json!("refused"), &json!("no frame"))
+        );
+        let unknown = call(&client, "answer", answer(1, &["f099"])).await;
+        assert_eq!(unknown["outcome"], "unknown frame", "{unknown}");
+        assert!(
+            unknown["why"].as_str().unwrap().contains("f099"),
+            "{unknown}"
+        );
+        let wrong = call(&client, "answer", answer(2, &["f099"])).await;
+        assert_eq!(wrong["outcome"], "not the open question", "{wrong}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_answer_whose_goals_cant_be_read_is_kept_and_says_why() {
+        let (client, world) = playing().await;
+        let frame = call(&client, "dismiss", json!({})).await["frame"].clone();
+        world.fakes.failing_goals();
+        let said = call(&client, "answer", answer(1, &[frame.as_str().unwrap()])).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let unread = said["evidence"]["answered"]["unread"].as_str().unwrap();
+        assert_eq!(unread, "the fake goals can't be read", "{said}");
+        assert_eq!(said["evidence"]["answered"]["goals"], json!([]), "{said}");
+        client.cancel().await.unwrap();
+    }
+}

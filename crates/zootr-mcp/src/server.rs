@@ -4,22 +4,40 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, ProgressNotificationParam, ProgressToken};
+use rmcp::model::{
+    CallToolResult, Implementation, ProgressNotificationParam, ProgressToken, ServerCapabilities,
+    ServerConfig,
+};
 use rmcp::service::{Peer, RequestContext, RoleServer};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
-use serde::Deserialize;
-use serde_json::json;
-use zootr::world::Era;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
 use zootr_live::nav::bounds::{Verdict, Where};
 
+use crate::boxes::Role;
 use crate::end::{End, Finished};
-use crate::frame::{Frame, Run, off};
+use crate::frame::{Frame, Play, Run, answered, completed, off};
+use crate::questions::Answer;
 use crate::run::Runner;
-use crate::said::Said;
+use crate::said::{Link, Said};
+use crate::shots::Files;
 use crate::stream::Ended;
 use crate::world::{Times, World};
+
+/// The control card: what each button does, for a player.
+pub(crate) const CARD: &str = include_str!("card.txt");
+
+/// What the server is, before the card in its instructions.
+const ABOUT: &str = "Plays the game for one player: each tool reads or acts on the run's game, \
+    and every answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
+    begins with start and ends with finish. The senses (state, see, frame) work past the run's \
+    box; acts don't, nor past the open question's minutes, nor while the screen is busy after an \
+    act (dismiss closes it). Every act saves a frame; an answer cites frames.";
+
+/// `dismiss`'s budget: a dozen presses of A with their waits.
+const DISMISS: Duration = Duration::from_secs(30);
 
 /// The server: its tools, the frame they run in, and the run.
 #[derive(Clone)]
@@ -30,18 +48,43 @@ pub struct Server {
 }
 
 /// `start`'s argument.
-#[derive(Deserialize, schemars::JsonSchema)]
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Named {
     /// The start to run: NAME, for NAME.toml in the server's starts folder.
     pub name: String,
 }
 
+/// `finish`'s argument.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Finishing {
+    /// What surprised you in the run, each a plain fact.
+    #[serde(default)]
+    pub surprises: Vec<String>,
+}
+
+/// `see`'s argument.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Seeing {
+    /// An earlier frame of this run by its id (`f003`). Now when left out.
+    pub frame: Option<String>,
+}
+
+/// `frame`'s arguments.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Framing {
+    /// The evidence's name, one plain word: its file is NAME.jpg.
+    pub name: String,
+    /// What the frame shows.
+    #[serde(default)]
+    pub caption: String,
+}
+
 impl Server {
     /// A server holding no run yet, on `world`, whose senses each get
-    /// `sense`.
-    pub fn new(sense: Duration, world: Arc<dyn World>, times: Times) -> Self {
+    /// `sense`, its run's files in `files`.
+    pub fn new(sense: Duration, world: Arc<dyn World>, times: Times, files: Files) -> Self {
         let frame = Arc::new(Frame::default());
-        let runner = Runner::new(world, frame.clone(), times, sense);
+        let runner = Runner::new(world, frame.clone(), times, sense, files);
         Self {
             frame,
             sense,
@@ -61,6 +104,48 @@ impl Server {
         let runner = self.runner.clone();
         let ended = off(move || runner.end(End::Served(why), false)).await;
         ended.unwrap_or_else(|| Err(Said::gave_up("the tool crashed", "the end crashed").into()))
+    }
+
+    /// The one way an answer leaves the server: with the clock, and its
+    /// line in the log, written once the run has a slot: no folder is
+    /// made for a server no run came to.
+    fn said(&self, tool: &str, args: Value, said: Said) -> CallToolResult {
+        let said = self.runner.clocked(said);
+        let joined = self.runner.record().joined;
+        let dir = joined.then(|| self.runner.shots.made().ok()).flatten();
+        self.runner.log.write(dir, tool, args, &said);
+        said.result()
+    }
+
+    /// `verb` on the run's game as `tool`, a `role`, within `budget`,
+    /// once the gate lets it: an act's frame saved as it ends, then the
+    /// answer completed from the game.
+    async fn played(
+        &self,
+        tool: &'static str,
+        role: Role,
+        budget: Duration,
+        args: Value,
+        context: &RequestContext<RoleServer>,
+        verb: impl FnOnce(&mut dyn Play, &Runner) -> anyhow::Result<Said> + Send + 'static,
+    ) -> CallToolResult {
+        let runner = self.runner.clone();
+        let verb = move |game: &mut dyn Play| {
+            let said = answered(crate::timings::call(tool, || verb(game, &runner)))?;
+            let said = match role {
+                Role::Act | Role::Clears => runner.shots.framed(game, said),
+                Role::Sense | Role::Neither => said,
+            };
+            let said = completed(game, said);
+            runner.boxes.saw(role, said.open);
+            Ok(said)
+        };
+        let gate = || self.runner.boxes.gate(role, self.runner.world.now());
+        let cancelled = context.ct.cancelled();
+        let said = (self.frame)
+            .gated(tool, budget, cancelled, gate, verb)
+            .await;
+        self.said(tool, args, said.unwrap_or_else(|said| *said))
     }
 
     /// Progress notes on what `start` does, every [`Times::note`], when
@@ -87,33 +172,40 @@ impl Server {
 #[tool_router]
 impl Server {
     #[tool(
-        description = "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes and the run's box. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands."
+        description = "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes, the open one, the run's box and the control card. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands."
     )]
     async fn start(
         &self,
-        Parameters(Named { name }): Parameters<Named>,
+        Parameters(named): Parameters<Named>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         self.runner.asked();
+        let args = json!(named);
         let (runner, left) = (self.runner.clone(), self.runner.clone());
         let notes = self.notes(context.peer.clone(), context.meta.get_progress_token());
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("start", || runner.start(&name, line))
+            crate::timings::call("start", || runner.start(&named.name, line))
         };
         let left = move || left.left();
         let said = (self.frame)
             .alone("start", context.ct.cancelled(), notes, work, left)
             .await;
-        self.runner.clocked(said).result()
+        self.said("start", args, said)
     }
 
     #[tool(
-        description = "End the run: quit the game it booted, then give the slot back. Nothing works after it."
+        description = "End the run: quit the game it booted, give the slot back, and write the run's report with your surprises. Answers with the report's path and its summary. Nothing works after it."
     )]
-    async fn finish(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+    async fn finish(
+        &self,
+        Parameters(finishing): Parameters<Finishing>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let args = json!(finishing);
         let runner = self.runner.clone();
-        let work =
-            move |line: &mut Option<Run>| crate::timings::call("finish", || runner.finish(line));
+        let work = move |line: &mut Option<Run>| {
+            crate::timings::call("finish", || runner.finish(line, finishing.surprises))
+        };
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
             .alone(
@@ -124,36 +216,141 @@ impl Server {
                 left,
             )
             .await;
-        self.runner.clocked(said).result()
+        self.said("finish", args, said)
+    }
+
+    #[tool(
+        description = "Answer the open question: yes, no or couldn't test, citing at least one frame of this run, with a note. Answers with the question's goals as they read now and the next question."
+    )]
+    async fn answer(
+        &self,
+        Parameters(answer): Parameters<Answer>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let args = json!(answer);
+        let verb = move |game: &mut dyn Play, runner: &Runner| runner.answered(game, answer);
+        (self.played("answer", Role::Neither, self.sense, args, &context, verb)).await
     }
 
     #[tool(
         description = "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record."
     )]
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        let cancelled = context.ct.cancelled();
-        let verb =
-            |game: &mut dyn crate::frame::Play| crate::timings::call("state", || game.read());
-        let read = (self.frame)
-            .call("state", self.sense, cancelled, verb)
-            .await;
-        let said = read.map_or_else(|said| *said, |(stated, placed)| self::read(stated, placed));
-        self.runner.clocked(said).result()
+        let verb = |game: &mut dyn Play, _: &Runner| {
+            let (stated, placed) = game.read()?;
+            Ok(read(stated, placed))
+        };
+        (self.played("state", Role::Sense, self.sense, json!({}), &context, verb)).await
+    }
+
+    #[tool(
+        description = "The game's picture: now, saved as the run's next frame, or an earlier frame of this run by its id. The only tool that shows a picture. Says the frame's evidence path once it is evidence."
+    )]
+    async fn see(
+        &self,
+        Parameters(seeing): Parameters<Seeing>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let args = json!(seeing);
+        let verb = move |game: &mut dyn Play, runner: &Runner| {
+            let shots = &runner.shots;
+            let id = match seeing.frame {
+                Some(id) if !shots.has(&id) => {
+                    let why = format!("{id} isn't a frame of this run");
+                    return Ok(Said::refused("unknown frame", why));
+                }
+                Some(id) => id,
+                None => shots.take(game)?,
+            };
+            let picture = shots.picture(&id)?;
+            let evidenced = shots.evidenced(&id);
+            let why = match &evidenced {
+                Some(e) => format!(
+                    "frame {id}, evidence at {}",
+                    e.mirror.as_ref().unwrap_or(&e.path).display()
+                ),
+                None => format!("frame {id}"),
+            };
+            Ok(Said {
+                evidence: Some(json!({ "evidence": evidenced })),
+                frame: Some(id),
+                picture: Some(picture),
+                ..Said::done("seen", why)
+            })
+        };
+        (self.played("see", Role::Sense, self.sense, args, &context, verb)).await
+    }
+
+    #[tool(
+        description = "Save the game's picture now as evidence called NAME, with a caption: a 900 px JPEG an answer or the report can point to. Answers with the frame's id and its path."
+    )]
+    async fn frame(
+        &self,
+        Parameters(framing): Parameters<Framing>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let args = json!(framing);
+        let verb = move |game: &mut dyn Play, runner: &Runner| {
+            let Framing { name, caption } = framing;
+            if !zootr::kept::plain(&name) {
+                let why = format!("an evidence name is one plain word, not {name:?}");
+                return Ok(Said::refused("bad name", why));
+            }
+            if runner.shots.named(&name) {
+                let why = format!("evidence is already called {name}: pick another name");
+                return Ok(Said::refused("name taken", why));
+            }
+            let id = runner.shots.take(game)?;
+            let evidenced = runner.shots.evidence(&id, &name, &caption)?;
+            let at = evidenced.mirror.as_ref().unwrap_or(&evidenced.path);
+            let why = format!("{id} is evidence at {}", at.display());
+            Ok(Said {
+                evidence: Some(json!(evidenced)),
+                frame: Some(id),
+                ..Said::done("saved", why)
+            })
+        };
+        (self.played("frame", Role::Sense, self.sense, args, &context, verb)).await
+    }
+
+    #[tool(
+        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse."
+    )]
+    async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+        let verb = |game: &mut dyn Play, _: &Runner| {
+            let dismissed = game.dismiss()?;
+            let said = match dismissed.quiet {
+                true => Said::done("quiet", dismissed.to_string()),
+                false => Said::gave_up("still busy", dismissed.to_string()),
+            };
+            Ok(Said {
+                evidence: Some(json!(dismissed)),
+                ..said
+            })
+        };
+        (self.played("dismiss", Role::Clears, DISMISS, json!({}), &context, verb)).await
     }
 }
 
-#[tool_handler(
-    name = "zootr",
-    instructions = "Plays the game for one player: each tool reads or acts on the run's game, and every answer has one shape (kind, outcome, why, evidence). A run begins with start and ends with finish."
-)]
-impl ServerHandler for Server {}
+/// The server's instructions: what it is, then the control card.
+fn instructions() -> String {
+    format!("{ABOUT}\n\n{CARD}")
+}
+
+#[tool_handler]
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        let tools = ServerCapabilities::builder().enable_tools().build();
+        ServerConfig::new(tools)
+            .with_server_info(Implementation::new("zootr", env!("CARGO_PKG_VERSION")))
+            .with_instructions(instructions())
+    }
+}
 
 /// `state`'s answer from the game's, with the verdict on where Link
 /// stands, unknown when that couldn't be read.
 fn read(stated: Stated, placed: anyhow::Result<Where>) -> Said {
-    let State {
-        map, child, event, ..
-    } = &stated.state;
+    let State { map, child, .. } = &stated.state;
     let verdict = match &placed {
         Ok(placed) => placed.verdict.clone(),
         Err(e) => Verdict::Unknown(format!("where: {e:#}")),
@@ -164,14 +361,13 @@ fn read(stated: Stated, placed: anyhow::Result<Where>) -> Said {
         Err(_) => json!(verdict),
     };
     let link = match &placed {
-        Ok(placed) => crate::run::link(placed),
-        Err(_) => json!({ "map": map, "age": Era::from(*child).to_string() }),
+        Ok(placed) => Link::placed(placed),
+        Err(_) => Link::on(map, *child),
     };
     let why = format!("{}; {verdict}", stated.to_string().replace('\n', "; "));
     Said {
         evidence: Some(evidence),
         link: Some(link),
-        open: Some(*event),
         ..Said::done("read", why)
     }
 }
@@ -225,20 +421,27 @@ mod tests {
         let client = client(server).await;
         let info = client.peer_info().unwrap();
         assert_eq!(info.server_info.as_ref().unwrap().name, "zootr");
-        assert!(info.instructions.as_ref().unwrap().contains("start"));
+        assert_eq!(info.instructions.as_deref(), Some(&*instructions()));
         let tools = client.list_all_tools().await.unwrap();
         let names: Vec<_> = tools.iter().map(|t| &*t.name).collect();
-        assert_eq!(names, ["finish", "start", "state"]);
+        let all = [
+            "answer", "dismiss", "finish", "frame", "see", "start", "state",
+        ];
+        assert_eq!(names, all);
         let said = call(&client, "state").await;
         assert_eq!(said["kind"], "done");
-        let link =
-            json!({ "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "part": null, "age": "child" });
+        let link = json!({
+            "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "age": "child", "hearts": 3.0, "zr": "FakeSling",
+        });
         assert_eq!(said["link"], link);
+        assert_eq!(said["open"], false);
         assert_eq!(
             fakes.states.load(Ordering::SeqCst),
             1,
             "the state read once"
         );
+        fakes.opening(true);
+        assert_eq!(call(&client, "state").await["open"], true);
         client.cancel().await.unwrap();
     }
 
@@ -369,7 +572,6 @@ mod tests {
                 },
             },
             "link": { "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "part": "12b", "age": "adult" },
-            "open": false,
         });
         assert_eq!(json!(said), want);
     }
@@ -383,10 +585,205 @@ mod tests {
         );
         let unknown = json!({ "verdict": "unknown", "why": "where: no fake rooms" });
         assert_eq!(said.evidence.unwrap()["where"], unknown);
+        let link = json!({ "map": "FakeHill_Child", "age": "adult" });
+        assert_eq!(json!(said.link), link);
+    }
+
+    /// A served fake run, in play.
+    async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
+        let (server, world) =
+            crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
+        world.grant();
+        let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
+        let said = crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+        assert_eq!(said["outcome"], "in play", "{said}");
+        (client, world)
+    }
+
+    /// `tool`'s whole result for `args`: the picture is no structured
+    /// content.
+    async fn result(
+        client: &crate::fake_world::Client,
+        tool: &'static str,
+        args: Value,
+    ) -> CallToolResult {
+        let mut params = CallToolRequestParams::new(tool);
+        if let Value::Object(args) = args {
+            params = params.with_arguments(args);
+        }
+        client.call_tool(params).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn start_says_the_open_question_and_the_card() {
+        let (server, world) =
+            crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
+        world.grant();
+        let (client, ..) = crate::fake_world::client(server, std::future::pending()).await;
+        let said = crate::fake_world::call(&client, "start", json!({ "name": "fake-run" })).await;
+        let evidence = &said["evidence"];
+        assert_eq!(evidence["open"]["question"], 1, "{said}");
+        assert_eq!(evidence["open"]["ask"], "Does the fake door open?");
+        assert_eq!(evidence["card"], CARD);
+        assert_eq!(evidence["seed"], "7");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn dismiss_says_whether_the_screen_went_quiet() {
+        let (client, world) = playing().await;
+        let quiet = crate::fake_world::call(&client, "dismiss", json!({})).await;
         assert_eq!(
-            said.link,
-            Some(json!({ "map": "FakeHill_Child", "age": "adult" }))
+            (&quiet["kind"], &quiet["outcome"]),
+            (&json!("done"), &json!("quiet")),
+            "{quiet}"
         );
+        assert_eq!(quiet["frame"], "f001");
+        world.fakes.opening(true);
+        world.fakes.sticking();
+        let stuck = crate::fake_world::call(&client, "dismiss", json!({})).await;
+        assert_eq!(
+            (&stuck["kind"], &stuck["outcome"]),
+            (&json!("gave up"), &json!("still busy")),
+            "{stuck}"
+        );
+        assert_eq!(stuck["open"], true);
+        assert_eq!(stuck["frame"], "f002");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn past_the_box_acts_are_refused_and_senses_answer() {
+        let (client, world) = playing().await;
+        world.pass(crate::fake_world::QUICK.minute);
+        let refused = crate::fake_world::call(&client, "dismiss", json!({})).await;
+        assert_eq!(
+            (&refused["kind"], &refused["outcome"]),
+            (&json!("refused"), &json!("box over")),
+            "{refused}"
+        );
+        assert!(
+            refused["why"].as_str().unwrap().contains("senses"),
+            "{refused}"
+        );
+        let state = crate::fake_world::call(&client, "state", json!({})).await;
+        assert_eq!(state["kind"], "done", "{state}");
+        assert_eq!(state["clock"], json!({ "run": 1, "question": 1 }));
+        let seen = crate::fake_world::call(&client, "see", json!({})).await;
+        assert_eq!(seen["kind"], "done", "{seen}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_act_with_no_picture_says_why_and_still_answers() {
+        let (client, world) = playing().await;
+        world.fakes.blinding();
+        let said = crate::fake_world::call(&client, "dismiss", json!({})).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        assert_eq!(said.get("frame"), None);
+        assert!(
+            said["unframed"]
+                .as_str()
+                .unwrap()
+                .contains("the fake game shows nothing"),
+            "{said}"
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn see_shows_now_or_an_earlier_frame_as_a_picture() {
+        let (client, _world) = playing().await;
+        let now = result(&client, "see", json!({})).await;
+        let said = now.structured_content.clone().unwrap();
+        assert_eq!(
+            (&said["kind"], &said["frame"]),
+            (&json!("done"), &json!("f001")),
+            "{said}"
+        );
+        let image = now
+            .content
+            .iter()
+            .find_map(|c| c.as_image())
+            .expect("a picture");
+        assert_eq!(image.mime_type, "image/jpeg");
+        let earlier = result(&client, "see", json!({ "frame": "f001" })).await;
+        assert!(earlier.content.iter().any(|c| c.as_image().is_some()));
+        let unknown = crate::fake_world::call(&client, "see", json!({ "frame": "f099" })).await;
+        assert_eq!(
+            (&unknown["kind"], &unknown["outcome"]),
+            (&json!("refused"), &json!("unknown frame"))
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn frame_saves_evidence_once_under_a_plain_name() {
+        let (client, world) = playing().await;
+        let args = json!({ "name": "fake-door", "caption": "the fake door, shut" });
+        let said = crate::fake_world::call(&client, "frame", args.clone()).await;
+        assert_eq!(
+            (&said["kind"], &said["frame"]),
+            (&json!("done"), &json!("f001")),
+            "{said}"
+        );
+        let evidence = world.evidence();
+        let jpeg = image::open(evidence.join("fake-door.jpg")).unwrap();
+        assert_eq!(jpeg.width().max(jpeg.height()), 900);
+        let captions = std::fs::read_to_string(evidence.join("captions.tsv")).unwrap();
+        assert!(
+            captions.ends_with("\tfake-door.jpg\tthe fake door, shut\n"),
+            "{captions}"
+        );
+        assert_eq!(
+            said["evidence"]["mirror"],
+            json!(
+                Path::new("fake-mirror")
+                    .join(captions_dir(&evidence))
+                    .join("fake-door.jpg")
+            )
+        );
+        let again = crate::fake_world::call(&client, "frame", args).await;
+        assert_eq!(
+            (&again["kind"], &again["outcome"]),
+            (&json!("refused"), &json!("name taken"))
+        );
+        let bad = crate::fake_world::call(&client, "frame", json!({ "name": "../fake" })).await;
+        assert_eq!(
+            (&bad["kind"], &bad["outcome"]),
+            (&json!("refused"), &json!("bad name"))
+        );
+        let seen = crate::fake_world::call(&client, "see", json!({ "frame": "f001" })).await;
+        assert!(
+            seen["why"].as_str().unwrap().contains("evidence at"),
+            "{seen}"
+        );
+        client.cancel().await.unwrap();
+    }
+
+    /// The date and session folders `evidence` ends in.
+    fn captions_dir(evidence: &Path) -> std::path::PathBuf {
+        let mut parts = evidence.components().rev().take(2).collect::<Vec<_>>();
+        parts.reverse();
+        parts.iter().collect()
+    }
+
+    #[test]
+    fn the_instructions_hold_the_card_and_fit_a_clients_limit() {
+        let instructions = instructions();
+        assert!(
+            instructions.len() < 4096,
+            "{} characters",
+            instructions.len()
+        );
+        assert!(instructions.ends_with(CARD));
+        for row in [
+            "- Left stick: walk",
+            "- LS click: nothing.",
+            "the Slingshot fires when ZR is let go",
+        ] {
+            assert!(CARD.contains(row), "the card has no {row:?}");
+        }
     }
 
     #[test]

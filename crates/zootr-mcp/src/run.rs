@@ -11,10 +11,13 @@ use zootr_live::nav::bounds::Where;
 use zootr::progress::Stopper;
 use zootr_live::play::boot::Unbooted;
 
+use crate::boxes::Boxes;
 use crate::check::Checked;
 use crate::end::End;
-use crate::frame::{Frame, Run};
-use crate::said::{Clock, Said};
+use crate::frame::{Frame, Play, Run, completed};
+use crate::log::Log;
+use crate::said::{Link, Said};
+use crate::shots::{Files, Shots};
 use crate::world::{Seeded, Times, World};
 
 /// How far a run has got: the step in flight, or the next.
@@ -49,7 +52,7 @@ impl fmt::Display for Step {
 #[derive(Default)]
 pub(crate) struct Record {
     pub step: Step,
-    checked: Option<Arc<Checked>>,
+    pub(crate) checked: Option<Arc<Checked>>,
     /// The call in flight was cancelled: it stops once its step ends.
     pub given_up: bool,
     /// The run is ending: no step starts from now on, a boot after a
@@ -65,7 +68,7 @@ pub(crate) struct Record {
     pub seeding: Option<Stopper>,
     /// Since when no start has run.
     idle: Option<Instant>,
-    seed: Option<Seeded>,
+    pub(crate) seed: Option<Seeded>,
     /// This run launched a game, which is its own to quit.
     pub booted: bool,
     /// The process serving it, read once its socket had one.
@@ -73,8 +76,6 @@ pub(crate) struct Record {
     setup: Vec<String>,
     /// `start`'s answer once Link is in play.
     answer: Option<Said>,
-    /// When the run's minutes and the question's began.
-    clock: Option<(Instant, Instant)>,
 }
 
 /// The run: its world, what it has done, and the frame its calls run in.
@@ -84,6 +85,9 @@ pub struct Runner {
     pub(crate) times: Times,
     sense: Duration,
     record: Mutex<Record>,
+    pub(crate) boxes: Boxes,
+    pub(crate) shots: Shots,
+    pub(crate) log: Log,
     /// Whether the run has ended. Held while it ends.
     pub(crate) ended: Mutex<bool>,
     /// Held while a cancel leaves the line, so an end waits for it.
@@ -94,13 +98,22 @@ pub struct Runner {
 type Stepped = Result<(), Box<Said>>;
 
 impl Runner {
-    pub fn new(world: Arc<dyn World>, frame: Arc<Frame>, times: Times, sense: Duration) -> Self {
+    pub fn new(
+        world: Arc<dyn World>,
+        frame: Arc<Frame>,
+        times: Times,
+        sense: Duration,
+        files: Files,
+    ) -> Self {
         Self {
             world,
             frame,
             times,
             sense,
             record: Mutex::default(),
+            boxes: Boxes::new(times.minute),
+            shots: Shots::new(files),
+            log: Log::new(),
             ended: Mutex::new(false),
             leaving: Mutex::default(),
         }
@@ -392,30 +405,31 @@ impl Runner {
     fn playing(self: &Arc<Self>, line: &mut Option<Run>) -> Said {
         let answer = self.record().answer.clone();
         if let Some(answer) = answer {
-            return answer;
+            return self.boxes.opened(answer);
         }
         let Some(run) = line.as_mut() else {
             self.next(Step::Boot);
             return Said::gave_up("failed", "the game's connection is gone: call start again");
         };
         let tried = || "tried start's read of where Link stands".to_owned();
-        let placed = match run.within(self.sense, tried, |game| game.placed()) {
-            Ok(placed) => placed,
+        let read = |game: &mut dyn Play| {
+            let placed = game.placed()?;
+            Ok(completed(game, self.answer(&placed)))
+        };
+        let answer = match run.within(self.sense, tried, read) {
+            Ok(answer) => answer,
             Err(said) => return *said,
         };
-        let answer = self.answer(&placed);
-        let now = Instant::now();
-        let mut record = self.record();
-        record.answer = Some(answer.clone());
-        record.clock = Some((now, now));
-        drop(record);
+        self.record().answer = Some(answer.clone());
+        let checked = self.checked();
+        (self.boxes).begin(self.world.now(), checked.minutes, &checked.questions);
         let runner = self.clone();
-        let stop = self.times.minute * self.checked().minutes + self.times.past;
+        let stop = self.times.minute * checked.minutes + self.times.past;
         std::thread::spawn(move || {
             std::thread::sleep(stop);
             let _ = runner.end(End::HardStop, false);
         });
-        answer
+        self.boxes.opened(answer)
     }
 
     fn answer(&self, placed: &Where) -> Said {
@@ -425,11 +439,13 @@ impl Runner {
         let evidence = json!({
             "start": checked.name,
             "slot": game,
-            "seed": record.seed.as_ref().map(|s| s.number),
+            // Text: a client reads a JSON number past 2^53 rounded.
+            "seed": record.seed.as_ref().map(|s| s.number.to_string()),
             "warnings": record.seed.as_ref().map(|s| &s.warnings),
             "setup": record.setup,
             "questions": checked.questions,
             "box": checked.minutes,
+            "card": crate::server::CARD,
         });
         let why = format!(
             "{}: Link is in play on {}, on slot {game}",
@@ -437,7 +453,7 @@ impl Runner {
         );
         Said {
             evidence: Some(evidence),
-            link: Some(link(placed)),
+            link: Some(Link::placed(placed)),
             ..Said::done("in play", why)
         }
     }
@@ -484,12 +500,7 @@ impl Runner {
 
     /// `said` with the clock, once it runs.
     pub fn clocked(&self, said: Said) -> Said {
-        let minute = self.times.minute.as_secs_f64();
-        let minutes = |since: Instant| (since.elapsed().as_secs_f64() / minute) as u32;
-        let clock = (self.record().clock).map(|(run, question)| Clock {
-            run: minutes(run),
-            question: minutes(question),
-        });
+        let clock = self.boxes.clock(self.world.now());
         Said { clock, ..said }
     }
 }
@@ -510,12 +521,6 @@ fn cancelled(step: Step) -> Said {
         step => format!("{step} goes on to its end and is kept: call start again to go on"),
     };
     Said::gave_up("cancelled", why)
-}
-
-/// Link's place, from where he stands.
-pub(crate) fn link(placed: &Where) -> serde_json::Value {
-    let age = zootr::world::Era::from(placed.child).to_string();
-    json!({ "map": placed.map, "at": placed.at, "part": placed.part, "age": age })
 }
 
 #[cfg(test)]
@@ -565,9 +570,9 @@ mod tests {
             (&said["kind"], &said["outcome"]),
             (&json!("done"), &json!("in play"))
         );
-        let link =
-            json!({ "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "part": null, "age": "child" });
+        let link = json!({ "map": "FakeHill_Child", "at": "1.0,2.0,3.0", "age": "child", "hearts": 3.0, "zr": "FakeSling" });
         assert_eq!(said["link"], link);
+        assert_eq!(said["open"], false);
         let evidence = &said["evidence"];
         assert_eq!(evidence["slot"], SLOT);
         assert_eq!(evidence["box"], 1);
@@ -724,22 +729,25 @@ mod tests {
 
     #[tokio::test]
     async fn the_clock_starts_once_link_is_in_play_not_at_the_join() {
-        let times = Times {
-            minute: Duration::from_millis(200),
-            ..QUICK
-        };
-        let (server, world) = served(SENSE, times);
+        let (server, world) = served(SENSE, QUICK);
         let (client, ..) = client(server, pending()).await;
         let started = tokio::spawn({
             let client = client.clone();
             async move { call(&client, "start", named("fake-run")).await }
         });
         world.seen("wait").await;
-        tokio::time::sleep(Duration::from_secs(1)).await;
+        world.pass(QUICK.minute * 5);
         world.grant();
         let said = started.await.unwrap();
         assert_eq!(said["kind"], "done", "{said}");
         assert_eq!(said["clock"], json!({ "run": 0, "question": 0 }), "{said}");
+        world.pass(QUICK.minute * 2);
+        let later = call(&client, "state", json!({})).await;
+        assert_eq!(
+            later["clock"],
+            json!({ "run": 2, "question": 2 }),
+            "{later}"
+        );
         client.cancel().await.unwrap();
     }
 
@@ -914,7 +922,14 @@ mod tests {
 
     fn runner(world: &FakeWorld) -> Arc<Runner> {
         let frame = Arc::new(Frame::default());
-        Arc::new(Runner::new(Arc::new(world.clone()), frame, QUICK, SENSE))
+        let files = world.files();
+        Arc::new(Runner::new(
+            Arc::new(world.clone()),
+            frame,
+            QUICK,
+            SENSE,
+            files,
+        ))
     }
 
     #[tokio::test]

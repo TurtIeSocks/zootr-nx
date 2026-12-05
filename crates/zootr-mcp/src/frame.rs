@@ -3,18 +3,20 @@
 
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
-use zootr_live::dev::State;
+use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
+use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
 use zootr_live::nav::bounds::Where;
 
-use crate::said::Said;
+use crate::said::{Link, Said};
 
 /// A sense's budget.
 pub const SENSE: Duration = Duration::from_secs(10);
@@ -30,6 +32,24 @@ pub trait Play: Send {
     /// Whether `at` is in bounds, on the map and age `state` read after
     /// the settle, or read now when not given.
     fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where>;
+
+    /// Loading or in an event, so not in play.
+    fn busy(&mut self) -> Result<bool>;
+
+    /// Link's hearts, in quarters.
+    fn hearts(&mut self) -> Result<i32>;
+
+    /// The menu's name for what ZR holds.
+    fn zr(&mut self) -> Result<String>;
+
+    /// A PNG of the game's picture, written to `to`.
+    fn shot(&mut self, to: &Path) -> Result<()>;
+
+    /// `lines`, `NAME=VALUE` goals, as the game holds them now.
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>>;
+
+    /// Press A while the screen is busy, up to a dozen times.
+    fn dismiss(&mut self) -> Result<Dismissed>;
 
     /// Where Link stands, and whether that's in bounds, as `zootr dev
     /// where` reads it.
@@ -54,6 +74,31 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
     match read {
         Err(e) if live::is_final(&e) => Err(e),
         read => Ok(read),
+    }
+}
+
+/// A verb's answer, or its give-up when it failed short of ending the
+/// connection.
+pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
+    unless_final(done).map(|done| done.unwrap_or_else(|err| failed(&err)))
+}
+
+/// `said` with what every answer from the game says beside the verb's
+/// own: where Link is and what he has, and whether the screen is busy.
+/// What can't be read is left out.
+pub(crate) fn completed(game: &mut dyn Play, said: Said) -> Said {
+    let link = said
+        .link
+        .or_else(|| game.placed().ok().map(|p| Link::placed(&p)));
+    let link = link.map(|link| Link {
+        hearts: game.hearts().ok().map(|q| q as f32 / 4.0),
+        zr: game.zr().ok(),
+        ..link
+    });
+    Said {
+        link,
+        open: game.busy().ok(),
+        ..said
     }
 }
 
@@ -113,10 +158,15 @@ impl Run {
             Ok(Err(err)) if live::is_final(&err) => {
                 Err(Said::gave_up("out of time", format!("{}: {err:#}", tried())).into())
             }
-            Ok(Err(err)) => Err(Said::gave_up("failed", format!("{err:#}")).into()),
+            Ok(Err(err)) => Err(failed(&err).into()),
             Err(panic) => Err(Said::gave_up("the tool crashed", panicked(&*panic)).into()),
         }
     }
+}
+
+/// A verb that failed with `err`.
+fn failed(err: &anyhow::Error) -> Said {
+    Said::gave_up("failed", format!("{err:#}"))
 }
 
 /// A panic's message.
@@ -230,15 +280,30 @@ impl Frame {
         }
     }
 
-    /// `verb` on the run's game on a worker thread, after the calls that
-    /// came before it, within `budget`. `cancelled` or a stop ends it.
-    /// The worker holds the line until it ends, whatever becomes of this
-    /// call, so no two verbs ever run at once and the run is never lost.
+    /// [`Frame::gated`] with nothing to refuse it. For tests.
+    #[cfg(test)]
     pub async fn call<T: Send + 'static>(
         &self,
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
+        verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
+    ) -> Result<T, Box<Said>> {
+        self.gated(tool, budget, cancelled, || None, verb).await
+    }
+
+    /// `verb` on the run's game on a worker thread, after the calls that
+    /// came before it, within `budget`, refused with what `gate` says once
+    /// the call has its turn and a run, before the game is reached.
+    /// `cancelled` or a stop ends it. The worker holds the line until it
+    /// ends, whatever becomes of this call, so no two verbs ever run at
+    /// once and the run is never lost.
+    pub(crate) async fn gated<T: Send + 'static>(
+        &self,
+        tool: &'static str,
+        budget: Duration,
+        cancelled: impl Future<Output = ()>,
+        gate: impl FnOnce() -> Option<Said>,
         verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
     ) -> Result<T, Box<Said>> {
         let ended = self.ended(cancelled);
@@ -247,6 +312,9 @@ impl Frame {
         let Some(run) = turn.0.as_mut() else {
             return Err(no_run().into());
         };
+        if let Some(refused) = gate() {
+            return Err(refused.into());
+        }
         let deadline = run.deadline.clone();
         deadline.within(budget);
         let answered = worker(tool, turn, move |line| {
