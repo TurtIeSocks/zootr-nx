@@ -41,7 +41,6 @@ type Childhood = unsafe extern "C" fn(usize) -> bool;
 /// argument is worn.
 type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 type Setter = unsafe extern "C" fn(*mut u8, *const *const u8, *const *const u8);
-type Reader = unsafe extern "C" fn(*mut u8, *const u8, usize, usize) -> usize;
 /// The game's name hash, as the nock and the chest list use it.
 type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
 
@@ -53,11 +52,12 @@ const MAX: usize = 128;
 /// with the components and the placement record.
 const ACTOR: usize = 0x1f0;
 
-// The call sites `bl` to content_name, drop_actor, run_speed, the
-// controller reads and seed_guide, and the hooked functions reach their
-// entries, each at its offset in `entry`, one word apart in the order the
-// table below lays them out. A hooked function comes in one of three
-// ways: a `b` over its pacibsp (an entry hook), a `bl` from each of its
+// The call sites `bl` to content_name, run_speed, the controller reads
+// and seed_guide, and the hooked functions reach their entries, each at
+// its offset in `entry`, one word apart in the order the table below lays
+// them out. A hooked function comes in one of four ways: a `b` over its
+// pacibsp (an entry hook), a `b` over the first word of a leaf with no
+// pacibsp (a leaf hook: the drop reader), a `bl` from each of its
 // callers in place of theirs to it (a call wrap: the pouch add, the drop
 // selector), or a `bl` inside its body (a body hook: Link's update, the
 // Items page build, the UI update). The last two leave the function's
@@ -69,8 +69,9 @@ const ACTOR: usize = 0x1f0;
 // calls its handler, runs the pacibsp it replaced with the same sp, and
 // goes on through its slot at `SLOTS`, where the patch writes a `b`
 // past that pacibsp. With `sign` off it runs no pacibsp: a call wrap's
-// slot `b`s to the function's own, and a body hook's slot runs the word
-// its `bl` took the place of, then `ret`s past that `bl`. A controller
+// slot `b`s to the function's own, a body hook's slot runs the word its
+// `bl` took the place of, then `ret`s past that `bl`, and a leaf hook's
+// runs the word its `b` took the place of, then `b`s past it. A controller
 // read calls the game's `GetNpadStates` stub through its own slot, where
 // the patch writes a `b` to the stub. Every branch is direct, so a build
 // that translates the game's code ahead of time can follow each one: it
@@ -156,7 +157,7 @@ global_asm!(
     ".global entries",
     "entries:",
     "b content_name_entry",
-    "b drop_actor",
+    "b drop_actor_entry",
     "b map_loaded_entry",
     "b chest_made_entry",
     "b granted_entry",
@@ -248,6 +249,11 @@ global_asm!(
     "brk #0",
     "brk #0",
     "ui_update_resume:",
+    "brk #0",
+    "brk #0",
+    // The leaf hook's slot, two words: the word the `b` took the place
+    // of, then a `b` past it.
+    "drop_actor_resume:",
     "brk #0",
     "brk #0",
     "npad_full_stub:",
@@ -385,6 +391,8 @@ global_asm!(
     "function_hook map_loaded, map_loaded_resume",
     "chest_made_entry:",
     "function_hook chest_made, chest_made_resume",
+    "drop_actor_entry:",
+    "function_hook drop_actor, drop_actor_resume, 0, 0",
     "granted_entry:",
     "function_hook granted, granted_call, 0, 0",
     // Check for missing starter bags, and fill a new wallet, after the
@@ -560,17 +568,13 @@ pub unsafe extern "C" fn content_name(
     }
 }
 
-/// Called in place of the drop reader, with its arguments.
+/// The drop reader is about to read `placement`: a chest's level goes
+/// over it first.
 ///
 /// # Safety
-/// Only the game calls this, from the rewritten call sites.
+/// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn drop_actor(
-    out: *mut u8,
-    placement: *const u8,
-    a2: usize,
-    a3: usize,
-) -> usize {
+unsafe extern "C" fn drop_actor(_: *mut u8, placement: *const u8) {
     // SAFETY: the offsets were found in this build of `main`.
     unsafe {
         if let Some((main, table)) = table()
@@ -578,8 +582,6 @@ pub unsafe extern "C" fn drop_actor(
         {
             rewrite(main, &table, placement as usize, value);
         }
-        let reader: Reader = func(main(), OFFSETS.funcs.reader);
-        reader(out, placement, a2, a3)
     }
 }
 

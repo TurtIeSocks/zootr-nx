@@ -142,13 +142,14 @@ pub const fn list(b: &Build) -> u32 {
     (b.regions.panic - size_of::<Shared>() as u32) & !15
 }
 /// Where the hook's branch slots sit, right after the entries, each one
-/// word but a body hook's two: each entry hook's resume, in the order the
-/// hooks are listed, then each call wrap's, then each body hook's, then
-/// the full key, handheld and joy dual controller reads. The patch writes
-/// a `b` into each: past the hooked function's pacibsp, to a wrapped
-/// function's first word, or to the game's `GetNpadStates` stub for that
-/// style. A body hook's slot gets the word its `bl` took the place of and
-/// a `ret`. Then the system tick's two stubs, `GetSystemTick` and its
+/// word but a body or leaf hook's two: each entry hook's resume, in the
+/// order the hooks are listed, then each call wrap's, then each body
+/// hook's, then each leaf hook's, then the full key, handheld and joy dual
+/// controller reads. The patch writes a `b` into each: past the hooked
+/// function's pacibsp, to a wrapped function's first word, or to the
+/// game's `GetNpadStates` stub for that style. A body hook's slot gets the
+/// word its `bl` took the place of and a `ret`, a leaf hook's the word its
+/// `b` took the place of and a `b` past it. Then the system tick's two stubs, `GetSystemTick` and its
 /// frequency. Then the Randomizer tab's five: back into the preset map,
 /// its sound pick and the − header build.
 /// One word past the last entry.

@@ -144,6 +144,7 @@ impl Hook {
             .chain(gear::sites(b));
         let calls = calls.map(|(at, entry)| (at, entry, true));
         let hooks = (hooks(b).into_iter())
+            .chain(leaves(b).map(|l| (l.function, l.entry)))
             .chain(znx::sites(b))
             .map(|(at, entry)| (at, entry, false));
         let (run, run_entry) = run_call(b);
@@ -626,6 +627,10 @@ mod tests {
                     body.at
                 );
             }
+            for l in leaves(b) {
+                let entry = b.regions.cave + l.entry;
+                assert_eq!(site(l.function), branch(l.function, entry, false));
+            }
         }
         assert_eq!(branch(0x100, 0x104, true), 0x9400_0001u32.to_le_bytes());
         assert_eq!(branch(0x104, 0x100, true), 0x97ff_ffffu32.to_le_bytes());
@@ -753,8 +758,6 @@ mod tests {
         let callees = [
             f.setter,
             f.setter,
-            f.reader,
-            f.reader,
             f.childhood,
             f.count,
             f.place_effect,
@@ -786,6 +789,9 @@ mod tests {
         }
         for body in bodies(b, h.release) {
             assert_eq!(word(body.at), body.word, "{:#x}", body.at);
+        }
+        for l in leaves(b) {
+            assert_eq!(word(l.function), l.word, "{:#x}", l.function);
         }
         for guide in guides(b) {
             assert_eq!(word(guide.at), 0, "{:#x}: an unused guide (Back)", guide.at);
@@ -865,6 +871,7 @@ mod tests {
         let checked: Vec<u32> = (sites.map(|(at, _)| at))
             .chain(wrapped)
             .chain(bodies(b, h.release).map(|body| body.at))
+            .chain(leaves(b).map(|l| l.function))
             .chain([run_call(b).0])
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))

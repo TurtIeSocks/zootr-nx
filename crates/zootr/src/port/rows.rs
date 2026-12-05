@@ -182,8 +182,6 @@ rows! {
     calls: Calls {
         content1: Code,
         content2: Code,
-        drop1: Code,
-        drop2: Code,
         seed_guide: Code,
         run: Code,
         npad_full: Code,

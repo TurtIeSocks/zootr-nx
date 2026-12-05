@@ -30,9 +30,7 @@ pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
 }
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
-/// chest sets its `ContentName`, go to `content_name`. The drop reader's
-/// calls, where a loading room reads a chest's placement, go to
-/// `drop_actor`. The bow draw's child test, which picks its guide, goes
+/// chest sets its `ContentName`, go to `content_name`. The bow draw's child test, which picks its guide, goes
 /// to `seed_guide`, so a child Bow says "Shoot Arrow". The pickup
 /// window's pouch count of the item Link got goes to `pickup_count`, so a
 /// key copy shows its dungeon's key counter, not 0. The shop shelf's
@@ -45,12 +43,10 @@ pub(super) const fn skips(b: &Build) -> [(u32, u32); 4] {
 /// Bracelet. The equip request's read of whether Link has the Goron
 /// Bracelet goes to `bracelet_worn`, so a child keeps the Power Bracelet on
 /// his wrist. The gear sites are [`gear::sites`].
-pub(super) const fn calls(b: &Build) -> [(u32, u32); 13] {
+pub(super) const fn calls(b: &Build) -> [(u32, u32); 11] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
-        (b.calls.drop1, entry::DROP_ACTOR),
-        (b.calls.drop2, entry::DROP_ACTOR),
         (b.calls.seed_guide, entry::SEED_GUIDE),
         (b.calls.pickup_count, entry::PICKUP_COUNT),
         (b.calls.shop_select, entry::SHOP_SELECT),
@@ -98,7 +94,8 @@ pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
 /// functions are [`wraps`] and [`bodies`]: a build that translates the
 /// game's code ahead of time places its own hooks in them, and a `b` over
 /// a function's first word either clashes with one of those or splits the
-/// function where it translates it.
+/// function where it translates it. The drop reader, which has no
+/// `pacibsp`, is in [`leaves`].
 pub(super) const fn hooks(b: &Build) -> [(u32, u32); 16] {
     let e = &b.entries;
     [
@@ -263,6 +260,31 @@ pub(super) const fn bodies(b: &Build, release: Release) -> [Body; 3] {
             word: LDR_X0_X19_4B8,
         },
     ]
+}
+
+/// A function hooked by a `b` over its first word that has no `pacibsp`
+/// (a leaf, which keeps `x30`): the function, its hook entry, and that
+/// word, which the entry's slot runs before its `b` to the second.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Leaf {
+    pub function: u32,
+    pub entry: u32,
+    pub word: u32,
+}
+
+/// `ldr x8, [x1, #0x40]`, the drop reader's first word.
+const LDR_X8_X1_40: u32 = 0xf940_2028;
+
+/// The leaf hooks. The drop reader, as a loading room reads a chest's
+/// placement, goes to `drop_actor` first. Its two calls sit on words a
+/// build that translates the game's code ahead of time finds its own
+/// hooks by, so the reader is hooked, not its calls.
+pub(super) const fn leaves(b: &Build) -> [Leaf; 1] {
+    [Leaf {
+        function: b.funcs.reader,
+        entry: entry::DROP_ACTOR,
+        word: LDR_X8_X1_40,
+    }]
 }
 
 /// Whether build `b`'s shared state fits under its panic word, 8 byte

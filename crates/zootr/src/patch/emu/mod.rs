@@ -343,7 +343,7 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
 }
 
 /// Register `n` of an instruction, an `x` register or `sp`, of those a
-/// body hook's word may name.
+/// body or leaf hook's word may name.
 fn x(n: u32) -> R {
     match n {
         0..=8 => INTS[n as usize],
@@ -354,14 +354,17 @@ fn x(n: u32) -> R {
 }
 
 #[test]
-fn without_a_table_each_body_hook_runs_its_word_and_nothing_else() {
+fn without_a_table_each_body_or_leaf_hook_runs_its_word_and_nothing_else() {
     for mut m in machines() {
         let b = m.h.build;
-        for body in bodies(&b, m.h.release) {
-            let what = format!("{} body hook at {:#x}", m.h.release.name(), body.at);
+        // Where each runs from, its word, and whether a `bl` took its place.
+        let bodies = (bodies(&b, m.h.release).into_iter()).map(|body| (body.at, body.word, true));
+        let leaves = leaves(&b).map(|l| (l.function, l.word, false));
+        for (from, w, link) in bodies.chain(leaves) {
+            let what = format!("{} hook at {from:#x}", m.h.release.name());
             let mut set = m.set_registers();
+            let lr = m.uc.reg_read(R::X30).unwrap();
             // Its word is `ldr xt, [xn, #imm]` or `stp xt, xt2, [xn, #imm]`.
-            let w = body.word;
             let (t, n) = (w & 0x1f, (w >> 5) & 0x1f);
             let (load, off) = match w & 0xffc0_0000 {
                 0xf940_0000 => (true, u64::from((w >> 10) & 0xfff) * 8),
@@ -381,7 +384,7 @@ fn without_a_table_each_body_hook_runs_its_word_and_nothing_else() {
                 m.uc.mem_write(base + off, &value(x(t)).to_le_bytes())
                     .unwrap();
             }
-            m.run(at(body.at), at(body.at + 4), &what);
+            m.run(at(from), at(from + 4), &what);
             if !load {
                 let mut stored = [0; 16];
                 m.uc.mem_read(base + off, &mut stored).unwrap();
@@ -391,7 +394,9 @@ fn without_a_table_each_body_hook_runs_its_word_and_nothing_else() {
             }
             let all = [&INTS[..], &FLOATS[..], &KEPT[..]].concat();
             assert_eq!(m.changed(&set, &all), [""; 0], "{what}");
-            assert_eq!(m.uc.reg_read(R::X30).unwrap(), at(body.at + 4), "{what}");
+            // A body hook's `bl` set x30, and a leaf hook keeps its caller's.
+            let lr = if link { at(from + 4) } else { lr };
+            assert_eq!(m.uc.reg_read(R::X30).unwrap(), lr, "{what}");
         }
     }
 }
