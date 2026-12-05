@@ -244,6 +244,9 @@ const CLOSEST: usize = 5;
 pub enum Refused {
     /// `item` names no item `find` knows. `closest` are the nearest that do.
     Unnamed { item: String, closest: Vec<String> },
+    /// `item` names an item, but none the menu puts on: a song, a wallet,
+    /// a bag, a key and the like, which Link holds without wielding.
+    OffMenu { item: String },
     /// Link doesn't hold `item`. `held` is what he holds that the menu
     /// puts on.
     Unheld { item: String, held: Vec<String> },
@@ -260,6 +263,11 @@ impl fmt::Display for Refused {
             Self::Unnamed { item, closest } => {
                 write!(f, "{item} names no item. Closest: {}", closest.join(", "))
             }
+            Self::OffMenu { item } => write!(
+                f,
+                "{item} isn't put on from the menu: item takes what goes on ZR, \
+                 a mask, a trade item, a sword, a shield, a tunic or boots"
+            ),
             Self::Unheld { item, held } if held.is_empty() => {
                 write!(
                     f,
@@ -302,18 +310,30 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
     Ok(tops(&cells, &on))
 }
 
-/// The game names `word` may mean, any of which Link may hold: a name
-/// `give` takes, a `--start` word, or a progressive line's word or id (each
-/// of its levels). Refused with the closest of `items` (what `find` lists)
-/// when it names none.
+/// The menu's names `word` may mean, any of which Link may hold: what a
+/// name `give` takes, a `--start` word, or a progressive line's word or id
+/// (each of its levels) names. Refused with the closest of `items` (what
+/// `find` lists) when it names none, and as off the menu when what it
+/// names isn't put on from there.
 fn names_of(word: &str, items: &[String]) -> Result<Vec<String>, Refused> {
     let line = crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word));
-    if let Some(line) = line {
-        let levels = line.levels.iter().flat_map(|&(drop, pouch)| [drop, pouch]);
-        return Ok(levels.map(|n| n.get().to_owned()).collect());
-    }
-    if named(word) != word || items.iter().any(|i| i == word) {
-        return Ok(vec![named(word).to_owned()]);
+    let named: Vec<&str> = match line {
+        Some(line) => (line.levels.iter())
+            .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
+            .collect(),
+        None if named(word) != word || items.iter().any(|i| i == word) => vec![named(word)],
+        None => vec![],
+    };
+    if !named.is_empty() {
+        let menu = crate::inventory::menu().concat();
+        let on: Vec<String> = (named.into_iter())
+            .filter(|n| menu.iter().any(|m| m.get() == *n))
+            .map(str::to_owned)
+            .collect();
+        return match on.is_empty() {
+            true => Err(Refused::OffMenu { item: word.into() }),
+            false => Ok(on),
+        };
     }
     let closest = crate::find::ranked(word, items.iter().map(String::as_str));
     Err(Refused::Unnamed {
@@ -642,27 +662,96 @@ mod tests {
         assert_eq!(none.to_string(), "Fake names no item, and none is close");
     }
 
+    /// Checks what each of `items` (what `find` lists) resolves to against
+    /// what the menu puts on: never unnamed, only menu names when taken,
+    /// and taken whenever the start word, line or name itself is one the
+    /// menu puts on. The words refused as off the menu.
+    fn taken_as_the_menu_has_it(items: &[String]) -> Vec<String> {
+        let menu: Vec<&str> = (crate::inventory::menu().concat().into_iter())
+            .map(|n| n.get())
+            .collect();
+        let line =
+            |w: &str| crate::progressive::by_word(w).or_else(|| crate::progressive::by_id(w));
+        let mut off = vec![];
+        for word in items {
+            let own: Vec<&str> = match line(word) {
+                Some(l) => (l.levels.iter())
+                    .flat_map(|&(d, p)| [d.get(), p.get()])
+                    .collect(),
+                None => (crate::starting::WORDS.iter())
+                    .find(|(w, _)| w == word)
+                    .map_or(vec![word.as_str()], |(_, a)| vec![a.get()]),
+            };
+            let on: Vec<&str> = own.into_iter().filter(|n| menu.contains(n)).collect();
+            match names_of(word, items) {
+                Ok(names) => {
+                    assert!(!names.is_empty(), "{word}");
+                    for n in &names {
+                        assert!(menu.contains(&n.as_str()), "{word} gave {n}, off the menu");
+                    }
+                    for n in &on {
+                        assert!(names.iter().any(|x| x == n), "{word} lost {n}: {names:?}");
+                    }
+                }
+                Err(Refused::OffMenu { .. }) => {
+                    assert!(on.is_empty(), "{word} names {on:?}, on the menu");
+                    off.push(word.clone());
+                }
+                Err(other) => panic!("{word}: {other}"),
+            }
+        }
+        off
+    }
+
     #[test]
-    fn every_word_and_id_find_offers_names_an_item() {
+    fn every_word_and_id_find_offers_is_taken_as_the_menu_has_it() {
+        let menu = crate::inventory::menu().concat();
         let offered = (crate::starting::word_list().into_iter())
             .chain(crate::progressive::ids())
-            .chain([item::BOMB.get().to_owned()]);
+            .chain(menu.iter().map(|n| n.get().to_owned()));
         let items: Vec<String> = offered.collect();
-        for word in &items {
-            assert!(names_of(word, &items).is_ok(), "{word}");
+        let off = taken_as_the_menu_has_it(&items);
+        // Every cell of the menu is reached by its own name.
+        for n in &menu {
+            assert!(!off.contains(&n.get().to_owned()), "{n}");
+        }
+        for word in ["deku-sticks", "slingshot", "deku-shield"] {
+            assert!(!off.contains(&word.to_owned()), "{word}");
+        }
+        for word in ["bomb-bag", "nut-bag"] {
+            assert!(off.contains(&word.to_owned()), "{word}: {off:?}");
         }
     }
 
     #[test]
-    fn every_name_finds_item_list_holds_names_an_item() {
+    fn every_name_finds_item_list_holds_is_taken_as_the_menu_has_it() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let items = crate::find::items(&romfs).unwrap();
         assert!(items.len() > 100, "{}", items.len());
-        for word in &items {
-            assert!(names_of(word, &items).is_ok(), "{word}");
-        }
+        let off = taken_as_the_menu_has_it(&items);
+        assert!(off.len() < items.len(), "{off:?}");
+    }
+
+    #[test]
+    fn a_word_off_the_menu_is_refused_saying_why() {
+        let refused = names_of("bomb-bag", &[]).unwrap_err();
+        assert_eq!(
+            refused,
+            Refused::OffMenu {
+                item: "bomb-bag".into()
+            }
+        );
+        assert!(
+            refused
+                .to_string()
+                .starts_with("bomb-bag isn't put on from the menu: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "off_menu"
+        );
     }
 
     #[test]
