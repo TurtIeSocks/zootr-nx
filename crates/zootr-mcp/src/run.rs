@@ -216,7 +216,7 @@ impl Runner {
         let tried = || "tried start's read of where Link stands".to_owned();
         let read = |game: &mut dyn Play| {
             let placed = game.placed()?;
-            Ok(completed(game, self.answer(&placed)))
+            Ok(completed(game, self.answer(&placed), &mut false))
         };
         let answer = match run.within(self.sense, tried, read) {
             Ok(answer) => answer,

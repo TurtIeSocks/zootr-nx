@@ -18,7 +18,7 @@ use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use serde::Serialize;
 
-use crate::frame::Play;
+use crate::frame::{Play, best};
 use crate::said::Said;
 
 /// The longest side of an evidence frame.
@@ -176,17 +176,18 @@ impl Shots {
         Ok(id)
     }
 
-    /// `said` with the frame saved as an act ended, or why there's none.
-    pub fn framed(&self, game: &mut dyn Play, said: Said) -> Said {
-        match self.take(game) {
-            Ok(id) => Said {
-                frame: Some(id),
-                ..said
-            },
-            Err(e) => Said {
-                unframed: Some(format!("{e:#}")),
-                ..said
-            },
+    /// `said` with the frame saved as an act ended, or why there's none:
+    /// none once a read was `spent`, failed for good.
+    pub fn framed(&self, game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
+        let mut why = None;
+        let taken = best(spent, || {
+            self.take(game)
+                .inspect_err(|e| why = Some(format!("{e:#}")))
+        });
+        Said {
+            frame: taken,
+            unframed: why.or_else(|| spent.then(|| "the game stopped answering".into())),
+            ..said
         }
     }
 

@@ -131,11 +131,12 @@ impl Server {
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play| {
             let said = answered(crate::timings::call(tool, || verb(game, &runner)))?;
+            let spent = &mut false;
             let said = match role {
-                Role::Act | Role::Clears => runner.shots.framed(game, said),
+                Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
                 Role::Sense | Role::Neither => said,
             };
-            let said = completed(game, said);
+            let said = completed(game, said, spent);
             runner.boxes.saw(role, said.open);
             Ok(said)
         };

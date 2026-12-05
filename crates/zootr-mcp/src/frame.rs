@@ -85,20 +85,34 @@ pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
 
 /// `said` with what every answer from the game says beside the verb's
 /// own: where Link is and what he has, and whether the screen is busy.
-/// What can't be read is left out.
-pub(crate) fn completed(game: &mut dyn Play, said: Said) -> Said {
-    let link = said
-        .link
-        .or_else(|| game.placed().ok().map(|p| Link::placed(&p)));
+/// What can't be read is left out, and nothing more is read once a read
+/// is `spent`, failed for good: the connection is dropped after the call.
+pub(crate) fn completed(game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
+    let link = match said.link {
+        Some(link) => Some(link),
+        None => best(spent, || game.placed()).map(|p| Link::placed(&p)),
+    };
     let link = link.map(|link| Link {
-        hearts: game.hearts().ok().map(|q| q as f32 / 4.0),
-        zr: game.zr().ok(),
+        hearts: best(spent, || game.hearts()).map(|q| q as f32 / 4.0),
+        zr: best(spent, || game.zr()),
         ..link
     });
-    Said {
-        link,
-        open: game.busy().ok(),
-        ..said
+    let open = best(spent, || game.busy());
+    Said { link, open, ..said }
+}
+
+/// `read`, unless an earlier read was `spent`: failed for good. A read
+/// that fails is `None`, and spends the rest when it failed for good.
+pub(crate) fn best<T>(spent: &mut bool, read: impl FnOnce() -> Result<T>) -> Option<T> {
+    if *spent {
+        return None;
+    }
+    match read() {
+        Ok(read) => Some(read),
+        Err(e) => {
+            *spent = live::is_final(&e);
+            None
+        }
     }
 }
 
@@ -124,7 +138,8 @@ impl Run {
 
     /// `verb` on the game within `budget`, connecting first when no
     /// connection is open. A verb out of time or crashed drops the
-    /// connection. `tried` says what ran, for a give-up.
+    /// connection, and so does any read in it that failed for good,
+    /// whatever the verb made of it. `tried` says what ran, for a give-up.
     pub(crate) fn within<T>(
         &mut self,
         budget: Duration,
@@ -147,8 +162,13 @@ impl Run {
                 Some(game) => game,
                 None => (self.reach)(&self.deadline)?,
             };
-            let done = verb(&mut *game);
-            if !matches!(&done, Err(err) if live::is_final(err)) {
+            let mut watched = Watched {
+                game: &mut *game,
+                spent: false,
+            };
+            let done = verb(&mut watched);
+            let spent = watched.spent || matches!(&done, Err(err) if live::is_final(err));
+            if !spent {
                 self.game = Some(game);
             }
             done
@@ -161,6 +181,69 @@ impl Run {
             Ok(Err(err)) => Err(failed(&err).into()),
             Err(panic) => Err(Said::gave_up("the tool crashed", panicked(&*panic)).into()),
         }
+    }
+}
+
+/// The game as a verb reaches it, noting any read that ended the
+/// connection.
+struct Watched<'a> {
+    game: &'a mut dyn Play,
+    spent: bool,
+}
+
+impl Watched<'_> {
+    fn watch<T>(&mut self, read: Result<T>) -> Result<T> {
+        if let Err(e) = &read {
+            self.spent |= live::is_final(e);
+        }
+        read
+    }
+}
+
+impl Play for Watched<'_> {
+    fn stated(&mut self) -> Result<Stated> {
+        let read = self.game.stated();
+        self.watch(read)
+    }
+
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        let read = self.game.settled();
+        self.watch(read)
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        let read = self.game.judged(at, state);
+        self.watch(read)
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        let read = self.game.busy();
+        self.watch(read)
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        let read = self.game.hearts();
+        self.watch(read)
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        let read = self.game.zr();
+        self.watch(read)
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        let read = self.game.shot(to);
+        self.watch(read)
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        let read = self.game.goals(lines);
+        self.watch(read)
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        let read = self.game.dismiss();
+        self.watch(read)
     }
 }
 
@@ -523,6 +606,31 @@ mod tests {
             (Kind::GaveUp, "out of time")
         );
         assert!(start.elapsed() < SHORT + MARGIN, "{:?}", start.elapsed());
+        assert!(child(&frame, SHORT).await.is_ok());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_read_that_failed_for_good_drops_the_connection_though_the_verb_answered() {
+        let (frame, fakes) = held([Act::Hangs]).await;
+        let verb = |game: &mut dyn Play| Ok(game.stated().is_err());
+        let call = frame.call("state", SHORT, std::future::pending(), verb);
+        assert!(call.await.unwrap(), "the read failed");
+        assert!(child(&frame, SHORT).await.is_ok());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn completing_an_answer_stops_at_a_read_that_failed_for_good() {
+        let (frame, fakes) = held([Act::Hangs]).await;
+        let verb = |game: &mut dyn Play| {
+            let _ = game.stated();
+            Ok(completed(game, Said::done("FakeDone", "fake"), &mut false))
+        };
+        let said = frame.call("state", SHORT, std::future::pending(), verb);
+        let said = said.await.unwrap();
+        // The busy read answers whatever the deadline: it was never asked.
+        assert_eq!((said.link, said.open), (None, None));
         assert!(child(&frame, SHORT).await.is_ok());
         assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
     }

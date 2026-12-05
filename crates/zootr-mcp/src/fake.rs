@@ -160,6 +160,7 @@ impl Fake {
 
 impl Play for Fake {
     fn settled(&mut self) -> Result<[f32; 3]> {
+        self.deadline.left()?;
         if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
             *self.fakes.map.lock().unwrap() = map;
         }
