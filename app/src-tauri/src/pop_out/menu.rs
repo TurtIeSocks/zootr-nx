@@ -13,7 +13,7 @@ const CLOSE_ALL: &str = "overlays-close-all";
 const POP: &str = "overlays-pop-";
 /// The pop outs the menu opens and closes, and what it calls them.
 const POPS: [(&str, &str); 4] = [
-    ("dev", "Dev panel"),
+    (super::DEV, "Dev panel"),
     ("map", "Map"),
     (MINIMAP, "Minimap"),
     ("tracker", "Items"),

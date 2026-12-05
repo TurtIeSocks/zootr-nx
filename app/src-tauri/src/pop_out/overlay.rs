@@ -154,6 +154,10 @@ pub(crate) struct Toggle {
     /// The clicks as last read, none before the first read.
     clicks: Option<u32>,
     pub up: bool,
+    /// Brought up by a click, not just up from the start: the dev panel
+    /// takes the controller only then, so a game starting with it up
+    /// still plays.
+    pub opened: bool,
     pub held: bool,
 }
 
@@ -163,6 +167,7 @@ impl Default for Toggle {
         Self {
             clicks: None,
             up: true,
+            opened: false,
             held: false,
         }
     }
@@ -173,10 +178,19 @@ impl Toggle {
     pub fn read(&mut self, stick: Stick) {
         if let Some(was) = self.clicks {
             let new = stick.clicks.wrapping_sub(was);
-            self.up ^= new % 2 == 1;
+            if new % 2 == 1 {
+                self.up = !self.up;
+                self.opened = self.up;
+            }
         }
         self.clicks = Some(stick.clicks);
         self.held = stick.held;
+    }
+
+    /// Puts toggled overlays down, as a click would.
+    pub fn close(&mut self) {
+        self.up = false;
+        self.opened = false;
     }
 
     /// Whether an overlay shown `show` is up, while arranging or not.
@@ -295,6 +309,7 @@ mod tests {
             held: false,
         });
         assert!(t.up, "the first read is where counting starts");
+        assert!(!t.opened, "up from the start isn't opened");
         t.read(Stick {
             clicks: 8,
             held: true,
@@ -310,7 +325,9 @@ mod tests {
             clicks: 11,
             held: false,
         });
-        assert!(t.up);
+        assert!(t.up && t.opened, "a click brought it up");
+        t.close();
+        assert!(!t.up && !t.opened);
     }
 
     #[test]
@@ -318,6 +335,7 @@ mod tests {
         let t = Toggle {
             clicks: None,
             up: false,
+            opened: false,
             held: false,
         };
         assert!(!t.shows(Show::Toggle, false) && !t.shows(Show::Held, false));

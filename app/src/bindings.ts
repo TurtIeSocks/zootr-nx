@@ -277,6 +277,11 @@ export const commands = {
 	/**  Whether the overlays are being arranged. */
 	overlayArranging: () => __TAURI_INVOKE<boolean>("overlay_arranging"),
 	/**
+	 *  Puts the toggled overlays down, as a left stick click would: B on the
+	 *  dev panel by controller, with nothing open in it.
+	 */
+	overlayPutDown: () => __TAURI_INVOKE<void>("overlay_put_down"),
+	/**
 	 *  Where the calling overlay is now, as a part of the game's window: the
 	 *  spot it keeps once it's been dragged or resized while arranging, or
 	 *  once the game is first seen if it had none.
@@ -374,6 +379,7 @@ export const events = {
 	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
@@ -1491,6 +1497,17 @@ export type OverlayShape = {
 	clicks: boolean,
 	/**  It sizes itself to what it draws, so only its spot is the game's. */
 	fits: boolean,
+};
+
+/**
+ *  What the panel does with: A presses, B backs out, L and R step through
+ *  its sections, the rest move.
+ */
+export type PadButton = "a" | "b" | "l" | "r" | "up" | "down" | "left" | "right";
+
+/**  A button pressed on the controller while the dev panel takes it. */
+export type PadPressed = {
+	button: PadButton,
 };
 
 /**  One palette as the pane lists it. */

@@ -38,6 +38,8 @@ const LAST_FRAME: &str = "gameFrame";
 const RESTS: Duration = Duration::from_secs(2);
 /// The pop out that stands in for the game's minimap.
 pub(crate) const MINIMAP: &str = "minimap";
+/// The dev panel's label: the overlay the controller can drive.
+pub(crate) const DEV: &str = "dev";
 /// Whether the game's minimap is hidden, as the app last asked.
 static HID_MINIMAP: AtomicBool = AtomicBool::new(false);
 
@@ -93,6 +95,8 @@ struct Inner {
     /// That window fills a monitor: the game is fullscreen, with no title
     /// bar over its picture.
     full: bool,
+    /// The dev panel asked to be put down, as a click would.
+    close_toggled: bool,
 }
 
 impl Placed {
@@ -184,6 +188,12 @@ impl Placed {
     }
 
     /// The overlays' labels.
+    /// Puts toggled overlays down on the next read, as a left stick click
+    /// would: the dev panel's way out by controller.
+    pub(crate) fn close_toggled(&self) {
+        self.0.lock().unwrap().close_toggled = true;
+    }
+
     pub(crate) fn overlays(&self) -> Vec<String> {
         let inner = self.0.lock().unwrap();
         inner.overlays.iter().map(|(l, _)| l.clone()).collect()
@@ -259,7 +269,7 @@ fn watch(app: &AppHandle) {
     };
     placed.0.lock().unwrap().last = seen.kept;
     for tick in 0u32.. {
-        let (docked, overlays, arranging) = {
+        let (docked, overlays, arranging, close) = {
             let mut inner = placed.0.lock().unwrap();
             // A pop out closed while placed never unplaces itself.
             let open = |l: &String| app.get_webview_window(l).is_some();
@@ -269,6 +279,7 @@ fn watch(app: &AppHandle) {
                 inner.docked.clone(),
                 inner.overlays.clone(),
                 inner.arranging,
+                std::mem::take(&mut inner.close_toggled),
             )
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
@@ -276,6 +287,7 @@ fn watch(app: &AppHandle) {
             hide_minimap(minimap);
         }
         if docked.is_empty() && overlays.is_empty() {
+            super::pad::drive(app, false);
             let mut inner = placed.0.lock().unwrap();
             // Checked again under the lock, so a pop out placed meanwhile
             // isn't left with no watch.
@@ -317,6 +329,9 @@ fn watch(app: &AppHandle) {
                 Err(e) => log::debug!("The left stick can't be read: {e:#}"),
             }
         }
+        if close {
+            seen.toggle.close();
+        }
         if let Some(game) = frame {
             dock::place_all(app, game, &docked);
         }
@@ -334,6 +349,7 @@ fn watch(app: &AppHandle) {
             seen.held.clear();
         }
         show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
+        super::pad::drive(app, drives(&seen, &overlays, arranging));
         hover_overlays(app, &mut seen, &overlays);
         super::drawer::follow(app, seen.up.get(MINIMAP).copied());
         std::thread::sleep(TICK);
@@ -487,6 +503,13 @@ fn show_overlays(
             Err(e) => log::warn!("Couldn't show or hide {label}: {e}"),
         }
     }
+}
+
+/// Whether the controller drives the dev panel: it's an overlay a click
+/// brought up, showing, and not being arranged.
+fn drives(seen: &Seen, overlays: &[(String, OverlayShape)], arranging: bool) -> bool {
+    let toggled = (overlays.iter()).any(|(l, o)| l == DEV && o.show == Show::Toggle);
+    toggled && seen.toggle.opened && !arranging && seen.up.get(DEV) == Some(&true)
 }
 
 /// Tells each shown overlay whether the cursor is on it, when that changes.
