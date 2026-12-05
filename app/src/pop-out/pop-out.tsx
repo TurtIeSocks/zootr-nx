@@ -10,7 +10,8 @@ import { commands } from "@/bindings";
 import { cn } from "@/lib/utils";
 import { FloatBar } from "@/pop-out/float-bar";
 import { openModeMenu } from "@/pop-out/mode-menu";
-import { backdrop, hasBar, useBar } from "@/pop-out/overlay";
+import { backdrop, hasBar, useArranging, useBar } from "@/pop-out/overlay";
+import { ResizeEdges } from "@/pop-out/resize-edges";
 import { useWindowFrame } from "@/pop-out/use-window-frame";
 import { useUi } from "@/stores/ui";
 
@@ -61,6 +62,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const [look] = useUi.usePath("pop.look");
   const floats = mode !== "window";
   const bar = useBar();
+  const arranging = useArranging();
 
   // The window's own background shows only where the page has none.
   useEffect(() => {
@@ -102,7 +104,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
     // biome-ignore lint/a11y/noStaticElementInteractions: the right-click menu is a shortcut; the bar's mode button and the dev header's reach it by keyboard.
     <div
       className={cn(
-        "flex h-screen flex-col",
+        "relative flex h-screen flex-col",
         look.background === "theme" && "bg-background",
       )}
       style={{ ...backdrop(look), opacity: look.opacity }}
@@ -113,6 +115,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       onBlur={leave}
     >
       {bar && <FloatBar title={title} waiting={mode === "docked" && !game} />}
+      {arranging && <ResizeEdges />}
       <div
         className={hasBar(mode) && collapsed ? "hidden" : "min-h-0 flex-1"}
         style={look.scale === 1 ? undefined : { zoom: look.scale }}

@@ -66,8 +66,13 @@ vi.mock("@/bindings", () => ({
   },
   events: {
     arranging: {
+      // Every listener hears it, as the app's event reaches them all.
       listen: (cb: (e: { payload: boolean }) => void) => {
-        onArranging = cb;
+        const was = onArranging;
+        onArranging = (e) => {
+          was?.(e);
+          cb(e);
+        };
         return Promise.resolve(() => {});
       },
     },
@@ -92,6 +97,7 @@ const win = {
   }),
   close: vi.fn(() => Promise.resolve()),
   startDragging: vi.fn(() => Promise.resolve()),
+  startResizeDragging: vi.fn((_: string) => Promise.resolve()),
   outerPosition: vi.fn(() => Promise.resolve({ x: 120, y: 240 })),
   outerSize: vi.fn(() => Promise.resolve({ width: 640, height: 480 })),
   onMoved: vi.fn((cb: () => void) => {
@@ -463,6 +469,12 @@ test("an overlay keeps where the game put it, and has no bar till arranged", asy
   expect(screen.getByRole("button", { name: "Window mode" })).toBeTruthy();
   // It has nothing to collapse to.
   expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
+  // Its edges and corners resize it, and show that they do.
+  const corner = document.querySelector('[data-edge="SouthEast"]');
+  fireEvent.pointerDown(corner as Element, { button: 0 });
+  expect(win.startResizeDragging).toHaveBeenCalledWith("SouthEast");
+  act(() => onArranging?.({ payload: false }));
+  expect(document.querySelector("[data-edge]")).toBeNull();
 });
 
 test("an overlay moved while arranging keeps its spot on the game, not a window's", async () => {

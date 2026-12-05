@@ -63,9 +63,12 @@
         "default",
         {
           "identifier": "drag",
-          "description": "The main window moves by its sidebar top and topbar, and a floating pop out by its bar, marked data-tauri-drag-region.",
+          "description": "The main window moves by its sidebar top and topbar, and a floating pop out by its bar, marked data-tauri-drag-region. An overlay being arranged resizes by its edges.",
           "windows": ["main", "tracker", "map", "minimap", "dev", "section-*"],
-          "permissions": ["core:window:allow-start-dragging"]
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "core:window:allow-start-resize-dragging"
+          ]
         }
       ]
     }
