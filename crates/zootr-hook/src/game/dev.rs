@@ -155,6 +155,20 @@ pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option
     ]))
 }
 
+/// Keeps the game's minimap hidden while the app's stands in for it, in
+/// any seed (not only a dev one): the app sets the switch, and gives the
+/// minimap back itself.
+///
+/// # Safety
+/// Only the hooked function's entry calls this.
+pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets) {
+    if shared(main).switches.load(Ordering::Relaxed) & crate::switches::HIDE_MINIMAP != 0
+        && let Some(gd) = unsafe { single(main, o.gamedata) }
+    {
+        unsafe { set_bool(main, o, gd, crate::switches::NO_MINIMAP, true) };
+    }
+}
+
 pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, value: bool) {
     let set: SetBool = unsafe { func(main, o.set_bool) };
     unsafe { set(gd, value as u32, hash) }
