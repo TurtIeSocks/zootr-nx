@@ -2,9 +2,11 @@
 //! or overlays on it ([`super::overlay`]). While any is, a thread reads
 //! where the game's window is ten times a second, says so when it changes
 //! ([`GameFrame`]), and moves them to fit. For overlays it also reads the
-//! left stick's clicks, shows and hides each by its [`Show`] (all show
-//! with no game, so none is out of reach), and hides the
-//! game's minimap while the app's own is one.
+//! left stick's clicks, shows and hides each by its [`Show`], and hides the
+//! game's minimap while the app's own is one. Overlays live with the game:
+//! they show only while its window is on screen (not with no game, nor
+//! with the game on another desktop), and while being arranged, on the
+//! game's last frame when it's gone.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -28,6 +30,8 @@ const TICK: Duration = Duration::from_millis(100);
 /// target can change and the game can restart, and a hidden minimap is
 /// asked for again, for a game started since.
 const PIDS_EVERY: u32 = 20;
+/// The part of `ui.json` that keeps the game's window as last seen still.
+const LAST_FRAME: &str = "gameFrame";
 /// The pop out that stands in for the game's minimap.
 pub(crate) const MINIMAP: &str = "minimap";
 /// Whether the game's minimap is hidden, as the app last asked.
@@ -67,6 +71,9 @@ struct Inner {
     arranging: bool,
     watching: bool,
     frame: Option<Frame>,
+    /// The game's window as last seen, kept across runs: where overlays
+    /// are arranged while there's no game.
+    last: Option<Frame>,
 }
 
 impl Placed {
@@ -96,7 +103,7 @@ impl Placed {
         let label = window.label().to_string();
         inner.docked.retain(|(l, _)| *l != label);
         if overlay.on.is_none()
-            && let Some(game) = inner.frame
+            && let Some(game) = inner.on()
         {
             overlay.on = dock::logical_frame(window).map(|w| OnGame::from(&w, &game));
         }
@@ -145,7 +152,7 @@ impl Placed {
     /// moves aren't a new spot), with no game, or for no overlay.
     pub(crate) fn spot(&self, window: &WebviewWindow) -> Option<OnGame> {
         let mut inner = self.0.lock().unwrap();
-        let (game, arranging) = (inner.frame?, inner.arranging);
+        let (game, arranging) = (inner.on()?, inner.arranging);
         let (_, overlay) = (inner.overlays.iter_mut()).find(|(l, _)| l == window.label())?;
         if !arranging && overlay.on.is_some() {
             return None;
@@ -161,6 +168,12 @@ impl Placed {
 }
 
 impl Inner {
+    /// The frame overlays sit on: the game's window, or while arranging
+    /// with no game, where it last was.
+    fn on(&self) -> Option<Frame> {
+        self.frame.or(self.last.filter(|_| self.arranging))
+    }
+
     /// Starts the watch if it isn't running.
     fn watch(&mut self, app: &AppHandle) {
         if !self.watching {
@@ -177,6 +190,12 @@ struct Seen {
     pids: Vec<i32>,
     told: Option<Option<Frame>>,
     toggle: Toggle,
+    /// The game's window a tick ago, and as last kept in `ui.json`: a frame
+    /// is kept once it holds still for a tick.
+    steady: Option<Frame>,
+    kept: Option<Frame>,
+    /// Whether the overlays were being arranged a tick ago.
+    arranged: bool,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
 }
@@ -185,7 +204,11 @@ struct Seen {
 /// windows after it.
 fn watch(app: &AppHandle) {
     let placed = app.state::<Placed>();
-    let mut seen = Seen::default();
+    let mut seen = Seen {
+        kept: crate::ui::saved(LAST_FRAME).and_then(|v| serde_json::from_value(v).ok()),
+        ..Seen::default()
+    };
+    placed.0.lock().unwrap().last = seen.kept;
     for tick in 0u32.. {
         let (docked, overlays, arranging) = {
             let mut inner = placed.0.lock().unwrap();
@@ -222,7 +245,13 @@ fn watch(app: &AppHandle) {
             .ok()
             .flatten()
             .map(|w| w.frame);
-        placed.0.lock().unwrap().frame = frame;
+        let on = {
+            let mut inner = placed.0.lock().unwrap();
+            inner.frame = frame;
+            inner.last = frame.or(inner.last);
+            inner.on()
+        };
+        keep_frame(app, &mut seen, frame);
         if seen.told != Some(frame) {
             seen.told = Some(frame);
             if let Err(e) = GameFrame(frame).emit(app) {
@@ -237,12 +266,36 @@ fn watch(app: &AppHandle) {
         }
         if let Some(game) = frame {
             dock::place_all(app, game, &docked);
-            if !arranging {
-                place_overlays(app, game, &overlays);
-            }
+        }
+        // Arranged where they'd sit on the game, then left to be dragged.
+        let started = arranging && !seen.arranged;
+        seen.arranged = arranging;
+        if let Some(game) = on
+            && (!arranging || (started && frame.is_none()))
+        {
+            place_overlays(app, game, &overlays);
         }
         show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
         std::thread::sleep(TICK);
+    }
+}
+
+/// Keeps the game's window in `ui.json` once it has held still for a tick,
+/// so overlays can be arranged on it after it's gone, in this run or the
+/// next. A fullscreen game slides in and out over a few ticks.
+fn keep_frame(app: &AppHandle, seen: &mut Seen, frame: Option<Frame>) {
+    let steady = frame.is_some() && frame == seen.steady;
+    seen.steady = frame;
+    if !steady || frame == seen.kept {
+        return;
+    }
+    let file = app.state::<crate::ui::UiFile>();
+    match serde_json::to_value(frame).map_err(anyhow::Error::from) {
+        Ok(value) => match crate::ui::keep(&file, LAST_FRAME, value) {
+            Ok(()) => seen.kept = frame,
+            Err(e) => log::warn!("Couldn't keep where the game's window is: {e:#}"),
+        },
+        Err(e) => log::warn!("Couldn't keep where the game's window is: {e}"),
     }
 }
 
@@ -285,8 +338,8 @@ fn place_overlays(app: &AppHandle, game: Frame, overlays: &[(String, OverlayShap
     }
 }
 
-/// Shows each overlay that's up and hides the rest. While there's no game
-/// every one shows where it sits, so its menu can still be reached.
+/// Shows each overlay that's up and hides the rest. With no game on screen
+/// none is up, unless they're being arranged.
 fn show_overlays(
     app: &AppHandle,
     seen: &mut Seen,
@@ -296,7 +349,7 @@ fn show_overlays(
 ) {
     seen.up.retain(|l, _| overlays.iter().any(|(o, _)| o == l));
     for (label, overlay) in overlays {
-        let up = !game || seen.toggle.shows(overlay.show, arranging);
+        let up = (game || arranging) && seen.toggle.shows(overlay.show, arranging);
         if seen.up.get(label) == Some(&up) {
             continue;
         }
@@ -313,5 +366,35 @@ fn show_overlays(
             }
             Err(e) => log::warn!("Couldn't show or hide {label}: {e}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GAME: Frame = Frame {
+        x: 0.0,
+        y: 39.0,
+        width: 1800.0,
+        height: 1130.0,
+    };
+
+    #[test]
+    fn overlays_sit_on_the_game_or_while_arranging_on_where_it_last_was() {
+        let mut inner = Inner {
+            last: Some(GAME),
+            ..Inner::default()
+        };
+        // No game on screen: nowhere, so they stay hidden.
+        assert_eq!(inner.on(), None);
+        inner.arranging = true;
+        assert_eq!(inner.on(), Some(GAME));
+        // The game itself wins over where it last was.
+        let moved = Frame { x: 50.0, ..GAME };
+        inner.frame = Some(moved);
+        assert_eq!(inner.on(), Some(moved));
+        inner.arranging = false;
+        assert_eq!(inner.on(), Some(moved));
     }
 }

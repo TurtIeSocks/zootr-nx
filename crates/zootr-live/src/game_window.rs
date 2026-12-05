@@ -7,12 +7,12 @@
 use std::path::Path;
 
 use anyhow::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// A window's frame in the desktop's coordinates: from the top left of the
 /// main screen, in points on the Mac (what the app's windows are placed in,
 /// as logical pixels).
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Frame {
     pub x: f64,
