@@ -73,18 +73,20 @@ impl<M: Memory> Dev<M> {
         })
     }
 
-    /// Take `buttons` from the game for the app's dev panel, or let go of
-    /// them with none. False, writing nothing, while the Randomizer tab's
-    /// page holds the controller: it's the game's own.
+    /// Take `buttons` from the game for the app's dev panel, renewing the
+    /// take's lease, or let go of them with none. Call it at least every
+    /// half second while taking, or the hook lets go. False, writing
+    /// nothing, while the Randomizer tab's page holds the controller: it's
+    /// the game's own.
     pub fn take(&self, buttons: u32) -> Result<bool> {
         let at = self.main + u64::from(overlay::TAKES);
         let now = self.game.u32(at)?;
         if now != 0 && now & overlay::BY_APP == 0 {
             return Ok(false);
         }
-        let next = match buttons {
+        let next = match buttons & !overlay::APP_BITS {
             0 => 0,
-            b => b | overlay::BY_APP,
+            b => b | overlay::APP_BITS,
         };
         if next != now {
             self.game.write(at, &next.to_le_bytes())?;
@@ -165,7 +167,12 @@ mod tests {
         let dev = shared();
         let at = dev.main + u64::from(overlay::TAKES);
         assert!(dev.take(0b11).unwrap());
-        assert_eq!(dev.game.u32(at).unwrap(), 0b11 | overlay::BY_APP);
+        assert_eq!(dev.game.u32(at).unwrap(), 0b11 | overlay::APP_BITS);
+        // A read spent some of the lease: the next take renews it.
+        let spent = overlay::spend_lease(0b11 | overlay::APP_BITS).unwrap();
+        dev.game.write(at, &spent.to_le_bytes()).unwrap();
+        assert!(dev.take(0b11).unwrap());
+        assert_eq!(dev.game.u32(at).unwrap(), 0b11 | overlay::APP_BITS);
         assert!(dev.take(0).unwrap());
         assert_eq!(dev.game.u32(at).unwrap(), 0);
         // The Randomizer tab's page holds it.

@@ -124,8 +124,12 @@ pub unsafe extern "C" fn npad_states(states: *mut u8, n: i32) -> i32 {
         .ui
         .with(|s| (s.read(now, &slots, ms, clock), s.cycling()));
     // The Randomizer tab's page or the app's dev panel takes its keys, as
-    // the rows read them.
-    let takes = Buttons(shared(main).takes.load(Relaxed) & !crate::overlay::BY_APP);
+    // the rows read them. The app's take spends its lease.
+    let word = shared(main).takes.load(Relaxed);
+    if word & crate::overlay::BY_APP != 0 {
+        let _ = (shared(main).takes).fetch_update(Relaxed, Relaxed, crate::overlay::spend_lease);
+    }
+    let takes = Buttons(word & !crate::overlay::APP_BITS);
     if takes.0 != 0 {
         // SAFETY: as above.
         let (x, y) = unsafe {
