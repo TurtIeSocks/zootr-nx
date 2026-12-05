@@ -125,15 +125,19 @@ pub fn near(placed: Vec<Placement>, link: [f32; 3], yaw: f32, radius: f32, all: 
     near
 }
 
-/// How far from Link, measured flat, an actor no placement made is one he
-/// carries rather than a thing around him: his sword, shield, stick and
-/// ocarina stood 0.1 to 0.2 m off him, Navi 0.6 (slot, 2026-12-05).
-const CARRIED: f32 = 1.0;
+/// How far from Link, measured flat, an actor no placement made can stand
+/// and be inside his body: his sword, sheath, shield, stick and ocarina
+/// stood 0.1 to 0.2 m off him (slot, 2026-12-05).
+const BODY_WIDE: f32 = 0.5;
+/// How far above his feet such an actor can stand and be inside his body:
+/// the same stood 0 to 1.0 m up (slot, 2026-12-05).
+const BODY_TALL: f32 = 1.5;
 
-/// Whether `a`, no placement's, goes with Link at `link`: what he
-/// carries, and his fairy wherever she flies.
+/// Whether `a`, no placement's, goes with Link at `link`: his fairy
+/// wherever she flies, and what stands inside his body.
 fn carried(a: &crate::dev::Near, link: [f32; 3]) -> bool {
-    a.hash.is_none() && (a.name == actor::NPC_NAVI.get() || flat(link, a.at) <= CARRIED)
+    let inside = flat(link, a.at) <= BODY_WIDE && (0.0..=BODY_TALL).contains(&(a.at[1] - link[1]));
+    a.hash.is_none() && (a.name == actor::NPC_NAVI.get() || inside)
 }
 
 /// Where a thing around Link is known from.
@@ -168,11 +172,13 @@ fn shown(hidden: &Hidden) -> bool {
     *hidden == Hidden::Shown
 }
 
-/// Things nearest first, at most `most`, and how many more were left out.
+/// Things nearest first, at most `most`, how many more were left out, and
+/// how many live actors were left out as Link's own ([`carried`]).
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Things {
     pub things: Vec<Thing>,
     pub left: usize,
+    pub carried: usize,
 }
 
 /// Of `placed` and the `live` actors, what Link can see or touch within
@@ -180,7 +186,7 @@ pub struct Things {
 /// placement within `radius` is always there: `live` where its actor
 /// stands when one is loaded, whatever that actor is called, else
 /// `placed`. A live actor no placement of the map made is `live` with no
-/// hash, unless it goes with Link ([`carried`]).
+/// hash, unless it goes with Link ([`carried`]): those are counted.
 pub fn things(
     placed: Vec<Placement>,
     live: Vec<crate::dev::Near>,
@@ -212,15 +218,21 @@ pub fn things(
             let reach = flat(link, p.pose.at).min(flat(link, at));
             (reach <= radius).then(|| thing(p.name, p.hash, at, actor))
         });
-    let unplaced = (live.iter())
-        .filter(|a| a.hash.is_none_or(|h| !hashes.contains(&h)))
-        .filter(|a| seen(&a.name) && !carried(a, link) && flat(link, a.at) <= radius)
+    let (carried, unplaced): (Vec<_>, Vec<_>) = (live.iter())
+        .filter(|a| a.hash.is_none_or(|h| !hashes.contains(&h)) && seen(&a.name))
+        .partition(|a| carried(a, link));
+    let unplaced = (unplaced.into_iter())
+        .filter(|a| flat(link, a.at) <= radius)
         .map(|a| thing(a.name.clone(), a.hash, a.at, Some(a)));
     let mut things: Vec<Thing> = from_map.chain(unplaced).collect();
     things.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     let left = things.len().saturating_sub(most);
     things.truncate(most);
-    Things { things, left }
+    Things {
+        things,
+        left,
+        carried: carried.len(),
+    }
 }
 
 /// The ground around Link by clock hour and each thing in reach, from the
@@ -332,9 +344,12 @@ impl fmt::Display for Surveyed {
         for t in &self.things.things {
             write!(f, "\n{t}")?;
         }
-        match self.things.left {
+        if self.things.left > 0 {
+            write!(f, "\nand {} more", self.things.left)?;
+        }
+        match self.things.carried {
             0 => Ok(()),
-            n => write!(f, "\nand {n} more"),
+            n => write!(f, "\n{n} carried by Link left out"),
         }
     }
 }
@@ -455,7 +470,7 @@ mod tests {
         assert_eq!(json["from"], "placed");
         assert_eq!(json["hash"], 8);
         assert!(json.get("hidden").is_none());
-        assert_eq!(things.left, 0);
+        assert_eq!((things.left, things.carried), (0, 0));
     }
 
     /// Link's house: what he carries and his fairy go with him, and a
@@ -489,6 +504,42 @@ mod tests {
         assert_eq!(box_.hidden, Hidden::Game);
         assert!(box_.to_string().ends_with(", live, hidden by the game"));
         assert_eq!(serde_json::to_value(box_).unwrap()["hidden"], "game");
+        assert_eq!(things.carried, 3);
+    }
+
+    /// Only what stands inside Link's body goes with him: a thing above
+    /// him is listed, and a placement at his feet always is.
+    #[test]
+    fn what_stands_above_link_is_listed_and_what_he_carries_is_counted() {
+        let placed = vec![hashed("Obj_FakeSwitch", 6, [0.1, 0.0, 0.1])];
+        let actors = vec![
+            live("Enemy_FakeSkulltula", None, [0.2, 3.0, 0.0]),
+            live("Weapon_FakeShield", None, [0.2, 0.8, 0.0]),
+        ];
+        let things = things(placed, actors, HERE, 0.0, 12.0, MOST);
+        assert_eq!(
+            listed(&things),
+            [
+                ("Obj_FakeSwitch", Some(6), Source::Placed),
+                ("Enemy_FakeSkulltula", None, Source::Live),
+            ]
+        );
+        assert_eq!(things.carried, 1);
+        let surveyed = Surveyed {
+            map: "FakeHouse".into(),
+            link: HERE,
+            yaw: 0.0,
+            on_mesh: true,
+            ground: vec![],
+            things,
+        };
+        assert!(
+            surveyed
+                .to_string()
+                .ends_with("\n1 carried by Link left out"),
+            "{surveyed}"
+        );
+        assert_eq!(serde_json::to_value(&surveyed).unwrap()["carried"], 1);
     }
 
     #[test]
