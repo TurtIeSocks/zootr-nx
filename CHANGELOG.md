@@ -3,6 +3,49 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.27.0] - 2026-12-05
+
+### Added
+
+- Base64 is open to other crates
+- A run has boxes, frames, answers and a report
+- The app can take the controller for its dev panel
+- Dev takes the controller's buttons and reads what's held
+- The dev panel takes the controller while a click has it up
+- The controller moves through the dev panel and presses its controls
+- The mode menu's picks get a controller path in the dev panel
+- One target for every verb, a hash, a point or a name
+- Find, the exact names the other verbs take
+- Play says what it did, and refuses an event the game lacks
+- A move, a song, a weapon and a push's way read from JSON
+- An apply and a value print themselves
+- A bounds reader hands back the dump it was given
+
+### Fixed
+
+- A frame id is this run's, once
+- Old runs are pruned, never a live one or a stranger's folder
+- A read that fails for good drops the connection
+- An act that never saw the screen quiet leaves it busy
+- A refused call does nothing, and its reads are timed
+- Answers cite frames by name, and a run with no slot has no report
+- A run that can't keep its files gives its slot back
+- The game's input lives as long as its connection
+- A call refused for its arguments never reaches the game
+- An overlay steps aside for the fullscreen game's title strip
+- An app's take ends on its own once the app stops renewing it
+- Pop outs close with the main window, so the app quits
+- A move's and a push's clock hour and time are checked in the library
+- Play sends any event, and offers the dump's like it
+- A name the map doesn't place says what it does place close
+- Every target takes a point with a leading minus
+- A point is three finite numbers
+- Find says where it looked, and lists a start's own words
+- Shop slots stand in their shop's part
+- Name the stand-ins map for clippy
+- Every shuffle sells every shop slot
+- A hash past i64's max no longer reads as broken TOML
+
 ## [0.26.0] - 2026-12-05
 
 ### Added
