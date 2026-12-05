@@ -363,18 +363,6 @@ impl Frame {
         }
     }
 
-    /// [`Frame::gated`] with nothing to refuse it. For tests.
-    #[cfg(test)]
-    pub async fn call<T: Send + 'static>(
-        &self,
-        tool: &'static str,
-        budget: Duration,
-        cancelled: impl Future<Output = ()>,
-        verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
-    ) -> Result<T, Box<Said>> {
-        self.gated(tool, budget, cancelled, || None, verb).await
-    }
-
     /// `verb` on the run's game on a worker thread, after the calls that
     /// came before it, within `budget`, refused with what `gate` says once
     /// the call has its turn and a run, before the game is reached.
@@ -537,7 +525,7 @@ mod tests {
     async fn child(frame: &Frame, budget: Duration) -> Result<bool, Box<Said>> {
         let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
         frame
-            .call("state", budget, std::future::pending(), verb)
+            .gated("state", budget, std::future::pending(), || None, verb)
             .await
     }
 
@@ -614,7 +602,7 @@ mod tests {
     async fn a_read_that_failed_for_good_drops_the_connection_though_the_verb_answered() {
         let (frame, fakes) = held([Act::Hangs]).await;
         let verb = |game: &mut dyn Play| Ok(game.stated().is_err());
-        let call = frame.call("state", SHORT, std::future::pending(), verb);
+        let call = frame.gated("state", SHORT, std::future::pending(), || None, verb);
         assert!(call.await.unwrap(), "the read failed");
         assert!(child(&frame, SHORT).await.is_ok());
         assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
@@ -627,7 +615,7 @@ mod tests {
             let _ = game.stated();
             Ok(completed(game, Said::done("FakeDone", "fake"), &mut false))
         };
-        let said = frame.call("state", SHORT, std::future::pending(), verb);
+        let said = frame.gated("state", SHORT, std::future::pending(), || None, verb);
         let said = said.await.unwrap();
         // The busy read answers whatever the deadline: it was never asked.
         assert_eq!((said.link, said.open), (None, None));
@@ -667,7 +655,7 @@ mod tests {
                 let _ = cancelled.await;
             };
             let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
-            frame.call("state", LONG, cancelled, verb).await
+            frame.gated("state", LONG, cancelled, || None, verb).await
         })
     }
 
@@ -704,7 +692,12 @@ mod tests {
         let cancelled = async {
             let _ = cancelled.await;
         };
-        assert!(frame.call("state", LONG, cancelled, verb).await.unwrap());
+        assert!(
+            frame
+                .gated("state", LONG, cancelled, || None, verb)
+                .await
+                .unwrap()
+        );
         let line = frame.line.lock().await;
         assert_eq!(line.as_ref().unwrap().deadline.left(), Ok(None));
         drop(line);
@@ -743,7 +736,7 @@ mod tests {
         let (frame, fakes) = held([]).await;
         let verb = |_: &mut dyn Play| -> Result<bool> { std::panic::panic_any(Bomb) };
         let said = frame
-            .call("state", SHORT, std::future::pending(), verb)
+            .gated("state", SHORT, std::future::pending(), || None, verb)
             .await;
         assert_eq!(
             said.unwrap_err().to_string(),

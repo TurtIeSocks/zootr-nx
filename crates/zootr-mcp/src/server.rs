@@ -29,15 +29,62 @@ use crate::world::{Times, World};
 /// The control card: what each button does, for a player.
 pub(crate) const CARD: &str = include_str!("card.txt");
 
-/// What the server is, before the card in its instructions.
-const ABOUT: &str = "Plays the game for one player: each tool reads or acts on the run's game, \
-    and every answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
-    begins with start and ends with finish. The senses (state, see, frame) work past the run's \
-    box; acts don't, nor past the open question's minutes, nor while the screen is busy after an \
-    act (dismiss closes it). Every act saves a frame; an answer cites frames.";
+/// A tool that runs on the run's game: what it is to the gate, and its
+/// budget past a sense's.
+struct Tool {
+    name: &'static str,
+    role: Role,
+    budget: Option<Duration>,
+}
 
-/// `dismiss`'s budget: a dozen presses of A with their waits.
-const DISMISS: Duration = Duration::from_secs(30);
+/// The tools on the run's game. `start` and `finish` run alone.
+const PLAYED: [Tool; 5] = [
+    Tool {
+        name: "state",
+        role: Role::Sense,
+        budget: None,
+    },
+    Tool {
+        name: "see",
+        role: Role::Sense,
+        budget: None,
+    },
+    Tool {
+        name: "frame",
+        role: Role::Sense,
+        budget: None,
+    },
+    Tool {
+        name: "answer",
+        role: Role::Neither,
+        budget: None,
+    },
+    // A dozen presses of A with their waits.
+    Tool {
+        name: "dismiss",
+        role: Role::Clears,
+        budget: Some(Duration::from_secs(30)),
+    },
+];
+
+/// The tool on the run's game called `name`.
+fn tool(name: &str) -> &'static Tool {
+    (PLAYED.iter().find(|t| t.name == name)).unwrap_or_else(|| panic!("no tool {name}"))
+}
+
+/// The names of the tools whose role is one of `roles`, as a list.
+fn named(roles: &[Role]) -> String {
+    let names: Vec<_> = PLAYED
+        .iter()
+        .filter(|t| roles.contains(&t.role))
+        .map(|t| t.name)
+        .collect();
+    names.join(", ")
+}
+
+/// A tool's arguments when it takes none.
+#[derive(Serialize)]
+struct Nothing {}
 
 /// The server: its tools, the frame they run in, and the run.
 #[derive(Clone)]
@@ -116,24 +163,41 @@ impl Server {
         said.result()
     }
 
-    /// `verb` on the run's game as `tool`, a `role`, within `budget`,
-    /// once the gate lets it: an act's frame saved as it ends, then the
-    /// answer completed from the game, all timed as the call. A verb
-    /// that refuses did nothing: no frame, no reads, the latch as it was.
-    async fn played(
+    /// `verb` with `args` on the run's game as the tool `name`, its role
+    /// and budget as [`PLAYED`] has them.
+    async fn played<A: Serialize + Send + 'static>(
+        &self,
+        name: &'static str,
+        args: A,
+        context: &RequestContext<RoleServer>,
+        verb: impl FnOnce(&mut dyn Play, &Runner, A) -> anyhow::Result<Said> + Send + 'static,
+    ) -> CallToolResult {
+        let Tool { role, budget, .. } = *tool(name);
+        let budget = budget.unwrap_or(self.sense);
+        let cancelled = context.ct.cancelled();
+        (self.playing(name, role, budget, args, cancelled, verb)).await
+    }
+
+    /// `verb` with `args` on the run's game as `tool`, a `role`, within
+    /// `budget`, once the gate lets it: an act's frame saved as it ends,
+    /// then the answer completed from the game, all timed as the call. A
+    /// verb that refuses did nothing: no frame, no reads, the latch as it
+    /// was.
+    async fn playing<A: Serialize + Send + 'static>(
         &self,
         tool: &'static str,
         role: Role,
         budget: Duration,
-        args: Value,
-        context: &RequestContext<RoleServer>,
-        verb: impl FnOnce(&mut dyn Play, &Runner) -> anyhow::Result<Said> + Send + 'static,
+        args: A,
+        cancelled: impl Future<Output = ()>,
+        verb: impl FnOnce(&mut dyn Play, &Runner, A) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
+        let logged = json!(args);
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play| {
             crate::timings::call(tool, || {
                 let was = runner.boxes.acting(role);
-                let said = answered(verb(game, &runner))?;
+                let said = answered(verb(game, &runner, args))?;
                 if said.kind == Kind::Refused {
                     runner.boxes.refused(was);
                     return Ok(said);
@@ -149,11 +213,10 @@ impl Server {
             })
         };
         let gate = || self.runner.boxes.gate(role, self.runner.world.now());
-        let cancelled = context.ct.cancelled();
         let said = (self.frame)
             .gated(tool, budget, cancelled, gate, verb)
             .await;
-        self.said(tool, args, said.unwrap_or_else(|said| *said))
+        self.said(tool, logged, said.unwrap_or_else(|said| *said))
     }
 
     /// Progress notes on what `start` does, every [`Times::note`], when
@@ -235,20 +298,19 @@ impl Server {
         Parameters(answer): Parameters<Answer>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let args = json!(answer);
-        let verb = move |game: &mut dyn Play, runner: &Runner| runner.answered(game, answer);
-        (self.played("answer", Role::Neither, self.sense, args, &context, verb)).await
+        let verb = |game: &mut dyn Play, runner: &Runner, answer| runner.answered(game, answer);
+        self.played("answer", answer, &context, verb).await
     }
 
     #[tool(
         description = "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record."
     )]
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        let verb = |game: &mut dyn Play, _: &Runner| {
+        let verb = |game: &mut dyn Play, _: &Runner, _| {
             let (stated, placed) = game.read()?;
             Ok(read(stated, placed))
         };
-        (self.played("state", Role::Sense, self.sense, json!({}), &context, verb)).await
+        self.played("state", Nothing {}, &context, verb).await
     }
 
     #[tool(
@@ -259,8 +321,7 @@ impl Server {
         Parameters(seeing): Parameters<Seeing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let args = json!(seeing);
-        let verb = move |game: &mut dyn Play, runner: &Runner| {
+        let verb = |game: &mut dyn Play, runner: &Runner, seeing: Seeing| {
             let shots = &runner.shots;
             let id = match seeing.frame {
                 Some(id) if !shots.has(&id) => {
@@ -286,7 +347,7 @@ impl Server {
                 ..Said::done("seen", why)
             })
         };
-        (self.played("see", Role::Sense, self.sense, args, &context, verb)).await
+        self.played("see", seeing, &context, verb).await
     }
 
     #[tool(
@@ -297,8 +358,7 @@ impl Server {
         Parameters(framing): Parameters<Framing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let args = json!(framing);
-        let verb = move |game: &mut dyn Play, runner: &Runner| {
+        let verb = |game: &mut dyn Play, runner: &Runner, framing| {
             let Framing { name, caption } = framing;
             if !zootr::kept::plain(&name) {
                 let why = format!("an evidence name is one plain word, not {name:?}");
@@ -318,14 +378,14 @@ impl Server {
                 ..Said::done("saved", why)
             })
         };
-        (self.played("frame", Role::Sense, self.sense, args, &context, verb)).await
+        self.played("frame", framing, &context, verb).await
     }
 
     #[tool(
         description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse."
     )]
     async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        let verb = |game: &mut dyn Play, _: &Runner| {
+        let verb = |game: &mut dyn Play, _: &Runner, _| {
             let dismissed = game.dismiss()?;
             let said = match dismissed.quiet {
                 true => Said::done("quiet", dismissed.to_string()),
@@ -336,13 +396,24 @@ impl Server {
                 ..said
             })
         };
-        (self.played("dismiss", Role::Clears, DISMISS, json!({}), &context, verb)).await
+        self.played("dismiss", Nothing {}, &context, verb).await
     }
 }
 
-/// The server's instructions: what it is, then the control card.
+/// The server's instructions: what it is, its tools by role, then the
+/// control card.
 fn instructions() -> String {
-    format!("{ABOUT}\n\n{CARD}")
+    let senses = named(&[Role::Sense]);
+    let acts = named(&[Role::Act, Role::Clears]);
+    let clears = named(&[Role::Clears]);
+    format!(
+        "Plays the game for one player: each tool reads or acts on the run's game, and every \
+         answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
+         begins with start and ends with finish. The senses ({senses}) and answer work past the \
+         run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
+         the screen is busy after an act ({clears} closes it). Every act saves a frame; an \
+         answer cites frames.\n\n{CARD}"
+    )
 }
 
 #[tool_handler]
@@ -436,6 +507,13 @@ mod tests {
             "answer", "dismiss", "finish", "frame", "see", "start", "state",
         ];
         assert_eq!(names, all);
+        let mut played: Vec<_> = PLAYED
+            .iter()
+            .map(|t| t.name)
+            .chain(["start", "finish"])
+            .collect();
+        played.sort();
+        assert_eq!(played, all, "every tool on the game has its role");
         let said = call(&client, "state").await;
         assert_eq!(said["kind"], "done");
         let link = json!({
@@ -829,6 +907,11 @@ mod tests {
             instructions.len()
         );
         assert!(instructions.ends_with(CARD));
+        assert!(instructions.contains("The senses (state, see, frame) and answer work"));
+        assert!(
+            instructions.contains("The acts (dismiss) don't"),
+            "{instructions}"
+        );
         for row in [
             "- Left stick: walk",
             "- LS click: nothing.",
