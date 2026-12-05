@@ -9,6 +9,7 @@ import { SectionWindow } from "@/items/section-window";
 import { TrackerWindow } from "@/items/tracker-window";
 import { applyTheme, followSystem } from "@/lib/theme";
 import { MapWindow } from "@/map/map-window";
+import { DrawerWindow } from "@/map/minimap-drawer";
 import { PopOut } from "@/pop-out/pop-out";
 import { init, useUi } from "@/stores/ui";
 import "@/styles/globals.css";
@@ -33,6 +34,7 @@ const shown = (): ReactNode => {
         <SectionWindow section={section} />
       </PopOut>
     );
+  if (label === "drawer") return <DrawerWindow />;
   const pop = WINDOWS[label];
   if (!pop) return <App />;
   const [title, node, fits] = pop;

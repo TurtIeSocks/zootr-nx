@@ -282,6 +282,18 @@ export const commands = {
 	 *  once the game is first seen if it had none.
 	 */
 	overlaySpot: () => __TAURI_INVOKE<OnGame | null>("overlay_spot"),
+	/**
+	 *  Shows `hash`'s card in the minimap's drawer, `width` wide, or with none
+	 *  slides the drawer shut. Async, since the first call builds its window.
+	 */
+	minimapDrawer: (hash: string | null, width: number | null) => typedError<null, string>(__TAURI_INVOKE("minimap_drawer", { hash, width })),
+	/**  What the drawer shows now: its page asks once it's up. */
+	drawerCard: () => __TAURI_INVOKE<DrawerCard>("drawer_card"),
+	/**
+	 *  Hides the drawer once its card has slid shut, unless another was
+	 *  picked meanwhile.
+	 */
+	drawerShut: () => typedError<null, string>(__TAURI_INVOKE("drawer_shut")),
 	/**  Why docking can't work here, or none when it can. */
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
@@ -355,6 +367,7 @@ export const events = {
 	arranging: makeEvent<Arranging, Arranging>("arranging"),
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
+	drawerCard: makeEvent<DrawerCard, DrawerCard>("drawer-card"),
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
 	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
@@ -905,6 +918,15 @@ export type DoorRow = {
 /**  The installed seed's doors, once one is revealed or hidden again. */
 export type DoorsEvent = {
 	doors: DoorRow[],
+};
+
+/**
+ *  The check the drawer shows, if any, and the minimap's edge it opens
+ *  from.
+ */
+export type DrawerCard = {
+	hash: string | null,
+	side: Edge,
 };
 
 /**  The dungeon a row of the Dungeons section is for. */

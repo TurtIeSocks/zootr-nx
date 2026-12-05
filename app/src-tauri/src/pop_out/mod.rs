@@ -5,9 +5,12 @@
 //! against a side of the game's window ([`dock`]), or an Overlay: floating
 //! and on the game's picture ([`overlay`]). The game's window places both
 //! ([`watch`]). On the Mac a floating one is a non-activating panel
-//! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]).
+//! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]). The
+//! minimap overlay shows a check's card in a drawer beside it
+//! ([`drawer`]).
 
 mod dock;
+pub(crate) mod drawer;
 mod menu;
 mod overlay;
 mod panel;
@@ -22,6 +25,7 @@ use tauri::{
 use zootr_live::game_window::Frame;
 
 pub(crate) use dock::DockSide;
+pub(crate) use drawer::{Drawer, DrawerCard};
 pub(crate) use menu::{install as install_menu, picked as menu_picked};
 pub(crate) use overlay::{OnGame, OverlayShape};
 pub(crate) use watch::{Arranging, GameFrame, Hovered, MINIMAP, Placed, hides_minimap};
@@ -107,7 +111,35 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
-    let floats = saved_mode(label) != PopMode::Window;
+    let window = build(app, label, saved_mode(label) != PopMode::Window)?;
+    menu::refresh(app, None);
+    let (app, label) = (app.clone(), label.to_string());
+    window.on_window_event(move |event| match event {
+        // A panel closes as a window, the plugin's way: WebKit lets go of
+        // it through the window's own class.
+        WindowEvent::CloseRequested { .. } => {
+            if let Some(window) = app.get_webview_window(&label)
+                && let Err(e) = panel::set(&window, false)
+            {
+                log::warn!("{label} closes as a panel: {e}");
+            }
+        }
+        WindowEvent::Destroyed => {
+            panel::forget(&app, &label);
+            menu::refresh(&app, Some(&label));
+            if label == MINIMAP {
+                drawer::close(&app);
+            }
+        }
+        _ => {}
+    });
+    Ok(())
+}
+
+/// Builds `label` hidden from its `tauri.conf.json` entry: as a window, or
+/// `floats` (borderless, over everything, on every desktop, a panel on the
+/// Mac).
+fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     let mut config = window_config(app, label)?.clone();
     config.label = label.to_string();
     config.visible = false;
@@ -126,25 +158,7 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if floats && let Err(e) = panel::set(&window, true) {
         log::warn!("{label} floats as a plain window: {e}");
     }
-    menu::refresh(app, None);
-    let (app, label) = (app.clone(), label.to_string());
-    window.on_window_event(move |event| match event {
-        // A panel closes as a window, the plugin's way: WebKit lets go of
-        // it through the window's own class.
-        WindowEvent::CloseRequested { .. } => {
-            if let Some(window) = app.get_webview_window(&label)
-                && let Err(e) = panel::set(&window, false)
-            {
-                log::warn!("{label} closes as a panel: {e}");
-            }
-        }
-        WindowEvent::Destroyed => {
-            panel::forget(&app, &label);
-            menu::refresh(&app, Some(&label));
-        }
-        _ => {}
-    });
-    Ok(())
+    Ok(window)
 }
 
 /// Closes the calling pop out and opens it again, built for the mode the

@@ -710,6 +710,9 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::overlay_arrange,
             pop_out::overlay_arranging,
             pop_out::overlay_spot,
+            pop_out::drawer::minimap_drawer,
+            pop_out::drawer::drawer_card,
+            pop_out::drawer::drawer_shut,
             pop_out::dock_refused,
             archipelago::ap_state,
             archipelago::ap_connect,
@@ -751,7 +754,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             ui::UiShared,
             pop_out::GameFrame,
             pop_out::Arranging,
-            pop_out::Hovered
+            pop_out::Hovered,
+            pop_out::DrawerCard
         ])
         .constant("TRACKER_COLUMNS", inventory::COLUMNS)
         .constant("FLOAT_BAR", pop_out::BAR)
@@ -841,6 +845,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());
+            app.manage(pop_out::Drawer::default());
             pop_out::install_menu(app.handle())?;
             // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();

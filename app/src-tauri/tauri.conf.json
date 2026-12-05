@@ -47,6 +47,14 @@
         "resizable": true
       },
       {
+        "label": "drawer",
+        "title": "zootr-nx check",
+        "create": false,
+        "width": 400,
+        "height": 280,
+        "resizable": false
+      },
+      {
         "label": "dev",
         "title": "zootr-nx dev",
         "create": false,

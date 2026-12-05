@@ -66,7 +66,7 @@ export function useBar(): boolean {
 
 /** Hands each payload `listen` hears to `on`, until the returned stop,
  * even one called before the listener is up. */
-function listening<T>(
+export function listening<T>(
   listen: (cb: (e: { payload: T }) => void) => Promise<() => void>,
   on: (payload: T) => void,
 ): () => void {

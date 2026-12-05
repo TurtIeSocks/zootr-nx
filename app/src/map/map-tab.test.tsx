@@ -19,10 +19,20 @@ import { useUi } from "@/stores/ui";
 /** Link's age in the mocked game. */
 const game = vi.hoisted(() => ({ child: true, at: [5, 0, 7] }));
 
+/** What the minimap asked its drawer to show, and who hears it say. */
+const drawer = vi.hoisted(() => ({
+  asked: [] as (string | null)[],
+  hear: [] as ((e: { payload: { hash: string | null } }) => void)[],
+}));
+
 vi.mock("@/bindings", () => ({
   commands: {
     mapState: () => Promise.resolve({ status: "ok", data: state() }),
     mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
+    minimapDrawer: (hash: string | null) => {
+      drawer.asked.push(hash);
+      return Promise.resolve({ status: "ok", data: null });
+    },
     mapHere: () =>
       Promise.resolve({
         status: "ok",
@@ -61,7 +71,14 @@ vi.mock("@/bindings", () => ({
         data: { places: [], spawns: [], items: [], names: [], quests: {} },
       }),
   },
-  events: {},
+  events: {
+    drawerCard: {
+      listen: (cb: (typeof drawer.hear)[number]) => {
+        drawer.hear.push(cb);
+        return Promise.resolve(() => {});
+      },
+    },
+  },
 }));
 
 afterEach(() => {
@@ -78,6 +95,8 @@ afterEach(() => {
   useUi.setPath("mapHiddenKinds", []);
   game.child = true;
   game.at = [5, 0, 7];
+  drawer.asked = [];
+  drawer.hear = [];
 });
 
 /** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
@@ -425,6 +444,31 @@ test("the minimap follows Link at his age, and goes back to him once he moves", 
   // ...and goes back to him once he moves.
   game.at = [9, 0, 7];
   await screen.findByRole("img", { name: "Map of Fake Keep" });
+});
+
+test("the minimap opens a check's card in its drawer, not over itself", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    picked: null,
+    rows: [row("4", "Fake Keep", "Deep")],
+  });
+  render(
+    <MapPanel
+      state={state()}
+      filter="all"
+      onFilter={() => {}}
+      follow="following"
+      bare
+    />,
+  );
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  fireEvent.click(await screen.findByRole("button", { name: /^Deep,/ }));
+  await waitFor(() => expect(drawer.asked.at(-1)).toBe("4"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  // Closed from the drawer, the pick goes too.
+  for (const hear of drawer.hear) hear({ payload: { hash: null } });
+  await waitFor(() => expect(useChecks.getState().picked).toBeNull());
 });
 
 test("a kept level the map no longer has opens the world", async () => {

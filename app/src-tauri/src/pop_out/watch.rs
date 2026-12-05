@@ -192,6 +192,11 @@ impl Placed {
     pub(crate) fn arranging(&self) -> bool {
         self.0.lock().unwrap().arranging
     }
+
+    /// The frame overlays sit on now, if any.
+    pub(crate) fn game(&self) -> Option<Frame> {
+        self.0.lock().unwrap().on()
+    }
 }
 
 impl Inner {
@@ -328,6 +333,7 @@ fn watch(app: &AppHandle) {
         }
         show_overlays(app, &mut seen, frame.is_some(), &overlays, arranging);
         hover_overlays(app, &mut seen, &overlays);
+        super::drawer::follow(app, seen.up.get(MINIMAP).copied());
         std::thread::sleep(TICK);
     }
 }
