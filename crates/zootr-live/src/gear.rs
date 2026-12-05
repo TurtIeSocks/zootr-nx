@@ -148,19 +148,33 @@ pub(crate) fn put_on<M: Memory, I: Input>(
     keep: bool,
 ) -> Result<()> {
     let item = named(item);
-    let kept = match keep {
-        true => stock(dev, gd, item)?,
+    let stock = match keep {
+        true => crate::inventory::stock(gd, item)?,
         false => None,
     };
-    dev.give(gd, item, 1)?;
-    if let Some((hash, was)) = kept {
-        live::set(dev.game(), dev.global(), hash, &was)?;
-    }
+    keeping(dev.game(), dev.global(), stock, || dev.give(gd, item, 1))?;
     for (button, wait) in steps(item) {
         input.press(button)?;
         sleep(wait);
     }
     Ok(())
+}
+
+/// Run `give`, the count at `stock` (an Int's hash, when the item has a
+/// count) as it was after: whatever it was, zero included.
+fn keeping<M: Memory>(
+    mem: &M,
+    global: u64,
+    stock: Option<u32>,
+    give: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    let Some(hash) = stock else {
+        return give();
+    };
+    let was = live::value(mem, global, hash)?;
+    let was = i32::from_le_bytes(was.as_slice().try_into().context("a count is 4 bytes")?);
+    give()?;
+    live::set(mem, global, hash, &was.to_string())
 }
 
 /// What [`equip`] of `item` came to.
@@ -699,6 +713,32 @@ mod tests {
             serde_json::to_value(&refused).unwrap()["refused"],
             "unaimed"
         );
+    }
+
+    #[test]
+    fn a_give_leaves_the_count_as_it_was_at_every_count() {
+        use crate::live::tests::{hash, ints};
+        let stock = hash(2, 0);
+        fn count(mem: &crate::live::tests::Fake, stock: u32) -> i32 {
+            let bytes = live::value(mem, 0x1000, stock).unwrap();
+            i32::from_le_bytes(bytes[..].try_into().unwrap())
+        }
+        for was in [0, 1, 30, -1] {
+            let mem = ints([was as u32, 0]);
+            let mut gave = false;
+            let give = || {
+                gave = true;
+                // The grant sets the count to 1, as the game's does.
+                live::set(&mem, 0x1000, stock, "1")
+            };
+            keeping(&mem, 0x1000, Some(stock), give).unwrap();
+            assert!(gave);
+            assert_eq!(count(&mem, stock), was);
+        }
+        // An item with no count: the give stands.
+        let mem = ints([5, 0]);
+        keeping(&mem, 0x1000, None, || live::set(&mem, 0x1000, stock, "1")).unwrap();
+        assert_eq!(count(&mem, stock), 1);
     }
 
     #[test]
