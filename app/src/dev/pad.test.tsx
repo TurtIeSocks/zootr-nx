@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { useUi } from "@/stores/ui";
 import { devTime, overlayPutDown, padPress } from "@/test/dev-game";
@@ -53,4 +59,20 @@ test("the controller's ring shows from its press until the pointer's", async () 
   expect("pad" in document.documentElement.dataset).toBe(true);
   fireEvent.pointerDown(document.body);
   expect("pad" in document.documentElement.dataset).toBe(false);
+});
+
+test("by controller, the mode button lists the mode menu's picks in the panel", async () => {
+  await renderReady();
+  screen.getByRole("button", { name: "Window mode" }).focus();
+  press("a", "a");
+  const list = await screen.findByRole("menu", { name: "Window mode" });
+  const floating = within(list).getByRole("menuitemcheckbox", {
+    name: "Floating",
+  });
+  expect(floating.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(floating);
+  expect(useUi.getState().pop.mode).toBe("floating");
+  await waitFor(() =>
+    expect(screen.queryByRole("menu", { name: "Window mode" })).toBeNull(),
+  );
 });

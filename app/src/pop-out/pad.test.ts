@@ -1,10 +1,10 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { type Box, nearest, press } from "@/pop-out/pad";
 
 vi.mock("@/bindings", () => ({ commands: {}, events: {} }));
-afterEach(cleanup);
+afterEach(() => {
+  document.body.innerHTML = "";
+});
 
 const box = (left: number, top: number, w = 10, h = 10): Box => ({
   left,
@@ -28,53 +28,35 @@ test("nothing that way leaves the controller where it is", () => {
   expect(nearest(box(0, 0), [box(30, 0)], "down")).toBeUndefined();
 });
 
-function Values({ onPick }: { onPick: (v: string) => void }) {
-  const [v, setV] = useState("b");
-  const [n, setN] = useState(5);
-  return (
-    <>
-      <select
-        aria-label="Letter"
-        value={v}
-        onChange={(e) => {
-          setV(e.target.value);
-          onPick(e.target.value);
-        }}
-      >
-        <option>a</option>
-        <option>b</option>
-        <option>c</option>
-      </select>
-      <input
-        aria-label="Count"
-        type="number"
-        value={n}
-        onChange={(e) => setN(Number(e.target.value))}
-      />
-    </>
-  );
+/** A select and a number field on the page, and what each last said. */
+function values() {
+  document.body.innerHTML = `
+    <select aria-label="Letter"><option>a</option><option selected>b</option><option>c</option></select>
+    <input aria-label="Count" type="number" value="5">`;
+  const select = document.querySelector("select") as HTMLSelectElement;
+  const count = document.querySelector("input") as HTMLInputElement;
+  const picked = vi.fn();
+  select.addEventListener("change", () => picked(select.value));
+  return { select, count, picked };
 }
 
 test("left and right on a value change it, and A puts a field to typing", () => {
-  const onPick = vi.fn();
-  render(<Values onPick={onPick} />);
-  const select = screen.getByRole("combobox", { name: "Letter" });
-  const count = screen.getByRole("spinbutton", { name: "Count" });
+  const { select, count, picked } = values();
   select.focus();
   // The first press shows where the controller is.
-  act(() => press("right"));
+  press("right");
   expect(select.hasAttribute("data-pad-focus")).toBe(true);
-  act(() => press("right"));
-  expect(onPick).toHaveBeenLastCalledWith("c");
-  act(() => press("left"));
-  act(() => press("left"));
-  expect(onPick).toHaveBeenLastCalledWith("a");
+  press("right");
+  expect(picked).toHaveBeenLastCalledWith("c");
+  press("left");
+  press("left");
+  expect(picked).toHaveBeenLastCalledWith("a");
   // Onto the number, by hand: jsdom lays nothing out.
   select.removeAttribute("data-pad-focus");
   count.setAttribute("data-pad-focus", "");
-  act(() => press("right"));
-  expect((count as HTMLInputElement).value).toBe("6");
+  press("right");
+  expect(count.value).toBe("6");
   expect(document.activeElement).not.toBe(count);
-  act(() => press("a"));
+  press("a");
   expect(document.activeElement).toBe(count);
 });
