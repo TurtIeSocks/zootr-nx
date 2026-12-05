@@ -88,28 +88,6 @@ fn branch(from: u32, to: u32, link: bool) -> [u8; 4] {
     (op | ((delta >> 2) as u32 & 0x03ff_ffff)).to_le_bytes()
 }
 
-/// `ret`.
-const RET: u32 = 0xd65f_03c0;
-
-/// What one of the hook's slots holds.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Slot {
-    /// A `b` to where its hook goes on in the game.
-    To(u32),
-    /// A body hook's: the word its `bl` took the place of, then `ret`.
-    Run(u32),
-}
-
-impl Slot {
-    /// Its words, placed at `at`.
-    fn bytes(self, at: u32) -> Vec<u8> {
-        match self {
-            Slot::To(to) => branch(at, to, false).to_vec(),
-            Slot::Run(word) => [word, RET].iter().flat_map(|w| w.to_le_bytes()).collect(),
-        }
-    }
-}
-
 /// `bytes` at `at`, padded to a word, or an error past `end` naming
 /// `release`'s `what`.
 fn fit(at: u32, mut bytes: Vec<u8>, end: u32, release: Release, what: &str) -> Result<Patch> {
@@ -179,46 +157,6 @@ impl Hook {
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
-    }
-
-    /// What each of the hook's slots holds, in their order: a `b` past each
-    /// entry hook's `pacibsp`, to each wrapped function, then each body
-    /// hook's word and `ret`, then a `b` to each controller read's stub,
-    /// to the system tick's, and back into the Randomizer tab's code.
-    fn slots(&self) -> impl Iterator<Item = Slot> + use<> {
-        let b = &self.build;
-        let to = (hooks(b).into_iter())
-            .map(|(at, _)| at + 4)
-            .chain(wraps(b, self.release).map(|w| w.function))
-            .map(Slot::To);
-        let run = (bodies(b, self.release).into_iter()).map(|body| Slot::Run(body.word));
-        let stubs = (npad_stubs(b).into_iter())
-            .chain(tick_stubs(b))
-            .chain(znx::resumes(b))
-            .map(Slot::To);
-        to.chain(run).chain(stubs)
-    }
-
-    /// Where a run into the hook for the hooked function at `function`
-    /// starts, and where it goes on in the game: an entry hook's `b` and
-    /// the word past it, a body hook's `bl` and the word past that, a call
-    /// wrap's hook entry and the function itself.
-    pub fn into_hook(&self, function: u32) -> Option<(u32, u32)> {
-        let b = &self.build;
-        let entry = (hooks(b).into_iter())
-            .find(|&(at, _)| at == function)
-            .map(|(at, _)| (at, at + 4));
-        let body = || {
-            (bodies(b, self.release).into_iter())
-                .find(|body| body.function == function)
-                .map(|body| (body.at, body.at + 4))
-        };
-        let wrap = || {
-            (wraps(b, self.release).into_iter())
-                .find(|w| w.function == function)
-                .map(|w| (b.regions.cave + w.entry, function))
-        };
-        entry.or_else(body).or_else(wrap)
     }
 
     /// Each room and its code as linked.
@@ -378,6 +316,7 @@ mod conversion;
 #[cfg(all(test, feature = "emu"))]
 mod emu;
 mod gear;
+mod hooked;
 #[cfg(test)]
 mod pack;
 mod sites;
@@ -433,23 +372,6 @@ mod tests {
         assert_ne!(a.id, b.id);
         assert_ne!(a.build.regions.cave, b.build.regions.cave);
         assert_eq!(b.build.regions.cave, OFFSETS.regions.cave);
-    }
-
-    #[test]
-    fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
-        for (release, selector) in [(Release::V100, 0x2e9_f060), (Release::V111, 0x2ef_45e0)] {
-            let hook = Hook::of(release);
-            let (entry, on) = hook.into_hook(selector).unwrap();
-            assert_eq!(on, selector, "{}", release.name());
-            assert_eq!(hook.site(selector), None, "{}", release.name());
-            let wrap = (wraps(&hook.build, release).into_iter())
-                .find(|w| w.function == selector)
-                .unwrap();
-            for c in wrap.calls {
-                let want = branch(c.at, entry, c.link).to_vec();
-                assert_eq!(hook.site(c.at), Some(want), "{}", release.name());
-            }
-        }
     }
 
     /// Every Dream World chest dealt, each with its Gold Rupee.
@@ -594,46 +516,6 @@ mod tests {
                     .collect();
                 assert_eq!(names, want);
             }
-        }
-    }
-
-    #[test]
-    fn each_slot_goes_on_past_its_pacibsp_into_its_function_or_to_its_stub() {
-        let word =
-            |b: &[u8], at: u32| u32::from_le_bytes(b[at as usize..][..4].try_into().unwrap());
-        for h in Hook::all() {
-            let (b, cave) = (&h.build, h.build.regions.cave);
-            let (raw, code) = (h.linked.rooms[0].bytes, &h.rooms().unwrap()[0].1);
-            let resumes = (hooks(b).into_iter()).map(|(at, _)| at + 4);
-            let wrapped = wraps(b, h.release).map(|w| w.function);
-            let stubs = (npad_stubs(b).into_iter())
-                .chain(tick_stubs(b))
-                .chain(znx::resumes(b));
-            let mut slots: Vec<_> = resumes.chain(wrapped).map(Slot::To).collect();
-            slots.extend(bodies(b, h.release).map(|body| Slot::Run(body.word)));
-            slots.extend(stubs.map(Slot::To));
-            let mut at = SLOTS;
-            for (i, slot) in slots.into_iter().enumerate() {
-                let want = match slot {
-                    Slot::To(to) => branch(cave + at, to, false).to_vec(),
-                    // The word, then `ret`.
-                    Slot::Run(word) => [word.to_le_bytes(), 0xd65f_03c0u32.to_le_bytes()].concat(),
-                };
-                for w in (at..).step_by(4).take(want.len() / 4) {
-                    // brk #0 until the patch fills it.
-                    assert_eq!(word(raw, w), 0xd420_0000, "slot {i}");
-                }
-                assert_eq!(code[at as usize..][..want.len()], want, "slot {i}");
-                at += want.len() as u32;
-            }
-            assert_eq!(code[..SLOTS as usize], raw[..SLOTS as usize]);
-            let end = at as usize;
-            // Up to the fixed starts, if the cave holds them.
-            let starts = (h.linked.starts.checked_sub(cave)).map_or(raw.len(), |s| s as usize);
-            let rest = end..starts.min(raw.len());
-            assert_eq!(code[rest.clone()], raw[rest]);
-            // Past the last slot is code, not another slot left unfilled.
-            assert_ne!(word(raw, end as u32), 0xd420_0000);
         }
     }
 
@@ -931,68 +813,6 @@ mod tests {
                 link: word >> 31 == 1,
             })
             .collect()
-    }
-
-    #[test]
-    fn a_body_hook_s_word_runs_as_well_in_the_hook() {
-        use yaxpeax_arch::{Decoder, U8Reader};
-        use yaxpeax_arm::armv8::a64::InstDecoder;
-        for h in Hook::all() {
-            for body in bodies(&h.build, h.release) {
-                let bytes = body.word.to_le_bytes();
-                let inst = InstDecoder::default()
-                    .decode(&mut U8Reader::new(&bytes))
-                    .unwrap();
-                let text = inst.to_string();
-                let mut words = text
-                    .split(|c: char| !c.is_alphanumeric())
-                    .filter(|w| !w.is_empty());
-                // A load or store off a register: no literal, no branch,
-                // and nothing of x30, which the `bl` changed.
-                let op = words.next().unwrap();
-                assert!(["ldr", "str", "ldp", "stp"].contains(&op), "{text}");
-                assert!(text.contains('['), "{text}");
-                assert!(words.all(|w| w != "x30" && w != "w30"), "{text}");
-            }
-        }
-    }
-
-    /// The hook words of the build that translates the game's code ahead
-    /// of time, in the functions we hook that it hooks as well, 1.1.1's,
-    /// from its build of 2026-12-05: each
-    /// `(start, length)`, a hook's point or the words it's found by, but
-    /// for a masked `bl`, which our `bl`s there still match. It refuses a
-    /// patch that writes one.
-    const AHEAD_OF_TIME_HOOK_WORDS: [(u32, u32); 14] = [
-        (0x6e_6cc0, 0x8),
-        (0xa7_140c, 0x8),
-        (0xa7_1418, 0x8),
-        (0xa7_1478, 0xc),
-        (0xa7_16a8, 0x18),
-        (0xa7_180c, 0x1c),
-        (0xa7_24e8, 0xc),
-        (0x110_d570, 0x4),
-        (0x110_d590, 0x10),
-        (0x110_de20, 0x10),
-        (0x2c2_171c, 0x14),
-        (0x2c2_1774, 0xc),
-        (0x2ef_4878, 0x10),
-        (0x2ef_488c, 0x4),
-    ];
-
-    #[test]
-    fn the_patch_writes_none_of_the_ahead_of_time_build_s_hook_words() {
-        for p in v111().plain(0, &[]).unwrap() {
-            let end = p.at + p.bytes.len() as u32;
-            for (at, len) in AHEAD_OF_TIME_HOOK_WORDS {
-                assert!(
-                    end <= at || at + len <= p.at,
-                    "{:#x}..{end:#x} writes {at:#x}..{:#x}",
-                    p.at,
-                    at + len
-                );
-            }
-        }
     }
 
     /// The 1.1.1 checks no other build shares: the recorder and the far
