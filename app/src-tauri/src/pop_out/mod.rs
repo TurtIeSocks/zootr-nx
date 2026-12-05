@@ -248,6 +248,14 @@ pub(crate) fn overlay_arranging(placed: State<'_, Placed>) -> bool {
     placed.arranging()
 }
 
+/// Says a menu is about to open from the calling pop out, or has closed,
+/// so it opens over the fullscreen game ([`panel::menu_opens`]).
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn pop_out_menu(window: WebviewWindow, open: bool) -> Res<()> {
+    panel::menu_opens(&window, open).map_err(|e| e.to_string())
+}
+
 /// Says whether a field in the calling pop out has focus. A floating one
 /// takes the key window only then, and gives it back to the game after:
 /// the game reads the controller only while its window is key.

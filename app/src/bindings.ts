@@ -265,6 +265,11 @@ export const commands = {
 	 */
 	popOutTyping: (typing: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_typing", { typing })),
 	/**
+	 *  Says a menu is about to open from the calling pop out, or has closed,
+	 *  so it opens over the fullscreen game ([`panel::menu_opens`]).
+	 */
+	popOutMenu: (open: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_menu", { open })),
+	/**
 	 *  Starts or ends arranging the overlays: while it lasts each shows its
 	 *  bar, takes clicks and stays where it's dragged.
 	 */

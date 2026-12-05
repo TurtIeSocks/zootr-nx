@@ -43,6 +43,9 @@ const popOutTyping = vi.fn((_: boolean) =>
   Promise.resolve({ status: "ok", data: null }),
 );
 const overlayArrange = vi.fn((_: boolean) => Promise.resolve());
+const popOutMenu = vi.fn((_: boolean) =>
+  Promise.resolve({ status: "ok", data: null }),
+);
 const popOutReopen = vi.fn(() => {
   calls.push("reopen");
   return Promise.resolve({ status: "ok", data: null });
@@ -58,6 +61,7 @@ vi.mock("@/bindings", () => ({
     overlayArranging: () => Promise.resolve(false),
     overlayArrange: (on: boolean) => overlayArrange(on),
     overlaySpot: () => Promise.resolve(spot),
+    popOutMenu: (open: boolean) => popOutMenu(open),
   },
   events: {
     arranging: {
@@ -332,6 +336,12 @@ test("the menu checks the mode the window is in", async () => {
   expect(shownItem("Above the game").checked).toBe(true);
   expect(shownItem("Floating").checked).toBe(false);
   expect(shownItem("Left of the game").enabled).toBe(true);
+});
+
+test("the menu says it's open while it shows, so it opens over a fullscreen game", async () => {
+  show();
+  await openMenu();
+  expect(popOutMenu.mock.calls).toEqual([[true], [false]]);
 });
 
 test("the bar's mode button opens the same menu", async () => {

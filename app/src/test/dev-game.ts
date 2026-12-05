@@ -184,6 +184,7 @@ export const bindings = {
     play: (t: string) => play(t),
     dockRefused: () => Promise.resolve(null),
     overlayArranging: () => Promise.resolve(false),
+    popOutMenu: () => Promise.resolve({ status: "ok", data: null }),
   },
 };
 

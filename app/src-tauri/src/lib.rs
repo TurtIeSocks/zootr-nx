@@ -706,6 +706,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             pop_out::pop_out_shape,
             pop_out::pop_out_reopen,
             pop_out::pop_out_typing,
+            pop_out::pop_out_menu,
             pop_out::overlay_arrange,
             pop_out::overlay_arranging,
             pop_out::overlay_spot,

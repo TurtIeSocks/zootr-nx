@@ -49,10 +49,13 @@ const choices = <T>(
 
 /**
  * Opens the mode menu at the cursor, as a system menu so it isn't cut to a
- * collapsed window's bar: Window, Floating, Overlay, then each side Docked
- * can take (the game's modes unpickable, with why, where its window can't
- * be found). An overlay adds Arrange, when it shows and whether it takes
- * clicks. Every mode has its Look. The bar's button, the dev header's and
+ * collapsed window's bar. Over the fullscreen game the app lets it open
+ * there (`popOutMenu`).
+ *
+ * Window, Floating, Overlay, then each side Docked can take (the game's
+ * modes unpickable, with why, where its window can't be found). An overlay
+ * adds Arrange, when it shows and whether it takes clicks. Every mode has
+ * its Look. The bar's button, the dev header's and
  * a right-click all open it.
  */
 export async function openModeMenu(): Promise<void> {
@@ -137,5 +140,10 @@ export async function openModeMenu(): Promise<void> {
   });
   void shown?.close();
   shown = menu;
-  await menu.popup();
+  await commands.popOutMenu(true);
+  try {
+    await menu.popup();
+  } finally {
+    void commands.popOutMenu(false);
+  }
 }
