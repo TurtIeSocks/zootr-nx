@@ -22,7 +22,7 @@ use zootr_live::game_window::Frame;
 
 pub(crate) use dock::DockSide;
 pub(crate) use overlay::{OnGame, OverlayShape};
-pub(crate) use watch::{Arranging, GameFrame, MINIMAP, Placed};
+pub(crate) use watch::{Arranging, GameFrame, MINIMAP, Placed, hides_minimap};
 
 use crate::Res;
 

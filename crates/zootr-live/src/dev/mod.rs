@@ -407,14 +407,15 @@ impl<M: Memory> Dev<M> {
             true => word | switches::HIDE_MINIMAP,
             false => word & !switches::HIDE_MINIMAP,
         };
-        if next == word {
-            return Ok(());
+        if next != word {
+            self.game.write(at, &next.to_le_bytes())?;
         }
-        self.game.write(at, &next.to_le_bytes())?;
         if hide {
             return Ok(());
         }
-        // The hook only ever held it hidden: showing it is the app's.
+        // The hook only ever held it hidden: showing it is the app's. Written
+        // even with the switch already off, since a save made while it was
+        // on keeps the minimap hidden after the app quits.
         live::set(&self.game, self.global, switches::NO_MINIMAP, "false")
     }
 

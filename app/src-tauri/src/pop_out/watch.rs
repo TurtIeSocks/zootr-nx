@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -29,6 +30,13 @@ const TICK: Duration = Duration::from_millis(100);
 const PIDS_EVERY: u32 = 20;
 /// The pop out that stands in for the game's minimap.
 pub(crate) const MINIMAP: &str = "minimap";
+/// Whether the game's minimap is hidden, as the app last asked.
+static HID_MINIMAP: AtomicBool = AtomicBool::new(false);
+
+/// Whether the app is hiding the game's minimap.
+pub(crate) fn hides_minimap() -> bool {
+    HID_MINIMAP.load(Ordering::Relaxed)
+}
 
 /// Where the game's window is, or none while there's no game.
 #[derive(Clone, Serialize, Type)]
@@ -169,8 +177,6 @@ struct Seen {
     pids: Vec<i32>,
     told: Option<Option<Frame>>,
     toggle: Toggle,
-    /// Whether the game's minimap is hidden, as the app last asked.
-    hid_minimap: bool,
     /// Each overlay's window as last shown or hidden.
     up: HashMap<String, bool>,
 }
@@ -194,8 +200,8 @@ fn watch(app: &AppHandle) {
             )
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
-        if minimap != seen.hid_minimap || (minimap && tick % PIDS_EVERY == 0) {
-            hide_minimap(&mut seen, minimap);
+        if minimap != hides_minimap() || (minimap && tick % PIDS_EVERY == 0) {
+            hide_minimap(minimap);
         }
         if docked.is_empty() && overlays.is_empty() {
             let mut inner = placed.0.lock().unwrap();
@@ -241,9 +247,9 @@ fn watch(app: &AppHandle) {
 }
 
 /// Hides the game's minimap, or gives it back.
-fn hide_minimap(seen: &mut Seen, hide: bool) {
+fn hide_minimap(hide: bool) {
     match crate::dev_panel::dev_game().and_then(|dev| dev.hide_minimap(hide)) {
-        Ok(()) => seen.hid_minimap = hide,
+        Ok(()) => HID_MINIMAP.store(hide, Ordering::Relaxed),
         Err(e) => log::debug!("The game's minimap can't be switched: {e:#}"),
     }
 }
