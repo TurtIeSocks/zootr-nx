@@ -75,17 +75,15 @@ impl<M: Memory> Dev<M> {
         hold::check(self, entries)?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
-        hold::hold(self, entries)?;
-        let went = if there {
-            ALREADY_THERE
-        } else {
-            timed("go", || self.go_as(&place, child))?
+        let go = || timed("go", || self.go_as(&place, child));
+        let went = match (there, aim.is_some() || hold.is_some()) {
+            (true, _) => {
+                hold::hold(self, entries)?;
+                ALREADY_THERE
+            }
+            (false, true) => self.go_holding(&place.map, entries, go)?,
+            (false, false) => go()?,
         };
-        if !there && (aim.is_some() || hold.is_some()) {
-            timed("land", || {
-                self.land_holding(&place.map, || hold::hold(self, entries))
-            })?;
-        }
         let beside = match aim {
             Some(aim) => Some(aim.land(self, romfs, game)?),
             None => None,

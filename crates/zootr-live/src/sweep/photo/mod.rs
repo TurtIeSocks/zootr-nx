@@ -14,7 +14,6 @@ use ounce_formats::Romfs;
 
 use super::clock::NOON;
 use super::spot::{arrival, gone, quiet, teleport};
-use crate::dev::hold::hold;
 use crate::dev::{Dev, Place, Request};
 use crate::gamedata::GameData;
 use crate::known::actor;
@@ -479,10 +478,9 @@ impl<'a, I: Input> Pass<'a, I> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
         let dev = self.dev;
-        let hold = || hold(dev, &prep.ready);
-        hold()?;
-        teleport(dev, self.input, place, child)?;
-        dev.land_holding(map, hold)?;
+        dev.go_holding(map, &prep.ready, || {
+            teleport(dev, &mut *self.input, place, child)
+        })?;
         // The adult wears the Zora Tunic and Iron Boots all through a map,
         // so a warp into water sinks him to the holder rather than floating
         // him over it. On land they only slow a walk the pass never takes.

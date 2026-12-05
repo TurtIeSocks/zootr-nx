@@ -6,6 +6,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::Dev;
+use super::timing::timed;
 use crate::live::{self, Memory};
 
 /// The GameData name and value an entry sets: `NAME=VALUE`, or a bare
@@ -57,6 +58,36 @@ pub fn held<M: Memory>(
     Ok(cleared)
 }
 
+impl<M: Memory> Dev<M> {
+    /// Write `entries`, `go`, then wait for Link to land in `map`, writing
+    /// them again at every look.
+    pub fn go_holding<T>(
+        &self,
+        map: &str,
+        entries: &[String],
+        go: impl FnOnce() -> Result<T>,
+    ) -> Result<T> {
+        holding(
+            || hold(self, entries),
+            go,
+            |held| timed("land", || self.land_holding(map, held)),
+        )
+    }
+}
+
+/// The order a load with held values takes: `write`, `go`, then `land`
+/// with `write` to run at each of its looks.
+fn holding<T>(
+    write: impl Fn() -> Result<()>,
+    go: impl FnOnce() -> Result<T>,
+    land: impl FnOnce(&dyn Fn() -> Result<()>) -> Result<()>,
+) -> Result<T> {
+    write()?;
+    let went = go()?;
+    land(&write)?;
+    Ok(went)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,6 +124,28 @@ mod tests {
         );
         assert!(err.contains(&format!("; {wrong}: ")), "{err}");
         assert_eq!((int(&dev, 0), int(&dev, 1)), (5, 7));
+    }
+
+    /// A teleport's three looks before Link lands each write the values
+    /// again, after the one write before the go.
+    #[test]
+    fn values_are_written_before_the_go_and_at_each_look_of_the_landing() {
+        let log = std::cell::RefCell::new(vec![]);
+        let note = |what: &'static str| -> Result<()> {
+            log.borrow_mut().push(what);
+            Ok(())
+        };
+        let land = |held: &dyn Fn() -> Result<()>| (0..3).try_for_each(|_| held());
+        holding(|| note("write"), || note("go"), land).unwrap();
+        assert_eq!(*log.borrow(), ["write", "go", "write", "write", "write"]);
+        log.borrow_mut().clear();
+        let refused = holding(
+            || note("write"),
+            || -> Result<()> { anyhow::bail!("refused") },
+            |_| note("land"),
+        );
+        assert!(refused.is_err());
+        assert_eq!(*log.borrow(), ["write"]);
     }
 
     #[test]

@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::stand::{self, Spot, Warped};
 use super::{Dev, Place, hold};
 use crate::live::Memory;
-use crate::nav::bounds::{Reader, Verdict, Where};
+use crate::nav::bounds::{Reader, Verdict, Where, unread};
 use crate::target::Target;
 use crate::world::Era;
 
@@ -142,7 +142,7 @@ pub fn arrive<M: Memory>(
     };
     let landed = match reader.read(dev) {
         Ok(at) => Landing::Read(at),
-        Err(e) => Landing::Unread(Verdict::Unknown(format!("where: {e:#}"))),
+        Err(e) => Landing::Unread(unread(&e)),
     };
     Ok(Arrived {
         to: to.to_string(),

@@ -312,10 +312,7 @@ impl fmt::Display for Thing {
             "{:>2}:00  {}{hash} {:.1} m",
             self.hour, self.name, self.distance
         )?;
-        if self.height.abs() >= 0.5 {
-            let way = if self.height > 0.0 { "up" } else { "down" };
-            write!(f, ", {:.1} m {way}", self.height.abs())?;
-        }
+        scene::rise(f, self.height)?;
         write!(f, ", {from}")?;
         match self.hidden.words() {
             Some(words) => write!(f, ", {words}"),
@@ -326,13 +323,7 @@ impl fmt::Display for Thing {
 
 impl fmt::Display for Surveyed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let [x, y, z] = self.link;
-        let mesh = if self.on_mesh { "on" } else { "off" };
-        write!(
-            f,
-            "Link in {} at {x:.1},{y:.1},{z:.1}, {mesh} the mesh, facing 12:00",
-            self.map
-        )?;
+        scene::header(f, &self.map, self.link, self.on_mesh)?;
         write!(f, "\nground:")?;
         for e in &self.ground {
             write!(f, "\n{e}")?;
