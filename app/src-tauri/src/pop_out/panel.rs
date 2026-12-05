@@ -25,6 +25,9 @@ mod mac {
             config: {
                 can_become_key_window: true,
                 can_become_main_window: false,
+                // The game reads the controller only while its window is
+                // key: a click takes key only where it's needed to type.
+                becomes_key_only_if_needed: true,
                 is_floating_panel: true,
                 hides_on_deactivate: false
             }

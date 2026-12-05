@@ -97,6 +97,9 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     config.decorations &= !floats;
     config.always_on_top = floats;
     config.visible_on_all_workspaces = floats;
+    // A floating one never takes the game's key window, so the click that
+    // reaches it must act, not only focus it.
+    config.accept_first_mouse |= floats;
     let window = tauri::WebviewWindowBuilder::from_config(app, &config)
         .and_then(|b| b.build())
         .map_err(|e| e.to_string())?;
