@@ -373,6 +373,7 @@ minutes = 10
 
     fn input(&self) -> Result<Box<dyn Input>> {
         self.did("input");
+        self.held("input");
         Ok(Box::new(self.clone()))
     }
 

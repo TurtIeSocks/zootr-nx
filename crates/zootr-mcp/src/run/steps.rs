@@ -66,9 +66,6 @@ impl Runner {
             }
         };
         self.record().named.get_or_insert_with(|| game.clone());
-        if let Err(e) = self.shots.claim() {
-            eprintln!("zootr-mcp: this run's files won't be kept: {e:#}");
-        }
         let kept = match self.world.keep(&game) {
             Ok(kept) => kept,
             Err(e) => return Err(self.ungranted(failed("holding the slot", e))),
@@ -84,6 +81,16 @@ impl Runner {
                     .into());
             }
             record.keeper = Some(kept.stop);
+        }
+        // A run that can't keep its files can't play: the slot goes back.
+        // Slow when old runs are pruned, so only once the hold is kept.
+        if let Err(e) = self.shots.claim() {
+            let files = self.shots.files();
+            let what = format!(
+                "keeping the run's files in {}",
+                files.plays.join(&files.run).display()
+            );
+            return Err(self.ungranted(failed(&what, e)));
         }
         let (runner, lost) = (self.clone(), kept.lost);
         std::thread::spawn(move || {
@@ -363,6 +370,60 @@ mod tests {
         let rejoined = ["free", "join on FakeSlot", "join", "wait", "keep FakeSlot"];
         assert_eq!(log[..4], ["read", "join", "wait", "keep FakeSlot"]);
         assert_eq!(log[4..9], rejoined, "{log:?}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_run_that_cant_keep_its_files_frees_the_turn_and_the_next_start_joins_again() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let files = world.files();
+        let folder = files.plays.join(&files.run);
+        // A file where the run's folder goes: it can't be made.
+        std::fs::create_dir_all(&files.plays).unwrap();
+        std::fs::write(&folder, "fake").unwrap();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("failed"))
+        );
+        let why = said["why"].as_str().unwrap();
+        assert!(why.contains(&folder.display().to_string()), "{said}");
+        assert!(why.contains("call start to join the line again"), "{said}");
+        world.unkept().await;
+        assert!(
+            world.log().contains(&"free".to_owned()),
+            "{:?}",
+            world.log()
+        );
+        std::fs::remove_file(&folder).unwrap();
+        let said = call(&client, "start", named("fake-run")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let joins = world.log().iter().filter(|s| *s == "join").count();
+        assert_eq!(joins, 2, "{:?}", world.log());
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_end_after_the_keep_and_its_pruning_leaves_no_hold_kept() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        // The step after the claim and its pruning: the end comes there.
+        world.hold("input");
+        let (client, ..) = client(server.clone(), pending()).await;
+        let started = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", named("fake-run")).await }
+        });
+        world.seen("input").await;
+        let ending = tokio::spawn(async move { server.end(crate::Ended::Closed).await });
+        world.seen("free").await;
+        world.release("input");
+        let said = started.await.unwrap();
+        assert_ne!(said["kind"], "done", "{said}");
+        ending.await.unwrap().unwrap();
+        world.unkept().await;
         client.cancel().await.unwrap();
     }
 
