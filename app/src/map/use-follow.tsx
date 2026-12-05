@@ -1,5 +1,5 @@
 import { Locate, LocateFixed, LocateOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { commands, type Here, type MapState } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,11 +16,15 @@ import {
   linkOn,
   type Mode,
 } from "@/map/follow";
-import { atAge, known, type Level, WORLD } from "@/map/levels";
+import { atAge, known, type Level, WORLD, xz } from "@/map/levels";
 import { useUi } from "@/stores/ui";
 
-/** How often the map asks where Link is, in ms. */
-const POLL = 1000;
+/** How often the map asks where Link is, in ms: one question to the hook,
+ * answered within a frame. */
+const POLL = 250;
+/** How far Link goes, in metres, before an always-following map goes back
+ * to him. */
+const STIR = 0.5;
 
 /** What the button shows in each mode: its look, icon, name and tooltip. */
 const LOOKS = {
@@ -66,16 +70,21 @@ function step(mode: Mode, action: FollowAction) {
  * The hook gives the level shown, where Link's mark goes, and the Follow
  * button. It asks where Link is while it's on, following or not, so the
  * mark keeps moving, and while the age is Auto, which shows his age in
- * the game (the last one seen with no game). */
-export function useFollow(state: MapState | null, mode: Mode) {
+ * the game (the last one seen with no game). `always` (the minimap) is
+ * on at his age whatever the settings say, and goes back to him once he
+ * moves after a drag or a pick. */
+export function useFollow(state: MapState | null, mode: Mode, always = false) {
   const [kept] = useUi.usePath("map.follow");
   const view = kept ?? fresh(mode);
   const dispatch = (action: FollowAction) => step(mode, action);
   /** Where Link is: null with no game, undefined until first asked. */
   const [here, setHere] = useState<Here | null>();
   const [age, setAge] = useState<0 | 1>();
-  const [auto] = useUi.usePath("mapAuto");
-  const on = view.mode !== "off";
+  const [autoSet] = useUi.usePath("mapAuto");
+  const auto = always || autoSet;
+  const on = always || view.mode !== "off";
+  /** Where Link last stood, for `always` to see him move. */
+  const was = useRef<readonly [number, number]>(null);
   useEffect(() => {
     if (!state || !(on || auto)) return;
     let live = true;
@@ -85,7 +94,13 @@ export function useFollow(state: MapState | null, mode: Mode) {
       setHere(found.status === "ok" ? found.data : null);
       if (found.status !== "ok") return;
       setAge(ageOf(found.data));
-      step(mode, { type: "seen", level: levelOf(state, found.data) });
+      const level = levelOf(state, found.data);
+      const at = xz(found.data);
+      const moved =
+        was.current !== null &&
+        Math.hypot(at[0] - was.current[0], at[1] - was.current[1]) > STIR;
+      was.current = at;
+      step(mode, { type: always && moved ? "back" : "seen", level });
     };
     void ask();
     const timer = setInterval(ask, POLL);
@@ -94,7 +109,7 @@ export function useFollow(state: MapState | null, mode: Mode) {
       clearInterval(timer);
       setHere(undefined);
     };
-  }, [state, on, auto, mode]);
+  }, [state, on, auto, mode, always]);
   const look = LOOKS[view.mode];
   const lost = on && here === null;
   const Icon = lost ? LocateOff : look.Icon;

@@ -5,6 +5,7 @@
 //! writes through [`live`].
 
 use std::mem::offset_of;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
@@ -219,6 +220,10 @@ pub struct Dev<M = Game> {
     game: M,
     global: u64,
     main: u64,
+    /// Held while a request is in the mailbox: the app asks from several
+    /// threads (the maps' polls, the dev panel), and two at once would
+    /// each count the other's answer as theirs.
+    asking: Mutex<()>,
 }
 
 impl Dev<Game> {
@@ -240,7 +245,12 @@ impl<M: Memory> Dev<M> {
             game.read(main + u64::from(at), want.len())? == want,
             "the dev panel's hook isn't in the game. Reinstall the seed, then restart the game"
         );
-        Ok(Self { game, global, main })
+        Ok(Self {
+            game,
+            global,
+            main,
+            asking: Mutex::new(()),
+        })
     }
 
     pub fn game(&self) -> &M {
@@ -461,6 +471,7 @@ impl<M: Memory> Dev<M> {
 
     /// Hand `request` to the hook and wait for its answer.
     fn send(&self, request: &Request) -> Result<Outcome> {
+        let _one = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         let mail = self.main + u64::from(MAILBOX);
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {
@@ -796,6 +807,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         }
     }
 
@@ -809,6 +821,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global,
             main,
+            asking: Default::default(),
         };
         let give = Request::Give("Item_FakeSword".into(), false);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
@@ -833,6 +846,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
@@ -848,6 +862,7 @@ mod tests {
             game: fake,
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         }
     }
 
@@ -955,6 +970,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let give = Request::Give(item::SWORD_KOKIRI.to_string(), true);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);

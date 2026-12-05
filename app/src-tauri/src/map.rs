@@ -243,12 +243,13 @@ pub(crate) struct Here {
 pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        let here = dev.here()?;
+        // One question to the hook: the map polls this often.
         let at = dev.link()?;
+        let (map, room) = dev.map_room()?;
         let yaw = dev.yaw()?;
         let child = dev.child()?;
         let dump = app.state::<Maps>().dump(&app)?;
-        let (map, floor) = zootr::map::pins::followed(&dump.heights, &here.map, here.room, at[1]);
+        let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
         let area = (dump.regions.get(&map))
             .and_then(|r| r.at(at))
             .map(str::to_owned);

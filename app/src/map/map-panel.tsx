@@ -45,7 +45,8 @@ interface MapPanelProps {
   popOut?: boolean;
   /** Lists the checks the map shows beside it. */
   list?: boolean;
-  /** The minimap: the map and its pins alone, with no controls over it. */
+  /** The minimap: the map with only its level, floor and zoom controls,
+   * following Link at his age (back to him whenever he moves). */
   bare?: boolean;
 }
 
@@ -66,7 +67,7 @@ export function MapPanel({
   const [stones] = useChecks.usePath("stones");
   const [hidden] = useUi.usePath("mapHiddenKinds");
   const [query] = useUi.usePath("map.query");
-  const follow = useFollow(state, mode);
+  const follow = useFollow(state, mode, bare);
   const clock = useClock();
   const reveal = useReveal(state, view.on);
   const popping = useRequestState();
@@ -127,6 +128,7 @@ export function MapPanel({
           keep={bare ? "minimap" : "map"}
           clock={clock}
           follow={bare ? undefined : follow.button}
+          ages={!bare}
           corner={
             !bare && (
               <>

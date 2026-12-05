@@ -34,15 +34,22 @@ impl fmt::Display for Here {
 impl Dev {
     pub fn here(&self) -> Result<Here> {
         let at = crate::checks::xyz(self.link()?);
-        let map = self.state()?.map;
+        let (map, room) = self.map_room()?;
         let dungeon = (crate::entrances::DUNGEONS.iter()).find(|d| d.node.get() == map);
-        let room = self.room(&map)?;
         Ok(Here {
             at,
             map,
             dungeon: dungeon.map(|d| d.id),
             room,
         })
+    }
+
+    /// Link's map and, in a dungeon, his room: [`Self::here`] without
+    /// asking the hook where he stands.
+    pub fn map_room(&self) -> Result<(String, Option<i32>)> {
+        let map = self.state()?.map;
+        let room = self.room(&map)?;
+        Ok((map, room))
     }
 }
 

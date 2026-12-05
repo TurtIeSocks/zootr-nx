@@ -82,6 +82,8 @@ export type FollowAction =
   | { type: "moved" }
   /** The button, with Link's last seen level to go to, if known. */
   | { type: "button"; level: Level | null }
+  /** Back to following Link, at his level if known. */
+  | { type: "back"; level: Level | null }
   /** Where Link is now. */
   | { type: "seen"; level: Level | null };
 
@@ -95,7 +97,9 @@ export function follow(state: Follow, action: FollowAction): Follow {
     case "button":
       return state.mode === "following"
         ? { ...state, mode: "off" }
-        : { mode: "following", level: action.level ?? state.level };
+        : follow(state, { ...action, type: "back" });
+    case "back":
+      return { mode: "following", level: action.level ?? state.level };
     case "seen":
       // The same level again changes nothing, so nothing saves.
       return state.mode === "following" &&

@@ -10,13 +10,14 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { CheckKind } from "@/bindings";
 import { row } from "@/checks/fixture";
 import { state } from "@/map/fixture";
+import { MapPanel } from "@/map/map-panel";
 import { MapTab } from "@/map/map-tab";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
 /** Link's age in the mocked game. */
-const game = vi.hoisted(() => ({ child: true }));
+const game = vi.hoisted(() => ({ child: true, at: [5, 0, 7] }));
 
 vi.mock("@/bindings", () => ({
   commands: {
@@ -27,7 +28,7 @@ vi.mock("@/bindings", () => ({
         status: "ok",
         data: {
           map: "FakeKeep",
-          at: [5, 0, 7],
+          at: game.at,
           floor: "B1",
           yaw: 0,
           child: game.child,
@@ -76,6 +77,7 @@ afterEach(() => {
   useUi.setPath("mapPinSize", 1);
   useUi.setPath("mapHiddenKinds", []);
   game.child = true;
+  game.at = [5, 0, 7];
 });
 
 /** The tab on Fake Field, with check 1 in logic and check 2 out of it. */
@@ -395,6 +397,34 @@ test("leaving the tab while following comes back to Link", async () => {
   await screen.findByRole("button", { name: "Following" });
   const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
   expect(within(map).getByText("Link")).toBeTruthy();
+});
+
+test("the minimap follows Link at his age, and goes back to him once he moves", async () => {
+  // The Map's own age setting doesn't reach it.
+  useUi.setPath("mapAuto", false);
+  render(
+    <MapPanel
+      state={state()}
+      filter="all"
+      onFilter={() => {}}
+      follow="following"
+      bare
+    />,
+  );
+  const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
+  expect(within(map).getByText("Link")).toBeTruthy();
+  expect(screen.queryByLabelText("Age")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Follow/ })).toBeNull();
+  // Looked away from by hand, it stays while he stands still...
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await screen.findByRole("img", { name: "World map" });
+  await new Promise((r) => setTimeout(r, 400));
+  screen.getByRole("img", { name: "World map" });
+  // ...and goes back to him once he moves.
+  game.at = [9, 0, 7];
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
 });
 
 test("a kept level the map no longer has opens the world", async () => {

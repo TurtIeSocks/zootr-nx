@@ -77,6 +77,8 @@ interface MapViewProps {
   corner?: React.ReactNode;
   /** Over the bottom right corner, above the zoom buttons. */
   follow?: React.ReactNode;
+  /** Shows the age picker. Off where the age is always Link's. */
+  ages?: boolean;
   /** Where to draw Link and which way he faces, when the level shows him. */
   link?: { x: number; z: number; yaw: number } | null;
   /** Follow is following: the map pans to keep Link in view. */
@@ -116,6 +118,7 @@ export function MapView({
   keep,
   corner,
   follow,
+  ages = true,
   onHover,
   stones = [],
   onPickStone,
@@ -367,9 +370,11 @@ export function MapView({
       <Corner className="top-1/2 left-3 -translate-y-1/2">
         <FloorPicker state={state} level={level} onLevel={onLevel} />
       </Corner>
-      <Corner className="bottom-3 left-3">
-        <AgePicker state={state} level={level} onLevel={onLevel} />
-      </Corner>
+      {ages && (
+        <Corner className="bottom-3 left-3">
+          <AgePicker state={state} level={level} onLevel={onLevel} />
+        </Corner>
+      )}
       <Corner className="right-3 bottom-3">
         {follow}
         {frame && (
