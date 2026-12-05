@@ -71,9 +71,10 @@ impl<M: Memory> Dev<M> {
             near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
         })?;
+        let entries = hold.unwrap_or_default();
+        hold::check(self, entries)?;
         let child = age.map(|a| a == Era::Child);
         let there = aim.is_some() && already_there(&self.state()?, &place, child);
-        let entries = hold.unwrap_or_default();
         hold::hold(self, entries)?;
         let went = if there {
             ALREADY_THERE

@@ -3,7 +3,7 @@
 //! spawn, so each is written before the teleport and again at every look
 //! until Link lands ([`Dev::land_holding`]).
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 
 use super::Dev;
 use crate::live::{self, Memory};
@@ -12,6 +12,26 @@ use crate::live::{self, Memory};
 /// `NAME` that sets a Bool true.
 pub fn preset(entry: &str) -> (&str, &str) {
     entry.split_once('=').unwrap_or((entry, "true"))
+}
+
+/// Refuse `entries` the game can't hold, every one at once, before any is
+/// written: a name it holds no value for, or a value of the wrong kind.
+pub fn check<M: Memory>(dev: &Dev<M>, entries: &[String]) -> Result<()> {
+    let mut bad = vec![];
+    for entry in entries {
+        let (name, value) = preset(entry);
+        let hash = live::hash(name).with_context(|| format!("{entry}: no such name"))?;
+        match live::inline(dev.game(), dev.global(), hash)? {
+            None => bad.push(format!("{entry}: the game holds no value named {name}")),
+            Some((kind, _, width)) => {
+                if let Err(e) = crate::value::encode(kind, value, width) {
+                    bad.push(format!("{entry}: {e:#}"));
+                }
+            }
+        }
+    }
+    ensure!(bad.is_empty(), "nothing held or sent: {}", bad.join("; "));
+    Ok(())
 }
 
 /// Write each of `entries`.
@@ -55,6 +75,24 @@ mod tests {
     fn int(dev: &Dev<crate::live::tests::Fake>, i: u32) -> u32 {
         let bytes = live::value(dev.game(), dev.global(), hash(2, i)).unwrap();
         u32::from_le_bytes(bytes[..4].try_into().unwrap())
+    }
+
+    #[test]
+    fn a_name_the_game_lacks_is_refused_as_typed() {
+        let dev = two_ints([5, 7]);
+        let good = format!("#{:08x}=42", hash(2, 0));
+        check(&dev, std::slice::from_ref(&good)).unwrap();
+        let wrong = format!("#{:08x}=many", hash(2, 1));
+        let err = check(&dev, &[good, "Zzz_FakeFlag".into(), wrong.clone()]).unwrap_err();
+        let err = err.to_string();
+        assert!(
+            err.starts_with(
+                "nothing held or sent: Zzz_FakeFlag: the game holds no value named Zzz_FakeFlag; "
+            ),
+            "{err}"
+        );
+        assert!(err.contains(&format!("; {wrong}: ")), "{err}");
+        assert_eq!((int(&dev, 0), int(&dev, 1)), (5, 7));
     }
 
     #[test]

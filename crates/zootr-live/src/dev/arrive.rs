@@ -135,6 +135,7 @@ pub fn arrive<M: Memory>(
                 bail!(why);
             }
             let resolved = stand::resolve(dev, romfs, target, side)?;
+            hold::check(dev, hold)?;
             hold::hold(dev, hold)?;
             (None, Some(resolved.land(dev, romfs, game)?))
         }
@@ -207,6 +208,27 @@ mod tests {
         let to: To = "Obj_FakeChest".parse().unwrap();
         assert!(arrive(&dev, &reader, &to, None, Spot::default(), None, &[held]).is_err());
         assert_eq!((first(&dev), asked(&dev)), (5, 0));
+    }
+
+    #[test]
+    fn a_held_name_the_game_lacks_is_refused_before_anything_is_sent() {
+        let Some(reader) = reader() else { return };
+        let place = super::super::places(reader.romfs()).unwrap();
+        let place = To::Place(place.into_iter().next().unwrap());
+        for to in [place, "0,0,0".parse().unwrap()] {
+            let (dev, held) = game();
+            let hold = [held, "Zzz_FakeFlag".to_string()];
+            let err = arrive(&dev, &reader, &to, None, Spot::default(), None, &hold)
+                .err()
+                .unwrap();
+            assert!(
+                err.to_string()
+                    .contains("Zzz_FakeFlag: the game holds no value"),
+                "{err}"
+            );
+            assert!(!err.to_string().contains("0x"), "{err}");
+            assert_eq!((first(&dev), asked(&dev)), (5, 0), "{to}");
+        }
     }
 
     #[test]
