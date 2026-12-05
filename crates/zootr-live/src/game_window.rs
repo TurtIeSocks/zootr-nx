@@ -141,8 +141,7 @@ mod imp {
         let listed = (0..list.len())
             .filter_map(|i| list.get(i))
             .filter(|w| {
-                number(w, unsafe { kCGWindowLayer }) == Some(0)
-                    && alpha(w).is_none_or(|a| a > 0.0)
+                number(w, unsafe { kCGWindowLayer }) == Some(0) && alpha(w).is_none_or(|a| a > 0.0)
             })
             .filter_map(|w| {
                 Some(Listed {
