@@ -514,6 +514,16 @@ mod tests {
     }
 
     #[test]
+    fn a_hash_past_i64_doesnt_take_the_blame() {
+        let mut files = files();
+        files[0].1 = "[[check]]\nhash = 13514633590582184597\n".into();
+        let e = anyhow::anyhow!("areas/fake-hill/links.toml:7: unknown word `fake`");
+        let got = located(&e, &files);
+        assert_eq!(got.path.as_deref(), Some("areas/fake-hill/links.toml"));
+        assert_eq!(got.line, Some(7));
+    }
+
+    #[test]
     fn a_path_cant_climb_out_of_the_checkout() {
         let root = Path::new("/checkout");
         assert_eq!(
