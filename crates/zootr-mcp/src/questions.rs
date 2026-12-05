@@ -89,27 +89,48 @@ impl fmt::Display for Answered {
     }
 }
 
+/// An answer that may be given: its question open, its frames this
+/// run's.
+pub(crate) struct Answerable {
+    answer: Answer,
+    question: Question,
+    /// The frames it cites, by id.
+    ids: Vec<String>,
+}
+
 impl Runner {
-    /// `answer` on the line: refused unless it answers the open question
-    /// and cites only frames of this run, at least one. Its goals read,
-    /// its frames made evidence, the next question opened.
-    pub(crate) fn answered(&self, game: &mut dyn Play, answer: Answer) -> anyhow::Result<Said> {
-        let question = match self.boxes.answering(answer.question) {
-            Ok(question) => question,
-            Err(refused) => return Ok(*refused),
-        };
+    /// `answer`, refused from the run's records alone unless it answers
+    /// the open question and cites only frames of this run, at least
+    /// one.
+    pub(crate) fn answerable(&self, answer: Answer) -> Result<Answerable, Box<Said>> {
+        let question = self.boxes.answering(answer.question)?;
         if answer.frames.is_empty() {
             let why = "an answer cites at least one frame of this run, by its id (f003) or the \
                        name frame gave it: every act saves one, and see and frame save one now";
-            return Ok(Said::refused("no frame", why));
+            return Err(Said::refused("no frame", why).into());
         }
-        let mut ids = Vec::new();
-        for cited in &answer.frames {
-            match self.shots.cited(cited) {
-                Ok(id) => ids.push(id),
-                Err(refused) => return Ok(*refused),
-            }
-        }
+        let ids = (answer.frames.iter())
+            .map(|cited| self.shots.cited(cited))
+            .collect::<Result<_, _>>()?;
+        Ok(Answerable {
+            answer,
+            question,
+            ids,
+        })
+    }
+
+    /// An `answerable` answer, given: its goals read, its frames made
+    /// evidence, the next question opened.
+    pub(crate) fn answered(
+        &self,
+        game: &mut dyn Play,
+        answerable: Answerable,
+    ) -> anyhow::Result<Said> {
+        let Answerable {
+            answer,
+            question,
+            ids,
+        } = answerable;
         // Goals that can't be read give the answer up: nothing is kept.
         let goals = match question.yes.is_empty() {
             true => Vec::new(),

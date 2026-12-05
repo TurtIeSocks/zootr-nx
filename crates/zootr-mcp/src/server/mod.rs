@@ -164,56 +164,61 @@ impl Server {
         said.result()
     }
 
-    /// `verb` with `args` on the run's game as the tool `name`, its role
-    /// and budget as [`PLAYED`] has them.
-    async fn played<A: Serialize + Send + 'static>(
+    /// `verb` on the run's game as the tool `name`, its role and budget
+    /// as [`PLAYED`] has them, handed what `ready` makes of `args`.
+    async fn played<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
         name: &'static str,
         args: A,
         context: &RequestContext<RoleServer>,
-        verb: impl FnOnce(&mut dyn Play, &Runner, A) -> anyhow::Result<Said> + Send + 'static,
+        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
         let Tool { role, budget, .. } = *tool(name);
         let budget = budget.unwrap_or(self.sense);
         let cancelled = context.ct.cancelled();
-        (self.playing(name, role, budget, args, cancelled, verb)).await
+        (self.playing(name, role, budget, args, cancelled, ready, verb)).await
     }
 
-    /// `verb` with `args` on the run's game as `tool`, a `role`, within
-    /// `budget`, once the gate lets it: an act's frame saved as it ends,
-    /// then the answer completed from the game, all timed as the call. A
-    /// verb that refuses did nothing: no frame, no reads, the latch as it
-    /// was.
-    async fn playing<A: Serialize + Send + 'static>(
+    /// `verb` on the run's game as `tool`, a `role`, within `budget`,
+    /// once the gate lets it and `ready` takes `args` from the run's
+    /// records alone: what it refuses never reaches the game. Then an
+    /// act's frame saved as it ends and the answer completed from the
+    /// game, all timed as the call. A verb that still refuses did
+    /// nothing: no frame, no reads, the latch as it was.
+    #[allow(clippy::too_many_arguments)]
+    async fn playing<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
         tool: &'static str,
         role: Role,
         budget: Duration,
         args: A,
         cancelled: impl Future<Output = ()>,
-        verb: impl FnOnce(&mut dyn Play, &Runner, A) -> anyhow::Result<Said> + Send + 'static,
+        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
         let logged = json!(args);
         let runner = self.runner.clone();
-        let verb = move |game: &mut dyn Play| {
-            crate::timings::call(tool, || {
-                let was = runner.boxes.acting(role);
-                let said = answered(verb(game, &runner, args))?;
-                if said.kind == Kind::Refused {
-                    runner.boxes.refused(was);
-                    return Ok(said);
-                }
-                let spent = &mut false;
-                let said = match role {
-                    Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
-                    Role::Sense | Role::Neither => said,
-                };
-                let said = completed(game, said, spent);
-                runner.boxes.saw(role, said.open);
-                Ok(said)
-            })
+        let verb = move |game: &mut dyn Play, ready| {
+            let was = runner.boxes.acting(role);
+            let said = answered(verb(game, &runner, ready))?;
+            if said.kind == Kind::Refused {
+                runner.boxes.refused(was);
+                return Ok(said);
+            }
+            let spent = &mut false;
+            let said = match role {
+                Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
+                Role::Sense | Role::Neither => said,
+            };
+            let said = completed(game, said, spent);
+            runner.boxes.saw(role, said.open);
+            Ok(said)
         };
-        let gate = || self.runner.boxes.gate(role, self.runner.world.now());
+        let gate = || match self.runner.boxes.gate(role, self.runner.world.now()) {
+            Some(refused) => Err(refused.into()),
+            None => ready(&self.runner, args),
+        };
         let said = (self.frame)
             .gated(tool, budget, cancelled, gate, verb)
             .await;
@@ -299,8 +304,9 @@ impl Server {
         Parameters(answer): Parameters<Answer>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let verb = |game: &mut dyn Play, runner: &Runner, answer| runner.answered(game, answer);
-        self.played("answer", answer, &context, verb).await
+        let ready = |runner: &Runner, answer| runner.answerable(answer);
+        let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answered(game, ready);
+        self.played("answer", answer, &context, ready, verb).await
     }
 
     #[tool(
@@ -311,7 +317,8 @@ impl Server {
             let (stated, placed) = game.read()?;
             Ok(read(stated, placed))
         };
-        self.played("state", Nothing {}, &context, verb).await
+        self.played("state", Nothing {}, &context, |_, _| Ok(()), verb)
+            .await
     }
 
     #[tool(
@@ -322,13 +329,13 @@ impl Server {
         Parameters(seeing): Parameters<Seeing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let verb = |game: &mut dyn Play, runner: &Runner, seeing: Seeing| {
+        let ready = |runner: &Runner, seeing: Seeing| {
+            (seeing.frame.map(|cited| runner.shots.cited(&cited))).transpose()
+        };
+        let verb = |game: &mut dyn Play, runner: &Runner, cited: Option<String>| {
             let shots = &runner.shots;
-            let id = match seeing.frame {
-                Some(cited) => match shots.cited(&cited) {
-                    Ok(id) => id,
-                    Err(refused) => return Ok(*refused),
-                },
+            let id = match cited {
+                Some(id) => id,
                 None => shots.take(game)?,
             };
             let picture = shots.picture(&id)?;
@@ -347,7 +354,7 @@ impl Server {
                 ..Said::done("seen", why)
             })
         };
-        self.played("see", seeing, &context, verb).await
+        self.played("see", seeing, &context, ready, verb).await
     }
 
     #[tool(
@@ -358,20 +365,24 @@ impl Server {
         Parameters(framing): Parameters<Framing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let verb = |game: &mut dyn Play, runner: &Runner, framing| {
-            let Framing { name, caption } = framing;
+        let ready = |runner: &Runner, framing: Framing| {
+            let name = &framing.name;
             let id = name
                 .strip_prefix('f')
                 .is_some_and(|n| n.parse::<u32>().is_ok());
-            if !zootr::kept::plain(&name) || id {
+            if !zootr::kept::plain(name) || id {
                 let why =
                     format!("an evidence name is one plain word, not a frame's id: not {name:?}");
-                return Ok(Said::refused("bad name", why));
+                return Err(Said::refused("bad name", why).into());
             }
-            if runner.shots.named(&name) {
+            if runner.shots.named(name) {
                 let why = format!("evidence is already called {name}: pick another name");
-                return Ok(Said::refused("name taken", why));
+                return Err(Said::refused("name taken", why).into());
             }
+            Ok(framing)
+        };
+        let verb = |game: &mut dyn Play, runner: &Runner, framing| {
+            let Framing { name, caption } = framing;
             let id = runner.shots.take(game)?;
             let evidenced = runner.shots.evidence(&id, &name, &caption)?;
             let at = evidenced.mirror.as_ref().unwrap_or(&evidenced.path);
@@ -382,7 +393,7 @@ impl Server {
                 ..Said::done("saved", why)
             })
         };
-        self.played("frame", framing, &context, verb).await
+        self.played("frame", framing, &context, ready, verb).await
     }
 
     #[tool(
@@ -400,7 +411,8 @@ impl Server {
                 ..said
             })
         };
-        self.played("dismiss", Nothing {}, &context, verb).await
+        self.played("dismiss", Nothing {}, &context, |_, _| Ok(()), verb)
+            .await
     }
 }
 

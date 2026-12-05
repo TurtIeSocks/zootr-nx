@@ -127,6 +127,7 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
             Duration::from_secs(10),
             Nothing {},
             pending,
+            |_, _| Ok(()),
             verb,
         )
     };

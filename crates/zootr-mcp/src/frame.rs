@@ -160,7 +160,7 @@ impl Run {
         let done = catch_unwind(AssertUnwindSafe(|| {
             let mut game = match self.game.take() {
                 Some(game) => game,
-                None => (self.reach)(&self.deadline)?,
+                None => crate::timings::part("connect", || (self.reach)(&self.deadline))?,
             };
             let mut watched = Watched {
                 game: &mut *game,
@@ -364,18 +364,19 @@ impl Frame {
     }
 
     /// `verb` on the run's game on a worker thread, after the calls that
-    /// came before it, within `budget`, refused with what `gate` says once
-    /// the call has its turn and a run, before the game is reached.
+    /// came before it, within `budget`, timed as `tool`'s call. Once the
+    /// call has its turn and a run, `gate` refuses it before the game is
+    /// reached, or gives what the verb is handed.
     /// `cancelled` or a stop ends it. The worker holds the line until it
     /// ends, whatever becomes of this call, so no two verbs ever run at
     /// once and the run is never lost.
-    pub(crate) async fn gated<T: Send + 'static>(
+    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
         &self,
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
-        gate: impl FnOnce() -> Option<Said>,
-        verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
+        gate: impl FnOnce() -> Result<G, Box<Said>>,
+        verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
     ) -> Result<T, Box<Said>> {
         let ended = self.ended(cancelled);
         tokio::pin!(ended);
@@ -383,16 +384,15 @@ impl Frame {
         let Some(run) = turn.0.as_mut() else {
             return Err(no_run().into());
         };
-        if let Some(refused) = gate() {
-            return Err(refused.into());
-        }
+        let given = gate()?;
         let deadline = run.deadline.clone();
         deadline.within(budget);
         let answered = worker(tool, turn, move |line| {
             let run = line
                 .as_mut()
                 .expect("the run was there when the turn began");
-            run.call(|| format!("tried {tool} for {budget:?}"), verb)
+            let tried = || format!("tried {tool} for {budget:?}");
+            crate::timings::call(tool, || run.call(tried, |game| verb(game, given)))
         })?;
         tokio::pin!(answered);
         let answer = tokio::select! {
@@ -525,7 +525,13 @@ mod tests {
     async fn child(frame: &Frame, budget: Duration) -> Result<bool, Box<Said>> {
         let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
         frame
-            .gated("state", budget, std::future::pending(), || None, verb)
+            .gated(
+                "state",
+                budget,
+                std::future::pending(),
+                || Ok(()),
+                move |game, ()| verb(game),
+            )
             .await
     }
 
@@ -599,10 +605,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_call_its_gate_refuses_never_reaches_the_game() {
+        let (frame, fakes) = held([]).await;
+        let refused = || Err(Said::refused("FakeRefused", "fake").into());
+        let verb = |game: &mut dyn Play, ()| Ok(game.stated()?.state.child);
+        let said = frame.gated("state", SHORT, std::future::pending(), refused, verb);
+        assert_eq!(said.await.unwrap_err().outcome, "FakeRefused");
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
     async fn a_read_that_failed_for_good_drops_the_connection_though_the_verb_answered() {
         let (frame, fakes) = held([Act::Hangs]).await;
         let verb = |game: &mut dyn Play| Ok(game.stated().is_err());
-        let call = frame.gated("state", SHORT, std::future::pending(), || None, verb);
+        let call = frame.gated(
+            "state",
+            SHORT,
+            std::future::pending(),
+            || Ok(()),
+            move |game, ()| verb(game),
+        );
         assert!(call.await.unwrap(), "the read failed");
         assert!(child(&frame, SHORT).await.is_ok());
         assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
@@ -615,7 +637,13 @@ mod tests {
             let _ = game.stated();
             Ok(completed(game, Said::done("FakeDone", "fake"), &mut false))
         };
-        let said = frame.gated("state", SHORT, std::future::pending(), || None, verb);
+        let said = frame.gated(
+            "state",
+            SHORT,
+            std::future::pending(),
+            || Ok(()),
+            move |game, ()| verb(game),
+        );
         let said = said.await.unwrap();
         // The busy read answers whatever the deadline: it was never asked.
         assert_eq!((said.link, said.open), (None, None));
@@ -655,7 +683,15 @@ mod tests {
                 let _ = cancelled.await;
             };
             let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
-            frame.gated("state", LONG, cancelled, || None, verb).await
+            frame
+                .gated(
+                    "state",
+                    LONG,
+                    cancelled,
+                    || Ok(()),
+                    move |game, ()| verb(game),
+                )
+                .await
         })
     }
 
@@ -694,7 +730,13 @@ mod tests {
         };
         assert!(
             frame
-                .gated("state", LONG, cancelled, || None, verb)
+                .gated(
+                    "state",
+                    LONG,
+                    cancelled,
+                    || Ok(()),
+                    move |game, ()| verb(game)
+                )
                 .await
                 .unwrap()
         );
@@ -736,7 +778,13 @@ mod tests {
         let (frame, fakes) = held([]).await;
         let verb = |_: &mut dyn Play| -> Result<bool> { std::panic::panic_any(Bomb) };
         let said = frame
-            .gated("state", SHORT, std::future::pending(), || None, verb)
+            .gated(
+                "state",
+                SHORT,
+                std::future::pending(),
+                || Ok(()),
+                move |game, ()| verb(game),
+            )
             .await;
         assert_eq!(
             said.unwrap_err().to_string(),
