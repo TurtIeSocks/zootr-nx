@@ -4,7 +4,7 @@ import { BACKGROUNDS, shows, takesClicks } from "@/pop-out/overlay";
 import { useUi } from "@/stores/ui";
 
 /** The modes picked outright, and what they're called. Docked is picked
- * by its side. */
+ * by its side, in its submenu. */
 const MODES: [PopMode, string][] = [
   ["window", "Window"],
   ["floating", "Floating"],
@@ -52,11 +52,11 @@ const choices = <T>(
  * collapsed window's bar. Over the fullscreen game the app lets it open
  * there (`popOutMenu`).
  *
- * Window, Floating, Overlay, then each side Docked can take (the game's
- * modes unpickable, with why, where its window can't be found). An overlay
- * adds Arrange, when it shows and whether it takes clicks. Every mode has
- * its Look. The bar's button, the dev header's and
- * a right-click all open it.
+ * Window, Floating, Overlay, then Docked's sides (the game's modes
+ * unpickable, with why, where its window can't be found). An overlay adds
+ * Arrange, when it shows and whether it takes clicks. Every mode has its
+ * Look. The bar's button, the dev header's and a right-click
+ * all open it.
  */
 export async function openModeMenu(): Promise<void> {
   const [why, arranging] = await Promise.all([
@@ -98,14 +98,13 @@ export async function openModeMenu(): Promise<void> {
         enabled: !why,
         action: () => pick("overlay"),
       },
-      { item: "Separator" as const },
-      { text: "Docked", enabled: false },
-      ...choices(
-        SIDES,
-        mode === "docked" ? side : null,
-        (s) => pick("docked", s),
-        !why,
-      ),
+      {
+        text: "Docked",
+        enabled: !why,
+        items: choices(SIDES, mode === "docked" ? side : null, (s) =>
+          pick("docked", s),
+        ),
+      },
       ...(why ? [{ text: why, enabled: false }] : []),
       ...overlay,
       { item: "Separator" as const },

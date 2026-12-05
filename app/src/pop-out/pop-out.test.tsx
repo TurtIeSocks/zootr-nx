@@ -318,12 +318,12 @@ test("dragging a docked window's bar floats it", async () => {
   expect(win.startDragging).toHaveBeenCalled();
 });
 
-test("where docking can't work, its sides say why and can't be picked", async () => {
+test("where docking can't work, its submenu says why and can't be opened", async () => {
   refused = "Docking finds the game's window on the Mac only, so far";
   show();
   await openMenu();
   expect(shownItem(refused).enabled).toBe(false);
-  expect(shownItem("Left of the game").enabled).toBe(false);
+  expect(shownItem("Docked").enabled).toBe(false);
 });
 
 test("the menu checks the mode the window is in", async () => {
@@ -337,7 +337,13 @@ test("the menu checks the mode the window is in", async () => {
   await openMenu();
   expect(shownItem("Above the game").checked).toBe(true);
   expect(shownItem("Floating").checked).toBe(false);
-  expect(shownItem("Left of the game").enabled).toBe(true);
+  expect(shownItem("Docked").enabled).toBe(true);
+  expect(shownItem("Docked").items?.map((i) => i.text)).toEqual([
+    "Left of the game",
+    "Right of the game",
+    "Above the game",
+    "Below the game",
+  ]);
 });
 
 test("the menu says it's open while it shows, so it opens over a fullscreen game", async () => {
