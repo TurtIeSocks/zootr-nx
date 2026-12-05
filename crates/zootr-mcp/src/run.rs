@@ -372,7 +372,7 @@ mod tests {
         assert_eq!(said["open"], false);
         let evidence = &said["evidence"];
         assert_eq!(evidence["slot"], SLOT);
-        assert_eq!(evidence["box"], 1);
+        assert_eq!(evidence["box"], 20);
         assert_eq!(evidence["questions"][0]["minutes"], 5);
         assert_eq!(evidence["questions"][0]["guide"], "fake guide, lines 1-2");
         assert_eq!(said["clock"], json!({ "run": 0, "question": 0 }));

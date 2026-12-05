@@ -371,6 +371,31 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn a_closed_input_writes_the_report() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server.clone(), pending()).await;
+        call(&client, "start", json!({ "name": "fake-run" })).await;
+        let finished = server.end(crate::Ended::Closed).await.unwrap();
+        let path = finished.report.unwrap().path.unwrap();
+        let md = reported(&path).await;
+        assert!(md.contains("the server is stopping"), "{md}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_lost_turn_writes_the_report() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        call(&client, "start", json!({ "name": "fake-run" })).await;
+        world.lose();
+        let md = reported(&world.evidence().join("report.md")).await;
+        assert!(md.contains("the turn was lost"), "{md}");
+        client.cancel().await.unwrap();
+    }
+
     #[test]
     fn a_run_that_never_had_a_slot_has_no_report_and_no_folder() {
         let world = crate::fake_world::FakeWorld::new();

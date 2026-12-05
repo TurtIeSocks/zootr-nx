@@ -278,7 +278,7 @@ impl World for FakeWorld {
         let text = r#"
 note = "a fake run"
 save = "fake-save"
-box = 1
+box = 20
 [seed]
 seed = 7
 [[question]]
