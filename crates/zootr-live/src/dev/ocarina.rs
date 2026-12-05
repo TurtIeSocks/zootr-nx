@@ -18,7 +18,7 @@ use std::fmt;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
 use zootr_hook::ui::songs::{self, Note};
 
@@ -47,7 +47,7 @@ const SCENE: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
 
 /// A song, as `--start` names it, in the songbook's order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum Song {
     ZeldasLullaby,
@@ -239,6 +239,11 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
+
+    #[test]
+    fn a_song_reads_as_the_command_line_writes_it() {
+        crate::world::same_words::<Song>();
+    }
 
     #[test]
     fn songs_play_the_notes_live_play_confirmed() {

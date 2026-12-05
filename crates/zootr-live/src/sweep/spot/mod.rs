@@ -16,7 +16,7 @@ use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::carpenters::guards;
-use crate::dev::{Dev, Place, Request, Target};
+use crate::dev::{Dev, Place, Quarry, Request};
 use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::{Name, flag};
@@ -385,7 +385,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         for &foe in foes {
             match self.dev.slay(
                 self.romfs,
-                &Target::Placement(foe),
+                &Quarry::Placement(foe),
                 FOES_WITHIN,
                 crate::dev::BUDGET,
             ) {

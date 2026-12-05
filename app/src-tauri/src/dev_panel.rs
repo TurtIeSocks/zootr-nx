@@ -158,7 +158,8 @@ pub(crate) async fn dev_warp(actor: String, spot: dev::stand::Spot) -> Res<Strin
     blocking(move || {
         let config = Config::load()?;
         let game_dir = config.game.as_ref().context("Set the game dump first")?;
-        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &actor, spot)?;
+        let target = actor.parse()?;
+        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &target, spot)?;
         Ok(warped.to_string())
     })
     .await

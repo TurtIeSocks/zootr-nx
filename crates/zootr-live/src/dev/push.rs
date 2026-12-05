@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Romfs};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::body;
@@ -65,7 +65,7 @@ const ALONG: f32 = 0.4;
 const GRADE: &str = "#59979321";
 
 /// Push or pull.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Way {
     Push,
@@ -361,6 +361,9 @@ pub fn push<M: Memory, I: Input>(
     way: Way,
     max: usize,
 ) -> Result<Pushed> {
+    if let Toward::Hour(hour) = toward {
+        crate::nav::shove::hour(hour)?;
+    }
     let block = evidence::live(dev, hash)?
         .with_context(|| format!("{hash} has no live actor: not loaded, or not here"))?;
     let start = block.pos;
@@ -437,6 +440,14 @@ pub fn push<M: Memory, I: Input>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_way_reads_as_its_word() {
+        for (way, word) in [(Way::Push, "\"push\""), (Way::Pull, "\"pull\"")] {
+            assert_eq!(serde_json::to_string(&way).unwrap(), word);
+            assert_eq!(serde_json::from_str::<Way>(word).unwrap(), way);
+        }
+    }
 
     const X: [f32; 2] = [1.0, 0.0];
 

@@ -1,12 +1,17 @@
 //! The real names nearest one that isn't, for a refusal to offer.
 
 /// How many names a refusal offers at most.
-const MOST: usize = 3;
+pub const MOST: usize = 3;
 
 /// Up to [`MOST`] of `known` nearest `name` by edits, ignoring case, the
 /// nearest first. Only those a third of `name`'s length away or less, at
 /// least two.
 pub fn nearest<'a>(name: &str, known: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+    near(name, known).into_iter().take(MOST).collect()
+}
+
+/// Every name of `known` close enough for [`nearest`], the nearest first.
+pub fn near<'a>(name: &str, known: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
     let name = name.to_lowercase();
     let most = (name.chars().count() / 3).max(2);
     let mut near: Vec<(usize, &str)> = (known.into_iter())
@@ -16,7 +21,7 @@ pub fn nearest<'a>(name: &str, known: impl IntoIterator<Item = &'a str>) -> Vec<
         .collect();
     near.sort();
     near.dedup_by_key(|(_, k)| *k);
-    near.into_iter().take(MOST).map(|(_, k)| k).collect()
+    near.into_iter().map(|(_, k)| k).collect()
 }
 
 /// `. Nearest: a, b` for the names of `known` nearest `name`, or nothing
@@ -58,6 +63,16 @@ mod tests {
         assert!(nearest("megaton-hammer", known).is_empty());
         assert_eq!(offer("boomrang", known), ". Nearest: boomerang");
         assert_eq!(offer("hammer", known), "");
+    }
+
+    #[test]
+    fn near_keeps_every_name_close_enough_past_the_three_offered() {
+        let known = ["sword-a", "sword-b", "sword-c", "sword-d", "shield"];
+        assert_eq!(
+            near("sword", known),
+            ["sword-a", "sword-b", "sword-c", "sword-d"]
+        );
+        assert_eq!(nearest("sword", known).len(), MOST);
     }
 
     #[test]

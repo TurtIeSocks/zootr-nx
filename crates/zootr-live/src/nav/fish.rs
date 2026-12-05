@@ -18,6 +18,9 @@ use crate::known::{actor, flag};
 use crate::live::{self, Memory};
 use crate::play::Input;
 
+/// How long a fishing call casts, unless told otherwise.
+pub const BUDGET: Duration = Duration::from_secs(600);
+
 /// The pond's cast spots, the same at either age. The west one froze the
 /// world twice (`research/fishing.md`), so it's left out.
 const SHORE: [[f32; 3]; 5] = [
@@ -241,7 +244,7 @@ fn cast<M: Memory, I: Input>(
     at: [f32; 3],
 ) -> Result<()> {
     let spot = format!("{},{},{}", at[0], at[1], at[2]);
-    act::faced(dev, input, romfs, game, &spot)?;
+    act::faced(dev, input, romfs, game, &spot.parse()?)?;
     input.hold("ZR", 1500)?;
     input.hold("ZR+X", 1000)?;
     sleep(Duration::from_millis(2500));

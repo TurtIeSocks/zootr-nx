@@ -387,11 +387,11 @@ pub fn spot(romfs: &Romfs, map: &str, actor: &str, side: Side) -> Result<[f32; 3
     Ok(landing(placed(&found, map, actor)?, side))
 }
 
-/// `x,y,z` as a spot.
+/// `x,y,z` as a spot: three finite numbers.
 pub fn point(text: &str) -> Option<[f32; 3]> {
     let parts: Vec<f32> = text
         .split(',')
-        .map(|p| p.trim().parse().ok())
+        .map(|p| p.trim().parse().ok().filter(|n: &f32| n.is_finite()))
         .collect::<Option<_>>()?;
     parts.try_into().ok()
 }
@@ -403,6 +403,15 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+
+    #[test]
+    fn a_point_is_three_finite_numbers() {
+        assert_eq!(point("1, -2.5,3"), Some([1.0, -2.5, 3.0]));
+        assert_eq!(point("1,2"), None);
+        for odd in ["nan,0,0", "0,inf,0", "0,0,-infinity", "1e40,0,0"] {
+            assert_eq!(point(odd), None, "{odd}");
+        }
+    }
 
     #[test]
     fn kakarikos_tree_skulltula_pops_out_and_the_watchtowers_does_not() {

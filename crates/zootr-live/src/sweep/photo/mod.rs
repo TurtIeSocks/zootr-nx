@@ -516,7 +516,7 @@ impl<'a, I: Input> Pass<'a, I> {
             }
             for name in names {
                 tried.insert(name.clone());
-                let target = crate::dev::Target::Name(name.clone());
+                let target = crate::dev::Quarry::Name(name.clone());
                 match self
                     .dev
                     .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
@@ -543,7 +543,7 @@ impl<'a, I: Input> Pass<'a, I> {
     fn watch(&mut self) -> Result<()> {
         let woke = woken(&self.dev.foes(CLEAR)?.0, &self.seen);
         for (name, at) in &woke {
-            let target = crate::dev::Target::At(name.clone(), *at);
+            let target = crate::dev::Quarry::At(name.clone(), *at);
             match self
                 .dev
                 .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)

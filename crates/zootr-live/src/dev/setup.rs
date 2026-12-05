@@ -1,6 +1,8 @@
 //! Saved starts: applying a test setup to the game, planning the jobs it
 //! makes, the goals it checks and the values and grants it reads.
 
+use std::fmt;
+
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
 use serde::Serialize;
@@ -70,7 +72,10 @@ impl<M: Memory> Dev<M> {
                 }
             }
         }
-        Ok(Applied { done, held })
+        Ok(Applied {
+            done,
+            met_before: held,
+        })
     }
 
     /// A test setup's goals as the game holds them now.
@@ -317,7 +322,16 @@ fn arrives(romfs: &Romfs, spawn: &str, teleport: bool) -> Result<()> {
 pub struct Applied {
     pub done: Vec<String>,
     /// Goals that held before Apply, which prove nothing.
-    pub held: Vec<String>,
+    #[serde(rename = "held")]
+    pub met_before: Vec<String>,
+}
+
+impl fmt::Display for Applied {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let met = (self.met_before.iter()).map(|g| format!("{g} held before Apply"));
+        let lines: Vec<String> = self.done.iter().cloned().chain(met).collect();
+        f.write_str(&lines.join("\n"))
+    }
 }
 
 /// A GameData value as the dev panel's Set shows it.
@@ -334,6 +348,29 @@ pub struct Value {
     /// What a BoolExp works out, as infix: the game keeps no value for it,
     /// so it's set through the values it reads.
     pub expr: Option<String>,
+}
+
+impl fmt::Display for Value {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let Info {
+            kind,
+            choices,
+            default,
+            ..
+        } = &self.info;
+        let mut lines = vec![format!("a {kind}")];
+        if !choices.is_empty() {
+            lines.push(format!("takes one of: {}", choices.join(", ")));
+        }
+        lines.extend(default.iter().map(|d| format!("default: {d}")));
+        lines.push(match (&self.live, self.game) {
+            (Some(live), _) => format!("holds: {live}"),
+            (None, false) => "no game to read".into(),
+            (None, true) => "the game keeps no value".into(),
+        });
+        lines.extend(self.expr.iter().map(|e| format!("works out: {e}")));
+        f.write_str(&lines.join("\n"))
+    }
 }
 
 /// What `name` is and what it holds in `game`, read from memory without
@@ -392,6 +429,51 @@ mod tests {
     use super::*;
     use crate::config::TestSetup;
     use crate::known::{flag, flow, item, map};
+
+    #[test]
+    fn an_apply_says_what_it_did_then_the_goals_met_before() {
+        let applied = Applied {
+            done: vec![
+                "gave Obj_FakeItem".into(),
+                "sent to FakeHill_Child/A".into(),
+            ],
+            met_before: vec!["FakeFlag".into()],
+        };
+        assert_eq!(
+            applied.to_string(),
+            "gave Obj_FakeItem\nsent to FakeHill_Child/A\nFakeFlag held before Apply"
+        );
+        let json = serde_json::to_value(&applied).unwrap();
+        assert_eq!(json["held"][0], "FakeFlag", "the app reads it as before");
+    }
+
+    #[test]
+    fn a_value_says_its_kind_choices_default_and_what_it_holds() {
+        let info = Info {
+            kind: "Bool".into(),
+            input: crate::value::Input::Choice,
+            choices: vec!["true".into(), "false".into()],
+            default: Some("false".into()),
+        };
+        let value = |game, live: Option<&str>, expr: Option<&str>| {
+            Value {
+                info: info.clone(),
+                game,
+                live: live.map(String::from),
+                expr: expr.map(String::from),
+            }
+            .to_string()
+        };
+        assert_eq!(
+            value(true, Some("true"), None),
+            "a Bool\ntakes one of: true, false\ndefault: false\nholds: true"
+        );
+        assert!(value(false, None, None).ends_with("\nno game to read"));
+        assert!(
+            value(true, None, Some("a && b"))
+                .ends_with("\nthe game keeps no value\nworks out: a && b")
+        );
+    }
 
     #[test]
     fn a_goal_holds_when_the_game_shows_its_value() {

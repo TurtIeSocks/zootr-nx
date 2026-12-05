@@ -4,7 +4,7 @@
 use std::fmt;
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -199,7 +199,22 @@ impl fmt::Display for Moved {
     }
 }
 
-/// `move`: one push toward `hour` in the running game, judged.
+/// `hour` when it's a clock hour from Link's facing, 1 to 12.
+pub fn hour(hour: u8) -> Result<u8> {
+    ensure!(
+        (1..=12).contains(&hour),
+        "{hour} isn't a clock hour, 1 to 12"
+    );
+    Ok(hour)
+}
+
+/// `n` when it's above zero.
+pub fn positive(n: f32) -> Result<f32> {
+    ensure!(n > 0.0, "{n} isn't above zero");
+    Ok(n)
+}
+
+/// `move`: one push toward `hour` in the running game for `secs`, judged.
 pub fn moved<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -208,6 +223,7 @@ pub fn moved<M: Memory, I: Input>(
     hour: u8,
     secs: f32,
 ) -> Result<Moved> {
+    let (hour, secs) = (self::hour(hour)?, positive(secs)?);
     let level = Level::read(dev, romfs, game)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
@@ -365,5 +381,19 @@ mod tests {
         assert_eq!(Contact::Climbed(0.75).to_string(), "climbed 0.8 m");
         let json = serde_json::to_string(&Contact::Dropped(1.5)).unwrap();
         assert_eq!(json, r#"{"verdict":"dropped","by":1.5}"#);
+    }
+
+    #[test]
+    fn a_move_takes_a_clock_hour_and_a_time_above_zero() {
+        assert_eq!(hour(12).unwrap(), 12);
+        assert_eq!(hour(1).unwrap(), 1);
+        for bad in [0, 13] {
+            let err = hour(bad).unwrap_err().to_string();
+            assert_eq!(err, format!("{bad} isn't a clock hour, 1 to 12"));
+        }
+        assert_eq!(positive(0.5).unwrap(), 0.5);
+        for bad in [0.0, -1.0, f32::NAN] {
+            assert!(positive(bad).is_err(), "{bad}");
+        }
     }
 }

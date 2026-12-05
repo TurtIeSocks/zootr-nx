@@ -18,6 +18,7 @@ use super::{Level, flat_dir};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
+use crate::target::Target;
 use crate::warp::{self, Placement, Side};
 
 /// How near the spot Link stands, in m.
@@ -377,25 +378,19 @@ impl fmt::Display for Faced {
     }
 }
 
-/// [`aim`] at `target`, a spot `x,y,z` or the placement hash of an actor
-/// of the current map: whether Link faces it, and how far off it is, flat.
+/// [`aim`] at `target`: whether Link faces it, and how far off it is,
+/// flat.
 pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
-    target: &str,
+    target: &Target,
 ) -> Result<Faced> {
-    let at = match warp::point(target) {
-        Some(at) => at,
-        None => {
-            let hash = target.parse().context("a placement hash or a spot x,y,z")?;
-            Level::read(dev, romfs, game)?.placement(hash)?.pose.at
-        }
-    };
+    let at = target.spot(dev, romfs, game)?;
     let facing = aim(&mut Drive::new(dev, input), at)?;
     Ok(Faced {
-        target: target.into(),
+        target: target.to_string(),
         facing,
         off: crate::checks::flat(dev.link()?, at),
     })

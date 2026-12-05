@@ -51,7 +51,7 @@ impl<M: Memory> Dev<M> {
         let place = Place::parse(place)?;
         timed("places", || known(&place, &places(romfs)?))?;
         let aim = timed("aim", || {
-            near.map(|actor| stand::aim(romfs, &place.map, actor, spot))
+            near.map(|actor| stand::aim(romfs, &place.map, &actor.parse()?, spot, None))
                 .transpose()
         })?;
         let child = age.map(|a| a == Era::Child);

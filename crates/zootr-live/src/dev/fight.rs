@@ -114,7 +114,7 @@ pub fn slash<M: Memory, I: Input>(
     // Where it is now (a scrub pops up off its spot), else its placement.
     let at = match evidence::live(dev, hash)? {
         Some(a) => a.pos,
-        None => super::aim::spot(dev, romfs, game, &hash.to_string())?,
+        None => crate::target::Target::from(hash).spot(dev, romfs, game)?,
     };
     let mut drive = Drive::new(dev, input);
     drive.face(at)?;

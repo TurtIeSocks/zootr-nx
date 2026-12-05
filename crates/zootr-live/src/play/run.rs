@@ -164,9 +164,12 @@ fn steps<M: Memory>(
     if let Some(setup) = run.setup {
         let applied = dev.apply(gd, setup, run.near)?;
         report.setup = applied.done;
-        report
-            .setup
-            .extend(applied.held.iter().map(|g| format!("{g} held before")));
+        report.setup.extend(
+            applied
+                .met_before
+                .iter()
+                .map(|g| format!("{g} held before")),
+        );
     }
     let mut watch = Watch {
         dev,

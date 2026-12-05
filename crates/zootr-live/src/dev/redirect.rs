@@ -11,6 +11,9 @@ use zootr_hook::rescue::{PENDING, RESERVED, STAGE};
 use super::Dev;
 use crate::live::{self, Memory};
 
+/// How long a redirect waits for a map change, unless told otherwise.
+pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
+
 impl<M: Memory> Dev<M> {
     /// Waits up to `secs` for a map change to reserve, then writes `to`
     /// (an empty text leaves that name alone) and says what it replaced,

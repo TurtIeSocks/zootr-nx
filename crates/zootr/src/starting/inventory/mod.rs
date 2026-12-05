@@ -510,7 +510,7 @@ fn bags(items: &[Grant]) -> Vec<&str> {
 mod panel;
 mod words;
 pub use panel::{click, items, onto};
-pub use words::{BARRED, WORDS, parse};
+pub use words::{BARRED, WORDS, parse, word_list};
 use words::{actor_of, barred, word_of};
 
 #[cfg(test)]
@@ -552,6 +552,19 @@ mod tests {
             assert!(s.holds(w), "{w}");
         }
         assert_eq!(parse(ARSENAL).unwrap(), (ARSENAL.into(), 1));
+    }
+
+    #[test]
+    fn every_listed_word_is_one_a_start_takes() {
+        needs_names!();
+        let listed = word_list();
+        assert_eq!(listed.join(", "), words(), "the help lists the same");
+        for word in &listed {
+            assert!(parse(word).is_ok(), "{word}");
+        }
+        for word in [NONE, ARSENAL, HEARTS, RUPEE_WORD] {
+            assert!(listed.iter().any(|w| w == word), "{word}");
+        }
     }
 
     #[test]
