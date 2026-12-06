@@ -85,6 +85,7 @@ beforeEach(() => {
   world.live = new Set(["1", "2", "3", "4"]);
   useDev.setPath("live", {
     read: { status: "loading" },
+    at: 0,
     hidden: [],
     follow: false,
     query: "",

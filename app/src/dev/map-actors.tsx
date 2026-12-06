@@ -7,7 +7,7 @@ import { warpBeside } from "@/dev/requests";
 import { distance, sortRows, useLinkPos } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
 import { StarRow } from "@/dev/star-button";
-import { useStars } from "@/dev/stars";
+import { useStar, useStars } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
 import { type ActorRow, useActors } from "@/dev/use-actors";
 import { named } from "@/dev/use-live-actors";
@@ -167,13 +167,12 @@ function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
  * its tag telling it from its actor's other placements. Its star, shown on
  * hover or once starred, stars it. */
 function ActorRowView({ row: { placed, tag, distance } }: { row: Shown }) {
-  const stars = useStars("actors");
-  const on = stars.has(placed.hash);
+  const { on, toggle } = useStar("actors", placed.hash);
   const name = named(placed.actor, tag);
 
   return (
     <StarRow
-      star={{ name, on, onToggle: () => stars.toggle(placed.hash) }}
+      star={{ name, on, onToggle: toggle }}
       onClick={() => void warpBeside(placed.actor, placed.hash)}
     >
       {on && <Star className="fill-gold text-gold" />}
