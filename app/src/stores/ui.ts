@@ -23,6 +23,7 @@ import {
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
+import { KIND_ORDER } from "@/map/check-kinds";
 import type { Follow } from "@/map/follow";
 import { type Level as MapLevel, WORLD } from "@/map/levels";
 import type { Reveal } from "@/map/reveal";
@@ -580,3 +581,17 @@ export const nextTheme = () =>
     "theme",
     (t) => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length] ?? t,
   );
+
+export const setHiddenKinds = (on: boolean, kind?: CheckKind) => {
+  if (kind) {
+    useUi.setState((prev) => ({
+      mapHiddenKinds: on
+        ? prev.mapHiddenKinds.filter((k) => k !== kind)
+        : [...prev.mapHiddenKinds, kind],
+    }));
+  } else {
+    useUi.setState({ mapHiddenKinds: on ? [] : KIND_ORDER });
+  }
+
+  return useUi.getState().mapHiddenKinds
+};
