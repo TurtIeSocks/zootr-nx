@@ -64,15 +64,6 @@ struct Check {
 static TABLED: LazyLock<Vec<(usize, Dungeon)>> =
     LazyLock::new(|| load(crate::rules::data::BUILT_IN).expect("the dungeons' [keys]"));
 
-/// The table as loaded, for the logic snapshot, by dungeon number: where
-/// a dungeon's counts are written means nothing.
-#[cfg(test)]
-pub(crate) fn snapshot() -> String {
-    let mut tabled: Vec<&(usize, Dungeon)> = TABLED.iter().collect();
-    tabled.sort_by_key(|(n, _)| *n);
-    format!("{tabled:?}")
-}
-
 /// The `[keys]` of each place's `place.toml` in `tree`, the data tree.
 fn load(tree: &[(&str, &str)]) -> Result<Vec<(usize, Dungeon)>> {
     let mut out: Vec<(usize, Dungeon)> = Vec::new();

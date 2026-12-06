@@ -162,19 +162,6 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
     settings
 }
 
-/// The list and the known gaps as loaded, for the logic snapshot: each
-/// check's hash and why, by hash. Where an entry is written means nothing,
-/// and its name is the snapshot's names section's.
-#[cfg(test)]
-pub(crate) fn snapshot() -> (String, String) {
-    let sorted = |list: &[Entry]| {
-        let mut out: Vec<(u64, &str)> = list.iter().map(|e| (e.hash, e.why.as_str())).collect();
-        out.sort();
-        format!("{out:?}")
-    };
-    (sorted(&LISTS.impossible), sorted(&LISTS.gaps))
-}
-
 /// Whether the check `hash` is listed as impossible.
 pub fn listed(hash: u64) -> bool {
     LISTS.impossible.iter().any(|e| e.hash == hash)
