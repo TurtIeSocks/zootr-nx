@@ -172,6 +172,12 @@ pub(super) fn switch_reach(
     })
 }
 
+/// Whether `paid` holds an obstacle and every one of `found`: a floor
+/// past those alone counts once they're paid.
+pub(super) fn paid_only<K>(found: &[(u64, K)], paid: &[(u64, K)]) -> bool {
+    !paid.is_empty() && (found.iter()).all(|(h, _)| paid.iter().any(|(p, _)| p == h))
+}
+
 /// How far over a holder's root the navmesh under it may float: a pot or
 /// grass stands a few cm under the face over the ground it stands on.
 const ROOT_UNDER: f32 = 0.25;
@@ -304,6 +310,15 @@ mod tests {
         // Past `max` of any floor: whatever breaks it, as a guess.
         let none = at(5.0, 1.0, "Obj_FakeGrass").unwrap();
         assert_eq!((none.needs.as_str(), none.guess), ("break-grass", true));
+    }
+
+    #[test]
+    fn a_floor_past_paid_obstacles_alone_counts() {
+        let (rock, bars) = ((1, ()), (2, ()));
+        assert!(paid_only(&[rock], &[rock, bars]));
+        assert!(paid_only(&[], &[rock]));
+        assert!(!paid_only(&[rock, bars], &[rock]));
+        assert!(!paid_only(&[], &[] as &[(u64, ())]));
     }
 
     /// Grass a lift, a blade, the hammer and the bow break, its word made the

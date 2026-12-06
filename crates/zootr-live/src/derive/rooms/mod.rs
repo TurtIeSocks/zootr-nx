@@ -53,7 +53,7 @@ use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, loose_reach, skulltula_part,
+    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
     skulltula_parts, skulltula_reach, switch_reach,
 };
 use render::{CheckOut, Traced, all_of, room_files};
@@ -857,10 +857,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 false => Shows::Hangs,
             };
             // A holder that breaks takes what breaks it from its room's
-            // floor, unless it's an obstacle broken from beside it: one
-            // taken by hand from any part of its room within its reach.
+            // floor or from past the obstacles it pays (none other on the
+            // way), or by hand from any part of its room within its reach.
             let own = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
-            let floor = |f: usize| by_hand.map_or_else(|| in_r(f), |_| own(f));
+            let past = |f: usize| own(f) && paid_only(&on(at, graph.centers[f]), &blocking);
+            let floor = |f: usize| by_hand.map_or_else(|| in_r(f) || past(f), |_| own(f));
             let max = by_hand
                 .and_then(|h| limits().hand(true, h))
                 .unwrap_or(REACH_MAX);
