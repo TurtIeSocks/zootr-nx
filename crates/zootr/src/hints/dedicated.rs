@@ -10,7 +10,7 @@ use roead::sarc::Sarc;
 
 use super::{paged, word};
 use crate::generate::Spot;
-use crate::known::{Name, actor, flow, item, scene};
+use crate::known::{Name, actor, flag, flow, item, map, scene};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::text;
 
@@ -42,7 +42,9 @@ pub enum At {
 pub struct Line {
     pub at: At,
     pub names: Names,
-    /// Our English wording, `{item}` and `{area}` filled in.
+    /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
+    /// the place with its own preposition, as [`whereabouts`] says it. A
+    /// blank line starts a page, so a hint never splits across two.
     pub frame: &'static str,
 }
 
@@ -77,7 +79,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_02"),
             names: Names::Where(item::HOOKSHOT),
-            frame: "Whoever reads this: the {item} I keep waits in {area}.\n--Dampé",
+            frame: "Whoever reads this: my {item}\nwaits {where}. --Dampé",
         }],
     },
     Spec {
@@ -86,7 +88,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 10"),
-            frame: "Yeaaarrgh! I'm cursed!\nBring 10 tokens and my family will give you {item}.",
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\n{item}.",
         }],
     },
     Spec {
@@ -95,7 +97,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 20"),
-            frame: "Yeaaarrgh! I'm cursed!\nBring 20 tokens and my family will give you {item}.",
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 20 tokens:\n{item}.",
         }],
     },
     Spec {
@@ -104,7 +106,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 30"),
-            frame: "Yeaaarrgh! I'm cursed!\nBring 30 tokens and my family will give you {item}.",
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 30 tokens:\n{item}.",
         }],
     },
     Spec {
@@ -113,7 +115,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 40"),
-            frame: "Yeaaarrgh! I'm cursed!\nBring 40 tokens and my family will give you {item}.",
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 40 tokens:\n{item}.",
         }],
     },
     Spec {
@@ -122,7 +124,7 @@ pub const SPECS: &[Spec] = &[
         lines: &[Line {
             at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 50"),
-            frame: "Yeaaarrgh! I'm cursed!\nBring 50 tokens and my family will give you {item}.",
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 50 tokens:\n{item}.",
         }],
     },
     Spec {
@@ -141,27 +143,27 @@ pub const SPECS: &[Spec] = &[
             Line {
                 at: At::Scene("0006"),
                 names: Names::Where(item::MEDAL_FOREST),
-                frame: "\"One in the deep forest.\nThe {item} waits in {area}.",
+                frame: "\"One in the deep forest.\n\nThe {item} waits {where}.",
             },
             Line {
                 at: At::Scene("0007"),
                 names: Names::Where(item::MEDAL_FIRE),
-                frame: "\"One on the high mountain.\nThe {item} waits in {area}.",
+                frame: "\"One on the high mountain.\n\nThe {item} waits {where}.",
             },
             Line {
                 at: At::Scene("0008"),
                 names: Names::Where(item::MEDAL_WATER),
-                frame: "\"One beneath the vast lake.\nThe {item} waits in {area}.",
+                frame: "\"One beneath the vast lake.\n\nThe {item} waits {where}.",
             },
             Line {
                 at: At::Scene("0009"),
                 names: Names::Where(item::MEDAL_SHADOW),
-                frame: "\"One within the dark tomb.\nThe {item} waits in {area}.",
+                frame: "\"One within the dark tomb.\n\nThe {item} waits {where}.",
             },
             Line {
                 at: At::Scene("0010"),
                 names: Names::Where(item::MEDAL_SPIRIT),
-                frame: "\"One upon the harsh sands.\nThe {item} waits in {area}.",
+                frame: "\"One upon the harsh sands.\n\nThe {item} waits {where}.",
             },
         ],
     },
@@ -243,7 +245,12 @@ pub(crate) fn spoken(
             let item = (labels.get(hint.item.as_str()))
                 .and_then(|l| word(&pouch, l))
                 .unwrap_or_else(|| pretty(&hint.item));
-            let line = voiced(hint.line, &item, &area, text::is_english(rel));
+            let english = text::is_english(rel);
+            let place = match english {
+                true => whereabouts(&hint.area, &area),
+                false => area,
+            };
+            let line = voiced(hint.line, &item, &place, english);
             msbt.set(&label(hint.spec.file, hint.line.at), &paged(&msbt, &line))?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
@@ -264,12 +271,51 @@ fn message(file: &Name) -> String {
     format!("EventFlowMsg/{file}.msbt")
 }
 
+/// The areas the game's English names with "the" in front, as its own
+/// lines do: "the Lost Woods", "the Fire Temple", "the Great Deku Tree".
+const THE: &[&Name] = &[
+    flow::BOTTOM_OF_THE_WELL,
+    flag::DESERT_COLOSSUS,
+    map::DREAM_WORLD,
+    flag::FIRE_TEMPLE,
+    flag::FOREST_TEMPLE,
+    flag::GERUDO_TRAINING_GROUND,
+    flag::GRAVEYARD,
+    flag::HOUNTED_WASTELAND,
+    flag::ICE_CAVERN,
+    flag::INSIDE_THE_DEKU_TREE,
+    flag::LOST_WOOD,
+    flow::SACRED_FOREST_MEADOW,
+    flag::SHADOW_TEMPLE,
+    flag::SPIRIT_TEMPLE,
+    map::TIME_TEMPLE,
+    flag::WATER_TEMPLE,
+    flag::ZORA_RIVER,
+];
+
+/// Where something is in English: area `label`, named `name`, with the
+/// preposition and article its name takes. A name that says "Inside"
+/// already, and the Great Deku Tree, are gone inside.
+fn whereabouts(label: &str, name: &str) -> String {
+    if let Some(rest) = name.strip_prefix("Inside ") {
+        return format!("inside {rest}");
+    }
+    let the = if THE.iter().any(|n| **n == *label) {
+        "the "
+    } else {
+        ""
+    };
+    let inside = *flag::INSIDE_THE_DEKU_TREE == *label;
+    format!("{} {the}{name}", if inside { "inside" } else { "in" })
+}
+
 /// The line a dedicated hint reads: our frame filled in for an English
-/// archive, and the names it answers with, alone, everywhere else.
-fn voiced(line: &Line, item: &str, area: &str, english: bool) -> String {
+/// archive, and the names it answers with, alone, everywhere else. `place`
+/// is [`whereabouts`]' phrase in English and the area's name elsewhere.
+fn voiced(line: &Line, item: &str, place: &str, english: bool) -> String {
     match (english, line.names) {
-        (true, _) => line.frame.replace("{item}", item).replace("{area}", area),
-        (false, Names::Where(_)) => format!("{item}:\n{area}"),
+        (true, _) => line.frame.replace("{item}", item).replace("{where}", place),
+        (false, Names::Where(_)) => format!("{item}:\n{place}"),
         (false, Names::What(_)) => item.to_owned(),
     }
 }
@@ -461,8 +507,8 @@ mod tests {
     fn the_altar_frame_keeps_the_legend_and_adds_the_place() {
         let line = &altar().lines[0];
         assert_eq!(
-            voiced(line, "Forest Medallion", "Lake Hylia", true),
-            "\"One in the deep forest.\nThe Forest Medallion waits in Lake Hylia."
+            voiced(line, "Forest Medallion", "in Lake Hylia", true),
+            "\"One in the deep forest.\n\nThe Forest Medallion waits in Lake Hylia."
         );
         assert_eq!(
             voiced(line, "Forest Medallion", "Lake Hylia", false),
@@ -474,8 +520,8 @@ mod tests {
     fn the_diary_frame_names_the_item_and_where_it_is() {
         let spec = &SPECS[0];
         assert_eq!(
-            voiced(&spec.lines[0], "Hookshot", "Kokiri Forest", true),
-            "Whoever reads this: the Hookshot I keep waits in Kokiri Forest.\n--Dampé"
+            voiced(&spec.lines[0], "Hookshot", "in Kokiri Forest", true),
+            "Whoever reads this: my Hookshot\nwaits in Kokiri Forest. --Dampé"
         );
         assert_eq!(
             voiced(&spec.lines[0], "Hookshot", "Kokiri Forest", false),
@@ -484,11 +530,50 @@ mod tests {
     }
 
     #[test]
+    fn a_place_takes_the_words_the_game_gives_it() {
+        // Without a dump a label reads as its hash, which names no area.
+        let Some(_) = dev_dump() else { return };
+        let at = |label: &Name, name| whereabouts(label.get(), name);
+        assert_eq!(at(flag::KOKIRI_FOREST, "Kokiri Forest"), "in Kokiri Forest");
+        assert_eq!(
+            at(flag::SPIRIT_TEMPLE, "Spirit Temple"),
+            "in the Spirit Temple"
+        );
+        assert_eq!(
+            at(map::TIME_TEMPLE, "Temple of Time"),
+            "in the Temple of Time"
+        );
+        assert_eq!(
+            at(flag::INSIDE_GANON_CASTLE, "Inside Ganondorf's Castle"),
+            "inside Ganondorf's Castle"
+        );
+        assert_eq!(
+            at(flag::INSIDE_THE_DEKU_TREE, "Great Deku Tree"),
+            "inside the Great Deku Tree"
+        );
+    }
+
+    /// Every English frame, filled with the longest names it can get, keeps
+    /// each page to two lines of [`super::super::WIDEST`]: no hint's
+    /// sentence runs onto a page of its own.
+    #[test]
+    fn every_frame_fits_its_pages() {
+        let place = "in the Gerudo Proving Grounds";
+        for line in SPECS.iter().flat_map(|s| s.lines) {
+            let text = voiced(line, "Shadow Medallion", place, true);
+            for page in text.split("\n\n") {
+                let lines: Vec<_> = page.lines().flat_map(super::super::wrapped).collect();
+                assert!(lines.len() <= super::super::PER_PAGE, "{text:?}");
+            }
+        }
+    }
+
+    #[test]
     fn a_token_frame_names_the_count_and_the_item() {
         let ten = &SPECS[1];
         assert_eq!(
             voiced(&ten.lines[0], "Megaton Wallet", "Kakariko Village", true),
-            "Yeaaarrgh! I'm cursed!\nBring 10 tokens and my family will give you Megaton Wallet."
+            "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\nMegaton Wallet."
         );
         // A token hint names an item and no place, so a language we can't
         // write speaks the item alone.
@@ -595,7 +680,7 @@ mod tests {
         let (_, answered) = diary();
         let name = crate::names::name_label(&romfs, item::HOOKSHOT.get()).unwrap();
         let labels = HashMap::from([(item::HOOKSHOT.get(), name.unwrap())]);
-        let want = voiced(&SPECS[0].lines[0], "Hookshot", "Kokiri Forest", true);
+        let want = voiced(&SPECS[0].lines[0], "Hookshot", "in Kokiri Forest", true);
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
             let took = label(SPECS[0].file, SPECS[0].lines[0].at);
@@ -632,7 +717,7 @@ mod tests {
                 let now = said(&after, altar().file, &took);
                 assert_ne!(now, before, "{rel} {took}");
                 if text::is_english(&rel) {
-                    assert!(now.contains("waits in"), "{now}");
+                    assert!(now.contains("waits in the "), "{now}");
                 } else {
                     assert!(now.contains('\n'), "{now}");
                 }
