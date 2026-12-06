@@ -3,6 +3,6 @@
 [[flag]]
 hash = 0x042c604b
 name = "Royal Family Tomb Room00 Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
-why = "Enemy Keese sets it (8): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
-guess = true
+needs = "defeat"
+why = "Enemy Keese sets it (8): kill-keese"
+defeats = [3193972059216683298, 9213188893035390530, 9739756561368789338, 12468205951231556872]

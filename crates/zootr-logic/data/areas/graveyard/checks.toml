@@ -4,6 +4,8 @@
 hash = 9622128545943056087
 name = "Graveyard Heart Piece Grave Chest"
 needs = "push"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
@@ -35,12 +37,16 @@ needs = "wallet"
 [[check]]
 hash = 16041366920820397198
 name = "Graveyard Dampe Race Hookshot Chest"
-needs = "adult and push"
+needs = "push"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 5534919361313859554
 name = "Graveyard Dampe Race Heart Piece Chest"
-needs = "adult and push"
+needs = "push"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # Checks a magic bean's ride reaches, with any other way up. A bean
 # planted as a child grows for the adult, so each wants an adult. The
@@ -52,8 +58,9 @@ needs = "adult and push"
 [[check]]
 hash = 2157466067026784951
 name = "Graveyard Freestanding PoH"
-needs = "adult and (magic-beans or longshot)"
-setting = "freestanding"
+needs = "(magic-beans or longshot)"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 16798263777516949500
