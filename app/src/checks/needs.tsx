@@ -44,7 +44,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
             <td aria-label={s.met ? "met" : "not met yet"}>
               {s.met ? "" : "✗"}
             </td>
-            <td className="font-medium">{s.words}</td>
+            <td className="whitespace-nowrap font-medium">{s.words}</td>
           </tr>
         ))}
       </tbody>
@@ -53,7 +53,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
   return (
     <p className="mt-1 text-ink-muted">
       {label}
-      <Tip tip={way} focusable>
+      <Tip tip={way} focusable wide>
         <span className={hoverable}>
           {words.map(([w, met], i) => (
             <span key={w}>
@@ -93,7 +93,7 @@ export function AgesLine({ details }: AgesLineProps) {
         <tbody>
           {[...rows].map(([w, items]) => (
             <tr key={w}>
-              <td className="align-top font-medium">{w}</td>
+              <td className="whitespace-nowrap align-top font-medium">{w}</td>
               <td>{items}</td>
             </tr>
           ))}
@@ -107,7 +107,7 @@ export function AgesLine({ details }: AgesLineProps) {
       {ages.map((a, i) => (
         <span key={a.age}>
           {i > 0 && ", "}
-          <Tip tip={tip(a)} focusable>
+          <Tip tip={tip(a)} focusable wide>
             <span className={cn(hoverable, "font-medium text-ink")}>
               {a.age.toLowerCase()}
             </span>
