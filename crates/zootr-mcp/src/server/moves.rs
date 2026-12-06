@@ -274,7 +274,10 @@ fn pressed(done: &Pressed) -> Said {
             }
         }
     };
-    unsampled(told(true, "pressed", why, done))
+    Said {
+        unplaced: done.cut,
+        ..unsampled(told(true, "pressed", why, done))
+    }
 }
 
 /// `said` with no trace samples in its evidence, nor the empty list of
@@ -514,7 +517,10 @@ mod tests {
             none.evidence.unwrap(),
             json!({ "steps": steps, "cut": true })
         );
+        assert!(none.unplaced, "no position read after the act");
         let part = menu(Some(traced()), true);
+        assert!(part.unplaced);
+        assert!(!menu(Some(traced()), false).unplaced);
         assert_eq!(
             (part.kind, part.outcome.as_str()),
             (crate::Kind::Done, "pressed")

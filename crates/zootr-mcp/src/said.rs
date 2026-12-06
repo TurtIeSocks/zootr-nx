@@ -70,6 +70,10 @@ pub struct Said {
     /// A JPEG the answer shows, beside its fields.
     #[serde(skip)]
     pub picture: Option<Vec<u8>>,
+    /// The verb found Link's position unreadable, so the answer's finish
+    /// doesn't wait on it again.
+    #[serde(skip)]
+    pub unplaced: bool,
 }
 
 /// Minutes used of the run's box and of the question's.
@@ -133,6 +137,7 @@ impl Said {
             unframed: None,
             clock: None,
             picture: None,
+            unplaced: false,
         }
     }
 

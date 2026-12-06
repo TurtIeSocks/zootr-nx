@@ -97,9 +97,11 @@ pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
 /// own: where Link is and what he has, and whether the screen is busy.
 /// What can't be read is left out, and nothing more is read once a read
 /// is `spent`, failed for good: the connection is dropped after the call.
+/// Where Link stands isn't read for a verb that found it `unplaced`.
 pub(crate) fn completed(game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
     let link = match said.link {
         Some(link) => Some(link),
+        None if said.unplaced => None,
         None => best(spent, || game.placed()).map(|p| Link::placed(&p)),
     };
     let link = link.map(|link| Link {
@@ -676,6 +678,28 @@ mod tests {
         assert_eq!((said.link, said.open), (None, None));
         assert!(child(&frame, SHORT).await.is_ok());
         assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn an_answer_the_verb_found_unplaced_makes_no_read_of_where_link_stands() {
+        for (unplaced, reads) in [(true, 0), (false, 1)] {
+            let (frame, fakes) = held([]).await;
+            let verb = move |game: &mut dyn Play, ()| {
+                let said = Said {
+                    unplaced,
+                    ..Said::done("FakeDone", "fake")
+                };
+                Ok(completed(game, said, &mut false))
+            };
+            let call = frame.gated("state", SHORT, std::future::pending(), |_| Ok(()), verb);
+            let said = call.await.unwrap();
+            assert_eq!(
+                fakes.states.load(Ordering::SeqCst),
+                reads,
+                "unplaced {unplaced}"
+            );
+            assert_eq!(said.link.is_some(), !unplaced, "unplaced {unplaced}");
+        }
     }
 
     #[tokio::test]
