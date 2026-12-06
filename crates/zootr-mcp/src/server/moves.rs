@@ -10,9 +10,10 @@ use serde_json::{Value, json};
 use zootr_live::dev::fight::{self, Fought};
 use zootr_live::dev::moves::{self, Acted, Move};
 use zootr_live::nav::act::{self, Faced};
-use zootr_live::nav::drive;
+use zootr_live::nav::drive::{self, Sense};
 use zootr_live::nav::shove::{self, Contact, Moved};
-use zootr_live::nav::trace::{self, Step, Traced};
+use zootr_live::nav::trace::{self, Pressed, Step};
+use zootr_live::play::Input;
 use zootr_live::target::Target;
 
 use super::{Server, Tool, argued, first, graced, targeted, told};
@@ -137,7 +138,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Press the game's buttons: steps in the control card's grammar, played back to back, a button held through steps that name it, while Link's position is read. Says how far he went, his rise and his fall. The fallback for what no other act does, and the one act besides dismiss a busy screen doesn't refuse."
+        description = "Press the game's buttons: steps in the control card's grammar, played back to back, a button held through steps that name it, while Link's position is read. Says how far he went, his rise and his fall. In a paused game or a menu the steps are still pressed: the call says Link's position wasn't read and leaves out where he stands, with his map, age, hearts and ZR, and the frame shows the result. The fallback for what no other act does, and the one act besides dismiss a busy screen doesn't refuse."
     )]
     async fn press(
         &self,
@@ -146,8 +147,7 @@ impl Server {
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, pressing: Pressing| stepped(&pressing.steps);
         let verb = |game: Reached, _: &Runner, steps: Vec<Step>| {
-            let traced = trace::trace(game.dev, game.input, &steps, trace::SETTLE, None)?;
-            Ok(pressed(&traced))
+            press_steps(game.dev, game.input, &steps, trace::SETTLE)
         };
         self.reaching(PRESS, pressing, &context, ready, verb).await
     }
@@ -253,13 +253,41 @@ fn shot(text: &str) -> bool {
         .any(|part| word(part).eq_ignore_ascii_case("shot"))
 }
 
-/// `press`'s answer: how far Link went, his rise and his fall.
-fn pressed(traced: &Traced) -> Said {
-    let why = format!(
-        "went {:.2} m, {:.2} m at the farthest, rose {:.2} m, fell {:.2} m",
-        traced.flat, traced.farthest, traced.rise, traced.fall
-    );
-    unsampled(told(true, "pressed", why, traced))
+/// `press`'s verb: the steps played, as far as Link's position can be read.
+fn press_steps(
+    dev: &impl Sense,
+    input: &mut impl Input,
+    steps: &[Step],
+    settle: f32,
+) -> anyhow::Result<Said> {
+    Ok(pressed(&trace::pressed(dev, input, steps, settle)?))
+}
+
+/// `press`'s answer: how far Link went, his rise and his fall, for as
+/// much of the call as his position could be read. The call is done
+/// either way: its steps were pressed.
+fn pressed(done: &Pressed) -> Said {
+    let paused = "nothing answered, as when the game is paused, in a menu or loading";
+    let why = match (&done.traced, done.cut) {
+        (None, _) => format!(
+            "pressed {} steps; Link's position wasn't read: {paused}",
+            done.steps.len()
+        ),
+        (Some(traced), cut) => {
+            let numbers = format!(
+                "went {:.2} m, {:.2} m at the farthest, rose {:.2} m, fell {:.2} m",
+                traced.flat, traced.farthest, traced.rise, traced.fall
+            );
+            match cut {
+                true => format!("{numbers}, as far as it was read; the rest wasn't: {paused}"),
+                false => numbers,
+            }
+        }
+    };
+    Said {
+        unplaced: done.cut,
+        ..unsampled(told(true, "pressed", why, done))
+    }
 }
 
 /// `said` with no trace samples in its evidence, nor the empty list of
@@ -274,8 +302,10 @@ fn unsampled(mut said: Said) -> Said {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use serde_json::json;
-    use zootr_live::nav::trace::Sample;
+    use zootr_live::nav::trace::{Sample, Traced};
 
     use super::*;
     use crate::fake_world::call;
@@ -439,7 +469,11 @@ mod tests {
 
     #[test]
     fn press_and_a_trick_say_where_link_went_without_their_samples() {
-        let said = pressed(&traced());
+        let said = pressed(&Pressed {
+            steps: traced().steps,
+            traced: Some(traced()),
+            cut: false,
+        });
         assert_eq!(
             (said.kind, said.outcome.as_str(), said.why.as_str()),
             (
@@ -470,6 +504,141 @@ mod tests {
             (astray.kind, astray.outcome.as_str()),
             (crate::Kind::GaveUp, "not its way")
         );
+    }
+
+    #[test]
+    fn press_in_a_menu_is_done_and_says_what_it_could_not_read() {
+        let steps: Vec<String> = ["Minus", "wait~2"].map(Into::into).into();
+        let menu = |traced, cut| {
+            pressed(&Pressed {
+                steps: steps.clone(),
+                traced,
+                cut,
+            })
+        };
+        let none = menu(None, true);
+        assert_eq!(
+            (none.kind, none.outcome.as_str(), none.why.as_str()),
+            (
+                crate::Kind::Done,
+                "pressed",
+                "pressed 2 steps; Link's position wasn't read: nothing answered, as when the game is paused, in a menu or loading"
+            )
+        );
+        assert_eq!(
+            none.evidence.unwrap(),
+            json!({ "steps": steps, "cut": true })
+        );
+        assert!(none.unplaced, "no position read after the act");
+        let part = menu(Some(traced()), true);
+        assert!(part.unplaced);
+        assert!(!menu(Some(traced()), false).unplaced);
+        assert_eq!(
+            (part.kind, part.outcome.as_str()),
+            (crate::Kind::Done, "pressed")
+        );
+        assert_eq!(
+            part.why,
+            "went 5.00 m, 5.00 m at the farthest, rose 0.50 m, fell 0.00 m, as far as it was \
+             read; the rest wasn't: nothing answered, as when the game is paused, in a menu or loading"
+        );
+        let evidence = part.evidence.unwrap();
+        assert_eq!(
+            (&evidence["end"], &evidence["cut"]),
+            (&json!([3.0, 0.5, 4.0]), &json!(true))
+        );
+        assert!(evidence.get("samples").is_none(), "{evidence}");
+    }
+
+    /// A game nothing answers Link's position in.
+    struct Silent;
+
+    impl Sense for Silent {
+        fn link(&self) -> anyhow::Result<[f32; 3]> {
+            Err(zootr_live::dev::Unpicked.into())
+        }
+
+        fn yaw(&self) -> anyhow::Result<f32> {
+            unreachable!()
+        }
+
+        fn state(&self) -> anyhow::Result<zootr_live::dev::State> {
+            unreachable!()
+        }
+
+        fn hearts(&self) -> anyhow::Result<i32> {
+            unreachable!()
+        }
+
+        fn busy(&self) -> anyhow::Result<bool> {
+            unreachable!()
+        }
+
+        fn shown(&self) -> anyhow::Result<String> {
+            unreachable!()
+        }
+    }
+
+    /// Hands that note each line queued.
+    struct Noting(Vec<String>);
+
+    impl Input for Noting {
+        fn running(&self) -> bool {
+            true
+        }
+
+        fn launch(&mut self, _: Option<&std::path::Path>) -> anyhow::Result<()> {
+            Ok(())
+        }
+
+        fn keys(&self) -> anyhow::Result<()> {
+            Ok(())
+        }
+
+        fn hold(&mut self, _: &str, _: u64) -> anyhow::Result<()> {
+            unreachable!()
+        }
+
+        fn stick(&mut self, _: &str, _: u64) -> anyhow::Result<()> {
+            unreachable!()
+        }
+
+        fn shot(&mut self, _: &std::path::Path) -> anyhow::Result<()> {
+            unreachable!()
+        }
+
+        fn queue(&mut self, line: &str) -> anyhow::Result<()> {
+            self.0.push(line.into());
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn a_press_nothing_answers_is_done_and_no_read_of_where_link_stands_follows() {
+        let (run, fakes) = crate::fake::Fakes::run([]);
+        let frame = crate::frame::Frame::default();
+        frame.hold(run).await;
+        let verb = |game: &mut dyn crate::frame::Play, steps: Vec<Step>| {
+            let mut hands = Noting(vec![]);
+            let said = press_steps(&Silent, &mut hands, &steps, 0.0)?;
+            Ok((crate::frame::completed(game, said, &mut false), hands.0))
+        };
+        let steps = stepped(&["Minus".into(), "wait~0.1".into()]).unwrap();
+        let ended = std::future::pending();
+        let ran = frame.gated("press", Duration::from_secs(10), ended, |_| Ok(steps), verb);
+        let (said, queued) = ran.await.unwrap();
+        assert_eq!(
+            (said.kind, said.outcome.as_str()),
+            (crate::Kind::Done, "pressed")
+        );
+        assert!(
+            said.why
+                .starts_with("pressed 2 steps; Link's position wasn't read"),
+            "{said}"
+        );
+        assert_eq!(queued, ["Minus~0.15"]);
+        assert_eq!(fakes.states.load(std::sync::atomic::Ordering::SeqCst), 0);
+        assert!(said.link.is_none(), "{said}");
     }
 
     #[test]

@@ -158,6 +158,19 @@ impl fmt::Display for EventPlaying {
 }
 
 impl std::error::Error for EventPlaying {}
+
+/// Link never picked a request up, as in a paused game or a menu: a typed
+/// failure of [`Dev::ask`].
+#[derive(Debug)]
+pub struct Unpicked;
+
+impl fmt::Display for Unpicked {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("Link didn't pick the request up. Is the game paused or in a menu?")
+    }
+}
+
+impl std::error::Error for Unpicked {}
 /// What a request the event manager answered 0 to did.
 const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
@@ -472,7 +485,7 @@ impl<M: Memory> Dev<M> {
             if start.elapsed() > wait {
                 // Should Link pick it up later, the hook refuses it.
                 self.game.write(field(offset_of!(Mailbox, ask)), &[0; 4])?;
-                bail!("Link didn't pick the request up. Is the game paused or in a menu?");
+                return Err(Unpicked.into());
             }
             // A read over a bridge waits a frame already.
             std::thread::sleep(POLL.saturating_sub(polled.elapsed()));
@@ -860,6 +873,22 @@ mod tests {
             refusal(Outcome::Soon).unwrap().to_string(),
             "another teleport in the last 8 s"
         );
+    }
+
+    #[test]
+    fn a_request_nobody_picks_up_fails_as_unpicked() {
+        let main = 0x10_0000;
+        let mail = main + u64::from(MAILBOX);
+        let game = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        let dev = Dev {
+            game,
+            global: main + u64::from(patch::OFFSETS.got.gamedata),
+            main,
+            asking: Default::default(),
+        };
+        let err = dev.link().unwrap_err();
+        assert!(err.is::<Unpicked>(), "{err:#}");
+        assert!(err.to_string().contains("paused or in a menu"), "{err}");
     }
 
     #[test]

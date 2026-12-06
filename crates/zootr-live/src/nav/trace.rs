@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::drive::Sense;
 use crate::checks::flat;
+use crate::dev::Unpicked;
 use crate::play::{Input, PRESS, check_buttons, line};
 
 /// Link has left his start height once he's this far below it, in m.
@@ -21,6 +22,8 @@ pub const SETTLE: f32 = 1.5;
 /// The longest a trace's steps and settle may last together, for a caller
 /// that keeps a deadline.
 pub const BUDGET: Duration = Duration::from_secs(60);
+/// How long the steps wait between looks at the clock once nothing is read.
+const IDLE: Duration = Duration::from_millis(20);
 /// What the trace is saved as in its folder.
 const FILE: &str = "trace.json";
 
@@ -261,6 +264,14 @@ pub fn timed(steps: &[Step], settle: f32) -> Result<f32> {
     Ok(end)
 }
 
+/// What a play of the steps read.
+struct Played {
+    samples: Vec<Sample>,
+    shots: Vec<(f32, PathBuf)>,
+    /// Link's position stopped being read: his read wasn't picked up.
+    cut: bool,
+}
+
 /// Play `steps` and read Link's position every frame until `settle` s past
 /// the last, saving frames and the trace in `out` when given.
 pub fn trace<I: Input>(
@@ -270,6 +281,58 @@ pub fn trace<I: Input>(
     settle: f32,
     out: Option<&Path>,
 ) -> Result<Traced> {
+    let played = play(dev, input, steps, settle, out, false)?;
+    let traced = Traced::of(steps, played.samples, played.shots)?;
+    if let Some(dir) = out {
+        let file = dir.join(FILE);
+        std::fs::write(&file, serde_json::to_string_pretty(&traced)?)
+            .with_context(|| format!("writing {}", file.display()))?;
+    }
+    Ok(traced)
+}
+
+/// What a press call did: the part of it Link's position was read for,
+/// when any was.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Pressed {
+    pub steps: Vec<String>,
+    #[serde(flatten)]
+    pub traced: Option<Traced>,
+    /// Whether the read gave out before the call ended.
+    pub cut: bool,
+}
+
+/// [`trace`] for a game that may be paused or in a menu: a read Link
+/// doesn't pick up ends the reading, not the steps.
+pub fn pressed<I: Input>(
+    dev: &impl Sense,
+    input: &mut I,
+    steps: &[Step],
+    settle: f32,
+) -> Result<Pressed> {
+    let played = play(dev, input, steps, settle, None, true)?;
+    let traced = match played.samples.is_empty() {
+        true => None,
+        false => Some(Traced::of(steps, played.samples, played.shots)?),
+    };
+    Ok(Pressed {
+        steps: steps.iter().map(Step::to_string).collect(),
+        traced,
+        cut: played.cut,
+    })
+}
+
+/// Queue the steps' cues on time and read Link's position between them. A
+/// read nobody picks up ends the call when `through` is off, else the
+/// reading alone.
+fn play<I: Input>(
+    dev: &impl Sense,
+    input: &mut I,
+    steps: &[Step],
+    settle: f32,
+    out: Option<&Path>,
+    through: bool,
+) -> Result<Played> {
     let shoots = steps.contains(&Step::Shot);
     ensure!(!shoots || out.is_some(), "a shot needs --out to save it in");
     let end = end(steps, settle)?;
@@ -277,8 +340,8 @@ pub fn trace<I: Input>(
     if let Some(dir) = out {
         std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
     }
-    let (mut samples, mut shots, mut next) = (Vec::new(), Vec::new(), 0);
-    let begun = Instant::now();
+    let (mut samples, mut shots, mut next, mut cut) = (Vec::new(), Vec::new(), 0, false);
+    let mut begun = Instant::now();
     loop {
         let t = begun.elapsed().as_secs_f32();
         while let Some((at, cue)) = cues.get(next).filter(|(at, _)| *at <= t) {
@@ -293,18 +356,31 @@ pub fn trace<I: Input>(
             }
             next += 1;
         }
-        samples.push(Sample { t, at: dev.link()? });
+        if !cut {
+            let read = Instant::now();
+            match dev.link() {
+                Ok(at) => samples.push(Sample { t, at }),
+                Err(e) if through && e.is::<Unpicked>() => {
+                    // The wait isn't the steps' time: later cues keep their gaps, and the
+                    // call's end moves with the start.
+                    begun += read.elapsed();
+                    cut = true;
+                }
+                Err(e) => return Err(e),
+            }
+        }
         if t >= end && next == cues.len() {
             break;
         }
+        if cut {
+            std::thread::sleep(IDLE);
+        }
     }
-    let traced = Traced::of(steps, samples, shots)?;
-    if let Some(dir) = out {
-        let file = dir.join(FILE);
-        std::fs::write(&file, serde_json::to_string_pretty(&traced)?)
-            .with_context(|| format!("writing {}", file.display()))?;
-    }
-    Ok(traced)
+    Ok(Played {
+        samples,
+        shots,
+        cut,
+    })
 }
 
 #[cfg(test)]
@@ -444,5 +520,171 @@ mod tests {
         let err = timed(&steps(most), SETTLE).unwrap_err();
         assert!(err.to_string().contains("longer than"), "{err}");
         assert!(timed(&steps(1.0), -1.0).is_err(), "no settle below 0");
+    }
+
+    /// A game whose position is answered `answers` times, then fails as
+    /// `error` says.
+    struct Menu {
+        answers: u32,
+        reads: std::cell::Cell<u32>,
+        error: fn() -> anyhow::Error,
+        /// How long a read that fails takes to.
+        slow: Duration,
+    }
+
+    impl Menu {
+        fn after(answers: u32) -> Self {
+            Self {
+                answers,
+                reads: Default::default(),
+                error: || Unpicked.into(),
+                slow: Duration::ZERO,
+            }
+        }
+    }
+
+    impl Sense for Menu {
+        fn link(&self) -> Result<[f32; 3]> {
+            self.reads.set(self.reads.get() + 1);
+            match self.reads.get() <= self.answers {
+                true => Ok([self.reads.get() as f32, 0.0, 0.0]),
+                false => {
+                    std::thread::sleep(self.slow);
+                    Err((self.error)())
+                }
+            }
+        }
+
+        fn yaw(&self) -> Result<f32> {
+            unreachable!()
+        }
+
+        fn state(&self) -> Result<crate::dev::State> {
+            unreachable!()
+        }
+
+        fn hearts(&self) -> Result<i32> {
+            unreachable!()
+        }
+
+        fn busy(&self) -> Result<bool> {
+            unreachable!()
+        }
+
+        fn shown(&self) -> Result<String> {
+            unreachable!()
+        }
+    }
+
+    fn menu_steps() -> Vec<Step> {
+        ["A~0.1", "wait~0.1", "B~0.1"]
+            .map(|s| Step::parse(s).unwrap())
+            .to_vec()
+    }
+
+    #[test]
+    fn a_menu_from_the_start_still_gets_every_step_and_says_nothing_was_read() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let menu = Menu::after(0);
+        let steps = menu_steps();
+        let said = pressed(&menu, &mut hands, &steps, 0.0).unwrap();
+        assert_eq!(hands.0.borrow().queued, ["A~0.1", "B~0.1"]);
+        assert_eq!(said.steps, ["A~0.1", "wait~0.1", "B~0.1"]);
+        assert_eq!((said.traced, said.cut), (None, true));
+        assert_eq!(menu.reads.get(), 1, "no read after one wasn't picked up");
+    }
+
+    #[test]
+    fn a_menu_the_first_step_opens_keeps_the_later_steps_and_what_was_read() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let menu = Menu::after(3);
+        let said = pressed(&menu, &mut hands, &menu_steps(), 0.0).unwrap();
+        assert_eq!(hands.0.borrow().queued, ["A~0.1", "B~0.1"]);
+        let read = said.traced.unwrap();
+        assert_eq!(read.samples.len(), 3);
+        assert_eq!(read.end, [3.0, 0.0, 0.0]);
+        assert!(said.cut);
+    }
+
+    #[test]
+    fn a_call_read_to_its_end_isnt_cut() {
+        let (eyes, mut hands) = sim::start([0.0; 3], 0.0);
+        let said = pressed(&eyes, &mut hands, &menu_steps(), 0.0).unwrap();
+        assert!(!said.cut);
+        assert!(said.traced.is_some());
+    }
+
+    #[test]
+    fn another_failed_read_still_fails_the_call() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let menu = Menu {
+            error: || anyhow::anyhow!("the connection dropped"),
+            ..Menu::after(2)
+        };
+        let err = pressed(&menu, &mut hands, &menu_steps(), 0.0).unwrap_err();
+        assert!(err.to_string().contains("the connection dropped"), "{err}");
+        assert!(!err.is::<Unpicked>());
+    }
+
+    #[test]
+    fn a_trace_still_fails_on_a_read_nobody_picked_up() {
+        let (_, mut hands) = sim::start([0.0; 3], 0.0);
+        let err = trace(&Menu::after(0), &mut hands, &menu_steps(), 0.0, None).unwrap_err();
+        assert!(err.is::<Unpicked>(), "{err}");
+    }
+
+    /// An input that notes when each control line was queued.
+    struct Stamped(Vec<Instant>);
+
+    impl Input for Stamped {
+        fn running(&self) -> bool {
+            true
+        }
+
+        fn launch(&mut self, _: Option<&Path>) -> Result<()> {
+            Ok(())
+        }
+
+        fn keys(&self) -> Result<()> {
+            Ok(())
+        }
+
+        fn hold(&mut self, _: &str, _: u64) -> Result<()> {
+            unreachable!()
+        }
+
+        fn stick(&mut self, _: &str, _: u64) -> Result<()> {
+            unreachable!()
+        }
+
+        fn shot(&mut self, _: &Path) -> Result<()> {
+            unreachable!()
+        }
+
+        fn queue(&mut self, _: &str) -> Result<()> {
+            self.0.push(Instant::now());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_read_that_fails_slowly_doesnt_bunch_the_later_steps() {
+        let steps = ["A~0.05", "wait~0.05", "A~0.05", "wait~0.05", "A~0.05"]
+            .map(|s| Step::parse(s).unwrap());
+        let menu = Menu {
+            slow: Duration::from_millis(300),
+            ..Menu::after(0)
+        };
+        let mut input = Stamped(vec![]);
+        pressed(&menu, &mut input, &steps, 0.0).unwrap();
+        let gaps: Vec<_> = input
+            .0
+            .windows(2)
+            .map(|w| (w[1] - w[0]).as_secs_f32())
+            .collect();
+        assert_eq!(gaps.len(), 2);
+        for gap in gaps {
+            assert!(gap >= 0.05, "the steps ask 0.1 s between cues: {gap}");
+        }
     }
 }
