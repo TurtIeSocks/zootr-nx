@@ -103,7 +103,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 90] = [
+pub const GIFTS: [Gift; 91] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -358,6 +358,15 @@ pub const GIFTS: [Gift; 90] = [
         actor::OBJ_ARMOR_GORON,
         &[get(flow::GET_IN_EVENT_NOT_TURN)],
         flag::SAGE_OF_FIRE_STEP02_DARUNIA_JR_FIRST_TALKED,
+    ),
+    // The Kokiri shopkeeper's Deku Shield, given once whatever the seed
+    // (`kokiri_shop`).
+    unmarked(
+        kokiri_shop::FLOW,
+        flag::KOKIRI_FOREST,
+        "Kokiri Shopkeeper",
+        actor::OBJ_SHIELD_DEKU,
+        &kokiri_shop::CALL,
     ),
     // King Zora, thawed. The grant is in the melt, which happens once.
     unmarked(

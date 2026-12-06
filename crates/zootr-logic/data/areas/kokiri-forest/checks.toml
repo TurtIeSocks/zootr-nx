@@ -170,6 +170,15 @@ name = "KF Shop Item 8"
 hash = 14381003020707329822
 name = "KF Shop Blue Rupee"
 
+# The shopkeeper's free Deku Shield, given once at any time (#909).
+[[check]]
+hash = 14830222772848806791
+name = "KF Shopkeeper Gift"
+place = "kokiri-forest-child"
+era = "child"
+needs = "always"
+quest-gate-ok = "the seed asks its own Bool ahead of the quest's window, so the gift is given at any step (kokiri_shop.rs)"
+
 # Saria's house: three hearts on the roof, four inside.
 [[check]]
 hash = 12744945159394614918

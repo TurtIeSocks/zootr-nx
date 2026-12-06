@@ -5,6 +5,7 @@ mod cutscene;
 pub(crate) mod egg;
 mod found;
 mod granny;
+mod kokiri_shop;
 mod later;
 pub(crate) mod levels;
 mod lines;
@@ -396,6 +397,8 @@ pub fn give_all(
     on: &BTreeSet<String>,
     merchants: Asking,
 ) -> Result<()> {
+    // Before the gifts are dealt, which rename its grant and line.
+    kokiri_shop::once(romfs, rewrites)?;
     let mut marks = found::Marks::default();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.

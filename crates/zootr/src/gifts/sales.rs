@@ -412,7 +412,11 @@ mod tests {
         assert!(sales.iter().all(|g| !g.dealt(&on(&[NPC_GIFTS]))));
         assert_eq!(
             flags(&on(&[MERCHANTS])),
-            [MEDIGORON_SOLD, super::super::granny::SOLD]
+            [
+                MEDIGORON_SOLD,
+                super::super::granny::SOLD,
+                super::super::kokiri_shop::GIVEN
+            ]
         );
         assert!(!flags(&on(&[NPC_GIFTS])).contains(&MEDIGORON_SOLD.to_string()));
     }

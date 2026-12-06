@@ -64,7 +64,7 @@ fn dampe(line: &'static Name, after: bool) -> Named {
 }
 
 /// Each line naming its item.
-static NAMED: LazyLock<[Named; 6]> = LazyLock::new(|| {
+static NAMED: LazyLock<[Named; 7]> = LazyLock::new(|| {
     let gift = |flow| From::Gift(flow);
     [
         own(
@@ -96,6 +96,13 @@ static NAMED: LazyLock<[Named; 6]> = LazyLock::new(|| {
         dampe(field::TALK_03, false),
         dampe(field::TALK_10, false),
         dampe(field::TALK_06, true),
+        // The Kokiri shopkeeper's first gift: "You lost your Deku Shield?"
+        own(
+            gift(super::kokiri_shop::FLOW),
+            super::kokiri_shop::FLOW,
+            field::TALK_0100,
+            actor::OBJ_SHIELD_DEKU,
+        ),
     ]
 });
 

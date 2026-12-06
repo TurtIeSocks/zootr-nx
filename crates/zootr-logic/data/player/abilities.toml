@@ -43,7 +43,7 @@ crater-gap = "goron-tunic and (hookshot or hover-boots)"
 # them.
 damage = "melee or smash or projectile or fire"
 
-deku-shield = "child and item:deku-shield-chest"
+deku-shield = "child and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
 dins-fire = "magic and item:dins-fire"
 

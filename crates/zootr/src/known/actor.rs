@@ -189,6 +189,7 @@ pub const NPC_HYLIA_TALON_CHILD: &Name = &n!(0xf7e7bdf071bd16de);
 pub const NPC_HYLIA_ZELDA_CHILD: &Name = &n!(0x6226d3629e8de2da);
 pub const NPC_JABU_JABU: &Name = &n!(0x36f1240f84f8e4fd);
 pub const NPC_KAEPORA_LAKE_HYLIA: &Name = &n!(0x9ac553a5b3a4a769);
+pub const NPC_KOKIRI_001_SHOP_CHILD: &Name = &n!(0x4fffbf088b668bd2);
 pub const NPC_KOKIRI_005_CHILD: &Name = &n!(0x526d4b72b3e2087b);
 pub const NPC_KOKIRI_008_CHILD: &Name = &n!(0xfb4b244a1e49073c);
 pub const NPC_KOKIRI_FADO_ADULT: &Name = &n!(0x53a867818c3278c4);
