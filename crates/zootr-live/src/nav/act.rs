@@ -9,7 +9,6 @@ use serde::Serialize;
 
 use ounce_formats::Romfs;
 
-use super::climb;
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::graph::{Graph, dist};
 use super::kinds::{self, Act, Blow};
@@ -172,7 +171,7 @@ fn within_reach(went: &Went, short: Option<f32>, reach: f32) -> bool {
 pub(super) fn act_of(placement: &Placement) -> Result<Act> {
     let name = &placement.name;
     kinds::kind_of(name).and_then(|k| k.act).with_context(|| {
-        let pointer = kinds::climbs(name).then_some(climb::USE_SAYS);
+        let pointer = kinds::climbs(name).then_some(kinds::USE_SAYS);
         let said = format!("{name} isn't something `use` knows how to use");
         match pointer {
             Some(pointer) => format!("{said}: {pointer}"),
