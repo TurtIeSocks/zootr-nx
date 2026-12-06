@@ -32,7 +32,7 @@ part = "c"
 
 [[check]]
 hash = 11584460719857891610
-needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+needs = "break-grass-high"
 why = "in reach from its room; 1.0 m from its room's floor: what breaks it from there"
 part = "c"
 

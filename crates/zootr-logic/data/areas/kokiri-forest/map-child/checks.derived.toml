@@ -280,7 +280,7 @@ part = "c"
 
 [[check]]
 hash = 15406610986108637956
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.7 m from its room's floor: what breaks it from there"
 part = "c"
 
@@ -328,7 +328,7 @@ part = "h"
 
 [[check]]
 hash = 3535150139081827459
-needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+needs = "break-grass-high"
 why = "in reach from its room; 1.4 m from its room's floor: what breaks it from there"
 part = "p"
 

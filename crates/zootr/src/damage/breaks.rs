@@ -98,6 +98,17 @@ impl Outcome {
         rule(parts)
     }
 
+    /// The rule of the breakers that reach past the shortest reach of any
+    /// (a lift's, a roll's): what breaks it up off the floor.
+    pub fn high(&self) -> String {
+        let reaches = self.breakers.iter().map(|b| b.reach);
+        let short = reaches.fold(f32::INFINITY, f32::min);
+        let parts = (self.breakers.iter())
+            .filter(|b| b.reach > short)
+            .map(|b| b.word.as_str());
+        rule(parts)
+    }
+
     /// The rule of the breakers that reach past a blade.
     pub fn far(&self) -> String {
         let parts = (self.breakers.iter())
@@ -261,8 +272,8 @@ pub struct Words {
 }
 
 impl Words {
-    /// What `gyaml` needs from `d` m off the floor: its word, its far
-    /// word, `always`, `never` or the rule of what reaches. `None` for a
+    /// What `gyaml` needs from `d` m off the floor: its word, the word or
+    /// variant with the rule of what reaches, or that rule. `None` for a
     /// kind not derived.
     pub fn at(&self, gyaml: &str, d: f32) -> Option<String> {
         let (outcome, need) = self.kinds.get(gyaml)?;
@@ -289,16 +300,34 @@ pub fn words(romfs: &Romfs, kinds: &[&str]) -> Result<Words> {
 }
 
 /// Each outcome under its word: named `break-` and the last word of the
-/// family with the most kinds sharing it.
+/// family with the most kinds sharing it. Its variants, each written only
+/// where it differs from the word and is neither `always` nor `never`:
+/// `-high`, what reaches past its shortest reach (a lift's, a roll's), and
+/// `-far`, what reaches past a blade. An outcome that is `always` has its
+/// variants alone, and one that is `never` none.
 fn named(outcomes: Vec<Outcome>) -> Result<Words> {
-    let mut by_rule: BTreeMap<String, Vec<&Outcome>> = BTreeMap::new();
+    let mut groups: BTreeMap<(String, String, String), Vec<&Outcome>> = BTreeMap::new();
     for o in &outcomes {
-        by_rule.entry(o.rule(0.0)).or_default().push(o);
+        groups
+            .entry((o.rule(0.0), o.high(), o.far()))
+            .or_default()
+            .push(o);
     }
+    let plain = |r: &str| r == ALWAYS || r == NEVER;
     let mut words: Vec<(String, String, Vec<String>)> = vec![];
     let mut names: BTreeMap<String, String> = BTreeMap::new();
-    for (rule, all) in &by_rule {
-        if rule == ALWAYS || rule == NEVER {
+    for ((rule, high, far), all) in &groups {
+        let mut written = vec![];
+        if !plain(rule) {
+            written.push(("", rule));
+        }
+        if high != rule && high != far && !plain(high) {
+            written.push(("-high", high));
+        }
+        if far != rule && !plain(far) {
+            written.push(("-far", far));
+        }
+        if written.is_empty() {
             continue;
         }
         let mut count: BTreeMap<String, usize> = BTreeMap::new();
@@ -309,16 +338,16 @@ fn named(outcomes: Vec<Outcome>) -> Result<Words> {
         let family = count.into_iter().find(|(_, n)| *n == most).unwrap().0;
         let name = format!("break-{family}");
         ensure!(
-            !words.iter().any(|(n, ..)| *n == name),
+            !words.iter().any(|(n, ..)| n.starts_with(&name)),
             "two outcomes are named {name}: a family breaks two ways"
         );
         let kinds: Vec<String> = all.iter().map(|o| o.gyaml.clone()).collect();
-        words.push((name.clone(), rule.clone(), kinds.clone()));
-        let far = all[0].far();
-        if far != *rule && far != NEVER {
-            words.push((format!("{name}-far"), far, kinds));
+        for (suffix, r) in written {
+            words.push((format!("{name}{suffix}"), r.clone(), kinds.clone()));
         }
-        names.insert(rule.clone(), name);
+        if !plain(rule) {
+            names.insert(rule.clone(), name);
+        }
     }
     let kinds = (outcomes.into_iter())
         .map(|o| {
@@ -339,9 +368,10 @@ pub fn text(words: &Words) -> String {
     );
     for (name, rule, kinds) in &words.words {
         let kinds: Vec<String> = kinds.iter().map(|k| crate::tools::words(k)).collect();
-        let reach = match name.ends_with("-far") {
-            true => format!(", past a blade's reach ({BLADE} m)"),
-            false => String::new(),
+        let reach = match name.rsplit('-').next() {
+            Some("far") => format!(", past a blade's reach ({BLADE} m)"),
+            Some("high") => ", past its shortest reach".into(),
+            _ => String::new(),
         };
         write!(
             out,
@@ -409,6 +439,30 @@ mod tests {
     }
 
     #[test]
+    fn what_a_roll_breaks_has_its_variants_alone() {
+        let pot = Outcome {
+            gyaml: "Obj_FakePot_A_01".into(),
+            life: Some(1),
+            breakers: vec![
+                breaker("always", 0.5),
+                breaker("lift", 1.0),
+                breaker("bow", 17.0),
+            ],
+        };
+        let words = named(vec![pot]).unwrap();
+        let names: Vec<(&str, &str)> = (words.words.iter())
+            .map(|(n, r, _)| (n.as_str(), r.as_str()))
+            .collect();
+        assert_eq!(
+            names,
+            [("break-pot-high", "lift or bow"), ("break-pot-far", "bow")]
+        );
+        assert_eq!(words.at("Obj_FakePot_A_01", 0.2).unwrap(), ALWAYS);
+        assert_eq!(words.at("Obj_FakePot_A_01", 0.8).unwrap(), "break-pot-high");
+        assert_eq!(words.at("Obj_FakePot_A_01", 1.5).unwrap(), "break-pot-far");
+    }
+
+    #[test]
     fn a_word_far_off_keeps_what_reaches() {
         let grass = |gyaml: &str| Outcome {
             gyaml: gyaml.into(),
@@ -428,11 +482,12 @@ mod tests {
             .map(|(n, r, _)| (n.as_str(), r.as_str()))
             .collect();
         let near = ("break-grass", "lift or hammer or bow");
-        assert_eq!(names, [near, ("break-grass-far", "bow")]);
+        let high = ("break-grass-high", "hammer or bow");
+        assert_eq!(names, [near, high, ("break-grass-far", "bow")]);
         assert_eq!(words.at("Obj_FakeGrass_A_01", 0.5).unwrap(), "break-grass");
         assert_eq!(
             words.at("Obj_FakeGrass_A_01", 1.5).unwrap(),
-            "hammer or bow"
+            "break-grass-high"
         );
         assert_eq!(
             words.at("Obj_FakeGrass_A_01", 5.0).unwrap(),

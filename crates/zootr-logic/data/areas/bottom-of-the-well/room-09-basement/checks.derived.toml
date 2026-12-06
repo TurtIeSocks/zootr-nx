@@ -67,7 +67,7 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Broke
 
 [[check]]
 hash = 9892629541424148846
-needs = "(explosives or hammer) and (lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot)"
+needs = "(explosives or hammer) and (break-pot-high)"
 why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.5 m from its room's floor: what breaks it from there"
 
 [[check]]

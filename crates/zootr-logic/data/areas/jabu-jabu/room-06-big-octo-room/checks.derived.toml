@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 3604029748172586256
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "1.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read; 1.0 m from its room's floor: what breaks it from there"
 guess = true
 

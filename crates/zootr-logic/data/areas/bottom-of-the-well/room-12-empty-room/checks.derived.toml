@@ -8,13 +8,13 @@ guess = true
 
 [[check]]
 hash = 2976328581859030383
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.7 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 5999281521813032298
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.7 m from its room's floor: what breaks it from there"
 guess = true
 

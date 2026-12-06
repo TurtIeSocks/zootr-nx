@@ -27,7 +27,7 @@ guess = true
 
 [[check]]
 hash = 105365569697370932
-needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+needs = "break-grass-high"
 why = "in reach from its room; 2.0 m from its room's floor: what breaks it from there"
 part = "e"
 
@@ -45,7 +45,7 @@ part = "e"
 
 [[check]]
 hash = 6371576460968048747
-needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+needs = "break-grass-high"
 why = "in reach from its room; 1.2 m from its room's floor: what breaks it from there"
 part = "e"
 
@@ -69,7 +69,7 @@ part = "e"
 
 [[check]]
 hash = 16206638005430417269
-needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+needs = "break-grass-high"
 why = "in reach from its room; 1.8 m from its room's floor: what breaks it from there"
 part = "e"
 

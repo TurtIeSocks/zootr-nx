@@ -283,7 +283,7 @@ mod tests {
         );
         assert_eq!(
             at(1.5, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
-            "kokiri-sword or hammer or bow"
+            "break-grass-high"
         );
         assert!(at(0.2, REACH_MAX, "Obj_FakeRock").is_none());
         // Past `max` of any floor: whatever breaks it, as a guess.
@@ -310,13 +310,14 @@ mod tests {
                 b("bow", 17.0),
             ],
         };
-        let rule = o.rule(0.0);
-        let far = o.far();
+        let (rule, high, far) = (o.rule(0.0), o.high(), o.far());
+        let kinds = vec![o.gyaml.clone()];
         Words {
             kinds: [(o.gyaml.clone(), (o, "break-grass".into()))].into(),
             words: vec![
-                ("break-grass".into(), rule, vec![]),
-                ("break-grass-far".into(), far, vec![]),
+                ("break-grass".into(), rule, kinds.clone()),
+                ("break-grass-high".into(), high, kinds.clone()),
+                ("break-grass-far".into(), far, kinds),
             ],
         }
     }

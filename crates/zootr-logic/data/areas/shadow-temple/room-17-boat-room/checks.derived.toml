@@ -45,7 +45,7 @@ part = "b"
 
 [[check]]
 hash = 1269682677594157588
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "1.0 m from its room's floor, within a pot's reach (1.04 m); 1.0 m from its room's floor: what breaks it from there"
 part = "b"
 

@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 1382943444627893523
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m); 0.6 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -12,7 +12,7 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 
 [[check]]
 hash = 6325371574169243820
-needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+needs = "break-pot-high"
 why = "0.6 m from its room's floor, within a pot's reach (1.04 m); 0.6 m from its room's floor: what breaks it from there"
 
 [[check]]
