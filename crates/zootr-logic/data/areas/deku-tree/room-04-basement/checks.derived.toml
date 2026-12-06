@@ -2,13 +2,13 @@
 
 [[check]]
 hash = 4077483205678899114
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6108036589892819583
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 12889104996486369065

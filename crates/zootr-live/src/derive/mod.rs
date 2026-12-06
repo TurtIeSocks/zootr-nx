@@ -141,9 +141,8 @@ pub struct KindsText {
 pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
-    let placed = placed_kinds(romfs)?;
-    let broken = breakables(romfs, &placed)?;
-    for (gyaml, dealt) in placed {
+    let broken = breakables(romfs)?;
+    for (gyaml, dealt) in placed_kinds(romfs)? {
         if gyaml.starts_with(ENEMY) {
             let (needs, why) =
                 hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
@@ -233,7 +232,8 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
 
 /// The damage model's words for the placed breakables, and for the
 /// holders a kind row doesn't name (Hyrule Field's shrubs).
-pub fn breakables(romfs: &Romfs, placed: &BTreeMap<String, bool>) -> Result<breaks::Words> {
+pub fn breakables(romfs: &Romfs) -> Result<breaks::Words> {
+    let placed = placed_kinds(romfs)?;
     let mut kinds: Vec<&str> = (placed.keys())
         .map(String::as_str)
         .filter(|g| breaks::modeled(g))

@@ -5,10 +5,12 @@
 //! the code that adds it.
 
 use anyhow::{Result, ensure};
+use ounce_formats::murmur3;
 
 use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
-use crate::rules::{Book, CheckEntry, Ctx, Need};
+use crate::damage::breaks;
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need};
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 /// One thing the solver adds to a check.
@@ -16,7 +18,7 @@ pub struct Added {
     /// What it is, in words: `small keys`.
     pub what: &'static str,
     /// The rule word it adds, when it's one: a scrub's `stun-scrub`.
-    pub word: Option<&'static str>,
+    pub word: Option<String>,
     /// The code that works it out.
     pub code: &'static str,
     /// Where the solver asks for it: this file, and the line.
@@ -107,10 +109,12 @@ pub(super) fn cost(
     )))
 }
 
-/// Its kind's word: a scrub's `stun-scrub`, a pot's or a beehive's. A room
-/// rule measured what hits a gold skulltula, which the kind's blanket word
-/// would only narrow. It measures reaching a boulder, a pot, a small rock
-/// or a beehive, not breaking, lifting or knocking it down, so their words
+/// Its kind's word: a scrub's `stun-scrub`, a small rock's, a beehive's,
+/// or what breaks a pot, a crate or grass (its kind row, from the damage
+/// model). A room rule measured what breaks those from where Link stands
+/// and what hits a gold skulltula, which the kind's blanket word would
+/// only narrow. It measures reaching a boulder, a small rock or a
+/// beehive, not breaking, lifting or knocking it down, so their words
 /// stand.
 pub(super) fn kind(
     book: &Book,
@@ -118,27 +122,31 @@ pub(super) fn kind(
     check: &ItemCheck,
     rule: Option<&CheckEntry>,
 ) -> Result<Option<Added>> {
+    let derived = pickups::broken(&check.holder) && breaks::modeled(&check.holder);
     let measured = rule.is_some_and(|r| r.room)
         && !pickups::seats::holds(check)
-        && !pickups::lifted(check)
+        && (derived || !pickups::lifted(check))
         && !pickups::HIVES.holds(check);
     let (word, code) = match scrubs::of(check) {
-        Some(_) => (Some(STUN_SCRUB), "scrubs::of"),
+        Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
         None if measured => (None, ""),
+        None if derived => {
+            let hash = murmur3(check.holder.as_bytes());
+            let row = book.kinds.iter().find(|k| k.hash == hash);
+            (row.map(|k| k.needs.clone()), "damage::breaks")
+        }
         None => (
-            pickups::kind_of(check).and_then(|k| k.needs),
+            pickups::kind_of(check)
+                .and_then(|k| k.needs)
+                .map(str::to_owned),
             "pickups::kind_of",
         ),
     };
-    let Some(word) = word else {
+    let Some(word) = word.filter(|w| w != ALWAYS) else {
         return Ok(None);
     };
-    Ok(Some(added!(
-        "its kind's word",
-        code,
-        Some(word),
-        book.resolve(word, ctx)?
-    )))
+    let need = book.resolve(&word, ctx)?;
+    Ok(Some(added!("its kind's word", code, Some(word), need)))
 }
 
 /// What its dungeon's doors and quests ask: small keys, the carpenters'

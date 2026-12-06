@@ -2,44 +2,44 @@
 
 [[check]]
 hash = 2669182838975155515
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 3952888275772445673
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 6943274243219023180
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 9983734507820448325
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.7 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 11169424749066888813
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.8 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 11584460719857891610
-needs = "always"
-why = "in reach from its room"
+needs = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+why = "in reach from its room; 1.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 18255407930372306012
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]

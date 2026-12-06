@@ -3,7 +3,7 @@
 [[check]]
 hash = 845052341770025044
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.4 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3072474196008424241
@@ -13,7 +13,7 @@ why = "5.5 m from its room's floor: its token stays there, in each one's range"
 [[check]]
 hash = 8451893348143348779
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9038700938965170329
@@ -23,9 +23,9 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 15881257994982213730
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17869964928823963066
 needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.2 m from its room's floor: what breaks it from there"

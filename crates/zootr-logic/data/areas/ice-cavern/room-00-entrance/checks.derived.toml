@@ -2,6 +2,6 @@
 
 [[check]]
 hash = 13545259034644162992
-needs = "blue-fire"
-why = "0.8 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 16919949776496418098 in front: blue-fire"
+needs = "(blue-fire) and (lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot)"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 16919949776496418098 in front: blue-fire; 0.8 m from its room's floor: what breaks it from there"
 guess = true

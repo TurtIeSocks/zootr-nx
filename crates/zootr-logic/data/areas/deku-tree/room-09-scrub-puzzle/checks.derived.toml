@@ -14,18 +14,18 @@ guess = true
 
 [[check]]
 hash = 7457705918063319421
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9991051747036366069
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 13873141578313882881
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16597323285320397604

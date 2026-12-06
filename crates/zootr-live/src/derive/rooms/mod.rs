@@ -53,10 +53,10 @@ use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
-    skulltula_reach, switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, loose_reach, skulltula_part,
+    skulltula_parts, skulltula_reach, switch_reach,
 };
-use render::{CheckOut, Traced, room_files};
+use render::{CheckOut, Traced, all_of, room_files};
 use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
@@ -65,25 +65,6 @@ use tuning::{
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
-
-/// `needs` joined: each kept once, more than one in brackets with `and`.
-fn all_of(uses: &[&str]) -> String {
-    let mut kept: Vec<&str> = vec![];
-    for u in uses.iter().filter(|u| **u != super::ALWAYS) {
-        if !kept.contains(u) {
-            kept.push(u);
-        }
-    }
-    match &kept[..] {
-        [] => super::ALWAYS.to_owned(),
-        [one] => (*one).to_owned(),
-        many => many
-            .iter()
-            .map(|n| format!("({n})"))
-            .collect::<Vec<_>>()
-            .join(" and "),
-    }
-}
 
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
@@ -875,6 +856,22 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
                 false => Shows::Hangs,
             };
+            // A holder that breaks takes what breaks it from its room's
+            // floor, unless it's an obstacle broken from beside it: one
+            // taken by hand from any part of its room within its reach.
+            let own = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+            let floor = |f: usize| by_hand.map_or_else(|| in_r(f), |_| own(f));
+            let max = by_hand
+                .and_then(|h| limits().hand(true, h))
+                .unwrap_or(REACH_MAX);
+            let broken = (itself.is_none() && crate::pickups::broken(&check.holder))
+                .then(|| break_reach(&graph, floor, at, max, &whole.breaks, &check.holder))
+                .flatten();
+            if let Some(b) = &broken {
+                uses.push(&b.needs);
+                write!(why, "; {}", b.why).unwrap();
+                guess |= b.guess;
+            }
             let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);

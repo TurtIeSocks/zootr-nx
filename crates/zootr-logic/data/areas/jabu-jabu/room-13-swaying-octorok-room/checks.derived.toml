@@ -3,13 +3,13 @@
 [[check]]
 hash = 437556170115291814
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 3104022011556950435
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
@@ -21,11 +21,11 @@ guess = true
 [[check]]
 hash = 11286310503376671564
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read; 0.3 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 15686356656840817485
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); across a gap the navmesh leaves out, with no collision to read; 0.3 m from its room's floor: what breaks it from there"
 guess = true

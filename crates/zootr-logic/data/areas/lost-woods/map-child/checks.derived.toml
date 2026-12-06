@@ -56,56 +56,56 @@ part = "b"
 
 [[check]]
 hash = 2822270749178751883
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 4453932386573032729
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 4816761342260235661
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 5007394544348392451
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 5488835131617393219
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 5597448927131828918
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 7412275398037840462
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 8957227260103329265
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]
 hash = 12665247659442490400
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "h"
 
 [[check]]

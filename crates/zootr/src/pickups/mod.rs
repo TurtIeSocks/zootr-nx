@@ -119,7 +119,8 @@ pub const POTS: Kind = Kind {
     ],
     item: None,
     field: DROP,
-    needs: Some("pot"),
+    // What breaks it is its kind row's (`logic::added::kind`).
+    needs: None,
     named: None,
 };
 

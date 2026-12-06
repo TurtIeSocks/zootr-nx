@@ -2,15 +2,15 @@
 
 [[check]]
 hash = 558580124832874594
-needs = "always"
-why = "0.8 m from its room's floor, within a pot's reach (1.04 m)"
+needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+why = "0.8 m from its room's floor, within a pot's reach (1.04 m); 0.8 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 2530082567273905838
 needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14182867811396955150
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"

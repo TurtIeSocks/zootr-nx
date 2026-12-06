@@ -122,8 +122,8 @@ part = "k"
 
 [[check]]
 hash = 4790064441201624663
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
 part = "m"
 
 [[check]]

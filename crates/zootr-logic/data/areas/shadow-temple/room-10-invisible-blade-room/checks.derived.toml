@@ -3,57 +3,57 @@
 [[check]]
 hash = 107698896144035778
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 134986578316042658
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 942717339458442898
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 2739008401552783208
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 5029848030828875088
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.3 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5727384110982141012
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 6352163088611595134
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 7775851373127171934
 needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10054939734302812185
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 16048804842009110150
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true

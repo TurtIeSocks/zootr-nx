@@ -310,7 +310,7 @@ impl Game {
             .into_iter()
             .map(|a| AddedLine {
                 what: a.what.to_owned(),
-                word: a.word.map(str::to_owned),
+                word: a.word,
                 code: a.code.to_owned(),
                 needs: a.need.to_string(),
                 at: At {

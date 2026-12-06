@@ -140,8 +140,8 @@ part = "j"
 
 [[check]]
 hash = 11830620217139163618
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
 [[check]]

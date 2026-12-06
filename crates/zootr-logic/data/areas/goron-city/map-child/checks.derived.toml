@@ -48,12 +48,12 @@ why = "broken from the floor beside it; Broken Rock A 01 6224093172612549845 in 
 [[check]]
 hash = 6278492438802004667
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 7233425345132106189
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 8438942300162055419
@@ -63,12 +63,12 @@ why = "broken from the floor beside it; Goron Broken Rock A 01 84389423001620554
 [[check]]
 hash = 8694345348366441423
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9364468317723295924
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9587346236695312499
@@ -98,7 +98,7 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 16954699510563627060
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16994919311159696078
@@ -113,8 +113,8 @@ part = "b"
 
 [[check]]
 hash = 5321285816867041493
-needs = "always"
-why = "0.9 m from its room's floor, within a pot's reach (1.04 m)"
+needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+why = "0.9 m from its room's floor, within a pot's reach (1.04 m); 0.9 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
@@ -132,7 +132,7 @@ part = "b"
 [[check]]
 hash = 10324626920382966851
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.4 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
@@ -143,14 +143,14 @@ part = "b"
 
 [[check]]
 hash = 15844472277169991248
-needs = "always"
-why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
+needs = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.7 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 5019133693822726830
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "d"
 
 [[check]]
