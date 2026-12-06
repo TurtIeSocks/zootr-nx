@@ -56,7 +56,8 @@ use reach::{
     REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, kill_reach, loose_reach, paid_only,
     skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
 };
-use render::{CheckOut, Traced, all_of, room_files};
+use render::scope_files;
+use render::{CheckOut, Traced, all_of};
 use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
@@ -951,36 +952,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let placed = confirmed.flags();
     traced.parts = confirmed.parts();
     traced.parts.extend(auto_parts);
-    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
-        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
-        .collect();
-    // The crater's heat waits on hearts (hazards spec 1): dungeons only.
-    let hot = match scope.is_area() {
-        true => BTreeSet::new(),
-        false => heat::hot_rooms(romfs, &scope.node)?,
-    };
     let place_path = scope.place_path(&book.places);
-    let place = scope.place(&book.places);
-    let map_leaf = |map: &str| {
-        (place.and_then(|p| p.map_leaf(map)))
-            .unwrap_or_else(|| format!("{place_path}/map-{}", folder(map)))
-    };
-    // A room keeps its folder, whose name is the room's.
-    let room_leaf = |room: u32| {
-        (book.rooms.iter())
-            .find(|r| r.node == scope.node && r.file.room == room)
-            .map(|r| r.leaf.clone())
-    };
-    let (files, jumps) = room_files(
-        room_leaf,
-        &place_path,
-        &numbered,
-        &maps,
-        map_leaf,
-        &hot,
-        traced,
-        &placed,
-    );
+    let (files, jumps) = scope_files(romfs, book, scope, &place_path, &numbered, traced, &placed)?;
     let floorless = numbered.difference(&floored).copied().collect();
     Ok(Derived {
         place: place_path,

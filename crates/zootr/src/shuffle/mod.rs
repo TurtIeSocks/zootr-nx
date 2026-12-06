@@ -7,13 +7,13 @@ use anyhow::{Context, Result, bail};
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
-use crate::narrowing::{Let, allowed, shuffleable};
+use crate::narrowing::{Let, allowed, holds, shuffleable};
 use crate::progressive::Lines;
 use crate::rng::Rng;
-use crate::settings::{MET_ZELDA, NewGame};
+use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
 use crate::starter_bags;
 use crate::starting;
-use crate::{bottles, cows, gifts, presets};
+use crate::{bottles, cows, gifts, map_copies, presets};
 
 mod drops;
 mod plando;
@@ -182,6 +182,18 @@ impl<'a> Dealer<'a, '_> {
         }
     }
 
+    /// What `c` brings to the pool. With every map and compass held from the
+    /// start, a map or compass chest brings a filler instead of its copy. A
+    /// map isn't a key, so it takes the started items' filler
+    /// ([`starting::FILLER`]) rather than the key chest's stand-in, which
+    /// only exists to hold a slot for a dealt key copy ([`keys::swap_in`]).
+    fn pooled(&self, c: &'a ItemCheck) -> &'a str {
+        match self.open.maps {
+            MapsCompasses::Start if map_copies::pooled(c).is_some() => starting::FILLER,
+            _ => pooled(c),
+        }
+    }
+
     /// `c`'s own item as it's dealt. Gifts come in a fixed order, Saria's
     /// first, so they keep their own item rather than a line's first level
     /// they couldn't swap.
@@ -215,9 +227,9 @@ impl<'a> Dealer<'a, '_> {
         // Kept checks hold their own item, placed like plando's.
         let (kept, chests): (Vec<_>, Vec<_>) =
             (unique_chests(self.checks, open)?.into_iter()).partition(|c| keeps(c));
-        let mut pool = Pool::of(&chests, pooled);
+        let mut pool = Pool::of(&chests, |c| self.pooled(c));
         for p in placed.iter().filter(|p| shuffleable(p.check, open)) {
-            pool.take(p.item, pooled(p.check));
+            pool.take(p.item, self.pooled(p.check));
         }
         let free: Vec<_> = chests
             .into_iter()
@@ -338,26 +350,26 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
         .map(|(check, item)| Placement { check, item })
         .collect();
     if !new_game.vanilla {
-        trade(&mut dealt, new_game.progressive)?;
+        trade(&mut dealt, Let::of(new_game), new_game.progressive)?;
     }
     placed.extend(dealt);
     Ok(placed)
 }
 
-/// Trade each gift's item it may not hold for the next chest's (wrapping)
-/// that it may.
-fn trade(dealt: &mut [Placement], progressive: bool) -> Result<()> {
+/// Trade each item its check may not hold for the next one's (wrapping)
+/// that it may, where the other check may hold this one too: a gift's item
+/// it can't give, or a map or compass outside where the pick lets it land.
+fn trade(dealt: &mut [Placement], open: Let, progressive: bool) -> Result<()> {
     let n = dealt.len();
-    let stuck = |p: &Placement| gifts::is_gift(p.check);
+    let may = |p: &Placement, item| holds(p.check, item, progressive, open);
     for g in 0..n {
-        let gift = dealt[g].check;
-        if !gifts::is_gift(gift) || allowed(gift, dealt[g].item, progressive) {
+        let item = dealt[g].item;
+        if may(&dealt[g], item) {
             continue;
         }
-        let fits = |j: &usize| !stuck(&dealt[*j]) && allowed(gift, dealt[*j].item, progressive);
+        let fits = |j: &usize| may(&dealt[g], dealt[*j].item) && may(&dealt[*j], item);
         let to = (1..n).map(|k| (g + k) % n).find(fits);
-        let to = to.context("no chest left for a gift's item")?;
-        let item = dealt[g].item;
+        let to = to.with_context(|| format!("no check left to trade {item} to"))?;
         dealt[g].item = dealt[to].item;
         dealt[to].item = item;
     }
@@ -402,7 +414,7 @@ mod tests {
             .iter_mut()
             .for_each(|c| c.area = crate::known::flag::FOREST_TEMPLE.to_string());
         let new_game = NewGame {
-            on: [settings::MAPS_COMPASSES.to_owned()].into(),
+            maps: MapsCompasses::Anywhere,
             ..game(false, &[])
         };
         let copies = [keys::pooled(&checks[0]), keys::pooled(&checks[1])];

@@ -3,14 +3,23 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
+use anyhow::Result;
+use ounce_formats::Romfs;
+
+use crate::rules::Book;
 use crate::rules::kinds::Kind;
 use crate::rules::quote;
-use crate::rules::rooms::{self, Flag, tree};
+use crate::rules::rooms::{self, Flag, folder, tree};
 
-use super::Jump;
 use super::confirmed::split;
+use super::inputs::Scope;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
+use super::{Jump, heat};
+
+/// A scope's room files, each as its path and text, and the jumps between
+/// its rooms.
+pub(super) type Written = (Vec<(String, String)>, Vec<Jump>);
 
 /// `needs` joined: each kept once, more than one in brackets with `and`.
 pub(super) fn all_of(uses: &[&str]) -> String {
@@ -69,6 +78,43 @@ pub(super) struct Traced<'k> {
     pub plants: HashMap<u64, u64>,
 }
 
+/// Each room file of `scope` and the jumps between them, under
+/// `place_path`. A room keeps its folder, whose name is the room's, and a
+/// map's part its map's.
+pub(super) fn scope_files(
+    romfs: &Romfs,
+    book: &Book,
+    scope: &Scope,
+    place_path: &str,
+    numbered: &BTreeSet<u32>,
+    traced: Traced<'_>,
+    placed: &HashMap<u32, (u32, &Flag)>,
+) -> Result<Written> {
+    let maps: BTreeMap<u32, &str> = (scope.maps.iter())
+        .filter_map(|(m, seed)| Some(((*seed)?, m.as_str())))
+        .collect();
+    // The crater's heat waits on hearts (hazards spec 1): dungeons only.
+    let hot = match scope.is_area() {
+        true => BTreeSet::new(),
+        false => heat::hot_rooms(romfs, &scope.node)?,
+    };
+    let place = scope.place(&book.places);
+    let map_leaf = |map: &str| {
+        (place.and_then(|p| p.map_leaf(map)))
+            .unwrap_or_else(|| format!("{place_path}/map-{}", folder(map)))
+    };
+    // A room keeps its folder, whose name is the room's.
+    let room_leaf = |room: u32| {
+        (book.rooms.iter())
+            .find(|r| r.node == scope.node && r.file.room == room)
+            .map(|r| r.leaf.clone())
+    };
+    let (files, jumps) = room_files(
+        room_leaf, place_path, numbered, &maps, map_leaf, &hot, traced, placed,
+    );
+    Ok((files, jumps))
+}
+
 /// The derived files of `numbered` rooms, by path, sorted as the data
 /// tree lists them, and each jump link at its narrowest. A dungeon room's
 /// leaf is its `room-NN-<name>/` under `place` (its folder under the data
@@ -90,7 +136,7 @@ pub(super) fn room_files(
     hot: &BTreeSet<u32>,
     mut traced: Traced<'_>,
     placed: &HashMap<u32, (u32, &Flag)>,
-) -> (Vec<(String, String)>, Vec<Jump>) {
+) -> Written {
     let (mut files, mut jumps) = (vec![], vec![]);
     for &room in numbered {
         let leaf = match maps.get(&room) {

@@ -14,6 +14,7 @@ use crate::checks::ItemCheck;
 use crate::copies::{self, MADE, Sets, TEXT_PARTS};
 use crate::keys;
 use crate::known::{Name, flag, flow, item};
+use crate::settings::MapsCompasses;
 use crate::standins::Tables;
 use crate::text::{CopyLine, Named, Says};
 
@@ -113,6 +114,29 @@ pub fn sets() -> Vec<(String, Sets)> {
             (c.clone(), Sets::Bool(flag))
         })
         .collect()
+}
+
+/// The dungeon copy `item` belongs to, by its area name. `None` for any
+/// other item.
+pub fn dungeon(item: &str) -> Option<&'static Name> {
+    ALL.iter()
+        .find(|(c, ..)| c == item)
+        .map(|(_, _, n)| DUNGEONS[*n - 1])
+}
+
+/// The new-game defaults that hold every dungeon's map and compass from the
+/// start: each dungeon's two `DungeonInfo` flags, which its item menu reads.
+/// Empty for any other pick.
+pub fn defaults(maps: MapsCompasses) -> Vec<String> {
+    match maps.held() {
+        false => Vec::new(),
+        true => (DUNGEONS.iter())
+            .flat_map(|d| {
+                [keys::IS_GET_MAP, keys::IS_GET_COMPASS]
+                    .map(|f| format!("{}=true", keys::dungeon_flag(d, f)))
+            })
+            .collect(),
+    }
 }
 
 /// A copy's name after its dungeon's, `area` naming one by its id.
