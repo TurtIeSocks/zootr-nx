@@ -29,6 +29,12 @@ pub struct Fit {
 pub(crate) const MIN_SCALE: f32 = 0.3;
 /// The most a shelf item grows to.
 pub(crate) const MAX_SCALE: f32 = 1.5;
+/// How far a shelf item's lowest point hovers over the plank under it, so
+/// the plank's front lip doesn't hide its bottom from the shop's camera.
+/// The vanilla heart refill hovers 6.7 cm in the Kokiri Shop; live, 4 cm
+/// still hid the Heart Container's tip and 7 cm showed it whole
+/// (`research/shops.md`, 2026-12-06).
+pub(crate) const HOVER: f32 = 0.07;
 /// The box every shelf item is scaled to fit, the same in every shop: its
 /// height and its width across the spin ([`Hull::size`]), in metres. As
 /// tall as the seed and nut bundles, and no taller than the boss key grows
@@ -44,7 +50,8 @@ pub(crate) const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 /// ([`lean_pose`]) leans first, as on the ground. Then it's scaled to
 /// [`SHELF_BOX`], and shrunk further if its spin doesn't pass the gap
 /// ([`shrink`]): every shelf item one size, in every shop (the
-/// maintainer, 2026-12-06). Its lowest point then sits on the slot's seat.
+/// maintainer, 2026-12-06). Its lowest point then sits on the slot's
+/// seat, [`HOVER`] over it where that's a plank.
 pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -54,7 +61,10 @@ pub fn fit(
     plank: Option<f32>,
 ) -> Result<Fit> {
     let place = heights::euler(turn);
-    let anchor = seat(tables, goods, turn, plank)?;
+    // Over a plank it hovers, which leaves that much less room above.
+    let hover = plank.map_or(0.0, |_| HOVER);
+    let anchor = seat(tables, goods, turn, plank)? + hover;
+    let gap = gap.map(|g| g - hover);
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
@@ -378,6 +388,37 @@ mod tests {
             for ((fit, _), name) in fits.iter().zip(items) {
                 assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
             }
+        }
+    }
+
+    /// The plank's front lip hid the Heart Container's bottom from the
+    /// shop's camera (the maintainer, 2026-12-06). On every slot with a
+    /// plank, a stand-in's lowest point now hovers [`HOVER`] over it.
+    #[test]
+    fn a_stand_in_hovers_over_its_plank() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        let heart = ActorPack::load(&romfs, actor::OBJ_HEART_CONTAINER).unwrap();
+        for slot in &slots {
+            let Some(plank) = heights::plank(slot.hash()) else {
+                continue;
+            };
+            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
+            let turn = slot.rotate.unwrap_or_default();
+            let gap = gaps.get(&slot.hash()).copied();
+            let fit = fit(&tables, &goods, &heart, turn, gap, Some(plank)).unwrap();
+            let shown = heights::shown(&goods, &heart, Role::Shelf, Some(&fit.pose)).unwrap();
+            let hull = shown.hull(&tables.actor, &heart.name).unwrap();
+            let lowest = fit.rise + hull.scaled(fit.scale).lo(&heights::euler(turn));
+            let over = lowest - plank;
+            assert!(
+                (over - HOVER).abs() < 1e-4,
+                "{} {}: {over}",
+                slot.shop,
+                slot.number
+            );
         }
     }
 
