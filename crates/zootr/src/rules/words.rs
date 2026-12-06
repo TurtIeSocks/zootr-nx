@@ -257,10 +257,11 @@ impl Words {
     /// Each ability word's rule settled at `era` and its label, the
     /// widest first so a word folds before the words inside it. A word
     /// naming another that settles the same gives way to it: a child's
-    /// `smash` is just `explosives`.
+    /// `smash` is just `explosives`. A shorthand word is never a form, but
+    /// still takes a word that only names it: `kill-tricky-door` reads as
+    /// `smash`'s items.
     fn forms(&self, era: Era) -> Vec<(Need, String)> {
         let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
-            .filter(|w| !SHORTHAND.contains(&w.as_str()))
             .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
             .filter(|(_, n)| match n {
                 Need::All(_) | Need::Any(_) => true,
@@ -273,7 +274,7 @@ impl Words {
                 .any(|d| settled.iter().any(|(o, m)| *o == d && m == n))
         };
         let mut forms: Vec<(Need, String)> = (settled.iter())
-            .filter(|(w, n)| !inner(w, n))
+            .filter(|(w, n)| !SHORTHAND.contains(&w.as_str()) && !inner(w, n))
             .map(|(w, n)| (n.clone(), self.label(w)))
             .collect();
         forms.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
@@ -511,6 +512,24 @@ mod tests {
     fn items(actors: &[&str]) -> Need {
         let actors = actors.iter().map(|a| (*a).to_owned()).collect();
         Need::Items { actors, count: 1 }
+    }
+
+    /// `kill-tricky-door` is only `smash`, which reads as its items: the
+    /// word naming it gives way too, so no card asks to kill a Tricky
+    /// Door where a boulder or the hiding hole's cover stands.
+    #[test]
+    fn a_word_that_only_names_a_shorthand_reads_as_its_items() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let every = crate::impossible::every_kind();
+        let extras = Default::default();
+        let (world, words) = crate::generate::known_world(&romfs, 1, &every, &extras, &[]).unwrap();
+        let reads: Vec<String> = (world.locations.iter())
+            .map(|l| words.texts(&[(&l.need, world.places[l.place].1)]).0)
+            .filter(|t| t.contains("Tricky Door"))
+            .collect();
+        assert!(reads.is_empty(), "{reads:?}");
     }
 
     #[test]
