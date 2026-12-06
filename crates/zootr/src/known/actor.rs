@@ -175,6 +175,7 @@ pub const NPC_HYLIA_052_CHILD: &Name = &n!(0xbaa9391137da31b1);
 pub const NPC_HYLIA_053_ADULT: &Name = &n!(0x128181708fa99b88);
 pub const NPC_HYLIA_067_SHOP_CHILD: &Name = &n!(0x4ff72c59e9d28464);
 pub const NPC_HYLIA_DAMPE_001: &Name = &n!(0x297a866293869e0a);
+pub const NPC_HYLIA_DAMPE_002: &Name = &n!(0x297a856293869c57);
 pub const NPC_HYLIA_FISHMAN_001_ADULT: &Name = &n!(0x494a4989a5f014d2);
 pub const NPC_HYLIA_FISHMAN_001_CHILD: &Name = &n!(0xf97025daac641bac);
 pub const NPC_HYLIA_IMPA_CHILD: &Name = &n!(0x7e60528eead2f4b5);

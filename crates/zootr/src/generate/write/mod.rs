@@ -212,6 +212,10 @@ fn deals(
     if new_game.on.contains(TRADE_CHAIN) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
+    // First: the race swaps its own questions about the Hookshot for its
+    // Bools, and a chain by level the passes below put in its flow asks
+    // the pouch for the Hookshot too.
+    dampe::give(romfs, rewrites, drops)?;
     gifts::give_all(
         romfs,
         all,
@@ -229,7 +233,6 @@ fn deals(
         shops::rupees::write(romfs, rewrites)?;
         shops::bombs::write(romfs, rewrites)?;
     }
-    dampe::give(romfs, rewrites, drops)?;
     if new_game.freestanding {
         goron_pot::rename(romfs, rewrites, drops)?;
     }
@@ -624,7 +627,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(carpenters::valley::exps(gd)?);
-        exps.extend(crate::silver::escape::exps(gd)?);
+        exps.extend(crate::escape::exps(gd)?);
         if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
             exps.extend(shops::gate::exps());
         }
@@ -768,7 +771,7 @@ impl<'a> Parts<'a> {
             ageless::gear::shortcut(tables, &boots)?;
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
-        crate::silver::escape::write(romfs, builder, tables)?;
+        crate::escape::write(romfs, builder, tables)?;
         // Last, so a look reads every model the seed makes.
         self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;

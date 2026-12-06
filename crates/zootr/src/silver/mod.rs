@@ -25,7 +25,6 @@ use crate::settings::{SILVER_RUPEES, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 
-pub(crate) mod escape;
 mod graph;
 pub mod items;
 mod look;

@@ -775,6 +775,46 @@ mod tests {
     }
 
     #[test]
+    fn dampe_names_his_chest_s_item_in_english() {
+        let Some(romfs) = dev_dump() else { return };
+        let chest = crate::dampe::HOOKSHOT_CHEST;
+        let drops = HashMap::from([(chest, Drop::from(item::HAMMER.to_string()))]);
+        let lines = crate::gifts::lines(&drops, Default::default());
+        let rel = archives(&romfs)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.contains("USen"));
+        let rel = rel.unwrap();
+        let mut data = romfs.read(&rel).unwrap();
+        for l in &lines {
+            let items = l.new.iter().map(|(_, i)| *i).chain([l.like.1]);
+            let labels = name_labels(&romfs, items).unwrap();
+            data = language(&data, &rel, l, &labels).unwrap().0;
+        }
+        let sarc = Sarc::new(&data).unwrap();
+        let file = lines[0].file;
+        let msbt = Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap();
+        let line = |label: &str| split(&msbt.get(label).unwrap().unwrap()).0;
+        assert_eq!(lines.len(), 3);
+        for l in &lines {
+            let (new, old) = (line(&l.new[0].0), line(l.like.0));
+            assert_eq!(
+                new,
+                old.replace("Hookshot", "Megaton Hammer"),
+                "{}",
+                l.like.0
+            );
+            assert_ne!(new, old);
+        }
+        let ten = format!("{}_{}", field::TALK_10, item::HAMMER);
+        assert!(
+            line(&ten).contains("The Megaton Hammer's in that"),
+            "{}",
+            line(&ten)
+        );
+    }
+
+    #[test]
     fn only_languages_without_item_names_fall_back() {
         let Some(romfs) = dev_dump() else { return };
         let drops = hammer_at_kokiri();
