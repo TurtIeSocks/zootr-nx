@@ -19,7 +19,6 @@ hash = 234735562946824289
 name = "Colossus GS Bean Patch"
 needs = "always"
 setting = "gold-skulltulas"
-gap = "Only the child gets it, from the bean patch in Desert Colossus, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # On the cliff by the sand fall east of the temple, off the walkable
 # ground: the Hookshot, as for the original game's adult Skulltula here.

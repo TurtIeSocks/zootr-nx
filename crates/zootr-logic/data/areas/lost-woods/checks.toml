@@ -62,12 +62,10 @@ needs = "item:odd-powder"
 [[check]]
 hash = 9333354743976439033
 name = "LW GS Bean Patch Near Bridge"
-gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 17796658857969527112
 name = "LW GS Bean Patch Near Theater"
-gap = "Only the child gets it, from the bean patch in Lost Wood, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # Lost Woods. OoTR's name wherever the remake keeps the spot: matched by
 # position, the arrival points nearby, the rule comments and the remake

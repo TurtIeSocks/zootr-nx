@@ -546,7 +546,6 @@ needs = "song-of-storms and kill-gibdo"
 [[check]]
 hash = 7014193622407727514
 name = "LH GS Bean Patch"
-gap = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."
 
 # Hyrule Field, with Lake Hylia (LH) and Lon Lon Ranch (LLR), which the
 # remake's field map also holds. OoTR's name wherever the remake keeps the
@@ -1033,9 +1032,13 @@ name = "LLR Grotto Pot 4"
 hash = 13944703896577680014
 name = "LH GS Lab Wall"
 
+# In the lab pool's crate: sink with the Iron Boots, roll into the
+# crate, hook the token (the remake guides and Archipelago).
 [[check]]
 hash = 7388645484070660331
 name = "LH GS Lab Crate"
+needs = "iron-boots and hookshot"
+setting = "gold-skulltulas"
 
 [[check]]
 hash = 16274291912323313727
@@ -1090,9 +1093,13 @@ hash = 4525337806931267688
 name = "LH Water Temple Entrance Blue Rupee"
 
 # The main island, with its tree and the warp pad.
+# High in the tree: only the Longshot reaches it (the remake guides and
+# Archipelago).
 [[check]]
 hash = 789492162651991711
 name = "LH GS Tree"
+needs = "longshot"
+setting = "gold-skulltulas"
 
 [[check]]
 hash = 11068226974023171918

@@ -234,7 +234,12 @@ pub struct SourceRule {
     pub era: Era,
     /// The region of its map it stands in, past the map's own.
     pub region: Option<String>,
+    /// An `item:`, `beat:` or `event:` word, or a `flag:#1a2b3c4d` a place
+    /// with no room files sets (Lake Hylia's soil).
     pub item: String,
+    /// Whether `item` is a flag, which the source sets.
+    #[serde(skip)]
+    pub flag: bool,
     needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
@@ -248,9 +253,26 @@ debug_but_origin!(SourceRule {
     era,
     region,
     item,
+    flag,
     needs,
     expr
 });
+
+/// What a source gives as logic names it: a flag as its `#1a2b3c4d`, as a
+/// room's `[[flag]]` gives it, else the game's id for the word.
+fn source_word(word: &str) -> Result<String> {
+    match word.strip_prefix("flag:") {
+        Some(hash) => {
+            let hex = hash.strip_prefix('#').filter(|h| h.len() == 8);
+            ensure!(
+                hex.is_some_and(|h| u32::from_str_radix(h, 16).is_ok()),
+                "`{word}` isn't a flag's `flag:#1a2b3c4d`"
+            );
+            Ok(hash.to_owned())
+        }
+        None => vocab::id(word),
+    }
+}
 
 pub(super) fn always() -> Expr {
     Expr::Word(super::ALWAYS.into())
@@ -536,7 +558,8 @@ impl Book {
         for spanned in file.source {
             let (mut source, origin) = lines.take(spanned);
             source.place = vocab::node(&source.place).with_context(|| origin.to_string())?;
-            source.item = vocab::id(&source.item).with_context(|| origin.to_string())?;
+            source.flag = source.item.starts_with("flag:");
+            source.item = source_word(&source.item).with_context(|| origin.to_string())?;
             source.expr = need(&source.needs, &origin)?;
             source.origin = origin;
             self.sources.push(source);
@@ -710,6 +733,13 @@ impl Book {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_source_gives_a_flag_by_its_hash() {
+        assert_eq!(source_word("flag:#1294bb19").unwrap(), "#1294bb19");
+        assert!(source_word("flag:#12").is_err());
+        assert!(source_word("flag:FakeSoil").is_err());
+    }
 
     #[test]
     fn files_fail_loudly() {

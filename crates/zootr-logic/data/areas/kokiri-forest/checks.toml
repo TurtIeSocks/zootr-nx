@@ -63,7 +63,6 @@ gap = "Logic holding every item never reaches its place in Kokiri Forest."
 [[check]]
 hash = 9623998892552467148
 name = "KF GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Kokiri Forest, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # Kokiri Forest. OoTR's name wherever the remake keeps the spot: matched
 # by position against the remake's houses, doors, soil and streams, the
