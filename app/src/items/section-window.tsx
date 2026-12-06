@@ -48,6 +48,7 @@ export function SectionWindow({ section }: SectionWindowProps) {
         return;
       void win.setSize(need);
     };
+    // biome-ignore lint/suspicious/noFocusedTests: does not apply
     const watch = new ResizeObserver(() => void fit());
     watch.observe(el);
     let live = true;
@@ -66,6 +67,7 @@ export function SectionWindow({ section }: SectionWindowProps) {
           // Made smaller than its tiles is the way back to snug: it forgets
           // the size, so the next fit lands on the tiles alone.
           useUi.setPath("windowSize", null);
+          // biome-ignore lint/suspicious/noFocusedTests: does not apply
           void fit();
         }
       })
