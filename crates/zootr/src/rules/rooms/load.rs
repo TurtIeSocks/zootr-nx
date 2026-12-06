@@ -773,10 +773,9 @@ pub(super) mod tests {
         assert!(format!("{twice:#}").contains("second leaf"), "{twice:#}");
     }
 
-    /// Every dungeon's place drives logic, as `LIVE` had it, and of the
-    /// areas the six it named.
+    /// Every dungeon's place drives logic, and the areas taken live.
     #[test]
-    fn every_dungeon_is_derived_and_six_areas() {
+    fn every_dungeon_is_derived_and_the_live_areas() {
         needs_names!();
         let book = Book::load().unwrap();
         for d in &DUNGEONS {
@@ -792,6 +791,7 @@ pub(super) mod tests {
             [
                 "death-mountain-trail",
                 "goron-city",
+                "hyrule-castle",
                 "kokiri-forest",
                 "lost-woods",
                 "market",
