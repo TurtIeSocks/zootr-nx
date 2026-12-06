@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
-use crate::narrowing::{Let, allowed, holds, lands, shuffleable};
+use crate::narrowing::{Let, allowed, holds, shuffleable};
 use crate::progressive::Lines;
 use crate::rng::Rng;
 use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
@@ -356,25 +356,20 @@ pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<
     Ok(placed)
 }
 
-/// Trade each gift's item it may not hold for the next chest's (wrapping)
-/// that it may. The chest it goes to must take the gift's item too, where
-/// the maps-compasses pick limits where a map or compass may land.
+/// Trade each item its check may not hold for the next one's (wrapping)
+/// that it may, where the other check may hold this one too: a gift's item
+/// it can't give, or a map or compass outside where the pick lets it land.
 fn trade(dealt: &mut [Placement], open: Let, progressive: bool) -> Result<()> {
     let n = dealt.len();
-    let stuck = |p: &Placement| gifts::is_gift(p.check);
+    let may = |p: &Placement, item| holds(p.check, item, progressive, open);
     for g in 0..n {
-        let gift = dealt[g].check;
         let item = dealt[g].item;
-        if !gifts::is_gift(gift) || holds(gift, item, progressive, open) {
+        if may(&dealt[g], item) {
             continue;
         }
-        let fits = |j: &usize| {
-            !stuck(&dealt[*j])
-                && allowed(gift, dealt[*j].item, progressive)
-                && lands(dealt[*j].check, item, open)
-        };
+        let fits = |j: &usize| may(&dealt[g], dealt[*j].item) && may(&dealt[*j], item);
         let to = (1..n).map(|k| (g + k) % n).find(fits);
-        let to = to.context("no chest left for a gift's item")?;
+        let to = to.with_context(|| format!("no check left to trade {item} to"))?;
         dealt[g].item = dealt[to].item;
         dealt[to].item = item;
     }

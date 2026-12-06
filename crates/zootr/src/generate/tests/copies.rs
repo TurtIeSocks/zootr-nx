@@ -263,8 +263,8 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
 }
 
 /// Each Maps and Compasses pick deals the 20 copies where it says, and names
-/// each after its own dungeon. With Start with them none is dealt: every
-/// dungeon's two flags come from the start instead.
+/// each after its own dungeon, with logic and without. With Start with them
+/// none is dealt: every dungeon's two flags come from the start instead.
 #[test]
 fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
     let Some(romfs) = crate::game::dev_dump() else {
@@ -273,22 +273,31 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
     use crate::settings::MapsCompasses;
     let vanilla = crate::narrowing::MAPS_COMPASSES;
     let flag = |d: &&String| d.contains(".IsGetMap:") || d.contains(".IsGetCompass:");
-    for pick in [
+    use crate::settings::Logic;
+    let picks = [
         MapsCompasses::Vanilla,
         MapsCompasses::Start,
         MapsCompasses::OwnDungeon,
         MapsCompasses::AnyDungeon,
         MapsCompasses::Overworld,
         MapsCompasses::Anywhere,
-    ] {
+    ];
+    let runs = [Logic::Glitchless, Logic::NoLogic].map(|l| picks.map(|p| (l, p)));
+    for (logic, pick) in runs.into_iter().flatten() {
         let dir = scratch::dir("map-copies");
-        let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-            crate::settings::MAPS_COMPASSES.into(),
-            crate::settings::choice_id(pick).into(),
-        )]));
+        let settings = crate::settings::favorites::randomizer_and(Settings::from([
+            (
+                crate::settings::MAPS_COMPASSES.into(),
+                crate::settings::choice_id(pick).into(),
+            ),
+            (
+                crate::settings::LOGIC.into(),
+                crate::settings::choice_id(logic).into(),
+            ),
+        ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent())
-            .with_context(|| format!("{pick:?}"))
+            .with_context(|| format!("{logic:?} {pick:?}"))
             .unwrap();
         let copies: Vec<_> = (report.spots.iter())
             .filter(|s| crate::map_copies::is_copy(&s.item))
@@ -330,9 +339,9 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
                 .starts_with(&s.area);
             let inside = crate::narrowing::is_dungeon(&s.area);
             match pick {
-                MapsCompasses::OwnDungeon => assert!(own, "{pick:?} {}", s.item),
-                MapsCompasses::AnyDungeon => assert!(inside, "{pick:?} {}", s.item),
-                MapsCompasses::Overworld => assert!(!inside, "{pick:?} {}", s.item),
+                MapsCompasses::OwnDungeon => assert!(own, "{logic:?} {pick:?} {}", s.item),
+                MapsCompasses::AnyDungeon => assert!(inside, "{logic:?} {pick:?} {}", s.item),
+                MapsCompasses::Overworld => assert!(!inside, "{logic:?} {pick:?} {}", s.item),
                 _ => away += usize::from(!own),
             }
         }
