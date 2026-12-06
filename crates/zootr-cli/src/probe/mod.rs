@@ -29,6 +29,7 @@ mod looks;
 mod map;
 mod names;
 mod navmesh;
+mod needs;
 mod panes;
 mod plan;
 mod poses;
@@ -101,6 +102,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             settings();
             Ok(())
         }
+        Probe::Needs { dir } => needs::needs(dir.as_deref()),
         Probe::Files {
             pattern,
             out,

@@ -68,6 +68,15 @@ pub enum Probe {
     /// Every setting the app shows, by group: id, default, label,
     /// description, and a choice's options.
     Settings,
+    /// Every rule the logic files load, compiled and settled at each era,
+    /// its parts sorted: diff two checkouts' output to see what a rewrite
+    /// changed in logic, not text.
+    Needs {
+        /// A logic data folder to read instead of the one built in (a
+        /// `crates/zootr-logic/data` from another checkout).
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
     /// Game text whose id or English contains this, any case.
     Text {
         pattern: String,
