@@ -233,6 +233,11 @@ impl Start {
             .count()
     }
 
+    /// The rupees a new game starts with.
+    pub fn rupees(&self) -> i32 {
+        self.0.get(RUPEE_WORD).copied().unwrap_or_default()
+    }
+
     /// At least `n` rupees.
     pub fn at_least_rupees(&mut self, n: i32) {
         let held = self.0.entry(RUPEE_WORD.into()).or_default();

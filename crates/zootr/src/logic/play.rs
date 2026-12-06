@@ -236,6 +236,7 @@ mod tests {
                 need: Need::Always,
             }],
             obstacles: BTreeMap::new(),
+            prices: Default::default(),
             goal: vec![],
             start: 0,
         };
@@ -285,6 +286,7 @@ mod tests {
                 })
                 .collect(),
             obstacles: BTreeMap::new(),
+            prices: Default::default(),
             goal: vec![],
             start: 0,
         }
@@ -325,6 +327,7 @@ mod tests {
                 .collect(),
             sources: vec![],
             obstacles: BTreeMap::new(),
+            prices: Default::default(),
             goal: vec![],
             start: 2,
         }

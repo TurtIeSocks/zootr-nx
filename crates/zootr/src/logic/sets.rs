@@ -342,6 +342,7 @@ mod tests {
             locations,
             sources,
             obstacles: BTreeMap::new(),
+            prices: Default::default(),
             goal: vec![],
             start: 0,
         }

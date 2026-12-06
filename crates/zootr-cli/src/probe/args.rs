@@ -435,8 +435,9 @@ pub enum Probe {
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
-    /// How many of `seeds` seeds logic fills within its tries, and the
-    /// last failure's reason: a dungeon PR's before and after.
+    /// How many of `seeds` seeds logic fills within its tries, the tries
+    /// the rupee budget turned away among them, and the last failure's
+    /// reason: a dungeon PR's before and after.
     Seeds {
         #[arg(long, default_value_t = 50, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
