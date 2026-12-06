@@ -266,12 +266,9 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     let mut s = standard("flags");
     needs(&mut s, &words, &[]);
     hold(&mut s, "place", &places, &[("SourceRule", "place")]);
-    hold(
-        &mut s,
-        "item",
-        &values::items().schema(),
-        &[("SourceRule", "item")],
-    );
+    let flag = json!({ "type": "string", "pattern": "^flag:#[0-9a-f]{8}$" });
+    let item = json!({ "anyOf": [values::items().schema(), flag] });
+    hold(&mut s, "item", &item, &[("SourceRule", "item")]);
     out.push(("flags", s, "A place's flags", standard_files("flags")));
 
     let s = standard("spots");
