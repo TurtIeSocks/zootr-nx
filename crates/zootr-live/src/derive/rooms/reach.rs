@@ -4,7 +4,8 @@
 use std::collections::BTreeSet;
 
 use super::confirmed::split;
-use crate::nav::graph::{Graph, dist};
+use crate::damage::breaks::Words;
+use crate::nav::graph::{Graph, Snap, dist};
 use crate::nav::limits::limits;
 
 /// How far from a gold skulltula derive looks for floor: past the longest
@@ -143,15 +144,33 @@ pub(super) fn skulltula_parts(
         .collect()
 }
 
+/// How far over a thing's root the navmesh under it may float: a pot,
+/// grass or a switch stands a few cm under the face over the ground it
+/// stands on.
+const ROOT_UNDER: f32 = 0.25;
+
+/// The floor nearest `at` that `stands` keeps within `max` m, or the
+/// floor floating just over its root ([`ROOT_UNDER`]).
+pub(super) fn floor_near(
+    graph: &Graph,
+    at: [f32; 3],
+    max: f32,
+    stands: impl Fn(usize) -> bool,
+) -> Option<Snap> {
+    let over = graph.floor_under([at[0], at[1] + ROOT_UNDER, at[2]], ROOT_UNDER, &stands);
+    let near = graph.nearest_floor(at, max, &stands);
+    (over.into_iter().chain(near)).min_by(|a, b| dist(a.at, at).total_cmp(&dist(b.at, at)))
+}
+
 /// What hits a switch any attack fires, at `at`, past a blade's reach
-/// from the nearest floor `stands` keeps: the weapons whose range gets
+/// from the floor `stands` keeps ([`floor_near`]): the weapons whose range gets
 /// there. `None` within a blade's reach, where any attack does.
 pub(super) fn switch_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],
 ) -> Option<Reach> {
-    let floor = graph.nearest_floor(at, REACH_MAX, &stands)?;
+    let floor = floor_near(graph, at, REACH_MAX, stands)?;
     let d = dist(floor.at, at);
     if d <= BLADE {
         return None;
@@ -171,23 +190,57 @@ pub(super) fn switch_reach(
     })
 }
 
+/// Whether `paid` holds an obstacle and every one of `found`: a floor
+/// past those alone counts once they're paid.
+pub(super) fn paid_only<K>(found: &[(u64, K)], paid: &[(u64, K)]) -> bool {
+    !paid.is_empty() && (found.iter()).all(|(h, _)| paid.iter().any(|(p, _)| p == h))
+}
+
+/// What breaks the holder `gyaml` at `at` from the floor `stands` keeps
+/// within `max` m ([`floor_near`]): the attacks of the damage model that
+/// break it and reach that far (`player/attacks.toml`). Without such a
+/// floor, whatever breaks it, as a guess. `None` for a holder it doesn't
+/// derive.
+pub(super) fn break_reach(
+    graph: &Graph,
+    stands: impl Fn(usize) -> bool,
+    at: [f32; 3],
+    max: f32,
+    words: &Words,
+    gyaml: &str,
+) -> Option<Reach> {
+    let Some(floor) = floor_near(graph, at, max, stands) else {
+        return Some(Reach {
+            needs: words.at(gyaml, 0.0)?,
+            why: format!("no floor of its room within {max} m: whatever breaks it"),
+            guess: true,
+        });
+    };
+    let d = dist(floor.at, at);
+    Some(Reach {
+        needs: words.at(gyaml, d)?,
+        why: format!("{d:.1} m from its room's floor: what breaks it from there"),
+        guess: false,
+    })
+}
+
 /// How far from its room's floor Link takes a loose pickup by walking
 /// into it. Past this it may want a jump, the Boomerang or a hookshot,
 /// which derive doesn't trace, so its rule is a guess.
-const LOOSE_GRAB: f32 = 1.5;
+pub(super) const LOOSE_GRAB: f32 = 1.5;
 
 /// What takes a loose pickup lying in deep water: Link swims down to it,
 /// or walks the bottom in the Iron Boots.
 pub(super) const UNDER_WATER: &str = "swim or iron-boots";
 
 /// Why the loose pickup at `at` is a guess, when it lies past
-/// [`LOOSE_GRAB`] from the nearest floor `stands` keeps.
+/// [`LOOSE_GRAB`] from the floor `stands` keeps ([`floor_near`]).
 pub(super) fn loose_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],
 ) -> Option<String> {
-    let Some(floor) = graph.nearest_floor(at, REACH_MAX, &stands) else {
+    let Some(floor) = floor_near(graph, at, REACH_MAX, stands) else {
         return Some(format!("no floor of its room within {REACH_MAX} m"));
     };
     let d = dist(floor.at, at);
@@ -205,6 +258,111 @@ mod tests {
     use crate::nav::graph::step_up;
 
     #[test]
+    fn an_attack_reaches_as_far_as_its_range_and_margin() {
+        let ranged = (crate::damage::attacks::attacks().attack.iter())
+            .filter(|a| a.reach > crate::damage::breaks::BLADE);
+        for a in ranged {
+            // `arsenal.toml`'s weapons.
+            let weapons = [
+                "slingshot",
+                "bow",
+                "boomerang",
+                "hookshot",
+                "longshot",
+                "dins-fire",
+            ];
+            let word = (a.word.split(" and "))
+                .find(|w| weapons.contains(w))
+                .unwrap_or_else(|| panic!("{} {}: no range word", a.item, a.kind));
+            let within = limits().reaching(a.reach - 0.01);
+            let past = limits().reaching(a.reach + 0.01);
+            assert!(
+                within.contains(&word),
+                "{} {} reaches {}",
+                a.item,
+                a.kind,
+                a.reach
+            );
+            assert!(
+                !past.contains(&word),
+                "{} {} reaches past {}",
+                a.item,
+                a.kind,
+                a.reach
+            );
+        }
+    }
+
+    #[test]
+    fn a_holder_is_broken_by_what_reaches_it() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let at = |y: f32, max: f32, gyaml: &str| {
+            break_reach(&g, |_| true, [2.0, y, 2.0], max, &grass(), gyaml)
+        };
+        let near = at(0.2, REACH_MAX, "Obj_FakeGrass").unwrap();
+        assert_eq!((near.needs.as_str(), near.guess), ("break-grass", false));
+        assert_eq!(
+            at(5.0, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
+            "break-grass-far"
+        );
+        assert_eq!(
+            at(1.5, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
+            "break-grass-high"
+        );
+        // Grass rooted just under the face it grows through, 2 m from its
+        // edges: broken from that face.
+        assert_eq!(
+            at(-0.05, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
+            "break-grass"
+        );
+        assert!(at(0.2, REACH_MAX, "Obj_FakeRock").is_none());
+        // Past `max` of any floor: whatever breaks it, as a guess.
+        let none = at(5.0, 1.0, "Obj_FakeGrass").unwrap();
+        assert_eq!((none.needs.as_str(), none.guess), ("break-grass", true));
+    }
+
+    #[test]
+    fn a_floor_past_paid_obstacles_alone_counts() {
+        let (rock, bars) = ((1, ()), (2, ()));
+        assert!(paid_only(&[rock], &[rock, bars]));
+        assert!(paid_only(&[], &[rock]));
+        assert!(!paid_only(&[rock, bars], &[rock]));
+        assert!(!paid_only(&[], &[] as &[(u64, ())]));
+    }
+
+    /// Grass a lift, a blade, the hammer and the bow break, its word made the
+    /// way derive makes it.
+    fn grass() -> Words {
+        let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
+            word: word.into(),
+            reach,
+            what: word.into(),
+            burns: false,
+        };
+        let o = crate::damage::breaks::Outcome {
+            gyaml: "Obj_FakeGrass".into(),
+            life: Some(1),
+            breakers: vec![
+                b("lift", 1.0),
+                b("kokiri-sword", 2.0),
+                b("hammer", 2.0),
+                b("bow", 17.0),
+            ],
+        };
+        let (rule, high, far) = (o.rule(0.0), o.high(), o.far());
+        let kinds = vec![o.gyaml.clone()];
+        Words {
+            kinds: [(o.gyaml.clone(), (o, "break-grass".into()))].into(),
+            words: vec![
+                ("break-grass".into(), rule, kinds.clone()),
+                ("break-grass-high".into(), high, kinds.clone()),
+                ("break-grass-far".into(), far, kinds),
+            ],
+        }
+    }
+
+    #[test]
     fn a_switch_past_a_blade_needs_a_weapon_that_reaches() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
         let g = Graph::build(&m, &[], step_up());
@@ -213,6 +371,16 @@ mod tests {
         assert!(!high.guess && high.needs.contains("slingshot"));
         assert!(!high.needs.contains("melee"));
         assert_eq!(switch_reach(&g, |_| false, [2.0, 6.7, 2.0]), None);
+        // Rooted just under the face over it, 2 m from its edges.
+        assert_eq!(switch_reach(&g, |_| true, [2.0, -0.05, 2.0]), None);
+    }
+
+    #[test]
+    fn a_loose_pickup_just_under_the_face_over_it_is_walked_into() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        assert_eq!(loose_reach(&g, |_| true, [2.0, -0.05, 2.0]), None);
+        assert!(loose_reach(&g, |_| true, [2.0, 3.0, 2.0]).is_some());
     }
 
     /// A gold skulltula within a blade's reach falls to a sword or a bomb

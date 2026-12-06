@@ -3,7 +3,7 @@
 [[check]]
 hash = 3591228656871093720
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 4399424945134189769
@@ -13,4 +13,4 @@ why = "1.8 m from its room's floor, within a blade's reach (2 m)"
 [[check]]
 hash = 12534845042709325315
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"

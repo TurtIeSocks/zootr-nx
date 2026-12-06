@@ -119,14 +119,6 @@ const FREE: &[&str] = &["Body", "SmallWeapon", "LargeWeapon", "ThrustWeapon"];
 /// don't say what an obstacle needs.
 const FULL: f32 = 100.0;
 
-/// `LiftGrade`s and who can lift each.
-const GRADES: &[(&str, Option<&str>)] = &[
-    ("None", Some("lift")),
-    ("Low", Some("goron-bracelet")),
-    ("Middle", Some("silver-gauntlets")),
-    ("High", Some("gold-gauntlets")),
-];
-
 /// The eye switch AI reads this blackboard key, and fires on these damage
 /// types, plus `Hookshot` while the key is true.
 const HIT_HOOKSHOT: &Name = field::IS_HIT_HOOK_SHOT;
@@ -293,9 +285,9 @@ fn read(pack: &ActorPack, param: &BymlMap) -> Result<Said> {
     if let Some(grade) = follow(pack, param, field::LIFTABLE_REF)?
         .and_then(|lift| lift.get(&**field::LIFT_GRADE)?.as_int::<u32>().ok())
     {
-        return Ok(match GRADES.iter().find(|(g, _)| hash(g) == grade) {
-            Some((g, None)) => Said::Free(format!("lift grade {g}")),
-            Some((g, Some(tool))) => Said::Rule((*tool).to_owned(), format!("lift grade {g}")),
+        // Who lifts each grade: the attacks table's lift rows.
+        return Ok(match crate::damage::attacks::attacks().lift(grade) {
+            Some(l) => Said::Rule(l.word.clone(), format!("lift grade {}", l.grade)),
             None => Said::Nothing,
         });
     }
@@ -446,7 +438,7 @@ fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
 }
 
 /// Whether fire destroys the actor: its material burns, and burning kills it.
-fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
+pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
     let Some(chemical) = follow(pack, param, field::CHEMICAL_REF)? else {
         return Ok(false);
     };

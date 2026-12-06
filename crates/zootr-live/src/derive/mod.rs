@@ -11,6 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
+use crate::damage::breaks;
 use crate::rules::kinds::{Group, Sets};
 use crate::rules::quote;
 // The rule words its rooms and kinds are written in, and the fold of
@@ -132,12 +133,15 @@ pub struct KindsText {
     pub files: Vec<(Group, String)>,
     pub kinds: usize,
     pub guesses: usize,
+    /// The derived ability words' file.
+    pub abilities: String,
 }
 
 /// Each actor group's derived file, from the tool table's readers.
 pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
+    let broken = breakables(romfs)?;
     for (gyaml, dealt) in placed_kinds(romfs)? {
         if gyaml.starts_with(ENEMY) {
             let (needs, why) =
@@ -176,6 +180,11 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             None if needs != ALWAYS => Sets::Opens,
             None => Sets::None,
         };
+        // A breakable keeps what it sets, and needs what the damage model
+        // says breaks it.
+        if let Some((outcome, need)) = broken.kinds.get(&gyaml) {
+            (needs, why, guess) = (need.clone(), outcome.why(), false);
+        }
         rows.push((
             words(&gyaml),
             murmur3(gyaml.as_bytes()),
@@ -217,7 +226,24 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         files,
         kinds,
         guesses,
+        abilities: breaks::text(&broken),
     })
+}
+
+/// The damage model's words for the placed breakables, and for the
+/// holders a kind row doesn't name (Hyrule Field's shrubs).
+pub fn breakables(romfs: &Romfs) -> Result<breaks::Words> {
+    let placed = placed_kinds(romfs)?;
+    let mut kinds: Vec<&str> = (placed.keys())
+        .map(String::as_str)
+        .filter(|g| breaks::modeled(g))
+        .collect();
+    for h in breaks::holders() {
+        if !kinds.contains(&h.get()) {
+            kinds.push(h.get());
+        }
+    }
+    breaks::words(romfs, &kinds)
 }
 
 /// Writes each actor group's derived file under the logic folder `dir`,
@@ -227,7 +253,9 @@ pub fn kinds(romfs: &Romfs, dir: &Path) -> Result<(usize, usize)> {
         files,
         kinds,
         guesses,
+        abilities,
     } = kinds_text(romfs)?;
+    std::fs::write(dir.join(breaks::FILE), abilities)?;
     for (group, text) in files {
         let path = dir.join(group.derived());
         std::fs::create_dir_all(path.parent().unwrap())?;

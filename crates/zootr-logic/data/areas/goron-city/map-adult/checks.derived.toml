@@ -53,7 +53,7 @@ why = "broken from the floor beside it; Lift Rock A 03 12582170880756375404 in f
 [[check]]
 hash = 12642822393763357575
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14647422914070455120
@@ -63,17 +63,17 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 [[check]]
 hash = 14670334697383013841
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16213152929515968146
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16601055785856579612
 needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16994919311159696078
@@ -88,7 +88,7 @@ why = "4.4 m from its room's floor: its token stays there, in each one's range"
 [[check]]
 hash = 13689358890044195995
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]

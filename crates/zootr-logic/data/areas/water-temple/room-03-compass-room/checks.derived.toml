@@ -3,13 +3,13 @@
 [[check]]
 hash = 4495046968780299020
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 4630615646721664618
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]

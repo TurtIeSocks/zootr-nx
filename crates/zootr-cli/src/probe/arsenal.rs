@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Romfs};
 
+pub(super) use crate::damage::file;
 use crate::items::show;
 use crate::known::{Name, actor, item};
 
@@ -49,18 +50,6 @@ const GEAR: &[(&str, &Name, &str)] = &[
     ("Hylian Shield", actor::WEAPON_SHIELD_HYLIAN, "ShieldParam"),
     ("Mirror Shield", actor::WEAPON_SHIELD_MIRROR, "ShieldParam"),
 ];
-
-/// The file in `pack` under `folder`, its own when the folder holds a
-/// base file too.
-pub(super) fn file(pack: &ActorPack, name: &str, folder: &str) -> Option<String> {
-    let under = format!("{folder}/");
-    let hits: Vec<String> = (pack.files().into_iter())
-        .filter(|f| f.contains(&under))
-        .collect();
-    let own = format!("/{name}.");
-    let mine = hits.iter().find(|f| f.contains(&own));
-    mine.or(hits.first()).cloned()
-}
 
 /// `file`'s values in `pack`, key and shown value, keys sorted.
 fn values(pack: &ActorPack, name: &str, folder: &str) -> Result<Vec<(String, String)>> {

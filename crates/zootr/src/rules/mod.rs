@@ -15,7 +15,7 @@ mod ctx;
 pub mod data;
 pub mod defeat;
 mod expand;
-mod files;
+pub(crate) mod files;
 mod halves;
 mod item;
 pub(crate) use item::item;

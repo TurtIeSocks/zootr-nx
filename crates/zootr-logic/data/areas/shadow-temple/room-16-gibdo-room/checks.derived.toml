@@ -8,13 +8,14 @@ guess = true
 
 [[check]]
 hash = 3296148488970241946
-needs = "always"
-why = "in reach from its room"
+needs = "small-key"
+why = "it stands in a part of its room closed off; Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
+guess = true
 
 [[check]]
 hash = 5186468140174045596
 needs = "small-key"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
@@ -26,11 +27,11 @@ guess = true
 [[check]]
 hash = 9711710493526840537
 needs = "small-key"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 13367491346939660535
 needs = "small-key"
-why = "Door Chain Lock A 01 7408990602599767861 in front: small-key"
+why = "it stands in a part of its room closed off; Door Chain Lock A 01 7408990602599767861 in front: small-key; Door Chain Lock A 01 10978845820759458418 in front: small-key"
 guess = true

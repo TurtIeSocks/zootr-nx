@@ -16,7 +16,7 @@ use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
-pub(super) const ABILITIES: &str = "player/abilities.toml";
+pub(crate) const ABILITIES: &str = "player/abilities.toml";
 
 /// The hand rule files at the data root: the ability words alone. Every
 /// other hand rule is in a place's files under `areas/` ([`halves`]).
@@ -270,16 +270,20 @@ pub fn settings_read() -> BTreeSet<String> {
         .collect()
 }
 
-/// The hand rule files in `tree`, in [`HAND`]'s order. Each must be
-/// there.
+/// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
+/// be there, then the derived ability words beside them when derive has
+/// written them.
 pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a str)>> {
-    (HAND.iter())
+    let mut out: Vec<(&str, &str)> = (HAND.iter())
         .map(|&name| {
             (tree.iter().copied())
                 .find(|(path, _)| *path == name)
                 .with_context(|| format!("no logic/{name}"))
         })
-        .collect()
+        .collect::<Result<_>>()?;
+    let derived = crate::damage::breaks::FILE;
+    out.extend((tree.iter().copied()).filter(|(path, _)| *path == derived));
+    Ok(out)
 }
 
 /// Whether `hash` is a real check: one a checks file names.
@@ -424,10 +428,15 @@ impl Book {
             vocab::words(&mut expr).with_context(|| origin.to_string())?;
             Ok(expr)
         };
-        if name == ABILITIES {
+        if name == ABILITIES || name == crate::damage::breaks::FILE {
             let table: BTreeMap<String, Spanned<String>> = toml::from_str(text)?;
             for (word, spanned) in table {
                 let (needs, origin) = lines.take(spanned);
+                ensure!(
+                    !self.abilities.contains_key(&word),
+                    "{origin}: `{word}` is already an ability word: a name is \
+                     derived or written by hand, not both"
+                );
                 self.abilities.insert(word.clone(), need(&needs, &origin)?);
                 self.origins.abilities.insert(word, origin);
             }
@@ -710,6 +719,12 @@ mod tests {
         assert!(Book::from_files(&[unknown]).is_err());
         let written = (ABILITIES, "a = \"Item_A\"");
         assert!(Book::from_files(&[written]).is_err());
+        let hand = (ABILITIES, "a = \"child\"");
+        let derived = (crate::damage::breaks::FILE, "b = \"adult\"");
+        assert!(Book::from_files(&[hand, derived]).is_ok());
+        let both = (crate::damage::breaks::FILE, "a = \"adult\"");
+        let err = format!("{:#}", Book::from_files(&[hand, both]).err().unwrap());
+        assert!(err.contains("`a` is already an ability word"), "{err}");
         let twice = "[[check]]\nhash = 1\nname = \"x\"\nneeds = \"child\"\n";
         let ok = (ABILITIES, "");
         let err = Book::from_files(&[ok, ("A.toml", twice), ("B.toml", twice)]).err();

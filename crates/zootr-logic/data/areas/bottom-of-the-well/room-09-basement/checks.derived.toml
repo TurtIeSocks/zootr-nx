@@ -2,63 +2,63 @@
 
 [[check]]
 hash = 190723038439219808
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 1484084316515022872
 needs = "explosives or hammer"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3254903088755265820
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3864926409096901848
-needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6274265974981062696
-needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6392685632719229937
-needs = "always"
-why = "in reach from its room"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6527832079093591587
 needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 6527832079093591587 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
 
 [[check]]
 hash = 6866564903669243591
-needs = "always"
-why = "in reach from its room"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 8966676941469294681
 needs = "explosives or hammer"
-why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9022198436374961374
 needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 9341058477314100352 in front: explosives or hammer"
 
 [[check]]
 hash = 9157903178214713404
 needs = "explosives or hammer"
-why = "Broken Rock A 01 11141178457141260693 in front: explosives or hammer; Broken Rock A 01 9157903178214713404 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9157903178214713404 in front: explosives or hammer"
 
 [[check]]
 hash = 9341058477314100352
 needs = "explosives or hammer"
-why = "Broken Rock A 01 9341058477314100352 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 9341058477314100352 in front: explosives or hammer"
 
 [[check]]
 hash = 9466613428674883506
@@ -68,22 +68,22 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Broke
 [[check]]
 hash = 9892629541424148846
 needs = "explosives or hammer"
-why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10235645789362510550
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10321354188897701816
-needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 11141178457141260693
 needs = "explosives or hammer"
-why = "Broken Rock A 01 11141178457141260693 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 11141178457141260693 in front: explosives or hammer"
 
 [[check]]
 hash = 11505128767127996486
@@ -92,40 +92,40 @@ why = "Broken Rock A 01 11505128767127996486 in front: explosives or hammer"
 
 [[check]]
 hash = 11617818015699856357
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 11915476117110695952
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 13073030852500161257
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 13501470156752591346
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14603693818119288124
 needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 14603693818119288124 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 6527832079093591587 in front: explosives or hammer; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; Broken Rock A 01 14603693818119288124 in front: explosives or hammer"
 
 [[check]]
 hash = 16329781527658340504
-needs = "explosives or hammer"
-why = "Broken Rock A 01 9022198436374961374 in front: explosives or hammer"
+needs = "(explosives or hammer) and (break-grass)"
+why = "it stands in a part of its room closed off; Broken Rock A 01 9022198436374961374 in front: explosives or hammer; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17270686864803699583
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17529505535892353824
 needs = "explosives or hammer"
-why = "Broken Rock A 01 17529505535892353824 in front: explosives or hammer; Broken Rock A 01 11505128767127996486 in front: explosives or hammer"
+why = "it stands in a part of its room closed off; Broken Rock A 01 11505128767127996486 in front: explosives or hammer; Broken Rock A 01 17529505535892353824 in front: explosives or hammer"

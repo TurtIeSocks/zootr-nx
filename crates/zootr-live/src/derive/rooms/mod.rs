@@ -53,10 +53,10 @@ use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
-    skulltula_reach, switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
+    skulltula_parts, skulltula_reach, switch_reach,
 };
-use render::{CheckOut, Traced, room_files};
+use render::{CheckOut, Traced, all_of, room_files};
 use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
@@ -65,25 +65,6 @@ use tuning::{
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
-
-/// `needs` joined: each kept once, more than one in brackets with `and`.
-fn all_of(uses: &[&str]) -> String {
-    let mut kept: Vec<&str> = vec![];
-    for u in uses.iter().filter(|u| **u != super::ALWAYS) {
-        if !kept.contains(u) {
-            kept.push(u);
-        }
-    }
-    match &kept[..] {
-        [] => super::ALWAYS.to_owned(),
-        [one] => (*one).to_owned(),
-        many => many
-            .iter()
-            .map(|n| format!("({n})"))
-            .collect::<Vec<_>>()
-            .join(" and "),
-    }
-}
 
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
@@ -776,6 +757,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
+            let by = TakenBy {
+                graph: &graph,
+                room,
+                part: &labels.part,
+                crossings: &crossings,
+            };
             let taken = match (itself, by_hand) {
                 (Some((_, own)), _) => Taken {
                     guess: own.1.guess,
@@ -784,15 +771,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     needs: vec![],
                 },
                 (None, Some(kind)) => {
-                    let taken = TakenBy {
-                        graph: &graph,
-                        room,
-                        part: &labels.part,
-                        crossings: &crossings,
-                    };
                     // A ledge with no floor of its room in reach, where a
                     // bean plant stops, is taken from the plant's soil.
-                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                    match by.hand(kind, r, at, &|p| main(r, p), &on) {
                         Ok(taken) => taken,
                         Err(why) => match beans::stop_near(&stops, at) {
                             Some((s, d)) => {
@@ -811,21 +792,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         },
                     }
                 }
-                (None, None) => {
-                    let blocking = nearest
-                        .map(|f| on(at, graph.centers[f]))
-                        .unwrap_or_default();
-                    let why = match &blocking[..] {
-                        [] => "in reach from its room".to_owned(),
-                        _ => in_front(&blocking),
-                    };
-                    Taken {
-                        guess: blocking.iter().any(|(_, k)| k.guess),
-                        on: blocking,
-                        needs: vec![],
-                        why,
-                    }
-                }
+                // One standing in a part closed off pays what closes it; a
+                // gold skulltula is left to its token's reach.
+                (None, None) => (by.stands(r, at, &|p| main(r, p), &on))
+                    .filter(|_| !skulltula)
+                    .unwrap_or_else(|| by.straight(nearest, at, &on)),
             };
             let Taken {
                 on: blocking,
@@ -875,6 +846,23 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
                 false => Shows::Hangs,
             };
+            // A holder that breaks takes what breaks it from its room's
+            // floor or from past the obstacles it pays (none other on the
+            // way), or by hand from any part of its room within its reach.
+            let own = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+            let past = |f: usize| own(f) && paid_only(&on(at, graph.centers[f]), &blocking);
+            let floor = |f: usize| by_hand.map_or_else(|| in_r(f) || past(f), |_| own(f));
+            let max = by_hand
+                .and_then(|h| limits().hand(true, h))
+                .unwrap_or(REACH_MAX);
+            let broken = (itself.is_none() && crate::pickups::broken(&check.holder))
+                .then(|| break_reach(&graph, floor, at, max, &whole.breaks, &check.holder))
+                .flatten();
+            if let Some(b) = &broken {
+                uses.push(&b.needs);
+                write!(why, "; {}", b.why).unwrap();
+                guess |= b.guess;
+            }
             let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);

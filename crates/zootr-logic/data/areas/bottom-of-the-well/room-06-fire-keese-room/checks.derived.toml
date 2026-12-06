@@ -8,4 +8,4 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well 
 [[check]]
 hash = 7569958918344529585
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Well Glass Truth A 14 10149247553906109223 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Well Glass Truth A 14 10149247553906109223 in front: lens; 0.0 m from its room's floor: what breaks it from there"

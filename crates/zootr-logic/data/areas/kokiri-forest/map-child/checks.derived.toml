@@ -8,8 +8,8 @@ guess = true
 
 [[check]]
 hash = 1106450200910772173
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -32,8 +32,8 @@ part = "c"
 
 [[check]]
 hash = 1640513490125741145
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -52,7 +52,7 @@ guess = true
 [[check]]
 hash = 2108281022000564101
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -63,8 +63,8 @@ part = "c"
 
 [[check]]
 hash = 2882450735448834595
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -81,8 +81,8 @@ part = "c"
 
 [[check]]
 hash = 4460159811813955992
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -107,7 +107,7 @@ part = "c"
 [[check]]
 hash = 5133775918408786238
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -202,8 +202,8 @@ part = "c"
 
 [[check]]
 hash = 11400416564850751157
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -244,8 +244,8 @@ part = "c"
 
 [[check]]
 hash = 13297194429826823773
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -269,7 +269,7 @@ part = "c"
 [[check]]
 hash = 14828228683041039284
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -281,7 +281,7 @@ part = "c"
 [[check]]
 hash = 15406610986108637956
 needs = "always"
-why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -328,20 +328,20 @@ part = "h"
 
 [[check]]
 hash = 3535150139081827459
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]
 hash = 10951624736530275630
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]
 hash = 11271184709488608562
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]

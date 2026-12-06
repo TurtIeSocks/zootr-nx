@@ -42,6 +42,7 @@ mod copies;
 pub mod cows;
 pub mod cut;
 pub mod cutscenes;
+pub mod damage;
 mod dampe;
 mod day_skulltulas;
 mod dig;
