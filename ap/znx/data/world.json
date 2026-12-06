@@ -40609,16 +40609,9 @@
     {
       "from": "death-mountain-trail-child",
       "rule": {
-        "all": [
-          {
-            "count": 1,
-            "items": [
-              "Din's Fire"
-            ]
-          },
-          {
-            "setting": "skip-owl=off"
-          }
+        "count": 1,
+        "items": [
+          "Din's Fire"
         ]
       },
       "to": "kakariko-village-child"
