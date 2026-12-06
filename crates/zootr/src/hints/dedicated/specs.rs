@@ -162,7 +162,7 @@ pub const SPECS: &[Spec] = &[
             // Mido blocks the way in; the sword's own check is a chest in
             // the forest, so his line never sits at it.
             home: None,
-            frame: "Stop right there, Mr. No Fairy!\nThe {item} you need waits in {area}.",
+            frame: "Stop right there, Mr. No Fairy!\n\nThe {item} you need waits {where}.",
         }],
     },
     Spec {
@@ -172,7 +172,7 @@ pub const SPECS: &[Spec] = &[
             at: At::Label("Talk_312"),
             names: Names::Where(item::SWORD_BIGGORON),
             home: Some("Biggoron"),
-            frame: "The {item} you ordered is not mine to give.\nIt waits in {area}.",
+            frame: "The {item} you ordered isn't heeere...\nIt waits {where}.",
         }],
     },
 ];

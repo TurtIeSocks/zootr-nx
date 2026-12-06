@@ -942,17 +942,22 @@ mod tests {
     fn the_mido_and_biggoron_frames_keep_their_own_lines() {
         let mido = spec(crate::settings::MIDO).lines[0];
         assert_eq!(
-            voiced(&mido, "Kokiri Sword", "Lost Woods", true),
-            "Stop right there, Mr. No Fairy!\nThe Kokiri Sword you need waits in Lost Woods."
+            voiced(&mido, "Kokiri Sword", "in the Lost Woods", true),
+            "Stop right there, Mr. No Fairy!\n\nThe Kokiri Sword you need waits in the Lost Woods."
         );
         let biggoron = spec(crate::settings::BIGGORON).lines[0];
         assert_eq!(
-            voiced(&biggoron, "Biggoron Sword", "Ganon's Castle", true),
-            "The Biggoron Sword you ordered is not mine to give.\nIt waits in Ganon's Castle."
+            voiced(
+                &biggoron,
+                "Biggoron Sword",
+                "inside Ganondorf's Castle",
+                true
+            ),
+            "The Biggoron Sword you ordered isn't heeere...\nIt waits inside Ganondorf's Castle."
         );
         assert_eq!(
-            voiced(&biggoron, "Biggoron Sword", "Ganon's Castle", false),
-            "Biggoron Sword:\nGanon's Castle"
+            voiced(&biggoron, "Biggoron Sword", "Ganondorf's Castle", false),
+            "Biggoron Sword:\nGanondorf's Castle"
         );
     }
 
