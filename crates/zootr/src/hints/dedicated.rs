@@ -190,7 +190,7 @@ pub const SPECS: &[Spec] = &[
             at: At::Scene("Text_014_b"),
             names: Names::Where(item::ARROW_LIGHT),
             home: Some("Light Arrows"),
-            frame: "The sacred light arrows were not mine to give.\nThey wait in {area}.",
+            frame: "The sacred light arrows are not mine to give.\nThey wait {where}.",
         }],
     },
     Spec {
@@ -200,7 +200,7 @@ pub const SPECS: &[Spec] = &[
             at: At::Scene("Text_028_b"),
             names: Names::Where(item::ARROW_LIGHT),
             home: Some("Light Arrows"),
-            frame: "Prepare yourself, child.\nThe light arrows you will need wait in {area}.",
+            frame: "Prepare yourself, child.\n\nThe light arrows {where}\nwill not save you.",
         }],
     },
     Spec {
@@ -210,7 +210,7 @@ pub const SPECS: &[Spec] = &[
             at: At::Scene("Text_001_b"),
             names: Names::Where(item::OCARINA_TIME),
             home: Some("Zelda"),
-            frame: "I meant to entrust the Ocarina of Time to you then.\nIt waits in {area}.",
+            frame: "I meant to entrust the Ocarina of Time to you.\nIt waits {where}.",
         }],
     },
 ];
@@ -932,18 +932,18 @@ mod tests {
     fn the_reveal_frames_keep_the_speaker_s_own_line() {
         let zelda = &spec(crate::settings::ZELDA_ARROWS).lines[0];
         assert_eq!(
-            voiced(zelda, "Light Arrows", "Spirit Temple", true),
-            "The sacred light arrows were not mine to give.\nThey wait in Spirit Temple."
+            voiced(zelda, "Light Arrows", "in the Spirit Temple", true),
+            "The sacred light arrows are not mine to give.\nThey wait in the Spirit Temple."
         );
         let ganon = &spec(crate::settings::GANONDORF).lines[0];
         assert_eq!(
-            voiced(ganon, "Light Arrows", "Spirit Temple", true),
-            "Prepare yourself, child.\nThe light arrows you will need wait in Spirit Temple."
+            voiced(ganon, "Light Arrows", "in the Spirit Temple", true),
+            "Prepare yourself, child.\n\nThe light arrows in the Spirit Temple\nwill not save you."
         );
         let oot = &spec(crate::settings::OCARINA_TIME).lines[0];
         assert_eq!(
-            voiced(oot, "Ocarina of Time", "Forest Temple", true),
-            "I meant to entrust the Ocarina of Time to you then.\nIt waits in Forest Temple."
+            voiced(oot, "Ocarina of Time", "in the Forest Temple", true),
+            "I meant to entrust the Ocarina of Time to you.\nIt waits in the Forest Temple."
         );
         // A language we can't write names the item and the place.
         assert_eq!(
@@ -998,7 +998,7 @@ mod tests {
                 let now = said(&after, hint.spec.file, &took);
                 assert_ne!(now, before, "{rel} {took}");
                 if text::is_english(&rel) {
-                    assert!(now.contains("wait"), "{now}");
+                    assert!(now.contains(" in "), "{now}");
                 } else {
                     assert!(now.contains('\n'), "{now}");
                 }
@@ -1047,11 +1047,11 @@ mod tests {
                 .and_then(|l| word(&pouch, l))
                 .unwrap_or_else(|| pretty(&hint.item));
             let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
-            let want = voiced(hint.line, &item, &area, true);
+            let want = voiced(hint.line, &item, &whereabouts(&hint.area, &area), true);
             let before = said(&data, hint.spec.file, &took);
             let now = said(&after, hint.spec.file, &took);
-            // A frame longer than a line turns the page mid-name, so the
-            // names are read with the breaks taken back out.
+            // Wrapping and the page breaks split the frame's lines, so it's
+            // read with the breaks taken back out.
             assert_ne!(now, before, "{}", hint.spec.id);
             assert_eq!(flat(&now), flat(&want), "{}: {now}", hint.spec.id);
         }
