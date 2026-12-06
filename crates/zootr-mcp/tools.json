@@ -183,7 +183,7 @@
   },
   {
     "name": "around",
-    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now.",
+    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now. Live things load only near Link: warp beside a spot before reading what stands there.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -439,7 +439,7 @@
   },
   {
     "name": "play",
-    "description": "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it.",
+    "description": "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it. An event bound to a room can crash the game when started from outside it: warp into the room first.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -552,7 +552,7 @@
   },
   {
     "name": "slay",
-    "description": "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time.",
+    "description": "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time. A slain Deku Baba drops nothing: slay can't settle a question about its drop.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -594,7 +594,7 @@
   },
   {
     "name": "use",
-    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed.",
+    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -611,7 +611,7 @@
   },
   {
     "name": "warp",
-    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds.",
+    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: use stands right by itself.",
     "inputSchema": {
       "$defs": {
         "Era": {
