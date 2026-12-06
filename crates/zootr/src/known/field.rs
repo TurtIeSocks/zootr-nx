@@ -583,6 +583,7 @@ pub const RIGID_BODY_SENSOR_NAME_PATH_ARY: &Name = &n!(0x4156e2b440d99fc4);
 pub const ROOM_PARAM: &Name = &n!(0x283b254b58d7a6eb);
 pub const ROOT: &Name = &n!(0xca7cfe2bef51b2a5);
 pub const ROTARY_SLASH: &Name = &n!(0x25f050af5fd64075);
+pub const ROTATE_GET_DEMO: &Name = &n!(0x7651c5e01d0a79ca);
 pub const ROTATE_SHOP: &Name = &n!(0xce598c31a41bd2e3);
 pub const RULE_ADD_DAMAGE_AMOUNT: &Name = &n!(0x0d3c6d7dfb5a7bf2);
 pub const RULE_DAMAGE_RATE: &Name = &n!(0xd5acb61cb2c3d257);

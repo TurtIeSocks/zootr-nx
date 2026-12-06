@@ -403,6 +403,12 @@ pub fn set_drops(
         let trap = gyaml == &**TRAP_CHEST;
         let guarded = gyaml.starts_with(&**SUBSTITUTE_CHEST) || trap;
         let bare = bare_drop(gyaml).is_some();
+        // A chest drops the get copy of an item its own actor can't turn.
+        let dropped = if is_chest(gyaml) {
+            crate::held::chest_drop(item)
+        } else {
+            item
+        };
         let Some(dynamic) = actor.as_mut_map()?.get_mut(DYNAMIC) else {
             continue;
         };
@@ -415,7 +421,7 @@ pub fn set_drops(
         if posed {
             dynamic.remove(&**GET_EVENT);
         }
-        dynamic.insert(DROP_ACTOR.get().into(), Byml::String(item.as_str().into()));
+        dynamic.insert(DROP_ACTOR.get().into(), Byml::String(dropped.into()));
         let chest = match swap {
             Some(Swap { check, then }) => {
                 dynamic.insert(CHECK_ACTOR.get().into(), Byml::String((*check).into()));
@@ -770,6 +776,23 @@ mod tests {
             event_after("Sword", "Flag", "Bomb").as_deref(),
             Some("Flag")
         );
+    }
+
+    #[test]
+    fn a_chest_dealt_the_master_sword_drops_its_get_copy_and_a_pot_the_sword() {
+        needs_names!();
+        let sword = actor::WEAPON_SWORD_MASTER.get();
+        let dropped = |gyaml: &str| {
+            let mut root = chest_in(gyaml, [(DROP_ACTOR, "Item_A")]);
+            let drops = HashMap::from([(1, Drop::from(sword.to_owned()))]);
+            set_drops(&mut root, &drops, |_| false).unwrap();
+            let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
+            str_field(dynamic, DROP_ACTOR).map(str::to_owned)
+        };
+        let get = Some(crate::held::SWORD_GET.to_owned());
+        assert_eq!(dropped(actor::OBJ_T_BOX_A_02_NO_BAKE), get);
+        let pot = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
+        assert_eq!(dropped(pot).as_deref(), Some(sword));
     }
 
     #[test]
