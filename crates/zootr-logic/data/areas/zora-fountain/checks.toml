@@ -74,10 +74,13 @@ hash = 12406896586250888098
 name = "ZF Iceberg Freestanding PoH"
 
 # At the bottom of the fountain, with the Iron Boots: OoTR's heart piece
-# and the green rupees around it.
+# and the green rupees around it. Link sinks to it in the Iron Boots and
+# breathes there in the Zora Tunic (the remake guides and Archipelago).
 [[check]]
 hash = 8030885465575590602
 name = "ZF Bottom Freestanding PoH"
+needs = "iron-boots and zora-tunic"
+setting = "freestanding"
 
 [[check]]
 hash = 4077060633972129211
