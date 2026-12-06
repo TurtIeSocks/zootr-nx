@@ -8,7 +8,6 @@ import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { init, useMap } from "@/stores/map";
-import { useUi } from "@/stores/ui";
 
 /** The Map tab: the installed seed's checks on the pause map, filtered as
  * the Checks tab is, with a list of the checks it shows beside it.
@@ -30,7 +29,6 @@ export function MapTab() {
 function Loaded() {
   const [state] = useMap.usePath("state");
   const [error] = useMap.usePath("error");
-  const [filter, setFilter] = useUi.usePath("checks.filter");
   const dev = useMapDev();
   // Here, not in the panel, so it works before a seed is installed too.
   useMapDevKey(useDevTools());
@@ -38,14 +36,7 @@ function Loaded() {
   return (
     <PanelPage>
       <InlineError error={error} className="px-3 pt-2" />
-      <MapPanel
-        state={state}
-        filter={filter}
-        onFilter={setFilter}
-        follow="off"
-        popOut
-        list
-      />
+      <MapPanel state={state} filter="checks.filter" follow="off" popOut list />
     </PanelPage>
   );
 }

@@ -8,8 +8,8 @@ import {
 import { afterEach, expect, test } from "vitest";
 import { row } from "@/checks/fixture";
 import { TAG_NAMES } from "@/map/check-query";
-import { DevContext } from "@/map/dev-view";
-import { MapList } from "@/map/map-list";
+import { ListedChecks } from "@/map/map-list";
+import { createPanel, PanelContext } from "@/map/panel-store";
 import { useUi } from "@/stores/ui";
 
 afterEach(cleanup);
@@ -17,15 +17,12 @@ afterEach(cleanup);
 test("a check the room hints at is marked in the list", () => {
   const hint = { hash: "1", item: "Hookshot", player: "Zelda" };
   render(
-    <MapList
+    <ListedChecks
       here={[
         row("1", "Kokiri Forest", "Mido's Chest", { hint }),
         row("2", "Kokiri Forest", "Saria's Chest"),
       ]}
       off={[]}
-      picked={null}
-      onPick={() => {}}
-      onHover={() => {}}
     />,
   );
   const hinted = screen.getByRole("button", { name: /Mido's Chest/ });
@@ -38,15 +35,12 @@ test("a check the room hints at is marked in the list", () => {
 const listed = (on: boolean) => {
   const dev = { on, undealt: new Set<string>(), pinned: new Set<string>() };
   return render(
-    <DevContext value={dev}>
-      <MapList
+    <PanelContext value={createPanel({ dev: dev })}>
+      <ListedChecks
         here={[row("1", "Kokiri Forest", "Mido's Chest")]}
         off={[]}
-        picked={null}
-        onPick={() => {}}
-        onHover={() => {}}
       />
-    </DevContext>,
+    </PanelContext>,
   );
 };
 

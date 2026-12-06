@@ -404,13 +404,7 @@ test("the minimap follows Link at his age, and goes back to him once he moves", 
   // The Map's own age setting doesn't reach it.
   useUi.setPath("mapAuto", false);
   render(
-    <MapPanel
-      state={state()}
-      filter="all"
-      onFilter={() => {}}
-      follow="following"
-      bare
-    />,
+    <MapPanel state={state()} filter="map.filter" follow="following" bare />,
   );
   const map = await screen.findByRole("img", { name: "Map of Fake Keep" });
   expect(within(map).getByText("Link")).toBeTruthy();
@@ -436,13 +430,7 @@ test("the minimap opens a check's card in its drawer, not over itself", async ()
     rows: [row("4", "Fake Keep", "Deep")],
   });
   render(
-    <MapPanel
-      state={state()}
-      filter="all"
-      onFilter={() => {}}
-      follow="following"
-      bare
-    />,
+    <MapPanel state={state()} filter="map.filter" follow="following" bare />,
   );
   await screen.findByRole("img", { name: "Map of Fake Keep" });
   fireEvent.click(await screen.findByRole("button", { name: /^Deep,/ }));

@@ -1,8 +1,8 @@
 import type { Row } from "@/bindings";
 import { CheckInfo } from "@/checks/detail";
 import { cn } from "@/lib/utils";
-import { useDevView } from "@/map/dev-view";
 import { MapCard, type MapCardProps } from "@/map/map-card";
+import { usePanel } from "@/map/panel-store";
 import { UndealtInfo } from "@/map/undealt-info";
 import { WarpHere } from "@/map/warp-here";
 import { Waterfall } from "@/map/waterfall";
@@ -19,7 +19,9 @@ interface CheckCardProps extends MapCardProps {
  * it shows all it knows, a check the seed didn't deal says so, it offers
  * to warp there, and once clicked it shows its logic's waterfall. */
 export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
-  const dev = useDevView();
+  const dev = usePanel((s) => s.dev.on);
+  const hash = row?.spot.hash;
+  const undealt = usePanel((s) => !!hash && s.dev.undealt.has(hash));
   if (!row) return null;
   const onClose = pinned ? card.onClose : undefined;
   return (
@@ -28,16 +30,16 @@ export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
       label={pinned ? "Check detail" : "Check preview"}
       className={cn(
         "overflow-auto",
-        dev.on ? "max-h-[32rem] w-[28rem]" : "max-h-80 w-96",
+        dev ? "max-h-[32rem] w-[28rem]" : "max-h-80 w-96",
       )}
     >
-      {dev.undealt.has(row.spot.hash) ? (
+      {undealt ? (
         <UndealtInfo row={row} onClose={onClose} />
       ) : (
-        <CheckInfo row={row} onClose={onClose} dev={dev.on} />
+        <CheckInfo row={row} onClose={onClose} dev={dev} />
       )}
       <WarpHere hash={row.spot.hash} />
-      {dev.on && pinned && <Waterfall hash={row.spot.hash} />}
+      {dev && pinned && <Waterfall hash={row.spot.hash} />}
     </MapCard>
   );
 }

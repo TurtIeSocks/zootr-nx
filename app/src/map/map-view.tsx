@@ -1,14 +1,6 @@
 import { ArrowLeft, Minus, Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type {
-  Area,
-  DoorRow,
-  GameClock,
-  MapState,
-  Pin,
-  Row,
-  Stone,
-} from "@/bindings";
+import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
 import { isDone } from "@/checks/rows";
 import { stoneKey } from "@/checks/stones";
 import { Button } from "@/components/ui/button";
@@ -22,8 +14,8 @@ import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AreaSearch } from "@/map/area-search";
 import { AreaWarps, RoomWarps } from "@/map/area-warp";
-import { useDevView } from "@/map/dev-view";
 import { fanOut } from "@/map/fan";
+import { FollowedLink } from "@/map/follow-controls";
 import { GLASS } from "@/map/glass";
 import { AgePicker, FloorPicker } from "@/map/level-picker";
 import {
@@ -43,8 +35,10 @@ import {
   WORLD_SIZE,
   xz,
 } from "@/map/levels";
-import { Badge, CheckPin, ExitMark, LinkMark, StoneMark } from "@/map/pins";
+import { usePanel } from "@/map/panel-store";
+import { Badge, CheckPin, ExitMark, StoneMark } from "@/map/pins";
 import { useBack } from "@/map/use-back";
+import { useClock } from "@/map/use-clock";
 import { useZoom } from "@/map/use-zoom";
 import { useUi } from "@/stores/ui";
 
@@ -53,6 +47,9 @@ const unseenNote = (area: Area) =>
   isDungeon(area) ? "map not found yet" : "not visited yet";
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A stone's pick where the map offers none. */
+const NONE = () => {};
 
 /** Props for {@link MapView}. */
 interface MapViewProps {
@@ -79,10 +76,6 @@ interface MapViewProps {
   follow?: React.ReactNode;
   /** Shows the age picker. Off where the age is always Link's. */
   ages?: boolean;
-  /** Where to draw Link and which way he faces, when the level shows him. */
-  link?: { x: number; z: number; yaw: number } | null;
-  /** Follow is following: the map pans to keep Link in view. */
-  following?: boolean;
   /** The map dragged or zoomed by hand. */
   onMove?: () => void;
   /** Areas, by name, drawn without their pictures: the pause map would
@@ -93,14 +86,16 @@ interface MapViewProps {
   /** Keeps the zoom and pan under this name while the window's open, so
    * the map comes back as it was left. */
   keep?: string;
-  /** What the game's clock reads, on the map's bottom edge. Nothing with no
-   * game to read. */
-  clock?: GameClock | null;
+  /** Shows what the game's clock reads on the map's bottom edge, while
+   * there's a game to read. */
+  clock?: boolean;
 }
 
 /** The level as an SVG over its pictures, its controls over its corners:
  * wheel to zoom about the pointer, drag to pan, double-click to see it
- * whole. */
+ * whole. Link's mark, where the map around it follows him, draws itself
+ * from the map's store. Its pins are memoized, so keep the callbacks
+ * handed in stable. */
 export function MapView({
   state,
   rows,
@@ -110,8 +105,6 @@ export function MapView({
   onLevel,
   picked,
   onPick,
-  link,
-  following,
   onMove,
   hidden,
   art,
@@ -128,17 +121,8 @@ export function MapView({
   const frame = useMemo(() => frameOf(state, level), [state, level]);
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
-  const { x: lx, z: lz } = link ?? {};
-  useEffect(() => {
-    // Off the picture there's nothing to see round him.
-    if (!following || lx === undefined || lz === undefined) return;
-    if (!inside(whole, lx, lz)) return;
-    setBox((b) =>
-      near(b, lx, lz) ? b : [lx - b[2] / 2, lz - b[3] / 2, b[2], b[3]],
-    );
-  }, [following, lx, lz, whole, setBox]);
   const [missing, setMissing] = useState<string[]>([]);
-  const dev = useDevView();
+  const dev = usePanel((s) => s.dev.on);
   const [background] = useUi.usePath("mapBackground");
   const [pinSize] = useUi.usePath("mapPinSize");
   const area = areaOf(state, level);
@@ -237,7 +221,7 @@ export function MapView({
                 />
               );
             })}
-          {!area && dev.on && <AreaWarps state={state} age={level.age} r={r} />}
+          {!area && dev && <AreaWarps state={state} age={level.age} r={r} />}
           {area &&
             !isDungeon(area) &&
             state.doors
@@ -317,7 +301,7 @@ export function MapView({
                 z={z}
                 r={r * 0.8}
                 picked={picked === stoneKey(stone.name)}
-                onPick={(s) => onPickStone?.(s)}
+                onPick={onPickStone ?? NONE}
                 onHover={onHoverStone}
               />
             );
@@ -340,14 +324,13 @@ export function MapView({
               />
             );
           })}
-          {link && (
-            <LinkMark
-              x={link.x}
-              z={link.z}
-              yaw={link.yaw}
-              r={r * (area ? 1.8 : 2.4)}
-            />
-          )}
+          <FollowedLink
+            state={state}
+            level={level}
+            r={r * (area ? 1.8 : 2.4)}
+            whole={whole}
+            setBox={setBox}
+          />
         </svg>
       )}
       <AreaSearch state={state} level={level} onLevel={onLevel} />
@@ -406,21 +389,7 @@ export function MapView({
       </Corner>
       {(clock || note) && (
         <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
-          {clock && (
-            <span
-              className={cn(
-                GLASS,
-                "type-mono flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium",
-              )}
-            >
-              {isDay(clock.hour) ? (
-                <Sun aria-hidden className="size-4 shrink-0" />
-              ) : (
-                <Moon aria-hidden className="size-4 shrink-0" />
-              )}
-              {hhmm(clock)}
-            </span>
-          )}
+          {clock && <Clock />}
           {note && (
             <p
               className={cn(
@@ -434,6 +403,28 @@ export function MapView({
         </div>
       )}
     </div>
+  );
+}
+
+/** What the game's clock reads, asked again every second: nothing with
+ * no game to read. Only this re-renders as it ticks. */
+function Clock() {
+  const clock = useClock();
+  if (!clock) return null;
+  return (
+    <span
+      className={cn(
+        GLASS,
+        "type-mono flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium",
+      )}
+    >
+      {isDay(clock.hour) ? (
+        <Sun aria-hidden className="size-4 shrink-0" />
+      ) : (
+        <Moon aria-hidden className="size-4 shrink-0" />
+      )}
+      {hhmm(clock)}
+    </span>
   );
 }
 
@@ -473,9 +464,4 @@ function Tip({
       <TooltipContent side={side}>{tip}</TooltipContent>
     </Tooltip>
   );
-}
-
-/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
-function near([left, top, w, d]: Box, x: number, z: number) {
-  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
 }

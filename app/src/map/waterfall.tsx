@@ -4,7 +4,7 @@ import { InlineError } from "@/components/callout";
 import { call } from "@/lib/api";
 import { type RequestController, useRequestState } from "@/lib/request";
 import { useLoad } from "@/lib/use-load";
-import { useDevView } from "@/map/dev-view";
+import { usePanel } from "@/map/panel-store";
 import { OpenAt, OverrideButton, RuleLineView } from "@/map/rule-line";
 import { RULE_LOOKS } from "@/map/rule-looks";
 import { seedName } from "@/map/seed-name";
@@ -193,8 +193,9 @@ function Added({ card, acting }: Pick<CopiesProps, "card" | "acting">) {
  * the item sets that get it. Each line says where it's written and opens
  * there. */
 export function Waterfall({ hash }: { hash: string }) {
-  const { logic, reload } = useDevView();
-  const key = `${hash}@${logic?.version ?? 0}`;
+  const version = usePanel((s) => s.dev.logic?.version ?? 0);
+  const reload = usePanel((s) => s.dev.reload);
+  const key = `${hash}@${version}`;
   const loaded = useLoad(loadCard, key, true);
   const acting = useRequestState();
   if (loaded.status === "loading")
@@ -248,7 +249,7 @@ export function Waterfall({ hash }: { hash: string }) {
         <Added card={card} acting={acting} />
       </Step>
       <Step n={5} name="Summed up">
-        <SummedUp hash={hash} version={logic?.version ?? 0} />
+        <SummedUp hash={hash} version={version} />
       </Step>
     </div>
   );

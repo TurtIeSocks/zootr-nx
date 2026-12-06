@@ -9,8 +9,9 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type MapPart } from "@/bindings";
 import { RoomWarps } from "@/map/area-warp";
-import { DevContext, type DevView } from "@/map/dev-view";
+import type { DevView } from "@/map/dev-view";
 import { keep } from "@/map/fixture";
+import { createPanel, PanelContext } from "@/map/panel-store";
 
 afterEach(() => {
   cleanup();
@@ -106,9 +107,9 @@ const view = (parts?: MapPart[]): DevView => ({
 
 const rooms = (parts?: MapPart[]) =>
   render(
-    <DevContext value={view(parts)}>
+    <PanelContext value={createPanel({ dev: view(parts) })}>
       <RoomWarps area={keep()} age={0} />
-    </DevContext>,
+    </PanelContext>,
   );
 
 test("a dungeon's room list leads with the whole map, then its rooms by number", async () => {
