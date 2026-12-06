@@ -37,13 +37,22 @@
 //!
 //! A chest gives a line's first level and the level Link needs is picked
 //! as it opens, so both are written in every seed.
+//!
+//! The Master Sword binds, but its own sequence is the sword's in play
+//! (its glow), with no get turn, and it has no pose: a chest dealt it held
+//! it up lying still (#912). Its actor keeps that sequence, and a chest
+//! drops a get copy instead, as the game's Kokiri Sword chest drops the
+//! Kokiri Sword's: that copy's parts, which hold it up and turn it, showing
+//! the Master Sword leaning in Biggoron's Sword's pose, as on a shelf
+//! (`standins::lean_pose`). Its row answers to the sword's name, so Link
+//! gets the sword itself. The maintainer's call (2026-12-06).
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 
 use crate::checks::swap_strings;
-use crate::known::{Name, item};
-use crate::standins::{self, ANIMATION, COMPONENTS, Tables};
+use crate::known::{Name, actor, item};
+use crate::standins::{self, ANIMATION, COMPONENTS, Stand, StandIn, Tables};
 
 /// The items the game leaves out of Link's hands.
 const UNBOUND: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
@@ -57,6 +66,22 @@ const LENT: [&str; 2] = [PERFORMER, SETTING];
 /// The row field that has an actor calculate out of turn. The lender's row
 /// has none.
 const PRIORITY: &str = "CalcPriority";
+/// An item whose own actor has no get turn, and the get copy a chest
+/// drops in its place.
+const UNTURNED: &Name = actor::WEAPON_SWORD_MASTER;
+pub const SWORD_GET: &str = "Item_Rando_SwordMaster";
+/// The game's get copy of a sword, built on to make the Master Sword's.
+const SWORD_GETTER: &Name = item::SWORD_KOKIRI;
+
+/// What a chest dealt `item` drops: the Master Sword's get copy for the
+/// sword, else the item.
+pub fn chest_drop(item: &str) -> &str {
+    if item == UNTURNED.get() {
+        SWORD_GET
+    } else {
+        item
+    }
+}
 
 /// Write each item the game leaves out of Link's hands as the lender's
 /// actor with its own parts but `LENT`, carrying the lender's files.
@@ -89,6 +114,22 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         tables.add_heaps(name, LENDER)?;
         tables.take(name, LENDER, &[PRIORITY])?;
     }
+    let like = standins::actor_path(UNTURNED);
+    let size = standins::raw(&ActorPack::load(romfs, UNTURNED)?, &like)?.len();
+    StandIn {
+        name: SWORD_GET,
+        template: ActorPack::load(romfs, SWORD_GETTER)?,
+        item: ActorPack::load(romfs, UNTURNED)?,
+        price: None,
+        stand: Stand::Body,
+    }
+    .build(builder, tables)
+    .context("the Master Sword's get copy")?;
+    // It has more parts than the copy it's built on (the sword's links, the
+    // pickup's respawn setting): sized by its bytes alone, the game crashed
+    // building its components as Kokiri Forest loaded with it in a chest
+    // (`main+0x668f50`). Sized like the sword's own actor, it loads.
+    builder.resize_like(&standins::actor_path(SWORD_GET), size, size, &like, size)?;
     Ok(())
 }
 
@@ -256,16 +297,25 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// A chest holds the Master Sword's own actor, whose sequence (the
-    /// sword's glow in play) has no get turn: it's held up lying still.
+    /// A chest dealt the Master Sword drops a copy that turns, leaning in
+    /// Biggoron's Sword's pose, and gives the sword: its own actor's
+    /// sequence (the sword's glow in play) has no get turn.
     #[test]
-    #[ignore = "awaiting the maintainer's OK (#912)"]
     fn the_master_sword_turns_in_a_chest_s_get() {
         let Some(romfs) = dev_dump() else { return };
-        let (dir, _) = written(&romfs, "sword");
-        let pack = pack_in(&romfs, &dir, crate::known::actor::WEAPON_SWORD_MASTER);
+        let (dir, tables) = written(&romfs, "sword");
+        let sword = ActorPack::load(&romfs, UNTURNED).unwrap();
+        assert!(!turns(&romfs, &sword));
+        let dropped = chest_drop(UNTURNED);
+        let pack = pack_in(&romfs, &dir, dropped);
         std::fs::remove_dir_all(dir).unwrap();
         assert!(turns(&romfs, &pack));
+        let lean = standins::own_pose(actor::WEAPON_SWORD_BIGGORON);
+        assert_eq!(archives(&pack), [standins::SPIN.to_string(), lean]);
+        let named =
+            row(&tables.actor, dropped).unwrap()[crate::known::flag::ACTOR_NAME.get()].clone();
+        assert_eq!(named.as_string().unwrap().as_str(), UNTURNED.get());
+        assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
     }
 
     /// Link plays an ocarina with its own parts, and the lender's turn it.
