@@ -5,7 +5,7 @@ The control card: what each button does in the game.
 - B: put away what's in hand, bombs too. It doesn't break or drop a pot.
 - X: hop. It fires nothing, aiming or not.
 - Y: sword. Held: spin attack. It breaks a pot in place.
-- ZL: lock on, and Link turns to an enemy in reach. With nothing to lock, the camera swings behind Link.
+- ZL: lock on and raise the shield. Link turns to an enemy in reach. With nothing to lock, the camera swings behind Link.
 - ZL, stick back, A: backflip.
 - ZL, stick left or right, A: side hop.
 - ZL, stick forward, A: jump slash.
@@ -17,6 +17,7 @@ The control card: what each button does in the game.
 - A box breaks only to a running roll. A beside it climbs it.
 - Rupees, hearts and magic are taken by walking over them. A stand-in for another item lies under "Take" until A.
 - A drop from cut grass vanishes in a few seconds.
+- Hanging from an edge ("Let Go"): B lets go. The stick doesn't.
 - RS click: camera behind Link, no lock.
 - LS click: nothing.
 

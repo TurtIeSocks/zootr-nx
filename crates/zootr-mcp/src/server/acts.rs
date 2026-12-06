@@ -87,7 +87,7 @@ pub struct Using {
 #[tool_router(router = acts, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: use stands right by itself."
+        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens."
     )]
     async fn warp(
         &self,
