@@ -10,11 +10,11 @@ The control card: what each button does in the game.
 - ZL, stick left or right, A: side hop.
 - ZL, stick forward, A: jump slash.
 - ZR: use the item on ZR. Held: aim it. Let go: it fires.
-- L or R, held: the item ring.
+- L or R, held: the item ring. Picking on it isn't settled: the item tool equips without it.
 - Plus: pause: Items, Equipment, Collection.
 - Minus: the second menu: Randomizer, Key Items, Threads of Time, Map.
-- D-pad Left: ocarina out.
+- D-pad Left: ocarina out. Up, Right, Down: nothing seen.
 - RS click: camera behind Link, no lock.
 - LS click: nothing.
 
-Aiming, settled by play: the Slingshot fires when ZR is let go. X hops and fires nothing, aiming or not.
+Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not.
