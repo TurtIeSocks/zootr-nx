@@ -110,7 +110,7 @@ impl Serialize for Spot {
 
 /// A [`Spot`] by its word, as the app names it: `Spot` crosses to the app
 /// as this union (`Spot` there is the generator's).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
 pub enum WarpSpot {

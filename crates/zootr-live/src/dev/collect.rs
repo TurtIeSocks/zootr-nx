@@ -116,6 +116,9 @@ const WINDOW: Duration = Duration::from_secs(10);
 /// How long after each press before the next look.
 const PAGE: Duration = Duration::from_millis(600);
 
+/// How long a close may take: the wait for a get window, then every press.
+pub const CLOSE: Duration = WINDOW.saturating_add(PAGE.saturating_mul(PAGES as u32));
+
 /// How long between looks for a get window.
 const LOOK: Duration = Duration::from_millis(100);
 

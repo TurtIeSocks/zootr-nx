@@ -20,7 +20,9 @@ use crate::{gamedata, nearest, progressive, recorder, starting};
 pub const MOST: usize = 20;
 
 /// Which names a find looks through.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ValueEnum, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     /// What `give` and a start take.
@@ -156,7 +158,7 @@ impl Here {
 /// then those holding it (case ignored, shortest first), then near misses.
 /// Things are Link's map's with `here`, else every map's names.
 pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Result<Found> {
-    ensure!(!text.trim().is_empty(), "find needs some text");
+    asked(text)?;
     let hits = match (kind, here) {
         (Kind::Thing, Some(here)) => things(text, here),
         (Kind::Item, _) => named(text, kind, &gathered(romfs)?.0),
@@ -165,6 +167,12 @@ pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Resul
         (Kind::Thing, None) => named(text, kind, &actors(romfs)?),
     };
     Ok(bounded(text, kind, hits, searched(kind, here)))
+}
+
+/// Refuses a find of `text` before anything is read: it needs some.
+pub fn asked(text: &str) -> Result<()> {
+    ensure!(!text.trim().is_empty(), "find needs some text");
+    Ok(())
 }
 
 /// Where a find of `kind` looked, for things.

@@ -3,6 +3,7 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -10,6 +11,7 @@ use serde::Serialize;
 
 use super::Level;
 use super::act::{self, Touch, Used};
+use super::drive;
 use super::kinds::{self, Act};
 use crate::dev::Dev;
 use crate::dev::collect::{self, Collected, Dismissed};
@@ -18,6 +20,9 @@ use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
+
+/// How long a use may take: the walk to it, then closing what it opened.
+pub const BUDGET: Duration = drive::BUDGET.saturating_add(collect::CLOSE);
 
 /// What a use did, in the words a player says it.
 #[derive(Clone, Copy, Debug, PartialEq)]

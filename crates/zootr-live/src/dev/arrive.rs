@@ -4,16 +4,23 @@
 
 use std::fmt;
 use std::str::FromStr;
+use std::time::Duration;
 
 use anyhow::{Result, bail};
 use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
-use super::{Dev, Place, hold};
+use super::{Dev, LAND, Place, SWAP_WAIT, hold};
 use crate::live::Memory;
-use crate::nav::bounds::{Reader, Verdict, Where, unread};
+use crate::nav::bounds::{self, Reader, Verdict, Where, unread};
 use crate::target::Target;
 use crate::world::Era;
+
+/// How long a warp may take: an age swap, the teleport's landing, then
+/// Link's fall or float before where he landed is read.
+pub const BUDGET: Duration = SWAP_WAIT
+    .saturating_add(LAND)
+    .saturating_add(bounds::SETTLE);
 
 /// Where a warp goes: a map spot, or a target of Link's map.
 #[derive(Clone, Debug, PartialEq)]
