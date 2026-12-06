@@ -8,7 +8,6 @@ use anyhow::{Context, Result};
 
 use crate::build;
 use crate::config::Target;
-use crate::patch;
 
 /// Where one game's build lists the patches it baked in.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,8 +57,7 @@ pub fn read(bakes: &[Bake]) -> Vec<(String, String)> {
         let Ok(text) = std::fs::read_to_string(&b.manifest) else {
             continue;
         };
-        let line = (build::parse(&text).into_iter())
-            .find(|l| l.mod_name == b.mod_name && l.file == patch::EXEFS);
+        let line = (build::parse(&text).into_iter()).find(|l| l.is_hook_of(&b.mod_name));
         if let Some(l) = line {
             found.push((b.game.clone(), l.hash.to_ascii_lowercase()));
         }
@@ -70,6 +68,7 @@ pub fn read(bakes: &[Bake]) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::patch;
 
     #[test]
     fn a_manifest_s_hash_for_the_hook_patch_is_read_per_game() {
@@ -87,12 +86,20 @@ mod tests {
             manifest: manifest.into(),
             mod_name: "FakeMod".into(),
         };
+        let by_id = dir.join("by-id");
+        std::fs::write(
+            &by_id,
+            format!("local/FakeMod\t{}\t3456789A\tcode\t\n", patch::EXEFS),
+        )
+        .unwrap();
         let got = read(&[
             bake("near", &manifest),
+            bake("by-id", &by_id),
             bake("near", &dir.join("none")),
             bake("far", &dir.join("none")),
         ]);
-        assert_eq!(got, [("near".to_owned(), "abcdef12".to_owned())]);
+        let want = |g: &str, h: &str| (g.to_owned(), h.to_owned());
+        assert_eq!(got, [want("near", "abcdef12"), want("by-id", "3456789a")]);
         assert_eq!(hash(b""), "811c9dc5");
     }
 }
