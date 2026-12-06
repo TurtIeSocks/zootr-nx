@@ -11,9 +11,14 @@
 //! own but two: its performer and its system setting give way to the
 //! Hookshot's (`PouchContent`, whose graph answers that event and every
 //! one `Common` does, and the default setting). It takes the Hookshot's
-//! sequence and animations, which turn it, and the base actor's parts it
-//! has none of. Its row drops the priority and makes room for both
-//! actors' heaps. Then Link holds it up and it turns (live, 2026-11-17).
+//! sequence, which turns it, and the base actor's parts it has none of.
+//! Its row drops the priority and makes room for both actors' heaps. Then
+//! Link holds it up and it turns (live, 2026-11-17).
+//!
+//! Its animations are its own list: the spin, then its own pose. On the
+//! Hookshot's list (the spin, then the Hookshot's archive) it turned
+//! lying flat, since the get poses the model from its own archive and the
+//! ocarina's tilt is there (#912).
 //!
 //! What failed on the way, each live:
 //!
@@ -33,11 +38,12 @@
 //! A chest gives a line's first level and the level Link needs is picked
 //! as it opens, so both are written in every seed.
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 
+use crate::checks::swap_strings;
 use crate::known::{Name, item};
-use crate::standins::{self, COMPONENTS, Tables};
+use crate::standins::{self, ANIMATION, COMPONENTS, Tables};
 
 /// The items the game leaves out of Link's hands.
 const UNBOUND: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
@@ -67,9 +73,12 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         let mut actor = BymlDoc::parse(&lender_actor)?;
         let mut refs = standins::components(actor.root.as_map()?)?;
         refs.extend(own.into_iter().filter(|(k, _)| !LENT.contains(&k.as_str())));
+        let (anim_at, anim_like) = animations(builder, &mut writer, &lender, name, tables)?;
+        refs.insert(ANIMATION.get().into(), standins::reference(&anim_at));
         (actor.root.as_mut_map()?).insert(COMPONENTS.into(), Byml::Map(refs));
         for file in lender.files() {
-            if file != like && writer.get_file(file.as_str()).is_none() {
+            let skip = file == like || file == anim_like;
+            if !skip && writer.get_file(file.as_str()).is_none() {
                 writer.add_file(file.clone(), standins::raw(&lender, &file)?);
             }
         }
@@ -83,10 +92,40 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     Ok(())
 }
 
+/// Writes `name`'s animation list into `writer`: the lender's, naming
+/// `name`'s own pose archive where it names the lender's. Returns its path
+/// and the lender's.
+fn animations(
+    builder: &mut ModBuilder,
+    writer: &mut roead::sarc::SarcWriter,
+    lender: &ActorPack,
+    name: &str,
+    tables: &Tables,
+) -> Result<(String, String)> {
+    let like = standins::path_of(lender, ANIMATION)?;
+    let at = standins::renamed(&like, name);
+    let old = standins::raw(lender, &like)?;
+    let mut doc = BymlDoc::parse(&old)?;
+    let model = |item: &str| -> Result<String> {
+        standins::model(&tables.actor, item)?.with_context(|| format!("{item} shows no model"))
+    };
+    let (theirs, own) = (
+        standins::own_pose(&model(LENDER)?),
+        standins::own_pose(&model(name)?),
+    );
+    let swapped = swap_strings(doc.root.as_mut_map()?, &theirs, &own);
+    ensure!(swapped == 1, "{LENDER} names {theirs} {swapped} times");
+    let new = doc.to_binary();
+    builder.add_entry(&at, &like, old.len(), new.len())?;
+    writer.add_file(at.clone(), new);
+    Ok((at, like))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::field;
     use crate::standins::row;
     use roead::sarc::Sarc;
 
@@ -176,6 +215,59 @@ mod tests {
         assert!(unbound.is_empty(), "held up empty-handed: {unbound:?}");
     }
 
+    /// The archives `pack`'s animation list names, in order.
+    fn archives(pack: &ActorPack) -> Vec<String> {
+        let param = pack.actor_param().unwrap().unwrap();
+        let list = pack.resolve(&standins::component(&param, ANIMATION).unwrap());
+        let list = list.unwrap().unwrap();
+        let list = list[field::ANIMATION_RESOURCES.get()].as_array().unwrap();
+        let name = |a: &Byml| {
+            let project = &a.as_map().unwrap()[field::MODEL_PROJECT_NAME.get()];
+            project.as_string().unwrap().to_string()
+        };
+        list.iter().map(name).collect()
+    }
+
+    /// Whether `pack`'s animation sequence holds the turn a get plays.
+    fn turns(romfs: &Romfs, pack: &ActorPack) -> bool {
+        let param = pack.actor_param().unwrap().unwrap();
+        let Some(sequence) = standins::component(&param, field::AS_REF) else {
+            return false;
+        };
+        let file = format!("{}.zs", sequence.trim_start_matches('?'));
+        let data = crate::game::read_any(romfs, &file).unwrap();
+        let turn = field::ROTATE_GET_DEMO.get().as_bytes();
+        data.windows(turn.len()).any(|w| w == turn)
+    }
+
+    /// In its get an ocarina turns (the spin) and tilts (its own pose): on
+    /// the lender's list it turned lying flat (#912).
+    #[test]
+    fn each_turns_in_its_own_pose() {
+        let Some(romfs) = dev_dump() else { return };
+        let (dir, tables) = written(&romfs, "pose");
+        for u in UNBOUND {
+            let pack = pack_in(&romfs, &dir, u);
+            assert!(turns(&romfs, &pack), "{u}");
+            let model = standins::model(&tables.actor, u).unwrap().unwrap();
+            let want = [standins::SPIN.to_string(), standins::own_pose(&model)];
+            assert_eq!(archives(&pack), want, "{u}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A chest holds the Master Sword's own actor, whose sequence (the
+    /// sword's glow in play) has no get turn: it's held up lying still.
+    #[test]
+    #[ignore = "awaiting the maintainer's OK (#912)"]
+    fn the_master_sword_turns_in_a_chest_s_get() {
+        let Some(romfs) = dev_dump() else { return };
+        let (dir, _) = written(&romfs, "sword");
+        let pack = pack_in(&romfs, &dir, crate::known::actor::WEAPON_SWORD_MASTER);
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(turns(&romfs, &pack));
+    }
+
     /// Link plays an ocarina with its own parts, and the lender's turn it.
     #[test]
     fn each_keeps_its_own_parts_but_the_lent_ones_and_takes_the_rest() {
@@ -189,7 +281,7 @@ mod tests {
         for u in UNBOUND {
             let own = resolved(&ActorPack::load(&romfs, u).unwrap());
             let now = resolved(&pack_in(&romfs, &dir, u));
-            for (key, value) in &now {
+            for (key, value) in now.iter().filter(|(k, _)| k.as_str() != ANIMATION.get()) {
                 let theirs = LENT.contains(&key.as_str()) || !own.contains_key(key);
                 let from = if theirs { &lender } else { &own };
                 assert_eq!(Some(value), from.get(key), "{u}: {key}");
