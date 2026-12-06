@@ -92,7 +92,7 @@ const MECHANICS: &[(&str, &str)] = &[
     ("Floormaster", "a phase it can't be hurt in: it splits"),
     ("Leever", "a phase it can't be hurt in: it burrows"),
     ("Peahat", "a phase it can't be hurt in"),
-    ("Redead", "a phase it can't be hurt in: its stun"),
+    ("Re Dead", "a phase it can't be hurt in: its stun"),
     ("Freezard", "a phase it can't be hurt in: fire melts it"),
     ("Anubis", "a phase it can't be hurt in"),
 ];
@@ -328,6 +328,11 @@ mod tests {
         assert_eq!(
             mechanic("Enemy_FakeShell_Blade"),
             Some("hurt from behind or below only")
+        );
+        // A ReDead's name splits as two words.
+        assert_eq!(
+            mechanic("Enemy_Re_Dead_FakeRespawn"),
+            Some("a phase it can't be hurt in: its stun")
         );
         // `Bari` is a word of its own, not part of Barinade.
         assert_eq!(mechanic("Enemy_FakeBoss_Barinade"), None);

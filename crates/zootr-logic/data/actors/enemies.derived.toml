@@ -1609,28 +1609,31 @@ hash = 0x2e4fca4e
 name = "Enemy Re Dead"
 needs = "kill-gibdo"
 sets = "defeat"
-why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: its stun, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x24fd74ff
 name = "Enemy Re Dead Always Respawn"
 needs = "kill-gibdo"
 sets = "defeat"
-why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: its stun, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x4227626c
 name = "Enemy Re Dead Climax Only"
 needs = "kill-gibdo"
 sets = "defeat"
-why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: its stun, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xd3ea2bf4
 name = "Enemy Re Dead Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: its stun, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1638,7 +1641,7 @@ hash = 0x8257753d
 name = "Enemy Re Dead Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: its stun, which the model doesn't see"
 guess = true
 
 [[kind]]
