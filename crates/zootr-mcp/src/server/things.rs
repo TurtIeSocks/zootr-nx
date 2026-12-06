@@ -92,7 +92,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Ride a ladder or a climbable wall of Link's map, up or down: walk to the end he starts from (unless he stands on a block under it), then mount and climb. Says climbed, how far and how long, or gives up as no hold (with how far the bottom rung hangs over the floor), fell, no route, out of time or stuck. A placement that is no climb is refused with the nearest climbs before anything is pressed."
+        description = "Ride a ladder or a climbable wall of Link's map, up or down: walk to the end he starts from (unless he stands on a block under it), then mount and climb. Answers climbed, or gives up as no hold (with how far the bottom rung hangs over the floor), fell, no route, out of time, stuck, left map or event; a placement that is no climb, or an end Link already stands at, is refused before anything is pressed."
     )]
     async fn climb(
         &self,
@@ -424,6 +424,25 @@ mod tests {
         }
         let hung = rode(&ridden(climb::Ended::NoHold));
         assert!(hung.why.contains("1.5 m over the floor"), "{hung}");
+    }
+
+    #[test]
+    fn climb_says_stuck_left_map_and_event_in_a_line_each() {
+        for (ended, word, line) in [
+            (
+                climb::Ended::Stuck,
+                "stuck",
+                "stuck: up 3.5 m, then no further",
+            ),
+            (climb::Ended::LeftMap, "left map", "left map after 3.5 m up"),
+            (climb::Ended::Event, "event", "event after 3.5 m up"),
+        ] {
+            let said = rode(&ridden(ended));
+            assert_eq!(
+                (said.kind, said.outcome.as_str(), said.why.as_str()),
+                (crate::Kind::GaveUp, word, line)
+            );
+        }
     }
 
     fn block(goal: Option<[f32; 3]>, ended: Ended, steps: Vec<Stepped>) -> Pushed {

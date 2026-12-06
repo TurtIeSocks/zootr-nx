@@ -20,7 +20,8 @@ use crate::live::Memory;
 use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, CLIMB_SPEED, CLIMBED, Drive, Ride};
-use crate::nav::graph::{NoClimb, dist};
+use crate::nav::graph::{Graph, NoClimb, dist};
+use crate::nav::kinds;
 use crate::nav::went::{Done, Reason, Went};
 use crate::play::Input;
 use crate::target;
@@ -102,13 +103,14 @@ impl fmt::Display for Ended {
     }
 }
 
-/// The heights a ride is judged by, in m: Link's at its start, end and
-/// lowest look, and the floors at the foot and top of the climb.
+/// The heights a ride is judged by, in m: Link's at its start, end, lowest
+/// and highest look, and the floors at the foot and top of the climb.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Heights {
     pub start: f32,
     pub end: f32,
     pub lowest: f32,
+    pub highest: f32,
     pub foot: f32,
     pub top: f32,
 }
@@ -131,9 +133,20 @@ impl Heights {
         }
     }
 
-    /// How far he fell below [`Heights::floor`], none when he didn't.
+    /// Whether a ride up gained over [`FELL`] and ended that far back down.
+    fn slid(&self, way: Way) -> bool {
+        way == Way::Up && self.highest - self.start > FELL && self.highest - self.end > FELL
+    }
+
+    /// How far he fell: below [`Heights::floor`], or for a ride up that
+    /// slid, from its highest look. None when he didn't.
     fn lost(&self, way: Way) -> f32 {
-        (self.floor(way) - self.lowest).max(0.0)
+        let slid = if self.slid(way) {
+            self.highest - self.end
+        } else {
+            0.0
+        };
+        (self.floor(way) - self.lowest).max(slid).max(0.0)
     }
 }
 
@@ -144,22 +157,71 @@ pub fn judged(way: Way, heights: &Heights, timed_out: bool) -> Ended {
         Way::Down => heights.foot,
     };
     let gained = heights.gained(way);
-    match () {
-        _ if heights.end < heights.floor(way) - FELL => Ended::Fell,
-        _ if gained < HELD => Ended::NoHold,
-        _ if (heights.end - far).abs() <= CLIMBED => Ended::Climbed,
-        _ if timed_out => Ended::OutOfTime,
-        _ => Ended::Stuck,
+    if heights.end < heights.floor(way) - FELL {
+        Ended::Fell
+    } else if gained >= HELD && (heights.end - far).abs() <= CLIMBED {
+        Ended::Climbed
+    } else if heights.slid(way) {
+        Ended::Fell
+    } else if gained < HELD {
+        Ended::NoHold
+    } else if timed_out {
+        Ended::OutOfTime
+    } else {
+        Ended::Stuck
+    }
+}
+
+/// How `ride` of a climb whose floors are `foot` and `top` ended: what
+/// stopped it, a hold that missed, else its heights.
+pub fn ended(ride: &Ride, way: Way, foot: f32, top: f32) -> Ended {
+    let heights = Heights {
+        start: ride.start,
+        end: ride.end,
+        lowest: ride.lowest,
+        highest: ride.highest,
+        foot,
+        top,
+    };
+    match ride.stopped {
+        Some(Reason::LeftMap) => Ended::LeftMap,
+        Some(Reason::Event) => Ended::Event,
+        Some(_) => Ended::Fell,
+        None if ride.missed => Ended::NoHold,
+        None => judged(way, &heights, ride.timed_out),
+    }
+}
+
+/// How a walk that gave up (`went`) ended the climb: its own reason, and no
+/// route only for no route or blocked.
+pub fn walked(went: &Went) -> Ended {
+    match went.reason {
+        Some(Reason::LeftMap) => Ended::LeftMap,
+        Some(Reason::Event) => Ended::Event,
+        Some(Reason::Budget) => Ended::OutOfTime,
+        Some(Reason::VoidedOut) => Ended::Fell,
+        Some(Reason::NoRoute | Reason::Blocked) | None => Ended::NoRoute,
     }
 }
 
 /// The way away from the end Link is nearer to, by height, between the
 /// floors at the foot and top.
 pub fn way_from(link: f32, foot: f32, top: f32) -> Way {
-    match (link - foot).abs() <= (link - top).abs() {
-        true => Way::Up,
-        false => Way::Down,
+    if (link - foot).abs() <= (link - top).abs() {
+        Way::Up
+    } else {
+        Way::Down
     }
+}
+
+/// Whether Link at `link` already stands at the end `way` rides to, `foot`
+/// and `top` being the floors there: within [`CLIMBED`] of it.
+pub fn at_end(way: Way, link: [f32; 3], foot: [f32; 3], top: [f32; 3]) -> bool {
+    let end = match way {
+        Way::Up => top,
+        Way::Down => foot,
+    };
+    dist(link, end) <= CLIMBED
 }
 
 /// Whether Link at `link` mounts a climb whose own foot is `foot` from
@@ -188,19 +250,16 @@ pub struct Nearby {
     pub hash: u64,
 }
 
-/// The climbs of `climbs` that have a hash, nearest `from` first (by their
-/// foot), at most [`CLOSEST`].
-pub fn nearest(climbs: &[Climb], from: [f32; 3]) -> Vec<Nearby> {
+/// The climbs of `climbs` the planner links in `graph`, with a hash and
+/// not `not` (the target), nearest `from` first (by their foot), at most
+/// [`CLOSEST`].
+pub fn nearest(climbs: &[Climb], graph: &Graph, from: [f32; 3], not: u64) -> Vec<Nearby> {
     let mut named: Vec<(f32, Nearby)> = (climbs.iter())
+        .filter(|c| c.hash != Some(not) && graph.climb_ends(c).is_ok())
         .filter_map(|c| {
             let hash = c.hash?;
-            Some((
-                dist(from, c.foot),
-                Nearby {
-                    name: c.name.clone(),
-                    hash,
-                },
-            ))
+            let name = c.name.clone();
+            Some((dist(from, c.foot), Nearby { name, hash }))
         })
         .collect();
     named.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -211,24 +270,33 @@ pub fn nearest(climbs: &[Climb], from: [f32; 3]) -> Vec<Nearby> {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "refused", rename_all = "snake_case")]
 pub enum Refused {
-    /// The placement `hash` is no ladder or climbable wall the planner
-    /// links. `why` is its reason when it is a climb it couldn't link.
-    /// `nearest` are the climbs of the map nearest Link.
+    /// The placement `hash` has no climb link. `why` says what it is
+    /// instead when it is a climb kind: one the planner couldn't link, part
+    /// of another climb, or one it holds none for. `nearest` are the linked
+    /// climbs of the map nearest Link.
     NotAClimb {
         name: String,
         hash: u64,
         why: Option<String>,
         nearest: Vec<Nearby>,
     },
+    /// Link already stands at the end `way` rides to.
+    AlreadyAtEnd { name: String, hash: u64, way: Way },
 }
 
 impl fmt::Display for Refused {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let Self::NotAClimb {
-            name, why, nearest, ..
-        } = self;
+        let (name, why, nearest) = match self {
+            Self::AlreadyAtEnd { name, way, .. } => {
+                let end = if *way == Way::Up { "top" } else { "foot" };
+                return write!(f, "{name}: Link is already at its {end}");
+            }
+            Self::NotAClimb {
+                name, why, nearest, ..
+            } => (name, why, nearest),
+        };
         match why {
-            Some(why) => write!(f, "{name} is a climb the planner can't link: {why}")?,
+            Some(why) => write!(f, "{name} is {why}")?,
             None => write!(f, "{name} isn't a ladder or a climbable wall")?,
         }
         if !nearest.is_empty() {
@@ -274,6 +342,9 @@ pub struct Climbed {
 impl fmt::Display for Climbed {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let (way, gained, secs) = (self.way, self.gained, self.secs);
+        if let (None, Some(walk)) = (&self.ride, &self.walk) {
+            return write!(f, "{} on the walk to where it starts: {walk}", self.ended);
+        }
         match self.ended {
             Ended::Climbed => write!(
                 f,
@@ -291,10 +362,7 @@ impl fmt::Display for Climbed {
                 }
             }
             Ended::Fell => write!(f, "fell: lost {:.1} m, Link at {}", self.lost, xyz(self.at)),
-            Ended::NoRoute => match &self.walk {
-                Some(walk) => write!(f, "no route to where it starts: {walk}"),
-                None => write!(f, "no route to where it starts"),
-            },
+            Ended::NoRoute => write!(f, "no route to where it starts"),
             Ended::OutOfTime => write!(f, "out of time: {way} {gained:.1} m so far"),
             Ended::Stuck => write!(f, "stuck: {way} {gained:.1} m, then no further"),
             Ended::LeftMap => write!(f, "left map after {gained:.1} m {way}"),
@@ -321,9 +389,16 @@ pub fn climb<M: Memory, I: Input>(
     let own = level.climbs.iter().find(|c| c.hash == Some(hash));
     let linked = own.map(|c| graph.climb_ends(c).map(|ends| (c, ends)));
     let Some(Ok((c, (foot, top)))) = linked else {
-        let why = linked.and_then(Result::err);
-        return Err(refused(&level.climbs, placement, why, link).into());
+        let why = why_not(placement, &level.climbs, linked.and_then(Result::err));
+        let nearest = nearest(&level.climbs, &graph, link, hash);
+        return Err(refused(placement, why, nearest).into());
     };
+    if let Some(way) = way
+        && at_end(way, link, foot.at, top.at)
+    {
+        let name = placement.name.clone();
+        return Err(Refused::AlreadyAtEnd { name, hash, way }.into());
+    }
     let way = way.unwrap_or_else(|| way_from(link[1], foot.at[1], top.at[1]));
     let (from, to) = match way {
         Way::Up => (foot.at, top.at),
@@ -333,9 +408,10 @@ pub fn climb<M: Memory, I: Input>(
     let mut drive = Drive::new(dev, input);
     drive.budget = BUDGET.saturating_sub(ride_for);
     let mounted = way == Way::Up && mounts(link, c.foot, foot.at[1]);
-    let walk = match mounted {
-        true => None,
-        false => Some(drive.walk(&graph, from, ARRIVE)?),
+    let walk = if mounted {
+        None
+    } else {
+        Some(drive.walk(&graph, from, ARRIVE)?)
     };
     let gap = gap(c.foot[1], foot.at[1]);
     let climbed = |ended, ride: Option<Ride>, heights: Heights| -> Result<Climbed> {
@@ -358,11 +434,12 @@ pub fn climb<M: Memory, I: Input>(
         start: here,
         end: here,
         lowest: here,
+        highest: here,
         foot: foot.at[1],
         top: top.at[1],
     };
-    if walk.is_some_and(|w| w.result == Done::GaveUp) {
-        return climbed(Ended::NoRoute, None, heights);
+    if let Some(went) = walk.filter(|w| w.result == Done::GaveUp) {
+        return climbed(walked(&went), None, heights);
     }
     drive.budget = ride_for;
     let ride = drive.ride(to)?;
@@ -370,15 +447,14 @@ pub fn climb<M: Memory, I: Input>(
         start: ride.start,
         end: ride.end,
         lowest: ride.lowest,
+        highest: ride.highest,
         ..heights
     };
-    let ended = match ride.stopped {
-        Some(Reason::LeftMap) => Ended::LeftMap,
-        Some(Reason::Event) => Ended::Event,
-        Some(_) => Ended::Fell,
-        None => judged(way, &heights, ride.timed_out),
-    };
-    climbed(ended, Some(ride), heights)
+    climbed(
+        ended(&ride, way, foot.at[1], top.at[1]),
+        Some(ride),
+        heights,
+    )
 }
 
 /// The placement with `hash` in Link's map, or the refusal that it's
@@ -393,19 +469,32 @@ fn unplaced(level: &Level, hash: u64) -> Result<&Placement, target::Refused> {
         })
 }
 
-/// The refusal for `placement`, which has no climb link for `why`, with the
-/// nearest of `climbs` to Link at `link`.
-fn refused(
-    climbs: &[Climb],
-    placement: &Placement,
-    why: Option<NoClimb>,
-    link: [f32; 3],
-) -> Refused {
+/// What `placement`, which has no climb link of its own, is when it is a
+/// climb kind: a climb the planner couldn't link (`own`'s reason), part of
+/// the climb of `climbs` that holds it, or one it holds none for. None for
+/// any other kind.
+fn why_not(placement: &Placement, climbs: &[Climb], own: Option<NoClimb>) -> Option<String> {
+    if let Some(no) = own {
+        return Some(format!("a climb the planner can't link: {no}"));
+    }
+    if !kinds::climbs(&placement.name) {
+        return None;
+    }
+    let holder = climbs.iter().find(|c| c.holds(placement.pose.at));
+    Some(match holder.and_then(|c| c.hash) {
+        Some(hash) => format!("part of the climb {hash}: give that one"),
+        None => "a climb the planner holds no entry for".into(),
+    })
+}
+
+/// The refusal for `placement`, which has no climb link: `why` it is none
+/// when it is a climb kind, and the `nearest` climbs.
+fn refused(placement: &Placement, why: Option<String>, nearest: Vec<Nearby>) -> Refused {
     Refused::NotAClimb {
         name: placement.name.clone(),
         hash: placement.hash.unwrap_or_default(),
-        why: why.map(|w| w.to_string()),
-        nearest: nearest(climbs, link),
+        why,
+        nearest,
     }
 }
 
@@ -418,6 +507,7 @@ mod tests {
             start,
             end,
             lowest,
+            highest: start.max(end),
             foot: 100.0,
             top: 106.5,
         }
@@ -459,6 +549,100 @@ mod tests {
             judged(Way::Down, &heights(106.5, 98.0, 98.0), false),
             Ended::Fell
         );
+    }
+
+    #[test]
+    fn a_ride_up_that_gained_a_metre_and_slid_back_to_its_start_fell() {
+        let slid = Heights {
+            highest: 103.0,
+            ..heights(100.0, 100.2, 100.0)
+        };
+        assert_eq!(judged(Way::Up, &slid, false), Ended::Fell);
+        assert!((slid.lost(Way::Up) - 2.8).abs() < 1e-3);
+        // Under a metre up and back is a hold that never took.
+        let less = Heights {
+            highest: 100.8,
+            ..heights(100.0, 100.2, 100.0)
+        };
+        assert_eq!(judged(Way::Up, &less, false), Ended::NoHold);
+        // Reaching the top and stepping off it is no slide.
+        let over = Heights {
+            highest: 108.0,
+            ..heights(100.0, 106.5, 100.0)
+        };
+        assert_eq!(judged(Way::Up, &over, false), Ended::Climbed);
+    }
+
+    fn ridden(start: f32, end: f32) -> Ride {
+        Ride {
+            start,
+            end,
+            lowest: start.min(end),
+            highest: start.max(end),
+            legs: 2,
+            secs: 3.0,
+            stopped: None,
+            missed: false,
+            timed_out: false,
+        }
+    }
+
+    #[test]
+    fn a_ride_ends_as_what_stopped_it_then_a_missed_hold_then_its_heights() {
+        let ends = |ride: Ride, way| ended(&ride, way, 100.0, 106.5);
+        assert_eq!(ends(ridden(100.0, 106.0), Way::Up), Ended::Climbed);
+        let stopped = |reason| Ride {
+            stopped: Some(reason),
+            ..ridden(100.0, 103.0)
+        };
+        assert_eq!(ends(stopped(Reason::LeftMap), Way::Up), Ended::LeftMap);
+        assert_eq!(ends(stopped(Reason::Event), Way::Up), Ended::Event);
+        assert_eq!(ends(stopped(Reason::VoidedOut), Way::Up), Ended::Fell);
+        // A hold that missed at the top is no hold, even out of time.
+        let missed = Ride {
+            missed: true,
+            timed_out: true,
+            ..ridden(106.5, 106.5)
+        };
+        assert_eq!(ends(missed, Way::Down), Ended::NoHold);
+        let late = Ride {
+            timed_out: true,
+            ..ridden(100.0, 103.0)
+        };
+        assert_eq!(ends(late, Way::Up), Ended::OutOfTime);
+        assert_eq!(ends(ridden(100.0, 103.0), Way::Up), Ended::Stuck);
+    }
+
+    #[test]
+    fn a_walk_that_gave_up_ends_as_its_own_reason() {
+        let gave = |reason| Went {
+            result: Done::GaveUp,
+            reason: Some(reason),
+            secs: 1.0,
+            legs: 1,
+            left: Some(4.0),
+        };
+        for (reason, ended) in [
+            (Reason::NoRoute, Ended::NoRoute),
+            (Reason::Blocked, Ended::NoRoute),
+            (Reason::LeftMap, Ended::LeftMap),
+            (Reason::Event, Ended::Event),
+            (Reason::Budget, Ended::OutOfTime),
+            (Reason::VoidedOut, Ended::Fell),
+        ] {
+            assert_eq!(walked(&gave(reason)), ended, "{reason}");
+        }
+    }
+
+    #[test]
+    fn a_way_to_an_end_link_stands_at_is_no_ride() {
+        let (foot, top) = ([0.0, 100.0, 0.0], [0.0, 106.0, 1.0]);
+        assert!(at_end(Way::Up, [0.0, 105.5, 1.0], foot, top));
+        assert!(!at_end(Way::Down, [0.0, 105.5, 1.0], foot, top));
+        assert!(at_end(Way::Down, [0.5, 100.2, 0.0], foot, top));
+        assert!(!at_end(Way::Up, [0.5, 100.2, 0.0], foot, top));
+        // Level with the top but across the room is not at it.
+        assert!(!at_end(Way::Up, [9.0, 106.0, 1.0], foot, top));
     }
 
     #[test]
@@ -510,28 +694,54 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_refusal_lists_at_most_five_climbs_nearest_first() {
-        let climbs: Vec<Climb> = (0..7)
-            .map(|i| climb_at("Obj_FakeLadder", Some(i), 10.0 - i as f32))
-            .chain([climb_at("Obj_FakeWall", None, 3.5)])
-            .collect();
-        let near = nearest(&climbs, [0.0; 3]);
-        let hashes: Vec<u64> = near.iter().map(|n| n.hash).collect();
-        assert_eq!(hashes, [6, 5, 4, 3, 2], "no hash, no mention");
+    /// A climb of `hash` up a 6 m rise at x, where the mesh has floor.
+    fn rise(hash: u64, x: f32) -> Climb {
+        Climb {
+            foot: [x, 0.0, 4.0],
+            top: [x, 6.0, 4.0],
+            ..climb_at("Obj_FakeLadder", Some(hash), x)
+        }
     }
 
     #[test]
-    fn a_refusal_says_the_planners_reason_and_the_nearest() {
+    fn a_refusal_lists_the_linked_climbs_but_the_target_nearest_first_at_most_five() {
+        use crate::nav::fixture::{mesh, quad};
+        use crate::nav::graph::step_up;
+        let floors = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0), quad(0.0, 4.0, 4.0, 8.0, 6.0)]);
+        // 0 to 6 are linked, and the target is 3. 7 hangs far from any
+        // floor, and the last has no hash.
+        let mut climbs: Vec<Climb> = (0..7).map(|i| rise(i, 1.0 + i as f32 * 0.25)).collect();
+        climbs.push(rise(7, 50.0));
+        climbs.push(Climb {
+            hash: None,
+            ..rise(0, 1.0)
+        });
+        let graph = Graph::build(&floors, &[], step_up());
+        assert!(graph.climb_ends(&climbs[3]).is_ok());
+        assert_eq!(graph.climb_ends(&climbs[7]).err(), Some(NoClimb::Foot));
+        let near = nearest(&climbs, &graph, [0.0, 0.0, 4.0], 3);
+        let hashes: Vec<u64> = near.iter().map(|n| n.hash).collect();
+        assert_eq!(
+            hashes,
+            [0, 1, 2, 4, 5],
+            "no target, no unlinked, no unnamed"
+        );
+    }
+
+    #[test]
+    fn a_refusal_says_what_the_placement_is_and_the_nearest() {
         let pot = crate::nav::fixture::turned("Obj_FakePot", Some(7), [0.0; 3], [0.0; 3]);
-        let climbs = [climb_at("Obj_FakeLadder", Some(9), 2.0)];
-        let plain = refused(&climbs, &pot, None, [0.0; 3]);
+        let near = vec![Nearby {
+            name: "Obj_FakeLadder".into(),
+            hash: 9,
+        }];
+        let plain = refused(&pot, None, near);
         assert_eq!(
             plain.to_string(),
             "Obj_FakePot isn't a ladder or a climbable wall. Nearest climbs: \
              Obj_FakeLadder 9"
         );
-        let linked = refused(&[], &pot, Some(NoClimb::Top), [0.0; 3]);
+        let linked = refused(&pot, why_not(&pot, &[], Some(NoClimb::Top)), vec![]);
         assert_eq!(
             linked.to_string(),
             "Obj_FakePot is a climb the planner can't link: no floor at its top"
@@ -539,6 +749,44 @@ mod tests {
         let json = serde_json::to_value(&plain).unwrap();
         assert_eq!(json["refused"], "not_a_climb");
         assert_eq!(json["nearest"][0]["hash"], 9);
+    }
+
+    #[test]
+    fn a_climb_kind_with_no_entry_is_part_of_another_climb_or_held_by_none() {
+        let upper =
+            crate::nav::fixture::turned("Obj_FakeLadder", Some(8), [0.5, 4.0, 0.0], [0.0; 3]);
+        let stack = [climb_at("Obj_FakeLadder", Some(9), 0.0)];
+        let part = why_not(&upper, &stack, None).unwrap();
+        assert_eq!(part, "part of the climb 9: give that one");
+        let none = why_not(&upper, &[], None).unwrap();
+        assert_eq!(none, "a climb the planner holds no entry for");
+        let elsewhere = climb_at("Obj_FakeLadder", Some(9), 30.0);
+        assert_eq!(why_not(&upper, &[elsewhere], None).unwrap(), none);
+        let pot = crate::nav::fixture::turned("Obj_FakePot", Some(7), [0.5, 4.0, 0.0], [0.0; 3]);
+        assert_eq!(why_not(&pot, &stack, None), None);
+        let said = refused(&upper, Some(part), vec![]).to_string();
+        assert_eq!(said, "Obj_FakeLadder is part of the climb 9: give that one");
+    }
+
+    #[test]
+    fn a_way_to_the_end_link_is_at_is_refused_in_words_and_json() {
+        let refused = Refused::AlreadyAtEnd {
+            name: "Obj_FakeLadder".into(),
+            hash: 3,
+            way: Way::Up,
+        };
+        assert_eq!(
+            refused.to_string(),
+            "Obj_FakeLadder: Link is already at its top"
+        );
+        let down = Refused::AlreadyAtEnd {
+            name: "Obj_FakeLadder".into(),
+            hash: 3,
+            way: Way::Down,
+        };
+        assert!(down.to_string().ends_with("already at its foot"));
+        let json = serde_json::to_value(&refused).unwrap();
+        assert_eq!(json["refused"], "already_at_end");
     }
 
     fn done(ended: Ended, way: Way) -> Climbed {
@@ -587,26 +835,48 @@ mod tests {
             "out of time: up 3.5 m so far"
         );
         assert_eq!(says(Ended::NoRoute, Way::Up), "no route to where it starts");
+        assert_eq!(
+            says(Ended::Stuck, Way::Up),
+            "stuck: up 3.5 m, then no further"
+        );
+        assert_eq!(says(Ended::LeftMap, Way::Up), "left map after 3.5 m up");
+        assert_eq!(says(Ended::Event, Way::Down), "event after 3.5 m down");
     }
 
     #[test]
-    fn no_route_says_the_walks_own_reason() {
+    fn each_ending_has_its_word_and_its_json() {
+        for (ended, word, json) in [
+            (Ended::Climbed, "climbed", "climbed"),
+            (Ended::NoHold, "no hold", "no-hold"),
+            (Ended::Fell, "fell", "fell"),
+            (Ended::NoRoute, "no route", "no-route"),
+            (Ended::OutOfTime, "out of time", "out-of-time"),
+            (Ended::Stuck, "stuck", "stuck"),
+            (Ended::LeftMap, "left map", "left-map"),
+            (Ended::Event, "event", "event"),
+        ] {
+            assert_eq!(ended.to_string(), word);
+            assert_eq!(serde_json::to_value(ended).unwrap(), json);
+        }
+    }
+
+    #[test]
+    fn a_walk_that_gave_up_is_the_line_with_its_own_reason() {
         let went = Went {
             result: Done::GaveUp,
-            reason: Some(Reason::NoRoute),
+            reason: Some(Reason::LeftMap),
             secs: 1.0,
             legs: 0,
-            left: Some(9.0),
+            left: None,
         };
         let said = Climbed {
             walk: Some(went),
-            ..done(Ended::NoRoute, Way::Up)
+            ..done(Ended::LeftMap, Way::Up)
         };
         assert_eq!(
             said.to_string(),
-            format!("no route to where it starts: {went}")
+            format!("left map on the walk to where it starts: {went}")
         );
-        assert!(said.to_string().contains("no route"));
     }
 
     #[test]
