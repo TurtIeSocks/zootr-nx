@@ -79,8 +79,10 @@ impl RoomPlaces {
             let front = (DUNGEONS.iter())
                 .find(|d| d.node.get() == node)
                 .and_then(|d| arrivals.get(&spot(node, d.inside.get())).copied());
-            // An age's start keeps its map's place, in the part it lands in.
-            let start = (crate::return_start::starts().into_iter())
+            // An age's vanilla start keeps its map's place, in the part it
+            // lands in. Rooms are shared by every seed, so never a rolled one.
+            let vanilla = crate::entrances::Spawns::default();
+            let start = (crate::return_start::starts(&vanilla).into_iter())
                 .filter(|s| matches!(s.from, From::Child | From::Adult))
                 .filter_map(|s| s.to)
                 .filter(|to| to.map == node)

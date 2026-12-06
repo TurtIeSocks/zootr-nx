@@ -15,9 +15,11 @@ use crate::world::node_of;
 pub mod landing;
 pub mod reveal;
 mod roll;
+mod spawns;
 mod table;
 
 pub use roll::{Entrances, Shuffle};
+pub use spawns::{Pool as SpawnPool, Spawns, Start};
 use table::block_of;
 pub use table::{Block, Exit, Kind, Table, folder, kebab};
 

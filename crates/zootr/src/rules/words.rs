@@ -524,7 +524,9 @@ mod tests {
         };
         let every = crate::impossible::every_kind();
         let extras = Default::default();
-        let (world, words) = crate::generate::known_world(&romfs, 1, &every, &extras, &[]).unwrap();
+        let (world, words) =
+            crate::generate::known_world(&romfs, 1, &every, &extras, &[], &Default::default())
+                .unwrap();
         let reads: Vec<String> = (world.locations.iter())
             .map(|l| words.texts(&[(&l.need, world.places[l.place].1)]).0)
             .filter(|t| t.contains("Tricky Door"))

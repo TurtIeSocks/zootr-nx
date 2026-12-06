@@ -593,6 +593,7 @@ pub mod tests {
             key_rings: vec![],
             stones: vec![],
             return_to: vec![],
+            spawns: Default::default(),
             spots: vec![Spot {
                 hash: 1,
                 area: "Area".into(),

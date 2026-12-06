@@ -1,7 +1,9 @@
 //! Return to Start, shown to players as Warp (N64): from the System page, Link goes back to his age's
 //! start, or to the entrance of the dungeon he's in. The hook picks where
 //! from the table's starts ([`starts`]), then starts [`RETURN_EVENT`] in the
-//! map change flow, which asks first ([`branch`]).
+//! map change flow, which asks first ([`branch`]). Each age's start is the
+//! seed's ([`Spawns`]): Link's house and the Temple of Time unless spawns
+//! shuffle.
 
 use std::sync::LazyLock;
 
@@ -10,18 +12,16 @@ use ounce_formats::{EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
 use zootr_hook::starts::{Arrival, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
-use crate::entrances::DUNGEONS;
+use crate::entrances::{DUNGEONS, Spawns};
 use crate::flows::{self, Model, Rewrites, events, set, switch};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::rsdb;
-use crate::spawn::ADULT_START;
 use crate::steps::{BANC, IS_BOOL, arg, when};
 use crate::text::{Copies, CopyLine, Says};
+use crate::world::Era;
 
-/// The child start: Link's bed, where a new file wakes.
-const CHILD_START: (&Name, &Name) = (map::KOKIRI_FOREST_CHILD, field::RETURN_FROM_DREAM_WORLD);
-/// Each age's start as the prompt and the spoiler name it.
-const NAMED: [(&str, &str); 2] = [("Child", "Link's house"), ("Adult", "the Temple of Time")];
+/// Each age as the spoiler names it, in [`Era::BOTH`]'s order.
+const AGES: [&str; 2] = ["Child", "Adult"];
 /// Where the warp songs boot Link in, which a warp to a start does too.
 const WARP_ARRIVE: &Name = scene::OCARINA_WARP_ARRIVE;
 /// Where an exit boots Link in, as the dev teleport does.
@@ -40,23 +40,30 @@ pub(crate) static TEXT: LazyLock<String> =
     LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
 const PROMPT: &str = "Rando_ReturnToStart";
 /// Each start's prompt, naming where it goes, in [`starts`]' order: its
-/// line's label, its message ID and what it says.
+/// line's label, its message ID and what it says with vanilla spawns. The
+/// ages' lines say the seed's starts ([`captions`]).
 static PROMPTS: LazyLock<Vec<(String, String, String)>> = LazyLock::new(|| {
     let dungeon = |label: &str| {
         let the = if label.contains("'s ") { "" } else { "the " };
         format!("the entrance of {the}{label}")
     };
-    let ages = NAMED.map(|(_, place)| place.to_string());
+    let vanilla = Spawns::default();
+    let ages = Era::BOTH.map(|era| vanilla.of(era).name.clone());
     let places = ages
         .into_iter()
         .chain(DUNGEONS.iter().map(|d| dungeon(d.label)));
-    let prompt = |(i, place)| {
+    let prompt = |(i, place): (usize, String)| {
         let label = format!("{PROMPT}_{i:02}");
         let id = format!("{}:{label}", *TEXT);
-        (label, id, format!("Return to {place}?"))
+        (label, id, says(&place))
     };
     places.enumerate().map(prompt).collect()
 });
+
+/// A prompt asking to go to `place`.
+fn says(place: &str) -> String {
+    format!("Return to {place}?")
+}
 /// Yes and No, as numbered lines the prompt's choices name, copied from the
 /// file's own Warp and Cancel.
 const YES: (i32, &str, &str) = (91, "Yes.", "0002");
@@ -66,60 +73,57 @@ const GUIDE_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 pub(crate) const GUIDE: &str = "Guide_";
 const LABEL: &str = "Warp (N64)";
 
-/// The vanilla starts: each age's, then each dungeon's entrance inside, and
-/// the maps that refuse. Placeholders until spawns shuffle: a shuffled start
-/// changes this list alone.
-pub fn starts() -> Vec<StartSpec<'static>> {
-    let ask = |i: usize| PROMPTS[i].1.as_str();
-    let warp = |(map, spot): (&'static Name, &'static Name), i| Arrival {
-        map: map.get(),
-        spot: spot.get(),
-        boot: WARP_ARRIVE.get(),
-        ask: ask(i),
-        warp: true,
-    };
-    let ages = [
-        (From::Child, Some(warp(CHILD_START, 0))),
-        (From::Adult, Some(warp(ADULT_START, 1))),
-    ];
-    let dungeons = DUNGEONS.iter().enumerate().map(|(i, d)| {
-        let to = Arrival {
-            map: d.node.get(),
-            spot: d.inside.get(),
-            boot: EXIT_ARRIVE.get(),
-            ask: ask(ages.len() + i),
-            warp: false,
-        };
-        (From::Map(d.node.get()), Some(to))
-    });
-    let refused = REFUSED.map(|m| (From::Map(m.get()), None));
-    (ages.into_iter().chain(dungeons).chain(refused))
-        .map(|(from, to)| StartSpec { from, to })
-        .collect()
+/// Every start: each age's (`spawns`'), then each dungeon's entrance
+/// inside, and the maps that refuse.
+pub fn starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
+    [seed_starts(spawns), fixed_starts()].concat()
 }
 
-/// The starts each seed writes in its table: each age's, which a shuffled
-/// start would change.
-pub fn seed_starts() -> Vec<StartSpec<'static>> {
-    let (_, seed): (Vec<_>, _) = starts().into_iter().partition(by_map);
-    seed
+/// The starts each seed writes in its table: each age's, which shuffled
+/// spawns change.
+pub fn seed_starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
+    let from = [From::Child, From::Adult];
+    (from.into_iter().zip(Era::BOTH).enumerate())
+        .map(|(i, (from, era))| {
+            let start = spawns.of(era);
+            let to = Arrival {
+                map: start.map.as_str(),
+                spot: start.spot.as_str(),
+                boot: if start.warp { WARP_ARRIVE } else { EXIT_ARRIVE }.get(),
+                ask: PROMPTS[i].1.as_str(),
+                warp: start.warp,
+            };
+            StartSpec { from, to: Some(to) }
+        })
+        .collect()
 }
 
 /// The starts the patch writes once, after the third far room's code: each
 /// dungeon's way back and the maps that refuse, the same in every seed.
 /// The table's room has none to spare for them.
 pub fn fixed_starts() -> Vec<StartSpec<'static>> {
-    let (fixed, _): (_, Vec<_>) = starts().into_iter().partition(by_map);
-    fixed
-}
-
-fn by_map(start: &StartSpec) -> bool {
-    matches!(start.from, From::Map(_))
+    let ages = AGES.len();
+    let dungeons = DUNGEONS.iter().enumerate().map(|(i, d)| {
+        let to = Arrival {
+            map: d.node.get(),
+            spot: d.inside.get(),
+            boot: EXIT_ARRIVE.get(),
+            ask: PROMPTS[ages + i].1.as_str(),
+            warp: false,
+        };
+        (From::Map(d.node.get()), Some(to))
+    });
+    let refused = REFUSED.map(|m| (From::Map(m.get()), None));
+    (dungeons.chain(refused))
+        .map(|(from, to)| StartSpec { from, to })
+        .collect()
 }
 
 /// Where each age's Return to Start lands, for the spoiler.
-pub fn spoiler() -> Vec<(String, String)> {
-    NAMED.map(|(age, start)| (age.into(), start.into())).into()
+pub fn spoiler(spawns: &Spawns) -> Vec<(String, String)> {
+    (AGES.into_iter().zip(Era::BOTH))
+        .map(|(age, era)| (age.into(), spawns.of(era).name.clone()))
+        .collect()
 }
 
 /// Add [`RETURN_EVENT`] to the map change flow: the prompt, then on Yes a
@@ -139,8 +143,9 @@ pub fn event(events: &mut rsdb::Events) -> Result<()> {
     crate::autosave::events(events)
 }
 
-/// The prompt's lines and the System page's guide, in every language.
-pub fn captions() -> [Copies<'static>; 2] {
+/// The prompt's lines, each age's naming `spawns`' start, and the System
+/// page's guide, in every language.
+pub fn captions(spawns: &Spawns) -> [Copies<'static>; 2] {
     let line = |label: String, source: &str, says: &str| CopyLine {
         label,
         sources: vec![source.into()],
@@ -150,8 +155,14 @@ pub fn captions() -> [Copies<'static>; 2] {
     [
         Copies {
             file: &TEXT,
-            new: (PROMPTS.iter())
-                .map(|(label, _, says)| line(label.clone(), "Talk_07", says))
+            new: (PROMPTS.iter().enumerate())
+                .map(|(i, (label, _, vanilla))| {
+                    let says = match Era::BOTH.get(i) {
+                        Some(&era) => self::says(&spawns.of(era).name),
+                        None => vanilla.clone(),
+                    };
+                    line(label.clone(), "Talk_07", &says)
+                })
                 .chain([choice(YES), choice(NO), crate::rescue::caption()])
                 .collect(),
         },
@@ -389,16 +400,27 @@ mod tests {
     }
 
     /// Where Return to Start sends Link from `map` at an age, as the game
-    /// reads it: the patch's fixed starts, then the seed's.
-    fn lookup(map: &[u8], child: bool) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
+    /// reads it: the patch's fixed starts, then the seed's for `spawns`.
+    fn lookup_in(
+        spawns: &Spawns,
+        map: &[u8],
+        child: bool,
+    ) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
         let leak = |s: Vec<StartSpec>| &*Box::leak(bytes(&s).into_boxed_slice());
-        find(leak(fixed_starts()), leak(seed_starts()), map, child)
+        find(leak(fixed_starts()), leak(seed_starts(spawns)), map, child)
+    }
+
+    /// [`lookup_in`] with vanilla spawns.
+    fn lookup(map: &[u8], child: bool) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
+        lookup_in(&Spawns::default(), map, child)
     }
 
     #[test]
     fn the_seed_writes_only_the_ages_starts() {
-        assert_eq!(seed_starts().len(), 2);
-        assert_eq!(seed_starts().len() + fixed_starts().len(), starts().len());
+        let spawns = Spawns::default();
+        assert_eq!(seed_starts(&spawns).len(), 2);
+        let all = seed_starts(&spawns).len() + fixed_starts().len();
+        assert_eq!(all, starts(&spawns).len());
     }
 
     #[test]
@@ -408,9 +430,72 @@ mod tests {
         assert_eq!(child.spot, field::RETURN_FROM_DREAM_WORLD.get().as_bytes());
         assert!(child.warp);
         let (_, adult) = lookup(map::HYRULE_FIELD_ADULT.get().as_bytes(), false).unwrap();
-        assert_eq!(adult.map, ADULT_START.0.get().as_bytes());
-        assert_eq!(adult.spot, ADULT_START.1.get().as_bytes());
+        let vanilla = Spawns::default().adult;
+        assert_eq!(adult.map, vanilla.map.as_bytes());
+        assert_eq!(adult.spot, vanilla.spot.as_bytes());
         assert_eq!(adult.boot, WARP_ARRIVE.get().as_bytes());
+    }
+
+    /// Made-up rolled starts: the child's an exit's arrival, the adult's a
+    /// warp's.
+    fn rolled() -> Spawns {
+        let start = |map: &str, spot: &str, warp, name: &str| crate::entrances::Start {
+            map: map.into(),
+            spot: spot.into(),
+            warp,
+            name: name.into(),
+        };
+        Spawns {
+            child: start("FakeLake_Child", "FakeShore", false, "Fake Lake"),
+            adult: start("FakeHill_Adult", "FakePad", true, "Fake Hill"),
+        }
+    }
+
+    #[test]
+    fn each_age_warps_to_its_rolled_start_as_its_arrival_lands() {
+        let spawns = rolled();
+        let field = map::HYRULE_FIELD_CHILD.get().as_bytes();
+        let (_, child) = lookup_in(&spawns, field, true).unwrap();
+        assert_eq!(
+            (child.map, child.spot),
+            (&b"FakeLake_Child"[..], &b"FakeShore"[..])
+        );
+        assert_eq!(child.boot, EXIT_ARRIVE.get().as_bytes());
+        assert!(!child.warp);
+        let field = map::HYRULE_FIELD_ADULT.get().as_bytes();
+        let (_, adult) = lookup_in(&spawns, field, false).unwrap();
+        assert_eq!(
+            (adult.map, adult.spot),
+            (&b"FakeHill_Adult"[..], &b"FakePad"[..])
+        );
+        assert_eq!(adult.boot, WARP_ARRIVE.get().as_bytes());
+        assert!(adult.warp);
+        // A dungeon still goes to its own entrance.
+        let deku = DUNGEONS[0].node.get().as_bytes();
+        let (_, to) = lookup_in(&spawns, deku, true).unwrap();
+        assert_eq!(to.map, deku);
+    }
+
+    #[test]
+    fn each_age_prompt_names_the_seed_start() {
+        let [copies, _] = captions(&rolled());
+        let says = |i: usize| {
+            let line = copies.new.iter().find(|l| l.label == PROMPTS[i].0).unwrap();
+            match &line.says {
+                Says::Text(t) => t.clone(),
+                _ => panic!("the prompt is plain text"),
+            }
+        };
+        assert_eq!(says(0), "Return to Fake Lake?");
+        assert_eq!(says(1), "Return to Fake Hill?");
+        assert_eq!(says(2), "Return to the entrance of the Deku Tree?");
+        let [vanilla, _] = captions(&Spawns::default());
+        let first = vanilla
+            .new
+            .iter()
+            .find(|l| l.label == PROMPTS[0].0)
+            .unwrap();
+        assert!(matches!(&first.says, Says::Text(t) if t == "Return to Link's house?"));
     }
 
     #[test]

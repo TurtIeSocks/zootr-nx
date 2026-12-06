@@ -83,6 +83,9 @@ pub struct NewGame {
     pub dungeon_entrances: DungeonEntrances,
     /// The ways between overworld areas swap.
     pub overworld_entrances: bool,
+    /// Each age starts at a rolled arrival point, not Link's house or the
+    /// Temple of Time.
+    pub shuffle_spawns: bool,
     /// Every shuffled kind of entrance in one pool.
     pub mixed_entrances: bool,
     /// Each shuffled entrance rolls on its own, not with its way back.
@@ -320,6 +323,7 @@ impl NewGame {
             gerudo_fortress,
             dungeon_entrances,
             overworld_entrances: on(OVERWORLD_ENTRANCES),
+            shuffle_spawns: on(SPAWNS),
             mixed_entrances: on(MIXED_ENTRANCES),
             decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
@@ -586,6 +590,7 @@ mod tests {
                 ice_trap_names: IceTrapNames::Similar,
                 dungeon_entrances: DungeonEntrances::Off,
                 overworld_entrances: false,
+                shuffle_spawns: false,
                 mixed_entrances: false,
                 decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,

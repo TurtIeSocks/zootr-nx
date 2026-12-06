@@ -119,6 +119,12 @@ fn logic_defs() -> Vec<SettingDef> {
             "Overworld Entrances",
             "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
         )),
+        experimental(toggle(
+            SPAWNS,
+            place::ENTRANCES,
+            "Overworld Spawns",
+            "Child Link and adult Link each start somewhere else in the overworld: where an exit, a warp song or the owl lands, never in a dungeon, and never both in one area. A new file starts at its age's spot, and Warp (N64) takes Link back to it",
+        )),
         experimental(any_of(
             &[
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),

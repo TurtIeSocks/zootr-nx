@@ -9,7 +9,7 @@ use ounce_formats::Romfs;
 
 use super::Need;
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
-use crate::entrances::{Entrances, Shuffle};
+use crate::entrances::{Entrances, Shuffle, Spawns};
 use crate::settings::{
     AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
     value_word,
@@ -37,6 +37,8 @@ pub struct Ctx {
     pub entrances: Option<Entrances>,
     /// Link's age on a new file.
     pub age: Era,
+    /// Where each age starts, and where Warp (N64) takes it.
+    pub spawns: Spawns,
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
@@ -76,6 +78,7 @@ impl Ctx {
                 .any()
                 .then(|| new_game.entrances.clone()),
             age: new_game.age,
+            spawns: new_game.entrances.spawns.clone(),
             adult_jabu: new_game.adult_jabu,
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
@@ -96,6 +99,7 @@ impl Ctx {
             open: BTreeSet::new(),
             entrances: None,
             age: Era::Child,
+            spawns: Spawns::default(),
             adult_jabu: AdultJabu::Off,
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),

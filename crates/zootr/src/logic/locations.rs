@@ -89,7 +89,7 @@ impl Build<'_> {
             _ => Ok(where_),
         };
         if pocketed {
-            where_.push(start_of(self.ctx.age));
+            where_.push(start_of(&self.ctx.spawns, self.ctx.age));
         } else if let rooms @ [_, ..] = &self.rooms.check(check.hash)[..] {
             for (room, node) in rooms {
                 where_.extend(places_of(places, node, room));

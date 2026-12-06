@@ -209,11 +209,14 @@ fn json(value: &impl Serialize) -> Result<String, fmt::Error> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use zootr::game::DEV_DUMP;
     use zootr::known::{flag, flow, item};
-    use zootr::spawn::adult_start;
 
-    use super::*;
+    /// The vanilla adult start, as `MAP/SPOT`.
+    fn adult_start() -> String {
+        zootr::entrances::Spawns::default().adult.spawn()
+    }
 
     /// A start with a spawn, an item and a goal, its names as given.
     fn start(spawn: &str, give: &str, goal: &str) -> String {

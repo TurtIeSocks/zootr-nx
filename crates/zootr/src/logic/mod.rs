@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::checks::ItemCheck;
-use crate::entrances::DUNGEONS;
+use crate::entrances::{DUNGEONS, Spawns};
 use crate::known::{Name, actor, flag, item, map};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::tools::Tools;
@@ -35,12 +35,9 @@ pub type Place = (String, Era);
 
 /// Where a new file starts at `age`: the child forest, or adult in the
 /// Temple of Time, which sits in the adult market.
-pub fn start_of(age: Era) -> Place {
-    let node = match age {
-        Era::Child => map::KOKIRI_FOREST_CHILD,
-        Era::Adult => map::MARKET_ADULT,
-    };
-    (node.to_string(), age)
+/// The map `age` starts on, with `spawns`.
+pub fn start_of(spawns: &Spawns, age: Era) -> Place {
+    (spawns.of(age).map.clone(), age)
 }
 
 /// What every Business Scrub wants before it sells.
@@ -320,8 +317,8 @@ impl World {
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
         let goal = goal::exits(book, ctx, scan, &at)?;
-        let (node, era) = start_of(ctx.age);
-        let start = b.at(&node, era)?;
+        let start = ctx.spawns.of(ctx.age);
+        let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
         Ok(Self {
             places,
             edges,
@@ -719,11 +716,11 @@ pub(super) mod tests {
             (world.places[world.start()].clone(), play.reached)
         };
         let (start, adult) = reached((crate::settings::STARTING_AGE, "adult".into()));
-        assert_eq!(start, start_of(Era::Adult));
+        assert_eq!(start, start_of(&Spawns::default(), Era::Adult));
         assert_eq!(start.0, map::MARKET_ADULT.get());
         // Adult forces open forest, so the child start gets it too.
         let (start, child) = reached((crate::presets::OPEN_FOREST, true.into()));
-        assert_eq!(start, start_of(Era::Child));
+        assert_eq!(start, start_of(&Spawns::default(), Era::Child));
         assert!(!adult.is_empty());
         assert_eq!(adult, child);
     }
@@ -786,7 +783,7 @@ pub(super) mod tests {
         };
         let rewards = crate::settings::DUNGEON_REWARDS;
         let open = rauru(&[rewards, crate::settings::DOOR_OPEN]);
-        assert_eq!(open, [start_of(Era::Child)]);
+        assert_eq!(open, [start_of(&Spawns::default(), Era::Child)]);
         let closed = rauru(&[rewards]);
         assert_eq!(closed, [(map::MARKET_ADULT.to_string(), Era::Adult)]);
     }
@@ -892,7 +889,11 @@ pub(super) mod tests {
                     )
                 })
                 .collect();
-            assert_eq!(at, [(start_of(Era::Child), true)], "{hash}");
+            assert_eq!(
+                at,
+                [(start_of(&Spawns::default(), Era::Child), true)],
+                "{hash}"
+            );
         }
         // Talon's cuccos and the courtyard need no egg under Met Zelda.
         const TALON: u64 = 14014730143884270499;
@@ -923,7 +924,7 @@ pub(super) mod tests {
                 )
             })
             .collect();
-        assert_eq!(at, [(start_of(Era::Child), true)]);
+        assert_eq!(at, [(start_of(&Spawns::default(), Era::Child), true)]);
     }
 
     #[test]

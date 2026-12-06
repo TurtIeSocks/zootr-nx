@@ -272,10 +272,12 @@ fn deals(
     Ok(())
 }
 
-/// Where `new_game` boots other than Link's house, as `MAP/SPOT`: the
-/// spawn, else the adult start's.
+/// Where `new_game` boots other than Link's bed, as `MAP/SPOT`: the
+/// `--spawn` a test sets, else its age's start unless that's the bed.
 fn boot(new_game: &NewGame) -> Option<String> {
-    (new_game.spawn.clone()).or_else(|| (new_game.age == Era::Adult).then(spawn::adult_start))
+    let start = new_game.entrances.spawns.of(new_game.age);
+    let moved = *start != crate::entrances::Spawns::default().child;
+    (new_game.spawn.clone()).or_else(|| moved.then(|| start.spawn()))
 }
 
 /// What every seed reads of the dump whatever it deals, read while the
@@ -404,7 +406,7 @@ pub fn write_mod(
         credits: &credits(new_game),
         spots: &spots,
         look: look.as_ref(),
-        starts: &crate::return_start::seed_starts(),
+        starts: &crate::return_start::seed_starts(&new_game.entrances.spawns),
         dream: &crate::dream::table(&dealt),
         no_randomizer_tab: new_game.no_randomizer_tab,
     };
@@ -478,7 +480,7 @@ fn write_text(
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
-    copies.extend(crate::return_start::captions());
+    copies.extend(crate::return_start::captions(&new_game.entrances.spawns));
     if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
         copies.push(crate::songbook::captions());
     }
@@ -863,8 +865,45 @@ fn credits(new_game: &NewGame) -> Vec<(String, zootr_hook::Credit)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entrances::{Spawns, Start};
     use crate::known::actor;
     use crate::pickups::{BOSS_HEARTS, FORTRESS_KEYS};
+
+    /// A new file wakes in the bed unless its age starts elsewhere: an
+    /// adult start, a rolled start, or a test's `--spawn` over both.
+    #[test]
+    fn a_new_file_boots_at_its_ages_start() {
+        let at = |age, spawns: Spawns, spawn: Option<&str>| {
+            let mut new_game = NewGame {
+                age,
+                spawn: spawn.map(str::to_owned),
+                ..NewGame::default()
+            };
+            new_game.entrances.spawns = spawns;
+            boot(&new_game)
+        };
+        let vanilla = Spawns::default();
+        assert_eq!(at(Era::Child, vanilla.clone(), None), None);
+        assert_eq!(
+            at(Era::Adult, vanilla.clone(), None),
+            Some(vanilla.adult.spawn())
+        );
+        let lake = Start {
+            map: "FakeLake_Child".into(),
+            spot: "FakeShore".into(),
+            warp: false,
+            name: "Fake Lake".into(),
+        };
+        let rolled = Spawns {
+            child: lake,
+            ..vanilla
+        };
+        let shore = Some("FakeLake_Child/FakeShore".to_owned());
+        assert_eq!(at(Era::Child, rolled.clone(), None), shore);
+        let test = Some("FakeHill_Child/FakeTop");
+        let booted = at(Era::Child, rolled, test);
+        assert_eq!(booted.as_deref(), test, "a test's spawn wins");
+    }
 
     /// A thief dealt ammo keeps its node, and a boss heart dealt the same
     /// doesn't: her call names each step's key and picks one by its BoolExp,

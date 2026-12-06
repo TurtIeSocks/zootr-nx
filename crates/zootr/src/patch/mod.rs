@@ -428,6 +428,17 @@ mod tests {
             },
             records: vec![0; crate::ice_traps::SHELLS],
         };
+        // The starts with the longest names a spawn can roll.
+        let spawns = match crate::game::dev_dump() {
+            Some(romfs) => {
+                let table = crate::entrances::Table::read(&romfs).unwrap();
+                let book = crate::rules::Book::load().unwrap();
+                let pool = crate::entrances::SpawnPool::read(&romfs, &table, &book).unwrap();
+                pool.longest()
+            }
+            None => crate::entrances::Spawns::default(),
+        };
+        let starts = crate::return_start::seed_starts(&spawns);
         for h in Hook::all() {
             for (keys, silver) in [
                 DungeonKeys::Vanilla,
@@ -451,7 +462,7 @@ mod tests {
                     &credits,
                     &[SPOT],
                     Some(&ice_trap_look),
-                    &crate::return_start::seed_starts(),
+                    &starts,
                     &every_dream_chest(),
                 );
                 assert!(
