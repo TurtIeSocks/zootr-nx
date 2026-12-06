@@ -201,13 +201,23 @@ pub fn stand_pose() -> String {
     own_pose(actor::WEAPON_SHIELD_DEKU)
 }
 
+/// The models that play their own pose on a shelf, as on the ground,
+/// though no vanilla shop sells them in it. The token's laid the Hammer
+/// flat, its head face-on to the player; its own stands it angled (the
+/// maintainer, 2026-12-06).
+const SHELF_OWN: [&Name; 1] = [item::HAMMER];
+
 /// The pose `item` plays before any flat model stands up: its own if a
-/// vanilla shop sells it in one, else the token's.
+/// vanilla shop sells it in one or it's one of [`SHELF_OWN`], else the
+/// token's.
 pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
     let Some(model) = model(actor, item)? else {
         return Ok(TOKEN_POSE.to_string());
     };
     let own = own_pose(&model);
+    if SHELF_OWN.iter().any(|o| model == o.get()) {
+        return Ok(own);
+    }
     for row in actor.root.as_array()? {
         if !row_id(row).starts_with(GOODS) {
             continue;
@@ -368,6 +378,19 @@ mod tests {
             for ((fit, _), name) in fits.iter().zip(items) {
                 assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
             }
+        }
+    }
+
+    /// The Hammer lay flat in the token's pose, its head face-on to the
+    /// player (main too, 2026-12-06). It stands angled in its own, which
+    /// it plays on the ground, on every shelf.
+    #[test]
+    fn the_hammer_stands_angled_in_its_own_pose_on_every_shelf() {
+        let Some(romfs) = dev_dump() else { return };
+        let own = format!("{}{OWN_POSE}", item::HAMMER);
+        let hammer = packs(&romfs, &[item::HAMMER]);
+        for (slot, _, _, fits) in at_every_slot(&romfs, &hammer) {
+            assert_eq!(fits[0].0.pose, own, "{slot}");
         }
     }
 
