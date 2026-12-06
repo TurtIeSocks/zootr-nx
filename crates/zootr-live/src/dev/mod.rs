@@ -4,6 +4,7 @@
 //! update (see `zootr_hook::Mailbox`). The state, set and an actor's hide are plain reads and
 //! writes through [`live`].
 
+use std::fmt;
 use std::mem::offset_of;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -143,6 +144,19 @@ pub enum Request {
 
 /// Why the hook refused a request while an event plays.
 pub const EVENT_PLAYING: &str = "an event is playing";
+
+/// The hook refused a request because an event is playing: a typed
+/// failure of [`Dev::ask`], its words [`EVENT_PLAYING`].
+#[derive(Debug)]
+pub struct EventPlaying;
+
+impl fmt::Display for EventPlaying {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(EVENT_PLAYING)
+    }
+}
+
+impl std::error::Error for EventPlaying {}
 /// What a request the event manager answered 0 to did.
 const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
@@ -370,6 +384,9 @@ impl<M: Memory> Dev<M> {
             // The hook keeps teleports `GUARD` s apart: wait it out once.
             std::thread::sleep(Duration::from_secs(GUARD));
             outcome = self.send(request)?;
+        }
+        if outcome == Outcome::Event {
+            return Err(EventPlaying.into());
         }
         if let Some(why) = refusal(outcome) {
             return Err(anyhow!(why));
