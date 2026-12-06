@@ -2,20 +2,20 @@
 
 [[check]]
 hash = 327492638871129940
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 327492638871129940 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 327492638871129940 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 3834806024043284116
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 3834806024043284116 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 3834806024043284116 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 5670786033047026238
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 5670786033047026238 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 5670786033047026238 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -38,20 +38,20 @@ part = "c"
 
 [[check]]
 hash = 12245920151873026789
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 03 12245920151873026789 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 03 12245920151873026789 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 13948143684682776614
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 13948143684682776614 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 13948143684682776614 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 15028130154350955098
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in front: break-rock"
 part = "c"
 
 [[check]]

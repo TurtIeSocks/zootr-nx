@@ -47,8 +47,8 @@ why = "Goron Switch Shutter A 02 3066135931501246204 in front: always"
 
 [[check]]
 hash = 12582170880756375404
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 03 12582170880756375404 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 03 12582170880756375404 in front: break-rock"
 
 [[check]]
 hash = 12642822393763357575

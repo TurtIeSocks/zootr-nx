@@ -669,9 +669,9 @@ why = "full damage from Bomb, Hammer"
 [[kind]]
 hash = 0x19adb125
 name = "Lift Rock A 01"
-needs = "lift"
+needs = "break-rock"
 sets = "opens"
-why = "lift grade None"
+why = "damage table: Life 1; broken by lifted at grade None, Megaton Hammer, Bomb, Bombchu, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x1148ddb8
@@ -684,9 +684,9 @@ guess = true
 [[kind]]
 hash = 0xe02604d7
 name = "Lift Rock A 03"
-needs = "lift"
+needs = "break-rock"
 sets = "opens"
-why = "lift grade None"
+why = "damage table: Life 1; broken by lifted at grade None, Megaton Hammer, Bomb, Bombchu, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x4f962d07

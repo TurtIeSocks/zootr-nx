@@ -181,15 +181,15 @@ why = "walk, 25 edges; Bomb Flower A 03 6274037477708839443: goron-bracelet"
 
 [[link]]
 to = "ak"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: lift"
+why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 to = "ak"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: lift"
+why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 to = "al"
@@ -870,16 +870,16 @@ why = "walk, 25 edges; Bomb Flower A 03 6274037477708839443: goron-bracelet"
 [[link]]
 from = "ak"
 to = 1
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: lift"
+why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 from = "ak"
 to = 1
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: lift"
+why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 from = "al"

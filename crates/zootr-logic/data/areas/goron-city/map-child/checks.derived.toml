@@ -17,8 +17,8 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 1632991845137831542
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 03 1632991845137831542 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 03 1632991845137831542 in front: break-rock"
 
 [[check]]
 hash = 3009822989781876601

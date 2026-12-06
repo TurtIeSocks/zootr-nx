@@ -11,7 +11,7 @@ use ounce_formats::Romfs;
 use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
 use crate::known::{Name, actor};
-use crate::pickups::{CRATES, GRASS, POTS};
+use crate::pickups::{CRATES, GRASS, POTS, ROCKS};
 use crate::rules::{ALWAYS, quote};
 
 /// The derived ability words, by their path under the data root.
@@ -33,11 +33,10 @@ const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
 
 /// The kinds modeled: the holders that break to give a drop, and the
 /// Goron City large pot. Kakariko's beehives wait: the model burns them,
-/// which play doesn't say (`HIVES` keeps its hand word). Small rocks wait
-/// too: the model breaks them with Din's Fire, which play doesn't say
-/// either (`ROCKS` keeps its hand word).
+/// which play doesn't say (`HIVES` keeps its hand word). Din's Fire breaks
+/// small rocks, as the model says (played, 2026-12-05).
 pub fn holders() -> impl Iterator<Item = &'static Name> {
-    let kinds = [&POTS, &CRATES, &GRASS].into_iter();
+    let kinds = [&POTS, &CRATES, &ROCKS, &GRASS].into_iter();
     let large = std::iter::once(actor::OBJ_GORON_CITY_LARGE_POT_A_01);
     kinds.flat_map(|k| k.actors.iter().copied()).chain(large)
 }
@@ -551,6 +550,14 @@ mod tests {
             let Some(romfs) = dump() else { return };
             let all = tried(&romfs, actor::OBJ_BROKEN_BOX_A_01, "Kokiri Sword", "jump");
             assert!(all.iter().all(|b| *b == Breaks::In(3)), "{all:?}");
+        }
+
+        /// Played (2026-12-05): Din's Fire breaks a small rock.
+        #[test]
+        fn dins_fire_breaks_a_small_rock() {
+            let Some(romfs) = dump() else { return };
+            let all = tried(&romfs, actor::OBJ_LIFT_ROCK_A_01, "Din's Fire", "field");
+            assert!(all.iter().any(|b| *b != Breaks::No), "{all:?}");
         }
 
         #[test]

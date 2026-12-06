@@ -172,10 +172,6 @@ slingshot = "child and item:slingshot"
 # room they open. Dig spots are on the playtest list.
 small-key = "always"
 
-# A small rock: lifted, or broken by a blast or the hammer, the only
-# damage its table takes.
-small-rock = "lift or explosives or hammer"
-
 song-of-storms = "ocarina and item:song-of-storms"
 song-of-time = "ocarina and item:song-of-time"
 

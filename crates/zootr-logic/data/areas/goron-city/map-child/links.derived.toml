@@ -152,15 +152,15 @@ guess = true
 
 [[link]]
 to = "af"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 27 edges; Lift Rock A 03 1632991845137831542: lift"
+why = "walk, 27 edges; Lift Rock A 03 1632991845137831542: break-rock"
 
 [[link]]
 to = "af"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845137831542: lift"
+why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845137831542: break-rock"
 
 [[link]]
 to = "ag"
@@ -929,16 +929,16 @@ why = "walk, 25 edges; Lift Rock B 01 6498511388530733920: silver-gauntlets; Lif
 [[link]]
 from = "af"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 27 edges; Lift Rock A 03 1632991845137831542: lift"
+why = "walk, 27 edges; Lift Rock A 03 1632991845137831542: break-rock"
 
 [[link]]
 from = "af"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845137831542: lift"
+why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 03 1632991845137831542: break-rock"
 
 [[link]]
 from = "ag"

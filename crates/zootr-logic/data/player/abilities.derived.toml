@@ -20,6 +20,15 @@ break-plant = "kokiri-sword or adult-sword or hammer or explosives or boomerang 
 # Land Kokiri Plant A 02 Drop Fixed 03, past a blade's reach (2 m).
 break-plant-far = "boomerang or bow or hookshot or longshot"
 
+# Lift Rock A 01, Lift Rock A 03.
+break-rock = "lift or hammer or explosives or hookshot or longshot or dins-fire"
+
+# Lift Rock A 01, Lift Rock A 03, past its shortest reach.
+break-rock-high = "hammer or explosives or hookshot or longshot or dins-fire"
+
+# Lift Rock A 01, Lift Rock A 03, past a blade's reach (2 m).
+break-rock-far = "hookshot or longshot or dins-fire"
+
 # Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03.
 break-grass = "lift or kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
 
