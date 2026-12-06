@@ -120,13 +120,20 @@ impl Checked {
 }
 
 /// Read the start `starts/NAME.toml`, refuse it when it is for another
+/// build than `build`, and only then check its names against the dump at
+/// `game`: a start for another build is wrong whatever else is in it.
+pub fn read(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<Checked> {
+    let start = Start::read(starts, name)?;
+    build.allows(name, start.build.as_deref())?;
+    Checked::new(game, &start)
+}
+
+/// Read the start `starts/NAME.toml`, refuse it when it is for another
 /// build than `build`, check it against the dump at
 /// `game`, and build its seed into a folder gone after: no slot, game or
 /// turn is touched, and the history isn't written.
 pub fn check(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<(Checked, Placed)> {
-    let start = Start::read(starts, name)?;
-    build.allows(name, start.build.as_deref())?;
-    let checked = Checked::new(game, &start)?;
+    let checked = read(game, starts, name, build)?;
     let label = Label {
         name: checked.name.clone(),
         note: checked.note.clone(),

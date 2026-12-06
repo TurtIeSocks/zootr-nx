@@ -271,7 +271,7 @@ impl World for FakeWorld {
         self.with(|s| s.refuses)
     }
 
-    fn read(&self, name: &str) -> Result<Checked> {
+    fn read(&self, name: &str, build: &Build) -> Result<Checked> {
         self.did("read");
         ensure!(
             name != "fake-bad",
@@ -292,12 +292,18 @@ guide = "fake guide, lines 1-2"
 ask = "Does the fake door close?"
 minutes = 10
 "#;
+        // A start for another build, with a name this build refuses too.
         let other = format!("build = \"fake-branch\"\n{text}");
-        let text = if name == "fake-other" { &other } else { text };
+        let text = match name {
+            "fake-other" => other,
+            "fake-other-bad" => other.replace("seed = 7", "seed = 7\nfake-unknown = 1"),
+            _ => text.to_owned(),
+        };
         let start = Start {
             name: name.into(),
-            ..Start::parse(text)?
+            ..Start::parse(&text)?
         };
+        build.allows(name, start.build.as_deref())?;
         // Check's reading of the start, short of the dump it finds names in.
         let options = start
             .options()

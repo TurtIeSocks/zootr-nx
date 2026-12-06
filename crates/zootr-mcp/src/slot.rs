@@ -23,9 +23,10 @@ use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch, Native};
 
+use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
-use crate::start::{Start, numbered};
+use crate::start::numbered;
 use crate::timings::part;
 use crate::world::{Known, Seeded, World};
 
@@ -70,9 +71,9 @@ impl World for Slot {
         (!cfg!(target_os = "linux")).then_some(OFF_LINUX)
     }
 
-    fn read(&self, name: &str) -> Result<Checked> {
+    fn read(&self, name: &str, build: &Build) -> Result<Checked> {
         let dump = Config::load()?.dump();
-        Checked::new(&dump, &Start::read(&self.starts, name)?)
+        crate::check::read(&dump, &self.starts, name, build)
     }
 
     fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {

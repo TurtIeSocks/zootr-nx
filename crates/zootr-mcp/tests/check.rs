@@ -74,11 +74,14 @@ fn a_start_for_another_build_exits_non_zero_with_its_line() {
     let Some(dump) = dump() else {
         return;
     };
-    let text = format!("build = \"fake-other\"\nnote = \"a fake start\"\n{QUESTION}");
+    let text = format!(
+        "build = \"fake-other\"\nnote = \"a fake start\"\n[setup]\ngive = [\"Item_FakeHammer\"]\n{QUESTION}"
+    );
     let out = check(&dump, "fake-away", &text);
     let said = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success(), "{said}");
     let line = "start fake-away is for build fake-other and this server is main's: \
         the lead runs `zootr-mcp check fake-away`, then dispatches again";
     assert!(said.contains(line), "{said}");
+    assert!(!said.contains("Item_FakeHammer"), "{said}");
 }

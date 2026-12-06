@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use anyhow::{Result, bail};
+use std::error::Error;
 
 /// The build a start or a server that names none is.
 const MAIN: &str = "main";
@@ -15,6 +15,19 @@ pub struct Build {
     pub commit: Option<String>,
 }
 
+/// A start written for another build: its `Display` is the line the lead
+/// reads.
+#[derive(Debug)]
+pub struct WrongBuild(String);
+
+impl fmt::Display for WrongBuild {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Error for WrongBuild {}
+
 impl Build {
     /// The build `name`, `main` when none, with its `commit` text.
     pub fn new(name: Option<String>, commit: Option<String>) -> Self {
@@ -26,18 +39,18 @@ impl Build {
 
     /// Whether a start named `start` and written for `theirs` (`None`
     /// being main) is for this build. Refuses with the lead's next step.
-    pub fn allows(&self, start: &str, theirs: Option<&str>) -> Result<()> {
+    pub fn allows(&self, start: &str, theirs: Option<&str>) -> Result<(), WrongBuild> {
         let theirs = theirs.unwrap_or(MAIN);
         let ours = &self.name;
         let next = format!("the lead runs `zootr-mcp check {start}`, then dispatches again");
         match (theirs == *ours, theirs == MAIN) {
             (true, _) => Ok(()),
-            (false, true) => {
-                bail!("start {start} names no build and this server is {ours}'s: {next}")
-            }
-            (false, false) => {
-                bail!("start {start} is for build {theirs} and this server is {ours}'s: {next}")
-            }
+            (false, true) => Err(WrongBuild(format!(
+                "start {start} names no build and this server is {ours}'s: {next}"
+            ))),
+            (false, false) => Err(WrongBuild(format!(
+                "start {start} is for build {theirs} and this server is {ours}'s: {next}"
+            ))),
         }
     }
 }
@@ -66,7 +79,7 @@ mod tests {
     }
 
     fn said(build: &Build, theirs: Option<&str>) -> String {
-        format!("{:#}", build.allows("fake-start", theirs).unwrap_err())
+        build.allows("fake-start", theirs).unwrap_err().to_string()
     }
 
     #[test]

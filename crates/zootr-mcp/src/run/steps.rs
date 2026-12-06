@@ -6,6 +6,7 @@ use zootr::progress::Stopper;
 use zootr_live::play::boot::Unbooted;
 
 use super::{Runner, Step, Stepped, cancelled};
+use crate::build::WrongBuild;
 use crate::end::End;
 use crate::frame::Run;
 use crate::said::Said;
@@ -15,11 +16,14 @@ impl Runner {
         if let Some(why) = self.world.refuses() {
             return Err(Said::refused("off Linux", why).into());
         }
-        let checked = self.world.read(name);
-        let checked = checked.map_err(|e| Said::refused("bad start", format!("{e:#}")))?;
-        let build = &self.shots.files().build;
-        let allowed = build.allows(&checked.name, checked.build.as_deref());
-        allowed.map_err(|e| Said::refused("wrong build", format!("{e:#}")))?;
+        let checked = self.world.read(name, &self.shots.files().build);
+        let checked = checked.map_err(|e| {
+            let outcome = match e.is::<WrongBuild>() {
+                true => "wrong build",
+                false => "bad start",
+            };
+            Said::refused(outcome, format!("{e:#}"))
+        })?;
         let mut record = self.record();
         record.checked = Some(Arc::new(checked));
         record.step = Step::Queue;
@@ -442,6 +446,19 @@ mod tests {
         );
         let why = "start fake-other is for build fake-branch and this server is main's: \
             the lead runs `zootr-mcp check fake-other`, then dispatches again";
+        assert_eq!(said["why"], why, "{said}");
+        client.cancel().await.unwrap();
+        assert_eq!(world.log(), ["read"]);
+    }
+
+    #[tokio::test]
+    async fn a_start_for_another_build_is_wrong_build_even_with_names_this_build_refuses() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-other-bad")).await;
+        assert_eq!(said["outcome"], "wrong build", "{said}");
+        let why = "start fake-other-bad is for build fake-branch and this server is main's: \
+            the lead runs `zootr-mcp check fake-other-bad`, then dispatches again";
         assert_eq!(said["why"], why, "{said}");
         client.cancel().await.unwrap();
         assert_eq!(world.log(), ["read"]);
