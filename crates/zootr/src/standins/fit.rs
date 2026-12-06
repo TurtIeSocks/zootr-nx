@@ -111,14 +111,17 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 }
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
-/// `template`: its lean pose ([`lean_pose`]), a song its medallion's
-/// ([`medallions::pose`]), else the first other archive `item` plays
-/// there, else the token's. It lies as that pose leaves it,
-/// spinning about up: a tipped spin would tumble (the maintainer,
-/// 2026-11-28).
+/// `template`: its lean pose ([`lean_pose`]), the bottle's for one of
+/// [`STRAIGHT`], a song its medallion's ([`medallions::pose`]), else the
+/// first other archive `item` plays there, else the token's. It lies as
+/// that pose leaves it, spinning about up: a tipped spin would tumble
+/// (the maintainer, 2026-11-28).
 pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
     if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
+    }
+    if model(actor, &item.name)?.is_some_and(|m| STRAIGHT.iter().any(|s| m == s.get())) {
+        return Ok(own_pose(item::BOTTLE));
     }
     // The song's own pack names no animations: its medallion's are lent
     // at write time, so the token's would lay it flat.
@@ -144,6 +147,13 @@ const LEANERS: [&Name; 2] = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_RANGE_BOW
 /// took no cursor in the Kokiri Shop: moving onto them left it on the
 /// item before. Off the shelf they spin standing, as they always have.
 const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
+
+/// The models whose own pose leaves them aslant off the shelf, which
+/// stand straight up in the bottle's instead: its turns the root a plain
+/// −90° about X, standing a model that lies along its Z on end. The
+/// Kokiri Sword's own rolls it 40° besides, so it lay on the ground on
+/// its side (#912).
+const STRAIGHT: [&Name; 1] = [actor::WEAPON_SWORD_KOKIRI];
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
 /// on a `shelf` one of [`SHELF_LEANERS`].
@@ -297,6 +307,26 @@ mod tests {
                     (biggoron.as_ref().unwrap(), true, None)
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_kokiri_sword_stands_straight_up_off_the_shelf() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let sword = ActorPack::load(&romfs, item::SWORD_KOKIRI).unwrap();
+        for template in crate::pickups::TEMPLATES {
+            let template = ActorPack::load(&romfs, template).unwrap();
+            let hull = |pose: &str| {
+                let shown = heights::shown(&template, &sword, Role::Rest, Some(pose)).unwrap();
+                shown.hull(&tables.actor, &sword.name).unwrap()
+            };
+            let pose = rest_pose(&tables.actor, &template, &sword).unwrap();
+            assert_eq!(pose, own_pose(item::BOTTLE), "on {}", template.name);
+            // Its height is its whole length, which lies along its own Z
+            // in the token's pose: its own pose rolled it 40° aslant.
+            let (height, length) = (hull(&pose).reach(1), hull(TOKEN_POSE).reach(2));
+            assert!((height - length).abs() < 0.01, "on {}", template.name);
         }
     }
 
