@@ -1,13 +1,14 @@
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
 
-# Richard's owner in the back alley, at night.
+# Richard's owner, at night. Richard goes missing only once the Kakariko
+# gate is open: before, she keeps him at home and has no reward to give.
 [[check]]
 hash = 11342286987436207867
 name = "Market Lost Dog"
 place = "market-child"
 era = "child"
-needs = "always"
+needs = "kakariko-gate-open"
 
 # The Poe collector's bottle, for the Big Poes' points. The rule is the
 # Big Poes' in Ship of Harkinian.

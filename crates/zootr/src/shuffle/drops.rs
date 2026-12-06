@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use super::Placement;
-use crate::checks::{Drop, ItemCheck};
+use crate::checks::{self, Drop, ItemCheck};
 use crate::progressive::Lines;
 use crate::{ammo, gifts};
 
@@ -26,13 +26,15 @@ pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> Ha
     let entry = |c: &ItemCheck, item: &str, placed: bool| {
         // The bean is given as the pack of ten.
         let given = crate::beans::given(item);
-        let d = if !gifts::is_gift(c) {
-            drop(given, lines)
-        } else if gifts::is_prize(c) {
+        let d = if gifts::is_prize(c) {
             // A minigame's chest can't be a substitute chest.
             Drop::from(ammo::copy(item, lines).unwrap_or_else(|| given.to_owned()))
+        } else if !gifts::is_gift(c) && checks::is_chest(&c.holder) {
+            drop(given, lines)
         } else {
-            // The deal keeps swaps off gifts.
+            // The deal keeps swaps off gifts, and off the Boss Rush's pots:
+            // a swap turns its holder into a substitute chest, which breaks
+            // a pot. Inside, Link carries the Hall's pouch anyway.
             Drop::from(given.to_owned())
         };
         // A placed trap chest turns plain even holding its own Red Rupee:
@@ -80,6 +82,25 @@ mod tests {
         }
         let p = shuffle(&checks, 7, &none, &game(false, &[])).unwrap();
         assert!(drops(&checks, &p, Lines::default()).is_empty());
+    }
+
+    /// A swap turns its holder into a substitute chest, which would break
+    /// a pot: a Boss Rush pot, which no gift takes, keeps its magic jar.
+    #[test]
+    fn only_a_chest_takes_a_swap() {
+        needs_names!();
+        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        let pot = ItemCheck {
+            holder: "Obj_Pot_FakeDream".into(),
+            ..chest(1, jar)
+        };
+        let lines = Lines::widest(false);
+        let placed = |check| [Placement { check, item: jar }];
+        let d = drops(std::slice::from_ref(&pot), &placed(&pot), lines);
+        assert_eq!(d.get(&pot.hash), None);
+        let box_ = chest(2, "Item_A");
+        let d = drops(std::slice::from_ref(&box_), &placed(&box_), lines);
+        assert_eq!(d[&box_.hash].item, ammo::WITHOUT);
     }
 
     /// A minigame's chest can't turn into a substitute one, so it drops

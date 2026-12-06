@@ -1,13 +1,14 @@
 //! A [`Need`] as a rule tree: `true`, `false`, `{items, count}`,
 //! `{setting}`, `{all}` and `{any}`.
 
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use super::export::Namer;
-use crate::rules::{Have, Need};
+use crate::rules::{Have, Need, flag_hash};
 use crate::settings::{PROGRESSIVE, value_word};
 use crate::world::Era;
 
@@ -76,15 +77,16 @@ impl<'a> Rules<'a> {
             Need::Setting(id) => json!({ "setting": id }),
             Need::Flag(f) if self.start.flag(f) => true.into(),
             Need::Flag(f) => {
-                let mut rules: Vec<Value> = self
-                    .flag_settings
-                    .get(f)
-                    .into_iter()
+                let mut rules: Vec<Value> = (by_flag(self.flag_settings, f).into_iter())
                     .flatten()
                     .cloned()
                     .collect();
                 // A room's flag is an event, given where the room is.
-                if let Some(events) = self.givers.get(f.as_str()) {
+                let events: Vec<String> = (by_flag(self.givers, f).into_iter())
+                    .flatten()
+                    .cloned()
+                    .collect();
+                if !events.is_empty() {
                     self.used.extend(events.iter().cloned());
                     rules.push(json!({ "items": events, "count": 1 }));
                 }
@@ -286,9 +288,32 @@ pub(super) fn any(rules: Vec<Value>) -> Value {
     }
 }
 
+/// What `map` keeps for `flag`, as named or as its `#hash`. Logic matches
+/// the two either way round ([`Have::flag`]), and what gives a flag (a
+/// room's `[[flag]]`, a flag `[[source]]`) names it by its `#hash`, while
+/// what waits on it may use the game's name: the Gold Skulltula on a soil
+/// patch waits on the soil's flag by name.
+fn by_flag<'m, K: Borrow<str> + Ord, V>(map: &'m BTreeMap<K, V>, flag: &str) -> Vec<&'m V> {
+    let hashed = flag_hash(flag).map(|h| format!("#{h:08x}"));
+    let other = hashed.filter(|h| h != flag);
+    ([Some(flag), other.as_deref()].into_iter().flatten())
+        .filter_map(|k| map.get(k))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flag_is_found_under_its_name_or_its_hash() {
+        let name = "FakeSoil_Flag";
+        let hash = format!("#{:08x}", flag_hash(name).unwrap());
+        let givers = BTreeMap::from([(hash.as_str(), vec!["Fake Soil".to_owned()])]);
+        assert_eq!(by_flag(&givers, name), [&vec!["Fake Soil".to_owned()]]);
+        assert_eq!(by_flag(&givers, &hash), [&vec!["Fake Soil".to_owned()]]);
+        assert!(by_flag(&givers, "FakeOther_Flag").is_empty());
+    }
 
     #[test]
     fn all_and_any_fold_constants() {
