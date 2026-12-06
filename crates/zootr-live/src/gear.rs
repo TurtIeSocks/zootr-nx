@@ -3,17 +3,25 @@
 //! taken off from the menu, which also puts items on ZR.
 
 use std::fmt;
+use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
+use ounce_formats::Romfs;
 use serde::Serialize;
 
 use crate::dev::Dev;
+use crate::dev::aim::{self, Aimed, Weapon};
 use crate::gamedata::GameData;
 use crate::known::{Name, actor};
 use crate::live::{self, Memory};
 use crate::play::Input;
+use crate::target::Target;
+
+/// How long an [`item`] call takes at most: the menu's walk to put it on,
+/// then an aim's turns and its shot's flight.
+pub const BUDGET: Duration = Duration::from_secs(60);
 
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";
@@ -131,13 +139,46 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<()> {
+    put_on(dev, gd, input, item, false)
+}
+
+/// [`equip`], with Link's count of `item` written back after the give
+/// when `keep`, whatever it was: the give sets it to 1.
+pub(crate) fn put_on<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+    keep: bool,
+) -> Result<()> {
     let item = named(item);
-    dev.give(gd, item, 1)?;
+    let stock = match keep {
+        true => crate::inventory::stock(gd, item)?,
+        false => None,
+    };
+    keeping(dev.game(), dev.global(), stock, || dev.give(gd, item, 1))?;
     for (button, wait) in steps(item) {
         input.press(button)?;
         sleep(wait);
     }
     Ok(())
+}
+
+/// Run `give`, the count at `stock` (an Int's hash, when the item has a
+/// count) as it was after: whatever it was, zero included.
+fn keeping<M: Memory>(
+    mem: &M,
+    global: u64,
+    stock: Option<u32>,
+    give: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    let Some(hash) = stock else {
+        return give();
+    };
+    let was = live::value(mem, global, hash)?;
+    let was = i32::from_le_bytes(was.as_slice().try_into().context("a count is 4 bytes")?);
+    give()?;
+    live::set(mem, global, hash, &was.to_string())
 }
 
 /// What [`equip`] of `item` came to.
@@ -180,11 +221,281 @@ pub fn equip_item<M: Memory, I: Input>(
     input: &mut I,
     item: &str,
 ) -> Result<Equipped> {
-    match crate::dev::aim::weapon(item) {
-        Some(w) => crate::dev::aim::equip(dev, gd, input, w)?,
-        None => equip(dev, gd, input, item)?,
+    wield(dev, gd, input, item, false)
+}
+
+/// [`equip_item`], each give leaving Link's count as it was when `keep`.
+fn wield<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    item: &str,
+    keep: bool,
+) -> Result<Equipped> {
+    match aim::weapon(item) {
+        Some(w) => aim::equip_with(dev, gd, input, w, keep)?,
+        None => put_on(dev, gd, input, item, keep)?,
     }
     equipped(dev, gd, item)
+}
+
+/// How many of the closest names a word that names no item is offered.
+const CLOSEST: usize = 5;
+
+/// Why an item call pressed nothing.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "refused", rename_all = "snake_case")]
+pub enum Refused {
+    /// `item` names no item `find` knows. `closest` are the nearest that do.
+    Unnamed { item: String, closest: Vec<String> },
+    /// `item` names an item, but none the menu puts on: a song, a wallet,
+    /// a bag, a key and the like, which Link holds without wielding.
+    OffMenu { item: String },
+    /// Link doesn't hold `item`. `held` is what he holds that the menu
+    /// puts on.
+    Unheld { item: String, held: Vec<String> },
+    /// `item` doesn't fire at a target. `aimed` are those that do.
+    Unaimed { item: String, aimed: Vec<String> },
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Unnamed { item, closest } if closest.is_empty() => {
+                write!(f, "{item} names no item, and none is close")
+            }
+            Self::Unnamed { item, closest } => {
+                write!(f, "{item} names no item. Closest: {}", closest.join(", "))
+            }
+            Self::OffMenu { item } => write!(
+                f,
+                "{item} isn't put on from the menu: item takes what goes on ZR, \
+                 a mask, a trade item, a sword, a shield, a tunic or boots"
+            ),
+            Self::Unheld { item, held } if held.is_empty() => {
+                write!(
+                    f,
+                    "Link doesn't hold {item}. He holds nothing the menu puts on"
+                )
+            }
+            Self::Unheld { item, held } => {
+                write!(f, "Link doesn't hold {item}. He holds {}", held.join(", "))
+            }
+            Self::Unaimed { item, aimed } => {
+                write!(f, "{item} can't be aimed. These can: {}", aimed.join(", "))
+            }
+        }
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// The top tier held of each of `cells`, given whether each tier is held,
+/// cell by cell.
+fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
+    let mut held = held.iter().copied();
+    (cells.iter())
+        .filter_map(|cell| {
+            let on: Vec<_> = (cell.iter())
+                .filter(|_| held.next().unwrap_or(false))
+                .collect();
+            on.last().map(|&&n| n)
+        })
+        .collect()
+}
+
+/// What Link holds that the menu puts on, each cell's top tier, read in
+/// one request.
+pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
+    let key = crate::inventory::held_key(gd)?;
+    let cells = crate::inventory::menu();
+    let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
+    let on = live::nonzero(dev.game(), dev.global(), &keys)?;
+    Ok(tops(&cells, &on))
+}
+
+/// The menu's names `word` may mean, any of which Link may hold: what a
+/// name `give` takes, a `--start` word, or a progressive line's word or id
+/// (each of its levels) names. Refused with the closest of `items` (what
+/// `find` lists) when it names none, and as off the menu when what it
+/// names isn't put on from there.
+fn names_of(word: &str, items: &[String]) -> Result<Vec<String>, Refused> {
+    let line = crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word));
+    let named: Vec<&str> = match line {
+        Some(line) => (line.levels.iter())
+            .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
+            .collect(),
+        None if named(word) != word || items.iter().any(|i| i == word) => vec![named(word)],
+        None => vec![],
+    };
+    if !named.is_empty() {
+        let menu = crate::inventory::menu().concat();
+        let on: Vec<String> = (named.into_iter())
+            .filter(|n| menu.iter().any(|m| m.get() == *n))
+            .map(str::to_owned)
+            .collect();
+        return match on.is_empty() {
+            true => Err(Refused::OffMenu { item: word.into() }),
+            false => Ok(on),
+        };
+    }
+    let closest = crate::find::ranked(word, items.iter().map(String::as_str));
+    Err(Refused::Unnamed {
+        item: word.into(),
+        closest: (closest.into_iter().take(CLOSEST))
+            .map(str::to_owned)
+            .collect(),
+    })
+}
+
+/// The one of `names` (what `typed` names) that Link holds, refused with
+/// what he holds otherwise, naming it as typed.
+fn check_held(
+    typed: &str,
+    names: &[String],
+    held: &[&'static Name],
+) -> Result<&'static Name, Refused> {
+    let found = held.iter().find(|h| names.iter().any(|n| n == h.get()));
+    found.copied().ok_or_else(|| Refused::Unheld {
+        item: typed.into(),
+        held: held.iter().map(|h| h.get().to_owned()).collect(),
+    })
+}
+
+/// The hash of Link's count of `item` and its value as read: `None` for
+/// what has no count.
+fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u32, String)>> {
+    let Some(hash) = crate::inventory::stock(gd, item)? else {
+        return Ok(None);
+    };
+    Ok(Some((
+        hash,
+        live::read(dev.game(), gd, dev.global(), hash)?,
+    )))
+}
+
+/// How many of `item` Link holds: `None` for what has no count.
+pub(crate) fn count<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<i32>> {
+    let Some((_, n)) = stock(dev, gd, item)? else {
+        return Ok(None);
+    };
+    let n = n
+        .parse()
+        .with_context(|| format!("{item}'s count reads {n}"))?;
+    Ok(Some(n))
+}
+
+/// [`equip_item`] of the one of `names` (what `typed` names) Link holds,
+/// refused with what he holds otherwise. The give that moves the menu's
+/// cursor to it keeps his count.
+pub fn equip_held<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    typed: &str,
+    names: &[String],
+) -> Result<Equipped> {
+    let item = check_held(typed, names, &menu_held(dev, gd)?)?;
+    wield(dev, gd, input, item.get(), true)
+}
+
+/// The weapons among `names`.
+fn weapons(names: &[String]) -> impl Iterator<Item = Weapon> + '_ {
+    names.iter().filter_map(|n| aim::weapon(n))
+}
+
+/// The weapon of `names` that ZR, holding `ring`, holds already. Known for
+/// a weapon alone: the menu's names of the other ZR items aren't.
+fn already_on(names: &[String], ring: Option<Weapon>) -> Option<Weapon> {
+    ring.filter(|&r| weapons(names).any(|w| w == r))
+}
+
+/// The weapon of `names` (what `typed` names), refused with those there
+/// are.
+fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
+    weapons(names).next().ok_or_else(|| Refused::Unaimed {
+        item: typed.into(),
+        aimed: (Weapon::ALL.iter())
+            .map(|w| w.item().get().to_owned())
+            .collect(),
+    })
+}
+
+/// The menu's names `name` may mean, as [`item`] reads it from `items`
+/// (what `find` lists) before the game is read: refused as it refuses
+/// them, and when `aimed` unless one is a weapon.
+pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String>, Refused> {
+    let names = names_of(name, items)?;
+    if aimed {
+        aimable(name, &names)?;
+    }
+    Ok(names)
+}
+
+/// What an item call came to.
+#[derive(Debug, Serialize)]
+pub struct Wielded {
+    pub item: String,
+    /// Whether the menu put it on: not when ZR held it already.
+    pub equipped: bool,
+    /// What ZR holds after, for a ZR item.
+    pub zr: Option<String>,
+    /// With a target, whether the evidence says the shot hit, and the shot.
+    pub hit: Option<bool>,
+    pub aimed: Option<Aimed>,
+}
+
+impl fmt::Display for Wielded {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.equipped {
+            true => write!(f, "equipped {}", self.item)?,
+            false => write!(f, "{} was on ZR", self.item)?,
+        }
+        if let Some(zr) = &self.zr {
+            write!(f, ": ZR holds {zr}")?;
+        }
+        if let Some(aimed) = &self.aimed {
+            write!(f, "\n{aimed}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Put `name` (a name `give` or `--start` takes) on if Link holds it and
+/// ZR doesn't already, and with `at`, aim it there and fire. Nothing is
+/// given that he lacks.
+pub fn item<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    romfs: &Romfs,
+    game: &Path,
+    name: &str,
+    at: Option<&Target>,
+) -> Result<Wielded> {
+    let names = wieldable(name, &crate::find::items(romfs)?, at.is_some())?;
+    let ring = match weapons(&names).next() {
+        Some(_) => Weapon::on_ring(&on_zr(dev, gd)?),
+        None => None,
+    };
+    let on = already_on(&names, ring);
+    let item = match on {
+        Some(w) => w.item().get().to_owned(),
+        None => equip_held(dev, gd, input, name, &names)?.item,
+    };
+    // Whatever ZR holds now: nothing left to equip, so nothing to give.
+    let aimed = match at {
+        Some(at) => Some(aim::aim(dev, gd, input, romfs, game, at, None)?),
+        None => None,
+    };
+    let Equipped { item, zr } = equipped(dev, gd, &item)?;
+    Ok(Wielded {
+        item,
+        equipped: on.is_none(),
+        zr,
+        hit: aimed.as_ref().map(Aimed::hit),
+        aimed,
+    })
 }
 
 /// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
@@ -274,6 +585,288 @@ mod tests {
             toggles(false, &(false, zora)).is_empty(),
             "the tunic stays on"
         );
+    }
+
+    #[test]
+    fn what_he_holds_is_each_cells_top_tier_held() {
+        let cells = vec![
+            vec![item::HOOKSHOT, item::LONGSHOT],
+            vec![item::DEKU_STICK],
+            vec![item::BOOMERANG],
+        ];
+        let held = tops(&cells, &[true, true, false, true]);
+        assert_eq!(held, [item::LONGSHOT, item::BOOMERANG]);
+        assert_eq!(
+            tops(&cells, &[true, false, true, false]),
+            [item::HOOKSHOT, item::DEKU_STICK]
+        );
+    }
+
+    /// What `word` names, `find` listing it.
+    fn names(word: &str) -> Vec<String> {
+        names_of(word, &[word.to_owned()]).unwrap()
+    }
+
+    #[test]
+    fn an_item_he_doesnt_hold_is_refused_with_what_he_does() {
+        let held = [item::LONGSHOT, item::BOOMERANG];
+        let boomerang = names(item::BOOMERANG.get());
+        assert_eq!(
+            check_held("boomerang", &boomerang, &held),
+            Ok(item::BOOMERANG)
+        );
+        let refused = check_held("hookshot", &names("hookshot"), &held).unwrap_err();
+        assert_eq!(
+            refused,
+            Refused::Unheld {
+                item: "hookshot".into(),
+                held: vec![item::LONGSHOT.get().into(), item::BOOMERANG.get().into()],
+            }
+        );
+        assert_eq!(
+            refused.to_string(),
+            format!(
+                "Link doesn't hold hookshot. He holds {}, {}",
+                item::LONGSHOT.get(),
+                item::BOOMERANG.get()
+            )
+        );
+        let none = check_held("hookshot", &names("hookshot"), &[]).unwrap_err();
+        assert!(
+            none.to_string()
+                .ends_with("He holds nothing the menu puts on")
+        );
+        let json = serde_json::to_value(&none).unwrap();
+        assert_eq!(json["refused"], "unheld");
+    }
+
+    #[test]
+    fn a_progressive_word_is_held_by_whichever_level_he_holds() {
+        let line = crate::progressive::named(item::LONGSHOT).unwrap();
+        for word in [line.word(), line.id()] {
+            let names = names(&word);
+            let held = [item::BOOMERANG, item::LONGSHOT];
+            assert_eq!(check_held(&word, &names, &held), Ok(item::LONGSHOT));
+        }
+    }
+
+    #[test]
+    fn a_word_that_names_no_item_is_refused_with_the_closest() {
+        let items = ["Item_FakeBomb", "Item_FakeBombBag", "Item_FakeHook"].map(String::from);
+        let refused = names_of("bomb", &items).unwrap_err();
+        let Refused::Unnamed { item, closest } = &refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(item, "bomb");
+        assert_eq!(closest, &["Item_FakeBomb", "Item_FakeBombBag"]);
+        assert!(
+            refused
+                .to_string()
+                .starts_with("bomb names no item. Closest: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "unnamed"
+        );
+        let none = names_of("Fake", &[]).unwrap_err();
+        assert_eq!(none.to_string(), "Fake names no item, and none is close");
+    }
+
+    /// Checks what each of `items` (what `find` lists) resolves to against
+    /// what the menu puts on: never unnamed, only menu names when taken,
+    /// and taken whenever the start word, line or name itself is one the
+    /// menu puts on. The words refused as off the menu.
+    fn taken_as_the_menu_has_it(items: &[String]) -> Vec<String> {
+        let menu: Vec<&str> = (crate::inventory::menu().concat().into_iter())
+            .map(|n| n.get())
+            .collect();
+        let line =
+            |w: &str| crate::progressive::by_word(w).or_else(|| crate::progressive::by_id(w));
+        let mut off = vec![];
+        for word in items {
+            let own: Vec<&str> = match line(word) {
+                Some(l) => (l.levels.iter())
+                    .flat_map(|&(d, p)| [d.get(), p.get()])
+                    .collect(),
+                None => (crate::starting::WORDS.iter())
+                    .find(|(w, _)| w == word)
+                    .map_or(vec![word.as_str()], |(_, a)| vec![a.get()]),
+            };
+            let on: Vec<&str> = own.into_iter().filter(|n| menu.contains(n)).collect();
+            match names_of(word, items) {
+                Ok(names) => {
+                    assert!(!names.is_empty(), "{word}");
+                    for n in &names {
+                        assert!(menu.contains(&n.as_str()), "{word} gave {n}, off the menu");
+                    }
+                    for n in &on {
+                        assert!(names.iter().any(|x| x == n), "{word} lost {n}: {names:?}");
+                    }
+                }
+                Err(Refused::OffMenu { .. }) => {
+                    assert!(on.is_empty(), "{word} names {on:?}, on the menu");
+                    off.push(word.clone());
+                }
+                Err(other) => panic!("{word}: {other}"),
+            }
+        }
+        off
+    }
+
+    #[test]
+    fn every_word_and_id_find_offers_is_taken_as_the_menu_has_it() {
+        let menu = crate::inventory::menu().concat();
+        let offered = (crate::starting::word_list().into_iter())
+            .chain(crate::progressive::ids())
+            .chain(menu.iter().map(|n| n.get().to_owned()));
+        let items: Vec<String> = offered.collect();
+        let off = taken_as_the_menu_has_it(&items);
+        // Every cell of the menu is reached by its own name.
+        for n in &menu {
+            assert!(!off.contains(&n.get().to_owned()), "{n}");
+        }
+        for word in ["deku-sticks", "slingshot", "deku-shield"] {
+            assert!(!off.contains(&word.to_owned()), "{word}");
+        }
+        for word in ["bomb-bag", "nut-bag"] {
+            assert!(off.contains(&word.to_owned()), "{word}: {off:?}");
+        }
+    }
+
+    #[test]
+    fn every_name_finds_item_list_holds_is_taken_as_the_menu_has_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let items = crate::find::items(&romfs).unwrap();
+        assert!(items.len() > 100, "{}", items.len());
+        let off = taken_as_the_menu_has_it(&items);
+        assert!(off.len() < items.len(), "{off:?}");
+    }
+
+    #[test]
+    fn a_word_off_the_menu_is_refused_saying_why() {
+        let refused = names_of("bomb-bag", &[]).unwrap_err();
+        assert_eq!(
+            refused,
+            Refused::OffMenu {
+                item: "bomb-bag".into()
+            }
+        );
+        assert!(
+            refused
+                .to_string()
+                .starts_with("bomb-bag isn't put on from the menu: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "off_menu"
+        );
+    }
+
+    #[test]
+    fn a_refusal_names_the_item_as_it_was_typed() {
+        let held = [actor::WEAPON_RANGE_SLING_SHOT];
+        let sling = names("slingshot");
+        assert_eq!(
+            check_held("slingshot", &sling, &held),
+            Ok(actor::WEAPON_RANGE_SLING_SHOT),
+            "a start word"
+        );
+        let typed = |word: &str| match check_held(word, &names(word), &held).unwrap_err() {
+            Refused::Unheld { item, .. } => item,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(typed("hookshot"), "hookshot");
+        assert_eq!(typed("deku-sticks"), "deku-sticks");
+        assert_eq!(typed(item::HOOKSHOT.get()), item::HOOKSHOT.get());
+    }
+
+    #[test]
+    fn zr_holds_a_weapon_already_by_its_ring_name() {
+        let on = |word: &str, ring: &str| already_on(&names(word), Weapon::on_ring(ring));
+        assert_eq!(on("slingshot", "SlingShot"), Some(Weapon::Slingshot));
+        assert_eq!(on(item::LONGSHOT.get(), "Longshot"), Some(Weapon::Longshot));
+        assert_eq!(on("bow", "SlingShot"), None);
+        assert_eq!(on("deku-sticks", "Empty"), None, "no ring name known");
+    }
+
+    #[test]
+    fn an_item_that_cant_be_aimed_is_refused_with_those_that_can() {
+        assert_eq!(
+            aimable("slingshot", &names("slingshot")),
+            Ok(Weapon::Slingshot)
+        );
+        let refused = aimable("deku-shield", &names("deku-shield")).unwrap_err();
+        let Refused::Unaimed { item, aimed } = &refused else {
+            panic!("{refused:?}");
+        };
+        assert_eq!(item, "deku-shield");
+        assert_eq!(aimed.len(), 5);
+        assert!(aimed.contains(&self::item::LONGSHOT.get().to_owned()));
+        assert!(
+            refused
+                .to_string()
+                .starts_with("deku-shield can't be aimed. These can: ")
+        );
+        assert_eq!(
+            serde_json::to_value(&refused).unwrap()["refused"],
+            "unaimed"
+        );
+    }
+
+    #[test]
+    fn a_give_leaves_the_count_as_it_was_at_every_count() {
+        use crate::live::tests::{hash, ints};
+        let stock = hash(2, 0);
+        fn count(mem: &crate::live::tests::Fake, stock: u32) -> i32 {
+            let bytes = live::value(mem, 0x1000, stock).unwrap();
+            i32::from_le_bytes(bytes[..].try_into().unwrap())
+        }
+        for was in [0, 1, 30, -1] {
+            let mem = ints([was as u32, 0]);
+            let mut gave = false;
+            let give = || {
+                gave = true;
+                // The grant sets the count to 1, as the game's does.
+                live::set(&mem, 0x1000, stock, "1")
+            };
+            keeping(&mem, 0x1000, Some(stock), give).unwrap();
+            assert!(gave);
+            assert_eq!(count(&mem, stock), was);
+        }
+        // An item with no count: the give stands.
+        let mem = ints([5, 0]);
+        keeping(&mem, 0x1000, None, || live::set(&mem, 0x1000, stock, "1")).unwrap();
+        assert_eq!(count(&mem, stock), 1);
+    }
+
+    #[test]
+    fn wielded_says_what_zr_holds_and_the_hit_as_a_field() {
+        let put_on = Wielded {
+            item: item::BOOMERANG.get().into(),
+            equipped: true,
+            zr: Some("Boomerang".into()),
+            hit: None,
+            aimed: None,
+        };
+        assert_eq!(
+            put_on.to_string(),
+            format!("equipped {}: ZR holds Boomerang", item::BOOMERANG.get())
+        );
+        let json = serde_json::to_value(&put_on).unwrap();
+        assert_eq!(json["zr"], "Boomerang");
+        assert!(json["hit"].is_null());
+        let held = Wielded {
+            equipped: false,
+            hit: Some(true),
+            ..put_on
+        };
+        assert_eq!(
+            held.to_string(),
+            format!("{} was on ZR: ZR holds Boomerang", item::BOOMERANG.get())
+        );
+        assert_eq!(serde_json::to_value(&held).unwrap()["hit"], true);
     }
 
     #[test]

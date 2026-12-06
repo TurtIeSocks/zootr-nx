@@ -3,18 +3,23 @@
 
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
-use zootr_live::dev::State;
+use zootr::config::TestSetup;
+use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
+use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
 use zootr_live::nav::bounds::Where;
 
-use crate::said::Said;
+use crate::said::{Link, Said};
+use crate::slot::Reached;
+use crate::world::Known;
 
 /// A sense's budget.
 pub const SENSE: Duration = Duration::from_secs(10);
@@ -30,6 +35,30 @@ pub trait Play: Send {
     /// Whether `at` is in bounds, on the map and age `state` read after
     /// the settle, or read now when not given.
     fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where>;
+
+    /// Loading or in an event, so not in play.
+    fn busy(&mut self) -> Result<bool>;
+
+    /// Link's hearts, in quarters.
+    fn hearts(&mut self) -> Result<i32>;
+
+    /// The menu's name for what ZR holds.
+    fn zr(&mut self) -> Result<String>;
+
+    /// A PNG of the game's picture, written to `to`.
+    fn shot(&mut self, to: &Path) -> Result<()>;
+
+    /// `lines`, `NAME=VALUE` goals, as the game holds them now.
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>>;
+
+    /// The spot beside `setup`'s `near`, on its spawn's map or Link's.
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>>;
+
+    /// Press A while the screen is busy, up to a dozen times.
+    fn dismiss(&mut self) -> Result<Dismissed>;
+
+    /// The game and its files as a tool's verb in the library takes them.
+    fn reached(&mut self) -> Result<Reached<'_>>;
 
     /// Where Link stands, and whether that's in bounds, as `zootr dev
     /// where` reads it.
@@ -57,21 +86,64 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
     }
 }
 
+/// A verb's answer, its refusal when the library refused, or its give-up
+/// when it failed short of ending the connection.
+pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
+    let said = |err| Said::refusal(&err).unwrap_or_else(|| failed(&err));
+    unless_final(done).map(|done| done.unwrap_or_else(said))
+}
+
+/// `said` with what every answer from the game says beside the verb's
+/// own: where Link is and what he has, and whether the screen is busy.
+/// What can't be read is left out, and nothing more is read once a read
+/// is `spent`, failed for good: the connection is dropped after the call.
+pub(crate) fn completed(game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
+    let link = match said.link {
+        Some(link) => Some(link),
+        None => best(spent, || game.placed()).map(|p| Link::placed(&p)),
+    };
+    let link = link.map(|link| Link {
+        hearts: best(spent, || game.hearts()).map(|q| q as f32 / 4.0),
+        zr: best(spent, || game.zr()),
+        ..link
+    });
+    let open = best(spent, || game.busy());
+    Said { link, open, ..said }
+}
+
+/// `read`, unless an earlier read was `spent`: failed for good. A read
+/// that fails is `None`, and spends the rest when it failed for good.
+pub(crate) fn best<T>(spent: &mut bool, read: impl FnOnce() -> Result<T>) -> Option<T> {
+    if *spent {
+        return None;
+    }
+    match read() {
+        Ok(read) => Some(read),
+        Err(e) => {
+            *spent = live::is_final(&e);
+            None
+        }
+    }
+}
+
 /// Opens a connection to the run's game whose waits end at the deadline
 /// given.
 pub type Reach = Box<dyn FnMut(&Deadline) -> Result<Box<dyn Play>> + Send>;
 
-/// The run: how to reach its game, and the connection while one is open.
+/// The run: how to reach its game, what its calls check their arguments
+/// by, and the connection while one is open.
 pub struct Run {
     reach: Reach,
+    known: Arc<Known>,
     deadline: Deadline,
     game: Option<Box<dyn Play>>,
 }
 
 impl Run {
-    pub fn new(reach: Reach) -> Self {
+    pub fn new(reach: Reach, known: Arc<Known>) -> Self {
         Self {
             reach,
+            known,
             deadline: Deadline::default(),
             game: None,
         }
@@ -79,7 +151,8 @@ impl Run {
 
     /// `verb` on the game within `budget`, connecting first when no
     /// connection is open. A verb out of time or crashed drops the
-    /// connection. `tried` says what ran, for a give-up.
+    /// connection, and so does any read in it that failed for good,
+    /// whatever the verb made of it. `tried` says what ran, for a give-up.
     pub(crate) fn within<T>(
         &mut self,
         budget: Duration,
@@ -100,10 +173,15 @@ impl Run {
         let done = catch_unwind(AssertUnwindSafe(|| {
             let mut game = match self.game.take() {
                 Some(game) => game,
-                None => (self.reach)(&self.deadline)?,
+                None => crate::timings::part("connect", || (self.reach)(&self.deadline))?,
             };
-            let done = verb(&mut *game);
-            if !matches!(&done, Err(err) if live::is_final(err)) {
+            let mut watched = Watched {
+                game: &mut *game,
+                spent: false,
+            };
+            let done = verb(&mut watched);
+            let spent = watched.spent || matches!(&done, Err(err) if live::is_final(err));
+            if !spent {
                 self.game = Some(game);
             }
             done
@@ -113,10 +191,91 @@ impl Run {
             Ok(Err(err)) if live::is_final(&err) => {
                 Err(Said::gave_up("out of time", format!("{}: {err:#}", tried())).into())
             }
-            Ok(Err(err)) => Err(Said::gave_up("failed", format!("{err:#}")).into()),
+            Ok(Err(err)) => Err(failed(&err).into()),
             Err(panic) => Err(Said::gave_up("the tool crashed", panicked(&*panic)).into()),
         }
     }
+}
+
+/// The game as a verb reaches it, noting any read that ended the
+/// connection.
+struct Watched<'a> {
+    game: &'a mut dyn Play,
+    spent: bool,
+}
+
+impl Watched<'_> {
+    fn watch<T>(&mut self, read: Result<T>) -> Result<T> {
+        if let Err(e) = &read {
+            self.spent |= live::is_final(e);
+        }
+        read
+    }
+}
+
+impl Play for Watched<'_> {
+    fn stated(&mut self) -> Result<Stated> {
+        let read = self.game.stated();
+        self.watch(read)
+    }
+
+    fn settled(&mut self) -> Result<[f32; 3]> {
+        let read = self.game.settled();
+        self.watch(read)
+    }
+
+    fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
+        let read = self.game.judged(at, state);
+        self.watch(read)
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        let read = self.game.busy();
+        self.watch(read)
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        let read = self.game.hearts();
+        self.watch(read)
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        let read = self.game.zr();
+        self.watch(read)
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        let read = self.game.shot(to);
+        self.watch(read)
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        let read = self.game.goals(lines);
+        self.watch(read)
+    }
+
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let read = self.game.beside(setup);
+        self.watch(read)
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        let read = self.game.dismiss();
+        self.watch(read)
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        let reached = self.game.reached();
+        if let Err(e) = &reached {
+            self.spent |= live::is_final(e);
+        }
+        reached
+    }
+}
+
+/// A verb that failed with `err`.
+fn failed(err: &anyhow::Error) -> Said {
+    Said::gave_up("failed", format!("{err:#}"))
 }
 
 /// A panic's message.
@@ -174,11 +333,12 @@ impl Frame {
         *self.line.lock().await = Some(run);
     }
 
-    /// A run reached by `reach`, reading by the line's deadline.
-    pub(crate) fn run(&self, reach: Reach) -> Run {
+    /// A run reached by `reach`, its calls checked by `known`, reading by
+    /// the line's deadline.
+    pub(crate) fn run(&self, reach: Reach, known: Arc<Known>) -> Run {
         Run {
             deadline: self.deadline.clone(),
-            ..Run::new(reach)
+            ..Run::new(reach, known)
         }
     }
 
@@ -231,15 +391,19 @@ impl Frame {
     }
 
     /// `verb` on the run's game on a worker thread, after the calls that
-    /// came before it, within `budget`. `cancelled` or a stop ends it.
-    /// The worker holds the line until it ends, whatever becomes of this
-    /// call, so no two verbs ever run at once and the run is never lost.
-    pub async fn call<T: Send + 'static>(
+    /// came before it, within `budget`, timed as `tool`'s call. Once the
+    /// call has its turn and a run, `gate` refuses it before the game is
+    /// reached, or gives what the verb is handed.
+    /// `cancelled` or a stop ends it. The worker holds the line until it
+    /// ends, whatever becomes of this call, so no two verbs ever run at
+    /// once and the run is never lost.
+    pub(crate) async fn gated<G: Send + 'static, T: Send + 'static>(
         &self,
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
-        verb: impl FnOnce(&mut dyn Play) -> Result<T> + Send + 'static,
+        gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
+        verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
     ) -> Result<T, Box<Said>> {
         let ended = self.ended(cancelled);
         tokio::pin!(ended);
@@ -247,13 +411,15 @@ impl Frame {
         let Some(run) = turn.0.as_mut() else {
             return Err(no_run().into());
         };
+        let given = gate(&run.known)?;
         let deadline = run.deadline.clone();
         deadline.within(budget);
         let answered = worker(tool, turn, move |line| {
             let run = line
                 .as_mut()
                 .expect("the run was there when the turn began");
-            run.call(|| format!("tried {tool} for {budget:?}"), verb)
+            let tried = || format!("tried {tool} for {budget:?}");
+            crate::timings::call(tool, || run.call(tried, |game| verb(game, given)))
         })?;
         tokio::pin!(answered);
         let answer = tokio::select! {
@@ -386,7 +552,13 @@ mod tests {
     async fn child(frame: &Frame, budget: Duration) -> Result<bool, Box<Said>> {
         let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
         frame
-            .call("state", budget, std::future::pending(), verb)
+            .gated(
+                "state",
+                budget,
+                std::future::pending(),
+                |_| Ok(()),
+                move |game, ()| verb(game),
+            )
             .await
     }
 
@@ -460,6 +632,53 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_call_its_gate_refuses_never_reaches_the_game() {
+        let (frame, fakes) = held([]).await;
+        let refused = |_: &_| Err(Said::refused("FakeRefused", "fake").into());
+        let verb = |game: &mut dyn Play, ()| Ok(game.stated()?.state.child);
+        let said = frame.gated("state", SHORT, std::future::pending(), refused, verb);
+        assert_eq!(said.await.unwrap_err().outcome, "FakeRefused");
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_read_that_failed_for_good_drops_the_connection_though_the_verb_answered() {
+        let (frame, fakes) = held([Act::Hangs]).await;
+        let verb = |game: &mut dyn Play| Ok(game.stated().is_err());
+        let call = frame.gated(
+            "state",
+            SHORT,
+            std::future::pending(),
+            |_| Ok(()),
+            move |game, ()| verb(game),
+        );
+        assert!(call.await.unwrap(), "the read failed");
+        assert!(child(&frame, SHORT).await.is_ok());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn completing_an_answer_stops_at_a_read_that_failed_for_good() {
+        let (frame, fakes) = held([Act::Hangs]).await;
+        let verb = |game: &mut dyn Play| {
+            let _ = game.stated();
+            Ok(completed(game, Said::done("FakeDone", "fake"), &mut false))
+        };
+        let said = frame.gated(
+            "state",
+            SHORT,
+            std::future::pending(),
+            |_| Ok(()),
+            move |game, ()| verb(game),
+        );
+        let said = said.await.unwrap();
+        // The busy read answers whatever the deadline: it was never asked.
+        assert_eq!((said.link, said.open), (None, None));
+        assert!(child(&frame, SHORT).await.is_ok());
+        assert_eq!(fakes.reached.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
     async fn a_verb_that_panics_is_caught_and_the_next_call_connects_again() {
         let (frame, fakes) = held([Act::Panics]).await;
         let said = child(&frame, SHORT).await.unwrap_err();
@@ -491,7 +710,15 @@ mod tests {
                 let _ = cancelled.await;
             };
             let verb = |game: &mut dyn Play| Ok(game.stated()?.state.child);
-            frame.call("state", LONG, cancelled, verb).await
+            frame
+                .gated(
+                    "state",
+                    LONG,
+                    cancelled,
+                    |_| Ok(()),
+                    move |game, ()| verb(game),
+                )
+                .await
         })
     }
 
@@ -528,7 +755,18 @@ mod tests {
         let cancelled = async {
             let _ = cancelled.await;
         };
-        assert!(frame.call("state", LONG, cancelled, verb).await.unwrap());
+        assert!(
+            frame
+                .gated(
+                    "state",
+                    LONG,
+                    cancelled,
+                    |_| Ok(()),
+                    move |game, ()| verb(game)
+                )
+                .await
+                .unwrap()
+        );
         let line = frame.line.lock().await;
         assert_eq!(line.as_ref().unwrap().deadline.left(), Ok(None));
         drop(line);
@@ -567,7 +805,13 @@ mod tests {
         let (frame, fakes) = held([]).await;
         let verb = |_: &mut dyn Play| -> Result<bool> { std::panic::panic_any(Bomb) };
         let said = frame
-            .call("state", SHORT, std::future::pending(), verb)
+            .gated(
+                "state",
+                SHORT,
+                std::future::pending(),
+                |_| Ok(()),
+                move |game, ()| verb(game),
+            )
             .await;
         assert_eq!(
             said.unwrap_err().to_string(),

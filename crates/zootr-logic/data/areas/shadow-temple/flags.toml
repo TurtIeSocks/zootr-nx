@@ -6,7 +6,7 @@ name = "Beat BongoBongo"
 place = "bongo-bongo-room"
 era = "adult"
 item = "beat:bongo-bongo"
-needs = "always"
+needs = "kill-bongo-bongo"
 
 # Spiritual Stones and medallions. Boss doors are in each dungeon's
 # `links.toml`.

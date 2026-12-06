@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand};
 use crate::config::{Config, Target, TestSetup};
+use crate::nav::touched::touched;
 use crate::nav::{act, bounds, drive, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
@@ -165,6 +166,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             near,
             side,
             age,
+            hold,
+        } if !hold.is_empty() => {
+            let reader = bounds::Reader::new(romfs.clone(), game_path)?;
+            let to = place.parse()?;
+            let arrived =
+                dev::arrive::arrive(&game, &reader, &to, near.as_deref(), side, age, &hold)?;
+            said(&arrived, false)?
+        }
+        DevCommand::Teleport {
+            place,
+            near,
+            side,
+            age,
+            ..
         } => {
             let teleported = game.teleport(romfs, game_path, &place, near.as_deref(), side, age)?;
             said(&teleported, false)?
@@ -176,30 +191,43 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
                 false,
             )?
         }
-        DevCommand::Around { radius, all, json } => {
-            said(&crate::around::read(&game, romfs, radius, all)?, json)?
-        }
+        DevCommand::Around {
+            radius,
+            live: true,
+            json,
+            ..
+        } => said(
+            &crate::around::surveyed(&game, romfs, game_path, radius)?,
+            json,
+        )?,
+        DevCommand::Around {
+            radius, all, json, ..
+        } => said(&crate::around::read(&game, romfs, radius, all)?, json)?,
         DevCommand::Scene { radius, json } => said(
             &crate::nav::scene::read(&game, romfs, game_path, radius)?,
             json,
         )?,
         DevCommand::Go {
-            hash,
+            target,
             plan: true,
             json,
             ..
-        } => said(
-            &crate::nav::route::read(&game, romfs, game_path, hash)?,
-            json,
-        )?,
+        } => {
+            let hash = target.hash(&game, romfs)?;
+            said(
+                &crate::nav::route::read(&game, romfs, game_path, hash)?,
+                json,
+            )?
+        }
         DevCommand::Go {
-            hash,
+            target,
             use_it,
             warp,
             budget,
             json,
             ..
         } => {
+            let hash = target.hash(&game, romfs)?;
             let how = drive::How {
                 then_use: use_it,
                 warp,
@@ -247,7 +275,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&leap, json)?
         }
         DevCommand::Reach {
-            hash,
+            target,
             word,
             angles,
             far,
@@ -257,6 +285,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             vision,
             json,
         } => {
+            let hash = target.hash(&game, romfs)?;
             let plan = crate::nav::reach::Plan {
                 angles,
                 far,
@@ -289,7 +318,15 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let aimed = dev::aim::aim(&game, &gd, &mut input()?, romfs, game_path, &target, item)?;
             said(&aimed, json)?
         }
-        DevCommand::Collect { hash, json } => {
+        DevCommand::Item { name, at, json } => {
+            let gd = recorder::gamedata(romfs)?;
+            let input = &mut input()?;
+            let wielded =
+                crate::gear::item(&game, &gd, input, romfs, game_path, &name, at.as_ref())?;
+            said(&wielded, json)?
+        }
+        DevCommand::Collect { target, json } => {
+            let hash = target.hash(&game, romfs)?;
             let gd = recorder::gamedata(romfs)?;
             said(
                 &dev::collect::collect(&game, &gd, &mut input()?, hash)?,
@@ -297,7 +334,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             )?
         }
         DevCommand::Push {
-            hash,
+            target,
             to,
             dir,
             pull,
@@ -305,14 +342,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         } => {
             use dev::push::{Toward, Way};
+            let hash = target.hash(&game, romfs)?;
             let toward = match (to, dir) {
-                (Some(to), _) => Toward::Goal(dev::aim::spot(&game, romfs, game_path, &to)?),
+                (Some(to), _) => Toward::Goal(to.spot(&game, romfs, game_path)?),
                 (None, Some(hour)) => Toward::Hour(hour),
                 (None, None) => anyhow::bail!("push needs --to or --dir"),
             };
             let way = if pull { Way::Pull } else { Way::Push };
             let pushed = dev::push::push(&game, &mut input()?, romfs, hash, toward, way, max)?;
             said(&pushed, json)?
+        }
+        DevCommand::Climb { target, way, json } => {
+            let hash = target.hash(&game, romfs)?;
+            let climbed = dev::climb::climb(&game, &mut input()?, romfs, game_path, hash, way)?;
+            said(&climbed, json)?
         }
         DevCommand::Ocarina { song, json } => {
             let gd = recorder::gamedata(romfs)?;
@@ -323,7 +366,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             target,
             json,
         } => match (r#move, target) {
-            (dev::moves::Move::Slash, Some(hash)) => {
+            (dev::moves::Move::Slash, Some(target)) => {
+                let hash = target.hash(&game, romfs)?;
                 let gd = recorder::gamedata(romfs)?;
                 let input = &mut input()?;
                 said(
@@ -334,7 +378,12 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             (_, Some(_)) => anyhow::bail!("only slash takes a target"),
             (_, None) => said(&dev::moves::act(&game, &mut input()?, r#move)?, json)?,
         },
-        DevCommand::Fish { hash, budget, json } => {
+        DevCommand::Fish {
+            target,
+            budget,
+            json,
+        } => {
+            let hash = target.hash(&game, romfs)?;
             let budget = std::time::Duration::from_secs(budget);
             // A run can outlast the queue's lease: renew it, and stop once a
             // renewal is refused.
@@ -351,10 +400,26 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             )?;
             said(&fished, json)?
         }
-        DevCommand::Use { hash, json } => said(
-            &act::used(&game, &mut input()?, romfs, game_path, hash)?,
+        DevCommand::Use {
+            target,
+            close: true,
             json,
-        )?,
+        } => {
+            let gd = recorder::gamedata(romfs)?;
+            let hash = target.hash(&game, romfs)?;
+            let (input, paths, shot) = (&mut input()?, (romfs, game_path), act::frame(hash)?);
+            let touched = touched(&game, &gd, input, paths, &hash.into(), Some(shot), |_| {
+                Ok(())
+            })?;
+            said(&touched, json)?
+        }
+        DevCommand::Use { target, json, .. } => {
+            let hash = target.hash(&game, romfs)?;
+            said(
+                &act::used(&game, &mut input()?, romfs, game_path, hash)?,
+                json,
+            )?
+        }
         DevCommand::Switches { on, off } => {
             let set = (off || !on.is_empty()).then(|| dev::Switches::of(&on));
             said(&game.switched(set)?, false)?
@@ -388,7 +453,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             match (target, list) {
                 (_, true) => said(&game.foes(within)?, json)?,
                 (Some(t), false) => {
-                    let target = dev::Target::parse(&t);
+                    let target = dev::Quarry::parse(&t);
                     said(&game.slay(romfs, &target, within, budget)?, json)?
                 }
                 (None, false) => said(&game.slay_all(romfs, within, budget)?, json)?,
@@ -438,26 +503,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
             said(&stepped, false)?
         }
-        DevCommand::Play { event } => match game.play(&event)? {
-            true => format!("played {event}"),
-            false => format!(
-                "sent {event}, but no event started: the game may hold it back (a door not \
-                 opened, a quest step not reached)"
-            ),
-        },
-        DevCommand::Apply { name } => {
-            let applied = game.apply_in(romfs, &saved_test(&name)?)?;
-            let held = applied
-                .held
-                .iter()
-                .map(|g| format!("{g} held before Apply"));
-            applied
-                .done
-                .into_iter()
-                .chain(held)
-                .collect::<Vec<_>>()
-                .join("\n")
-        }
+        DevCommand::Play { event } => said(&game.play(romfs, &event)?, false)?,
+        DevCommand::Apply { name } => said(&game.apply_in(romfs, &saved_test(&name)?)?, false)?,
         DevCommand::Checked { hash } => said(&game.checked(romfs, hash)?, false)?,
         DevCommand::Goals { name } => {
             let setup = saved_test(&name)?;
@@ -481,6 +528,20 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     Ok(())
 }
 
+/// `dev find`, which needs no game: things are Link's map's when one is
+/// up, else every map's.
+pub(super) fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: bool) -> Result<()> {
+    use crate::find::{Here, Kind, find};
+    let here = match kind {
+        Kind::Thing => (attach(false).and_then(crate::dev::Dev::new))
+            .and_then(|game| Here::read(&game, romfs))
+            .ok(),
+        _ => None,
+    };
+    println!("{}", said(&find(romfs, text, kind, here.as_ref())?, json)?);
+    Ok(())
+}
+
 pub(super) fn saved_test(name: &str) -> Result<TestSetup> {
     (Config::load()?.saved_tests.remove(name))
         .with_context(|| format!("no saved test setup is named {name}"))
@@ -493,8 +554,19 @@ const CHUNK: usize = 1 << 20;
 const READ: i32 = 1;
 const WRITE: i32 = 2;
 
+/// Where the game's window sits, which needs no attaching.
+fn game_window() -> Result<()> {
+    let app = Config::load()?.target()?.app;
+    let frame = crate::game_window::frame(&app)?.context("the game has no window")?;
+    println!("{} {} {} {}", frame.x, frame.y, frame.width, frame.height);
+    Ok(())
+}
+
 pub(super) fn mem(cmd: MemCommand) -> Result<()> {
     use live::Memory;
+    if let MemCommand::Window = cmd {
+        return game_window();
+    }
     let writes = matches!(
         cmd,
         MemCommand::Write { .. } | MemCommand::Key { set: Some(_), .. }
@@ -503,6 +575,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
     let main = game.global() - u64::from(crate::patch::OFFSETS.got.gamedata);
     let address = |text: &str| address(text, main);
     match cmd {
+        MemCommand::Window => unreachable!("answered before attaching"),
         MemCommand::Actors { prefix } => {
             let wanted = |name: &str| {
                 prefix.is_empty() || prefix.iter().any(|p| name.starts_with(p.as_str()))

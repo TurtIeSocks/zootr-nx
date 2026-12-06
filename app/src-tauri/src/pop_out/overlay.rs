@@ -1,0 +1,345 @@
+//! Overlays: pop outs on the game's picture, each kept as a part of the
+//! game's window so it follows the game as it moves and scales with it,
+//! maybe stuck to the picture's edges, and shown always, or by the left
+//! stick's click (toggled or held), as the hook counts it.
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use zootr_live::dev::Stick;
+use zootr_live::game_window::Frame;
+
+/// How near an edge of the game's picture, in points, an overlay let go
+/// sticks to it.
+const SNAP: f64 = 24.0;
+/// A windowed game's title bar, above its picture.
+const TITLE_BAR: f64 = 28.0;
+
+/// Where an overlay sits, as fractions of the game's window: 0 is its left
+/// or top edge, 1 its right or bottom. Stuck to the picture's left or
+/// right edge alone, it's the picture's full height; stuck to a corner, or
+/// to the top or bottom alone, it keeps its size.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, Type)]
+pub(crate) struct OnGame {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    /// The picture's left (start) or right (end) edge it's stuck to.
+    #[serde(default)]
+    pub snap_x: Option<Edge>,
+    /// The picture's top (start) or bottom (end) edge it's stuck to.
+    #[serde(default)]
+    pub snap_y: Option<Edge>,
+}
+
+/// One end of the game's picture, across or down.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Edge {
+    Start,
+    End,
+}
+
+impl Edge {
+    /// Where something `size` long starts, flush with this end of `from`
+    /// to `from + len`.
+    fn at(self, from: f64, len: f64, size: f64) -> f64 {
+        match self {
+            Edge::Start => from,
+            Edge::End => from + len - size,
+        }
+    }
+
+    /// The end of `from` to `from + len` that `at` to `at + size` lies
+    /// against, if either.
+    fn near(from: f64, len: f64, at: f64, size: f64) -> Option<Self> {
+        let close = |a: f64, b: f64| (a - b).abs() <= SNAP;
+        if close(at, from) {
+            Some(Edge::Start)
+        } else if close(at + size, from + len) {
+            Some(Edge::End)
+        } else {
+            None
+        }
+    }
+}
+
+/// The game's picture in its window `game`: below the title bar, unless
+/// it's `fullscreen`.
+pub fn picture(game: &Frame, fullscreen: bool) -> Frame {
+    if fullscreen {
+        return *game;
+    }
+    let bar = TITLE_BAR.min(game.height);
+    Frame {
+        y: game.y + bar,
+        height: game.height - bar,
+        ..*game
+    }
+}
+
+/// When an overlay shows.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Type)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Show {
+    Always,
+    /// Each left stick click shows or hides it.
+    Toggle,
+    /// While the left stick's click is held.
+    Held,
+}
+
+/// An overlay's part of a pop out's shape.
+#[derive(Clone, Copy, Debug, Deserialize, Type)]
+pub(crate) struct OverlayShape {
+    /// Where it sits, or none to take where the window is now.
+    pub on: Option<OnGame>,
+    pub show: Show,
+    /// It takes clicks; otherwise they reach the game through it.
+    pub clicks: bool,
+    /// It sizes itself to what it draws, so only its spot is the game's.
+    pub fits: bool,
+}
+
+impl OnGame {
+    /// The frame this part of `game` is, stuck to its `picture`'s edges as
+    /// it says.
+    pub fn of(self, game: &Frame, picture: &Frame) -> Frame {
+        let mut at = Frame {
+            x: game.x + self.x * game.width,
+            y: game.y + self.y * game.height,
+            width: self.width * game.width,
+            height: self.height * game.height,
+        };
+        if let Some(side) = self.snap_x {
+            at.x = side.at(picture.x, picture.width, at.width);
+        }
+        match self.snap_y {
+            Some(side) => at.y = side.at(picture.y, picture.height, at.height),
+            None if self.snap_x.is_some() => {
+                at.y = picture.y;
+                at.height = picture.height;
+            }
+            None => {}
+        }
+        at
+    }
+
+    /// `window` as a part of `game`, moved onto it where it hangs off it,
+    /// and stuck to the edges of the `picture` it lies against. One that
+    /// spans the picture's height sticks to its side alone, so it keeps
+    /// spanning it.
+    pub fn from(window: &Frame, game: &Frame, picture: &Frame) -> Self {
+        let width = (window.width / game.width).min(1.0);
+        let height = (window.height / game.height).min(1.0);
+        let snap_x = Edge::near(picture.x, picture.width, window.x, window.width);
+        let spans = (window.height - picture.height).abs() <= SNAP;
+        let snap_y = Edge::near(picture.y, picture.height, window.y, window.height)
+            .filter(|_| !(spans && snap_x.is_some()));
+        Self {
+            x: ((window.x - game.x) / game.width).clamp(0.0, 1.0 - width),
+            y: ((window.y - game.y) / game.height).clamp(0.0, 1.0 - height),
+            width,
+            height,
+            snap_x,
+            snap_y,
+        }
+    }
+}
+
+/// The left stick, as the overlays see it: whether toggled ones are up, and
+/// whether it's held now.
+#[derive(Debug)]
+pub(crate) struct Toggle {
+    /// The clicks as last read, none before the first read.
+    clicks: Option<u32>,
+    pub up: bool,
+    /// Brought up by a click, not just up from the start: the dev panel
+    /// takes the controller only then, so a game starting with it up
+    /// still plays.
+    pub opened: bool,
+    pub held: bool,
+}
+
+impl Default for Toggle {
+    /// Toggled overlays start up, so a pop out opened as one shows.
+    fn default() -> Self {
+        Self {
+            clicks: None,
+            up: true,
+            opened: false,
+            held: false,
+        }
+    }
+}
+
+impl Toggle {
+    /// Takes in a read of the stick: each click since the last flips them.
+    pub fn read(&mut self, stick: Stick) {
+        if let Some(was) = self.clicks {
+            let new = stick.clicks.wrapping_sub(was);
+            if new % 2 == 1 {
+                self.up = !self.up;
+                self.opened = self.up;
+            }
+        }
+        self.clicks = Some(stick.clicks);
+        self.held = stick.held;
+    }
+
+    /// Puts toggled overlays down, as a click would.
+    pub fn close(&mut self) {
+        self.up = false;
+        self.opened = false;
+    }
+
+    /// Whether an overlay shown `show` is up, while arranging or not.
+    pub fn shows(&self, show: Show, arranging: bool) -> bool {
+        arranging
+            || match show {
+                Show::Always => true,
+                Show::Toggle => self.up,
+                Show::Held => self.held,
+            }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GAME: Frame = Frame {
+        x: 100.0,
+        y: 50.0,
+        width: 1280.0,
+        height: 720.0,
+    };
+
+    /// A spot in the middle of the game, stuck to nothing.
+    const MIDDLE: OnGame = OnGame {
+        x: 0.25,
+        y: 0.25,
+        width: 0.25,
+        height: 0.5,
+        snap_x: None,
+        snap_y: None,
+    };
+
+    #[test]
+    fn a_part_of_the_game_follows_it_and_scales_with_it() {
+        let at = MIDDLE.of(&GAME, &GAME);
+        assert_eq!(
+            (at.x, at.y, at.width, at.height),
+            (420.0, 230.0, 320.0, 360.0)
+        );
+        let bigger = Frame {
+            width: 2560.0,
+            height: 1440.0,
+            ..GAME
+        };
+        assert_eq!(MIDDLE.of(&bigger, &bigger).width, 640.0);
+        assert_eq!(OnGame::from(&at, &GAME, &GAME), MIDDLE);
+    }
+
+    #[test]
+    fn let_go_by_an_edge_it_sticks_and_a_side_spans_the_picture() {
+        let shown = picture(&GAME, false);
+        assert_eq!((shown.y, shown.height), (78.0, 692.0));
+        assert_eq!(picture(&GAME, true), GAME);
+        // Near the left edge: stuck there, the picture's full height.
+        let left = Frame {
+            x: GAME.x + 10.0,
+            y: 300.0,
+            width: 300.0,
+            height: 200.0,
+        };
+        let on = OnGame::from(&left, &GAME, &shown);
+        assert_eq!((on.snap_x, on.snap_y), (Some(Edge::Start), None));
+        let at = on.of(&GAME, &shown);
+        assert_eq!((at.x, at.y, at.height), (GAME.x, 78.0, 692.0));
+        // Fullscreen, the same spot spans the whole window.
+        assert_eq!(on.of(&GAME, &GAME).height, GAME.height);
+        // Once it spans the height, it stays stuck to the side alone.
+        assert_eq!(OnGame::from(&at, &GAME, &shown).snap_y, None);
+        // In the bottom right corner: flush both ways, its size kept.
+        let corner = Frame {
+            x: 1050.0,
+            y: 510.0,
+            width: 320.0,
+            height: 250.0,
+        };
+        let on = OnGame::from(&corner, &GAME, &shown);
+        assert_eq!((on.snap_x, on.snap_y), (Some(Edge::End), Some(Edge::End)));
+        let at = on.of(&GAME, &shown);
+        assert_eq!((at.x + at.width, at.y + at.height), (1380.0, 770.0));
+        assert_eq!(at.width, 320.0);
+        // Away from every edge: stuck to none.
+        let free = OnGame::from(&MIDDLE.of(&GAME, &shown), &GAME, &shown);
+        assert_eq!((free.snap_x, free.snap_y), (None, None));
+    }
+
+    #[test]
+    fn a_window_off_the_game_comes_onto_it() {
+        let off = Frame {
+            x: 1500.0,
+            y: -20.0,
+            width: 320.0,
+            height: 180.0,
+        };
+        let on = OnGame::from(&off, &GAME, &GAME);
+        assert_eq!((on.x, on.y), (0.75, 0.0));
+        let huge = Frame {
+            width: 4000.0,
+            ..off
+        };
+        assert_eq!(
+            (
+                OnGame::from(&huge, &GAME, &GAME).x,
+                OnGame::from(&huge, &GAME, &GAME).width
+            ),
+            (0.0, 1.0)
+        );
+    }
+
+    #[test]
+    fn each_click_flips_toggled_overlays_from_up() {
+        let mut t = Toggle::default();
+        t.read(Stick {
+            clicks: 7,
+            held: false,
+        });
+        assert!(t.up, "the first read is where counting starts");
+        assert!(!t.opened, "up from the start isn't opened");
+        t.read(Stick {
+            clicks: 8,
+            held: true,
+        });
+        assert!(!t.up && t.held);
+        // Two clicks between reads leave it as it was.
+        t.read(Stick {
+            clicks: 10,
+            held: false,
+        });
+        assert!(!t.up);
+        t.read(Stick {
+            clicks: 11,
+            held: false,
+        });
+        assert!(t.up && t.opened, "a click brought it up");
+        t.close();
+        assert!(!t.up && !t.opened);
+    }
+
+    #[test]
+    fn arranging_shows_every_overlay() {
+        let t = Toggle {
+            clicks: None,
+            up: false,
+            opened: false,
+            held: false,
+        };
+        assert!(!t.shows(Show::Toggle, false) && !t.shows(Show::Held, false));
+        assert!(t.shows(Show::Always, false));
+        assert!(t.shows(Show::Held, true));
+    }
+}

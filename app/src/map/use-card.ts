@@ -1,11 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { usePanel, usePanelStore } from "@/map/panel-store";
 import { useChecks } from "@/stores/checks";
-
-/** How long a hover waits before showing a card, and a card waits after
- * the pointer leaves, in ms: sweeping across pins doesn't flash them, and
- * the pointer can cross the gap onto the card. */
-const SHOW = 100;
-const HIDE = 200;
 
 /** The picked mark, and a way to pick another or none. */
 export type Pick = readonly [string | null, (hash: string | null) => void];
@@ -17,32 +12,26 @@ const useChecksPick = (): Pick => [
 ];
 
 /** The cards to show: the picked (clicked) check's, which stays, and the
- * hovered one's beside it while the pointer's there. Each sits beside its
- * mark, found by its `data-pin` within `box`. `own` keeps the pick apart
- * from the Checks tab's. While `held` (a warp running), the hovered card
- * stays whatever the pointer does. */
-export function useCard(
-  box: React.RefObject<HTMLElement | null>,
-  own?: Pick,
-  held = false,
-) {
+ * hovered one's beside it while the pointer's there, as the map's store
+ * has it. Each sits beside its mark, found by its `data-pin` within `box`
+ * after each render of the caller. `own` keeps the pick apart from the
+ * Checks tab's. While a warp runs, the hovered card stays whatever the
+ * pointer does. */
+export function useCard(box: React.RefObject<HTMLElement | null>, own?: Pick) {
   const shared = useChecksPick();
   const [picked, setPicked] = own ?? shared;
-  const [hover, setHover] = useState<string | null>(null);
-  const timer = useRef<number>(undefined);
-  const later = (ms: number, then: () => void) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(then, ms);
-  };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const store = usePanelStore();
+  const { enter, leave, stay, unhover } = store.getState();
+  const hover = usePanel((s) => s.hover);
+  useEffect(() => stay, [stay]);
   // A pick, from a pin or a link in a card, takes the hover's place.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on each new pick
-  useEffect(() => setHover(null), [picked]);
+  useEffect(() => store.setState({ hover: null }), [picked]);
   const hovered = hover === picked ? null : hover;
-  const kept = held && hover !== null;
+  const kept = usePanel((s) => s.hover !== null && !!s.dev.warping?.busy);
   useEffect(() => {
-    if (kept) window.clearTimeout(timer.current);
-  }, [kept]);
+    if (kept) stay();
+  }, [kept, stay]);
   // Found after each render, since a level change takes its pins away.
   const [anchors, setAnchors] = useState<[Element | null, Element | null]>([
     null,
@@ -60,21 +49,10 @@ export function useCard(
   return {
     picked: { hash: picked, anchor: anchors[0] },
     hovered: { hash: hovered, anchor: anchors[1] },
-    /** The pointer or focus came onto `hash`'s mark. */
-    enter: (hash: string) => {
-      if (!kept) later(SHOW, () => setHover(hash));
-    },
-    /** It left a mark or the hovered card. */
-    leave: () => {
-      if (!kept) later(HIDE, () => setHover(null));
-    },
-    /** It came onto the hovered card, which stays. */
-    stay: () => window.clearTimeout(timer.current),
-    /** The hovered card goes at once. */
-    unhover: () => {
-      window.clearTimeout(timer.current);
-      setHover(null);
-    },
+    enter,
+    leave,
+    stay,
+    unhover,
     /** The picked card closes. */
     unpick: () => setPicked(null),
   };

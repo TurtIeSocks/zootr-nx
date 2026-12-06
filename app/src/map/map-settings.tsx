@@ -1,6 +1,6 @@
 import { Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { FILTERS, type Filter } from "@/checks/rows";
+import { FILTERS } from "@/checks/rows";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
@@ -10,25 +10,20 @@ import { Switch } from "@/components/ui/switch";
 import { ArrowColor } from "@/map/arrow-color";
 import { CornerPopover } from "@/map/corner-popover";
 import { MapBackground } from "@/map/map-background";
+import { usePanel } from "@/map/panel-store";
 import { PIN_SIZE } from "@/map/pin-size";
 import { REVEAL_NOTES, REVEALS } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
-
-/** Props for {@link MapSettings}. */
-interface MapSettingsProps {
-  filter: Filter;
-  onFilter: (filter: Filter) => void;
-  /** The reveal setting is on with no game to ask. */
-  lost: boolean;
-  /** Dev mode is on: it shows every check, whatever these say. */
-  dev?: boolean;
-}
 
 /** The map's settings, a click away over its corner: which checks it
  * pins, how big they are, how much of it shows, the colour of Link's arrow
  * and of what the maps draw on, and whether a done pin shows what Link
  * found. */
-export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
+export function MapSettings() {
+  const [filter, setFilter] = useUi.usePath(usePanel((s) => s.filter));
+  const lost = usePanel((s) => s.lost);
+  // Dev mode shows every check, whatever these say.
+  const dev = usePanel((s) => s.dev.on);
   const [reveal, setReveal] = useUi.usePath("mapReveal");
   const [size, setSize] = useUi.usePath("mapPinSize");
   const [found, setFound] = useUi.usePath("mapFound");
@@ -45,7 +40,7 @@ export function MapSettings({ filter, onFilter, lost, dev }: MapSettingsProps) {
           aria-label="Checks"
           options={FILTERS}
           value={filter}
-          onValueChange={onFilter}
+          onValueChange={setFilter}
           disabled={dev}
         />
       </Setting>

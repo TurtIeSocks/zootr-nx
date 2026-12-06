@@ -9,6 +9,7 @@ use crate::{
 };
 
 mod arrows;
+mod baba_drops;
 mod bracelet;
 mod bunny;
 mod chests;
@@ -40,7 +41,6 @@ type Childhood = unsafe extern "C" fn(usize) -> bool;
 /// argument is worn.
 type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 type Setter = unsafe extern "C" fn(*mut u8, *const *const u8, *const *const u8);
-type Reader = unsafe extern "C" fn(*mut u8, *const u8, usize, usize) -> usize;
 /// The game's name hash, as the nock and the chest list use it.
 type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
 
@@ -52,20 +52,30 @@ const MAX: usize = 128;
 /// with the components and the placement record.
 const ACTOR: usize = 0x1f0;
 
-// The call sites `bl` to content_name, drop_actor, run_speed, the
-// controller reads and seed_guide, and the hooked functions `b` to their
-// entries in place of their pacibsp, each at its offset in `entry`, one
-// word apart in the order the table below lays them out.
+// The call sites `bl` to content_name, run_speed, the controller reads
+// and seed_guide, and the hooked functions reach their entries, each at
+// its offset in `entry`, one word apart in the order the table below lays
+// them out. A hooked function comes in one of four ways: a `b` over its
+// pacibsp (an entry hook), a `b` over the first word of a leaf with no
+// pacibsp (a leaf hook: the drop reader), a `bl` from each of its
+// callers in place of theirs to it (a call wrap: the pouch add, the drop
+// selector), or a `bl` inside its body (a body hook: Link's update, the
+// Items page build, the UI update). The last two leave the function's
+// first word alone, and nothing branches into its middle, so a build that
+// translates the game's code ahead of time lifts it whole.
 // The opening node is in x20 at both content_name call sites.
 //
 // A function hook keeps every argument register and the link register,
 // calls its handler, runs the pacibsp it replaced with the same sp, and
 // goes on through its slot at `SLOTS`, where the patch writes a `b`
-// past that pacibsp. A controller read calls the game's `GetNpadStates`
-// stub through its own slot, where the patch writes a `b` to the stub.
-// Every branch is direct, so a build that translates the game's code
-// ahead of time can follow each one: it lifts an import stub as an
-// import, never as code a pointer could reach.
+// past that pacibsp. With `sign` off it runs no pacibsp: a call wrap's
+// slot `b`s to the function's own, a body hook's slot runs the word its
+// `bl` took the place of, then `ret`s past that `bl`, and a leaf hook's
+// runs the word its `b` took the place of, then `b`s past it. A controller
+// read calls the game's `GetNpadStates` stub through its own slot, where
+// the patch writes a `b` to the stub. Every branch is direct, so a build
+// that translates the game's code ahead of time can follow each one: it
+// lifts an import stub as an import, never as code a pointer could reach.
 global_asm!(
     ".macro function_hook handler, resume, may_skip=0, sign=1",
     "sub sp, sp, #0xd0",
@@ -147,7 +157,7 @@ global_asm!(
     ".global entries",
     "entries:",
     "b content_name_entry",
-    "b drop_actor",
+    "b drop_actor_entry",
     "b map_loaded_entry",
     "b chest_made_entry",
     "b granted_entry",
@@ -194,17 +204,9 @@ global_asm!(
     "brk #0",
     "chest_made_resume:",
     "brk #0",
-    "granted_resume:",
-    "brk #0",
-    "link_update_resume:",
-    "brk #0",
     "picked_resume:",
     "brk #0",
-    "items_built_resume:",
-    "brk #0",
     "items_left_resume:",
-    "brk #0",
-    "ui_update_resume:",
     "brk #0",
     "taken_resume:",
     "brk #0",
@@ -220,8 +222,6 @@ global_asm!(
     "brk #0",
     "ocarina_input_resume:",
     "brk #0",
-    "select_drops_resume:",
-    "brk #0",
     "lift_grade_resume:",
     "brk #0",
     "guides_set_resume:",
@@ -231,6 +231,30 @@ global_asm!(
     "jump_check_resume:",
     "brk #0",
     "song_guides_resume:",
+    "brk #0",
+    // The call wraps' slots: each a `b` to its function's first word.
+    // The hook's own calls of the pouch add come here too.
+    ".global add_to_pouch",
+    "add_to_pouch:",
+    "granted_resume:",
+    "brk #0",
+    "select_drops_resume:",
+    "brk #0",
+    // The body hooks' slots, two words each: the word the `bl` took the
+    // place of, then `ret`.
+    "link_update_resume:",
+    "brk #0",
+    "brk #0",
+    "items_built_resume:",
+    "brk #0",
+    "brk #0",
+    "ui_update_resume:",
+    "brk #0",
+    "brk #0",
+    // The leaf hook's slot, two words: the word the `b` took the place
+    // of, then a `b` past it.
+    "drop_actor_resume:",
+    "brk #0",
     "brk #0",
     "npad_full_stub:",
     "brk #0",
@@ -344,7 +368,7 @@ global_asm!(
     "ldr x2, [sp, #0x20]",
     "b gear_mark",
     "select_drops_entry:",
-    "function_hook skip_baba_drop, select_drops_resume, 1",
+    "function_hook skip_baba_drop, select_drops_resume, 1, 0",
     ".popsection",
     // Link's lift grade, as the game works it out: `lift_grade` answers in
     // the getter's place.
@@ -367,6 +391,8 @@ global_asm!(
     "function_hook map_loaded, map_loaded_resume",
     "chest_made_entry:",
     "function_hook chest_made, chest_made_resume",
+    "drop_actor_entry:",
+    "function_hook drop_actor, drop_actor_resume, 0, 0",
     "granted_entry:",
     "function_hook granted, granted_call, 0, 0",
     // Check for missing starter bags, and fill a new wallet, after the
@@ -387,12 +413,8 @@ global_asm!(
     "ldp x29, x30, [sp, #0x10]",
     "add sp, sp, #0x30",
     "ret",
-    ".global add_to_pouch",
-    "add_to_pouch:",
-    "pacibsp",
-    "b granted_resume",
     "link_update_entry:",
-    "function_hook link_update, link_update_resume",
+    "function_hook link_update, link_update_resume, 0, 0",
     "picked_entry:",
     "function_hook picked, picked_resume",
     "taken_entry:",
@@ -408,11 +430,11 @@ global_asm!(
     "npad_dual_entry:",
     "npad_read npad_dual_stub",
     "items_built_entry:",
-    "function_hook items_built, items_built_resume",
+    "function_hook items_built, items_built_resume, 0, 0",
     "items_left_entry:",
     "function_hook items_left, items_left_resume",
     "ui_update_entry:",
-    "function_hook_after ui_update, ui_update_resume",
+    "function_hook ui_update, ui_update_resume, 0, 0",
     "equipment_built_entry:",
     "function_hook equipment_built, equipment_built_resume",
     "equipment_left_entry:",
@@ -546,17 +568,13 @@ pub unsafe extern "C" fn content_name(
     }
 }
 
-/// Called in place of the drop reader, with its arguments.
+/// The drop reader is about to read `placement`: a chest's level goes
+/// over it first.
 ///
 /// # Safety
-/// Only the game calls this, from the rewritten call sites.
+/// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn drop_actor(
-    out: *mut u8,
-    placement: *const u8,
-    a2: usize,
-    a3: usize,
-) -> usize {
+unsafe extern "C" fn drop_actor(_: *mut u8, placement: *const u8) {
     // SAFETY: the offsets were found in this build of `main`.
     unsafe {
         if let Some((main, table)) = table()
@@ -564,8 +582,6 @@ pub unsafe extern "C" fn drop_actor(
         {
             rewrite(main, &table, placement as usize, value);
         }
-        let reader: Reader = func(main(), OFFSETS.funcs.reader);
-        reader(out, placement, a2, a3)
     }
 }
 
@@ -927,44 +943,6 @@ const OWNER: usize = 0x18;
 /// An actor's name.
 const ACTOR_NAME: usize = 0x260;
 
-/// The drop request's source actor. The selector receives the request
-/// as its third argument and fills an initially empty result list.
-const DROP_SOURCE: usize = 0x40;
-
-/// Skip selecting a Baba's drop until Link owns the bag for that drop.
-/// An empty result list tells the caller there is nothing to spawn.
-#[unsafe(no_mangle)]
-unsafe extern "C" fn skip_baba_drop(_drop: usize, _result: usize, request: usize) -> bool {
-    use crate::switches::{NUT_BAG_SLOT, STICK_BAG_SLOT, STRING64};
-    use crate::{SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG};
-
-    let Some((main, table)) = table() else {
-        return false;
-    };
-    if table.flags & (SHUFFLED_NUT_BAG | SHUFFLED_STICK_BAG) == 0 {
-        return false;
-    }
-    unsafe {
-        let actor_name = at(request, DROP_SOURCE)
-            .and_then(|actor| at(actor, ACTOR_NAME))
-            .and_then(|text| name(text as *const u8));
-        let Some(actor_name) = actor_name else {
-            return false;
-        };
-        let (setting, slot) = match fnv(actor_name) {
-            // The regular and withered Babas drop nuts.
-            0x208b_3e77 | 0xd481_41a6 => (SHUFFLED_NUT_BAG, NUT_BAG_SLOT),
-            // Their severed stems drop sticks.
-            0x0dda_1148 | 0xa762_b831 => (SHUFFLED_STICK_BAG, STICK_BAG_SLOT),
-            _ => return false,
-        };
-        table.flags & setting != 0
-            && dev::single(main, table.offsets.gamedata)
-                .and_then(|gd| refill::entry(gd, STRING64, slot))
-                .is_some_and(|bag| *(bag as *const u8) == 0)
-    }
-}
-
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
 /// and between events forget the last credit.
@@ -981,6 +959,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             dev::serve(main, table.offsets, actor);
         }
         start::serve(main, &table, actor);
+        dev::hide_minimap(main, table.offsets);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);

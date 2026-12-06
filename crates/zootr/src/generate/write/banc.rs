@@ -109,9 +109,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             unbound,
             wiring: pickups::nodes::Wiring::default(),
             tabled,
-            kept: match parts.new_game.quiet_enemies {
-                true => Some(enemies::kept(romfs, &parts.dealt)?),
-                false => None,
+            kept: match parts.new_game.enemies {
+                crate::settings::Enemies::None => Some(enemies::kept(romfs, &parts.dealt)?),
+                _ => None,
             },
             chest_events: HashMap::new(),
             changed_maps: Vec::new(),
@@ -168,6 +168,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         if let Some(kept) = &self.kept {
             changed.extend(enemies::hide(root, kept)?);
         }
+        changed.extend(enemies::shuffle::place(root, &parts.enemies)?);
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
         let mouth = water_temple::open(root)?;

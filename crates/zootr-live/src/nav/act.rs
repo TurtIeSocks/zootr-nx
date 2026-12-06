@@ -18,6 +18,7 @@ use super::{Level, flat_dir};
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
+use crate::target::Target;
 use crate::warp::{self, Placement, Side};
 
 /// How near the spot Link stands, in m.
@@ -66,6 +67,9 @@ pub struct Used {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub side: Option<Side>,
     pub shot: Option<PathBuf>,
+    /// Whether Link got close enough to act on it: a dive's is where he is.
+    #[serde(skip)]
+    pub reached: bool,
 }
 
 impl fmt::Display for Used {
@@ -165,9 +169,15 @@ fn within_reach(went: &Went, short: Option<f32>, reach: f32) -> bool {
 
 /// How `use` acts on `placement`, or why it can't.
 pub(super) fn act_of(placement: &Placement) -> Result<Act> {
-    kinds::kind_of(&placement.name)
-        .and_then(|k| k.act)
-        .with_context(|| format!("{} isn't something `use` knows how to use", placement.name))
+    let name = &placement.name;
+    kinds::kind_of(name).and_then(|k| k.act).with_context(|| {
+        let pointer = kinds::climbs(name).then_some(kinds::USE_SAYS);
+        let said = format!("{name} isn't something `use` knows how to use");
+        match pointer {
+            Some(pointer) => format!("{said}: {pointer}"),
+            None => said,
+        }
+    })
 }
 
 /// The spot `use` walks to for `placement` over `graph`, for Link at `link`.
@@ -239,8 +249,13 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// Walk to the spot `placement` needs and use it, saving a frame of
-    /// what came of it as `shot`.
-    pub fn touch(&mut self, graph: &Graph, placement: &Placement, shot: PathBuf) -> Result<Used> {
+    /// what came of it as `shot`, when given.
+    pub fn touch(
+        &mut self,
+        graph: &Graph,
+        placement: &Placement,
+        shot: impl Into<Option<PathBuf>>,
+    ) -> Result<Used> {
         let act = act_of(placement)?;
         let hearts = self.sense.hearts()?;
         let link = self.sense.link()?;
@@ -294,7 +309,8 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             (_, Act::Over) if went.reason == Some(Reason::Event) => Touch::Event,
             _ => Touch::Nothing,
         };
-        self.used(placement, result, went, hearts, side, shot)
+        let used = self.used(placement, result, went, hearts, side, shot)?;
+        Ok(Used { reached, ..used })
     }
 
     /// Hold `button` for `ms` where Link is, and watch for what it starts
@@ -304,7 +320,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         placement: &Placement,
         button: &str,
         ms: u64,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let hearts = self.sense.hearts()?;
         self.input.hold(button, ms)?;
@@ -313,7 +329,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// What came of using `placement`, with the hearts lost since Link had
-    /// `hearts`, and a frame saved as `shot`.
+    /// `hearts`, and a frame saved as `shot`, when given.
     fn used(
         &mut self,
         placement: &Placement,
@@ -321,7 +337,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         went: Went,
         hearts: i32,
         side: Option<Side>,
-        shot: PathBuf,
+        shot: impl Into<Option<PathBuf>>,
     ) -> Result<Used> {
         let lost = hearts - self.sense.hearts()?;
         Ok(Used {
@@ -330,8 +346,9 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             result,
             went,
             hurt: (lost > 0).then_some(lost),
+            reached: true,
             side,
-            shot: self.input.shot(&shot).is_ok().then_some(shot),
+            shot: shot.into().filter(|s| self.input.shot(s).is_ok()),
         })
     }
 }
@@ -346,9 +363,19 @@ pub fn used<M: Memory, I: Input>(
     hash: u64,
 ) -> Result<Used> {
     let level = Level::read(dev, romfs, game)?;
-    let graph = level.graph();
+    used_in(dev, input, &level, hash, Some(frame(hash)?))
+}
+
+/// [`used`] in `level`, Link's, saving a frame as `shot` when given.
+pub(crate) fn used_in<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    level: &Level,
+    hash: u64,
+    shot: Option<PathBuf>,
+) -> Result<Used> {
     let placement = level.placement(hash)?;
-    Drive::new(dev, input).touch(&graph, placement, frame(hash)?)
+    Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 
 /// Turn Link toward `at`, then ZL, so the camera sits behind him (or
@@ -377,25 +404,19 @@ impl fmt::Display for Faced {
     }
 }
 
-/// [`aim`] at `target`, a spot `x,y,z` or the placement hash of an actor
-/// of the current map: whether Link faces it, and how far off it is, flat.
+/// [`aim`] at `target`: whether Link faces it, and how far off it is,
+/// flat.
 pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
-    target: &str,
+    target: &Target,
 ) -> Result<Faced> {
-    let at = match warp::point(target) {
-        Some(at) => at,
-        None => {
-            let hash = target.parse().context("a placement hash or a spot x,y,z")?;
-            Level::read(dev, romfs, game)?.placement(hash)?.pose.at
-        }
-    };
+    let at = target.spot(dev, romfs, game)?;
     let facing = aim(&mut Drive::new(dev, input), at)?;
     Ok(Faced {
-        target: target.into(),
+        target: target.to_string(),
         facing,
         off: crate::checks::flat(dev.link()?, at),
     })
@@ -423,6 +444,26 @@ mod tests {
             .touch(&graph, thing, PathBuf::from("frames/use-77.png"))
             .unwrap();
         (used, eyes)
+    }
+
+    #[test]
+    fn a_ladder_or_a_wall_is_refused_with_a_pointer_to_climb_and_a_pot_without() {
+        let refusal = |name| {
+            format!(
+                "{:#}",
+                act_of(&placed(name, Some(1), [0.0; 3])).unwrap_err()
+            )
+        };
+        for name in ["Obj_FakeLadder", "Land_FakeIvyClimbable_A_01"] {
+            let said = refusal(name);
+            assert!(
+                said.contains("isn't something `use` knows how to use"),
+                "{said}"
+            );
+            assert!(said.ends_with("`climb` takes it"), "{said}");
+        }
+        let tree = refusal("Obj_FakeTree");
+        assert!(tree.ends_with("`use` knows how to use"), "{tree}");
     }
 
     #[test]

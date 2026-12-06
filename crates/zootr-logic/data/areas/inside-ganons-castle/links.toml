@@ -15,7 +15,7 @@
 from = "inside-ganons-castle"
 to = "ganondorf-room"
 added = true
-needs = "trials-cleared and magic and bow and item:light-arrows and master-sword"
+needs = "trials-cleared and light-arrows and master-sword"
 
 # Inside each dungeon. A door's rule above holds at the door. Once doors
 # shuffle, a door adds what the dungeon behind it needs inside, which that

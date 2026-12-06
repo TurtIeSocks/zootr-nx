@@ -9,6 +9,9 @@ adult-sword = "master-sword or (adult and item:biggorons-sword)"
 
 blue-fire = "adult and bottle"
 
+# A blast: a bomb, or a bomb flower the Goron Bracelet picks up.
+bomb-flower = "explosives or goron-bracelet"
+
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
 # the seed keeps it only where something caps them.
@@ -26,9 +29,6 @@ bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potio
 
 bow = "adult and item:bow"
 
-# A cracked boulder: its damage table takes a bomb's blast or the hammer.
-break-boulder = "explosives or hammer"
-
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
 courtyard = "setting:met-zelda or item:cucco"
@@ -41,11 +41,14 @@ crater-gap = "goron-tunic and (hookshot or hover-boots)"
 # blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
 # What a hit switch takes, and an enemy whose damage table zeroes none of
 # them.
-damage = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire"
+damage = "melee or smash or projectile or fire"
 
 deku-shield = "child and item:deku-shield-chest"
 digging = "always"
 dins-fire = "magic and item:dins-fire"
+
+# Down into deep water: a scale or the Iron Boots.
+dive = "swim or iron-boots"
 
 # Epona, won from Ingo in a race he asks 20 rupees to ride first.
 epona = "eponas-song and wallet"
@@ -55,13 +58,18 @@ explosives = "bombs or bombchus"
 
 # A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
 # Boomerang.
-far-switch = "explosives or bow or hookshot or slingshot or boomerang"
+far-switch = "explosives or projectile"
 
-fire = "dins-fire or (magic and bow and item:fire-arrows)"
+# A tool that pulls an item to Link from afar.
+fetch = "boomerang or hookshot"
+
+fire = "dins-fire or fire-arrows"
+
+fire-arrows = "magic and bow and item:fire-arrows"
 
 # A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
 # blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
-flare-dancer = "hammer or hookshot or (explosives and (melee or bow or slingshot or boomerang))"
+flare-dancer = "hammer or hookshot or (explosives and (melee or shoot or boomerang))"
 
 # Getting to the fortress side, for a source that needs a trip there: over
 # the bridge, or the back way, Requiem to the Colossus, the Wasteland with
@@ -71,28 +79,19 @@ fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spiri
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 
-# Many Gold Skulltulas sit up a wall, and which ones isn't read yet, so
-# logic wants a way to reach every one.
-gold-skulltula = "boomerang or hookshot"
-
 goron-bracelet = "item:goron-bracelet"
 goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
 hammer = "adult and item:megaton-hammer"
 hookshot = "adult and item:hookshot"
 hover-boots = "adult and item:hover-boots"
 
-# What hurts an ordinary enemy: the attacks the damage tables of the
-# Wolfos, Dinolfos, Like Like and Skulltula take
-# (`actors/enemies.derived.toml`).
-# Their tables zero the Boomerang and the Hookshot, so it stays narrower
-# than `damage`.
-hurt = "melee or explosives or hammer or slingshot or bow or fire"
-
 hylian-shield = "adult and item:hylian-shield-chest"
 
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
 # Cavern's eye targets open to him, the rest lie in adult places.
+ice-arrows = "magic and bow and item:ice-arrows"
+
 iron-boots = "adult and item:iron-boots"
 
 # Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
@@ -100,9 +99,67 @@ iron-boots = "adult and item:iron-boots"
 # ledge only drops him, so a drop needs no word.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
 
+# What beats each boss and each mini-boss that fights in phases, from the
+# remake guides and Ship (actors/enemies.toml says where they agree):
+# derive writes them no kill word, since their tables rate nearly every
+# attack.
+# Anubis falls to fire alone (played by the maintainer, 2026-12-06): its
+# damage table also passes a lit Deku Stick, so derive writes it no word.
+kill-anubis = "fire"
+
+# Barinade: the Boomerang cuts its tentacles and stuns it, a blade hits.
+kill-barinade = "boomerang and melee"
+
+# Big Octo: the Boomerang stops it, a blade hits the weak spot on its back.
+kill-big-octo = "boomerang and melee"
+
+# Bongo Bongo: arrows stun its hands and hit its eye, seen with the Lens,
+# then a sword.
+kill-bongo-bongo = "bow and lens and adult-sword"
+
+# Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
+# Sword, and the Master Sword ends it.
+kill-ganon = "light-arrows and master-sword and (hammer or (adult and item:biggorons-sword))"
+
+# Ganondorf: the Master Sword bats his energy back, a Light Arrow drops
+# him, the sword hits.
+kill-ganondorf = "magic and bow and item:light-arrows and master-sword"
+
+# Queen Gohma: the Slingshot or a Deku Nut stuns her, a blade hits.
+kill-gohma = "melee and (slingshot or nuts)"
+
+# King Dodongo: a bomb, or a carried bomb flower, swallowed as he inhales,
+# then a blade or the hammer.
+kill-king-dodongo = "(bombs or goron-bracelet) and (melee or hammer)"
+
+# Koume and Kotake: each is hurt only by the other's beam, turned back with
+# the Mirror Shield. Their tables also take a bottle, which stays out until
+# play shows it works (the maintainer, 2026-12-06).
+kill-koume-kotake = "mirror-shield"
+
+# Meg: an arrow finds the real one among her copies, a sword follows.
+kill-meg = "bow and adult-sword"
+
+# Morpha: the Longshot pulls its nucleus out of the water, a sword hits.
+kill-morpha = "longshot and adult-sword"
+
+# Nabooru's Iron Knuckle: a sword between its swings, or explosives.
+kill-nabooru = "adult-sword or explosives"
+
+# Phantom Ganon: arrows at the real rider, then a sword bats his energy
+# back and hits him.
+kill-phantom-ganon = "bow and adult-sword"
+
+# Twinrova: the Mirror Shield stores three blasts and fires them back, a
+# sword hits.
+kill-twinrova = "mirror-shield and adult-sword"
+
+# Volvagia: the Megaton Hammer on its head as it surfaces.
+kill-volvagia = "hammer"
+
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
 # gives the slingshot seed 0, and a bomb's blast falls short of them.
-knock-down = "bow or boomerang or hookshot"
+knock-down = "bow or fetch"
 
 kokiri-sword = "child and item:kokiri-sword"
 
@@ -119,6 +176,8 @@ lift = "item:power-bracelet or setting:shuffle-lift=off"
 # only makes its emblem glow (playtest 2026-11-30, eight hits on two
 # switches, neither flag set), as in both references.
 light = "mirror-shield"
+
+light-arrows = "magic and bow and item:light-arrows"
 
 longshot = "adult and item:longshot"
 magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
@@ -154,9 +213,8 @@ nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
 
 ocarina = "item:fairy-ocarina"
 
-# A pot: lifted, or broken by a blow (a slash broke one without the
-# bracelet, live), a blast or the hammer.
-pot = "lift or melee or explosives or hammer"
+# Anything thrown or fired that hits from afar.
+projectile = "shoot or boomerang or hookshot"
 
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
@@ -164,6 +222,12 @@ push = "lift"
 
 sarias-song = "ocarina and item:sarias-song"
 scarecrow = "hookshot and ocarina and item:scarecrows-song"
+# A shield Link can hold up: the child's Deku Shield, the adult's others.
+shield = "deku-shield or hylian-shield or mirror-shield"
+
+# A shot that hits an eye switch: a seed or an arrow.
+shoot = "slingshot or bow"
+
 silver-gauntlets = "adult and item:silver-gauntlets"
 silver-rupees = "always"
 silver-scale = "item:silver-scale"
@@ -176,9 +240,9 @@ slingshot = "child and item:slingshot"
 # room they open. Dig spots are on the playtest list.
 small-key = "always"
 
-# A small rock: lifted, or broken by a blast or the hammer, the only
-# damage its table takes.
-small-rock = "lift or explosives or hammer"
+# What a cracked boulder, wall or rusted switch takes: a bomb's blast or
+# the hammer.
+smash = "explosives or hammer"
 
 song-of-storms = "ocarina and item:song-of-storms"
 song-of-time = "ocarina and item:song-of-time"
@@ -200,7 +264,7 @@ swim = "item:bronze-scale or setting:shuffle-swim=off"
 # Ganon's Castle's barrier is down: its six trials cleared (the coarse
 # list, with the Light Arrows for each barrier, and four trials' silver
 # rupees), or Ganon's Trials is Done.
-trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and magic and bow and (item:dins-fire or item:fire-arrows) and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and item:light-arrows)"
+trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)"
 
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A

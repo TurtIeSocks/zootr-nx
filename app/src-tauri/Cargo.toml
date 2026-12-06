@@ -18,7 +18,7 @@ serde.workspace = true
 serde_json.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
-tauri.workspace = true
+tauri = { workspace = true, features = ["macos-private-api"] }
 tauri-specta.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
@@ -27,6 +27,11 @@ tauri-plugin-updater.workspace = true
 zootr = { workspace = true, features = ["specta"] }
 zootr-cli.workspace = true
 zootr-live = { workspace = true, features = ["specta"] }
+zootr-hook.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication", "NSWindow", "NSWorkspace"] }
+tauri-nspanel.workspace = true
 
 [dev-dependencies]
 scratch.workspace = true

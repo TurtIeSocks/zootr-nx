@@ -42,7 +42,7 @@ setting = "freestanding"
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
 # the Song of Storms clears. Inside, the chest appears once Link clears
 # the room, so each rule names the cover and what clears the room.
-# Their enemies fall to whatever their damage tables take (`hurt`), and
+# Their enemies fall to what their kill- words say (the damage model), and
 # only explosives beat a Beamos (here also its laser off the Mirror
 # Shield, the maintainer, 2026-11-30). Rules on the playtest list.
 
@@ -51,12 +51,11 @@ setting = "freestanding"
 [[check]]
 hash = 9128916506605227251
 name = "DMC Near GC Grotto Chest" # guess: may stand where OoTR has its Hammer Grotto
-needs = "(explosives or hammer) and hurt"
+needs = "smash and kill-dinolfos"
 
 [[check]]
 hash = 6397182598322965076
 name = "DMC GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Death Mountain Crater, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 5416806354710087510

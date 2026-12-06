@@ -139,6 +139,23 @@ test("batched writes send the first at once, then the last of a beat", async () 
   expect(storage.saved.get("ui")?.state.tab).toBe("Play");
 });
 
+test("a flush waits for a write already on its way", async () => {
+  const storage = memory();
+  let land = () => {};
+  vi.spyOn(storage, "setItem").mockImplementationOnce(
+    () => new Promise<void>((done) => (land = done)),
+  );
+  const file = batched(storage);
+  createUi(file).setPath("tab", "Items");
+  let flushed = false;
+  const flush = file.flush().then(() => (flushed = true));
+  await Promise.resolve();
+  expect(flushed).toBe(false);
+  land();
+  await flush;
+  expect(flushed).toBe(true);
+});
+
 test("a steady stream of changes still saves every beat", async () => {
   vi.useFakeTimers();
   try {
@@ -172,12 +189,13 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapBackground: null,
     mapPinSize: 1,
     mapHiddenKinds: [],
+    mapDev: false,
     warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
-  // Each map window keeps its own dev mode.
-  expect(own.state.mapDev).toBe(false);
+  // Dev mode is one switch for every map window.
+  expect(own.state).not.toHaveProperty("mapDev");
 
   backendFile.uiLoad.mockResolvedValue({
     status: "ok",
@@ -210,6 +228,7 @@ test("a pop out sends only the shared keys any window sets", async () => {
     warpSpot: "top",
     mapPinSize: 1.5,
     mapHiddenKinds: [],
+    mapDev: false,
   });
   expect(own.state).not.toHaveProperty("warpSpot");
   expect(own.state).not.toHaveProperty("theme");

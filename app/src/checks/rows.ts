@@ -5,6 +5,7 @@ import type {
   Row,
   StatusOf,
 } from "@/bindings";
+import { same } from "@/lib/api";
 
 /** An area's shown rows and its whole count. */
 export interface Area {
@@ -118,12 +119,15 @@ export function areas(rows: Row[], query: string, filter: Filter): Area[] {
 export const update = (rows: Row[], hash: string, patch: Partial<Row>) =>
   rows.map((r) => (r.spot.hash === hash ? { ...r, ...patch } : r));
 
-/** `rows` with each status in `statuses` taken. */
+/** `rows` with each status in `statuses` taken. A row whose status reads
+ * the same stays the same row, so it doesn't redraw. */
 export function restand(rows: Row[], statuses: StatusOf[]) {
   const by = new Map(statuses.map((s) => [s.hash, s.status]));
   return rows.map((r) => {
     const status = by.get(r.spot.hash);
-    return status === undefined ? r : { ...r, status };
+    return status === undefined || same(status, r.status)
+      ? r
+      : { ...r, status };
   });
 }
 

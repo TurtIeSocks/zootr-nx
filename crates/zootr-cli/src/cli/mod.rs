@@ -14,6 +14,7 @@ use crate::config::Config;
 use crate::progress::Run;
 use crate::{events, flows, game, generate, spawn, world};
 use args::{ApCommand, AudioCommand, Cli, ColorsCommand, Command, DrillReport};
+use dev_args::Dev;
 use logic_args::LogicCommand;
 use model::{ModelCommand, model_command};
 use play::{
@@ -23,7 +24,7 @@ use play::{
 use research::{
     census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
 };
-use running::{ap_connect, dev, give, live, mem, set};
+use running::{ap_connect, dev, find, give, live, mem, set};
 use save::save_command;
 use seed::shuffle;
 use selftest::selftest;
@@ -243,7 +244,8 @@ pub fn run() -> Result<()> {
         Command::Live { grep, all, named } => live(&romfs()?, grep, all, named),
         Command::Give { actor, count } => give(&romfs()?, &actor, count),
         Command::Set { name, value } => set(&romfs()?, &name, &value),
-        Command::Dev(cmd) => {
+        Command::Dev(Dev::Find { kind, text, json }) => find(&romfs()?, kind, &text, json),
+        Command::Dev(Dev::Running(cmd)) => {
             let (romfs, path) = dump()?;
             dev(&romfs, &path, cmd)
         }

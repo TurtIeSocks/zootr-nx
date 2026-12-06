@@ -200,6 +200,11 @@ export const commands = {
 	/**  Opens the map pop out, or brings it forward. */
 	mapPopOut: () => typedError<null, string>(__TAURI_INVOKE("map_pop_out")),
 	/**
+	 *  Opens the minimap, or brings it forward: the map, bare, as an overlay
+	 *  over the game in place of its own minimap.
+	 */
+	minimapPopOut: () => typedError<null, string>(__TAURI_INVOKE("minimap_pop_out")),
+	/**
 	 *  Teleport Link to a map placing check `hash`, then to `spot` by its
 	 *  placement: dev mode's "Warp here". Says what the game did.
 	 */
@@ -240,6 +245,64 @@ export const commands = {
 	 */
 	devWarpPart: (place: string, beside: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, beside, spot })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
+	/**
+	 *  Gives the calling pop out `shape`: its frame and level for the mode,
+	 *  its size for collapsed or not, and its place among the docked. Says
+	 *  where the game's window is, as last seen, for a docked bar to say
+	 *  whether it's waiting for the game, or that the pop out must be opened
+	 *  again for the mode.
+	 */
+	popOutShape: (shape: PopShape) => typedError<Shaped, string>(__TAURI_INVOKE("pop_out_shape", { shape })),
+	/**
+	 *  Closes the calling pop out and opens it again, built for the mode the
+	 *  page just saved: one it can't take where it stands.
+	 */
+	popOutReopen: () => typedError<null, string>(__TAURI_INVOKE("pop_out_reopen")),
+	/**
+	 *  Says whether a field in the calling pop out has focus. A floating one
+	 *  takes the key window only then, and gives it back to the game after:
+	 *  the game reads the controller only while its window is key.
+	 */
+	popOutTyping: (typing: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_typing", { typing })),
+	/**
+	 *  Says a menu is about to open from the calling pop out, or has closed,
+	 *  so it opens over the fullscreen game ([`panel::menu_opens`]).
+	 */
+	popOutMenu: (open: boolean) => typedError<null, string>(__TAURI_INVOKE("pop_out_menu", { open })),
+	/**
+	 *  Starts or ends arranging the overlays: while it lasts each shows its
+	 *  bar, takes clicks and stays where it's dragged.
+	 */
+	overlayArrange: (on: boolean) => __TAURI_INVOKE<void>("overlay_arrange", { on }),
+	/**  Whether the overlays are being arranged. */
+	overlayArranging: () => __TAURI_INVOKE<boolean>("overlay_arranging"),
+	/**
+	 *  Puts the toggled overlays down, as a left stick click would: B on the
+	 *  dev panel by controller, with nothing open in it.
+	 */
+	overlayPutDown: () => __TAURI_INVOKE<void>("overlay_put_down"),
+	/**
+	 *  Where the calling overlay is now, as a part of the game's window: the
+	 *  spot it keeps once it's been dragged or resized while arranging, or
+	 *  once the game is first seen if it had none.
+	 */
+	overlaySpot: () => __TAURI_INVOKE<OnGame | null>("overlay_spot"),
+	/**
+	 *  Shows `hash`'s card in the minimap's drawer, `width` wide, or with none
+	 *  slides the drawer shut. Async, since the first call builds its window.
+	 */
+	minimapDrawer: (hash: string | null, width: number | null) => typedError<null, string>(__TAURI_INVOKE("minimap_drawer", { hash, width })),
+	/**  What the drawer shows now: its page asks once it's up. */
+	drawerCard: () => __TAURI_INVOKE<DrawerCard>("drawer_card"),
+	/**  Fits the drawer to its card, `height` tall: its page measures it. */
+	drawerFit: (height: number | null) => typedError<null, string>(__TAURI_INVOKE("drawer_fit", { height })),
+	/**
+	 *  Hides the drawer once its card has slid shut, unless another was
+	 *  picked meanwhile.
+	 */
+	drawerShut: () => typedError<null, string>(__TAURI_INVOKE("drawer_shut")),
+	/**  Why docking can't work here, or none when it can. */
+	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
 	 *  Connect the running game to `server` as the installed seed's slot. It
@@ -308,10 +371,15 @@ export const commands = {
 export const events = {
 	apEvent: makeEvent<ApEvent, ApEvent>("ap-event"),
 	appLog: makeEvent<AppLogEvent, AppLogEvent>("app-log"),
+	arranging: makeEvent<Arranging, Arranging>("arranging"),
 	checksEvent: makeEvent<ChecksEvent, ChecksEvent>("checks-event"),
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
+	drawerCard: makeEvent<DrawerCard, DrawerCard>("drawer-card"),
+	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
+	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
+	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
@@ -320,6 +388,8 @@ export const events = {
 };
 
 /* Constants */
+export const FLOAT_BAR = 28.0 as const;
+
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
 export const TRACKER_COLUMNS = 10 as const;
@@ -419,6 +489,12 @@ export type Area = {
 	/**  Drawn from its navmesh: the game has no map art for it. */
 	plan: boolean,
 };
+
+/**
+ *  Whether the overlays are being arranged: each shows its bar and takes
+ *  clicks, to be dragged and resized.
+ */
+export type Arranging = boolean;
 
 /**
  *  Where a line is written: a data file's path under the data root, and
@@ -657,6 +733,12 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
+	/**
+	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
+	 *  for a game whose other mods hook the same − menu. Inverted so the
+	 *  derived `Default` keeps the tab.
+	 */
+	no_randomizer_tab?: boolean,
 };
 
 /**
@@ -684,6 +766,8 @@ export type DevActor = {
 	hash: string,
 	/**  Its own `Name`, telling it from the actor's other placements. */
 	label: string | null,
+	/**  The check it is, by its hand-written name, when it's a named one. */
+	check: string | null,
 	/**  Where the map's files place it, for sorting by distance. */
 	pos: [(number | null), (number | null), (number | null)],
 };
@@ -726,6 +810,8 @@ export type DevNear = {
 	 *  a seed adds has none.
 	 */
 	label: string | null,
+	/**  The check it is, by its hand-written name, when it's a named one. */
+	check: string | null,
 	distance: number | null,
 	hidden: Hidden,
 };
@@ -790,6 +876,9 @@ export type DevValue = {
 	expr: string | null,
 };
 
+/**  The side of the game a pop out docks to. */
+export type DockSide = "left" | "right" | "top" | "bottom";
+
 /**
  *  A shuffled door and what's behind it: a dungeon door and its dungeon,
  *  or any other way and the arrival it takes.
@@ -849,6 +938,20 @@ export type DoorsEvent = {
 	doors: DoorRow[],
 };
 
+/**  The check the drawer shows, if any, and where it sits by the minimap. */
+export type DrawerCard = {
+	hash: string | null,
+	/**  The minimap's side it opens from: left of it (start), or right. */
+	side: Edge,
+	/**  The minimap's end it lines up with: its top (start), or bottom. */
+	align: Edge,
+	/**
+	 *  The most the card may take down: the minimap's height, in logical
+	 *  pixels.
+	 */
+	room: number | null,
+};
+
 /**  The dungeon a row of the Dungeons section is for. */
 export type DungeonRow = {
 	/**  What starts the row, such as "FoT". */
@@ -856,6 +959,9 @@ export type DungeonRow = {
 	/**  The full name, such as "Forest Temple". */
 	name: string,
 };
+
+/**  One end of the game's picture, across or down. */
+export type Edge = "start" | "end";
 
 /**  One element of a save value to set, as text its type takes. */
 export type Edit = {
@@ -975,6 +1081,18 @@ export type Floor = {
 	layers: string[],
 };
 
+/**
+ *  A window's frame in the desktop's coordinates: from the top left of the
+ *  main screen, in points on the Mac (what the app's windows are placed in,
+ *  as logical pixels).
+ */
+export type Frame = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+};
+
 /**  A dungeon's front door, where it stands. */
 export type FrontDoor = {
 	/**  The dungeon behind it in vanilla, by `--door`'s id. */
@@ -992,6 +1110,9 @@ export type GameClock = {
 	hour: number,
 	minute: number,
 };
+
+/**  Where the game's window is, or none while there's no game. */
+export type GameFrame = Frame | null;
 
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
@@ -1077,6 +1198,15 @@ export type Hidden = "shown" |
 "ours" | 
 /**  By the game itself (an actor waiting on a scene). */
 "game";
+
+/**
+ *  Whether the cursor is on overlay `label` and moving. A panel that isn't
+ *  the key window gets no mouse moves, so its page can't tell by itself.
+ */
+export type Hovered = {
+	label: string,
+	on: boolean,
+};
 
 export type IconSize = "Small" | "Medium" | "Large";
 
@@ -1332,6 +1462,23 @@ export type Numbered = {
 	event: Event,
 };
 
+/**
+ *  Where an overlay sits, as fractions of the game's window: 0 is its left
+ *  or top edge, 1 its right or bottom. Stuck to the picture's left or
+ *  right edge alone, it's the picture's full height; stuck to a corner, or
+ *  to the top or bottom alone, it keeps its size.
+ */
+export type OnGame = {
+	x: number | null,
+	y: number | null,
+	width: number | null,
+	height: number | null,
+	/**  The picture's left (start) or right (end) edge it's stuck to. */
+	snap_x?: Edge | null,
+	/**  The picture's top (start) or bottom (end) edge it's stuck to. */
+	snap_y?: Edge | null,
+};
+
 /**  Why a plando can't pin an item with these settings. */
 export type Outside = 
 /**  Link starts with it, so it left the pool. */
@@ -1349,6 +1496,28 @@ export type OutsideItem = {
 export type Overlay = {
 	path: string,
 	on: boolean,
+};
+
+/**  An overlay's part of a pop out's shape. */
+export type OverlayShape = {
+	/**  Where it sits, or none to take where the window is now. */
+	on: OnGame | null,
+	show: Show,
+	/**  It takes clicks; otherwise they reach the game through it. */
+	clicks: boolean,
+	/**  It sizes itself to what it draws, so only its spot is the game's. */
+	fits: boolean,
+};
+
+/**
+ *  What the panel does with: A presses, B backs out, L and R step through
+ *  its sections, the rest move.
+ */
+export type PadButton = "a" | "b" | "l" | "r" | "up" | "down" | "left" | "right";
+
+/**  A button pressed on the controller while the dev panel takes it. */
+export type PadPressed = {
+	button: PadButton,
 };
 
 /**  One palette as the pane lists it. */
@@ -1528,6 +1697,26 @@ export type PoolMode =
  *  of the same emotion from any type's.
  */
 "chaos";
+
+/**  How a pop out sits on the screen. */
+export type PopMode = "window" | "floating" | "docked" | "overlay";
+
+/**
+ *  A pop out's mode, the side it docks to, and whether it's collapsed to
+ *  its bar, with the size it goes back to when it opens.
+ */
+export type PopShape = {
+	mode: PopMode,
+	side: DockSide,
+	collapsed: boolean,
+	/**
+	 *  The size it was last given, in physical pixels, or none for its
+	 *  `tauri.conf.json` size.
+	 */
+	size: [number, number] | null,
+	/**  Where it sits on the game and when it shows, as an overlay. */
+	overlay: OverlayShape,
+};
 
 export type Rebuild = {
 	/**  What rebuilds the game, as arguments. `{game}` becomes the game dump. */
@@ -1774,6 +1963,24 @@ export type SettingsFile = {
 	lines?: never,
 });
 
+/**
+ *  What shaping a pop out came to: where the game's window is, as last
+ *  seen, or that the pop out must be opened again for its mode.
+ */
+export type Shaped = {
+	/**
+	 *  The mode needs the other kind of window (on the Mac, a panel for a
+	 *  floating one): save the view and call `pop_out_reopen`.
+	 */
+	reopen: boolean,
+	game: Frame | null,
+	/**
+	 *  Where an overlay with no spot of its own was put on the game: the
+	 *  page keeps it.
+	 */
+	on: OnGame | null,
+};
+
 /**  What a share code builds with, read without building it. */
 export type SharedBuild = {
 	settings: { [key in string]: Value },
@@ -1781,6 +1988,13 @@ export type SharedBuild = {
 	pins: number,
 	test: TestSetup,
 };
+
+/**  When an overlay shows. */
+export type Show = "always" | 
+/**  Each left stick click shows or hides it. */
+"toggle" | 
+/**  While the left stick's click is held. */
+"held";
 
 /**  Which side of the actor Link lands on, by its facing. */
 export type Side = "front" | "back" | "left" | "right";

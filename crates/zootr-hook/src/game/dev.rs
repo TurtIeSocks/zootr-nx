@@ -27,9 +27,6 @@ type TurnTo = unsafe extern "C" fn(usize, *const [f32; 9]);
 /// GameData name hashes.
 pub(super) const CHILD: u32 = 0xcea2_20d3;
 pub(super) const LOADING: u32 = 0xef2b_60c2;
-/// Left set by an area whose exit a teleport skips, it hides the
-/// minimap.
-const NO_MINIMAP: u32 = 0x9a4d_d779;
 /// The played flag of the Temple of Time scene adult Link sees on his first
 /// walk in: his map page and minimap stay hidden until it's set
 /// (`docs/research/menus.md`). A dev age change skips that walk.
@@ -156,6 +153,20 @@ pub(super) unsafe fn spot(main: usize, o: &Offsets, gd: usize, i: u32) -> Option
         word(3)?,
         word(4)?,
     ]))
+}
+
+/// Keeps the game's minimap hidden while the app's stands in for it, in
+/// any seed (not only a dev one): the app sets the switch, and gives the
+/// minimap back itself.
+///
+/// # Safety
+/// Only the hooked function's entry calls this.
+pub(super) unsafe fn hide_minimap(main: usize, o: &Offsets) {
+    if shared(main).switches.load(Ordering::Relaxed) & crate::switches::HIDE_MINIMAP != 0
+        && let Some(gd) = unsafe { single(main, o.gamedata) }
+    {
+        unsafe { set_bool(main, o, gd, crate::switches::NO_MINIMAP, true) };
+    }
 }
 
 pub(super) unsafe fn set_bool(main: usize, o: &Offsets, gd: usize, hash: u32, value: bool) {
@@ -344,7 +355,7 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Ou
     if matches!(outcome, Outcome::Done | Outcome::Unanswered) {
         mail.last.store(now, Ordering::Relaxed);
         if let Some(gd) = unsafe { single(main, o.gamedata) } {
-            unsafe { set_bool(main, o, gd, NO_MINIMAP, false) };
+            unsafe { set_bool(main, o, gd, crate::switches::NO_MINIMAP, false) };
         }
     }
     outcome

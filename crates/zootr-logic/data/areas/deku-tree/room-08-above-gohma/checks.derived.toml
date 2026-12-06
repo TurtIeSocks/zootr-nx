@@ -2,16 +2,16 @@
 
 [[check]]
 hash = 4622654469035644255
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6421784517512490450
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17501688996789643983
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "on a wall of room 11, which has no floor; 2.0 m from its room's floor: its token stays there, in each one's range"
 guess = true

@@ -202,7 +202,10 @@ impl Game {
         self.m.uc.reg_write(R::X0, x0).unwrap();
         self.m.uc.reg_write(R::SP, STACK + STACK_SIZE / 2).unwrap();
         self.m.uc.reg_write(R::X30, SENTINEL).unwrap();
-        let mut pc = at(hooked);
+        // The UI update's hook runs a load off x19 on its way out.
+        self.m.uc.reg_write(R::X19, SCRATCH).unwrap();
+        let (start, on) = self.m.h.into_hook(hooked).unwrap();
+        let mut pc = at(start);
         loop {
             *self.m.uc.get_data_mut() = Run {
                 start: pc,
@@ -216,19 +219,26 @@ impl Game {
                 assert_eq!(now, SENTINEL, "stopped at {now:#x} (budget?)");
                 return;
             };
-            let x0 = self.stub(hooked, (left - BASE) as u32);
+            let left = (left - BASE) as u32;
+            let lr = self.m.uc.reg_read(R::X30).unwrap();
+            let x0 = match left {
+                // A body hook's way on is the function itself: the run ends.
+                _ if left == on && lr == at(on) => return,
+                // The function's own body, which returns 0.
+                _ if left == on => 0,
+                _ => self.stub(left),
+            };
             pc = self.m.uc.reg_read(R::X30).unwrap();
             self.m.uc.reg_write(R::X0, x0).unwrap();
         }
     }
 
     /// What the game's routine at `offset` does here, as `x0`.
-    fn stub(&mut self, hooked: u32, offset: u32) -> u64 {
+    fn stub(&mut self, offset: u32) -> u64 {
         let o = self.build();
         let x = |r| self.m.uc.reg_read(r).unwrap();
         let (x0, x1, x2) = (x(R::X0), x(R::X1), x(R::X2));
         match offset {
-            _ if offset == hooked + 4 => 0,
             _ if offset == o.funcs.get_bool => {
                 let value = self.bools.get(&(x2 as u32));
                 self.write(x1, &[value.copied().unwrap_or(false) as u8]);

@@ -47,20 +47,6 @@ const DOWN: Buttons = Buttons(Buttons::D_DOWN.0 | Buttons::STICK_DOWN.0);
 /// X for the sort key (or hiding done checks), Y for its direction, A
 /// into an area's checks. B too in the check view ([`Page::takes`]).
 const TAKEN: Buttons = Buttons(UP.0 | DOWN.0 | Buttons::X.0 | Buttons::Y.0 | Buttons::A.0);
-/// How far the stick leans before it counts as up or down: half its
-/// range, as the controller's own direction bits (which a slot doesn't
-/// always send).
-const LEAN: i32 = 0x4000;
-
-/// The left stick's direction bits for its height `y` (up positive).
-#[inline(always)]
-pub fn stick(y: i32) -> Buttons {
-    match y {
-        y if y >= LEAN => Buttons::STICK_UP,
-        y if y <= -LEAN => Buttons::STICK_DOWN,
-        _ => Buttons::NONE,
-    }
-}
 
 /// The data labels: each area's check count, and each check's flags.
 pub const AREAS: &[u8] = b"Areas\0";
@@ -628,14 +614,6 @@ mod tests {
         let mut p = Page::default();
         step(&mut p, Buttons::D_DOWN, 0);
         assert_eq!(p.cursor, 0);
-    }
-
-    #[test]
-    fn the_stick_counts_from_half_its_range() {
-        assert_eq!(stick(0x7fff), Buttons::STICK_UP);
-        assert_eq!(stick(-0x7fff), Buttons::STICK_DOWN);
-        assert_eq!(stick(0x3fff), Buttons::NONE);
-        assert_eq!(stick(-0x3fff), Buttons::NONE);
     }
 
     #[test]

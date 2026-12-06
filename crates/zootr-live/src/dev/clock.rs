@@ -106,6 +106,7 @@ mod tests {
             game: fake,
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         }
     }
 
@@ -154,6 +155,7 @@ mod tests {
             game: fake,
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         assert_eq!(
             dev.clock().unwrap_err().to_string(),

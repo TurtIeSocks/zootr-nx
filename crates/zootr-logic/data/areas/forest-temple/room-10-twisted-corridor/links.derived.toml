@@ -14,7 +14,7 @@ why = "confirmed: through the twisted corridor to the Wallmaster Hall's door"
 
 [[link]]
 to = 21
-needs = "bow or slingshot"
+needs = "shoot"
 via = "drop"
 why = "confirmed: straighten the corridor by shooting the eye over its near door, walk past the boss key chest and drop into the Blue Bubble Corridor"
 guess = true

@@ -216,7 +216,7 @@ impl Debt {
 }
 
 /// Every shuffle on: each toggle the Shuffles panel shows, and the
-/// dungeon keys and silver rupees moved.
+/// dungeon keys and silver rupees moved, and every shop slot on sale.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (settings::schema().into_iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
@@ -228,6 +228,8 @@ pub fn every_shuffle() -> Settings {
     out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
     let scrubs = settings::choice_id(settings::Scrubs::All);
     out.insert(settings::SCRUBS.into(), scrubs.into());
+    let slots = settings::choice_id(settings::ShopSlots::Eight);
+    out.insert(settings::SHOP_SLOTS.into(), slots.into());
     out
 }
 
@@ -762,6 +764,14 @@ mod tests {
         assert_eq!(on.get(settings::KEYS), Some(&"singles".into()));
         assert_eq!(on.get(settings::FORTRESS_KEYS), Some(&"singles".into()));
         assert_eq!(on.get(settings::TRADE_CHAIN), Some(&true.into()));
+    }
+
+    /// Every shelf slot, not the default count: the dev map and the ledger
+    /// both show what every shuffle deals.
+    #[test]
+    fn every_shuffle_sells_every_shop_slot() {
+        let new_game = NewGame::from_settings(&every_shuffle(), &[]).unwrap();
+        assert_eq!(new_game.shop_slots, Some(settings::ShopSlots::Eight));
     }
 
     /// With no logic, every dungeon's small key copies land in their own

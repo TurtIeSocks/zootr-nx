@@ -1,27 +1,30 @@
 //! The loop that walks a route through `Input`: each leg turns toward the
 //! next waypoint and pushes the stick, then judges what came of it.
 
-use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
 
-use super::act;
 use super::graph::{Graph, Via};
 use super::route::{Route, Waypoint, plan};
 use super::shove::{LEVEL, Shove, rise};
 use super::water::{DASH, DASH_SPEED};
-use super::went::{Done, Gone, Reason, Went};
-use super::{CLOCKWISE, Level, eighths, flat_dir, heading};
+use super::went::{Done, Reason, Went};
+use super::{CLOCKWISE, eighths, flat_dir, heading};
 use crate::around::clockwise;
 use crate::checks::flat;
 use crate::dev::{Dev, State};
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::warp::Side;
+
+mod go;
+mod ride;
+
+pub use go::{How, Walk, go, go_using};
+pub use ride::Ride;
+use ride::{Hold, Leg};
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -41,10 +44,10 @@ const AHEAD: f32 = DASH_SPEED * MAX_LEG;
 const REACHED: f32 = 0.5;
 /// How near in height the top or foot of a climb is to be reached, in m:
 /// its top stands almost over its foot, so flat it's reached at once.
-const CLIMBED: f32 = 1.0;
+pub const CLIMBED: f32 = 1.0;
 /// How fast Link climbs, in m a second: up held 2 s took him 2.8 m up the
 /// Kokiri Forest vines and over the top (Mac, 2026-11-18).
-const CLIMB_SPEED: f32 = 1.4;
+pub const CLIMB_SPEED: f32 = 1.4;
 /// How near the floor at its foot a climb down ends, in m: on the Well
 /// ladder's last rung Link stood 0.4 m up it (Mac, 2026-11-18).
 const OFF_CLIMB: f32 = 0.2;
@@ -99,6 +102,8 @@ pub trait Sense {
     fn hearts(&self) -> Result<i32>;
     /// Loading or in an event, so not in play.
     fn busy(&self) -> Result<bool>;
+    /// The item the last get window named, until another names one.
+    fn shown(&self) -> Result<String>;
 }
 
 impl<M: Memory> Sense for Dev<M> {
@@ -120,6 +125,10 @@ impl<M: Memory> Sense for Dev<M> {
 
     fn busy(&self) -> Result<bool> {
         Dev::busy(self)
+    }
+
+    fn shown(&self) -> Result<String> {
+        Dev::shown(self)
     }
 }
 
@@ -441,18 +450,6 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
         })
     }
 
-    /// Onto the climb down to `foot` from its top: facing it at its edge,
-    /// the game offers "A Climb Down". At the Well ladder it did 0.8 m
-    /// from the top's waypoint, not 0.9 m, and Link stops at the edge
-    /// (Mac, 2026-11-18), so he steps up to it first.
-    fn take_hold(&mut self, foot: [f32; 3]) -> Result<()> {
-        self.face(foot)?;
-        self.steer(foot, TAP_MS)?;
-        self.input.press("A")?;
-        sleep(self.settle);
-        Ok(())
-    }
-
     /// No route to `goal`: within [`STRAIGHT`] of it, one push straight at
     /// it, else no route. Short of it after the push, he was blocked if he
     /// stopped, as by the chest he walks to.
@@ -502,9 +499,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             return self.straight(goal, arrive, 0);
         };
         let (mut next, mut legs, mut blocked) = (1, 0, None::<[f32; 3]>);
-        // The waypoint whose climb down Link last took hold of, and the one
-        // whose hold missed, so he drops to its foot instead.
-        let (mut held, mut missed) = (None, None);
+        let mut hold = Hold::new(1);
         loop {
             let state = self.sense.state()?;
             if state.loading || state.map != map {
@@ -525,14 +520,10 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if flat(here, goal) <= arrive {
                 return Ok((None, legs));
             }
+            hold = hold.of(next);
             let last = next + 1 == waypoints.len();
             let climb = |w: Option<&Waypoint>| w.is_some_and(|w| w.via.is_climb());
-            let on = if held == Some(next) {
-                OFF_CLIMB
-            } else {
-                CLIMBED
-            };
-            let level = !via.is_climb() || (here[1] - target[1]).abs() <= on;
+            let level = !via.is_climb() || (here[1] - target[1]).abs() <= hold.on();
             // Either end of a climb is reached within CLIMBED: Link stopped
             // 0.4 m short of the Well ladder's top, at its edge (Mac,
             // 2026-11-18).
@@ -550,45 +541,26 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if start.elapsed() >= self.budget {
                 return Ok((Some(Reason::Budget), legs));
             }
-            let below = here[1] - target[1] > on;
-            if via.is_climb() && below && held != Some(next) {
-                self.take_hold(target)?;
-                held = Some(next);
-                continue;
-            }
             // In water, any leg swims: Link drifts off a walk into a river's
             // pool (Zora's River, Mac, 2026-11-18).
             let via = match via {
                 Via::Walk | Via::Drop | Via::Step if self.wet => Via::Swim(None),
                 via => via,
             };
-            let secs = lean_via(here, target, via);
-            let down = held == Some(next) && below && missed != Some(next);
-            if down {
-                // On the climb, down climbs down: steered at the foot, Link
-                // hung on the Well ladder until the budget ran out (Mac,
-                // 2026-11-18).
-                self.push("LDown", millis(secs))?;
-            } else {
-                // On land X isn't a dash: held at a waterfall's lip, Link
-                // stood still there (Zora's River, Mac, 2026-11-18).
-                // Nor on a floor under water in the Iron Boots.
-                let dash = (self.wet && !self.sunk).then_some(DASH);
-                self.steer_with(target, millis(secs), dash)?;
-            }
+            // On land X isn't a dash: held at a waterfall's lip, Link
+            // stood still there (Zora's River, Mac, 2026-11-18).
+            // Nor on a floor under water in the Iron Boots.
+            let dash = (self.wet && !self.sunk).then_some(DASH);
+            let Leg::Pushed { secs, now } = self.climb_leg(here, target, via, &mut hold, dash)?
+            else {
+                continue;
+            };
             legs += 1;
-            let now = self.sense.link()?;
             if super::shove::voided(here, now, secs * speed(via)) {
                 let state = self.sense.state()?;
                 if !state.loading && state.map == map {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
-            }
-            if down && here[1] - now[1] < OFF_CLIMB {
-                // No "A Climb Down" there: the Kokiri Forest vines run up
-                // beside their ledge, 3.2 m over the floor at their foot
-                // (Mac, 2026-11-18).
-                missed = Some(next);
             }
             if !stuck(here, now, secs * speed(via)) {
                 continue;
@@ -600,7 +572,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             let Ok(again) = plan(graph, now, goal) else {
                 return self.straight(goal, arrive, legs);
             };
-            (route, next, held, missed) = (again, 1, None, None);
+            (route, next, hold) = (again, 1, Hold::new(1));
         }
     }
 }
@@ -612,83 +584,6 @@ fn ended(reason: Option<Reason>) -> Done {
         None => Done::Arrived,
         Some(_) => Done::GaveUp,
     }
-}
-
-/// `went`, then a warp begun at `start` that left Link `left` m off.
-fn warped(went: Went, start: Instant, left: f32) -> Went {
-    Went {
-        result: Done::Warped,
-        secs: went.secs + start.elapsed().as_secs_f32(),
-        left: Some(left),
-        ..went
-    }
-}
-
-/// How `go` goes.
-pub struct How {
-    /// Then `use` the placement, once there.
-    pub then_use: bool,
-    /// Warp instead of giving up when there is no route.
-    pub warp: bool,
-    pub budget: Duration,
-}
-
-/// Walk Link to the placement with `hash` in his map, and then `use` it
-/// when asked.
-pub fn go<M: Memory, I: Input>(
-    dev: &Dev<M>,
-    input: &mut I,
-    romfs: &Romfs,
-    game: &Path,
-    hash: u64,
-    how: &How,
-) -> Result<Gone> {
-    let level = Level::read(dev, romfs, game)?;
-    let placement = level.placement(hash)?;
-    let graph = level.graph();
-    // To use it, the walk ends at the spot its kind needs, which for a door
-    // is on Link's side.
-    let goal = match how.then_use {
-        true => act::spot(&graph, placement, dev.link()?)?,
-        false => placement.pose.at,
-    };
-    // Under water, Link is warped to the surface over it and sinks there:
-    // the harness plays only the last metre to a holder, and the rest of
-    // the way is what logic vouches for.
-    let over = how.then_use.then(|| graph.above(goal)).flatten();
-    let mut drive = Drive::new(dev, input);
-    drive.budget = how.budget;
-    let mut went = match over {
-        Some(top) => {
-            let start = Instant::now();
-            dev.warp(top)?;
-            warped(Went::here(), start, flat(dev.link()?, top))
-        }
-        None => drive.walk(&graph, goal, ARRIVE)?,
-    };
-    if how.warp && went.reason == Some(Reason::NoRoute) {
-        let start = Instant::now();
-        crate::dev::stand::warp(dev, romfs, game, &hash.to_string(), Default::default())?;
-        went = warped(went, start, flat(dev.link()?, goal));
-    }
-    // A block can leave Link already in reach, which `use` judges itself.
-    let near =
-        matches!(went.result, Done::Arrived | Done::Warped) || went.reason == Some(Reason::Blocked);
-    // A warp into water no plane describes (Lake Hylia's) floats him up.
-    let under =
-        over.is_some() || (went.result == Done::Warped && super::sink::floated(dev.link()?, goal));
-    let shot = act::frame(hash)?;
-    let used = match (how.then_use && near, under) {
-        (false, _) => None,
-        (true, false) => Some(drive.touch(&graph, placement, shot)?),
-        (true, true) => {
-            let gd = GameData::load(romfs)?;
-            Some(super::sink::touch_under(
-                &mut drive, &gd, &graph, placement, shot,
-            )?)
-        }
-    };
-    Ok(Gone { went, used })
 }
 
 #[cfg(test)]

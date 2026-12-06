@@ -23,10 +23,11 @@ interface Game {
 }
 
 /** Live actors' last read: the live placed actors by distance from Link
- * then, kept in that order until the next read. */
+ * then, kept in that order until the next read. When it was read is
+ * `live.at`, apart, so a read that changes nothing leaves this as it was. */
 export type LiveRead =
   | { status: "loading" }
-  | { status: "ok"; map: string; list: DevNear[]; at: number }
+  | { status: "ok"; map: string; list: DevNear[] }
   | { status: "error"; error: string };
 
 /** An actor Live actors hid, hidden again after each load of its map. */
@@ -94,6 +95,8 @@ interface Dev {
   /** Live actors: none of it kept once the app closes. */
   live: {
     read: LiveRead;
+    /** When the last read came, in ms, or 0 before the first. */
+    at: number;
     hidden: HiddenActor[];
     /** Read again every few seconds as Link moves. */
     follow: boolean;
@@ -127,6 +130,7 @@ export const useDev = create<Dev>()(
       gameValue: "",
       live: {
         read: { status: "loading" },
+        at: 0,
         hidden: [],
         follow: false,
         query: "",

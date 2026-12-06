@@ -99,7 +99,7 @@ pub struct Entries {
 pub struct Funcs {
     /// The event argument setter `content_name` wraps.
     pub setter: u32,
-    /// The drop reader `drop_actor` wraps.
+    /// The drop reader `drop_actor` hooks.
     pub reader: u32,
     /// The pouch count query.
     pub count: u32,
@@ -241,10 +241,6 @@ pub struct Calls {
     /// sets its `ContentName`.
     pub content1: u32,
     pub content2: u32,
-    /// The drop reader's calls, where a loading room reads a chest's
-    /// placement.
-    pub drop1: u32,
-    pub drop2: u32,
     /// The bow draw's child test, which picks its guide.
     pub seed_guide: u32,
     /// The run node's call to the speed setter.
@@ -755,8 +751,6 @@ pub const V131072: Build = Build {
     calls: Calls {
         content1: 0x2ae_0828,
         content2: 0x2ae_08cc,
-        drop1: 0x2ef_6560,
-        drop2: 0x2ef_4888,
         seed_guide: 0x4b_01a4,
         run: 0x93_4990,
         npad_full: 0x346_966c,

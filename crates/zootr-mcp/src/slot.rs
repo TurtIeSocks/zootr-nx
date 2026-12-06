@@ -1,29 +1,33 @@
 //! The real world: the turn queue, the slot it grants, and the game on
 //! it, through the library the command line uses.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use zootr::config::Config;
+use zootr::config::{Config, TestSetup};
 use zootr::game;
+use zootr::gamedata::GameData;
 use zootr::generate::{self, Out};
 use zootr::history::Label;
 use zootr::progress::{Run, Stopper};
 use zootr::turn::held::{self, Kept};
 use zootr::turn::{self, Ask};
 use zootr::world::Era;
+use zootr_live::dev::collect::{self, Dismissed};
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Dev, State};
+use zootr_live::dev::{self, Dev, Goal, State};
+use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
-use zootr_live::play::{self, Input, Launch};
+use zootr_live::play::{self, Input, Launch, Native};
 
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::start::{Start, numbered};
 use crate::timings::part;
-use crate::world::{Seeded, World};
+use crate::world::{Known, Seeded, World};
 
 /// Which slots `start` waits for: any of the queue's.
 const SLOTS: &str = "other";
@@ -183,29 +187,86 @@ impl World for Slot {
         Ok(done)
     }
 
-    fn reach(&self) -> Result<Reach> {
+    fn reach(&self) -> Result<(Reach, Arc<Known>)> {
         let config = Config::load()?;
+        let target = config.target()?;
         let socket =
-            (config.target()?.bridge).context("the slot's game has no bridge to reach it by")?;
+            (target.bridge.clone()).context("the slot's game has no bridge to reach it by")?;
+        let (app, args) = (
+            target.app.clone(),
+            target.launch_args(config.game.as_deref())?,
+        );
+        let env = target.harness_env()?;
         let dump = config.dump();
-        let reader = bounds::Reader::new(game::prepare(&dump, None, &Run::silent())?, &dump)?;
-        let reader = std::sync::Arc::new(reader);
-        Ok(Box::new(move |deadline: &Deadline| {
+        let romfs = game::prepare(&dump, None, &Run::silent())?;
+        // The installed seed's, with the names the game's maps and flows spell.
+        let mut gd = GameData::installed(&romfs)?;
+        GameData::named(&romfs)?
+            .names()
+            .for_each(|name| gd.learn(name));
+        let gd = Arc::new(gd);
+        let places = dev::places(&romfs)?;
+        let items = zootr_live::find::items(&romfs)?;
+        let enemies = dev::enemies(&romfs)?;
+        let events = dev::event::installed(&romfs)?;
+        let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
+        let known = Arc::new(Known {
+            gd: gd.clone(),
+            places,
+            items,
+            enemies,
+            events,
+            files: Some(reader.clone()),
+        });
+        let reach: Reach = Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
             let dev = Dev::new(Game::over(bridge)?)?;
+            let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
+            input.obey(deadline.clone());
             Ok(Box::new(Live {
                 dev,
                 reader: reader.clone(),
+                gd: gd.clone(),
+                input,
+                deadline: deadline.clone(),
             }) as Box<dyn Play>)
-        }))
+        });
+        Ok((reach, known))
     }
 }
 
+/// The slot's game and the game files, as the library's verbs take them,
+/// for one call.
+pub struct Reached<'a> {
+    pub dev: &'a Dev,
+    /// Where Link stands is judged by it, and it holds the game files and
+    /// the dump's path.
+    pub reader: &'a bounds::Reader,
+    /// The installed seed's GameData, with the names the game's maps and
+    /// flows spell: the run's [`Known`] one.
+    pub gd: &'a GameData,
+    pub input: &'a mut Native,
+    /// The call's, which the input's waits obey.
+    pub deadline: &'a Deadline,
+}
+
+/// A PNG of the game's picture through `input`, written to `to` by
+/// `deadline`.
+pub(crate) fn shoot(input: &mut Native, deadline: &Deadline, to: &Path) -> Result<()> {
+    part("shot", || input.shot(to))?;
+    part("landed", || crate::shots::landed(to, deadline))
+}
+
 /// The slot's game as the tools reach it, with the game files where Link
-/// stands is judged by.
+/// stands is judged by and its names read by.
 struct Live {
     dev: Dev,
-    reader: std::sync::Arc<bounds::Reader>,
+    reader: Arc<bounds::Reader>,
+    gd: Arc<GameData>,
+    /// The game's input for the connection's life, its presses ended at
+    /// the connection's deadline.
+    input: Native,
+    deadline: Deadline,
 }
 
 impl Play for Live {
@@ -233,6 +294,51 @@ impl Play for Live {
         let have = part("held", || reader.have(dev))?;
         part("verdict", || {
             reader.judged(&state.map, state.child, &have, at)
+        })
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        part("busy", || self.dev.busy())
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        part("hearts", || self.dev.hearts())
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        part("zr", || gear::on_zr(&self.dev, &self.gd))
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        shoot(&mut self.input, &self.deadline, to)
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        let setup = TestSetup {
+            goals: lines.to_vec(),
+            ..Default::default()
+        };
+        Ok(part("goals", || self.dev.goals(&self.gd, &setup)))
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
+    }
+
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let romfs = self.reader.romfs();
+        part("near", || {
+            dev::near(romfs, setup, || Ok(self.dev.state()?.map))
+        })
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        Ok(Reached {
+            dev: &self.dev,
+            reader: &self.reader,
+            gd: &self.gd,
+            input: &mut self.input,
+            deadline: &self.deadline,
         })
     }
 }

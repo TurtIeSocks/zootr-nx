@@ -36,10 +36,9 @@ impl fmt::Display for Near {
         if let Some(hash) = hash {
             write!(f, "  {hash}")?;
         }
-        match hidden {
-            Hidden::Shown => Ok(()),
-            Hidden::Ours => f.write_str("  hidden"),
-            Hidden::Game => f.write_str("  hidden by the game"),
+        match hidden.words() {
+            Some(words) => write!(f, "  {words}"),
+            None => Ok(()),
         }
     }
 }
@@ -72,7 +71,11 @@ impl<M: Memory> Dev<M> {
     /// The live actors placements made, or with `unplaced` every one,
     /// nearest Link first.
     pub fn nearby(&self, unplaced: bool) -> Result<Lines<Near>> {
-        let link = self.link()?;
+        self.nearby_from(self.link()?, unplaced)
+    }
+
+    /// [`Dev::nearby`], with Link at `link`.
+    pub fn nearby_from(&self, link: [f32; 3], unplaced: bool) -> Result<Lines<Near>> {
         let all = actors::actors(&self.game, self.main)?;
         Ok(Lines(near(all, link, unplaced)))
     }

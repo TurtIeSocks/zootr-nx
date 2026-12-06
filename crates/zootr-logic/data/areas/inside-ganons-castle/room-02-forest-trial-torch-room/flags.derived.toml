@@ -3,9 +3,9 @@
 [[flag]]
 hash = 0xc3cee101
 name = "Inside Ganon Castle Dungeon Room02 Defeat Enemy"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Wolfos sets it (2): melee or explosives or hammer or slingshot or bow or fire"
-guess = true
+needs = "defeat"
+why = "Enemy Wolfos sets it (2): kill-wolfos"
+defeats = [6278898811611692352, 15611279631632872682]
 
 [[flag]]
 hash = 0xfc09191a

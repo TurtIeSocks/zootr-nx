@@ -7,7 +7,7 @@ use std::collections::{BinaryHeap, HashMap};
 
 use crate::checks::ItemCheck;
 use crate::derive::ALWAYS;
-use crate::nav::graph::Graph;
+use crate::nav::graph::{Graph, Snap};
 use crate::nav::limits::{Holder, limits};
 use crate::rules::kinds::Kind;
 use crate::rules::rooms::{self, SpotLink};
@@ -110,7 +110,7 @@ pub(super) fn way<'a, 'k>(
 /// "NAME HASH in front: USES" for each of `blocking`.
 pub(super) fn in_front(blocking: &[(u64, &Kind)]) -> String {
     (blocking.iter())
-        .map(|(h, k)| format!("{} {h} in front: {}", k.name, k.uses))
+        .map(|(h, k)| format!("{} {h} in front: {}", k.name, k.needs))
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -157,23 +157,73 @@ impl<'k> TakenBy<'_, '_, 'k> {
                 "no floor of its room within a {word}'s reach ({reach} m)"
             ));
         };
-        let mut blocking = on(at, n.at);
         let off = flat(n.at);
-        let mut why =
-            format!("{off:.1} m from its room's floor, within a {word}'s reach ({reach} m)");
+        let why = format!("{off:.1} m from its room's floor, within a {word}'s reach ({reach} m)");
+        Ok(self.on_floor(n, why, at, main, on))
+    }
+
+    /// A check in room `r` at `at` standing in a part `main` doesn't hold
+    /// (on the floor within a walk's reach): taken from there, paying what
+    /// closes that part off. `None` in a main part, or off any floor.
+    pub fn stands(
+        &self,
+        r: u32,
+        at: [f32; 3],
+        main: &dyn Fn(usize) -> bool,
+        on: &dyn Fn([f32; 3], [f32; 3]) -> Vec<(u64, &'k Kind)>,
+    ) -> Option<Taken<'k>> {
+        let graph = self.graph;
+        let own = |f: usize| self.room[f] == Some(r) && !graph.deep(graph.centers[f]);
+        let n = super::reach::floor_near(graph, at, super::reach::LOOSE_GRAB, own)?;
+        let why = "it stands in a part of its room closed off".to_owned();
+        (!main(self.part[n.face])).then(|| self.on_floor(n, why, at, main, on))
+    }
+
+    /// A check taken neither by hand nor from a part closed off: what
+    /// stands between it and the face `nearest` of its room's main part.
+    pub fn straight(
+        &self,
+        nearest: Option<usize>,
+        at: [f32; 3],
+        on: &dyn Fn([f32; 3], [f32; 3]) -> Vec<(u64, &'k Kind)>,
+    ) -> Taken<'k> {
+        let blocking = (nearest.map(|f| on(at, self.graph.centers[f]))).unwrap_or_default();
+        let why = match &blocking[..] {
+            [] => "in reach from its room".to_owned(),
+            _ => in_front(&blocking),
+        };
+        Taken {
+            guess: blocking.iter().any(|(_, k)| k.guess),
+            on: blocking,
+            needs: vec![],
+            why,
+        }
+    }
+
+    /// Taken from the floor `n`: what stands between it and `at`, and on
+    /// the way from the main part to `n`'s, after `why`.
+    fn on_floor(
+        &self,
+        n: Snap,
+        mut why: String,
+        at: [f32; 3],
+        main: &dyn Fn(usize) -> bool,
+        on: &dyn Fn([f32; 3], [f32; 3]) -> Vec<(u64, &'k Kind)>,
+    ) -> Taken<'k> {
+        let mut blocking = on(at, n.at);
         let Some(way) = way(self.crossings, main, self.part[n.face]) else {
             why.push_str(", but no way there from where Link enters the room");
-            return Ok(Taken {
+            return Taken {
                 on: blocking,
                 needs: vec![],
                 why,
                 guess: true,
-            });
+            };
         };
         let (mut needs, mut guess, mut puzzles) = (vec![], false, vec![]);
         let (mut vias, mut blind) = (vec![], false);
         for c in way {
-            blocking.extend(c.on.iter().filter(|(_, k)| k.uses != ALWAYS).cloned());
+            blocking.extend(c.on.iter().filter(|(_, k)| k.needs != ALWAYS).cloned());
             vias.extend(c.tool().map(|_| c.via));
             blind |= c.blind;
             if let Some(p) = c.puzzle {
@@ -200,12 +250,12 @@ impl<'k> TakenBy<'_, '_, 'k> {
         for p in puzzles {
             why = format!("{why}; {p}");
         }
-        Ok(Taken {
+        Taken {
             guess: guess || blind || blocking.iter().any(|(_, k)| k.guess),
             on: blocking,
             needs,
             why,
-        })
+        }
     }
 }
 
@@ -236,7 +286,7 @@ mod tests {
 
     fn web() -> Kind {
         let kind =
-            "hash = 1\nname = \"Fake Web\"\nuses = \"fire\"\nsets = \"opens\"\nwhy = \"fake\"";
+            "hash = 1\nname = \"Fake Web\"\nneeds = \"fire\"\nsets = \"opens\"\nwhy = \"fake\"";
         toml::from_str(kind).unwrap()
     }
 
@@ -262,5 +312,42 @@ mod tests {
         );
         assert!(super::way(&crossings, main, 1).unwrap().is_empty());
         assert!(super::way(&crossings, main, 9).is_none());
+    }
+
+    #[test]
+    fn a_check_standing_in_a_part_closed_off_pays_what_closes_it() {
+        use crate::nav::fixture::{mesh, quad};
+        let web = web();
+        let m = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 0.0),
+            quad(10.0, 0.0, 14.0, 4.0, 0.0),
+        ]);
+        let graph = Graph::build(&m, &[], crate::nav::graph::step_up());
+        // Main is part 1, the left quad; the right one, part 3, is behind
+        // the web.
+        let part: Vec<usize> = (graph.centers.iter())
+            .map(|c| if c[0] < 5.0 { 1 } else { 3 })
+            .collect();
+        let room = vec![Some(0); part.len()];
+        let crossings = [Crossing {
+            from: 1,
+            to: 3,
+            on: vec![(7, &web)],
+            via: rooms::Via::Walk,
+            puzzle: None,
+            blind: false,
+        }];
+        let by = TakenBy {
+            graph: &graph,
+            room: &room,
+            part: &part,
+            crossings: &crossings,
+        };
+        let main = |p: usize| p == 1;
+        let none = |_: [f32; 3], _: [f32; 3]| vec![];
+        let behind = by.stands(0, [12.0, 0.0, 2.0], &main, &none).unwrap();
+        assert_eq!(behind.on.iter().map(|(h, _)| *h).collect::<Vec<_>>(), [7]);
+        assert!(by.stands(0, [2.0, 0.0, 2.0], &main, &none).is_none());
+        assert!(by.stands(0, [12.0, 5.0, 2.0], &main, &none).is_none());
     }
 }

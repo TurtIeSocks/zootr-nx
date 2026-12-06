@@ -9,16 +9,21 @@ import { dotPath } from "zustand-dot";
 import {
   type CheckKind,
   commands,
+  type DockSide,
   type Edit,
   events,
   type FlagQuery,
   type Level,
+  type OnGame,
+  type PopMode,
+  type Show,
   type Value,
   type WarpSpot,
 } from "@/bindings";
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
+import { KIND_ORDER } from "@/map/check-kinds";
 import type { Follow } from "@/map/follow";
 import { type Level as MapLevel, WORLD } from "@/map/levels";
 import type { Reveal } from "@/map/reveal";
@@ -72,6 +77,18 @@ export type ActorSort = "az" | "near";
 /** Link's arrow on the pause map: its red. */
 export const LINK_RED = "#c62828";
 
+/** How a pop out looks, in every mode: a streamer's capture keys on it. */
+export interface Look {
+  /** "theme", "transparent", or a CSS color. */
+  background: string;
+  /** From 0.2 to 1. */
+  opacity: number;
+  /** Its content's zoom, from 0.5 to 2. */
+  scale: number;
+  /** A map's controls: always shown, or faded until the cursor is over it. */
+  controls: "shown" | "fade";
+}
+
 export interface Ui {
   /** The view showing. */
   tab: Tab | "Settings";
@@ -80,14 +97,26 @@ export interface Ui {
   /** Shared: every window shows the main window's. */
   theme: Theme;
   /** Where this window last sat, in physical pixels, or null for wherever
-   * the OS puts it. Each window's part of `ui.json` is its own, so a
-   * tracker section's window keeps its own spot. Only a section's window
-   * reads it. */
+   * the OS puts it. Each window's part of `ui.json` is its own, so every
+   * pop out keeps its own spot. */
   windowAt: { x: number; y: number } | null;
-  /** How big this window last was, in physical pixels. Only ever set when
-   * a tracker section's window was made bigger than what it draws: at null
-   * the window is exactly as big as its tiles. */
+  /** How big this window last was open, in physical pixels, or null for its
+   * own size. A window sized to what it draws (the items, a section) sets
+   * it only when made bigger than that. */
   windowSize: { width: number; height: number } | null;
+  /** A pop out's mode, the side of the game it docks to, whether it's
+   * collapsed to its bar, and as an overlay: its spot on the game, when it
+   * shows and whether it takes clicks (null for its own default, see
+   * `pop-out/overlay.ts`). Its look is every mode's. */
+  pop: {
+    mode: PopMode;
+    side: DockSide;
+    collapsed: boolean;
+    on: OnGame | null;
+    show: Show | null;
+    clicks: boolean | null;
+    look: Look;
+  };
   /** The Live tab's columns, view and filter. */
   live: {
     columns: Widths;
@@ -188,8 +217,6 @@ export interface Ui {
   dev: {
     /** The open tab. */
     tab: DevTab;
-    /** The window floats over the game. */
-    pinned: boolean;
     /** Warp's tab and each tab's search. */
     teleport: {
       tab: "places" | "actors";
@@ -222,12 +249,24 @@ export interface Ui {
   };
 }
 
+/** A pop out's shape before it's changed. */
+export const POP: Ui["pop"] = {
+  mode: "window",
+  side: "right",
+  collapsed: false,
+  on: null,
+  show: null,
+  clicks: null,
+  look: { background: "theme", opacity: 1, scale: 1, controls: "shown" },
+};
+
 const INITIAL: Ui = {
   tab: "Play",
   section: "settings",
   theme: "system",
   windowAt: null,
   windowSize: null,
+  pop: POP,
   live: {
     columns: COLUMNS,
     quiet: true,
@@ -272,7 +311,6 @@ const INITIAL: Ui = {
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
   dev: {
     tab: "warp",
-    pinned: true,
     teleport: { tab: "places", places: "", actors: "" },
     give: { item: "", count: 1 },
     set: { name: "" },
@@ -290,6 +328,8 @@ export type PlandoView = "table" | "map";
 
 /** The main window's label, the one that sets every shared key. */
 const MAIN = "main";
+/** The minimap's window, as `pop_out::MINIMAP` names it. */
+export const MINIMAP = "minimap";
 
 /** Keys the main window sets for every window. */
 const SHARED = [
@@ -301,16 +341,19 @@ const SHARED = [
   "mapBackground",
   "mapPinSize",
   "mapHiddenKinds",
+  "mapDev",
   "warpSpot",
 ] as const satisfies (keyof Ui)[];
 
 /** The shared keys any window sets, not only the main one: a pick in a
  * pop out leads in every window. The map's own settings are here because
- * the map pop out has its own copy of that popover. */
+ * the map pop out has its own copy of that popover, and dev mode is one
+ * switch for every map. */
 const ANY_WINDOW = [
   "warpSpot",
   "mapPinSize",
   "mapHiddenKinds",
+  "mapDev",
 ] as const satisfies (typeof SHARED)[number][];
 
 /** Each step upgrades a saved shape one version. A changed shape adds one. */
@@ -406,16 +449,22 @@ export const backend: PersistStorage<Ui> = {
 export function batched(storage: PersistStorage<Ui>) {
   let pending: [string, Saved] | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const write = (item: [string, Saved]) =>
-    Promise.resolve(storage.setItem(...item)).catch((e) =>
-      console.error(`Couldn't save the view: ${message(e)}`),
+  let writing: Promise<void> = Promise.resolve();
+  const write = (item: [string, Saved]) => {
+    writing = Promise.resolve(storage.setItem(...item)).then(
+      () => {},
+      (e) => console.error(`Couldn't save the view: ${message(e)}`),
     );
+    return writing;
+  };
+  /** Writes what's waiting, and returns once every write has landed. */
   const flush = async () => {
     clearTimeout(timer);
     timer = undefined;
     const item = pending;
     pending = undefined;
     if (item) await write(item);
+    await writing;
   };
   const setItem = (name: string, value: Saved) => {
     if (timer) {
@@ -439,13 +488,23 @@ export function memory(): PersistStorage<Ui> & { saved: Map<string, Saved> } {
   };
 }
 
+/** The mode a pop out opens in the first time: the minimap is an overlay,
+ * the rest windows. */
+function firstMode(): PopMode {
+  try {
+    return getCurrentWindow().label === MINIMAP ? "overlay" : "window";
+  } catch {
+    return "window";
+  }
+}
+
 export function createUi(
   storage: PersistStorage<Ui>,
   upgrades: Upgrade[] = UPGRADES,
 ) {
   return create<Ui>()(
     persist(
-      dotPath(() => INITIAL),
+      dotPath(() => ({ ...INITIAL, pop: { ...POP, mode: firstMode() } })),
       {
         name: "ui",
         storage,
@@ -471,6 +530,11 @@ const file = batched(backend);
 export const useUi = createUi(
   import.meta.env.MODE === "test" ? memory() : file,
 );
+
+/** Returns once this window's view is in `ui.json`: before another
+ * window is built from it. */
+export const saveUi = (): Promise<void> =>
+  import.meta.env.MODE === "test" ? Promise.resolve() : file.flush();
 
 /** Takes the main window's shared part, unless it already has it. */
 function takeShared(shared: Value) {
@@ -518,9 +582,16 @@ export const nextTheme = () =>
     (t) => THEMES[(THEMES.indexOf(t) + 1) % THEMES.length] ?? t,
   );
 
-/** Keeps the dev window over the game, or lets it drop behind. */
-export async function pin() {
-  const pinned = useUi.getPath("dev.pinned");
-  await getCurrentWindow().setAlwaysOnTop(!pinned);
-  useUi.setPath("dev.pinned", !pinned);
-}
+export const setHiddenKinds = (on: boolean, kind?: CheckKind) => {
+  if (kind) {
+    useUi.setState((prev) => ({
+      mapHiddenKinds: on
+        ? prev.mapHiddenKinds.filter((k) => k !== kind)
+        : [...prev.mapHiddenKinds, kind],
+    }));
+  } else {
+    useUi.setState({ mapHiddenKinds: on ? [] : KIND_ORDER });
+  }
+
+  return useUi.getState().mapHiddenKinds;
+};

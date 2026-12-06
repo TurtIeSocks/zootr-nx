@@ -1,5 +1,12 @@
 import { Link2, Lock, type LucideIcon, RotateCcw } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { Requires, SettingDef } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { TipButton } from "@/components/tip-button";
@@ -52,7 +59,7 @@ export interface SettingRowProps {
 /** One schema entry and its control, with a reset while it's changed and
  * the reason while a parent locks it. Its changes save one at a time, and
  * one that fails says why under it. */
-export function SettingRow({ def }: SettingRowProps) {
+export const SettingRow = memo(function SettingRow({ def }: SettingRowProps) {
   const hidden = useTucked(def);
   // Folds away rather than vanishing, and stays mounted so its value and
   // any pending request survive. Its rule goes with it.
@@ -72,7 +79,7 @@ export function SettingRow({ def }: SettingRowProps) {
       </div>
     </div>
   );
-}
+});
 
 /** Props for {@link LockedBy}. */
 export interface LockedByProps {

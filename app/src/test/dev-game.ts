@@ -5,6 +5,7 @@ import type {
   DevValue,
   GameClock,
   Goal,
+  PadButton,
 } from "@/bindings";
 
 /** The dev window's tests' stand-in for the game and the backend. Each
@@ -23,13 +24,23 @@ export const game: { state: DevState | undefined } = { state: undefined };
 /** What its clock reads, or null with no game to read. */
 export const clock: { at: GameClock | null } = { at: null };
 
+export const overlayPutDown = vi.fn(() => Promise.resolve(null));
+
+/** The pages listening for the controller's presses. */
+const pads = new Set<(e: { payload: { button: PadButton } }) => void>();
+/** A press on the controller while the app hands it to the panel. */
+export const padPress = (button: PadButton) => {
+  for (const cb of pads) cb({ payload: { button } });
+};
+
 export const devTeleport = vi.fn((_p: string) => ok("sent"));
 const placed = (
   actor: string,
   hash: string,
   label: string | null,
   x: number,
-) => ({ actor, hash, label, pos: [x, 0, 0] });
+  check: string | null = null,
+) => ({ actor, hash, label, check, pos: [x, 0, 0] });
 /** Placed along x: Npc_A farthest from Link at the origin, Obj_A #2
  * nearest. */
 export const devActors = vi.fn((_map: string) =>
@@ -139,7 +150,6 @@ export const devTime = vi.fn((_hour: number) => ok("set"));
 export const play = vi.fn((_t: string) => ok(null));
 /** The picked target's build status. */
 export const build = { kind: "current" };
-export const setAlwaysOnTop = vi.fn((_on: boolean) => Promise.resolve());
 
 /** What the dev window picks from. */
 export const OPTIONS = {
@@ -183,6 +193,18 @@ export const bindings = {
     status: () =>
       ok({ targets: [{ name: "FakeNative", build: { status: build } }] }),
     play: (t: string) => play(t),
+    dockRefused: () => Promise.resolve(null),
+    overlayArranging: () => Promise.resolve(false),
+    popOutMenu: () => Promise.resolve({ status: "ok", data: null }),
+    overlayPutDown: () => overlayPutDown(),
+  },
+  events: {
+    padPressed: {
+      listen: (cb: (e: { payload: { button: PadButton } }) => void) => {
+        pads.add(cb);
+        return Promise.resolve(() => pads.delete(cb));
+      },
+    },
   },
 };
 
@@ -203,7 +225,7 @@ export function resetGame() {
   build.kind = "current";
 }
 
-/** Tauri's window, for the pin. */
+/** Tauri's window, which the dev panel asks nothing of. */
 export const fakeWindow = {
-  getCurrentWindow: () => ({ setAlwaysOnTop }),
+  getCurrentWindow: () => ({ label: "dev" }),
 };

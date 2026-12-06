@@ -243,12 +243,13 @@ pub(crate) struct Here {
 pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        let here = dev.here()?;
+        // One question to the hook: the map polls this often.
         let at = dev.link()?;
+        let (map, room) = dev.map_room()?;
         let yaw = dev.yaw()?;
         let child = dev.child()?;
         let dump = app.state::<Maps>().dump(&app)?;
-        let (map, floor) = zootr::map::pins::followed(&dump.heights, &here.map, here.room, at[1]);
+        let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
         let area = (dump.regions.get(&map))
             .and_then(|r| r.at(at))
             .map(str::to_owned);
@@ -408,7 +409,15 @@ pub(crate) fn nearest_first<'a>(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_pop_out(app: AppHandle) -> Res<()> {
-    crate::pop_out(&app, WINDOW)
+    crate::pop_out::open(&app, WINDOW)
+}
+
+/// Opens the minimap, or brings it forward: the map, bare, as an overlay
+/// over the game in place of its own minimap.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn minimap_pop_out(app: AppHandle) -> Res<()> {
+    crate::pop_out::open(&app, crate::pop_out::MINIMAP)
 }
 
 #[cfg(test)]

@@ -6,27 +6,27 @@
 [[check]]
 hash = 4293238463102171135
 name = "HF Tektite Grotto Child Crate 2"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 13505816572168486267
 name = "HF Tektite Grotto Child Crate 1"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 4706627579492125828
 name = "HF Tektite Grotto Adult Crate 2"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 
 [[check]]
 hash = 13942975907881711341
 name = "HF Tektite Grotto Adult Crate 1" # guess: pond grotto by the drawbridge read as OoTR's Tektite Grotto
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 
 # Child Lake Hylia's south islet, with the gossip stone: water all round
@@ -185,7 +185,7 @@ needs = "item:eyeball-frog"
 [[check]]
 hash = 4825657261695689152
 name = "HF Cow Grotto Cow"
-needs = "eponas-song and (explosives or hammer) and (sticks or fire)"
+needs = "eponas-song and smash and (sticks or fire)"
 setting = "cows"
 
 # The two in Lon Lon Ranch's stable.
@@ -533,7 +533,7 @@ setting = "freestanding"
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
 # the Song of Storms clears. Inside, the chest appears once Link clears
 # the room, so each rule names the cover and what clears the room.
-# Their enemies fall to whatever their damage tables take (`hurt`), and
+# Their enemies fall to what their kill- words say (the damage model), and
 # only explosives beat a Beamos (here also its laser off the Mirror
 # Shield, the maintainer, 2026-11-30). Rules on the playtest list.
 
@@ -541,12 +541,11 @@ setting = "freestanding"
 [[check]]
 hash = 5755485285664292988
 name = "HF Storms Grotto Chest"
-needs = "song-of-storms and hurt"
+needs = "song-of-storms and kill-gibdo"
 
 [[check]]
 hash = 7014193622407727514
 name = "LH GS Bean Patch"
-gap = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."
 
 # Hyrule Field, with Lake Hylia (LH) and Lon Lon Ranch (LLR), which the
 # remake's field map also holds. OoTR's name wherever the remake keeps the
@@ -1033,9 +1032,13 @@ name = "LLR Grotto Pot 4"
 hash = 13944703896577680014
 name = "LH GS Lab Wall"
 
+# In the lab pool's crate: sink with the Iron Boots, roll into the
+# crate, hook the token (the remake guides and Archipelago).
 [[check]]
 hash = 7388645484070660331
 name = "LH GS Lab Crate"
+needs = "iron-boots and hookshot"
+setting = "gold-skulltulas"
 
 [[check]]
 hash = 16274291912323313727
@@ -1090,9 +1093,13 @@ hash = 4525337806931267688
 name = "LH Water Temple Entrance Blue Rupee"
 
 # The main island, with its tree and the warp pad.
+# High in the tree: only the Longshot reaches it (the remake guides and
+# Archipelago).
 [[check]]
 hash = 789492162651991711
 name = "LH GS Tree"
+needs = "longshot"
+setting = "gold-skulltulas"
 
 [[check]]
 hash = 11068226974023171918

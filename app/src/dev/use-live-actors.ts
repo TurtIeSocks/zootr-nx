@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { commands, type DevNear } from "@/bindings";
 import { matches, tag } from "@/dev/tag";
-import { call, message } from "@/lib/api";
+import { call, keep, message, same } from "@/lib/api";
 import { count } from "@/lib/format";
 import { type HiddenActor, type LiveRead, useDev } from "@/stores/dev";
 
@@ -24,18 +24,31 @@ export async function readLive(): Promise<void> {
   const mine = ++reads;
   let read: LiveRead;
   try {
-    read = {
-      status: "ok",
-      map,
-      list: await call(commands.devNearby()),
-      at: Date.now(),
-    };
+    read = { status: "ok", map, list: await call(commands.devNearby()) };
   } catch (e) {
     read = { status: "error", error: message(e) };
   }
   if (mine !== reads) return;
-  useDev.setPath("live.read", read);
+  useDev.setPath("live.read", (last) => settle(last, read));
+  if (read.status === "ok") useDev.setPath("live.at", Date.now());
   if (read.status === "ok") await hideAgain(read.map, read.list);
+}
+
+/** `next`, keeping each actor of `last` that reads the same, and `last`
+ * whole when nothing changed: Follow reads every few seconds, and a row
+ * whose actor is the same object skips its redraw. */
+function settle(last: LiveRead, next: LiveRead): LiveRead {
+  if (last.status !== "ok" || next.status !== "ok" || last.map !== next.map)
+    return keep(next)(last);
+  const old = new Map(last.list.map((n) => [n.hash, n]));
+  const list = next.list.map((n) => {
+    const was = old.get(n.hash);
+    return was && same(was, n) ? was : n;
+  });
+  const kept =
+    list.length === last.list.length &&
+    list.every((n, i) => n === last.list[i]);
+  return kept ? last : { ...next, list };
 }
 
 /** Hides again the listed actors of `map` found shown: made again since
@@ -191,7 +204,7 @@ export interface LiveRow {
 /** The last read, its rows matching the search, in distance order. Tags
  * count over every row, so a search keeps each one's `#n`. */
 export function useLiveRows():
-  | { status: "ok"; map: string; rows: LiveRow[]; at: number }
+  | { status: "ok"; map: string; rows: LiveRow[] }
   | Exclude<LiveRead, { status: "ok" }> {
   const [read] = useDev.usePath("live.read");
   const [query] = useDev.usePath("live.query");
@@ -201,7 +214,7 @@ export function useLiveRows():
     const rows = read.list
       .map((near) => ({ near, tag: tag(read.list, near) }))
       .filter(({ near }) => matches(near, query));
-    return { status: "ok", map: read.map, rows, at: read.at };
+    return { status: "ok", map: read.map, rows };
   }, [read, query]);
 }
 

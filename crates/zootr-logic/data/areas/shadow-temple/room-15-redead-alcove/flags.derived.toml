@@ -3,6 +3,7 @@
 [[flag]]
 hash = 0x66180d0c
 name = "Shadow Temple Room B3 FB4 FH Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or fire"
-why = "Enemy Re Dead sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+needs = "defeat"
+why = "Enemy Re Dead sets it (2): kill-gibdo"
+defeats = [628968011018997963, 4902829234918889683]
 guess = true

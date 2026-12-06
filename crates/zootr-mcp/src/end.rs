@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use zootr_live::play::Closed;
 
+use crate::report::Reported;
 use crate::run::{Runner, Step};
 use crate::said::Said;
 use crate::stream::Ended;
@@ -32,7 +33,7 @@ pub enum End {
 
 impl End {
     /// What every call says from now on.
-    fn over(&self) -> Said {
+    pub(crate) fn over(&self) -> Said {
         let (outcome, why) = match self {
             End::Finish => (
                 "finished",
@@ -70,6 +71,9 @@ pub struct Finished {
     pub freed: bool,
     /// Why it wasn't, when it was held.
     pub kept: Option<String>,
+    /// The run's report, or why there's none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<Reported>,
 }
 
 impl fmt::Display for Finished {
@@ -107,11 +111,6 @@ impl Runner {
         }
         // Set first: an end that panics part way never runs again.
         *ended = true;
-        self.frame.close(why.over());
-        // The caller on the line answers for itself.
-        if !holding {
-            self.frame.stop();
-        }
         {
             let mut record = self.record();
             record.stopping = true;
@@ -119,6 +118,12 @@ impl Runner {
             if let Some(seeding) = record.seeding.take() {
                 seeding.stop();
             }
+            // Last: a call refused for the end finds no step left to start.
+            self.frame.close(why.over());
+        }
+        // The caller on the line answers for itself.
+        if !holding {
+            self.frame.stop();
         }
         let leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
         if self.give_up() {
@@ -171,16 +176,20 @@ impl Runner {
             },
         };
         finished.freed = joined && finished.kept.is_none();
+        // Last: the game is quit and the turn free whatever becomes of it.
+        finished.report = Some(self.report(&why, &finished));
         drop(ended);
         Ok(finished)
     }
 
-    /// `finish`, on the line: the game quit, then the turn given back.
-    pub fn finish(&self, line: &mut Option<crate::frame::Run>) -> Said {
+    /// `finish`, on the line: the game quit, then the turn given back,
+    /// then the report written with the player's `surprises`.
+    pub fn finish(&self, line: &mut Option<crate::frame::Run>, surprises: Vec<String>) -> Said {
         if !self.record().joined {
             return crate::frame::no_run();
         }
         *line = None;
+        self.log.surprised(surprises);
         match self.end(End::Finish, true) {
             Ok(finished) => {
                 let said = match finished.unclosed.is_none() && finished.freed {
@@ -591,7 +600,8 @@ mod tests {
         });
         world.seen("seed").await;
         world.lose();
-        world.seen("lost").await;
+        // The queue's refusal reaches the run through the keeper: wait for the run's end.
+        refused_with(&client, "turn lost").await;
         world.release("seed");
         let said = starting.await.unwrap();
         assert_eq!(said["outcome"], "turn lost", "{said}");
@@ -613,23 +623,29 @@ mod tests {
     async fn held_at(
         step: &'static str,
         seen: &str,
-    ) -> (crate::Server, FakeWorld, tokio::task::JoinHandle<Value>) {
+    ) -> (
+        crate::Server,
+        FakeWorld,
+        tokio::task::JoinHandle<Value>,
+        Client,
+    ) {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
         world.hold(step);
         let (client, ..) = client(server.clone(), pending()).await;
-        let starting =
-            tokio::spawn(
-                async move { call(&client, "start", json!({ "name": "fake-run" })).await },
-            );
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
         world.seen(seen).await;
-        (server, world, starting)
+        (server, world, starting, client)
     }
 
     #[tokio::test]
     async fn an_end_waits_for_the_seed_to_stop_before_it_frees_the_turn() {
-        let (server, world, starting) = held_at("seed", "seed").await;
+        let (server, world, starting, client) = held_at("seed", "seed").await;
         let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        refused_with(&client, "stopped").await;
         tokio::time::sleep(QUICK.line * 2).await;
         assert!(!world.log().contains(&"free".into()), "{:?}", world.log());
         world.release("seed");
@@ -643,7 +659,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_hold_kept_once_an_end_is_under_way_stops_being_renewed() {
-        let (server, world, starting) = held_at("keep", "keep FakeSlot").await;
+        let (server, world, starting, _client) = held_at("keep", "keep FakeSlot").await;
         let ended = server.end(Ended::Closed).await.unwrap();
         assert!(ended.freed, "{ended}");
         world.release("keep");
@@ -658,8 +674,9 @@ mod tests {
 
     #[tokio::test]
     async fn an_end_during_the_bake_starts_no_boot() {
-        let (server, world, starting) = held_at("bake", "bake").await;
+        let (server, world, starting, client) = held_at("bake", "bake").await;
         let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        refused_with(&client, "stopped").await;
         tokio::time::sleep(QUICK.line * 2).await;
         world.release("bake");
         assert!(ending.await.unwrap().unwrap().freed);
@@ -673,7 +690,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_boot_refused_before_its_launch_quits_nothing_and_frees_the_turn() {
-        let (_, world, starting) = held_at("boot", "boot").await;
+        let (_, world, starting, _client) = held_at("boot", "boot").await;
         world.up();
         world.release("boot");
         let said = starting.await.unwrap();
@@ -755,8 +772,13 @@ mod tests {
     fn finish_on_the_line_while_another_end_waits_for_it_answers_with_that_end() {
         let world = FakeWorld::new();
         let frame = std::sync::Arc::new(crate::frame::Frame::default());
-        let runner =
-            crate::run::Runner::new(std::sync::Arc::new(world), frame.clone(), QUICK, SENSE);
+        let runner = crate::run::Runner::new(
+            std::sync::Arc::new(world.clone()),
+            frame.clone(),
+            QUICK,
+            SENSE,
+            world.files(),
+        );
         let runner = std::sync::Arc::new(runner);
         {
             let mut record = runner.record();
@@ -774,7 +796,7 @@ mod tests {
         let (send, said) = std::sync::mpsc::channel();
         std::thread::spawn({
             let runner = runner.clone();
-            move || send.send(runner.finish(turn.line())).unwrap()
+            move || send.send(runner.finish(turn.line(), vec![])).unwrap()
         });
         let said = said.recv_timeout(Duration::from_secs(5));
         let said = said.expect("finish answered while the end waited for its line");

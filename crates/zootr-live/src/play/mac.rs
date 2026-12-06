@@ -20,19 +20,6 @@ use crate::platform;
 const SHOT: Duration = Duration::from_secs(10);
 const LOOK: Duration = Duration::from_millis(100);
 
-/// The game's front window by owner pid, through the system's own
-/// scripting bridge. Prints its window number.
-const WINDOW: &str = r#"
-ObjC.import('CoreGraphics');
-function run(argv) {
-  const pid = Number(argv[0]);
-  const info = $.CGWindowListCopyWindowInfo($.kCGWindowListOptionAll, 0);
-  const list = ObjC.deepUnwrap(ObjC.castRefToObject(info));
-  const w = list.find(w => w.kCGWindowOwnerPID === pid && w.kCGWindowLayer === 0);
-  return w ? String(w.kCGWindowNumber) : '';
-}
-"#;
-
 /// A game started from `app` with `args` and the harness's `env`, taking
 /// input from `control`.
 pub struct Mac {
@@ -84,16 +71,10 @@ impl Mac {
 
     /// The window number of the game's main window.
     fn window(&self) -> Result<String> {
-        let pid = *live::pids(&self.app)?
-            .first()
-            .context("the game isn't running")?;
-        let out = Command::new("osascript")
-            .args(["-l", "JavaScript", "-e", WINDOW, &pid.to_string()])
-            .output()?;
-        ensure!(out.status.success(), "osascript exited with {}", out.status);
-        let id = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        ensure!(!id.is_empty(), "the game has no window");
-        Ok(id)
+        let pids = live::pids(&self.app)?;
+        ensure!(!pids.is_empty(), "the game isn't running");
+        let window = crate::game_window::main_window(&pids)?.context("the game has no window")?;
+        Ok(window.id.to_string())
     }
 }
 

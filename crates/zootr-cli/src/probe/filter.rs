@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
-use super::point;
+use super::args::point;
 use crate::checks::{GYAML, actors, banc_files, flat, hash_of, load_banc, str_field, vec3};
 
 #[derive(clap::Args, Default)]

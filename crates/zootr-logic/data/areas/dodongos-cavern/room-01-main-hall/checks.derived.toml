@@ -2,8 +2,8 @@
 
 [[check]]
 hash = 7524527082521156886
-needs = "explosives or hammer"
-why = "0.3 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 17959350160153264456 in front: explosives or hammer"
+needs = "smash"
+why = "0.3 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 17959350160153264456 in front: smash"
 
 [[check]]
 hash = 8291119063305855945
@@ -12,5 +12,5 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 8607798771661947511
-needs = "explosives or hammer"
-why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: explosives or hammer"
+needs = "smash"
+why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: smash"

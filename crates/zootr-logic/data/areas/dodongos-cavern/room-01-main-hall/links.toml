@@ -41,7 +41,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 18
-needs = "(explosives or hammer) and (longshot or hover-boots)"
+needs = "smash and (longshot or hover-boots)"
 via = "walk"
 why = "the cracked wall into the upper Dodongo room (Wall Crack 1823997448213534774 at 20.5, 113.3, -44.0) stands past the same break in the upper walkway as the Far Bridge"
 evidence = [

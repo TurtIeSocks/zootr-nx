@@ -3,7 +3,7 @@
 [[check]]
 hash = 13609975487234437568
 name = "Deku Tree 3F GS Compass Room"
-needs = "melee or hammer or slingshot or bow or boomerang or hookshot or dins-fire or explosives"
+needs = "melee or smash or projectile or dins-fire"
 why = "0.8 m from the floor: any damage kills it"
 evidence = [
     "playtest 2026-11-24, the maintainer: any damage kills it",

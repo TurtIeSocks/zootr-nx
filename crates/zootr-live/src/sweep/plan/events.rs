@@ -376,9 +376,10 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Planned;
     use super::super::tests::seed;
-    use super::super::{Planned, preset};
     use super::*;
+    use crate::dev::hold::preset;
     use crate::known::{map, scene};
     use crate::nav::graph::dist;
 

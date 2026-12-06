@@ -17,6 +17,8 @@ use ounce_formats::Romfs;
 pub(crate) use freeze::adult_effects;
 pub use freeze::{event, flow, sensor, thaw};
 pub use get::one_page;
+#[cfg(test)]
+pub(crate) use look::SHELLS;
 pub use look::{FILES, look};
 pub use names::item_names;
 pub use names::{Trick, Words};

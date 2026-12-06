@@ -13,7 +13,7 @@ evidence = [
 
 [[link]]
 to = 4
-needs = "zeldas-lullaby and (explosives or hammer)"
+needs = "zeldas-lullaby and smash"
 via = "walk"
 why = "the way into the Stinger Room runs through a cracked wall the navmesh cuts past: it breaks to a bomb or the Hammer, and the shelf before it is reached at the middle water, past the Lullaby, as both references read it"
 guess = true
@@ -26,7 +26,7 @@ evidence = [
 
 [[link]]
 to = 4
-needs = "zeldas-lullaby and (explosives or hammer)"
+needs = "zeldas-lullaby and smash"
 via = "drop"
 why = "the same cracked wall, and the same water level, stand before the drop into the Stinger Room"
 guess = true

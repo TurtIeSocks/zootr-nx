@@ -11,13 +11,14 @@ use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
+use crate::damage::{breaks, kills};
 use crate::rules::kinds::{Group, Sets};
 use crate::rules::quote;
 // The rule words its rooms and kinds are written in, and the fold of
 // every attack into one of them.
 pub(crate) use crate::rules::{ALWAYS, HIT};
-pub(crate) use crate::tools::any_attack;
-use crate::tools::{PREFIXES, Tools, hurts, is_object};
+pub(crate) use crate::tools::words;
+use crate::tools::{Tools, is_object};
 
 pub mod rooms;
 
@@ -125,65 +126,58 @@ fn placed_kinds(romfs: &Romfs) -> Result<BTreeMap<String, bool>> {
     Ok(kinds)
 }
 
-/// An actor's name in words: its parts and their capitals split apart.
-pub(crate) fn words(gyaml: &str) -> String {
-    let rest = PREFIXES
-        .iter()
-        .find_map(|p| gyaml.strip_prefix(p))
-        .unwrap_or(gyaml);
-    let mut out = String::new();
-    for part in rest.split('_').filter(|p| !p.is_empty()) {
-        let mut prev_lower = false;
-        for (i, c) in part.chars().enumerate() {
-            if (i == 0 && !out.is_empty()) || (c.is_ascii_uppercase() && prev_lower) {
-                out.push(' ');
-            }
-            out.push(if i == 0 { c.to_ascii_uppercase() } else { c });
-            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
-        }
-    }
-    out
-}
-
 /// Each actor group's derived file and its text, with how many kinds and
 /// guesses they hold.
 pub struct KindsText {
     pub files: Vec<(Group, String)>,
     pub kinds: usize,
     pub guesses: usize,
+    /// The derived ability words' file.
+    pub abilities: String,
 }
 
 /// Each actor group's derived file, from the tool table's readers.
 pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
-    for (gyaml, dealt) in placed_kinds(romfs)? {
+    let broken = breakables(romfs)?;
+    let placed = placed_kinds(romfs)?;
+    let killed = enemies(romfs, &placed)?;
+    for (gyaml, dealt) in placed {
         if gyaml.starts_with(ENEMY) {
-            let (uses, why) =
-                hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
-            let why = format!("{why}; how it fights isn't traced");
+            // What kills it, as the damage model says, ships as fact,
+            // but where it fights some way the model doesn't see.
+            let (needs, mut why, mut guess) = match killed.kinds.get(&gyaml) {
+                Some((o, need)) => (need.clone(), kills::why(o), false),
+                None if let Some(why) = kills::hand(&gyaml) => (ALWAYS.into(), why.into(), true),
+                None => (ALWAYS.into(), "no damage table".into(), true),
+            };
+            if let Some(how) = kills::mechanic(&gyaml).filter(|_| kills::hand(&gyaml).is_none()) {
+                write!(why, "; {how}, which the model doesn't see")?;
+                guess = true;
+            }
             rows.push((
                 words(&gyaml),
                 murmur3(gyaml.as_bytes()),
-                uses,
+                needs,
                 Sets::Defeat,
                 why,
-                true,
+                guess,
                 group(&gyaml, Sets::Defeat, dealt)?,
             ));
             continue;
         }
         let said = tools.explain(&gyaml)?;
         let family = FAMILIES.iter().find(|(f, ..)| gyaml.contains(f));
-        let (mut uses, mut why, mut guess) = match said {
+        let (mut needs, mut why, mut guess) = match said {
             Some((rule, why, guess)) => (rule.unwrap_or_else(|| ALWAYS.into()), why, guess),
             None => (ALWAYS.into(), "no obstacle".into(), false),
         };
-        if uses == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
-            uses = LIGHT.into();
+        if needs == ALWAYS && TORCHES.iter().any(|t| gyaml.contains(t)) {
+            needs = LIGHT.into();
             write!(why, "; a torch: {LIGHT}")?;
-        } else if uses == ALWAYS && hit_switch(romfs, &gyaml)? {
-            uses = HIT.into();
+        } else if needs == ALWAYS && hit_switch(romfs, &gyaml)? {
+            needs = HIT.into();
             write!(why, "; a hit switch: any attack")?;
         }
         let sets = match family {
@@ -192,13 +186,18 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
                 guess |= family_guess;
                 *sets
             }
-            None if uses != ALWAYS => Sets::Opens,
+            None if needs != ALWAYS => Sets::Opens,
             None => Sets::None,
         };
+        // A breakable keeps what it sets, and needs what the damage model
+        // says breaks it.
+        if let Some((outcome, need)) = broken.kinds.get(&gyaml) {
+            (needs, why, guess) = (need.clone(), outcome.why(), false);
+        }
         rows.push((
             words(&gyaml),
             murmur3(gyaml.as_bytes()),
-            uses,
+            needs,
             sets,
             why,
             guess,
@@ -218,13 +217,13 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             (g, head)
         })
         .collect();
-    for (name, hash, uses, sets, why, guess, group) in rows {
+    for (name, hash, needs, sets, why, guess, group) in rows {
         let out = &mut files.iter_mut().find(|(g, _)| *g == group).unwrap().1;
         write!(
             out,
-            "\n[[kind]]\nhash = 0x{hash:08x}\nname = {}\nuses = {}\nsets = {}\nwhy = {}\n",
+            "\n[[kind]]\nhash = 0x{hash:08x}\nname = {}\nneeds = {}\nsets = {}\nwhy = {}\n",
             quote(&name),
-            quote(&uses),
+            quote(&needs),
             quote(sets.word()),
             quote(&why)
         )?;
@@ -236,7 +235,42 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         files,
         kinds,
         guesses,
+        abilities: {
+            let mut text = breaks::text(&broken);
+            breaks::entries(&killed, &mut text);
+            text
+        },
     })
+}
+
+/// The damage model's kill words for every placed enemy.
+pub fn killers(romfs: &Romfs) -> Result<breaks::Words> {
+    enemies(romfs, &placed_kinds(romfs)?)
+}
+
+/// The damage model's kill words for the placed enemies.
+pub fn enemies(romfs: &Romfs, placed: &BTreeMap<String, bool>) -> Result<breaks::Words> {
+    let enemies: Vec<&str> = (placed.keys())
+        .map(String::as_str)
+        .filter(|g| g.starts_with(ENEMY) && kills::hand(g).is_none())
+        .collect();
+    kills::words(romfs, &enemies)
+}
+
+/// The damage model's words for the placed breakables, and for the
+/// holders a kind row doesn't name (Hyrule Field's shrubs).
+pub fn breakables(romfs: &Romfs) -> Result<breaks::Words> {
+    let placed = placed_kinds(romfs)?;
+    let mut kinds: Vec<&str> = (placed.keys())
+        .map(String::as_str)
+        .filter(|g| breaks::modeled(g))
+        .collect();
+    for h in breaks::holders() {
+        if !kinds.contains(&h.get()) {
+            kinds.push(h.get());
+        }
+    }
+    breaks::words(romfs, &kinds)
 }
 
 /// Writes each actor group's derived file under the logic folder `dir`,
@@ -246,7 +280,9 @@ pub fn kinds(romfs: &Romfs, dir: &Path) -> Result<(usize, usize)> {
         files,
         kinds,
         guesses,
+        abilities,
     } = kinds_text(romfs)?;
+    std::fs::write(dir.join(breaks::FILE), abilities)?;
     for (group, text) in files {
         let path = dir.join(group.derived());
         std::fs::create_dir_all(path.parent().unwrap())?;
@@ -258,15 +294,6 @@ pub fn kinds(romfs: &Romfs, dir: &Path) -> Result<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_name_in_words() {
-        assert_eq!(
-            words("Obj_FakeTemple_SpiderWeb_A_02"),
-            "Fake Temple Spider Web A 02"
-        );
-        assert_eq!(words("FldObj_fakeRupeeCounter_03"), "Fake Rupee Counter 03");
-    }
 
     #[test]
     fn a_kind_is_grouped_by_what_it_sets() {

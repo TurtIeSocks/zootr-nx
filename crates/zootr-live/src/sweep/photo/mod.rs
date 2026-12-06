@@ -13,12 +13,10 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use super::clock::NOON;
-use super::plan::preset;
 use super::spot::{arrival, gone, quiet, teleport};
 use crate::dev::{Dev, Place, Request};
 use crate::gamedata::GameData;
 use crate::known::actor;
-use crate::live;
 use crate::look::look_at;
 use crate::nav::Level;
 use crate::nav::drive::Drive;
@@ -480,10 +478,9 @@ impl<'a, I: Input> Pass<'a, I> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
         let dev = self.dev;
-        let hold = || hold(dev, &prep.ready);
-        hold()?;
-        teleport(dev, self.input, place, child)?;
-        dev.land_holding(map, hold)?;
+        dev.go_holding(map, &prep.ready, || {
+            teleport(dev, &mut *self.input, place, child)
+        })?;
         // The adult wears the Zora Tunic and Iron Boots all through a map,
         // so a warp into water sinks him to the holder rather than floating
         // him over it. On land they only slow a walk the pass never takes.
@@ -516,7 +513,7 @@ impl<'a, I: Input> Pass<'a, I> {
             }
             for name in names {
                 tried.insert(name.clone());
-                let target = crate::dev::Target::Name(name.clone());
+                let target = crate::dev::Quarry::Name(name.clone());
                 match self
                     .dev
                     .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
@@ -543,7 +540,7 @@ impl<'a, I: Input> Pass<'a, I> {
     fn watch(&mut self) -> Result<()> {
         let woke = woken(&self.dev.foes(CLEAR)?.0, &self.seen);
         for (name, at) in &woke {
-            let target = crate::dev::Target::At(name.clone(), *at);
+            let target = crate::dev::Quarry::At(name.clone(), *at);
             match self
                 .dev
                 .slay(self.romfs, &target, CLEAR, crate::dev::BUDGET)
@@ -639,16 +636,6 @@ fn landing(
     (tries.iter().copied())
         .find(|(t, _)| pick.is_none_or(|p| *t == p))
         .context("no such side and step")
-}
-
-/// Write each `NAME=VALUE` of `entries`: a load clears some, so it's
-/// written again all through one.
-fn hold(dev: &Dev, entries: &[String]) -> Result<()> {
-    for entry in entries {
-        let (name, value) = preset(entry);
-        live::set(dev.game(), dev.global(), live::hash(name)?, value)?;
-    }
-    Ok(())
 }
 
 /// Hob's 1 to 5 score, given as a number or in words, or 0 for none.

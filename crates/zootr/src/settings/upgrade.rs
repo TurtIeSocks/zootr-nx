@@ -5,8 +5,9 @@ use serde_json::Value;
 
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
-    DoorOfTime, DungeonKeys, EARLY_GRANNY, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MERCHANTS,
-    MET_ZELDA, SCRUBS, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
+    DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, GERUDO_FORTRESS, GerudoFortress,
+    HINTS, KEYS, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, StoneHints, TRIALS, Trials,
+    choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -62,6 +63,10 @@ const CLAIM_CHECK: &str = "claim-check";
 /// The preset that started with Zelda met, before [`MET_ZELDA`].
 const ZELDA_DONE: &str = "zelda-done";
 
+/// The toggle that hid enemies for the harness's seeds, before
+/// [`ENEMIES`] chose None.
+const QUIET_ENEMIES: &str = "quiet-enemies";
+
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
 const SPLIT: [(&str, &[&str]); 3] = [
@@ -110,8 +115,9 @@ pub(crate) const OLD_PRESETS: [&str; 7] = [
     CARPENTERS_FAST,
     CLAIM_CHECK,
 ];
-pub const OLD_TOGGLES: [&str; 5] = [
+pub const OLD_TOGGLES: [&str; 6] = [
     BRIDGE_MEDALLIONS,
+    QUIET_ENEMIES,
     OPEN_DOOR,
     SPLIT[0].0,
     SPLIT[1].0,
@@ -120,7 +126,7 @@ pub const OLD_TOGGLES: [&str; 5] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 11] = [
+const OLD: [&str; 12] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -132,6 +138,7 @@ const OLD: [&str; 11] = [
     CLAIM_CHECK,
     SCRUBS,
     HINTS,
+    QUIET_ENEMIES,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -165,6 +172,8 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
                 StoneHints::Off
             }),
         ),
+        (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
+        (QUIET_ENEMIES, false) => chose(ENEMIES, choice_id(Enemies::Vanilla)),
         _ => None,
     }
 }
@@ -478,6 +487,14 @@ mod tests {
     }
 
     /// Every word an old starting toggle became is one `--start` takes.
+    #[test]
+    fn quiet_enemies_becomes_the_enemies_choice() {
+        let is = |e: Enemies| Settings::from([(ENEMIES.to_owned(), choice_id(e).into())]);
+        assert_eq!(up(&[(QUIET_ENEMIES, true)]), is(Enemies::None));
+        assert_eq!(up(&[(QUIET_ENEMIES, false)]), is(Enemies::Vanilla));
+        assert_eq!(renamed(QUIET_ENEMIES).unwrap(), "--setting enemies=none");
+    }
+
     #[test]
     fn every_starting_word_parses() {
         for word in STARTING.iter().flat_map(|(_, words)| *words) {

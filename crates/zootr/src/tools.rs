@@ -16,6 +16,26 @@ use crate::rules::HIT;
 /// Only these actors can be obstacles. `Land_` actors are scenery.
 pub const PREFIXES: &[&str] = &["Obj_", "FldObj_"];
 
+/// An actor's name in words: its parts and their capitals split apart.
+pub fn words(gyaml: &str) -> String {
+    let rest = PREFIXES
+        .iter()
+        .find_map(|p| gyaml.strip_prefix(p))
+        .unwrap_or(gyaml);
+    let mut out = String::new();
+    for part in rest.split('_').filter(|p| !p.is_empty()) {
+        let mut prev_lower = false;
+        for (i, c) in part.chars().enumerate() {
+            if (i == 0 && !out.is_empty()) || (c.is_ascii_uppercase() && prev_lower) {
+                out.push(' ');
+            }
+            out.push(if i == 0 { c.to_ascii_uppercase() } else { c });
+            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
+        }
+    }
+    out
+}
+
 /// Obstacles named without a prefix: the cracked walls bombs break in
 /// Dodongo's Cavern, the Shadow Temple and Ganon's Castle.
 const NAMED: &[&str] = &["WallCrack"];
@@ -99,14 +119,6 @@ const FREE: &[&str] = &["Body", "SmallWeapon", "LargeWeapon", "ThrustWeapon"];
 /// don't say what an obstacle needs.
 const FULL: f32 = 100.0;
 
-/// `LiftGrade`s and who can lift each.
-const GRADES: &[(&str, Option<&str>)] = &[
-    ("None", Some("lift")),
-    ("Low", Some("goron-bracelet")),
-    ("Middle", Some("silver-gauntlets")),
-    ("High", Some("gold-gauntlets")),
-];
-
 /// The eye switch AI reads this blackboard key, and fires on these damage
 /// types, plus `Hookshot` while the key is true.
 const HIT_HOOKSHOT: &Name = field::IS_HIT_HOOK_SHOT;
@@ -140,6 +152,10 @@ pub struct Tools<'a> {
 }
 
 impl<'a> Tools<'a> {
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
     pub fn new(romfs: &'a Romfs) -> Self {
         Self {
             romfs,
@@ -269,9 +285,9 @@ fn read(pack: &ActorPack, param: &BymlMap) -> Result<Said> {
     if let Some(grade) = follow(pack, param, field::LIFTABLE_REF)?
         .and_then(|lift| lift.get(&**field::LIFT_GRADE)?.as_int::<u32>().ok())
     {
-        return Ok(match GRADES.iter().find(|(g, _)| hash(g) == grade) {
-            Some((g, None)) => Said::Free(format!("lift grade {g}")),
-            Some((g, Some(tool))) => Said::Rule((*tool).to_owned(), format!("lift grade {g}")),
+        // Who lifts each grade: the attacks table's lift rows.
+        return Ok(match crate::damage::attacks::attacks().lift(grade) {
+            Some(l) => Said::Rule(l.word.clone(), format!("lift grade {}", l.grade)),
             None => Said::Nothing,
         });
     }
@@ -304,7 +320,7 @@ fn any_of(types: &[&str]) -> Option<String> {
         .filter(|(t, _)| types.contains(t))
         .map(|d| d.1)
         .collect();
-    (!tools.is_empty()).then(|| tools.join(" or "))
+    (!tools.is_empty()).then(|| crate::damage::breaks::rule(tools))
 }
 
 /// Damage types the actor takes in full, from its damage table.
@@ -359,7 +375,7 @@ const ATTACKS: [&str; 8] = [
 pub fn any_attack(words: &[&str]) -> String {
     match ATTACKS.iter().all(|a| words.contains(a)) && words.len() == ATTACKS.len() {
         true => HIT.into(),
-        false => words.join(" or "),
+        false => crate::damage::breaks::rule(words.iter().copied()),
     }
 }
 
@@ -422,7 +438,7 @@ fn held(pack: &ActorPack, param: &BymlMap) -> Result<Vec<String>> {
 }
 
 /// Whether fire destroys the actor: its material burns, and burning kills it.
-fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
+pub(crate) fn burns(pack: &ActorPack, param: &BymlMap) -> Result<bool> {
     let Some(chemical) = follow(pack, param, field::CHEMICAL_REF)? else {
         return Ok(false);
     };
@@ -523,6 +539,16 @@ fn string<'m>(map: &'m BymlMap, key: &str) -> Option<&'m str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_in_words() {
+        assert_eq!(
+            words("Obj_FakeTemple_SpiderWeb_A_02"),
+            "Fake Temple Spider Web A 02"
+        );
+        assert_eq!(words("FldObj_fakeRupeeCounter_03"), "Fake Rupee Counter 03");
+    }
+
     use crate::checks::{GYAML, actors, banc_files, hash_of, load_banc};
     use crate::game::dev_dump;
     use crate::known::{actor, flag};
@@ -570,7 +596,7 @@ mod tests {
             .of_actor(actor::LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01)
             .unwrap();
         assert!(
-            bomb.is_some_and(|r| r.contains("explosives")),
+            bomb.is_some_and(|r| r.contains("explosives") || r.contains("smash")),
             "a bomb rock"
         );
     }
@@ -585,7 +611,7 @@ mod tests {
             actor::OBJ_GANON_CASTLE_BROKEN_RUBBLE_A_01,
         ] {
             let rule = tools.of(&named(wall)).unwrap();
-            assert_eq!(rule.as_deref(), Some("explosives or hammer"), "{wall}");
+            assert_eq!(rule.as_deref(), Some("smash"), "{wall}");
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
     }
@@ -596,20 +622,14 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let wall: &str = flag::WALL_CRACK;
         assert!(is_object(wall));
-        assert_eq!(
-            tools.of(&named(wall)).unwrap().as_deref(),
-            Some("explosives or hammer")
-        );
+        assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some("smash"));
     }
 
     #[test]
     fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
         let Some(romfs) = dev_dump() else { return };
         let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
-        assert_eq!(
-            rule,
-            "melee or explosives or hammer or slingshot or bow or fire"
-        );
+        assert_eq!(rule, "melee or smash or shoot or fire");
         assert!(
             !why.contains("Boomerang") && !why.contains("Hookshot"),
             "{why}"
@@ -674,12 +694,9 @@ mod tests {
         let default = placed(&romfs, flag::FOREST_TEMPLE, 18179844149316132602);
         assert_eq!(
             tools.of(&no_hookshot).unwrap().as_deref(),
-            Some("slingshot or bow or boomerang")
+            Some("shoot or boomerang")
         );
-        assert_eq!(
-            tools.of(&default).unwrap().as_deref(),
-            Some("slingshot or bow or boomerang or hookshot")
-        );
+        assert_eq!(tools.of(&default).unwrap().as_deref(), Some("projectile"));
     }
 
     #[test]
@@ -722,21 +739,22 @@ mod tests {
         let mut shuffled = ATTACKS;
         shuffled.reverse();
         assert_eq!(any_attack(&shuffled), HIT);
-        assert_eq!(any_attack(&ATTACKS[..7]), ATTACKS[..7].join(" or "));
-        assert_eq!(
-            any_attack(&["explosives", "hammer"]),
-            "explosives or hammer"
-        );
+        assert_eq!(any_attack(&ATTACKS[..7]), "melee or smash or projectile");
+        assert_eq!(any_attack(&["explosives", "hammer"]), "smash");
         // The book names dungeons, which only the dump resolves.
         if crate::game::dev_dump().is_none() {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::new(&Default::default());
-        assert_eq!(
-            book.resolve(HIT, &ctx).unwrap(),
-            book.resolve(&ATTACKS.join(" or "), &ctx).unwrap(),
-            "abilities.toml's damage is every attack"
-        );
+        for era in [crate::world::Era::Child, crate::world::Era::Adult] {
+            assert_eq!(
+                book.resolve(HIT, &ctx).unwrap().in_era(era),
+                book.resolve(&ATTACKS.join(" or "), &ctx)
+                    .unwrap()
+                    .in_era(era),
+                "abilities.toml's damage is every attack"
+            );
+        }
     }
 }

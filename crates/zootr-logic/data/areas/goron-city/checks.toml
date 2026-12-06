@@ -1,10 +1,10 @@
 # The spinning pot's heart piece, dealt with the freestanding setting
-# (`goron_pot.rs`). A bomb or bombchu, or a bomb flower, lights it. Din's
-# Fire and a lit Deku Stick are untested.
+# (`goron_pot.rs`). The lowest floor's torches, lit with a Deku Stick or
+# Din's Fire, set it spinning; a bomb, bombchu or bomb flower then lights it.
 [[check]]
 hash = 14691060592470890818
 name = "GC Pot Freestanding PoH"
-needs = "child and (explosives or goron-bracelet)"
+needs = "child and bomb-flower and (sticks or dins-fire)"
 setting = "freestanding"
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
@@ -27,7 +27,7 @@ hash = 13001102097072792655
 name = "GC Rolling Goron as Adult"
 place = "goron-city-adult"
 era = "adult"
-needs = "explosives or goron-bracelet"
+needs = "bomb-flower"
 
 # The rolling Goron as a child, stopped with a bomb.
 [[check]]
@@ -45,7 +45,7 @@ hash = 16722769607033707959
 name = "GC Medigoron"
 place = "goron-city-adult"
 era = "adult"
-needs = "wallet and (explosives or hammer)"
+needs = "wallet and smash"
 setting = "merchants"
 
 # Goron City's child map holds silver rocks in the boulder maze that the

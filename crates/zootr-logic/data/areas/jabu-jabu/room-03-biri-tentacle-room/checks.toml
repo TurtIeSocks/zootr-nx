@@ -4,7 +4,7 @@
 [[check]]
 hash = 13852835165271311030
 name = "Jabu 1F GS Lobby Basement Lower" # guess: only 2 m lower than its neighbour
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "7.1 m from the room's upper floor (y 82.3, 3.5 m across and 6.1 m up), past a blade's reach: its token stays where it hung, so only a weapon that fetches it takes the check; derive counts that floor as its own island and measures 11.3 m from the lower floor"
 guess = true
 evidence = [

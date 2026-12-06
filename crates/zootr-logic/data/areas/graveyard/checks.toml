@@ -58,7 +58,6 @@ setting = "freestanding"
 [[check]]
 hash = 16798263777516949500
 name = "Graveyard GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Graveyard, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # Graveyard. OoTR's name wherever the remake keeps the spot.
 # A spot with a copy in each age map names both, the age before the kind

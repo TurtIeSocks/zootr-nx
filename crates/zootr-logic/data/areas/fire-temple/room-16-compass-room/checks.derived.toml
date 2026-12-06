@@ -13,7 +13,7 @@ why = "in reach from its room"
 [[check]]
 hash = 11945600822575070219
 needs = "always"
-why = "no floor of its room within a pot's reach (1.04 m)"
+why = "no floor of its room within a pot's reach (1.04 m); no floor of its room within 1.04 m: whatever breaks it"
 guess = true
 
 [[check]]

@@ -10,6 +10,18 @@ use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
 
+/// Words that only shorten the rule files. The app reads each as its rule,
+/// so a card names the items: `smash` reads `Explosives or Megaton Hammer`.
+const SHORTHAND: [&str; 7] = [
+    "bomb-flower",
+    "dive",
+    "fetch",
+    "projectile",
+    "shield",
+    "shoot",
+    "smash",
+];
+
 /// One part of a rule as a player reads it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -127,7 +139,7 @@ impl Words {
         needs.iter().for_each(|n| n.items(&mut items));
         let more = match expr {
             Expr::Word(word) => (self.book.abilities.get(word)).map(|inner| {
-                self.prune(inner, eras)
+                self.prune(&self.open(inner, &mut vec![]), eras)
                     .map_or(String::new(), |e| self.text(&e))
             }),
             _ => None,
@@ -164,6 +176,9 @@ impl Words {
     /// word, `open` holding the flags being opened.
     fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
         match expr {
+            Expr::Word(w) if SHORTHAND.contains(&w.as_str()) => {
+                self.open(&self.book.abilities[w], open)
+            }
             Expr::Word(w) => match self.flag(w) {
                 Some((hash, (_, rule))) if !open.contains(&hash) => {
                     open.push(hash);
@@ -173,9 +188,21 @@ impl Words {
                 }
                 _ => expr.clone(),
             },
-            Expr::All(parts) => Expr::All(parts.iter().map(|p| self.open(p, open)).collect()),
-            Expr::Any(parts) => Expr::Any(parts.iter().map(|p| self.open(p, open)).collect()),
+            Expr::All(parts) => Expr::All(self.open_all(parts, open, true)),
+            Expr::Any(parts) => Expr::Any(self.open_all(parts, open, false)),
         }
+    }
+
+    /// `parts` opened, a group that opens into its own kind merged in.
+    fn open_all(&self, parts: &[Expr], open: &mut Vec<u32>, all: bool) -> Vec<Expr> {
+        let mut out = vec![];
+        for p in parts {
+            match (self.open(p, open), all) {
+                (Expr::All(inner), true) | (Expr::Any(inner), false) => out.extend(inner),
+                (one, _) => out.push(one),
+            }
+        }
+        out
     }
 
     /// [`Words::open`] for a compiled need settled at `era`.
@@ -230,9 +257,10 @@ impl Words {
     /// Each ability word's rule settled at `era` and its label, the
     /// widest first so a word folds before the words inside it. A word
     /// naming another that settles the same gives way to it: a child's
-    /// `break-boulder` is just `explosives`.
+    /// `smash` is just `explosives`.
     fn forms(&self, era: Era) -> Vec<(Need, String)> {
         let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
+            .filter(|w| !SHORTHAND.contains(&w.as_str()))
             .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
             .filter(|(_, n)| match n {
                 Need::All(_) | Need::Any(_) => true,
@@ -308,6 +336,12 @@ impl Words {
                 let open: Vec<Expr> = (parts.iter())
                     .filter(|p| self.ever(p, eras))
                     .filter_map(|p| self.prune(p, eras))
+                    .collect();
+                let needs: Vec<Vec<Need>> = (open.iter())
+                    .map(|p| eras.iter().map(|e| self.need(p, *e)).collect())
+                    .collect();
+                let open: Vec<Expr> = (kept(&needs, eras).into_iter())
+                    .map(|i| open[i].clone())
                     .collect();
                 match open.is_empty() {
                     true => Some(Expr::Word("never".into())),
@@ -453,6 +487,23 @@ fn title(words: &str) -> String {
     .join(" ")
 }
 
+/// Which branches of an `or` stay, by index, given each branch's need at
+/// each of `eras`: a branch goes when another one asks no more of Link at
+/// every era. `longshot` goes beside `hookshot`, since the Longshot's line
+/// holds the Hookshot. Of two that ask the same, the first stays.
+fn kept(needs: &[Vec<Need>], eras: &[Era]) -> Vec<usize> {
+    let implies = |i: usize, j: usize| {
+        (eras.iter().enumerate()).all(|(k, &era)| {
+            let both = Need::Any(vec![needs[i][k].clone(), needs[j][k].clone()]);
+            both.in_era(era) == needs[j][k]
+        })
+    };
+    let n = needs.len();
+    (0..n)
+        .filter(|&i| !(0..n).any(|j| j != i && implies(i, j) && (j < i || !implies(j, i))))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -480,6 +531,25 @@ mod tests {
         assert!(take(&mut parts, &form, true));
         assert_eq!(parts, vec![items(&["FakeHammer"])]);
         assert!(!take(&mut vec![lens], &form, true));
+    }
+
+    #[test]
+    fn an_or_drops_a_branch_another_one_asks_less_than() {
+        let line = |count| Need::Items {
+            actors: vec!["FakeHook".into(), "FakeLongHook".into()],
+            count,
+        };
+        let eras = [Era::Adult];
+        let needs = vec![vec![line(1)], vec![line(2)], vec![items(&["FakeBow"])]];
+        assert_eq!(kept(&needs, &eras), [0, 2], "the second level goes");
+        let twice = vec![vec![line(1)], vec![line(1)]];
+        assert_eq!(kept(&twice, &eras), [0], "of two the same, the first stays");
+        let eras = [Era::Child, Era::Adult];
+        let only_adult = vec![
+            vec![Need::Never, line(1)],
+            vec![items(&["FakeBow"]), items(&["FakeBow"])],
+        ];
+        assert_eq!(kept(&only_adult, &eras), [0, 1], "neither covers the other");
     }
 
     #[test]

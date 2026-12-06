@@ -403,6 +403,7 @@ pub fn write_mod(
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(),
         dream: &crate::dream::table(&dealt),
+        no_randomizer_tab: new_game.no_randomizer_tab,
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {
@@ -509,6 +510,8 @@ struct Parts<'a> {
     gone: Vec<(u64, String)>,
     /// The Red Rupee copies dealt.
     rupees: Vec<String>,
+    /// Each enemy placement's drawn kind, when enemies shuffle.
+    enemies: crate::enemies::shuffle::EnemyMap,
 }
 
 /// Each holder whose step copies can stand by its module's own gate instead
@@ -578,6 +581,7 @@ impl<'a> Parts<'a> {
             twins,
             gone,
             rupees: ammo::copies(drops.values().map(|d| d.item.as_str())),
+            enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
         })
     }
 
@@ -594,7 +598,7 @@ impl<'a> Parts<'a> {
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
         bools.extend(crate::dream::flags(self.drops));
-        if new_game.quiet_enemies {
+        if new_game.enemies == crate::settings::Enemies::None {
             bools.push(enemies::FLAG.into());
         }
         if new_game.fortress_keys.moved() {

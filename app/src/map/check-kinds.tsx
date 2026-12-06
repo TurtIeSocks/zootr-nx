@@ -122,4 +122,6 @@ export const KINDS: Record<CheckKind, { label: string; icon: ReactNode }> = {
 };
 
 /** The kinds in the order the legend lists them. */
-export const KIND_ORDER = Object.keys(KINDS) as CheckKind[];
+export const KIND_ORDER = Object.entries(KINDS)
+  .sort(([, a], [, b]) => a.label.localeCompare(b.label))
+  .map(([k]) => k) as CheckKind[];

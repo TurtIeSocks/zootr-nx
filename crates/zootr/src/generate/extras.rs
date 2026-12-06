@@ -77,6 +77,11 @@ pub struct Extras {
     /// machine, so they stay out of the share code, as colors do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<std::path::PathBuf>,
+    /// Leave the − menu's Randomizer tab out of the code patch, for a game
+    /// whose other mods hook the same − menu. This machine's choice, so it
+    /// stays out of the share code, as mods do.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_randomizer_tab: bool,
 }
 
 impl Extras {
@@ -92,6 +97,7 @@ impl Extras {
             audio: Default::default(),
             drafts: Default::default(),
             overlays: vec![],
+            no_randomizer_tab: false,
             ..self.clone()
         }
     }

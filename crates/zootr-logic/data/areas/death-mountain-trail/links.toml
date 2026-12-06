@@ -18,7 +18,7 @@ map = "death-mountain-trail"
 
 [[region.link]]
 to = "death-mountain-trail-summit"
-needs = "explosives or hammer"
+needs = "smash"
 
 [[exit]]
 from = "kakariko-village-child"

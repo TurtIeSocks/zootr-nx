@@ -13,21 +13,28 @@ thread_local! {
     static PARTS: RefCell<Option<Vec<(String, u128)>>> = const { RefCell::new(None) };
 }
 
-/// Time every call from now on.
+/// Time every call from now on, with the parts the library times inside
+/// the tools' verbs.
 pub fn on() {
     ON.store(true, Ordering::Relaxed);
+    zootr_live::dev::timing::noting(noted);
 }
 
 /// `work`, as part `name` of the call this thread runs.
 pub fn part<T>(name: impl Display, work: impl FnOnce() -> T) -> T {
     let start = Instant::now();
     let done = work();
+    noted(&name.to_string(), start.elapsed().as_millis());
+    done
+}
+
+/// Part `name` of the call this thread runs took `ms`, while it's timed.
+fn noted(name: &str, ms: u128) {
     PARTS.with_borrow_mut(|parts| {
         if let Some(parts) = parts {
-            parts.push((name.to_string(), start.elapsed().as_millis()));
+            parts.push((name.to_owned(), ms));
         }
     });
-    done
 }
 
 /// `work` as tool `tool`'s call, logged with its parts once timings are on.
@@ -73,6 +80,13 @@ mod tests {
         assert!(parts[1].1 >= 20, "{parts:?}");
         part("FakePart", || ());
         assert_eq!(PARTS.take(), None, "kept only while a call is timed");
+        let ((_, parts), _) = timed(|| part("FakeVerb", || noted("FakeLevel", 5)));
+        let names: Vec<_> = parts.iter().map(|(p, _)| p.as_str()).collect();
+        assert_eq!(
+            names,
+            ["FakeLevel", "FakeVerb"],
+            "a library's part inside a verb's"
+        );
         let parts = [("state".to_owned(), 80), ("verdict".to_owned(), 300)];
         assert_eq!(
             line("state", 400, &parts),

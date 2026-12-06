@@ -1,8 +1,9 @@
 import { ArrowRight, Check, Copy, VolumeX } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, memo, type ReactNode, useState } from "react";
 import type { Change } from "@/bindings";
 import { InlineError } from "@/components/callout";
-import { type LineProps, PICKED } from "@/components/log-view/line";
+import { PICKED } from "@/components/log-view/line";
+import { useLine } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { Input } from "@/components/ui/input";
 import { useRequest, useRequestState } from "@/lib/request";
@@ -69,14 +70,10 @@ const TONES: Record<Note["tone"], string> = {
   mark: "text-gold-ink",
 };
 
-/** Props for {@link NoteRow}. */
-interface NoteRowProps extends LineProps {
-  note: Note;
-}
-
 /** Where a session starts or ends, or a marker, centred between
- * hairlines. */
-export function NoteRow({ note, selected, pointer }: NoteRowProps) {
+ * hairlines. Memoized, and it reads its own pick. */
+export const NoteRow = memo(function NoteRow({ note }: { note: Note }) {
+  const { selected, pointer } = useLine(note.id);
   return (
     <p
       data-line
@@ -91,7 +88,7 @@ export function NoteRow({ note, selected, pointer }: NoteRowProps) {
       {note.note}
     </p>
   );
-}
+});
 
 /** Props for {@link LabelInput}. */
 interface LabelInputProps {
@@ -167,15 +164,26 @@ function ChangeText({ change, count }: ChangeTextProps) {
 }
 
 /** Props for {@link LiveRow}. */
-interface LiveRowProps extends LineProps {
+interface LiveRowProps {
   row: Row;
   /** New since you last looked, so it flashes once. */
   fresh: boolean;
 }
 
+/** Whether two draws of a row read the same. Folding makes a folded row
+ * afresh each time, so its object alone can't say. */
+const sameRow = (a: LiveRowProps, b: LiveRowProps) =>
+  a.fresh === b.fresh &&
+  a.row.id === b.row.id &&
+  a.row.count === b.row.count &&
+  a.row.change.change === b.row.change.change &&
+  a.row.change.label === b.row.change.label;
+
 /** One change: when, what, its kind and the change itself. An unnamed
- * value's name opens a label editor. */
-export function LiveRow({ row, fresh, selected, pointer }: LiveRowProps) {
+ * value's name opens a label editor. Memoized, and it reads its own pick,
+ * so a new row redraws only itself. */
+export const LiveRow = memo(function LiveRow({ row, fresh }: LiveRowProps) {
+  const { selected, pointer } = useLine(row.id);
   const c = row.change;
   const [editing, setEditing] = useState(false);
   return (
@@ -213,7 +221,7 @@ export function LiveRow({ row, fresh, selected, pointer }: LiveRowProps) {
       <RowActions row={row} />
     </div>
   );
-}
+}, sameRow);
 
 /** Props for {@link RowActions}. */
 interface RowActionsProps {

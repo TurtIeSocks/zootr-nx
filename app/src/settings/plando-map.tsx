@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { known } from "@/map/levels";
 import { MapCard, type MapCardProps } from "@/map/map-card";
 import { MapView } from "@/map/map-view";
+import { createPanel, PanelContext } from "@/map/panel-store";
 import { useCard } from "@/map/use-card";
 import { ItemDrawer } from "@/settings/plando-drawer";
 import { ItemField } from "@/settings/plando-item-field";
@@ -50,6 +51,8 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
   const [state] = useMap.usePath("state");
   const [error] = useMap.usePath("error");
   const pins = useLoad(loadPins, "pins", true);
+  // Its hover is its own, apart from any other map's.
+  const [panel] = useState(() => createPanel());
   useEffect(() => {
     void init();
   }, []);
@@ -60,13 +63,15 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
       error={failed}
     >
       {state && pins.status === "ok" && options && (
-        <Drawn
-          base={state}
-          spots={pins.data.spots}
-          pinned={pins.data.pins}
-          plando={plando}
-          options={options}
-        />
+        <PanelContext value={panel}>
+          <Drawn
+            base={state}
+            spots={pins.data.spots}
+            pinned={pins.data.pins}
+            plando={plando}
+            options={options}
+          />
+        </PanelContext>
       )}
     </LoadGate>
   );

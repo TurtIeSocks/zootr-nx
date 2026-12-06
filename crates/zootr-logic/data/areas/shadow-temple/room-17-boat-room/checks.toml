@@ -99,10 +99,10 @@ evidence = [
 [[check]]
 hash = 8823884712433934372
 name = "Shadow Temple B4 GS Near Ship"
-needs = "longshot"
-why = "the skulltula hangs 9.0 m across and 6.0 m up from where the elevator stops, past the Hookshot's reach"
-guess = true
+needs = "scarecrow"
+why = "from the ledge up the ladder, the Scarecrow's Song calls Pierre and the Hookshot reaches the skulltula from there; a barred wall in front of it stops the Boomerang"
 evidence = [
+    "played by the maintainer, 2026-12-05: the Hookshot reaches it once the Scarecrow's Song is played; the Boomerang can't pass the bars in front of it",
     "game data: the skulltula at 104.6, 52.0, -39.8, the elevator's stop at 99.4, 46.0, -47.1",
     "Archipelago: Boat GS Near Ship on the Longshot; Ship: the dock's skulltula on the Longshot",
 ]

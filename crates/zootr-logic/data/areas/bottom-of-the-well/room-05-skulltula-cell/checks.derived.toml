@@ -3,25 +3,25 @@
 [[check]]
 hash = 3443746144208684083
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5061848338283631993
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5777989807578063864
 needs = "always"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 7460556442932201772
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "3.7 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 12165938013608963606
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "on a wall of room 4, which has no floor; 3.9 m from its room's floor: its token stays there, in each one's range"
 guess = true

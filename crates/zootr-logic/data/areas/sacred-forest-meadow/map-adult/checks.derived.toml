@@ -2,47 +2,47 @@
 
 [[check]]
 hash = 1288408765345426328
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3897504282010392499
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5148317565845368467
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9129764610893735958
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9741567715578520992
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "7.1 m from this part's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 15293421241716881989
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17032648015876276563
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.2 m from its room's floor: its token stays there, in each one's range"
 part = "b"
 
@@ -54,7 +54,7 @@ part = "j"
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "4.7 m from this part's floor: its token stays there, in each one's range"
 part = "n"
 

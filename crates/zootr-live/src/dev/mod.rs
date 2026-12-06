@@ -4,30 +4,36 @@
 //! update (see `zootr_hook::Mailbox`). The state, set and an actor's hide are plain reads and
 //! writes through [`live`].
 
+use std::fmt;
 use std::mem::offset_of;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use serde::{Deserialize, Serialize};
-use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, SWITCHES, switches, traps};
+use serde::Serialize;
+use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, traps};
 
 use crate::ammo;
 use crate::checks::Swap;
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, scene};
+use crate::known::{Name, field, flag, item, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
 pub mod aged;
 pub mod aim;
+pub mod arrive;
 pub mod body;
 pub mod checked;
+pub mod climb;
 pub mod clock;
 pub mod collect;
+pub mod event;
 pub mod evidence;
 pub mod fight;
 mod here;
 mod hide;
+pub mod hold;
 pub mod moves;
 pub mod ocarina;
 mod place;
@@ -36,20 +42,27 @@ pub mod quest;
 mod redirect;
 mod rescue;
 mod setup;
-mod slay;
+pub mod slay;
 pub mod stand;
 pub mod status;
+mod switch;
 pub use status::Switch;
 pub mod teleport;
 pub mod timing;
 mod warp;
 
+pub use event::Started;
 pub use hide::Near;
-pub use place::{Place, known, other_age, places, spots, twin};
-pub use setup::{Applied, Goal, Value, near, refusals, value};
-use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
+pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
+pub use redirect::REDIRECT_WAIT;
+pub use setup::{
+    APPLY, Applied, Goal, Halted, NoSpot, Ungiven, Value, near, refusals, refused, value,
+    value_shown,
+};
+use setup::{Grant, KeyCounter, gift, grants, key_counter};
 pub(crate) use slay::distance;
-pub use slay::{BUDGET, Fate, Foe, Lines, Slain, Target};
+pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain, WITHIN, enemies, hunted};
+pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the
 // AP client's to read.
@@ -78,6 +91,8 @@ const IS_CHILD: &Name = flag::SEQUENCE_IS_CHILDHOOD;
 const LOADING: &Name = flag::SEQUENCE_IS_LOADING_BANC;
 /// Set as the title's menu opens.
 const TITLE: &Name = flag::UI_DEBUG_IS_OPENED_TITLE;
+/// The item the last get window named.
+const SHOWN: &Name = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 /// The event manager's playing event.
 const PLAYING: u64 = 104;
 /// How long a quest step's or grant's event gets to finish, and how often to look. The
@@ -99,38 +114,6 @@ pub struct State {
     /// An event is playing.
     pub event: bool,
     pub switches: Switches,
-}
-
-/// The dev switches: what the hook keeps at its cap on Link's update.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename = "DevSwitches")]
-pub struct Switches {
-    pub health: bool,
-    pub magic: bool,
-    /// Every ammo kind and rupees.
-    pub resources: bool,
-}
-
-impl Switches {
-    const BITS: [u32; 3] = [switches::HEALTH, switches::MAGIC, switches::RESOURCES];
-
-    /// The word the hook reads.
-    pub fn word(self) -> u32 {
-        let on = [self.health, self.magic, self.resources];
-        (Self::BITS.iter().zip(on))
-            .filter(|(_, on)| *on)
-            .fold(0, |word, (bit, _)| word | bit)
-    }
-
-    pub fn from_word(word: u32) -> Self {
-        let [health, magic, resources] = Self::BITS.map(|bit| word & bit != 0);
-        Self {
-            health,
-            magic,
-            resources,
-        }
-    }
 }
 
 /// A request for the hook.
@@ -162,6 +145,19 @@ pub enum Request {
 
 /// Why the hook refused a request while an event plays.
 pub const EVENT_PLAYING: &str = "an event is playing";
+
+/// The hook refused a request because an event is playing: a typed
+/// failure of [`Dev::ask`], its words [`EVENT_PLAYING`].
+#[derive(Debug)]
+pub struct EventPlaying;
+
+impl fmt::Display for EventPlaying {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(EVENT_PLAYING)
+    }
+}
+
+impl std::error::Error for EventPlaying {}
 /// What a request the event manager answered 0 to did.
 const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
@@ -171,13 +167,13 @@ pub const NOT_TAKEN: &str = "the game didn't take the teleport";
 /// as it does after some scenes a `Play` request started.
 pub const NEVER_LANDED: &str = "the teleport never landed";
 
-/// The words for a refusal, or `None` when the hook did it.
-fn refusal(outcome: Outcome) -> Option<String> {
-    Some(match outcome {
+/// The error for a refusal, or `None` when the hook did it.
+fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
+    let why = match outcome {
         Outcome::Done | Outcome::Unanswered => return None,
+        Outcome::Event => return Some(EventPlaying.into()),
         Outcome::Soon => format!("another teleport in the last {GUARD} s"),
         Outcome::NoGame => "the game isn't up yet".into(),
-        Outcome::Event => EVENT_PLAYING.into(),
         Outcome::Loading => "a map is loading".into(),
         Outcome::NotBuilt => "the request didn't take its arguments".into(),
         Outcome::NoAge => "the game has no age flag yet".into(),
@@ -191,7 +187,8 @@ fn refusal(outcome: Outcome) -> Option<String> {
             "the installed seed's hook is older than this request: install a seed built since"
                 .into()
         }
-    })
+    };
+    Some(anyhow!(why))
 }
 
 /// The request's three names, each NUL padded to the mailbox's size.
@@ -210,6 +207,10 @@ pub struct Dev<M = Game> {
     game: M,
     global: u64,
     main: u64,
+    /// Held while a request is in the mailbox: the app asks from several
+    /// threads (the maps' polls, the dev panel), and two at once would
+    /// each count the other's answer as theirs.
+    asking: Mutex<()>,
 }
 
 impl Dev<Game> {
@@ -224,14 +225,20 @@ impl<M: Memory> Dev<M> {
     pub fn with(game: M, global: u64) -> Result<Self> {
         // The GameData global sits at a fixed place in `main`.
         let main = global - u64::from(patch::OFFSETS.got.gamedata);
-        let at = patch::OFFSETS.entries.link_update;
-        let want = (patch::Hook::of(crate::game::Release::V111).site(at))
-            .context("Link's update has no hook site")?;
+        let hook = patch::Hook::of(crate::game::Release::V111);
+        let (at, _) = (hook.into_hook(patch::OFFSETS.entries.link_update))
+            .context("Link's update has no hook")?;
+        let want = hook.site(at).context("Link's update has no hook site")?;
         ensure!(
             game.read(main + u64::from(at), want.len())? == want,
             "the dev panel's hook isn't in the game. Reinstall the seed, then restart the game"
         );
-        Ok(Self { game, global, main })
+        Ok(Self {
+            game,
+            global,
+            main,
+            asking: Mutex::new(()),
+        })
     }
 
     pub fn game(&self) -> &M {
@@ -302,6 +309,13 @@ impl<M: Memory> Dev<M> {
         Ok(self.value(name)?[0] & 1 == 1)
     }
 
+    /// The item the last get window named, until another names one.
+    pub fn shown(&self) -> Result<String> {
+        let shown = self.value(SHOWN)?;
+        let shown = shown.split(|&b| b == 0).next().unwrap_or_default();
+        Ok(String::from_utf8_lossy(shown).into())
+    }
+
     /// Whether the title's menu has opened, so it takes buttons.
     pub fn title_open(&self) -> Result<bool> {
         self.flag(TITLE)
@@ -312,11 +326,16 @@ impl<M: Memory> Dev<M> {
         self.flag(IS_CHILD)
     }
 
-    pub fn state(&self) -> Result<State> {
+    /// The map Link is in.
+    pub fn map(&self) -> Result<String> {
         let map = self.value(MAP)?;
         let map = map.split(|&b| b == 0).next().unwrap_or_default();
+        Ok(String::from_utf8_lossy(map).into())
+    }
+
+    pub fn state(&self) -> Result<State> {
         Ok(State {
-            map: String::from_utf8_lossy(map).into(),
+            map: self.map()?,
             child: self.child()?,
             loading: self.flag(LOADING)?,
             event: self.event()?,
@@ -339,21 +358,6 @@ impl<M: Memory> Dev<M> {
         self.main + u64::from(patch::OFFSETS.got.events)
     }
 
-    /// Play `event` with Link as its starter, and say whether it started.
-    /// The hook takes any request, but the game may not start the event
-    /// (Bongo Bongo's appear, 2026-11-30): that read as "sent" alone.
-    pub fn play(&self, event: &str) -> Result<bool> {
-        self.ask(&Request::Play(event.to_owned()))?;
-        let start = Instant::now();
-        while start.elapsed() < PLAY_WAIT {
-            if self.event()? {
-                return Ok(true);
-            }
-            std::thread::sleep(TICK);
-        }
-        Ok(false)
-    }
-
     /// An event plays, or the event manager isn't up yet.
     fn event(&self) -> Result<bool> {
         self.event_under(self.game.u64(self.events_slot())?)
@@ -363,26 +367,6 @@ impl<M: Memory> Dev<M> {
     fn event_under(&self, slot: u64) -> Result<bool> {
         let events = self.game.u64(slot)?;
         Ok(events == 0 || self.game.u64(events + PLAYING)? != 0)
-    }
-
-    /// The dev switches the hook holds.
-    pub fn switches(&self) -> Result<Switches> {
-        let word = self.game.u32(self.main + u64::from(SWITCHES))?;
-        Ok(Switches::from_word(word))
-    }
-
-    /// Turn the dev switches on or off. The hook reads them on Link's
-    /// next update.
-    pub fn set_switches(&self, switches: Switches) -> Result<()> {
-        let word = switches.word().to_le_bytes();
-        self.game.write(self.main + u64::from(SWITCHES), &word)
-    }
-
-    /// Drop Link's hearts to zero on his next update, as a last hit would.
-    pub fn kill(&self) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
-        let word = self.game.u32(at)? | switches::KILL;
-        self.game.write(at, &word.to_le_bytes())
     }
 
     /// Spring an ice trap on Link: he freezes once he's free to. How many
@@ -403,8 +387,8 @@ impl<M: Memory> Dev<M> {
             std::thread::sleep(Duration::from_secs(GUARD));
             outcome = self.send(request)?;
         }
-        if let Some(why) = refusal(outcome) {
-            return Err(anyhow!(why));
+        if let Some(refused) = refusal(outcome) {
+            return Err(refused);
         }
         Ok(match (request, outcome) {
             (_, Outcome::Unanswered) => UNANSWERED,
@@ -420,6 +404,7 @@ impl<M: Memory> Dev<M> {
 
     /// Hand `request` to the hook and wait for its answer.
     fn send(&self, request: &Request) -> Result<Outcome> {
+        let _one = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
         let mail = self.main + u64::from(MAILBOX);
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {
@@ -526,26 +511,30 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
-    /// grant once, then the count written over its stock.
+    /// grant once, then the count written over its stock. The Scarecrow's
+    /// Song comes with a melody ([`ocarina::SCARECROW_TUNE`]).
     /// A dungeon key given in its dungeon is also counted there, as a
     /// chest's would be ([`setup::key_counter`]). A line's id
-    /// (`Rando_Progressive_Hookshot`) gives `count` levels, each the one Link
-    /// needs next.
+    /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
+    /// one Link needs next, and a start word the item it stands for.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
-        if let Some(line) = crate::progressive::by_id(actor) {
+        let gift = gift(gd, actor, count)?;
+        let scarecrow = (gift.grants.iter())
+            .any(|g| matches!(g, Grant::Game(a, _) if a == item::MELODY_SCARECROW_SONG.get()));
+        if gift.level {
             // A line gives the level Link needs next, as a chest does.
-            for _ in 0..count {
-                self.give_level(line.top())?;
-            }
-            return Ok(());
+            return self.grant(gift.grants, true).map(drop);
         }
-        let jobs = plan_give(gd, actor, count)?;
         let counter = key_counter(&self.state()?.map, actor);
         let before = match &counter {
             Some(KeyCounter::Small(name)) => self.int(name)?,
             _ => 0,
         };
-        self.grant(jobs, false)?;
+        self.grant(gift.grants, false)?;
+        if scarecrow {
+            let melody = zootr_hook::ui::songs::SCARECROW_MELODY;
+            live::set(&self.game, self.global, melody, ocarina::SCARECROW_TUNE)?;
+        }
         let (name, value) = match counter {
             None => return Ok(()),
             Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),
@@ -723,8 +712,13 @@ mod tests {
     use crate::live::tests::Fake;
 
     /// A mailbox the fake hook answers once `asked` is written, noting
-    /// each write's field.
-    pub(super) struct Hook(Fake, u64, std::cell::RefCell<Vec<usize>>);
+    /// each write's field. A write below the mailbox (a GameData value) is
+    /// noted by nothing.
+    pub(super) struct Hook(
+        pub(super) Fake,
+        pub(super) u64,
+        pub(super) std::cell::RefCell<Vec<usize>>,
+    );
 
     impl Memory for Hook {
         fn read(&self, at: u64, len: usize) -> Result<Vec<u8>> {
@@ -732,7 +726,9 @@ mod tests {
         }
 
         fn write(&self, at: u64, data: &[u8]) -> Result<()> {
-            let field = (at - self.1) as usize;
+            let Some(field) = at.checked_sub(self.1).map(|f| f as usize) else {
+                return self.0.write(at, data);
+            };
             self.2.borrow_mut().push(field);
             self.0.write(at, data)?;
             if field == offset_of!(Mailbox, asked) {
@@ -748,13 +744,31 @@ mod tests {
 
     /// A dev whose hook answers every request, over a fake game.
     pub(super) fn hooked() -> Dev<Hook> {
+        hooked_with(|_| Vec::new())
+    }
+
+    /// [`hooked`] over `game`, a fake game whose GameData global is at
+    /// `global`.
+    pub(super) fn hooked_game(game: Fake, global: u64) -> Dev<Hook> {
+        Dev {
+            global,
+            ..hooked_with(|_| game.blocks())
+        }
+    }
+
+    /// [`hooked`], with the blocks of memory `blocks` gives from `main`
+    /// beside the mailbox.
+    pub(super) fn hooked_with(blocks: impl FnOnce(u64) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
         let main = 0x10_0000;
         let mail = main + u64::from(MAILBOX);
-        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
+        let mut blocks = blocks(main);
+        blocks.insert(0, (mail, vec![0; size_of::<Mailbox>()]));
+        let fake = Fake::new(blocks);
         Dev {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         }
     }
 
@@ -768,6 +782,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global,
             main,
+            asking: Default::default(),
         };
         let give = Request::Give("Item_FakeSword".into(), false);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
@@ -792,29 +807,11 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
-    }
-
-    #[test]
-    fn switches_are_the_hooks_bits() {
-        let all = Switches {
-            health: true,
-            magic: true,
-            resources: true,
-        };
-        assert_eq!(all.word(), 7);
-        assert_eq!(Switches::default().word(), 0);
-        let magic = Switches {
-            magic: true,
-            ..Switches::default()
-        };
-        assert_eq!(magic.word(), switches::MAGIC);
-        for word in 0..8 {
-            assert_eq!(Switches::from_word(word).word(), word);
-        }
     }
 
     #[test]
@@ -833,8 +830,8 @@ mod tests {
 
     #[test]
     fn only_refusals_have_words() {
-        assert_eq!(refusal(Outcome::Done), None);
-        assert_eq!(refusal(Outcome::Unanswered), None);
+        assert!(refusal(Outcome::Done).is_none());
+        assert!(refusal(Outcome::Unanswered).is_none());
     }
 
     #[test]
@@ -856,9 +853,11 @@ mod tests {
             busy_with(&there, map::GERUDO_FORTRESS_ADULT),
             "loading, an event playing"
         );
-        assert_eq!(refusal(Outcome::Event).unwrap(), "an event is playing");
+        let event = refusal(Outcome::Event).unwrap();
+        assert!(event.is::<EventPlaying>(), "{event}");
+        assert_eq!(event.to_string(), "an event is playing");
         assert_eq!(
-            refusal(Outcome::Soon).unwrap(),
+            refusal(Outcome::Soon).unwrap().to_string(),
             "another teleport in the last 8 s"
         );
     }
@@ -872,6 +871,7 @@ mod tests {
             game: Hook(fake, mail, Default::default()),
             global: main + u64::from(patch::OFFSETS.got.gamedata),
             main,
+            asking: Default::default(),
         };
         let give = Request::Give(item::SWORD_KOKIRI.to_string(), true);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);

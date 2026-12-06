@@ -35,7 +35,6 @@ setting = "beans=shuffled"
 [[check]]
 hash = 12370559827741970774
 name = "ZR GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Zora River, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # Zora's River. OoTR's name wherever the remake keeps the spot: matched
 # by position, the arrival points nearby and the remake guides for the

@@ -6,7 +6,7 @@ name = "Beat Morpha"
 place = "morpha-room"
 era = "adult"
 item = "beat:morpha"
-needs = "always"
+needs = "kill-morpha"
 
 # Spiritual Stones and medallions. Boss doors are in each dungeon's
 # `links.toml`.

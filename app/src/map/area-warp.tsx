@@ -19,8 +19,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { call } from "@/lib/api";
-import { useDevView } from "@/map/dev-view";
 import { WORLD_SIZE } from "@/map/levels";
+import { usePanel } from "@/map/panel-store";
 import { partsOf } from "@/map/parts";
 
 /** Props for {@link AreaWarps}. */
@@ -34,7 +34,8 @@ interface AreaWarpsProps {
 /** Dev mode's warp beside each area's badge on the world map: a menu of
  * its parts, its map at the map's age first. */
 export function AreaWarps({ state, age, r }: AreaWarpsProps) {
-  const { warping, parts } = useDevView();
+  const warping = usePanel((s) => s.dev.warping);
+  const parts = usePanel((s) => s.dev.parts);
   if (!warping || !parts) return null;
   return state.areas.map((a) => {
     if (!a.world) return null;
@@ -87,7 +88,9 @@ interface RoomWarpsProps {
 /** Dev mode's list of a dungeon's rooms, over its map's corner, each with
  * its warp. */
 export function RoomWarps({ area, age }: RoomWarpsProps) {
-  const { on, warping, parts } = useDevView();
+  const on = usePanel((s) => s.dev.on);
+  const warping = usePanel((s) => s.dev.warping);
+  const parts = usePanel((s) => s.dev.parts);
   if (!on || !warping || !parts) return null;
   const mine = partsOf(parts, area, age);
   if (mine.length === 0) return null;
@@ -145,7 +148,7 @@ function PartsMenu({ label, parts }: PartsMenuProps) {
 /** A part's "Warp here", to its landing nearest its middle, then its
  * others. */
 function Landings({ part }: { part: MapPart }) {
-  const { warping } = useDevView();
+  const warping = usePanel((s) => s.dev.warping);
   const go = (l: Landing) =>
     void warping?.run(() =>
       call(commands.devWarpPart(l.place, l.beside, l.spot)),

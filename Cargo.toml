@@ -3,7 +3,7 @@ resolver = "3"
 members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
-version = "0.25.1"
+version = "0.27.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
@@ -47,6 +47,7 @@ specta = { version = "=2.0.0-rc.26", features = ["derive", "serde_json"] }
 specta-typescript = "0.0.13"
 tauri = "2.12.5"
 tauri-build = "2.7.4"
+tauri-nspanel = "2.1.1"
 tauri-plugin-dialog = "2.8.4"
 tauri-plugin-opener = "2.7.3"
 tauri-plugin-process = "2.4.0"

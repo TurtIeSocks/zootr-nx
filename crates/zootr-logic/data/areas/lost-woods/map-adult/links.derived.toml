@@ -32,9 +32,9 @@ why = "drop 4.2 m"
 
 [[link]]
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "drop"
-why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "b"
@@ -61,9 +61,9 @@ guess = true
 [[link]]
 from = "b"
 to = "e"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
+why = "fall; Broken Rock A 01 12960902182455217518: smash"
 
 [[link]]
 from = "b"
@@ -76,16 +76,16 @@ guess = true
 [[link]]
 from = "b"
 to = "k"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "b"
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "b"
@@ -155,20 +155,20 @@ why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 
 [[link]]
 from = "k"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "walk, 24 edges; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "l"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "l"
 to = "g"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "fall; Broken Rock A 01 5207698098030997501: smash"

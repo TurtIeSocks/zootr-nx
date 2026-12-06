@@ -11,12 +11,13 @@ use ounce_formats::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
-use super::plan::{Halt, Planned, Trigger, preset};
+use super::plan::{Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, named, swapped, wielded};
 use super::wield::{self, Wield};
 use crate::carpenters::guards;
-use crate::dev::{Dev, Place, Request, Target};
+use crate::dev::hold::{held, preset};
+use crate::dev::{Dev, Place, Quarry, Request};
 use crate::gamedata::GameData;
 use crate::gear;
 use crate::known::{Name, flag};
@@ -292,15 +293,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// Sets each entry, and names those that weren't set.
     fn hold(&self, entries: &[String]) -> Result<Vec<String>> {
-        let mut cleared = vec![];
-        for entry in entries {
-            let (hash, value, differs) = self.differs(entry)?;
-            if differs {
-                cleared.push(entry.clone());
-            }
-            self.dev.game().set(hash, value)?;
-        }
-        Ok(cleared)
+        held(self.dev, entries, |entry| Ok(self.differs(entry)?.2))
     }
 
     /// The hash and value of the preset `entry`, and whether the game
@@ -357,7 +350,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// Load `map` from its arrival point, holding the spot's [`presets`]
-    /// and `more` through the load.
+    /// and `more` through the load. It goes, then lands with its writes,
+    /// and writes nothing before the go: a second order to
+    /// [`Dev::go_holding`]'s, on purpose.
     fn reload(&mut self, p: &Planned, map: &str, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
@@ -385,7 +380,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         for &foe in foes {
             match self.dev.slay(
                 self.romfs,
-                &Target::Placement(foe),
+                &Quarry::Placement(foe),
                 FOES_WITHIN,
                 crate::dev::BUDGET,
             ) {
@@ -771,6 +766,7 @@ mod tests {
             hurt: None,
             side: None,
             shot: None,
+            reached: false,
         };
         // The sticks scrub's sweep rows: no route, 87.7 m off, no step.
         assert!(voided(&used(Touch::Nothing, 0, Some(87.7))));

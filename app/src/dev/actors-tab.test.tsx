@@ -24,7 +24,8 @@ const near = (
   distance: number,
   hidden: DevNear["hidden"] = "shown",
   label: string | null = null,
-): DevNear => ({ actor, hash, distance, hidden, label });
+  check: string | null = null,
+): DevNear => ({ actor, hash, distance, hidden, label, check });
 
 /** What the game holds: its actors, and which placements are live. */
 const world = {
@@ -45,7 +46,8 @@ vi.mock("@/bindings", () => ({
     devNearby: () => devNearby(),
     devHide: (h: string[], on: boolean) => devHide(h, on),
     devWarp: (h: string, s: string) => devWarp(h, s),
-    devActors: () => ok([{ actor: "Obj_FakeRock", hash: "1", label: null }]),
+    devActors: () =>
+      ok([{ actor: "Obj_FakeRock", hash: "1", label: null, check: null }]),
   },
 }));
 
@@ -83,6 +85,7 @@ beforeEach(() => {
   world.live = new Set(["1", "2", "3", "4"]);
   useDev.setPath("live", {
     read: { status: "loading" },
+    at: 0,
     hidden: [],
     follow: false,
     query: "",
@@ -107,6 +110,24 @@ const row = (name: RegExp) => {
   if (!found) throw new Error(`no row for ${name}`);
   return found;
 };
+
+test("a live row says its check first, the actor after it, and the search finds it by name or hash", async () => {
+  world.list = [
+    near("Obj_FakeGrass", "4711", 2, "shown", null, "FK Fake House Grass 3"),
+    near("Obj_FakeRock", "1", 1.5),
+  ];
+  render(liveActors);
+  const rows = within(await list()).findAllByRole("listitem");
+  expect((await rows).map((r) => r.textContent)).toEqual([
+    "Obj_FakeRock1.5 m",
+    "FK Fake House Grass 3Obj_FakeGrass2.0 m",
+  ]);
+  const search = screen.getByRole("textbox", { name: "Search live actors" });
+  fireEvent.change(search, { target: { value: "house grass" } });
+  expect(within(await list()).getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.change(search, { target: { value: "471" } });
+  expect(within(await list()).getAllByRole("listitem")).toHaveLength(1);
+});
 
 test("lists the live actors nearest first, the game's hidden ones untoggled", async () => {
   render(liveActors);

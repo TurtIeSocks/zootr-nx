@@ -53,7 +53,7 @@ export function trimNumber(n: number): number {
 }
 
 export function clamp01(n: number): number {
-  return n < 0 ? 0 : n > 1 ? 1 : n;
+  return n < 0 ? 0 : Math.min(n, 1);
 }
 
 /** A color regex's match: three channels always, the alpha only when

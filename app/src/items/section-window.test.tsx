@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Cell, ItemsState, Section } from "@/bindings";
 import { SectionWindow } from "@/items/section-window";
 import { stop, useItems } from "@/stores/items";
-import { useUi } from "@/stores/ui";
+import { POP, useUi } from "@/stores/ui";
 
 const cell = (label: string, section: Section): Cell => ({
   section,
@@ -32,6 +32,7 @@ const state = {
 } as ItemsState;
 
 vi.mock("@/bindings", () => ({
+  FLOAT_BAR: 28,
   TRACKER_COLUMNS: 10,
   TRACKER_MAX_GAP: 24,
   events: { itemsEvent: { listen: () => Promise.resolve(() => {}) } },
@@ -42,10 +43,7 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-/** What the window was asked to do, in the order it was asked. */
-let calls: string[] = [];
-/** The handlers and the re-check the piece subscribed. */
-let onMove: ((e: { payload: { x: number; y: number } }) => void) | undefined;
+/** The handler and the re-check the piece subscribed. */
 let onResize: (() => void) | undefined;
 let recheck: (() => void) | undefined;
 
@@ -59,23 +57,11 @@ Object.defineProperty(window, "innerHeight", {
 /** The window a piece gets, with every call recorded. Its frame is 332x128
  * over a 300x100 page, so its own bar takes 32x28. */
 const win = {
-  setTitle: vi.fn(() => void calls.push("title")),
-  setSize: vi.fn(() => void calls.push("size")),
-  show: vi.fn(() => {
-    calls.push("show");
-    return Promise.resolve();
-  }),
-  setPosition: vi.fn(() => {
-    calls.push("move");
-    return Promise.resolve();
-  }),
-  outerPosition: vi.fn(() => Promise.resolve({ x: 120, y: 240 })),
+  label: "section-fake",
+  setTitle: vi.fn(() => Promise.resolve()),
+  setSize: vi.fn(() => Promise.resolve()),
   outerSize: vi.fn(() => Promise.resolve({ width: 332, height: 128 })),
   scaleFactor: vi.fn(() => Promise.resolve(1)),
-  onMoved: vi.fn((cb: (e: { payload: { x: number; y: number } }) => void) => {
-    onMove = cb;
-    return Promise.resolve(() => {});
-  }),
   onResized: vi.fn((cb: () => void) => {
     onResize = cb;
     return Promise.resolve(() => {});
@@ -84,12 +70,6 @@ const win = {
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => win,
-  PhysicalPosition: class {
-    constructor(
-      public x: number,
-      public y: number,
-    ) {}
-  },
   PhysicalSize: class {
     constructor(
       public width: number,
@@ -128,11 +108,13 @@ function show(section: Section) {
 afterEach(() => {
   cleanup();
   stop();
-  calls = [];
-  onMove = undefined;
   onResize = undefined;
   recheck = undefined;
-  useUi.setState({ windowAt: null, windowSize: null });
+  useUi.setState({
+    windowAt: null,
+    windowSize: null,
+    pop: { ...POP, mode: "window", side: "right", collapsed: false },
+  });
   vi.clearAllMocks();
 });
 
@@ -163,38 +145,6 @@ test("the window bar names the section, not the tracker", async () => {
   await waitFor(() => expect(win.setTitle).toHaveBeenCalledWith("Songs"));
 });
 
-test("a saved spot moves the window before it shows", async () => {
-  useUi.setPath("windowAt", { x: 300, y: 120 });
-  show("Inventory");
-  await waitFor(() => expect(win.show).toHaveBeenCalled());
-  expect(win.setPosition).toHaveBeenCalledOnce();
-  expect(win.setPosition).toHaveBeenCalledWith({ x: 300, y: 120 });
-  expect(calls.indexOf("move")).toBeLessThan(calls.indexOf("show"));
-});
-
-test("with no saved spot it shows wherever the OS put it", async () => {
-  show("Inventory");
-  await waitFor(() => expect(win.show).toHaveBeenCalled());
-  expect(win.setPosition).not.toHaveBeenCalled();
-});
-
-test("a spot that can't be set still shows the window", async () => {
-  win.setPosition.mockImplementationOnce(() =>
-    Promise.reject(new Error("gone")),
-  );
-  show("Inventory");
-  await waitFor(() => expect(win.show).toHaveBeenCalled());
-});
-
-test("moving the piece saves where it landed", async () => {
-  show("Inventory");
-  await waitFor(() => expect(onMove).toBeTruthy());
-  await act(async () => onMove?.({ payload: { x: 120, y: 240 } }));
-  await waitFor(() =>
-    expect(useUi.getState().windowAt).toEqual({ x: 120, y: 240 }),
-  );
-});
-
 test("the window is the tiles plus what its own bar takes", async () => {
   show("Inventory");
   await waitFor(() => expect(recheck).toBeTruthy());
@@ -208,10 +158,33 @@ test("the window is the tiles plus what its own bar takes", async () => {
 test("a size bigger than the tiles stands", async () => {
   useUi.setPath("windowSize", { width: 900, height: 700 });
   show("Inventory");
-  await waitFor(() => expect(win.setSize).toHaveBeenCalled());
+  await waitFor(() => expect(recheck).toBeTruthy());
   await act(async () => recheck?.());
-  expect(win.setSize).toHaveBeenCalledWith({ width: 900, height: 700 });
-  expect(win.setSize).not.toHaveBeenCalledWith({ width: 332, height: 128 });
+  expect(win.setSize).not.toHaveBeenCalled();
+});
+
+test("a floating piece makes room for its bar", async () => {
+  useUi.setPath("pop.mode", "floating");
+  show("Inventory");
+  await waitFor(() => expect(recheck).toBeTruthy());
+  await act(async () => recheck?.());
+  // The tiles, the window's own 32x28, and the page's bar on top.
+  expect(win.setSize).toHaveBeenCalledWith({ width: 332, height: 156 });
+});
+
+test("a collapsed piece doesn't fit itself to its hidden tiles", async () => {
+  useUi.setPath("pop", {
+    ...POP,
+    mode: "floating",
+    side: "right",
+    collapsed: true,
+  });
+  show("Inventory");
+  await waitFor(() => expect(recheck).toBeTruthy());
+  await act(async () => recheck?.());
+  await act(async () => onResize?.());
+  expect(win.setSize).not.toHaveBeenCalled();
+  expect(useUi.getState().windowSize).toBeNull();
 });
 
 test("dragging a piece bigger is kept", async () => {

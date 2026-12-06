@@ -4,9 +4,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::Shape::Inline;
+use super::Shape::{Inline, List};
 use super::{
     COUNT, MAP, MAP_CAP, Memory, Row, TYPES, entries_pointer, items, manager, quad, show, sized,
     table, word,
@@ -333,34 +333,58 @@ fn nonzero_of(
 /// and width. A scalar's saved copy sits right after. See
 /// [`value::encode`] for what's writable.
 pub fn locate(mem: &impl Memory, global: u64, hash: u32) -> Result<(&'static str, u64, usize)> {
-    if let Some(((_, kind, _, Inline(off, len)), entry)) = find(mem, global, hash)? {
-        return Ok((kind, entry + *off as u64, *len));
-    }
-    bail!("{hash:#010x} isn't a value the game holds inline")
+    inline(mem, global, hash)?
+        .with_context(|| format!("{hash:#010x} isn't a value the game holds inline"))
 }
+
+/// [`locate`], `None` for a hash the game holds no inline value for.
+pub fn inline(
+    mem: &impl Memory,
+    global: u64,
+    hash: u32,
+) -> Result<Option<(&'static str, u64, usize)>> {
+    if let Some(((_, kind, _, Inline(off, len)), entry)) = find(mem, global, hash)? {
+        return Ok(Some((kind, entry + *off as u64, *len)));
+    }
+    Ok(None)
+}
+
+/// Why [`read`] has no value to give: the game holds none for the hash.
+#[derive(Debug)]
+pub struct Unheld(pub u32);
+
+impl std::fmt::Display for Unheld {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{:#010x} isn't a value the game holds", self.0)
+    }
+}
+
+impl std::error::Error for Unheld {}
 
 /// The most array elements [`read`] spells out.
 const SHOWN: usize = 64;
 
 /// The current value of any entry the game holds, as the Live tab shows it:
 /// an array's elements in brackets, a binary's size, a struct's members one
-/// per line, `?` for one the game doesn't hold.
+/// per line, `?` for one the game doesn't hold ([`Unheld`]). Any other
+/// failed read of a member fails the whole.
 pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<String> {
     if gd.kind(hash) == Some("Struct") {
-        let lines: Vec<String> = gd
-            .members(hash)?
-            .into_iter()
+        let lines = (gd.members(hash)?.into_iter())
             .map(|(member, value)| {
-                let now = read(mem, gd, global, value).unwrap_or_else(|_| "?".into());
-                format!("{} = {now}", gd.bare(member))
+                let now = match read(mem, gd, global, value) {
+                    Err(e) if e.is::<Unheld>() => "?".into(),
+                    now => now?,
+                };
+                Ok(format!("{} = {now}", gd.bare(member)))
             })
-            .collect();
+            .collect::<Result<Vec<String>>>()?;
         return Ok(lines.join("\n"));
     }
     let whole = |row: &Row, entry| Some((entry, row.2));
     let (mut got, _) = read_checked(mem, global, &[hash], whole, &[])?;
     let Some(((_, kind, _, shape), _, Some(entry))) = got.remove(0) else {
-        bail!("{hash:#010x} isn't a value the game holds");
+        return Err(Unheld(hash).into());
     };
     let items = items(mem, kind, &entry, *shape)?;
     Ok(match *kind {
@@ -379,22 +403,62 @@ pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<
 
 /// Writes the current value, and for a scalar the copy after it, which
 /// is the one the game saves from. Text has no copy: the next slot
-/// follows it. Data pages only.
+/// follows it. A number array takes its elements comma-separated, written
+/// over both its copies and padded with zeros: never more than it holds.
+/// Data pages only.
 ///
 /// Its address is checked first (see [`read_checked`]): a write never
 /// goes through a stale one.
 pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()> {
-    let (mut got, _) = read_checked(mem, global, &[hash], |_, _| None, &[])?;
-    let Some(((_, kind, _, Inline(off, width)), entry, _)) = got.remove(0) else {
-        bail!("{hash:#010x} isn't a value the game holds inline")
+    let whole = |row: &Row, entry| Some((entry, row.2));
+    let (mut got, _) = read_checked(mem, global, &[hash], whole, &[])?;
+    let Some(((_, kind, _, shape), at, Some(entry))) = got.remove(0) else {
+        bail!("{hash:#010x} isn't a value the game holds")
     };
-    let bytes = value::encode(kind, value, *width)?;
-    let copies = if value::input(kind) == value::Input::Text {
-        1
-    } else {
-        2
-    };
-    mem.write(entry + *off as u64, &bytes.repeat(copies))
+    match *shape {
+        Inline(off, width) => {
+            let bytes = value::encode(kind, value, width)?;
+            let copies = if value::input(kind) == value::Input::Text {
+                1
+            } else {
+                2
+            };
+            mem.write(at + off as u64, &bytes.repeat(copies))
+        }
+        List(pair, width, 0) if value::input(kind) == value::Input::Number => {
+            set_list(mem, kind, &entry, pair, width, value)
+        }
+        _ => bail!("{hash:#010x} is a {kind}, which isn't written here"),
+    }
+}
+
+/// [`set`] for an array of numbers, whose `(length, pointer)` pairs, current
+/// first, sit at `pair` and the 0x10 after it in entry `e`.
+fn set_list(
+    mem: &impl Memory,
+    kind: &str,
+    e: &[u8],
+    pair: usize,
+    width: usize,
+    value: &str,
+) -> Result<()> {
+    let len = quad(e, pair) as usize;
+    let given: Vec<&str> = value.split(',').map(str::trim).collect();
+    ensure!(
+        given.len() <= len,
+        "a {kind} of {len} can't take {} values",
+        given.len()
+    );
+    let padded = given.into_iter().chain(std::iter::repeat("0")).take(len);
+    let bytes = (padded.map(|v| value::encode(kind, v, width)))
+        .collect::<Result<Vec<_>>>()?
+        .concat();
+    for copy in [pair, pair + 0x10] {
+        if quad(e, copy) as usize == len && quad(e, copy + 8) != 0 {
+            mem.write(quad(e, copy + 8), &bytes)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -600,6 +664,37 @@ mod tests {
     }
 
     #[test]
+    fn a_value_the_game_doesnt_hold_is_said_as_its_own_error() {
+        let mem = ints([5, 7]);
+        let err = read(&mem, &GameData::default(), 0x1000, 0xdead).unwrap_err();
+        assert_eq!(err.to_string(), "0x0000dead isn't a value the game holds");
+        assert!(err.is::<Unheld>());
+    }
+
+    #[test]
+    fn a_struct_member_the_game_doesnt_hold_is_a_question_mark_and_a_failed_read_fails() {
+        let gd = GameData::default().with_struct("FakeStruct", &["FakeMember"]);
+        let fake = ounce_formats::murmur3(b"FakeStruct");
+        let read = read(&ints([5, 7]), &gd, 0x1000, fake).unwrap();
+        assert_eq!(read, "FakeMember = ?");
+        let err = super::read(&Unreadable, &gd, 0x1000, fake).unwrap_err();
+        assert!(!err.is::<Unheld>(), "{err:#}");
+    }
+
+    /// Memory no read reaches: a game whose connection is gone.
+    struct Unreadable;
+
+    impl Memory for Unreadable {
+        fn read(&self, at: u64, _: usize) -> Result<Vec<u8>> {
+            anyhow::bail!("FakeConnection lost reading {at:#x}")
+        }
+
+        fn write(&self, at: u64, _: &[u8]) -> Result<()> {
+            anyhow::bail!("FakeConnection lost writing {at:#x}")
+        }
+    }
+
+    #[test]
     fn a_wide_string_write_leaves_the_next_slot_alone() {
         needs_names!();
         let next = [0xee; 0xa8 - 0x74];
@@ -647,5 +742,28 @@ mod tests {
         assert_eq!(at(3), "[1, -2, 3]");
         assert_eq!(at(18), "768 bytes");
         assert!(read(&mem, &gd, 0x1000, 0xdead).is_err());
+    }
+
+    #[test]
+    fn a_number_array_is_written_over_both_its_copies_and_padded() {
+        needs_names!();
+        let pairs: [(usize, &[u8]); 4] = [
+            (0x20, &8u64.to_le_bytes()),
+            (0x28, &0x50000u64.to_le_bytes()),
+            (0x30, &8u64.to_le_bytes()),
+            (0x38, &0x51000u64.to_le_bytes()),
+        ];
+        let old = vec![0xee; 32];
+        let heap = [(0x50000, old.clone()), (0x51000, old)];
+        let mem = game(&[(21, vec![entry(21, &pairs)])], &heap);
+        set(&mem, 0x1000, hash(21, 0), "4, 7").unwrap();
+        let want: Vec<u8> = [4u32, 7, 0, 0, 0, 0, 0, 0]
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert_eq!(mem.read(0x50000, 32).unwrap(), want);
+        assert_eq!(mem.read(0x51000, 32).unwrap(), want);
+        let nine = ["1"; 9].join(",");
+        assert!(set(&mem, 0x1000, hash(21, 0), &nine).is_err());
     }
 }

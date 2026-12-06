@@ -1,8 +1,4 @@
-import {
-  getCurrentWindow,
-  PhysicalPosition,
-  PhysicalSize,
-} from "@tauri-apps/api/window";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
 import type { Section } from "@/bindings";
 import { frameFor } from "@/items/fit-window";
@@ -18,7 +14,7 @@ interface SectionWindowProps {
 
 /** One tracker section on a window of its own, for spreading the grid over
  * the screen. It draws the same tiles as the grid, on the shared background,
- * and comes back where it last sat. */
+ * sized to them. */
 export function SectionWindow({ section }: SectionWindowProps) {
   const [ready] = useItems.usePath("loaded");
   const [background] = useItems.usePath("options.background");
@@ -33,35 +29,9 @@ export function SectionWindow({ section }: SectionWindowProps) {
     if (ready) document.body.style.background = background;
   }, [ready, background]);
 
-  // The window was made invisible, so it goes back to the spot and size it
-  // last had before it shows: otherwise it appears at the tracker's spot and
-  // jumps. It shows whatever the move did or didn't do, so it's never a
-  // window you can't see.
+  // The pop out's frame puts it back where it sat and shows it.
   useEffect(() => {
-    const win = getCurrentWindow();
-    void win.setTitle(TITLES[section]);
-    const at = useUi.getPath("windowAt");
-    const size = useUi.getPath("windowSize");
-    if (size) void win.setSize(new PhysicalSize(size.width, size.height));
-    const sat = at
-      ? win.setPosition(new PhysicalPosition(at.x, at.y))
-      : Promise.resolve();
-    void sat.catch(() => undefined).then(() => win.show());
-    let live = true;
-    let stop = () => {};
-    void win
-      .onMoved(() => {
-        void win.outerPosition().then(({ x, y }) => {
-          if (live) useUi.setPath("windowAt", { x, y });
-        });
-      })
-      .then((un) => {
-        if (live) stop = un;
-      });
-    return () => {
-      live = false;
-      stop();
-    };
+    void getCurrentWindow().setTitle(TITLES[section]);
   }, [section]);
 
   // The window is as big as its tiles, unless it was made bigger than them:
@@ -72,11 +42,13 @@ export function SectionWindow({ section }: SectionWindowProps) {
     const win = getCurrentWindow();
     const fit = async () => {
       const need = await frameFor(el);
+      if (!need) return;
       const kept = useUi.getPath("windowSize");
       if (kept && kept.width >= need.width && kept.height >= need.height)
         return;
       void win.setSize(need);
     };
+    // biome-ignore lint/suspicious/noFocusedTests: does not apply
     const watch = new ResizeObserver(() => void fit());
     watch.observe(el);
     let live = true;
@@ -85,6 +57,7 @@ export function SectionWindow({ section }: SectionWindowProps) {
       .onResized(async () => {
         const outer = await win.outerSize();
         const need = await frameFor(el);
+        if (!need) return;
         if (outer.width > need.width + 2 || outer.height > need.height + 2) {
           useUi.setPath("windowSize", {
             width: outer.width,
@@ -94,6 +67,7 @@ export function SectionWindow({ section }: SectionWindowProps) {
           // Made smaller than its tiles is the way back to snug: it forgets
           // the size, so the next fit lands on the tiles alone.
           useUi.setPath("windowSize", null);
+          // biome-ignore lint/suspicious/noFocusedTests: does not apply
           void fit();
         }
       })

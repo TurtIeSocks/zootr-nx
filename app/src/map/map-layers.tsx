@@ -1,15 +1,15 @@
 import { Layers } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { CheckKind } from "@/bindings";
 import { CheckboxField } from "@/components/toggle-field";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
 import { KIND_ORDER, KINDS } from "@/map/check-kinds";
 import { CornerPopover } from "@/map/corner-popover";
-import { useDevView } from "@/map/dev-view";
+import { usePanel } from "@/map/panel-store";
 import { RULE_LOOKS, RULE_ORDER } from "@/map/rule-looks";
-import { useUi } from "@/stores/ui";
+import { AllNone } from "@/settings/checklist";
+import { setHiddenKinds, useUi } from "@/stores/ui";
 
 /** A kind's mark: its icon on the disc a pin draws on. */
 const mark = (kind: CheckKind): ReactNode => (
@@ -25,65 +25,84 @@ const mark = (kind: CheckKind): ReactNode => (
  * with a box per kind, so a kind you don't want stops getting pins. In dev
  * mode it also says what each pin's colour says of its rule. */
 export function MapLayers() {
-  const [hidden, setHidden] = useUi.usePath("mapHiddenKinds");
-  const dev = useDevView().on;
-  const show = (kind: CheckKind, on: boolean) =>
-    setHidden(on ? hidden.filter((k) => k !== kind) : [...hidden, kind]);
+  const hiddenCount = useUi((s) => s.mapHiddenKinds.length);
+
   return (
     <CornerPopover
       Icon={Layers}
       label={
-        hidden.length ? `Check layers, ${hidden.length} hidden` : "Check layers"
+        hiddenCount > 0 ? `Check layers, ${hiddenCount} hidden` : "Check layers"
+      }
+      aside={
+        <AllNone
+          of="Layers"
+          className="p-0"
+          would={(on) =>
+            on ? hiddenCount > 0 : hiddenCount < KIND_ORDER.length
+          }
+          onPick={(on) => setHiddenKinds(on)}
+        />
       }
       title="Layers"
-      badge={hidden.length}
+      badge={hiddenCount}
     >
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
         {KIND_ORDER.map((k) => (
           <li key={k}>
-            <CheckboxField
-              className="gap-1.5 text-xs"
-              checked={!hidden.includes(k)}
-              onChange={(on) => show(k, on)}
-              label={
-                <>
-                  {mark(k)}
-                  {KINDS[k].label}
-                </>
-              }
-            />
+            <LayerCheckbox key={k} kind={k} />
           </li>
         ))}
       </ul>
-      {hidden.length > 0 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-ink-faint">
-            {hidden.length} {hidden.length === 1 ? "kind" : "kinds"} hidden
-          </p>
-          <Button size="sm" variant="ghost" onClick={() => setHidden([])}>
-            Show all
-          </Button>
-        </div>
-      )}
-      {dev && (
-        <>
-          <p className="mt-3 mb-1 font-medium text-xs">Rule (dev mode)</p>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
-            {RULE_ORDER.map((r) => (
-              <li key={r} className="flex items-center gap-1.5 text-xs">
-                <svg
-                  viewBox="0 0 24 24"
-                  className={cn("size-4 shrink-0", RULE_LOOKS[r].className)}
-                  aria-hidden
-                >
-                  <circle cx={12} cy={12} r={11} fill="currentColor" />
-                </svg>
-                {RULE_LOOKS[r].label}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <DevLegend />
     </CornerPopover>
   );
 }
+
+function DevLegend() {
+  const dev = usePanel((s) => s.dev.on);
+  if (!dev) return null;
+
+  return (
+    <>
+      <p className="mt-3 mb-1 font-medium text-xs">Rule (dev mode)</p>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
+        {RULE_ORDER.map((r) => (
+          <li key={r} className="flex items-center gap-1.5 text-xs">
+            <svg
+              viewBox="0 0 24 24"
+              className={cn("size-4 shrink-0", RULE_LOOKS[r].className)}
+              aria-hidden
+            >
+              <circle cx={12} cy={12} r={11} fill="currentColor" />
+            </svg>
+            {RULE_LOOKS[r].label}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** One kind's box. Memoized and reading its own kind's state, so a box
+ * ticked redraws only itself, not the other kinds beside it. */
+const LayerCheckbox = memo(function LayerCheckbox({
+  kind,
+}: {
+  kind: CheckKind;
+}) {
+  const shown = useUi((s) => !s.mapHiddenKinds.includes(kind));
+
+  return (
+    <CheckboxField
+      className="gap-1.5 text-xs"
+      checked={shown}
+      onChange={(on) => setHiddenKinds(on, kind)}
+      label={
+        <>
+          {mark(kind)}
+          {KINDS[kind].label}
+        </>
+      }
+    />
+  );
+});

@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::layer::{Found, lay_leaf};
 use super::tree::{self, Place, Tree};
 use super::{BEAN, Entry, Expr, MAIN, Room, RoomFile, Spots, areas, folder, part_of};
-use crate::rules::{parse, vocab};
+use crate::rules::{defeat, parse, vocab};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
     let mut seen = BTreeMap::new();
@@ -119,9 +119,16 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for c in &mut file.check {
         c.expr = rule(&c.needs).with_context(|| at(c))?;
+        defeat::scope(&mut c.expr, &c.hash.to_string());
     }
     for f in &mut file.flag {
         f.expr = rule(&f.needs).with_context(|| at(f))?;
+        let asks = defeat::scope(&mut f.expr, &defeat::flag_scope(f.hash));
+        ensure!(
+            asks || f.defeats.is_empty(),
+            "{}: `defeats` without `defeat`",
+            at(f)
+        );
     }
     for b in &mut file.bean {
         b.expr = rule(&b.needs).with_context(|| at(b))?;
@@ -249,6 +256,16 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
     check_parts(&rooms)?;
+    for (file, _) in rooms.values() {
+        for f in file.flag.iter().filter(|f| defeat::asks(&f.expr)) {
+            ensure!(
+                !f.defeats.is_empty(),
+                "{}: {}: `defeat` names no enemy",
+                f.origin,
+                f.key()
+            );
+        }
+    }
     let mut leaves: BTreeMap<(String, u32), (&str, &Place)> = BTreeMap::new();
     for &(leaf, number) in &numbered {
         let place = &tree.places[leaf.place];

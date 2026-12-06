@@ -46,9 +46,9 @@ why = "drop 3.8 to 4.6 m"
 
 [[link]]
 to = "k"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 to = "l"
@@ -269,16 +269,16 @@ guess = true
 [[link]]
 from = "k"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 from = "k"
 to = "c"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 from = "m"

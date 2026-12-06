@@ -12,8 +12,8 @@ why = "in reach from its room"
 
 [[check]]
 hash = 3341493256150380219
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 8579518566955184384
@@ -22,13 +22,13 @@ why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 10336513835630620955
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16002722698574188382
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16164791133086825945

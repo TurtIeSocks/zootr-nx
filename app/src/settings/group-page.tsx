@@ -1,4 +1,4 @@
-import { useShallow } from "zustand/react/shallow";
+import { memo } from "react";
 import type { SettingDef } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { divided } from "@/components/styles";
@@ -7,11 +7,17 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { isOn, type Patch, setToggles, tally } from "@/lib/settings";
 import { cn } from "@/lib/utils";
-import { AllNone, Checklist } from "@/settings/checklist";
+import { AllNone, Checklist, ChecklistItem } from "@/settings/checklist";
 import { Fold } from "@/settings/fold";
 import { ResetButton } from "@/settings/reset-button";
 import { ApBadge, ExperimentalBadge, UntestedBadge } from "@/settings/row";
-import { apMark, controlId, lockedBy, untested } from "@/settings/setting";
+import {
+  apMark,
+  controlId,
+  lockedBy,
+  untested,
+  useLockedBy,
+} from "@/settings/setting";
 import { LockedBy, SettingRow } from "@/settings/setting-row";
 import { StartInventory } from "@/settings/start-inventory";
 import { PageHeader } from "@/shell/page-header";
@@ -84,23 +90,34 @@ const useHeader = (defs: SettingDef[]) => ({
   meta: useConfig((s) => tally(defs, s.config.settings, s.schema)),
 });
 
+/** What All and None do over a section's toggles: whether each would
+ * change any, kept up to date, and the change itself, read at the click. */
+function useAllNone(defs: SettingDef[]) {
+  const { run } = useRequest();
+  const patch = (on: boolean) => {
+    const { schema, config } = useConfig.getState();
+    return setToggles(defs, schema, config.settings, on);
+  };
+  const all = useConfig(
+    (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
+  );
+  const none = useConfig(
+    (s) => !empty(setToggles(defs, s.schema, s.config.settings, false)),
+  );
+  return {
+    would: (on: boolean) => (on ? all : none),
+    onPick: (on: boolean) => run(() => changeSettings(patch(on))),
+  };
+}
+
 /** A section's settings, one row each, with All and None while it holds
  * toggles. */
 function Rows({ id, title, defs }: SectionProps) {
-  const { run } = useRequest();
   const toggles = defs.some((d) => d.kind.type === "toggle");
-  const [schema] = useConfig.usePath("schema");
-  const [settings] = useConfig.usePath("config.settings");
-  const patch = (on: boolean) => setToggles(defs, schema, settings, on);
+  const allNone = useAllNone(defs);
   return (
     <Fold id={id} title={title} {...useHeader(defs)}>
-      {toggles && (
-        <AllNone
-          of={title}
-          would={(on) => !empty(patch(on))}
-          onPick={(on) => run(() => changeSettings(patch(on)))}
-        />
-      )}
+      {toggles && <AllNone of={title} {...allNone} />}
       <div className={cn("px-1 pb-1", divided)}>
         {defs.map((d) => (
           <SettingRow key={d.id} def={d} />
@@ -120,56 +137,83 @@ function Subgroup(props: SectionProps) {
   );
 }
 
+/** The settings locking any of `defs` on, each once, by id: a string, so
+ * it changes only when the parents do. */
+const useLockingIds = (defs: SettingDef[]) =>
+  useConfig((s) =>
+    [
+      ...new Set(
+        defs.flatMap((d) => lockedBy(d, s.schema, s.config.settings)?.id ?? []),
+      ),
+    ].join(" "),
+  );
+
+/** Why a section's items are locked on, a line for each parent. */
+function LockedNotes({ defs }: DefsProps) {
+  const ids = useLockingIds(defs);
+  const [schema] = useConfig.usePath("schema");
+  if (!ids) return null;
+  return ids.split(" ").map((id) => {
+    const parent = schema.find((d) => d.id === id);
+    return parent && <LockedBy key={id} parent={parent} />;
+  });
+}
+
 /** The checklist of a section, inside its request. */
 function SubgroupList({ id, title, defs }: SectionProps) {
-  const { run } = useRequest();
-  const on = useConfig(
-    useShallow((s) => defs.map((d) => isOn(d, s.config.settings, s.schema))),
-  );
-  const locks = useConfig(
-    useShallow((s) =>
-      defs.map((d) => lockedBy(d, s.schema, s.config.settings)),
-    ),
-  );
-  const drifted = useSeeds(
-    useShallow((s) => defs.map((d) => s.drift.some((c) => c.def.id === d.id))),
-  );
   const header = useHeader(defs);
   const shared = new Set(defs.map((d) => d.description)).size === 1;
-  const parents = [...new Set(locks.flatMap((p) => p ?? []))];
   return (
     <Checklist
       id={id}
       title={title}
       {...header}
+      allNone={useAllNone(defs)}
       note={
         <>
-          {parents.map((p) => (
-            <LockedBy key={p.id} parent={p} />
-          ))}
+          <LockedNotes defs={defs} />
           <RequestError className="mt-1.5" />
         </>
       }
-      items={defs.map((d, i) => {
-        const [isUntested, description] = untested(d.description);
-        return {
-          id: d.id,
-          control: controlId(d),
-          label: d.label,
-          description: shared ? undefined : description || undefined,
-          tags: (
-            <>
-              {isUntested && <UntestedBadge />}
-              {d.experimental && <ExperimentalBadge />}
-              <ApBadge mark={apMark(d.archipelago)} />
-            </>
-          ),
-          on: on[i] ?? false,
-          changed: drifted[i],
-          locked: locks[i] !== undefined,
-        };
-      })}
-      onChange={(changes) => run(() => changeSettings(changes))}
-    />
+    >
+      {defs.map((d) => (
+        <SettingItem key={d.id} def={d} bare={shared} />
+      ))}
+    </Checklist>
   );
 }
+
+/** Props for {@link SettingItem}. */
+interface SettingItemProps {
+  def: SettingDef;
+  /** Leaves its description out: every item of the list shares it. */
+  bare: boolean;
+}
+
+/** One setting of a checklist, reading its own state, so a change redraws
+ * only the items it changes. */
+const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
+  const { run } = useRequest();
+  const on = useConfig((s) => isOn(def, s.config.settings, s.schema));
+  const locked = useLockedBy(def) !== undefined;
+  const changed = useSeeds((s) => s.drift.some((c) => c.def.id === def.id));
+  const [isUntested, description] = untested(def.description);
+  return (
+    <ChecklistItem
+      control={controlId(def)}
+      label={def.label}
+      description={bare ? undefined : description || undefined}
+      tags={
+        <>
+          {isUntested && <UntestedBadge />}
+          {def.experimental && <ExperimentalBadge />}
+          <ApBadge mark={apMark(def.archipelago)} />
+        </>
+      }
+      on={on}
+      changed={changed}
+      locked={locked}
+      onChange={(on) => run(() => changeSettings({ [def.id]: on }))}
+    />
+  );
+});

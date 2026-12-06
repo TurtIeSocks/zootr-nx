@@ -115,11 +115,13 @@ impl Header {
 
 /// The table at `TABLE`. Each line is a level count, [`KEYED`] or not,
 /// then each level lowest first: the actor it drops, then the pouch name
-/// it's owned as, each a length byte and the name with a NUL.
+/// it's owned as, each a length byte and the name with a NUL. A pouch
+/// name the same as the drop is [`SAME`] alone.
 ///
-/// The credits follow: each a name the same way, then the [`Credit`] its
+/// The credits follow: each the name's [`fnv`], then the [`Credit`] its
 /// find sets. A chest's flow credits a dungeon item by its exact name, so a
-/// copy of one is credited here.
+/// copy of one is credited here. A hash, not the name, keeps a seed with
+/// every copy inside the table's room.
 pub struct Table<'a> {
     pub offsets: &'static Offsets,
     pub flags: u32,
@@ -163,16 +165,10 @@ impl<'a> Table<'a> {
         if self.flags & ICE_TRAPS != 0 && name.starts_with(crate::traps::ITEM.as_bytes()) {
             return Some(Credit::Freeze);
         }
-        let mut rest = self.credits;
-        while let Some((&len, after)) = rest.split_first() {
-            let found = after.get(..len as usize)?;
-            let entry = after.get(len as usize + 1..)?.first_chunk()?;
-            if found == name {
-                return Credit::read(entry);
-            }
-            rest = &after[len as usize + 1 + Credit::SIZE..];
-        }
-        None
+        let hash = fnv(name).to_le_bytes();
+        let (entries, _) = self.credits.as_chunks::<CREDIT_SIZE>();
+        let entry = entries.iter().find(|e| e[..4] == hash)?;
+        Credit::read(entry[4..].first_chunk()?)
     }
 
     /// Each line: its number, whether it's [`KEYED`], and its levels.
@@ -203,6 +199,9 @@ impl<'a> Table<'a> {
     }
 }
 
+/// A level's pouch name the same as its drop: a length no name has.
+const SAME: u8 = 0;
+
 /// A line count's bit for a line that acts only on its bottom level's drop,
 /// a name nothing but its own holders carry. A grant reaches it by the
 /// pouch names above that. A prize chest's ammo is one: a Red Rupee copy,
@@ -223,6 +222,9 @@ pub enum Credit {
     /// An ice trap: Link freezes once he's free to.
     Freeze,
 }
+
+/// A credit in the table: its name's hash, then the [`Credit`].
+const CREDIT_SIZE: usize = 4 + Credit::SIZE;
 
 impl Credit {
     const SIZE: usize = 9;
@@ -392,10 +394,15 @@ impl<'a> Iterator for Levels<'a> {
             return None;
         }
         self.left -= 1;
-        Some(Level {
-            drop: self.name()?,
-            pouch: self.name()?,
-        })
+        let drop = self.name()?;
+        let pouch = match self.rest.split_first()? {
+            (&SAME, after) => {
+                self.rest = after;
+                drop
+            }
+            _ => self.name()?,
+        };
+        Some(Level { drop, pouch })
     }
 }
 
@@ -473,13 +480,18 @@ pub fn encode(
     for (line, mark) in marked {
         let n = u8::try_from(line.len()).ok().filter(|&n| n & KEYED == 0);
         body.push(n.expect("a line has under 128 levels") | mark);
-        for name in line.iter().flat_map(|&(drop, pouch)| [drop, pouch]) {
-            push_name(&mut body, name);
+        for &(drop, pouch) in line.iter() {
+            assert!(!pouch.is_empty(), "a pouch name isn't empty");
+            push_name(&mut body, drop);
+            match pouch == drop {
+                true => body.push(SAME),
+                false => push_name(&mut body, pouch),
+            }
         }
     }
     let size = body.len();
     for (name, credit) in credits {
-        push_name(&mut body, name);
+        body.extend(fnv(name.as_bytes()).to_le_bytes());
         body.extend(credit.bytes());
     }
     let credits = body.len() - size;
@@ -623,6 +635,22 @@ mod tests {
             );
             assert!(t.find(b"Bag").is_none());
             assert_eq!(t.find(b"Arm_S").unwrap().2, gloves[0]);
+        });
+    }
+
+    #[test]
+    fn a_pouch_name_the_same_as_its_drop_is_written_once() {
+        let size = |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[]).len();
+        // Two levels each: the gloves' write both names (a length byte,
+        // the name, a NUL), the hook's its name and a [`SAME`] byte.
+        let named = |n: &str| n.len() + 2;
+        let gloves = 2 * (named("Glove_S") + named("Arm_S"));
+        let hook = 2 * (named("Hook") + 1);
+        assert_eq!(size(GLOVES) - size(HOOK), gloves - hook);
+        with_table(|t| {
+            let (_, levels, _) = t.find(b"Long").unwrap();
+            let pouches: Vec<_> = levels.map(|l| l.pouch).collect();
+            assert_eq!(pouches, [&b"Hook"[..], b"Long"]);
         });
     }
 

@@ -40,6 +40,7 @@ mod items;
 mod live_tab;
 mod map;
 mod map_dev;
+mod pop_out;
 mod rescue;
 mod save_editor;
 mod targets;
@@ -549,40 +550,6 @@ fn play(target: String) -> Res<()> {
     Ok(())
 }
 
-/// The dev panel's window, from `tauri.conf.json`.
-const DEV: &str = "dev";
-
-/// The `tauri.conf.json` entry for `label`, or the error naming it.
-pub(crate) fn window_config<'a>(
-    app: &'a AppHandle,
-    label: &str,
-) -> Res<&'a tauri::utils::config::WindowConfig> {
-    app.config()
-        .app
-        .windows
-        .iter()
-        .find(|w| w.label == label)
-        .ok_or_else(|| format!("no {label} window in tauri.conf.json"))
-}
-
-/// Opens the window `tauri.conf.json` names `label`, or brings it forward.
-pub(crate) fn pop_out(app: &AppHandle, label: &str) -> Res<()> {
-    if let Some(window) = app.get_webview_window(label) {
-        return window.set_focus().map_err(|e| e.to_string());
-    }
-    let config = window_config(app, label)?;
-    tauri::WebviewWindowBuilder::from_config(app, config)
-        .and_then(|b| b.build())
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-#[specta::specta]
-async fn dev_pop_out(app: AppHandle) -> Res<()> {
-    pop_out(&app, DEV)
-}
-
 /// Serves `<icon>.png` from the icons built out of the dump, at
 /// `zootr-icon://localhost/<icon>.png`.
 const ICONS: &str = "zootr-icon";
@@ -725,6 +692,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_here,
             map::map_unseen,
             map::map_pop_out,
+            map::minimap_pop_out,
             map::dev_warp_check,
             map_dev::dev_logic,
             map_dev::dev_check_card,
@@ -734,7 +702,20 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_override_link,
             map_dev::parts::dev_map_parts,
             map_dev::parts::dev_warp_part,
-            dev_pop_out,
+            pop_out::dev_pop_out,
+            pop_out::pop_out_shape,
+            pop_out::pop_out_reopen,
+            pop_out::pop_out_typing,
+            pop_out::pop_out_menu,
+            pop_out::overlay_arrange,
+            pop_out::overlay_arranging,
+            pop_out::overlay_put_down,
+            pop_out::overlay_spot,
+            pop_out::drawer::minimap_drawer,
+            pop_out::drawer::drawer_card,
+            pop_out::drawer::drawer_fit,
+            pop_out::drawer::drawer_shut,
+            pop_out::dock_refused,
             archipelago::ap_state,
             archipelago::ap_connect,
             archipelago::ap_disconnect,
@@ -772,9 +753,15 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items::ItemsEvent,
             timeline::VisitEvent,
             archipelago::ApEvent,
-            ui::UiShared
+            ui::UiShared,
+            pop_out::GameFrame,
+            pop_out::Arranging,
+            pop_out::Hovered,
+            pop_out::DrawerCard,
+            pop_out::PadPressed
         ])
         .constant("TRACKER_COLUMNS", inventory::COLUMNS)
+        .constant("FLOAT_BAR", pop_out::BAR)
         .constant("TRACKER_MAX_GAP", inventory::MAX_GAP)
         .constant("STEPS", progress::names())
         // Only setting values (JSON numbers) and small counts reach this: the
@@ -803,12 +790,14 @@ pub fn run() -> tauri::Result<()> {
         log::warn!("Couldn't write the bindings: {e}");
     }
     let builder = commands();
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(builder.invoke_handler())
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(target_os = "macos")]
+    let app = app.plugin(tauri_nspanel::init());
+    app.invoke_handler(builder.invoke_handler())
         .register_asynchronous_uri_scheme_protocol(colors::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             std::thread::spawn(move || {
@@ -841,6 +830,7 @@ pub fn run() -> tauri::Result<()> {
                 responder.respond(served(wav, "audio/wav", request.uri()));
             });
         })
+        .on_menu_event(|app, event| pop_out::menu_picked(app, event.id().as_ref()))
         .setup(move |app| {
             builder.mount_events(app);
             app_log::attach(app.handle());
@@ -857,6 +847,10 @@ pub fn run() -> tauri::Result<()> {
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());
+            app.manage(pop_out::Placed::default());
+            app.manage(pop_out::Drawer::default());
+            pop_out::install_menu(app.handle())?;
+            pop_out::close_with_main(app.handle());
             // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();
             std::thread::spawn(move || {

@@ -125,6 +125,14 @@ impl Hook {
     }
 
     /// The hook whose build the exefs patch `pchtxt` names.
+    /// Whether an exefs patch for this build carries the Randomizer tab:
+    /// a write at the − header's site, which [`Hook::without_tab`] leaves
+    /// out.
+    fn has_tab(&self, pchtxt: &str) -> bool {
+        let at = self.build.branches.minus_header;
+        pchtxt_writes(pchtxt).any(|(l, _)| l == at)
+    }
+
     fn named_in(pchtxt: &str) -> Result<&'static Self> {
         let id = (pchtxt.lines().next())
             .and_then(|l| l.strip_prefix(NSOBID))
@@ -193,6 +201,8 @@ pub struct SeedTable<'a> {
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [StartSpec<'a>],
     pub dream: &'a [DreamSpec<'a>],
+    /// Leave the − menu's Randomizer tab out ([`Hook::without_tab`]).
+    pub no_randomizer_tab: bool,
 }
 
 /// Write the cheat, exefs patch and IPS for `release`'s `main` with the
@@ -216,6 +226,10 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
         table.starts,
         table.dream,
     )?;
+    let patches = match table.no_randomizer_tab {
+        true => h.without_tab(patches),
+        false => patches,
+    };
     remove(mod_dir)?;
     for (path, bytes) in outputs(h, mod_dir, &patches) {
         std::fs::create_dir_all(path.parent().unwrap())?;
@@ -235,19 +249,27 @@ pub fn split(mod_dir: &Path) -> Result<()> {
     };
     let h = Hook::named_in(&text)?;
     let table = table_of(h, &text)?;
-    std::fs::write(exefs(mod_dir), h.pchtxt(&h.code_patches()?))?;
+    let code = match h.has_tab(&text) {
+        true => h.code_patches()?,
+        false => h.without_tab(h.code_patches()?),
+    };
+    std::fs::write(exefs(mod_dir), h.pchtxt(&code))?;
     std::fs::write(h.path(mod_dir), cheat(&table_writes(table)))?;
     std::fs::write(manifest(mod_dir), "{}\n")?;
     Ok(())
+}
+
+/// The writes of an exefs patch, each line's offset and hex.
+fn pchtxt_writes(pchtxt: &str) -> impl Iterator<Item = (u32, &str)> {
+    (pchtxt.lines().filter_map(|l| l.split_once(' ')))
+        .filter_map(|(at, hex)| Some((u32::from_str_radix(at, 16).ok()?, hex)))
 }
 
 /// The lines of an exefs patch for `h`'s build that write the table's
 /// room, each with its offset.
 fn table_lines<'a>(h: &Hook, pchtxt: &'a str) -> impl Iterator<Item = (u32, &'a str)> {
     let room = h.build.regions.table..h.build.regions.table_end;
-    (pchtxt.lines().filter_map(|l| l.split_once(' ')))
-        .filter_map(|(at, hex)| Some((u32::from_str_radix(at, 16).ok()?, hex)))
-        .filter(move |(at, _)| room.contains(at))
+    pchtxt_writes(pchtxt).filter(move |(at, _)| room.contains(at))
 }
 
 /// Whether `mod_dir`'s exefs patch writes a seed's table: a patch
@@ -554,7 +576,7 @@ mod tests {
         );
         install(&dir, release, &SeedTable::default()).unwrap();
         let dev = std::fs::read_to_string(h.path(&dir)).unwrap();
-        let update = h.build.entries.link_update;
+        let (update, _) = h.into_hook(h.build.entries.link_update).unwrap();
         assert!(dev.contains(&format!("{update:08X}")), "{dev}");
         let exefs = dir.join("exefs/zootr.pchtxt");
         assert!(
@@ -638,6 +660,38 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         split(&dir).unwrap();
         assert!(!dir.exists(), "no patch, nothing written");
+    }
+
+    #[test]
+    fn a_seed_without_the_tab_leaves_out_its_three_sites_through_the_split() {
+        let dir = scratch::dir("zootr-no-tab");
+        for h in Hook::all() {
+            let b = &h.build.branches;
+            let tab = [b.preset_map, b.preset_sound, b.minus_header];
+            let code = h.code_patches().unwrap();
+            let without = h.without_tab(h.code_patches().unwrap());
+            let gone: Vec<u32> = (code.iter().map(|p| p.at))
+                .filter(|at| !without.iter().any(|p| p.at == *at))
+                .collect();
+            assert_eq!(gone, tab, "{}: the tab's sites alone", h.release.name());
+            for no_randomizer_tab in [false, true] {
+                let table = SeedTable {
+                    no_randomizer_tab,
+                    ..Default::default()
+                };
+                install(&dir, h.release, &table).unwrap();
+                let whole = std::fs::read_to_string(exefs(&dir)).unwrap();
+                assert_eq!(h.has_tab(&whole), !no_randomizer_tab);
+                split(&dir).unwrap();
+                let want = match no_randomizer_tab {
+                    true => &without,
+                    false => &code,
+                };
+                let exefs = std::fs::read_to_string(exefs(&dir)).unwrap();
+                assert_eq!(exefs, h.pchtxt(want), "the split keeps the choice");
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -49,6 +49,12 @@ impl Generating {
         *self.log.lock().unwrap() = None;
         let config = Config::load()?;
         let game = config.game.as_ref().context("Set the game dump first")?;
+        // The tab is this machine's setting: every build takes the current
+        // one, whatever a share code, an AP file or History says.
+        let extras = &Extras {
+            no_randomizer_tab: config.no_randomizer_tab,
+            ..extras.clone()
+        };
         let install = place != Place::Nowhere;
         let run = Self::run(steps).logged(&About {
             seed,

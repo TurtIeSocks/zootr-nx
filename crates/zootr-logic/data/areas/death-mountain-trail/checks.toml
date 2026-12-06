@@ -46,13 +46,12 @@ region = "death-mountain-trail-summit"
 [[check]]
 hash = 6253945510651149508
 name = "DMT Cow Grotto Cow"
-needs = "eponas-song and (explosives or hammer)"
+needs = "eponas-song and smash"
 setting = "cows"
 
 [[check]]
 hash = 17425319789138387506
 name = "DMT GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Death Mountain Trail, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 # Death Mountain Trail. OoTR's name wherever the remake keeps the spot.
 # A spot with a copy in each age map names both, the age before the kind

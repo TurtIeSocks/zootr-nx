@@ -4,19 +4,23 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { DevWindow } from "@/dev/dev-window";
-import { sectionOf } from "@/items/layout";
+import { sectionOf, TITLES } from "@/items/layout";
 import { SectionWindow } from "@/items/section-window";
 import { TrackerWindow } from "@/items/tracker-window";
 import { applyTheme, followSystem } from "@/lib/theme";
 import { MapWindow } from "@/map/map-window";
+import { DrawerWindow } from "@/map/minimap-drawer";
+import { PopOut } from "@/pop-out/pop-out";
 import { init, useUi } from "@/stores/ui";
 import "@/styles/globals.css";
 
-/** The pop outs, by the labels `tauri.conf.json` gives them. */
-const WINDOWS: Record<string, ReactNode> = {
-  tracker: <TrackerWindow />,
-  map: <MapWindow />,
-  dev: <DevWindow />,
+/** The pop outs by the labels `tauri.conf.json` gives them, what their bar
+ * calls them, and whether they size themselves to what they draw. */
+const WINDOWS: Record<string, [string, ReactNode, boolean]> = {
+  tracker: ["Items", <TrackerWindow key="tracker" />, true],
+  map: ["Map", <MapWindow key="map" />, false],
+  minimap: ["Minimap", <MapWindow key="minimap" bare />, false],
+  dev: ["Dev", <DevWindow key="dev" />, false],
 };
 
 /** What this window shows: a tracker section on its own, one of the pop
@@ -24,10 +28,20 @@ const WINDOWS: Record<string, ReactNode> = {
 const shown = (): ReactNode => {
   const label = getCurrentWindow().label;
   const section = sectionOf(label);
-  return section ? (
-    <SectionWindow section={section} />
-  ) : (
-    (WINDOWS[label] ?? <App />)
+  if (section)
+    return (
+      <PopOut title={TITLES[section]} fits>
+        <SectionWindow section={section} />
+      </PopOut>
+    );
+  if (label === "drawer") return <DrawerWindow />;
+  const pop = WINDOWS[label];
+  if (!pop) return <App />;
+  const [title, node, fits] = pop;
+  return (
+    <PopOut title={title} fits={fits}>
+      {node}
+    </PopOut>
   );
 };
 

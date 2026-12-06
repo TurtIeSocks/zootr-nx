@@ -1,7 +1,7 @@
 //! The black screen rescue's GameData, which every seed adds, and the
 //! watch the hook keeps between Link's updates. See `game/rescue.rs`.
 
-use core::sync::atomic::{AtomicU32, AtomicU64};
+use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64};
 
 use crate::{LIST, Shared};
 
@@ -38,6 +38,13 @@ pub const TOLD: &[u8] = b"Rando_Rescued\0";
 /// second (#966), and a stuck one never starts, so waiting longer costs a
 /// real rescue little.
 pub const STUCK_MS: u64 = 5000;
+/// And how many of Link's updates it must outlive the load by. A slow
+/// start (a slow disk, shaders still building) ran a good arrival's black
+/// at 1 to 9 frames a second for 8 s: past the wait in seconds, far short
+/// of this. A stuck arrival keeps the game's full rate, so it reaches
+/// both. Link's update may run twice a frame, so this is 5 s at 60 a
+/// second, or 10 s at 30.
+pub const STUCK_UPDATES: u32 = 300;
 
 /// What Link's update sees.
 #[derive(Clone, Copy, Debug, Default)]
@@ -65,6 +72,8 @@ pub struct Clock {
     /// When the reservation was first seen outliving its load (ms), 0 for
     /// none.
     pub since: u64,
+    /// Link's updates since [`Self::since`].
+    pub updates: u32,
     /// A map load started and hasn't ended in an arrival yet, so the
     /// next arrival with a change pending is that change's. Only the map
     /// load sets it: Link's update doesn't run during a load.
@@ -75,8 +84,10 @@ pub struct Clock {
 pub fn decide(c: &mut Clock, s: Seen, now: u64) -> Act {
     if s.reserved && !s.loading && !s.playing {
         if c.since == 0 {
-            c.since = now.max(1);
-        } else if now.saturating_sub(c.since) >= STUCK_MS {
+            (c.since, c.updates) = (now.max(1), 0);
+        }
+        c.updates = c.updates.saturating_add(1);
+        if now.saturating_sub(c.since) >= STUCK_MS && c.updates >= STUCK_UPDATES {
             *c = Clock::default();
             return Act::Rescue;
         }
@@ -143,12 +154,15 @@ pub struct Watch {
     /// to 0) by the one update that acts on it: Link's update may run on
     /// two threads at once.
     pub armed: AtomicU32,
-    /// Rescues since the last good arrival.
-    pub tries: AtomicU32,
     /// Where the rescue is, a [`Stage`].
     pub stage: AtomicU32,
+    /// [`Clock::updates`].
+    pub updates: AtomicU32,
+    /// Rescues since the last good arrival. Half words, so the watch
+    /// keeps its size: the list has no room to spare.
+    pub tries: AtomicU16,
     /// Requests of this stage the event manager refused.
-    pub attempts: AtomicU32,
+    pub attempts: AtomicU16,
 }
 
 #[cfg(test)]
@@ -172,14 +186,42 @@ mod tests {
         }
     }
 
+    /// Feeds `s` to [`decide`] as Link's update would, `rate` times a
+    /// second from `from` to `to` (ms), and says when it first rescued.
+    fn run(c: &mut Clock, s: Seen, rate: u64, from: u64, to: u64) -> Option<u64> {
+        let step = usize::try_from(1000 / rate).unwrap();
+        (from..=to)
+            .step_by(step)
+            .find(|&t| decide(c, s, t) == Act::Rescue)
+    }
+
     #[test]
     fn a_reservation_that_outlives_the_load_by_the_wait_is_rescued_once() {
         let mut c = loading();
         let stuck = seen(true, false, false, true);
-        assert_eq!(decide(&mut c, stuck, 1000), Act::Wait);
-        assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS - 1), Act::Wait);
-        assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS), Act::Rescue);
-        assert_eq!(decide(&mut c, stuck, 1000 + STUCK_MS + 1), Act::Wait);
+        // At 60 updates a second, the seconds and the updates run out
+        // together.
+        let at = run(&mut c, stuck, 60, 1000, 20_000);
+        assert_eq!(at.map(|t| t - 1000), Some(5008));
+        assert_eq!(decide(&mut c, stuck, 7000), Act::Wait);
+        // At 30, the updates run out last.
+        let mut c = loading();
+        let at = run(&mut c, stuck, 30, 1000, 20_000);
+        assert_eq!(at.map(|t| t - 1000), Some(9867));
+    }
+
+    #[test]
+    fn a_slow_start_past_the_wait_in_seconds_is_never_rescued() {
+        // A new file on a slow disk (Windows, 2026-12-05): the bed's
+        // arrival took about 8 s of black at 1 to 9 frames a second.
+        let mut c = loading();
+        let arriving = seen(true, false, false, false);
+        assert_eq!(run(&mut c, arriving, 9, 1000, 9000), None);
+        assert_eq!(
+            decide(&mut c, seen(false, false, true, false), 9100),
+            Act::Wait
+        );
+        assert_eq!(c.since, 0);
     }
 
     #[test]
@@ -242,10 +284,10 @@ mod tests {
     fn an_event_or_a_load_resets_the_stuck_clock() {
         let mut c = Clock::default();
         let stuck = seen(true, false, false, false);
-        decide(&mut c, stuck, 0);
-        decide(&mut c, seen(true, false, true, false), 1500);
-        assert_eq!(decide(&mut c, stuck, 2500), Act::Wait);
-        assert_eq!(decide(&mut c, stuck, 2500 + STUCK_MS), Act::Rescue);
+        assert_eq!(run(&mut c, stuck, 60, 0, 4000), None);
+        decide(&mut c, seen(true, false, true, false), 4100);
+        let at = run(&mut c, stuck, 60, 4200, 20_000);
+        assert_eq!(at.map(|t| t - 4200), Some(5008));
     }
 
     #[test]

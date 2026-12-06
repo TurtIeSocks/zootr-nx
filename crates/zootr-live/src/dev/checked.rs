@@ -39,18 +39,27 @@ impl Dev {
     /// game, by the installed seed's GameData and its own spots.
     pub fn checked(&self, romfs: &Romfs, hash: u64) -> Result<Checked> {
         let gd = GameData::installed(romfs)?;
+        Ok(self.checks(romfs, &gd, &[hash])?.remove(0))
+    }
+
+    /// [`Dev::checked`] for each of `hashes`, by `gd`, the installed seed's,
+    /// the seed's spots read once.
+    pub fn checks(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<Vec<Checked>> {
         let history = History::load()?;
         let spots = match history.installed().id.map(|id| history.report(id)) {
             Some(report) => report?.spots,
             None => Vec::new(),
         };
         let game = self.game();
-        Ok(match ledger::seed_flag(romfs, &gd, &spots, hash)? {
-            None => Checked::NoFlag,
-            Some(Flag::Bool(h)) if gd.entry(h).is_none() => Checked::NotInSeed,
-            Some(Flag::Bool(h)) => Checked::Is(game.get(&gd, h)? == "true"),
-            Some(Flag::Key(k)) => Checked::Is(live::keys(game, game.global())?.contains(&k)),
-        })
+        let checked = |hash| {
+            Ok(match ledger::seed_flag(romfs, gd, &spots, hash)? {
+                None => Checked::NoFlag,
+                Some(Flag::Bool(h)) if gd.entry(h).is_none() => Checked::NotInSeed,
+                Some(Flag::Bool(h)) => Checked::Is(game.get(gd, h)? == "true"),
+                Some(Flag::Key(k)) => Checked::Is(live::keys(game, game.global())?.contains(&k)),
+            })
+        };
+        hashes.iter().copied().map(checked).collect()
     }
 }
 

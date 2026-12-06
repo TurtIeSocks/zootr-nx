@@ -12,6 +12,7 @@ use super::load::{flags_named, parse_rules, unique};
 use super::tree::{self, Leaf, Tree};
 use super::{Entry, Expr, Flag, Knowledge, RoomFile, Spots};
 use crate::rules::data::Origin;
+use crate::rules::defeat;
 
 /// Each entry of yours, by where it's written: its key, and whether it
 /// found a derived entry in some leaf below it.
@@ -126,6 +127,15 @@ pub(super) fn lay_leaf(
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             let mut out = lay_over(&mut base.link, std::mem::take(&mut file.link))?;
             out.extend(lay_over(&mut base.check, std::mem::take(&mut file.check))?);
+            for f in &flags {
+                let drawn = (base.flag.iter()).any(|b| b.hash == f.hash && !b.defeats.is_empty());
+                ensure!(
+                    !drawn || defeat::asks(&f.expr),
+                    "{}: enemies the seed may draw anew set {}, so its rule of yours says `defeat`",
+                    f.origin,
+                    f.key()
+                );
+            }
             out.extend(lay_over(&mut base.flag, flags)?);
             out.extend(lay_over(&mut base.bean, std::mem::take(&mut file.bean))?);
             add(&mut base.knowledge, std::mem::take(&mut file.knowledge))?;

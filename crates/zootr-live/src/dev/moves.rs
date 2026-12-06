@@ -11,9 +11,10 @@
 //! with ZL and the stick forward jumps him 3.3 m ahead.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::Result;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use crate::around::{clockwise, hour};
@@ -23,17 +24,25 @@ use crate::play::Input;
 
 /// How long to keep reading after the last step, in s: long enough to land.
 const SETTLE: f32 = 1.2;
+/// How long an [`act`] takes at most: its steps, a few tenths each, then
+/// [`SETTLE`].
+pub const BUDGET: Duration = Duration::from_secs(10);
 
 /// A movement trick.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
+)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(
+    description = "A movement trick: a backflip, a sidehop either way, a roll, a jump attack, or a sword slash."
+)]
 pub enum Move {
     Backflip,
     SidehopLeft,
     SidehopRight,
     Roll,
     JumpAttack,
-    /// A sword swing at a target ([`super::fight`]).
+    /// A sword swing, at a target when given one.
     Slash,
 }
 
@@ -66,6 +75,11 @@ impl Move {
         }
     }
 
+    /// Whether it takes Link somewhere: a slash swings where he stands.
+    pub fn travels(self) -> bool {
+        self != Move::Slash
+    }
+
     /// The clock hour it should take Link toward, from his facing.
     pub fn hour(self) -> u8 {
         match self {
@@ -82,8 +96,9 @@ impl Move {
 pub struct Acted {
     pub r#move: Move,
     /// Which way he went, by clock hour from his facing before it, and
-    /// whether that's the trick's own.
-    pub hour: u8,
+    /// whether that's the trick's own. No hour for a move that doesn't
+    /// travel, which can't go the wrong way.
+    pub hour: Option<u8>,
     pub went_right: bool,
     #[serde(flatten)]
     pub trace: Traced,
@@ -92,14 +107,17 @@ pub struct Acted {
 impl fmt::Display for Acted {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let t = &self.trace;
+        let Some(hour) = self.hour else {
+            return write!(f, "{:?}: pressed {}", self.r#move, t.steps.join(", "));
+        };
         let way = match self.went_right {
             true => "",
             false => " (not the trick's way)",
         };
         writeln!(
             f,
-            "{:?}: {:.2} m toward {}:00{way}",
-            self.r#move, t.flat, self.hour
+            "{:?}: {:.2} m toward {hour}:00{way}",
+            self.r#move, t.flat
         )?;
         write!(
             f,
@@ -123,10 +141,13 @@ pub fn judged(m: Move, yaw: f32, start: [f32; 3], end: [f32; 3]) -> (u8, bool) {
 pub fn act<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, m: Move) -> Result<Acted> {
     let yaw = dev.yaw()?;
     let trace = trace::trace(dev, input, &m.steps(), SETTLE, None)?;
-    let (hour, went_right) = judged(m, yaw, trace.start, trace.end);
+    let (hour, went_right) = match m.travels() {
+        true => judged(m, yaw, trace.start, trace.end),
+        false => (0, true),
+    };
     Ok(Acted {
         r#move: m,
-        hour,
+        hour: m.travels().then_some(hour),
         went_right,
         trace,
     })
@@ -135,6 +156,11 @@ pub fn act<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, m: Move) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_move_reads_as_the_command_line_writes_it() {
+        crate::world::same_words::<Move>();
+    }
 
     #[test]
     fn a_flip_and_the_hops_are_a_locked_stick_and_x() {

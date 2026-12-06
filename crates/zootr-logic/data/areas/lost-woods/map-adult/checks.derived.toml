@@ -2,20 +2,20 @@
 
 [[check]]
 hash = 5207698098030997501
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: smash"
 part = "b"
 
 [[check]]
 hash = 9751605155924795623
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: smash"
 part = "b"
 
 [[check]]
 hash = 12960902182455217518
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: smash"
 part = "b"
 
 [[check]]
@@ -27,60 +27,60 @@ guess = true
 
 [[check]]
 hash = 105365569697370932
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 700813349264257115
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 2198102825223763053
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 6371576460968048747
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 14353012063098347569
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 14799938113178843638
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 16178671185680094683
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 16206638005430417269
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 17993712008759335925
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 4335656213162247230
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "m"

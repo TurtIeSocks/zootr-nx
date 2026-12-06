@@ -3,7 +3,7 @@
 [[check]]
 hash = 186694424287048567
 name = "Water Temple 1F GS Near Boss Key Chest"
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "the Gold Skulltula hangs 5.4 m over the floor: any shot kills it, but its token stays where it hung, so it has to be fetched"
 guess = true
 evidence = [

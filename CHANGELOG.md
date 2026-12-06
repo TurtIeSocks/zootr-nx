@@ -3,6 +3,104 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.27.0] - 2026-12-05
+
+### Added
+
+- Base64 is open to other crates
+- A run has boxes, frames, answers and a report
+- The app can take the controller for its dev panel
+- Dev takes the controller's buttons and reads what's held
+- The dev panel takes the controller while a click has it up
+- The controller moves through the dev panel and presses its controls
+- The mode menu's picks get a controller path in the dev panel
+- One target for every verb, a hash, a point or a name
+- Find, the exact names the other verbs take
+- Play says what it did, and refuses an event the game lacks
+- A move, a song, a weapon and a push's way read from JSON
+- An apply and a value print themselves
+- A bounds reader hands back the dump it was given
+
+### Fixed
+
+- A frame id is this run's, once
+- Old runs are pruned, never a live one or a stranger's folder
+- A read that fails for good drops the connection
+- An act that never saw the screen quiet leaves it busy
+- A refused call does nothing, and its reads are timed
+- Answers cite frames by name, and a run with no slot has no report
+- A run that can't keep its files gives its slot back
+- The game's input lives as long as its connection
+- A call refused for its arguments never reaches the game
+- An overlay steps aside for the fullscreen game's title strip
+- An app's take ends on its own once the app stops renewing it
+- Pop outs close with the main window, so the app quits
+- A move's and a push's clock hour and time are checked in the library
+- Play sends any event, and offers the dump's like it
+- A name the map doesn't place says what it does place close
+- Every target takes a point with a leading minus
+- A point is three finite numbers
+- Find says where it looked, and lists a start's own words
+- Shop slots stand in their shop's part
+- Name the stand-ins map for clippy
+- Every shuffle sells every shop slot
+- A hash past i64's max no longer reads as broken TOML
+
+## [0.26.0] - 2026-12-05
+
+### Added
+
+- Read a check search's tags in dev mode
+- Narrow the map's pins and badges by the list's search
+- Find where the game's window sits on screen
+- Floating and docked pop outs
+- Floating pop outs are non-activating panels on the Mac
+- The mode menu is a system menu, so a collapsed pop out can open it
+- Count the left stick's clicks and hold the minimap hidden
+- Overlay pop outs, placed on the game's picture
+- The overlay page, its look, and the minimap
+- Map dev mode is one switch for every map window
+- The mode menu's docked sides go into a Docked submenu
+- Close in the mode menu, and one mode button on the dev panel
+- A map's Look can fade its controls until hovered
+- Overlays live with the game
+- An Overlays menu in the Mac menu bar
+- An overlay being arranged shows its edges and resizes by them
+- The minimap always follows Link, at his age
+- Overlays snap to the game's edges while arranging
+- The minimap opens a check's card in a drawer beside it
+- An overlay steps aside for a window over the game
+
+### Fixed
+
+- The search's tag hint is a Tip, not a native title
+- Give the windmill's check whether Link holds the song
+- A panel never changes shape, so switching modes reopens it
+- Make and unmake panels on the main thread
+- A floating pop out leaves the game its key window
+- A click on a floating pop out gives the game its key back
+- A floating pop out takes key only to type, so clicks never flicker
+- Hand key back to the game without the panel blinking
+- The game's window is its largest, not its front one
+- An overlay made before the game is seen takes its spot later
+- Overlays stay visible while there's no game
+- The minimap pop out gets the app's permissions
+- A pop out's mode menu opens over the fullscreen game
+- A late overlay spot waits for the game's window to hold still
+- Give the game's minimap back when the app attaches
+- A pop out's Look background shows behind the page
+- An overlay wears no window shadow
+- A map overlay's controls fade by where the cursor is
+- The Overlays menu builds on Linux and Windows
+- The minimap's drawer fits its card
+- The minimap's drawer closes as a window, not a panel
+- An overlay on a second monitor knows when it's hovered
+- The sweep's always list names the areas' derive test as it's called now
+- The table credits a name by its hash, so every seed fits
+- A pouch name the same as its drop is written once
+- A slow start is never taken for a stuck arrival
+- A report too long for a link goes on the clipboard
+
 ## [0.25.1] - 2026-12-04
 
 ### Fixed

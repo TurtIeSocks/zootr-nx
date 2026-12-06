@@ -53,10 +53,10 @@ use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, loose_reach, skulltula_part, skulltula_parts,
-    skulltula_reach, switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, kill_reach, loose_reach, paid_only,
+    skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
 };
-use render::{CheckOut, Traced, room_files};
+use render::{CheckOut, Traced, all_of, room_files};
 use spots::flat;
 use tuning::{
     BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
@@ -65,25 +65,6 @@ use tuning::{
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
-
-/// `uses` joined: each kept once, more than one in brackets with `and`.
-fn all_of(uses: &[&str]) -> String {
-    let mut kept: Vec<&str> = vec![];
-    for u in uses.iter().filter(|u| **u != super::ALWAYS) {
-        if !kept.contains(u) {
-            kept.push(u);
-        }
-    }
-    match &kept[..] {
-        [] => super::ALWAYS.to_owned(),
-        [one] => (*one).to_owned(),
-        many => many
-            .iter()
-            .map(|n| format!("({n})"))
-            .collect::<Vec<_>>()
-            .join(" and "),
-    }
-}
 
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
@@ -230,12 +211,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
             // A hit switch hung past a blade's reach needs a weapon that
             // gets there from its room's floor.
+            // An enemy out of melee reach needs what kills it from there,
+            // unless the seed draws it anew (`defeat`).
+            let drawn = |p: &Placement| crate::enemies::shuffle::shuffles(&p.name);
             let reaches: Vec<Reach> = placed()
-                .filter(|p| kind_at(p).is_some_and(Kind::hit))
+                .filter(|p| !drawn(p))
                 .filter_map(|p| {
-                    let r = room_at(p)?;
+                    let (r, k) = (room_at(p)?, kind_at(p)?);
                     let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
-                    switch_reach(&graph, stands, p.pose.at)
+                    match k.hit() {
+                        true => switch_reach(&graph, stands, p.pose.at),
+                        false => {
+                            kill_reach(&graph, stands, p.pose.at, &whole.kills, &p.name, &k.needs)
+                        }
+                    }
                 })
                 .collect();
             let reach = (!reaches.is_empty()).then(|| Reach {
@@ -247,9 +236,16 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     .join("; "),
                 guess: reaches.iter().any(|r| r.guess),
             });
+            let defeats = (setters.iter())
+                .filter(|h| {
+                    (level.placement(**h)).is_ok_and(|p| crate::enemies::shuffle::shuffles(&p.name))
+                })
+                .copied()
+                .collect();
             let lock = Lock {
                 room: setter_room.or_else(|| room_in_name(name)),
                 name: name.to_owned(),
+                defeats,
                 setters,
                 named,
                 clears: played || foes,
@@ -344,7 +340,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let paid: HashMap<u64, (u64, &Kind)> = (level.placed.iter())
             .filter_map(|p| Some((p.hash?, kind_at(p)?)))
             .filter(|(_, k)| k.sets == Sets::TargetHookshot)
-            .filter(|(_, k)| Some(k.uses.as_str()) != rooms::Via::Hookshot.tool())
+            .filter(|(_, k)| Some(k.needs.as_str()) != rooms::Via::Hookshot.tool())
             .map(|(h, k)| (h, (h, k)))
             .collect();
         let mut note = |a: usize,
@@ -517,7 +513,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
         for (p, kind) in hooks {
             let [x, y, z] = p.pose.at;
-            let at = match kind.uses == PIERRE {
+            let at = match kind.needs == PIERRE {
                 true => [x, y + PIERRE_BODY, z],
                 false => p.pose.at,
             };
@@ -627,7 +623,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 None => {
                     c.tool().is_none()
                         && !c.on.is_empty()
-                        && c.on.iter().all(|(_, k)| k.uses == super::ALWAYS)
+                        && c.on.iter().all(|(_, k)| k.needs == super::ALWAYS)
                 }
             })
             .map(|c| (c.from, c.to))
@@ -660,7 +656,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let sources = past_shutters_from(sources, &opens);
         // An obstacle free by kind may still wait on a flag (a tentacle).
         let locked: HashSet<u64> = traced.locks.keys().copied().collect();
-        let pays = |(h, k): &&(u64, &Kind)| k.uses != super::ALWAYS || locked.contains(h);
+        let pays = |(h, k): &&(u64, &Kind)| k.needs != super::ALWAYS || locked.contains(h);
         for (&(ra, rb, _), s) in traced.seen.iter_mut() {
             if s.puzzle.is_some() {
                 continue;
@@ -691,16 +687,27 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let stands = |f: usize| {
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
+        let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
-            let Ok(holder) = level.placement(check.hash) else {
+            let placements = whole.placements(check.hash);
+            let found = placements
+                .iter()
+                .find_map(|&h| Some((h, level.placement(h).ok()?)));
+            let Some((placed, holder)) = found else {
                 continue;
             };
             // A holder whose placement names no room (the Forest Temple's
-            // Boss Key chest) takes the nearest floor's, as a guess.
-            let named_room = check.room.or_else(|| rooms_of.get(&check.hash).copied());
+            // Boss Key chest) takes the nearest floor's, as a guess. A
+            // stand-in's room is its own, not the check's.
+            let own = (placed == check.hash).then_some(check.room).flatten();
+            let named_room = own.or_else(|| rooms_of.get(&placed).copied());
             let unnamed = named_room.is_none();
-            let in_game = named_room.map(|r| confirmed::in_part(r, floor_at(holder)));
+            // A shop slot over floor no link reaches (a counter) is bought from its main part.
+            let in_game = named_room.map(|r| match confirmed::in_part(r, floor_at(holder)) {
+                n if whole.sold(check.hash) && !linked.contains(&n) => r,
+                n => n,
+            });
             let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {
                 roomless.push(check.hash);
                 continue;
@@ -763,6 +770,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
+            let by = TakenBy {
+                graph: &graph,
+                room,
+                part: &labels.part,
+                crossings: &crossings,
+            };
             let taken = match (itself, by_hand) {
                 (Some((_, own)), _) => Taken {
                     guess: own.1.guess,
@@ -771,15 +784,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     needs: vec![],
                 },
                 (None, Some(kind)) => {
-                    let taken = TakenBy {
-                        graph: &graph,
-                        room,
-                        part: &labels.part,
-                        crossings: &crossings,
-                    };
                     // A ledge with no floor of its room in reach, where a
                     // bean plant stops, is taken from the plant's soil.
-                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                    match by.hand(kind, r, at, &|p| main(r, p), &on) {
                         Ok(taken) => taken,
                         Err(why) => match beans::stop_near(&stops, at) {
                             Some((s, d)) => {
@@ -798,21 +805,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         },
                     }
                 }
-                (None, None) => {
-                    let blocking = nearest
-                        .map(|f| on(at, graph.centers[f]))
-                        .unwrap_or_default();
-                    let why = match &blocking[..] {
-                        [] => "in reach from its room".to_owned(),
-                        _ => in_front(&blocking),
-                    };
-                    Taken {
-                        guess: blocking.iter().any(|(_, k)| k.guess),
-                        on: blocking,
-                        needs: vec![],
-                        why,
-                    }
-                }
+                // One standing in a part closed off pays what closes it; a
+                // gold skulltula is left to its token's reach.
+                (None, None) => (by.stands(r, at, &|p| main(r, p), &on))
+                    .filter(|_| !skulltula)
+                    .unwrap_or_else(|| by.straight(nearest, at, &on)),
             };
             let Taken {
                 on: blocking,
@@ -841,7 +838,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         .or_insert((lock, kinds));
                 }
             }
-            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.uses.as_str()).collect();
+            let mut uses: Vec<&str> = blocking.iter().map(|(_, k)| k.needs.as_str()).collect();
             uses.extend(needs.iter().map(String::as_str));
             uses.extend(waits.iter().map(String::as_str));
             if let Some(g) = traced.gates.get(&check.hash).copied() {
@@ -862,7 +859,24 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
                 false => Shows::Hangs,
             };
-            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
+            // A holder that breaks takes what breaks it from its room's
+            // floor or from past the obstacles it pays (none other on the
+            // way), or by hand from any part of its room within its reach.
+            let own = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+            let past = |f: usize| own(f) && paid_only(&on(at, graph.centers[f]), &blocking);
+            let floor = |f: usize| by_hand.map_or_else(|| in_r(f) || past(f), |_| own(f));
+            let max = by_hand
+                .and_then(|h| limits().hand(true, h))
+                .unwrap_or(REACH_MAX);
+            let broken = (itself.is_none() && crate::pickups::broken(&check.holder))
+                .then(|| break_reach(&graph, floor, at, max, &whole.breaks, &check.holder))
+                .flatten();
+            if let Some(b) = &broken {
+                uses.push(&b.needs);
+                write!(why, "; {}", b.why).unwrap();
+                guess |= b.guess;
+            }
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows, &whole.kills));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
@@ -899,7 +913,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // its map its weapons reach.
             let also = match &reach {
                 Some(reach) if area && blocking.is_empty() && walled.is_none() => {
-                    skulltula_parts(&graph, room, stands, r, at, &reach.needs)
+                    skulltula_parts(&graph, room, stands, r, at, &reach.needs, &whole.kills)
                 }
                 _ => vec![],
             };
