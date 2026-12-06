@@ -252,7 +252,7 @@ fn folds(all: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<String>)> {
 /// [`rule`] wrote for it (`smash` names `explosives`).
 pub fn names(rule: &str, word: &str) -> bool {
     let all = abilities();
-    (rule.split(|c: char| c == ' ' || c == '(' || c == ')')).any(|w| {
+    (rule.split([' ', '(', ')'])).any(|w| {
         w == word || (FOLDS.contains(&w) && all.get(w).is_some_and(|own| names(own, word)))
     })
 }
