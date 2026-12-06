@@ -827,7 +827,7 @@ mod tests {
         for row in [
             "- Left stick: walk",
             "- LS click: nothing.",
-            "the Slingshot fires when ZR is let go",
+            "the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included",
         ] {
             assert!(CARD.contains(row), "the card has no {row:?}");
         }

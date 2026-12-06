@@ -9,10 +9,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zootr::config::TestSetup;
 use zootr::warp::Side;
-use zootr_live::dev::{self, Applied, Goal, Halted, NoSpot, Place, Started, event};
+use zootr_live::dev::{self, Applied, EventPlaying, Goal, Halted, NoSpot, Place, Started, event};
 
 use super::{Server, Tool, first, graced, told, typed};
-use crate::boxes::Role;
+use crate::boxes::{BUSY_THEN, Role};
 use crate::frame::Play;
 use crate::run::Runner;
 use crate::said::Said;
@@ -201,13 +201,17 @@ fn apply_said(applied: &Applied) -> Said {
     told(true, "applied", why, applied)
 }
 
-/// A write that failed part way, given up with what it wrote, the job
-/// that failed and those it never reached. Any other failure fails.
+/// A write that failed part way, given up with what it did and didn't. One
+/// an event stopped says what to call; any other failure fails.
 fn halted(e: anyhow::Error) -> anyhow::Result<Said> {
     let Some(halted) = e.downcast_ref::<Halted>() else {
         return Err(e);
     };
-    Ok(told(false, "halted", format!("{e:#}"), halted))
+    let mut why = format!("{e:#}");
+    if e.downcast_ref::<EventPlaying>().is_some() {
+        why.push_str(&format!("; {BUSY_THEN}"));
+    }
+    Ok(told(false, "halted", why, halted))
 }
 
 /// Goals alone, as the game holds them: nothing written.
@@ -241,6 +245,7 @@ mod tests {
     use serde_json::Value;
 
     use super::*;
+    use crate::fake::Refusal;
     use crate::fake_world::{Client, FakeWorld, call};
     use crate::server::played::{gated, playing, reached, unread};
 
@@ -418,6 +423,24 @@ mod tests {
         assert_eq!(evidence["failed"], "give FakeSling");
         assert_eq!(evidence["unreached"].as_array().unwrap().len(), 2);
         assert!(said["frame"].is_string(), "a write saves its frame: {said}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_write_an_event_stopped_says_what_to_call() {
+        let (client, world) = playing().await;
+        let halted = Halted {
+            done: vec![],
+            failed: "give FakeSling".into(),
+            unreached: vec!["set the hour to 21".into()],
+        };
+        world.fakes.refusing(Refusal::Playing(halted));
+        let said = call(&client, "apply", good()).await;
+        assert_eq!(
+            said["why"],
+            format!("did 0 of 2, then give FakeSling failed: an event is playing; {BUSY_THEN}"),
+            "{said}"
+        );
         client.cancel().await.unwrap();
     }
 

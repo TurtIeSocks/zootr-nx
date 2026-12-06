@@ -242,6 +242,28 @@ yes = ["{goal}=0"]
     }
 
     #[test]
+    fn a_give_takes_the_words_apply_takes_and_refuses_the_rest_with_the_nearest() {
+        if zootr::game::dev_dump().is_none() {
+            return;
+        }
+        let rupees = flag::PLAYER_STATUS_CURRENT_RUPEE.get();
+        let give = |word: &str| start(&adult_start(), word, rupees);
+        let start = Start::parse(&give("zeldas-lullaby")).unwrap();
+        let checked = Checked::new(Path::new(DEV_DUMP), &start).unwrap();
+        assert_eq!(checked.extras.give, [item::MELODY_ZELDA_LULLABY.get()]);
+        let said = refused(&give("zeldas-lulaby"));
+        assert_eq!(said.len(), 1, "{said:#?}");
+        let (miss, nearest) = said[0].split_once(". Nearest: ").expect("names offered");
+        assert!(miss.contains("zeldas-lulaby"), "{said:#?}");
+        assert!(!nearest.trim().is_empty(), "{said:#?}");
+        for word in ["rupees", "heart-containers", "none", "arsenal"] {
+            let said = refused(&give(word));
+            assert_eq!(said.len(), 1, "{word}: {said:#?}");
+            assert!(said[0].starts_with(&format!("{word} is ")), "{said:#?}");
+        }
+    }
+
+    #[test]
     fn what_is_applied_in_play_shows_only_what_is_set() {
         let live = TestSetup {
             hour: Some(7),

@@ -12,6 +12,10 @@ use crate::questions::Answered;
 use crate::said::{Clock, Said};
 use crate::start::Question;
 
+/// What to call when a screen is busy, said wherever a busy screen stops
+/// an act.
+pub const BUSY_THEN: &str = "dismiss closes it, or state looks again";
+
 /// What a tool is, for the gate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -126,8 +130,7 @@ impl Boxes {
             return Some(Said::refused("question over", why));
         }
         if role == Role::Act && *self.busy() {
-            let why = "the screen was still busy after the last act: dismiss closes it, or \
-                       state looks again";
+            let why = format!("the screen was still busy after the last act: {BUSY_THEN}");
             return Some(Said::refused("screen busy", why));
         }
         None

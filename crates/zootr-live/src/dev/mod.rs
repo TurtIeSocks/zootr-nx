@@ -4,6 +4,7 @@
 //! update (see `zootr_hook::Mailbox`). The state, set and an actor's hide are plain reads and
 //! writes through [`live`].
 
+use std::fmt;
 use std::mem::offset_of;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -143,6 +144,19 @@ pub enum Request {
 
 /// Why the hook refused a request while an event plays.
 pub const EVENT_PLAYING: &str = "an event is playing";
+
+/// The hook refused a request because an event is playing: a typed
+/// failure of [`Dev::ask`], its words [`EVENT_PLAYING`].
+#[derive(Debug)]
+pub struct EventPlaying;
+
+impl fmt::Display for EventPlaying {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(EVENT_PLAYING)
+    }
+}
+
+impl std::error::Error for EventPlaying {}
 /// What a request the event manager answered 0 to did.
 const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
@@ -152,13 +166,13 @@ pub const NOT_TAKEN: &str = "the game didn't take the teleport";
 /// as it does after some scenes a `Play` request started.
 pub const NEVER_LANDED: &str = "the teleport never landed";
 
-/// The words for a refusal, or `None` when the hook did it.
-fn refusal(outcome: Outcome) -> Option<String> {
-    Some(match outcome {
+/// The error for a refusal, or `None` when the hook did it.
+fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
+    let why = match outcome {
         Outcome::Done | Outcome::Unanswered => return None,
+        Outcome::Event => return Some(EventPlaying.into()),
         Outcome::Soon => format!("another teleport in the last {GUARD} s"),
         Outcome::NoGame => "the game isn't up yet".into(),
-        Outcome::Event => EVENT_PLAYING.into(),
         Outcome::Loading => "a map is loading".into(),
         Outcome::NotBuilt => "the request didn't take its arguments".into(),
         Outcome::NoAge => "the game has no age flag yet".into(),
@@ -172,7 +186,8 @@ fn refusal(outcome: Outcome) -> Option<String> {
             "the installed seed's hook is older than this request: install a seed built since"
                 .into()
         }
-    })
+    };
+    Some(anyhow!(why))
 }
 
 /// The request's three names, each NUL padded to the mailbox's size.
@@ -371,8 +386,8 @@ impl<M: Memory> Dev<M> {
             std::thread::sleep(Duration::from_secs(GUARD));
             outcome = self.send(request)?;
         }
-        if let Some(why) = refusal(outcome) {
-            return Err(anyhow!(why));
+        if let Some(refused) = refusal(outcome) {
+            return Err(refused);
         }
         Ok(match (request, outcome) {
             (_, Outcome::Unanswered) => UNANSWERED,
@@ -814,8 +829,8 @@ mod tests {
 
     #[test]
     fn only_refusals_have_words() {
-        assert_eq!(refusal(Outcome::Done), None);
-        assert_eq!(refusal(Outcome::Unanswered), None);
+        assert!(refusal(Outcome::Done).is_none());
+        assert!(refusal(Outcome::Unanswered).is_none());
     }
 
     #[test]
@@ -837,9 +852,11 @@ mod tests {
             busy_with(&there, map::GERUDO_FORTRESS_ADULT),
             "loading, an event playing"
         );
-        assert_eq!(refusal(Outcome::Event).unwrap(), "an event is playing");
+        let event = refusal(Outcome::Event).unwrap();
+        assert!(event.is::<EventPlaying>(), "{event}");
+        assert_eq!(event.to_string(), "an event is playing");
         assert_eq!(
-            refusal(Outcome::Soon).unwrap(),
+            refusal(Outcome::Soon).unwrap().to_string(),
             "another teleport in the last 8 s"
         );
     }

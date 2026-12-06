@@ -124,27 +124,28 @@ pub(super) struct Gift {
 
 /// How giving `count` of `word` runs, by any name `find` of kind item lists.
 pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
-    let line = crate::progressive::by_id(word).or_else(|| crate::progressive::by_word(word));
-    if let Some(line) = line {
-        ensure!(count >= 1, "a count is 1 or more");
-        let grants = (0..count).flat_map(|_| grants(line.top())).collect();
-        return Ok(Gift {
-            grants,
-            level: true,
-        });
-    }
-    if let Some(instead) = starting::ungiven(word) {
-        let closest = Vec::new();
-        let (item, instead) = (word.into(), Some(instead));
-        return Err(Ungiven {
-            item,
-            closest,
-            instead,
+    let actor = match starting::given(word) {
+        starting::Given::Line(line) => {
+            ensure!(count >= 1, "a count is 1 or more");
+            let grants = (0..count).flat_map(|_| grants(line.top())).collect();
+            return Ok(Gift {
+                grants,
+                level: true,
+            });
         }
-        .into());
-    }
-    let start = starting::WORDS.iter().find(|(w, _)| *w == word);
-    let actor = start.map_or(word, |&(_, a)| starting::chest_item(a).get());
+        starting::Given::Instead(miss) => {
+            let (item, instead) = (word.into(), Some(miss.instead));
+            let closest = Vec::new();
+            return Err(Ungiven {
+                item,
+                closest,
+                instead,
+            }
+            .into());
+        }
+        starting::Given::Pouch(actor) => starting::chest_item(actor).get(),
+        starting::Given::Actor(actor) => actor,
+    };
     Ok(Gift {
         grants: plan_give(gd, actor, count)?,
         level: false,
@@ -164,7 +165,14 @@ impl fmt::Display for Ungiven {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let item = &self.item;
         if let Some(instead) = self.instead {
-            return write!(f, "{item} is {instead}");
+            return write!(
+                f,
+                "{}",
+                starting::NotAnItem {
+                    word: item,
+                    instead
+                }
+            );
         }
         write!(
             f,
