@@ -7,8 +7,8 @@ why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 1144847674319821543
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 1144847674319821543 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 1144847674319821543 in front: smash"
 
 [[check]]
 hash = 1176975953041865014
@@ -22,8 +22,8 @@ why = "broken from the floor beside it; Lift Rock A 03 1632991845137831542 in fr
 
 [[check]]
 hash = 3009822989781876601
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 3009822989781876601 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 3009822989781876601 in front: smash"
 
 [[check]]
 hash = 3512162152062029293
@@ -32,8 +32,8 @@ why = "in reach from its room"
 
 [[check]]
 hash = 3721220525082878677
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 3721220525082878677 in front: smash"
 
 [[check]]
 hash = 4402942101476009858
@@ -42,8 +42,8 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 6224093172612549845
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 6224093172612549845 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 6224093172612549845 in front: smash"
 
 [[check]]
 hash = 6278492438802004667
@@ -57,8 +57,8 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 
 [[check]]
 hash = 8438942300162055419
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Goron Broken Rock A 01 8438942300162055419 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Goron Broken Rock A 01 8438942300162055419 in front: smash"
 
 [[check]]
 hash = 8694345348366441423
@@ -168,20 +168,20 @@ guess = true
 
 [[check]]
 hash = 1326474780527120523
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 1326474780527120523 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 1326474780527120523 in front: smash"
 part = "h"
 
 [[check]]
 hash = 16561044195918001352
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 16561044195918001352 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 16561044195918001352 in front: smash"
 part = "j"
 
 [[check]]
 hash = 15677699532769498187
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 15677699532769498187 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 15677699532769498187 in front: smash"
 part = "k"
 
 [[check]]
@@ -240,14 +240,14 @@ part = "ab"
 
 [[check]]
 hash = 350218654240957402
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 350218654240957402 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 350218654240957402 in front: smash"
 part = "ab"
 
 [[check]]
 hash = 1493583863851704702
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 1493583863851704702 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 1493583863851704702 in front: smash"
 part = "ab"
 
 [[check]]
@@ -306,8 +306,8 @@ part = "ab"
 
 [[check]]
 hash = 16929684490549965748
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 16929684490549965748 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 16929684490549965748 in front: smash"
 part = "ab"
 
 [[check]]
@@ -336,8 +336,8 @@ part = "aj"
 
 [[check]]
 hash = 13404489088146365032
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 13404489088146365032 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 13404489088146365032 in front: smash"
 part = "ak"
 
 [[check]]
@@ -348,12 +348,12 @@ part = "ak"
 
 [[check]]
 hash = 568594831719413463
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 568594831719413463 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 568594831719413463 in front: smash"
 part = "ar"
 
 [[check]]
 hash = 13752329688808041417
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 13752329688808041417 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 13752329688808041417 in front: smash"
 part = "av"

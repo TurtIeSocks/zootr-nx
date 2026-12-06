@@ -945,7 +945,7 @@ pub(super) mod tests {
             &mut tools,
         )
         .unwrap();
-        assert!(eye.starts_with("(slingshot or bow or boomerang"), "{eye}");
+        assert!(eye.starts_with("(projectile"), "{eye}");
         assert!(eye.ends_with(") or fire"), "{eye}");
     }
 }

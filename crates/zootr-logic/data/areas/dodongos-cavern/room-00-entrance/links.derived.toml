@@ -2,7 +2,7 @@
 
 [[link]]
 to = 1
-needs = "explosives or hammer or goron-bracelet"
+needs = "smash or goron-bracelet"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: smash or goron-bracelet, a bomb flower in reach"
 guess = true

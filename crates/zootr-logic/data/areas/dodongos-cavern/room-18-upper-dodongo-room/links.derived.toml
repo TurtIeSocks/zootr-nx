@@ -2,22 +2,22 @@
 
 [[link]]
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 1823997448213534774: explosives or hammer"
+why = "walk, 1 edges; Wall Crack 1823997448213534774: smash"
 
 [[link]]
 to = 1
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 to = "1b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 1823997448213534774: explosives or hammer"
+why = "walk, 2 edges; Wall Crack 1823997448213534774: smash"
 
 [[link]]
 to = "13b"

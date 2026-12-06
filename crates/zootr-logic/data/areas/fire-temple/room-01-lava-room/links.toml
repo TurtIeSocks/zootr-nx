@@ -39,7 +39,7 @@ evidence = [
 [[link]]
 from = "55.6,104.30,14.7"
 to = "40.4,105.35,50.0"
-needs = "explosives or hammer"
+needs = "smash"
 via = "ride"
 why = "ride the moving floor to the corridor, then break the cracked wall (Fire Temple Crack Wall A 01 3450708986142730000) into the cell"
 evidence = [

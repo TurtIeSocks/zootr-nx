@@ -3,7 +3,7 @@
 [[check]]
 hash = 7881496104962067240
 name = "Gerudo Training Ground Heavy Block Fifth Chest" # the ice trap's, on the ledge: new in the remake, so after the four
-needs = "explosives or hammer"
+needs = "smash"
 guess = true
 why = "the chest stands past the room's crack wall, off the floor derive walks"
 evidence = [

@@ -62,26 +62,26 @@ part = "g"
 
 [[check]]
 hash = 3405298614843554622
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 3405298614843554622 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 3405298614843554622 in front: smash"
 part = "i"
 
 [[check]]
 hash = 8580335210618464267
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: smash"
 part = "i"
 
 [[check]]
 hash = 399653387701256048
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 399653387701256048 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 399653387701256048 in front: smash"
 part = "j"
 
 [[check]]
 hash = 14984065111564053892
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 14984065111564053892 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 14984065111564053892 in front: smash"
 part = "j"
 
 [[check]]
@@ -152,6 +152,6 @@ part = "al"
 
 [[check]]
 hash = 351345377871782696
-needs = "(explosives or hammer) and (kill-gold-skulltula-far)"
-why = "Wall Crack 1600448280623797586 in front: explosives or hammer; 3.6 m from its room's floor: its token stays there, in each one's range"
+needs = "(smash) and (kill-gold-skulltula-far)"
+why = "Wall Crack 1600448280623797586 in front: smash; 3.6 m from its room's floor: its token stays there, in each one's range"
 part = "am"

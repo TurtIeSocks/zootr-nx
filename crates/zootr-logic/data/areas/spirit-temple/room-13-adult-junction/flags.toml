@@ -3,7 +3,7 @@
 [[flag]]
 hash = 0x918ed889
 name = "Spirit Temple Room14 Unlocked 01"
-needs = "slingshot or bow or boomerang or hookshot or bombchus"
+needs = "projectile or bombchus"
 why = "the switch stands 7 m up on a pillar over the Beamos: a shot or a climbing bombchu"
 evidence = [
     "game data: Switch Hit A 02 (16170296107984259052) at 33.6, 111.8, -30.7 on Switch Device A 01 (33.6, 112.8, -30.8); the room's floor is at 104.7 (Beamos 8232607517064124082 at 33.6, 104.7, -30.7)",

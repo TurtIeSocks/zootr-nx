@@ -3,8 +3,8 @@
 [[flag]]
 hash = 0x108dfa5a
 name = "Gerudo Training Ground Room10 Eye Switch TBox"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
+needs = "projectile"
+why = "Eye Switch A 02 sets it (1): projectile"
 
 [[flag]]
 hash = 0xdb00f008

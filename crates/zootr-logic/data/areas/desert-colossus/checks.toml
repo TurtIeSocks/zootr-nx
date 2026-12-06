@@ -134,7 +134,7 @@ hash = 2490063409521505179
 # them, but they belong to the temple: OoTR's names, with no floor, as the
 # dungeon map doesn't show them (maintainer, 2026-11-25).
 name = "Spirit Temple Silver Gauntlets Chest"
-needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or hammer or explosives))"
+needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or smash))"
 
 # The left hand, by the left Iron Knuckle's hall on the adult side.
 [[check]]

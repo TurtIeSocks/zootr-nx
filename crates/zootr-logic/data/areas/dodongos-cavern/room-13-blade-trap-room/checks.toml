@@ -3,7 +3,7 @@
 [[check]]
 hash = 11582649900854566065
 name = "Dodongos Cavern 2F Blade Room Chest" # guess: new chest near the Bomb Bag ledge, perhaps in place of OoTR's heart behind the block
-needs = "(explosives or hammer) and (slingshot or bow or longshot or hover-boots)"
+needs = "smash and (shoot or longshot or hover-boots)"
 why = "the end of the Far Bridge, on the upper level past the walkway's break: only the Far Bridge's ways reach it, and both references want a blast or the hammer there"
 guess = true
 evidence = [
@@ -15,7 +15,7 @@ evidence = [
 [[check]]
 hash = 4234933260265093025
 name = "Dodongos Cavern 2F Blade Room Pot 1"
-needs = "slingshot or boomerang or bow or hover-boots or longshot"
+needs = "shoot or boomerang or hover-boots or longshot"
 guess = true
 why = "the pot stands on a pillar top 5.8 m over the blade hall's floor and 4 m from the Far Bridge ledge: a thrown or shot item reaches it from below, or Link crosses to the ledge"
 evidence = [
@@ -28,7 +28,7 @@ evidence = [
 [[check]]
 hash = 3941834049759865192
 name = "Dodongos Cavern 2F Blade Room Pot 2"
-needs = "slingshot or boomerang or bow or hover-boots or longshot"
+needs = "shoot or boomerang or hover-boots or longshot"
 guess = true
 why = "the pot stands on the cliff at the hall's north wall, on a floor the navmesh gives no room (wf 52214)"
 evidence = [
@@ -41,7 +41,7 @@ evidence = [
 [[check]]
 hash = 13297656785343605627
 name = "Dodongos Cavern 2F Blade Room Pot 3"
-needs = "slingshot or boomerang or bow or hover-boots or longshot"
+needs = "shoot or boomerang or hover-boots or longshot"
 guess = true
 why = "the pot stands on a pillar top 5.8 m over the blade hall's floor, beside the Far Bridge ledge's edge"
 evidence = [

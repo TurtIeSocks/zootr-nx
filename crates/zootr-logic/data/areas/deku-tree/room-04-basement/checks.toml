@@ -5,7 +5,7 @@
 [[check]]
 hash = 16101480770659370603
 name = "Deku Tree B1 GS Basement Vines"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 why = "7.7 m up the ivy: a ranged weapon hits it from the floor, Din's Fire falls short"
 evidence = [
     "playtest 2026-11-22, the maintainer: Din's Fire doesn't reach it",
@@ -15,7 +15,7 @@ evidence = [
 [[check]]
 hash = 18075358844331090388
 name = "Deku Tree B1 GS Basement Gate"
-needs = "slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "projectile or dins-fire"
 why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb"
 evidence = [
     "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",

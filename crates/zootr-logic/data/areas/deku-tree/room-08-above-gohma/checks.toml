@@ -3,7 +3,7 @@
 [[check]]
 hash = 17501688996789643983
 name = "Deku Tree B1 GS Basement Back Room"
-needs = "(explosives or fire or sticks) and (slingshot or bow or boomerang or hookshot or dins-fire or explosives)"
+needs = "(explosives or fire or sticks) and (far-switch or dins-fire)"
 why = "in a nook past Spider Web A 02 (8310019880332275040), on a wall of room 11, 2.0 m up: the web opens to a bomb, fire or a stick lit at the room's torches, then anything thrown, shot or blown up kills it"
 evidence = [
     "playtest 2026-11-24, the maintainer: a sword can't reach it, any explosive kills it",

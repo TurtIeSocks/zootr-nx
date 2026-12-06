@@ -355,7 +355,7 @@ move = "fire arrow"
 pack = "0x549c8dcfaf18317f"
 attack = "FireArrow"
 gear = "0xd9a22d17e30068fc"
-word = "magic and bow and item:fire-arrows"
+word = "fire-arrows"
 reach = 17.0
 burns = true
 
@@ -365,7 +365,7 @@ move = "ice arrow"
 pack = "0x549c8dcfaf18317f"
 attack = "IceArrow"
 gear = "0xd9a22d17e30068fc"
-word = "magic and bow and item:ice-arrows"
+word = "ice-arrows"
 reach = 17.0
 
 [[attack]]
@@ -374,7 +374,7 @@ move = "light arrow"
 pack = "0x549c8dcfaf18317f"
 attack = "LightArrow"
 gear = "0xd9a22d17e30068fc"
-word = "magic and bow and item:light-arrows"
+word = "light-arrows"
 reach = 17.0
 
 [[attack]]

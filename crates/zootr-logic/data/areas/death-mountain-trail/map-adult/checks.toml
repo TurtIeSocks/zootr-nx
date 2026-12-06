@@ -6,7 +6,7 @@
 # the wall to its token.
 [[check]]
 hash = 351345377871782696
-needs = "explosives or hammer"
+needs = "smash"
 why = "the cracked wall breaks to explosives or the hammer; Link kills the Skulltula behind it and climbs the wall to its token, 3.6 m up"
 guess = true
 evidence = [

@@ -40,7 +40,7 @@ evidence = [
 [[kind]]
 hash = 0x4f666d04
 name = "Dodongo Cave Broken Stair A 01"
-needs = "explosives or goron-bracelet or dins-fire"
+needs = "bomb-flower or dins-fire"
 sets = "opens"
 why = "the broken stair between the stair room's floors, lowered by setting off the bomb flowers along it"
 evidence = [
@@ -65,7 +65,7 @@ evidence = [
 [[kind]]
 hash = 0xf9641ce5
 name = "Death Mt Trail Broken Rock A 01"
-needs = "explosives or goron-bracelet"
+needs = "bomb-flower"
 sets = "opens"
 why = "the rock before Dodongo's Cavern: a blast breaks it, a bomb or the bomb flower above it pulled and dropped"
 evidence = [

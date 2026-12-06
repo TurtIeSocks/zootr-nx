@@ -3,7 +3,7 @@
 [[check]]
 hash = 9221365632831348137
 name = "Shadow Temple B4 Boss Key Chest"
-needs = "explosives or hammer or fire"
+needs = "smash or fire"
 why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
 evidence = [
     "game data: Shadow Temple Spike Board A 01 1281140593808982861 (-176.7, 41.3, -66.8) stands between the room and the chest (-173.2, 41.4, -69.1); probe hurts: Bomb 100, Hammer 100, Fire 1, every other hit 0; its room's shutter 1595487963292405653 opens on the boards' isBurning or Dead",
@@ -13,7 +13,7 @@ evidence = [
 [[check]]
 hash = 9852624243105848451
 name = "Shadow Temple B4 Spike Walls Left Chest"
-needs = "explosives or hammer or fire"
+needs = "smash or fire"
 why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
 evidence = [
     "game data: Shadow Temple Spike Board A 01 1281140593808982861 (-176.7, 41.3, -66.8) stands between the room and the chest (-173.2, 41.4, -69.1); probe hurts: Bomb 100, Hammer 100, Fire 1, every other hit 0; its room's shutter 1595487963292405653 opens on the boards' isBurning or Dead",

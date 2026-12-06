@@ -2,29 +2,29 @@
 
 [[link]]
 to = 0
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 17059737893961516233: explosives or hammer"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: smash"
 
 [[link]]
 to = 2
-needs = "explosives or hammer or goron-bracelet"
+needs = "smash or goron-bracelet"
 via = "walk"
-why = "walk, 10 edges; Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "walk, 10 edges; Wall Crack 4200731794857161328: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
 to = 2
-needs = "explosives or hammer or goron-bracelet"
+needs = "smash or goron-bracelet"
 via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
 to = 9
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Wall Crack 5587238701582185492: explosives or hammer"
+why = "walk, 8 edges; Wall Crack 5587238701582185492: smash"
 
 [[link]]
 to = 10
@@ -52,15 +52,15 @@ why = "walk, 2 edges"
 
 [[link]]
 to = 18
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 1 edges; Wall Crack 1823997448213534774: explosives or hammer"
+why = "walk, 1 edges; Wall Crack 1823997448213534774: smash"
 
 [[link]]
 to = 18
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 1823997448213534774: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -77,9 +77,9 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 9 edges; Wall Crack 1823997448213534774: explosives or hammer; Wall Crack 17959350160153264456: explosives or hammer"
+why = "walk, 9 edges; Wall Crack 1823997448213534774: smash; Wall Crack 17959350160153264456: smash"
 
 [[link]]
 to = "b"
@@ -95,17 +95,17 @@ why = "gap 1.0 to 3.5 m, falling up to 3.3 m: within a running jump off the edge
 
 [[link]]
 to = "10b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); Wall Crack 17959350160153264456: explosives or hammer; on terrain floor no live run has walked"
+why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); Wall Crack 17959350160153264456: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "b"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 9 edges; Wall Crack 1823997448213534774: explosives or hammer; Wall Crack 17959350160153264456: explosives or hammer"
+why = "walk, 9 edges; Wall Crack 1823997448213534774: smash; Wall Crack 17959350160153264456: smash"
 
 [[link]]
 from = "b"
@@ -155,9 +155,9 @@ guess = true
 [[link]]
 from = "b"
 to = 18
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 1823997448213534774: explosives or hammer"
+why = "walk, 2 edges; Wall Crack 1823997448213534774: smash"
 
 [[link]]
 from = "b"

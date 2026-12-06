@@ -3,310 +3,310 @@
 # from `attacks.toml`. A name here can't be in `abilities.toml` too.
 
 # Pot A 01, Pot A 02, Pot A 02 Respawn, Pot A 03, Pot A 03 Dream, Pot A 04, Pot A 05, Pot A 05 Dream, Pot A 05 Respawn, Pot A 06, Pot A 06 Dream, Pot A 07, Pot A 07 Respawn, Pot A 08, Pot A 08 Respawn, past its shortest reach.
-break-pot-high = "lift or melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+break-pot-high = "lift or melee or smash or projectile or longshot or dins-fire"
 
 # Pot A 01, Pot A 02, Pot A 02 Respawn, Pot A 03, Pot A 03 Dream, Pot A 04, Pot A 05, Pot A 05 Dream, Pot A 05 Respawn, Pot A 06, Pot A 06 Dream, Pot A 07, Pot A 07 Respawn, Pot A 08, Pot A 08 Respawn, past a blade's reach (2 m).
-break-pot-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+break-pot-far = "projectile or longshot or dins-fire"
 
 # Broken Box A 01, Broken Box A 01 Dream, Broken Box A 02, Broken Box A 06, past its shortest reach.
-break-box-high = "melee or hammer or explosives or dins-fire"
+break-box-high = "melee or smash or dins-fire"
 
 # Broken Box A 01, Broken Box A 01 Dream, Broken Box A 02, Broken Box A 06, past a blade's reach (2 m).
 break-box-far = "dins-fire"
 
 # Land Kokiri Plant A 02 Drop Fixed 03.
-break-plant = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or hookshot or longshot"
+break-plant = "kokiri-sword or adult-sword or smash or fetch or bow or longshot"
 
 # Land Kokiri Plant A 02 Drop Fixed 03, past a blade's reach (2 m).
-break-plant-far = "boomerang or bow or hookshot or longshot"
+break-plant-far = "fetch or bow or longshot"
+
+# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03.
+break-grass = "lift or kokiri-sword or adult-sword or smash or fetch or bow or longshot or dins-fire"
+
+# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past its shortest reach.
+break-grass-high = "kokiri-sword or adult-sword or smash or fetch or bow or longshot or dins-fire"
+
+# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past a blade's reach (2 m).
+break-grass-far = "fetch or bow or longshot or dins-fire"
 
 # Lift Rock A 01, Lift Rock A 03.
-break-rock = "lift or hammer or explosives or hookshot or longshot or dins-fire"
+break-rock = "lift or smash or hookshot or longshot or dins-fire"
 
 # Lift Rock A 01, Lift Rock A 03, past its shortest reach.
-break-rock-high = "hammer or explosives or hookshot or longshot or dins-fire"
+break-rock-high = "smash or hookshot or longshot or dins-fire"
 
 # Lift Rock A 01, Lift Rock A 03, past a blade's reach (2 m).
 break-rock-far = "hookshot or longshot or dins-fire"
 
-# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03.
-break-grass = "lift or kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
-
-# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past its shortest reach.
-break-grass-high = "kokiri-sword or adult-sword or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
-
-# Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past a blade's reach (2 m).
-break-grass-far = "boomerang or bow or fire or hookshot or longshot"
-
 # Enemy Guay Fixed.
-kill-guay-fixed = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-guay-fixed = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Guay Fixed, past a blade's reach (2 m).
-kill-guay-fixed-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-guay-fixed-far = "projectile or longshot or dins-fire"
 
 # Enemy Amos, Enemy Amos Always Respawn.
-kill-amos = "hammer or explosives or slingshot or bow or fire or hookshot or longshot"
+kill-amos = "smash or shoot or hookshot or longshot or dins-fire"
 
 # Enemy Amos, Enemy Amos Always Respawn, past a blade's reach (2 m).
-kill-amos-far = "slingshot or bow or fire or hookshot or longshot"
+kill-amos-far = "shoot or hookshot or longshot or dins-fire"
 
 # Enemy Baby Dodongo.
-kill-baby-dodongo = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-baby-dodongo = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Baby Dodongo, past a blade's reach (2 m).
-kill-baby-dodongo-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-baby-dodongo-far = "projectile or longshot or dins-fire"
 
 # Enemy Bari.
-kill-bari = "melee or hammer or explosives or boomerang or hookshot or longshot or dins-fire"
+kill-bari = "melee or smash or fetch or longshot or dins-fire"
 
 # Enemy Bari, past a blade's reach (2 m).
-kill-bari-far = "boomerang or hookshot or longshot or dins-fire"
+kill-bari-far = "fetch or longshot or dins-fire"
 
 # Enemy Beamos, Enemy Beamos For High Place.
-kill-beamos = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-beamos = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Beamos, Enemy Beamos For High Place, past a blade's reach (2 m).
-kill-beamos-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-beamos-far = "projectile or longshot or dins-fire"
 
 # Enemy Biri.
-kill-biri = "melee or hammer or explosives or boomerang or hookshot or longshot or dins-fire"
+kill-biri = "melee or smash or fetch or longshot or dins-fire"
 
 # Enemy Biri, past a blade's reach (2 m).
-kill-biri-far = "boomerang or hookshot or longshot or dins-fire"
+kill-biri-far = "fetch or longshot or dins-fire"
 
 # Enemy Bubble Blue, Enemy Bubble Green, Enemy Bubble Green Big, Enemy Bubble Red, Enemy Bubble White.
-kill-bubble-blue = "melee or hammer or explosives or slingshot or bow or fire or hookshot or longshot"
+kill-bubble-blue = "melee or smash or shoot or hookshot or longshot or dins-fire"
 
 # Enemy Bubble Blue, Enemy Bubble Green, Enemy Bubble Green Big, Enemy Bubble Red, Enemy Bubble White, past a blade's reach (2 m).
-kill-bubble-blue-far = "slingshot or bow or fire or hookshot or longshot"
+kill-bubble-blue-far = "shoot or hookshot or longshot or dins-fire"
 
 # Enemy Crazy Floor Tile.
-kill-crazy-floor-tile = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-crazy-floor-tile = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Crazy Floor Tile, past a blade's reach (2 m).
-kill-crazy-floor-tile-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-crazy-floor-tile-far = "projectile or longshot or dins-fire"
 
 # Enemy Dead Hand.
-kill-dead-hand = "melee or hammer or explosives or bow or fire"
+kill-dead-hand = "melee or smash or bow or dins-fire"
 
 # Enemy Dead Hand, past a blade's reach (2 m).
-kill-dead-hand-far = "bow or fire"
+kill-dead-hand-far = "bow or dins-fire"
 
 # Enemy Dead Hand Hand.
-kill-dead-hand-hand = "melee or hammer or explosives or bow or fire"
+kill-dead-hand-hand = "melee or smash or bow or dins-fire"
 
 # Enemy Dead Hand Hand, past a blade's reach (2 m).
-kill-dead-hand-hand-far = "bow or fire"
+kill-dead-hand-hand-far = "bow or dins-fire"
 
 # Enemy Dekubaba.
-kill-dekubaba = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-dekubaba = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Dekubaba, past a blade's reach (2 m).
-kill-dekubaba-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-dekubaba-far = "projectile or longshot or dins-fire"
 
 # Enemy Dekubaba Withered.
-kill-dekubaba-withered = "melee or hammer or explosives or boomerang or slingshot or hookshot or longshot or dins-fire"
+kill-dekubaba-withered = "melee or smash or fetch or slingshot or longshot or dins-fire"
 
 # Enemy Dekubaba Withered, past a blade's reach (2 m).
-kill-dekubaba-withered-far = "boomerang or slingshot or hookshot or longshot or dins-fire"
+kill-dekubaba-withered-far = "fetch or slingshot or longshot or dins-fire"
 
 # Enemy Dodongo.
-kill-dodongo = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-dodongo = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Dodongo, past a blade's reach (2 m).
-kill-dodongo-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-dodongo-far = "projectile or longshot or dins-fire"
 
 # Enemy Floormaster, Enemy Floormaster Truth.
-kill-floormaster = "melee or hammer or explosives or slingshot or bow or fire"
+kill-floormaster = "melee or smash or shoot or dins-fire"
 
 # Enemy Floormaster, Enemy Floormaster Truth, past a blade's reach (2 m).
-kill-floormaster-far = "slingshot or bow or fire"
+kill-floormaster-far = "shoot or dins-fire"
 
 # Enemy Freezard, Enemy Freezard Fixed.
-kill-freezard = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-freezard = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Freezard, Enemy Freezard Fixed, past a blade's reach (2 m).
-kill-freezard-far = "boomerang or slingshot or bow or fire"
+kill-freezard-far = "boomerang or shoot or dins-fire"
 
 # Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White.
-kill-iron-knuckle-black = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-iron-knuckle-black = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White, past a blade's reach (2 m).
-kill-iron-knuckle-black-far = "boomerang or slingshot or bow or fire"
+kill-iron-knuckle-black-far = "boomerang or shoot or dins-fire"
 
 # Enemy Keese Ice.
-kill-keese-ice = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-keese-ice = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Keese Ice, past a blade's reach (2 m).
-kill-keese-ice-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-keese-ice-far = "projectile or longshot or dins-fire"
 
 # Enemy Leever Fixed.
-kill-leever-fixed = "melee or hammer or explosives or slingshot or bow or fire"
+kill-leever-fixed = "melee or smash or shoot or dins-fire"
 
 # Enemy Leever Fixed, past a blade's reach (2 m).
-kill-leever-fixed-far = "slingshot or bow or fire"
+kill-leever-fixed-far = "shoot or dins-fire"
 
 # Enemy Like Like.
-kill-like-like = "melee or hammer or explosives or slingshot or bow or fire"
+kill-like-like = "melee or smash or shoot or dins-fire"
 
 # Enemy Like Like, past a blade's reach (2 m).
-kill-like-like-far = "slingshot or bow or fire"
+kill-like-like-far = "shoot or dins-fire"
 
 # Enemy Dinolfos, Enemy Lizalfos, Enemy Middle Boss Lizalfos.
-kill-dinolfos = "melee or hammer or explosives or slingshot or bow or fire"
+kill-dinolfos = "melee or smash or shoot or dins-fire"
 
 # Enemy Dinolfos, Enemy Lizalfos, Enemy Middle Boss Lizalfos, past a blade's reach (2 m).
-kill-dinolfos-far = "slingshot or bow or fire"
+kill-dinolfos-far = "shoot or dins-fire"
 
 # Enemy Middle Boss Dark Link.
-kill-middle-boss-dark-link = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-middle-boss-dark-link = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Middle Boss Dark Link, past a blade's reach (2 m).
-kill-middle-boss-dark-link-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-middle-boss-dark-link-far = "projectile or longshot or dins-fire"
 
 # Enemy Middle Boss Gerudo Thief, Enemy Middle Boss Gerudo Thief 02, Enemy Middle Boss Gerudo Thief 03, Enemy Middle Boss Gerudo Thief 04.
-kill-middle-boss-gerudo-thief = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-middle-boss-gerudo-thief = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Middle Boss Gerudo Thief, Enemy Middle Boss Gerudo Thief 02, Enemy Middle Boss Gerudo Thief 03, Enemy Middle Boss Gerudo Thief 04, past a blade's reach (2 m).
-kill-middle-boss-gerudo-thief-far = "boomerang or slingshot or bow or fire"
+kill-middle-boss-gerudo-thief-far = "boomerang or shoot or dins-fire"
 
 # Enemy Moblin.
-kill-moblin = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-moblin = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Moblin, past a blade's reach (2 m).
-kill-moblin-far = "boomerang or slingshot or bow or fire"
+kill-moblin-far = "boomerang or shoot or dins-fire"
 
 # Enemy Moblin Club.
-kill-moblin-club = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-moblin-club = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Moblin Club, past a blade's reach (2 m).
-kill-moblin-club-far = "boomerang or slingshot or bow or fire"
+kill-moblin-club-far = "boomerang or shoot or dins-fire"
 
 # Enemy Octorok.
-kill-octorok = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-octorok = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Octorok, past a blade's reach (2 m).
-kill-octorok-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-octorok-far = "projectile or longshot or dins-fire"
 
 # Enemy Peahat, Enemy Peahat Aircraft Carrier.
-kill-peahat = "melee or hammer or explosives or slingshot or bow or fire or hookshot or longshot"
+kill-peahat = "melee or smash or shoot or hookshot or longshot or dins-fire"
 
 # Enemy Peahat, Enemy Peahat Aircraft Carrier, past a blade's reach (2 m).
-kill-peahat-far = "slingshot or bow or fire or hookshot or longshot"
+kill-peahat-far = "shoot or hookshot or longshot or dins-fire"
 
 # Enemy Peahat Larva Independent.
-kill-peahat-larva-independent = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-peahat-larva-independent = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Peahat Larva Independent, past a blade's reach (2 m).
-kill-peahat-larva-independent-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-peahat-larva-independent-far = "projectile or longshot or dins-fire"
 
 # Enemy Poe, Enemy Poe Flat, Enemy Poe Sharp.
-kill-poe = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Poe, Enemy Poe Flat, Enemy Poe Sharp, past a blade's reach (2 m).
-kill-poe-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe-far = "projectile or longshot or dins-fire"
 
 # Enemy Poe Big, Enemy Poe Hyrule.
-kill-poe-big = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe-big = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Poe Big, Enemy Poe Hyrule, past a blade's reach (2 m).
-kill-poe-big-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe-big-far = "projectile or longshot or dins-fire"
 
 # Enemy Poe Amy, Enemy Poe Beth, Enemy Poe Joelle.
-kill-poe-amy = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe-amy = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Poe Amy, Enemy Poe Beth, Enemy Poe Joelle, past a blade's reach (2 m).
-kill-poe-amy-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-poe-amy-far = "projectile or longshot or dins-fire"
 
 # Enemy Gibdo, Enemy Re Dead, Enemy Re Dead Always Respawn, Enemy Re Dead Climax Only.
-kill-gibdo = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
+kill-gibdo = "melee or smash or boomerang or shoot or dins-fire"
 
 # Enemy Gibdo, Enemy Re Dead, Enemy Re Dead Always Respawn, Enemy Re Dead Climax Only, past a blade's reach (2 m).
-kill-gibdo-far = "boomerang or slingshot or bow or fire"
+kill-gibdo-far = "boomerang or shoot or dins-fire"
 
 # Enemy Scrub Business.
-kill-scrub-business = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-business = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Scrub Business, past a blade's reach (2 m).
-kill-scrub-business-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-business-far = "projectile or longshot or dins-fire"
 
 # Enemy Scrub Deku, Enemy Scrub Deku Brothers.
-kill-scrub-deku = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-deku = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Scrub Deku, Enemy Scrub Deku Brothers, past a blade's reach (2 m).
-kill-scrub-deku-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-deku-far = "projectile or longshot or dins-fire"
 
 # Enemy Scrub Mad.
-kill-scrub-mad = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-mad = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Scrub Mad, past a blade's reach (2 m).
-kill-scrub-mad-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-scrub-mad-far = "projectile or longshot or dins-fire"
 
 # Enemy Shabom, Enemy Shabom Always Respawn.
-kill-shabom = "melee or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+kill-shabom = "melee or smash or fetch or bow or longshot or dins-fire"
 
 # Enemy Shabom, Enemy Shabom Always Respawn, past a blade's reach (2 m).
-kill-shabom-far = "boomerang or bow or fire or hookshot or longshot"
+kill-shabom-far = "fetch or bow or longshot or dins-fire"
 
 # Enemy Shell Blade.
-kill-shell-blade = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-shell-blade = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Shell Blade, past a blade's reach (2 m).
-kill-shell-blade-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-shell-blade-far = "projectile or longshot or dins-fire"
 
 # Enemy Skull Kid.
-kill-skull-kid = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-skull-kid = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Skull Kid, past a blade's reach (2 m).
-kill-skull-kid-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-skull-kid-far = "projectile or longshot or dins-fire"
 
 # Enemy Skulltula, Enemy Skulltula Truth.
-kill-skulltula = "melee or hammer or explosives or slingshot or bow or fire"
+kill-skulltula = "melee or smash or shoot or dins-fire"
 
 # Enemy Skulltula, Enemy Skulltula Truth, past a blade's reach (2 m).
-kill-skulltula-far = "slingshot or bow or fire"
+kill-skulltula-far = "shoot or dins-fire"
 
 # Enemy Skulltula Gold.
-kill-gold-skulltula = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-gold-skulltula = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Skulltula Gold, past a blade's reach (2 m).
-kill-gold-skulltula-far = "boomerang or hookshot or longshot"
+kill-gold-skulltula-far = "fetch or longshot"
 
 # Enemy Skullwalltula.
-kill-skullwalltula = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-skullwalltula = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Skullwalltula, past a blade's reach (2 m).
-kill-skullwalltula-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-skullwalltula-far = "projectile or longshot or dins-fire"
 
 # Enemy Spike.
-kill-spike = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-spike = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Spike, past a blade's reach (2 m).
-kill-spike-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-spike-far = "projectile or longshot or dins-fire"
 
 # Enemy Stalfos, Enemy Stalfos Always Respawn, Enemy Stalfos For Child, Enemy Stalfos Weak.
-kill-stalfos = "melee or hammer or explosives or slingshot or bow or fire"
+kill-stalfos = "melee or smash or shoot or dins-fire"
 
 # Enemy Stalfos, Enemy Stalfos Always Respawn, Enemy Stalfos For Child, Enemy Stalfos Weak, past a blade's reach (2 m).
-kill-stalfos-far = "slingshot or bow or fire"
+kill-stalfos-far = "shoot or dins-fire"
 
 # Enemy Stinger, Enemy Stinger Under Water.
-kill-stinger = "melee or hammer or explosives or slingshot or bow or fire or hookshot or longshot"
+kill-stinger = "melee or smash or shoot or hookshot or longshot or dins-fire"
 
 # Enemy Stinger, Enemy Stinger Under Water, past a blade's reach (2 m).
-kill-stinger-far = "slingshot or bow or fire or hookshot or longshot"
+kill-stinger-far = "shoot or hookshot or longshot or dins-fire"
 
 # Enemy Tailpasaran.
-kill-tailpasaran = "melee or hammer or explosives or boomerang or bow or fire or hookshot or longshot"
+kill-tailpasaran = "melee or smash or fetch or bow or longshot or dins-fire"
 
 # Enemy Tailpasaran, past a blade's reach (2 m).
-kill-tailpasaran-far = "boomerang or bow or fire or hookshot or longshot"
+kill-tailpasaran-far = "fetch or bow or longshot or dins-fire"
 
 # Enemy Tektite Blue, Enemy Tektite Red.
-kill-tektite-blue = "melee or hammer or explosives or slingshot or bow or fire"
+kill-tektite-blue = "melee or smash or shoot or dins-fire"
 
 # Enemy Tektite Blue, Enemy Tektite Red, past a blade's reach (2 m).
-kill-tektite-blue-far = "slingshot or bow or fire"
+kill-tektite-blue-far = "shoot or dins-fire"
 
 # Enemy Tentacle Blue, Enemy Tentacle Green, Enemy Tentacle Red.
 kill-tentacle-blue = "melee or explosives or boomerang"
@@ -315,34 +315,34 @@ kill-tentacle-blue = "melee or explosives or boomerang"
 kill-tentacle-blue-far = "boomerang"
 
 # Enemy Torch Slug.
-kill-torch-slug = "melee or hammer or explosives or bow or fire"
+kill-torch-slug = "melee or smash or bow or dins-fire"
 
 # Enemy Torch Slug, past a blade's reach (2 m).
-kill-torch-slug-far = "bow or fire"
+kill-torch-slug-far = "bow or dins-fire"
 
 # Enemy Tricky Door, Enemy Tricky Door Spirit Temple.
-kill-tricky-door = "hammer or explosives"
+kill-tricky-door = "smash"
 
 # Enemy Wallmaster.
-kill-wallmaster = "melee or hammer or explosives or slingshot or bow or fire"
+kill-wallmaster = "melee or smash or shoot or dins-fire"
 
 # Enemy Wallmaster, past a blade's reach (2 m).
-kill-wallmaster-far = "slingshot or bow or fire"
+kill-wallmaster-far = "shoot or dins-fire"
 
 # Enemy Wolfos.
-kill-wolfos = "melee or hammer or explosives or slingshot or bow or fire"
+kill-wolfos = "melee or smash or shoot or dins-fire"
 
 # Enemy Wolfos, past a blade's reach (2 m).
-kill-wolfos-far = "slingshot or bow or fire"
+kill-wolfos-far = "shoot or dins-fire"
 
 # Enemy Wolfos White.
-kill-wolfos-white = "melee or hammer or explosives or slingshot or bow or fire"
+kill-wolfos-white = "melee or smash or shoot or dins-fire"
 
 # Enemy Wolfos White, past a blade's reach (2 m).
-kill-wolfos-white-far = "slingshot or bow or fire"
+kill-wolfos-white-far = "shoot or dins-fire"
 
 # Enemy Keese, Enemy Keese Fire, Enemy Keese Truth.
-kill-keese = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-keese = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Keese, Enemy Keese Fire, Enemy Keese Truth, past a blade's reach (2 m).
-kill-keese-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-keese-far = "projectile or longshot or dins-fire"

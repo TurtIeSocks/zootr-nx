@@ -25,8 +25,22 @@ pub const NEVER: &str = "never";
 pub const BLADE: f32 = 2.0;
 
 /// The hand ability words an outcome folds into, when every part of one
-/// breaks it: they name groups of items, not what they get past.
-const FOLDS: [&str; 4] = ["adult-sword", "melee", "explosives", "fire"];
+/// breaks it: they name groups of items, not what they get past. In
+/// order: a word folds before the words made of it (`shoot` before
+/// `projectile`).
+const FOLDS: [&str; 11] = [
+    "adult-sword",
+    "melee",
+    "explosives",
+    "fire",
+    "bomb-flower",
+    "smash",
+    "shoot",
+    "projectile",
+    "fetch",
+    "dive",
+    "shield",
+];
 
 /// Name words that mark a variant of a kind, not its family.
 const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
@@ -218,20 +232,38 @@ fn ors(rule: &str) -> Vec<String> {
     out
 }
 
+/// The hand ability words, each with its rule.
+pub fn abilities() -> &'static BTreeMap<String, String> {
+    static ALL: std::sync::LazyLock<BTreeMap<String, String>> = std::sync::LazyLock::new(|| {
+        let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
+        toml::from_str(text).expect("the ability words read")
+    });
+    &ALL
+}
+
 /// The hand words [`FOLDS`] names, each with its `or` parts.
-fn folds() -> Vec<(&'static str, Vec<String>)> {
-    let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
-    let all: BTreeMap<String, String> = toml::from_str(text).expect("the ability words read");
+fn folds(all: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<String>)> {
     (FOLDS.iter())
         .map(|w| (*w, ors(all.get(*w).map_or("", String::as_str))))
         .collect()
 }
 
+/// Whether `rule` names `word`, itself or inside a [`FOLDS`] word that
+/// [`rule`] wrote for it (`smash` names `explosives`).
+pub fn names(rule: &str, word: &str) -> bool {
+    let all = abilities();
+    (rule.split([' ', '(', ')'])).any(|w| {
+        w == word || (FOLDS.contains(&w) && all.get(w).is_some_and(|own| names(own, word)))
+    })
+}
+
 /// `parts` joined with `or` as plainly as they go: `always` when one is,
 /// `never` with none, each [`FOLDS`] word whose parts are all there in
 /// their place, and a part dropped when another part is one of its own
-/// `and`s (`bow` meets `magic and bow and item:ice-arrows`).
+/// `and`s, a word's read through its rule (`bow` meets `ice-arrows`, which
+/// is `magic and bow and item:ice-arrows`).
 pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
+    let all = abilities();
     let mut out: Vec<String> = vec![];
     for p in parts.into_iter().filter(|p| *p != NEVER) {
         if p == ALWAYS {
@@ -241,7 +273,13 @@ pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
             out.push(p.to_owned());
         }
     }
-    for (word, of) in folds() {
+    let lone: Vec<String> = out.iter().filter(|o| !o.contains(' ')).cloned().collect();
+    out.retain(|o| {
+        let own = all.get(o).filter(|_| !o.contains(' ')).unwrap_or(o);
+        !own.split(" and ")
+            .any(|atom| own.contains(' ') && lone.iter().any(|l| l == atom && l != o))
+    });
+    for (word, of) in folds(all) {
         if of.len() < 2 || !of.iter().all(|o| out.contains(o)) {
             continue;
         }
@@ -249,11 +287,6 @@ pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
         out[at] = word.to_owned();
         out.retain(|o| !of.contains(o));
     }
-    let lone: Vec<String> = out.iter().filter(|o| !o.contains(' ')).cloned().collect();
-    out.retain(|o| {
-        !o.split(" and ")
-            .any(|atom| o.contains(' ') && lone.iter().any(|l| l == atom))
-    });
     match out.is_empty() {
         true => NEVER.into(),
         false => out.join(" or "),
@@ -415,15 +448,10 @@ mod tests {
             "kokiri-sword",
         ];
         assert_eq!(rule(swords), "adult-sword or kokiri-sword");
-        let arrows = [
-            "bow",
-            "magic and bow and item:ice-arrows",
-            "bombs",
-            "bombchus",
-        ];
+        let arrows = ["bow", "ice-arrows", "bombs", "bombchus"];
         assert_eq!(rule(arrows), "bow or explosives");
-        let fire = ["bow", "magic and bow and item:fire-arrows", "dins-fire"];
-        assert_eq!(rule(fire), "bow or fire");
+        let fire = ["bow", "fire-arrows", "dins-fire"];
+        assert_eq!(rule(fire), "bow or dins-fire", "the Bow covers its arrows");
         assert_eq!(rule(["bombs", "bombs"]), "bombs");
     }
 

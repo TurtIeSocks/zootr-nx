@@ -51,7 +51,7 @@ setting = "freestanding"
 [[check]]
 hash = 9128916506605227251
 name = "DMC Near GC Grotto Chest" # guess: may stand where OoTR has its Hammer Grotto
-needs = "(explosives or hammer) and kill-dinolfos"
+needs = "smash and kill-dinolfos"
 
 [[check]]
 hash = 6397182598322965076

@@ -2,7 +2,7 @@
 
 [[link]]
 to = 25
-needs = "zeldas-lullaby and (explosives or hammer)"
+needs = "zeldas-lullaby and smash"
 via = "walk"
 why = "the cracked wall to the shell blade alcove: a bomb or the hammer breaks it, and the alcove lies under the high water until the Lullaby lowers it"
 evidence = [

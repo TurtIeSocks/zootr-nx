@@ -78,44 +78,44 @@ guess = true
 [[link]]
 from = "b"
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "b"
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "drop"
-why = "drop 0.7 m; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "drop 0.7 m; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "b"
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "b"
 to = "n"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: explosives or hammer"
+why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: smash"
 
 [[link]]
 from = "b"
 to = "o"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "b"
 to = "o"
-needs = "explosives or hammer"
+needs = "smash"
 via = "drop"
-why = "drop 0.5 m; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "drop 0.5 m; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "c"
@@ -199,41 +199,41 @@ guess = true
 [[link]]
 from = "l"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "l"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: explosives or hammer"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "n"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: explosives or hammer"
+why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: smash"
 
 [[link]]
 from = "n"
 to = "h"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 12960902182455217518: explosives or hammer"
+why = "fall; Broken Rock A 01 12960902182455217518: smash"
 
 [[link]]
 from = "o"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "o"
 to = "i"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 5207698098030997501: explosives or hammer"
+why = "fall; Broken Rock A 01 5207698098030997501: smash"

@@ -2,20 +2,20 @@
 
 [[check]]
 hash = 5207698098030997501
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 5207698098030997501 in front: smash"
 part = "b"
 
 [[check]]
 hash = 9751605155924795623
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 9751605155924795623 in front: smash"
 part = "b"
 
 [[check]]
 hash = 12960902182455217518
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 12960902182455217518 in front: smash"
 part = "b"
 
 [[check]]

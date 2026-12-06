@@ -6,27 +6,27 @@
 [[check]]
 hash = 4293238463102171135
 name = "HF Tektite Grotto Child Crate 2"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 13505816572168486267
 name = "HF Tektite Grotto Child Crate 1"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
 
 [[check]]
 hash = 4706627579492125828
 name = "HF Tektite Grotto Adult Crate 2"
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 
 [[check]]
 hash = 13942975907881711341
 name = "HF Tektite Grotto Adult Crate 1" # guess: pond grotto by the drawbridge read as OoTR's Tektite Grotto
-needs = "(explosives or hammer) and iron-boots"
+needs = "smash and iron-boots"
 setting = "crates"
 
 # Child Lake Hylia's south islet, with the gossip stone: water all round
@@ -185,7 +185,7 @@ needs = "item:eyeball-frog"
 [[check]]
 hash = 4825657261695689152
 name = "HF Cow Grotto Cow"
-needs = "eponas-song and (explosives or hammer) and (sticks or fire)"
+needs = "eponas-song and smash and (sticks or fire)"
 setting = "cows"
 
 # The two in Lon Lon Ranch's stable.
