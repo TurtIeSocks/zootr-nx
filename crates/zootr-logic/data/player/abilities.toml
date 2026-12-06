@@ -9,6 +9,13 @@ adult-sword = "master-sword or (adult and item:biggorons-sword)"
 
 blue-fire = "adult and bottle"
 
+# A Deku Scrub that fights (not a Business Scrub) is beaten in two hits,
+# then a talk. Only a ranged hit, the hammer, Din's Fire, a bomb or its
+# own nut sent back off a shield lifts it out of the ground. Once it runs,
+# any weapon stops it (playtest 2026-11-22, the maintainer). The derived
+# `kill-scrub-deku` counts every melee hit, which can't reach it.
+beat-deku-scrub = "projectile or hammer or fire or bombs or (shield and melee)"
+
 # A blast: a bomb, or a bomb flower the Goron Bracelet picks up.
 bomb-flower = "explosives or goron-bracelet"
 
