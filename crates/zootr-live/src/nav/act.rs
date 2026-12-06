@@ -169,9 +169,15 @@ fn within_reach(went: &Went, short: Option<f32>, reach: f32) -> bool {
 
 /// How `use` acts on `placement`, or why it can't.
 pub(super) fn act_of(placement: &Placement) -> Result<Act> {
-    kinds::kind_of(&placement.name)
-        .and_then(|k| k.act)
-        .with_context(|| format!("{} isn't something `use` knows how to use", placement.name))
+    let name = &placement.name;
+    kinds::kind_of(name).and_then(|k| k.act).with_context(|| {
+        let pointer = kinds::climbs(name).then_some(kinds::USE_SAYS);
+        let said = format!("{name} isn't something `use` knows how to use");
+        match pointer {
+            Some(pointer) => format!("{said}: {pointer}"),
+            None => said,
+        }
+    })
 }
 
 /// The spot `use` walks to for `placement` over `graph`, for Link at `link`.
@@ -438,6 +444,26 @@ mod tests {
             .touch(&graph, thing, PathBuf::from("frames/use-77.png"))
             .unwrap();
         (used, eyes)
+    }
+
+    #[test]
+    fn a_ladder_or_a_wall_is_refused_with_a_pointer_to_climb_and_a_pot_without() {
+        let refusal = |name| {
+            format!(
+                "{:#}",
+                act_of(&placed(name, Some(1), [0.0; 3])).unwrap_err()
+            )
+        };
+        for name in ["Obj_FakeLadder", "Land_FakeIvyClimbable_A_01"] {
+            let said = refusal(name);
+            assert!(
+                said.contains("isn't something `use` knows how to use"),
+                "{said}"
+            );
+            assert!(said.ends_with("`climb` takes it"), "{said}");
+        }
+        let tree = refusal("Obj_FakeTree");
+        assert!(tree.ends_with("`use` knows how to use"), "{tree}");
     }
 
     #[test]

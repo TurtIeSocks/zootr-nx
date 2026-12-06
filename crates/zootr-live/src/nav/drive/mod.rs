@@ -20,8 +20,11 @@ use crate::play::Input;
 use crate::warp::Side;
 
 mod go;
+mod ride;
 
 pub use go::{How, Walk, go, go_using};
+pub use ride::Ride;
+use ride::{Hold, Leg};
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -41,10 +44,10 @@ const AHEAD: f32 = DASH_SPEED * MAX_LEG;
 const REACHED: f32 = 0.5;
 /// How near in height the top or foot of a climb is to be reached, in m:
 /// its top stands almost over its foot, so flat it's reached at once.
-const CLIMBED: f32 = 1.0;
+pub const CLIMBED: f32 = 1.0;
 /// How fast Link climbs, in m a second: up held 2 s took him 2.8 m up the
 /// Kokiri Forest vines and over the top (Mac, 2026-11-18).
-const CLIMB_SPEED: f32 = 1.4;
+pub const CLIMB_SPEED: f32 = 1.4;
 /// How near the floor at its foot a climb down ends, in m: on the Well
 /// ladder's last rung Link stood 0.4 m up it (Mac, 2026-11-18).
 const OFF_CLIMB: f32 = 0.2;
@@ -447,18 +450,6 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
         })
     }
 
-    /// Onto the climb down to `foot` from its top: facing it at its edge,
-    /// the game offers "A Climb Down". At the Well ladder it did 0.8 m
-    /// from the top's waypoint, not 0.9 m, and Link stops at the edge
-    /// (Mac, 2026-11-18), so he steps up to it first.
-    fn take_hold(&mut self, foot: [f32; 3]) -> Result<()> {
-        self.face(foot)?;
-        self.steer(foot, TAP_MS)?;
-        self.input.press("A")?;
-        sleep(self.settle);
-        Ok(())
-    }
-
     /// No route to `goal`: within [`STRAIGHT`] of it, one push straight at
     /// it, else no route. Short of it after the push, he was blocked if he
     /// stopped, as by the chest he walks to.
@@ -508,9 +499,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             return self.straight(goal, arrive, 0);
         };
         let (mut next, mut legs, mut blocked) = (1, 0, None::<[f32; 3]>);
-        // The waypoint whose climb down Link last took hold of, and the one
-        // whose hold missed, so he drops to its foot instead.
-        let (mut held, mut missed) = (None, None);
+        let mut hold = Hold::new(1);
         loop {
             let state = self.sense.state()?;
             if state.loading || state.map != map {
@@ -531,14 +520,10 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if flat(here, goal) <= arrive {
                 return Ok((None, legs));
             }
+            hold = hold.of(next);
             let last = next + 1 == waypoints.len();
             let climb = |w: Option<&Waypoint>| w.is_some_and(|w| w.via.is_climb());
-            let on = if held == Some(next) {
-                OFF_CLIMB
-            } else {
-                CLIMBED
-            };
-            let level = !via.is_climb() || (here[1] - target[1]).abs() <= on;
+            let level = !via.is_climb() || (here[1] - target[1]).abs() <= hold.on();
             // Either end of a climb is reached within CLIMBED: Link stopped
             // 0.4 m short of the Well ladder's top, at its edge (Mac,
             // 2026-11-18).
@@ -556,45 +541,26 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if start.elapsed() >= self.budget {
                 return Ok((Some(Reason::Budget), legs));
             }
-            let below = here[1] - target[1] > on;
-            if via.is_climb() && below && held != Some(next) {
-                self.take_hold(target)?;
-                held = Some(next);
-                continue;
-            }
             // In water, any leg swims: Link drifts off a walk into a river's
             // pool (Zora's River, Mac, 2026-11-18).
             let via = match via {
                 Via::Walk | Via::Drop | Via::Step if self.wet => Via::Swim(None),
                 via => via,
             };
-            let secs = lean_via(here, target, via);
-            let down = held == Some(next) && below && missed != Some(next);
-            if down {
-                // On the climb, down climbs down: steered at the foot, Link
-                // hung on the Well ladder until the budget ran out (Mac,
-                // 2026-11-18).
-                self.push("LDown", millis(secs))?;
-            } else {
-                // On land X isn't a dash: held at a waterfall's lip, Link
-                // stood still there (Zora's River, Mac, 2026-11-18).
-                // Nor on a floor under water in the Iron Boots.
-                let dash = (self.wet && !self.sunk).then_some(DASH);
-                self.steer_with(target, millis(secs), dash)?;
-            }
+            // On land X isn't a dash: held at a waterfall's lip, Link
+            // stood still there (Zora's River, Mac, 2026-11-18).
+            // Nor on a floor under water in the Iron Boots.
+            let dash = (self.wet && !self.sunk).then_some(DASH);
+            let Leg::Pushed { secs, now } = self.climb_leg(here, target, via, &mut hold, dash)?
+            else {
+                continue;
+            };
             legs += 1;
-            let now = self.sense.link()?;
             if super::shove::voided(here, now, secs * speed(via)) {
                 let state = self.sense.state()?;
                 if !state.loading && state.map == map {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
-            }
-            if down && here[1] - now[1] < OFF_CLIMB {
-                // No "A Climb Down" there: the Kokiri Forest vines run up
-                // beside their ledge, 3.2 m over the floor at their foot
-                // (Mac, 2026-11-18).
-                missed = Some(next);
             }
             if !stuck(here, now, secs * speed(via)) {
                 continue;
@@ -606,7 +572,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             let Ok(again) = plan(graph, now, goal) else {
                 return self.straight(goal, arrive, legs);
             };
-            (route, next, held, missed) = (again, 1, None, None);
+            (route, next, hold) = (again, 1, Hold::new(1));
         }
     }
 }

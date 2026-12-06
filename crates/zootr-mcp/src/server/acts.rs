@@ -220,6 +220,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         went: walk.went,
         warped: walk.warped,
         used: walk.used,
+        climb: walk.climb,
     };
     Ok(Said {
         frame: turn.and_then(Result::ok),
@@ -227,8 +228,8 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     })
 }
 
-/// `go` with `plan`'s answer: the route, else no route, given up. Any other
-/// failure fails.
+/// `go` with `plan`'s answer: the route, else no route, given up. Any
+/// other failure fails.
 fn planned(plan: anyhow::Result<route::Plan>) -> anyhow::Result<Said> {
     match plan {
         Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
@@ -283,11 +284,14 @@ struct Walked {
     warped: Option<arrive::Arrived>,
     #[serde(skip_serializing_if = "Option::is_none")]
     used: Option<Touched>,
+    /// The target is a ladder or a climbable wall.
+    #[serde(skip)]
+    climb: bool,
 }
 
 impl fmt::Display for Walked {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", self.went)?;
+        write!(f, "{}", self.went.said(self.climb))?;
         match &self.used {
             Some(touched) => write!(f, ", then {}", first(touched)),
             None => Ok(()),
@@ -456,6 +460,7 @@ mod tests {
             went,
             warped: None,
             used,
+            climb: false,
         })
     }
 
@@ -502,12 +507,52 @@ mod tests {
 
     #[test]
     fn a_plan_with_no_route_says_no_route_and_any_other_failure_fails() {
-        let said = planned(Err(NoRoute(Some("FakeLedge")).into())).unwrap();
+        let said = planned(Err(NoRoute {
+            why: Some("FakeLedge"),
+            climb: false,
+        }
+        .into()))
+        .unwrap();
         assert_eq!(
             (said.kind, said.outcome.as_str(), said.why.as_str()),
             (crate::Kind::GaveUp, "no route", "no route: FakeLedge")
         );
         assert!(planned(Err(anyhow!("the fake game stopped"))).is_err());
+    }
+
+    #[test]
+    fn go_with_no_route_to_a_climb_points_to_the_tool_that_rides_it() {
+        let walked = |climb, went| Walked {
+            went,
+            warped: None,
+            used: None,
+            climb,
+        };
+        let stopped = went(Done::GaveUp, Some(Reason::NoRoute));
+        let said = walked_said(&walked(true, stopped));
+        assert_eq!(said.outcome, "no route");
+        assert!(said.why.ends_with(", a climb: `climb` rides it"), "{said}");
+        assert!(!said.why.contains('\n'), "{said}");
+        let json = said.result().structured_content.unwrap();
+        assert!(json["evidence"].get("climb").is_none(), "{json}");
+        // Not a climb, or stopped for another reason: no pointer.
+        for said in [
+            walked_said(&walked(false, stopped)),
+            walked_said(&walked(true, went(Done::GaveUp, Some(Reason::Blocked)))),
+            walked_said(&walked(true, went(Done::Arrived, None))),
+        ] {
+            assert!(!said.why.contains("`climb`"), "{said}");
+        }
+        let plan = planned(Err(NoRoute {
+            why: Some("FakeLedge"),
+            climb: true,
+        }
+        .into()))
+        .unwrap();
+        assert_eq!(
+            plan.why, "no route: FakeLedge, a climb: `climb` rides it",
+            "{plan}"
+        );
     }
 
     /// A collect of a rupee that came to `outcome`, with one named value and

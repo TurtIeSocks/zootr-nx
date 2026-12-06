@@ -71,6 +71,13 @@ impl Went {
             left: Some(0.0),
         }
     }
+
+    /// This walk's line, ending with the pointer to `climb` when it found
+    /// no route to a ladder or a climbable wall (`climb`).
+    pub fn said(&self, climb: bool) -> String {
+        let no_route = self.reason == Some(Reason::NoRoute);
+        super::kinds::pointed(self.to_string(), climb && no_route)
+    }
 }
 
 impl fmt::Display for Went {
@@ -94,11 +101,14 @@ pub struct Gone {
     pub went: Went,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub used: Option<Used>,
+    /// The target is a ladder or a climbable wall.
+    #[serde(skip)]
+    pub climb: bool,
 }
 
 impl fmt::Display for Gone {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", self.went)?;
+        write!(f, "{}", self.went.said(self.climb))?;
         match &self.used {
             Some(used) => write!(f, "\n{used}"),
             None => Ok(()),
@@ -109,6 +119,35 @@ impl fmt::Display for Gone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_walk_with_no_route_to_a_climb_ends_with_the_pointer_in_both_lines() {
+        let went = |reason| Went {
+            result: Done::GaveUp,
+            reason,
+            secs: 1.0,
+            legs: 0,
+            left: Some(9.0),
+        };
+        let stopped = went(Some(Reason::NoRoute));
+        let line = "gave up (no route), 1.0 s, 0 legs, 9.0 m left";
+        assert_eq!(stopped.said(false), line);
+        assert_eq!(
+            stopped.said(true),
+            format!("{line}, a climb: `climb` rides it")
+        );
+        assert_eq!(
+            went(Some(Reason::Blocked)).said(true),
+            went(Some(Reason::Blocked)).to_string()
+        );
+        let gone = Gone {
+            went: stopped,
+            used: None,
+            climb: true,
+        };
+        assert_eq!(gone.to_string(), stopped.said(true));
+        assert!(!serde_json::to_string(&gone).unwrap().contains("climb"));
+    }
 
     #[test]
     fn a_walk_says_what_it_did_in_words_and_json() {
@@ -138,7 +177,11 @@ mod tests {
                 .contains(r#""reason":null"#)
         );
         // Without a `use` after it, `go` says just the walk.
-        let gone = Gone { went, used: None };
+        let gone = Gone {
+            went,
+            used: None,
+            climb: false,
+        };
         assert_eq!(
             serde_json::to_string(&gone).unwrap(),
             serde_json::to_string(&went).unwrap()

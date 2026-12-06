@@ -350,6 +350,25 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Ride a ladder or a climbable wall of the current map, by its
+    /// placement hash or a name the map places once: walk to the floor at
+    /// the end Link starts from (unless he stands on a block under it), then
+    /// mount and ride it. Says `climbed` (up or down, how far), or gives
+    /// up: `no hold` (and how far its bottom rung hangs over the floor, if
+    /// it does), `fell`, `no route`, `out of time`, `stuck`, `left map` or
+    /// `event`. A target with no climb link is refused with the nearest
+    /// climbs.
+    Climb {
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
+        /// Which way to ride: away from the end Link is nearer to when left
+        /// out.
+        #[arg(long, value_enum)]
+        way: Option<crate::dev::climb::Way>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// Land a pond fish by its placement hash or a name the map places
     /// once (fishsanity): cast from the shore nearest it, let it bite,
     /// strike and reel, renting the rod first if Link has none. Says
@@ -633,6 +652,23 @@ mod tests {
     }
 
     #[test]
+    fn a_climb_takes_a_target_and_a_way_up_or_down() {
+        assert!(parses("zootr dev climb 42"));
+        assert!(parses("zootr dev climb Obj_FakeLadder --way down --json"));
+        assert!(parses("zootr dev climb -40,118,20 --way up"));
+        assert!(!parses("zootr dev climb 42 --way sideways"));
+        assert!(!parses("zootr dev climb"));
+        let DevCommand::Climb { way, .. } = dev("zootr dev climb 42 --way down") else {
+            panic!()
+        };
+        assert_eq!(way, Some(crate::dev::climb::Way::Down));
+        let DevCommand::Climb { way, .. } = dev("zootr dev climb 42") else {
+            panic!()
+        };
+        assert_eq!(way, None);
+    }
+
+    #[test]
     fn time_reads_without_an_hour() {
         assert!(parses("zootr dev time"));
         assert!(parses("zootr dev time 18"));
@@ -668,6 +704,7 @@ mod tests {
             "push -40,118,20 --dir 3",
             "push 1 --to -40,118,20",
             "fish -40,118,20",
+            "climb -40,118,20",
             "use -40,118,20",
             "use -40,118,20 --close",
         ] {

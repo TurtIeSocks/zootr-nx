@@ -1,4 +1,4 @@
-//! The acts on the things of Link's map: `push` and `slay`.
+//! The acts on the things of Link's map: `push`, `climb` and `slay`.
 
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
@@ -6,6 +6,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use zootr_live::dev::climb::{self, Climbed};
 use zootr_live::dev::push::{self, Ended, Pushed, Way};
 use zootr_live::dev::{self, Lines, Quarry, Slain};
 use zootr_live::nav::shove;
@@ -19,6 +20,7 @@ use crate::slot::Reached;
 use crate::world::Known;
 
 pub(super) const PUSH: Tool = played!(push, Role::Act, graced(push::BUDGET));
+pub(super) const CLIMB: Tool = played!(climb, Role::Act, graced(climb::BUDGET));
 pub(super) const SLAY: Tool = played!(slay, Role::Act, graced(dev::BUDGET));
 
 /// `push`'s arguments.
@@ -37,6 +39,18 @@ pub struct Pushing {
     /// Pull it toward Link rather than push it away. For example `true`.
     #[serde(default)]
     pub pull: bool,
+}
+
+/// `climb`'s arguments.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+pub struct Climbing {
+    /// The ladder or climbable wall: a placement's hash, as `around` or
+    /// `find` gives it, or a name Link's map places once. For example
+    /// `"12345678901234567890"`.
+    pub target: String,
+    /// Up or down. Away from the end Link is nearer to when left out. For
+    /// example `up`.
+    pub way: Option<climb::Way>,
 }
 
 /// `slay`'s argument.
@@ -75,6 +89,29 @@ impl Server {
             Ok((target, toward, way))
         };
         self.reaching(PUSH, pushing, &context, ready, pushed).await
+    }
+
+    #[tool(
+        description = "Ride a ladder or a climbable wall of Link's map, up or down: walk to the end he starts from (unless he stands on a block under it), then mount and climb. Answers climbed, or gives up as no hold (with how far the bottom rung hangs over the floor), fell, no route, out of time, stuck, left map or event; a placement that is no climb, or an end Link already stands at, is refused before anything is pressed."
+    )]
+    async fn climb(
+        &self,
+        Parameters(climbing): Parameters<Climbing>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let ready = |_: &Runner, _: &Known, climbing: Climbing| {
+            let target = targeted("target", &climbing.target)?;
+            if target.point().is_some() {
+                let why = format!(
+                    "{} is a point: this takes a placement's hash or a name",
+                    climbing.target
+                );
+                return Err(Said::refused("bad target", why).into());
+            }
+            Ok((target, climbing.way))
+        };
+        self.reaching(CLIMB, climbing, &context, ready, climbed)
+            .await
     }
 
     #[tool(
@@ -131,6 +168,33 @@ fn pushed(
     Ok(shoved(&pushed))
 }
 
+/// `climb`'s verb: the placement's climb ridden, `way` or away from the
+/// nearer end.
+fn climbed(
+    game: Reached,
+    _: &Runner,
+    (target, way): (Target, Option<climb::Way>),
+) -> anyhow::Result<Said> {
+    let Reached {
+        dev, reader, input, ..
+    } = game;
+    let (romfs, dump) = reader.files();
+    let hash = target.hash(dev, romfs)?;
+    Ok(rode(&climb::climb(dev, input, romfs, dump, hash, way)?))
+}
+
+/// `climb`'s answer: done when it climbed, given up as how it ended
+/// otherwise, the ride in the evidence.
+fn rode(climbed: &Climbed) -> Said {
+    let ended = climbed.ended;
+    told(
+        ended == climb::Ended::Climbed,
+        &ended.to_string(),
+        first(climbed),
+        climbed,
+    )
+}
+
 /// `push`'s answer: done at its goal, or with no goal once the block
 /// moved; given up as how it ended otherwise. Its steps are counted, and
 /// the block is where the last left it.
@@ -182,6 +246,11 @@ mod tests {
                 "push",
                 json!({ "target": "FakeBlock", "to": "1,2,3", "pull": true }),
             ),
+            ("climb", json!({ "target": "FakeLadder" })),
+            (
+                "climb",
+                json!({ "target": HASH.to_string(), "way": "down" }),
+            ),
             ("slay", json!({ "target": "Enemy_FakeFoe" })),
             ("slay", json!({ "target": HASH.to_string() })),
             ("slay", json!({})),
@@ -205,6 +274,8 @@ mod tests {
                 "bad dir",
             ),
             ("push", json!({ "target": "FakeBlock", "to": "" }), "bad to"),
+            ("climb", json!({ "target": " " }), "bad target"),
+            ("climb", json!({ "target": "1,2,3" }), "bad target"),
             ("slay", json!({ "target": " " }), "bad target"),
             ("slay", json!({ "target": "1,2,3" }), "bad target"),
         ] {
@@ -277,6 +348,123 @@ mod tests {
         );
         assert!(said.get("frame").is_none(), "{said}");
         client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_placement_with_no_climb_link_is_refused_with_the_nearest_climbs_and_no_frame() {
+        let (client, world) = playing().await;
+        let nearby = |name: &str, hash| climb::Nearby {
+            name: name.into(),
+            hash,
+        };
+        world.fakes.refusing(climb::Refused::NotAClimb {
+            name: "Obj_FakePot".into(),
+            hash: HASH,
+            why: None,
+            nearest: vec![
+                nearby("Obj_FakeLadder", HASH + 1),
+                nearby("Obj_FakeWall", 7),
+            ],
+        });
+        let said = call(&client, "climb", json!({ "target": HASH.to_string() })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("not a climb")),
+            "{said}"
+        );
+        assert!(said.get("frame").is_none(), "{said}");
+        let why = said["why"].as_str().unwrap();
+        assert!(why.contains("Obj_FakeLadder"), "{why}");
+        assert_eq!(said["evidence"]["nearest"][0]["name"], "Obj_FakeLadder");
+        assert_eq!(
+            said["evidence"]["nearest"][0]["hash"],
+            (HASH + 1).to_string()
+        );
+        assert_eq!(said["evidence"]["nearest"][1]["hash"], "7");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_way_to_the_end_link_is_at_is_refused_with_no_frame() {
+        let (client, world) = playing().await;
+        world.fakes.refusing(climb::Refused::AlreadyAtEnd {
+            name: "Obj_FakeLadder".into(),
+            hash: HASH,
+            way: climb::Way::Up,
+        });
+        let said = call(&client, "climb", json!({ "target": HASH.to_string() })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"], &said["why"]),
+            (
+                &json!("refused"),
+                &json!("already at end"),
+                &json!("Obj_FakeLadder: Link is already at its top")
+            ),
+            "{said}"
+        );
+        assert!(said.get("frame").is_none(), "{said}");
+        client.cancel().await.unwrap();
+    }
+
+    fn ridden(ended: climb::Ended) -> Climbed {
+        Climbed {
+            hash: HASH,
+            name: "Obj_FakeLadder".into(),
+            way: climb::Way::Up,
+            ended,
+            gained: 3.5,
+            lost: 0.0,
+            secs: 4.0,
+            at: [1.0, 2.0, 3.0],
+            gap: Some(1.5),
+            walk: None,
+            ride: None,
+        }
+    }
+
+    #[test]
+    fn climb_is_done_only_when_it_climbed_and_says_how_else_it_ended() {
+        let climbed = rode(&ridden(climb::Ended::Climbed));
+        assert_eq!(
+            (climbed.kind, climbed.outcome.as_str()),
+            (crate::Kind::Done, "climbed")
+        );
+        assert!(climbed.why.starts_with("climbed up 3.5 m"), "{climbed}");
+        assert_eq!(climbed.evidence.unwrap()["hash"], json!(HASH));
+        for (ended, word) in [
+            (climb::Ended::NoHold, "no hold"),
+            (climb::Ended::Fell, "fell"),
+            (climb::Ended::NoRoute, "no route"),
+            (climb::Ended::OutOfTime, "out of time"),
+        ] {
+            let said = rode(&ridden(ended));
+            assert_eq!(
+                (said.kind, said.outcome.as_str()),
+                (crate::Kind::GaveUp, word)
+            );
+            assert!(!said.why.contains('\n'), "{said}");
+        }
+        let hung = rode(&ridden(climb::Ended::NoHold));
+        assert!(hung.why.contains("1.5 m over the floor"), "{hung}");
+    }
+
+    #[test]
+    fn climb_says_stuck_left_map_and_event_in_a_line_each() {
+        for (ended, word, line) in [
+            (
+                climb::Ended::Stuck,
+                "stuck",
+                "stuck: up 3.5 m, then no further",
+            ),
+            (climb::Ended::LeftMap, "left map", "left map after 3.5 m up"),
+            (climb::Ended::Event, "event", "event after 3.5 m up"),
+        ] {
+            let said = rode(&ridden(ended));
+            assert_eq!(
+                (said.kind, said.outcome.as_str(), said.why.as_str()),
+                (crate::Kind::GaveUp, word, line)
+            );
+        }
     }
 
     fn block(goal: Option<[f32; 3]>, ended: Ended, steps: Vec<Stepped>) -> Pushed {

@@ -14,6 +14,7 @@ use crate::live::Memory;
 use crate::nav::Level;
 use crate::nav::act;
 use crate::nav::graph::Graph;
+use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
 use crate::play::Input;
 use crate::warp::Placement;
@@ -62,6 +63,7 @@ pub fn go<M: Memory, I: Input>(
     Ok(Gone {
         went: went.went,
         used: went.used,
+        climb: went.climb,
     })
 }
 
@@ -71,6 +73,8 @@ pub struct Walk<W, U> {
     pub went: Went,
     pub warped: Option<W>,
     pub used: Option<U>,
+    /// The target is a ladder or a climbable wall.
+    pub climb: bool,
 }
 
 /// [`go`], the warp beside the placement made by `warp` (no side asked),
@@ -129,5 +133,6 @@ pub fn go_using<M: Memory, I: Input, W, U>(
         went,
         warped: warped_by,
         used,
+        climb: kinds::climbs(&placement.name),
     })
 }

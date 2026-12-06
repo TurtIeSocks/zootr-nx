@@ -686,6 +686,7 @@ mod tests {
                 left: Some(4.5),
             },
             used: None,
+            climb: false,
         }
     }
 
