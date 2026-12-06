@@ -1,5 +1,6 @@
 //! How a stand-in stands where it replaces something: on a shop's shelf,
-//! shrunk to fit under the one above, or where a placed actor stood.
+//! scaled to one size that fits under the one above, or where a placed
+//! actor stood.
 
 use anyhow::Result;
 use ounce_formats::{ActorPack, Byml, BymlDoc};
@@ -12,7 +13,7 @@ use crate::medallions;
 /// How a shelf item stands at a slot: the pose it plays, whether it
 /// spins, how far it rises, the turn its placement takes, its middle from
 /// its origin once placed ([`Hull::middle`]), and the even scale its
-/// placement takes (1 unless it shrinks to fit).
+/// placement takes ([`SHELF_BOX`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fit {
     pub pose: String,
@@ -26,15 +27,25 @@ pub struct Fit {
 /// The least a shelf item shrinks to. Nothing is expected to need it: a
 /// test names any item that does.
 pub(crate) const MIN_SCALE: f32 = 0.3;
+/// The most a shelf item grows to.
+pub(crate) const MAX_SCALE: f32 = 1.5;
+/// The box every shelf item is scaled to fit, the same in every shop: its
+/// height and its width across the spin ([`Hull::size`]), in metres. As
+/// tall as the seed and nut bundles, and no taller than the boss key grows
+/// at [`MAX_SCALE`], so both keys come out one size. Biggoron's Sword
+/// and the Hammer spin about one slot wide (`research/shops.md`, frames
+/// of 0.26, 0.32 and 0.40 m by 0.8 and 1.0 m, 2026-12-06).
+pub(crate) const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
 /// `turn` with `gap` up to the shelf above. It plays its own shop pose if
 /// a vanilla shop sells it in one, else the token's, and a model lying
-/// flat there stands up in the Deku Shield's. When standing, its spin's
-/// sweep passes the gap ([`heights::fits`]), it spins in its lean pose
-/// ([`lean_pose`]) if that fits. Else it spins standing, shrunk till it
-/// fits ([`shrink`]): tall items shrink rather than tip (the maintainer,
-/// 2026-12-06). Its lowest point then sits on the slot's seat.
+/// flat there stands up in the Deku Shield's. It leans instead in its lean
+/// pose ([`lean_pose`]) when only that one's spin passes the gap
+/// ([`heights::fits`]) at full size. Then it's scaled to [`SHELF_BOX`],
+/// and shrunk further if its spin still doesn't pass ([`shrink`]): every
+/// shelf item one size, in every shop (the maintainer, 2026-12-06). Its
+/// lowest point then sits on the slot's seat.
 pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -48,34 +59,20 @@ pub fn fit(
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
+    let fits = |shown: &Hull| gap.is_none_or(|gap| heights::fits(shown, &place, gap));
     let vanilla = vanilla_pose(&tables.actor, &item.name)?;
-    let upright = standing(tables, goods, item, vanilla.clone())?;
-    let spinning = |pose: String| -> Result<Option<Fit>> {
-        let shown = hull(&pose)?;
-        let fits = gap.is_none_or(|gap| heights::fits(&shown, &place, gap));
-        Ok(fits.then(|| Fit {
-            rise: anchor - shown.lo(&place),
-            pose,
-            spin: true,
-            rotate: None,
-            middle: shown.middle(&place, true),
-            scale: 1.0,
-        }))
-    };
-    if let Some(fit) = spinning(upright.clone())? {
-        return Ok(fit);
-    }
-    if let Some(lean) = lean_pose(&tables.actor, &item.name, true)?
-        && let Some(fit) = spinning(lean)?
+    let mut pose = standing(tables, goods, item, vanilla)?;
+    if !fits(&hull(&pose)?)
+        && let Some(lean) = lean_pose(&tables.actor, &item.name, true)?
+        && fits(&hull(&lean)?)
     {
-        return Ok(fit);
+        pose = lean;
     }
-    let gap = gap.expect("with no gap, the upright pose fits");
-    let shown = hull(&upright)?;
-    let scale = shrink(&shown, &place, gap);
+    let shown = hull(&pose)?;
+    let scale = shrink(&shown, &place, gap, normal(&shown, SHELF_BOX));
     let shown = shown.scaled(scale);
     Ok(Fit {
-        pose: upright,
+        pose,
         spin: true,
         rise: anchor - shown.lo(&place),
         rotate: None,
@@ -84,14 +81,21 @@ pub fn fit(
     })
 }
 
-/// The largest whole hundredth under 1 that `item`'s spin, scaled by it at
-/// `place`, passes `gap` at, down to [`MIN_SCALE`].
-fn shrink(item: &Hull, place: &Turn, gap: f32) -> f32 {
-    let floor = (MIN_SCALE * 100.0) as u8;
-    (floor..100)
+/// The scale that brings `item` into `size` (height, then width across
+/// its spin), within [`MIN_SCALE`] and [`MAX_SCALE`].
+fn normal(item: &Hull, [height, width]: [f32; 2]) -> f32 {
+    let (h, w) = item.size();
+    (height / h).min(width / w).clamp(MIN_SCALE, MAX_SCALE)
+}
+
+/// The largest whole hundredth up to `most` that `item`'s spin, scaled by
+/// it at `place`, passes `gap` at, down to [`MIN_SCALE`].
+fn shrink(item: &Hull, place: &Turn, gap: Option<f32>, most: f32) -> f32 {
+    let hundredths = |s: f32| (s * 100.0 + 1e-3).floor() as u8;
+    (hundredths(MIN_SCALE)..=hundredths(most))
         .rev()
         .map(|h| f32::from(h) / 100.0)
-        .find(|&s| heights::fits(&item.scaled(s), place, gap))
+        .find(|&s| gap.is_none_or(|gap| heights::fits(&item.scaled(s), place, gap)))
         .unwrap_or(MIN_SCALE)
 }
 
@@ -227,28 +231,81 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::standins::OWN_POSE;
+    use ounce_formats::Romfs;
+
+    /// A 1 m post, upright.
+    fn post(height: f32) -> Hull {
+        let points = [[0.0; 3], [0.0, height, 0.0]];
+        Hull::posed(heights::Kind::Mesh, &points, &[heights::IDENTITY])
+    }
+
+    #[test]
+    fn an_item_scales_to_the_box_within_its_bounds() {
+        let wide = Hull::posed(
+            heights::Kind::Mesh,
+            &[[-1.0, 0.0, 0.0], [1.0, 0.5, 0.0]],
+            &[heights::IDENTITY],
+        );
+        // Height binds a post, width a bar, each to its own side of the box.
+        assert_eq!(normal(&post(0.64), [0.32, 1.0]), 0.5);
+        assert_eq!(normal(&wide, [0.32, 1.0]), 0.5);
+        // A tiny item grows no further than the most, a huge one shrinks no
+        // further than the least.
+        assert_eq!(normal(&post(0.01), [0.32, 1.0]), MAX_SCALE);
+        assert_eq!(normal(&post(10.0), [0.32, 1.0]), MIN_SCALE);
+    }
 
     #[test]
     fn a_tall_item_shrinks_by_the_least_hundredth_that_fits() {
-        let post = Hull::posed(
-            heights::Kind::Mesh,
-            &[[0.0; 3], [0.0, 1.0, 0.0]],
-            &[heights::IDENTITY],
-        );
         // A 1 m post under 0.8 m shrinks to 0.8, no further.
-        assert_eq!(shrink(&post, &UPRIGHT, 0.8), 0.8);
-        assert_eq!(shrink(&post, &UPRIGHT, 0.795), 0.79);
+        assert_eq!(shrink(&post(1.0), &UPRIGHT, Some(0.8), 1.0), 0.8);
+        assert_eq!(shrink(&post(1.0), &UPRIGHT, Some(0.795), 1.0), 0.79);
+        // It never grows past the box's scale, fits or not.
+        assert_eq!(shrink(&post(1.0), &UPRIGHT, Some(0.8), 0.5), 0.5);
+        assert_eq!(shrink(&post(1.0), &UPRIGHT, None, 1.2), 1.2);
         // Under too little it stops at the floor.
-        assert_eq!(shrink(&post, &UPRIGHT, 0.1), MIN_SCALE);
+        assert_eq!(shrink(&post(1.0), &UPRIGHT, Some(0.1), 1.0), MIN_SCALE);
     }
 
-    /// Every pool item spins on every shelf slot, shrunk no further than
-    /// fits and never below the floor. A key copy measures as its key
-    /// (`key_tints`' tests).
+    /// At each shop slot, named, its turn and gap, and how each of `items`
+    /// fits there, with its hull in the pose it plays, unscaled.
+    type AtSlot = (String, Turn, Option<f32>, Vec<(Fit, Hull)>);
+
+    fn at_every_slot(romfs: &Romfs, items: &[ActorPack]) -> Vec<AtSlot> {
+        let tables = Tables::load(romfs).unwrap();
+        let slots = crate::shops::slots(romfs).unwrap();
+        let gaps = crate::shops::gaps(romfs, &tables, &slots).unwrap();
+        (slots.iter())
+            .map(|slot| {
+                let goods = ActorPack::load(romfs, &slot.goods).unwrap();
+                let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
+                let plank = heights::plank(slot.hash());
+                let fits = (items.iter())
+                    .map(|pack| {
+                        let fit = fit(&tables, &goods, pack, turn, gap.copied(), plank).unwrap();
+                        let shown = heights::shown(&goods, pack, Role::Shelf, Some(&fit.pose));
+                        let hull = shown.unwrap().hull(&tables.actor, &pack.name).unwrap();
+                        (fit, hull)
+                    })
+                    .collect();
+                let name = format!("{} {}", slot.shop, slot.number);
+                (name, heights::euler(turn), gap.copied(), fits)
+            })
+            .collect()
+    }
+
+    fn packs(romfs: &Romfs, names: &[&Name]) -> Vec<ActorPack> {
+        (names.iter())
+            .map(|n| ActorPack::load(romfs, n).unwrap())
+            .collect()
+    }
+
+    /// Every pool item spins on every shelf slot inside the box, under the
+    /// shelf above, and never below the floor. A key copy measures as its
+    /// key (`key_tints`' tests).
     #[test]
-    fn every_shelf_item_spins_upright_shrunk_at_most_to_fit() {
+    fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
         let Some(romfs) = dev_dump() else { return };
-        let tables = Tables::load(&romfs).unwrap();
         let mut items: Vec<String> = (crate::checks::all(&romfs).unwrap().into_iter())
             .map(|c| c.item)
             .collect();
@@ -257,54 +314,60 @@ mod tests {
         let packs: Vec<ActorPack> = (items.iter())
             .map(|i| ActorPack::load(&romfs, i).unwrap())
             .collect();
-        let slots = crate::shops::slots(&romfs).unwrap();
-        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
         let mut wrong = Vec::new();
-        for slot in &slots {
-            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
-            let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
-            let plank = heights::plank(slot.hash());
-            for pack in &packs {
-                let fit = fit(&tables, &goods, pack, turn, gap.copied(), plank).unwrap();
-                let shown = heights::shown(&goods, pack, Role::Shelf, Some(&fit.pose)).unwrap();
-                let hull = shown.hull(&tables.actor, &pack.name).unwrap();
-                let fits = gap.is_none_or(|g| {
-                    heights::fits(&hull.scaled(fit.scale), &heights::euler(turn), *g)
-                });
-                if !(fit.spin && fit.rotate.is_none() && fits) {
-                    wrong.push(format!(
-                        "{} {} {}: {fit:?}",
-                        slot.shop, slot.number, pack.name
-                    ));
+        for (slot, turn, gap, fits) in at_every_slot(&romfs, &packs) {
+            for (pack, (fit, hull)) in packs.iter().zip(fits) {
+                let shown = hull.scaled(fit.scale);
+                let (h, w) = shown.size();
+                let boxed = h <= SHELF_BOX[0] + 0.01 && w <= SHELF_BOX[1] + 0.01;
+                let under = gap.is_none_or(|g| heights::fits(&shown, &turn, g));
+                if !(fit.spin && fit.rotate.is_none() && under && boxed && fit.scale >= MIN_SCALE) {
+                    wrong.push(format!("{slot} {}: {h:.3}x{w:.3} {fit:?}", pack.name));
                 }
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
+    /// The maintainer's playtest (2026-12-06): the Heart Container and a
+    /// silver rupee read far too big, and the small key larger than the
+    /// boss key. Each ends as tall as the box, the keys alike.
     #[test]
-    fn the_heart_container_shrinks_on_the_kokiri_shelves_and_nuts_and_big_items_do_not() {
+    fn the_big_items_shrink_and_the_two_keys_come_out_one_size() {
         let Some(romfs) = dev_dump() else { return };
-        let tables = Tables::load(&romfs).unwrap();
-        let slots = crate::shops::slots(&romfs).unwrap();
-        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
-        let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
-        let scale = |slot: &crate::shops::Slot, item: &Name| {
-            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
-            let pack = ActorPack::load(&romfs, item).unwrap();
-            let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
-            let plank = heights::plank(slot.hash());
-            fit(&tables, &goods, &pack, turn, gap.copied(), plank)
-                .unwrap()
-                .scale
-        };
-        for slot in kokiri {
-            let heart = scale(slot, actor::OBJ_HEART_CONTAINER);
-            assert!(heart < 1.0, "{}: {heart}", slot.number);
-            // Biggoron's Sword and the Megaton Hammer already spin there
-            // at full size (the maintainer asked after both, 2026-12-06).
-            for item in [item::DEKU_NUT, item::SWORD_BIGGORON, item::HAMMER] {
-                assert_eq!(scale(slot, item), 1.0, "{} {item}", slot.number);
+        let items = [
+            actor::OBJ_HEART_CONTAINER,
+            actor::OBJ_RUPEE_SILVER,
+            actor::OBJ_DUNGEON_SMALL_KEY,
+            item::DUNGEON_BOSS_KEY,
+        ];
+        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+            let heights: Vec<f32> = (fits.iter())
+                .map(|(fit, hull)| hull.scaled(fit.scale).size().0)
+                .collect();
+            let [heart, rupee, small, boss] = heights[..] else {
+                unreachable!()
+            };
+            for (name, h) in [("heart", heart), ("rupee", rupee)] {
+                assert!((h - SHELF_BOX[0]).abs() < 0.01, "{slot} {name}: {h}");
+            }
+            assert!(
+                (small - boss).abs() / boss < 0.03,
+                "{slot}: {small} vs {boss}"
+            );
+        }
+    }
+
+    /// Biggoron's Sword and the Megaton Hammer, which the maintainer asked
+    /// after (2026-12-06), are scaled like everything else: neither is left
+    /// at its own size.
+    #[test]
+    fn biggorons_sword_and_the_hammer_shrink_to_the_box() {
+        let Some(romfs) = dev_dump() else { return };
+        let items = [item::SWORD_BIGGORON, item::HAMMER];
+        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+            for ((fit, _), name) in fits.iter().zip(items) {
+                assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
             }
         }
     }

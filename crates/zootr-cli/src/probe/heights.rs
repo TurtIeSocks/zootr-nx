@@ -479,10 +479,12 @@ pub(super) fn shelves(
         let hull =
             heights::shown(&goods, &goods, Role::Shelf, None)?.hull(&tables.actor, &slot.goods)?;
         let gap = gaps.get(&slot.hash()).copied();
+        let (height, width) = hull.size();
         println!(
-            "{} {}: {}  y {:.4}  rot {:.3?}  bottom {:+.4} ({:?})  gap {}",
+            "{} {} (#{}): {}  y {:.4}  rot {:.3?}  bottom {:+.4} ({:?})  gap {}  size {height:.3}x{width:.3}",
             slot.shop,
             slot.number,
+            slot.hash(),
             slot.goods,
             slot.pos[1],
             slot.rotate.unwrap_or_default(),
@@ -510,12 +512,12 @@ pub(super) fn shelves(
             )?;
             // Its whole box's middle, still, beside the middle the cursor
             // takes: a spin's off-axis sweep shows as their difference.
-            let still = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose))?
-                .hull(&tables.actor, &pack.name)?
-                .scaled(fit.scale)
-                .middle(&heights::euler(turn), false);
+            let shown = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose))?
+                .hull(&tables.actor, &pack.name)?;
+            let (height, width) = shown.size();
+            let still = shown.scaled(fit.scale).middle(&heights::euler(turn), false);
             println!(
-                "    {item}: pose {}{}  rise {:+.4}  turn {}  scale {:.2}  middle {:+.3?}  box {:+.3?}",
+                "    {item}: pose {}{}  rise {:+.4}  turn {}  size {height:.3}x{width:.3}  scale {:.2}  middle {:+.3?}  box {:+.3?}",
                 fit.pose,
                 if fit.spin { "" } else { " (still)" },
                 fit.rise,

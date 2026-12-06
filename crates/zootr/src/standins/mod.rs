@@ -146,7 +146,7 @@ pub enum Stand {
 /// What a holder writes on a stand-in's placement: how far it rises, and
 /// on a shelf the turn it leans by, its middle from its origin, where the
 /// shop cursor goes ([`crate::shops::cursors`]), and the even scale it
-/// shrinks to.
+/// takes.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Placed {
     pub rise: f32,

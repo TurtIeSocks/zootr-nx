@@ -312,6 +312,14 @@ impl Hull {
             })
     }
 
+    /// Its height on its own up and its width across the shelf's spin
+    /// about that up: twice the farthest any point reaches from the axis.
+    pub fn size(&self) -> (f32, f32) {
+        let (lo, hi) = self.along([0.0, 1.0, 0.0]);
+        let out = (self.points.iter()).fold(0.0f32, |w, p| w.max(p[0].hypot(p[2])));
+        (hi - lo, 2.0 * out)
+    }
+
     /// Whether it lies flat: thinner upright than half its narrower side
     /// across.
     pub(crate) fn flat(&self) -> bool {

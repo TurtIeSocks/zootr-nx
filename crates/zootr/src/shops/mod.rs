@@ -730,15 +730,20 @@ mod tests {
         // Its cursor entry stands where it does, risen, and moves the
         // cursor onto its middle: spinning upright and centred on its
         // origin, the Hookshot's middle is its origin, so the cursor comes
-        // down by the lift.
+        // down by the lift, give or take the millimetre its scale moves it.
         assert_eq!(cursors.len(), shelves.stands.len());
         let [x, y, z] = goron.pos;
         let entry = cursors::entry([x, y, z], rise, fit.middle);
         assert!(cursors.contains(&entry), "{entry:?} in {cursors:?}");
         assert!(fit.spin);
         let lift = (cursors::LIFT * 1000.0) as i16;
-        assert_eq!(entry.by, [0, -lift, 0]);
-        let placing = |f: &&String| f.contains("+=") || f.contains(".Rotate.");
+        let [bx, by, bz] = entry.by;
+        assert!(
+            (bx, bz) == (0, 0) && (by + lift).abs() <= 1,
+            "{:?}",
+            entry.by
+        );
+        let placing = |f: &&String| ["+=", ".Rotate.", ".Scale."].iter().any(|p| f.contains(p));
         assert_eq!(fields.len() - fields.iter().filter(placing).count(), placed);
         // One Hookshot: no sign names a count, so no sign is renamed. Each
         // stands gated off, which `steps.rs` reads.
