@@ -5,7 +5,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Msbt, messages, replace_file};
+use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::{paged, word};
@@ -251,11 +251,26 @@ pub(crate) fn spoken(
                 false => area,
             };
             let line = voiced(hint.line, &item, &place, english);
-            msbt.set(&label(hint.spec.file, hint.line.at), &paged(&msbt, &line))?;
+            let at = label(hint.spec.file, hint.line.at);
+            let mut parts = opening(&msbt, &at)?;
+            parts.extend(paged(&msbt, &line));
+            msbt.set(&at, &parts)?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
     }
     Ok(data)
+}
+
+/// The tags `label`'s line opens with, before its first word: the voice
+/// and the face its speaker says it with (Mido's call-out, a cursed son's
+/// groan). Our line keeps them, so the speaker still sounds as the game has
+/// him.
+fn opening(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
+    let parts = msbt.get(label)?.unwrap_or_default();
+    Ok(parts
+        .into_iter()
+        .take_while(|p| matches!(p, Part::Tag(_)))
+        .collect())
 }
 
 /// The label a line's text lives under in `file`'s message file.
@@ -775,6 +790,27 @@ mod tests {
             .item
             .clone();
         crate::names::pretty(&item)
+    }
+
+    /// A line that opens with its speaker's voice keeps it: the fourth
+    /// son's groan before "Yeaaarrgh!".
+    #[test]
+    fn a_hint_keeps_the_tags_its_line_opens_with() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        let answered = dedicated(&tokens(), &token_settings());
+        let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+        let son = actor::NPC_SKULL_CHILD_004;
+        let tags = |data: &[u8]| {
+            let sarc = Sarc::new(data).unwrap();
+            let msbt = Msbt::parse(sarc.get_data(&message(son)).unwrap()).unwrap();
+            opening(&msbt, "Talk_00").unwrap()
+        };
+        assert!(!tags(&data).is_empty(), "the game's line opens with a tag");
+        assert_eq!(tags(&after), tags(&data));
     }
 
     #[test]
