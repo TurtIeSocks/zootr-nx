@@ -24,7 +24,7 @@ pub mod stream;
 pub mod timings;
 mod world;
 
-pub use build::Build;
+pub use build::{Build, word as build_word};
 pub use check::{Checked, check};
 pub use end::{End, Finished};
 pub use frame::{Play, Reach, Run, SENSE};

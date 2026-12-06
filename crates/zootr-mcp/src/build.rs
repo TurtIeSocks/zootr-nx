@@ -1,8 +1,7 @@
 //! Which build a server is, and whether a start is written for it.
 
-use std::fmt;
-
 use std::error::Error;
+use std::fmt;
 
 /// The build a start or a server that names none is.
 const MAIN: &str = "main";
@@ -13,6 +12,14 @@ const MAIN: &str = "main";
 pub struct Build {
     pub name: String,
     pub commit: Option<String>,
+}
+
+/// `text` as a build's name, for the command line: one plain word.
+pub fn word(text: &str) -> Result<String, String> {
+    match zootr::kept::plain(text) {
+        true => Ok(text.to_owned()),
+        false => Err(format!("a build is one plain word, not {text:?}")),
+    }
 }
 
 /// A start written for another build: its `Display` is the line the lead
@@ -107,6 +114,13 @@ mod tests {
         let main =
             format!("start fake-start is for build fake-branch and this server is main's: {next}");
         assert_eq!(said(&Build::default(), Some("fake-branch")), main);
+    }
+
+    #[test]
+    fn the_servers_build_is_one_plain_word() {
+        assert_eq!(word("fake-branch").unwrap(), "fake-branch");
+        let said = word("fake branch/1").unwrap_err();
+        assert_eq!(said, "a build is one plain word, not \"fake branch/1\"");
     }
 
     #[test]

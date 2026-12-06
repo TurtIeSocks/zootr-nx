@@ -19,7 +19,7 @@ struct Cli {
 #[derive(Args)]
 struct Built {
     /// Which build this binary is. A start for another build is refused.
-    #[arg(long, value_name = "NAME")]
+    #[arg(long, value_name = "NAME", value_parser = zootr_mcp::build_word)]
     build: Option<String>,
     /// Free text about the build, for the report: a short commit, say.
     #[arg(long, value_name = "TEXT")]
