@@ -37,6 +37,15 @@ pub struct Line {
     pub note: String,
 }
 
+impl Line {
+    /// Whether this is the hook patch of the mod in `folder`. A build names
+    /// a mod by its folder (`zootr`) or, since the ahead-of-time build's
+    /// 4.0, by its id (`local/zootr`), whose last part is the folder.
+    pub fn is_hook_of(&self, folder: &str) -> bool {
+        self.file == patch::EXEFS && self.mod_name.rsplit('/').next() == Some(folder)
+    }
+}
+
 /// The kind of a patch file the build refused, its reason in the note.
 const UNSUPPORTED: &str = "unsupported";
 
@@ -104,11 +113,8 @@ pub fn status(target: &Target) -> Option<Status> {
         return target.rebuild.is_some().then_some(Status::Unrecorded);
     };
     let name = target.mod_dir.file_name().map(|n| n.to_string_lossy());
-    // A build names a mod by its folder (`zootr`) or, since the ahead-of-time
-    // build's 4.0, by its id (`local/zootr`), whose last part is the folder.
-    let folder = |l: &Line| l.mod_name.rsplit('/').next().map(str::to_owned);
-    let ours = (parse(&text).into_iter())
-        .find(|l| folder(l).as_deref() == name.as_deref() && l.file == patch::EXEFS);
+    let ours =
+        (parse(&text).into_iter()).find(|l| name.as_deref().is_some_and(|n| l.is_hook_of(n)));
     let installed = std::fs::read(patch::exefs(&target.mod_dir)).ok();
     let installed = installed.map(|b| format!("{:08x}", fnv1a(&b)));
     // With no patch installed, a build of today's code patch plays
