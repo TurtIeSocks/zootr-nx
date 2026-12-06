@@ -193,21 +193,31 @@ fn searched(kind: Kind, here: Option<&Here>) -> Option<Searched> {
     }
 }
 
-/// The names of `known` matching `text`, best first, each once.
+/// The names of `known` matching `text`, best first, each once: the
+/// name itself whatever its case (as written first), then the names
+/// holding it, shortest first, then near misses.
 pub fn ranked<'a>(text: &str, known: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
     let lower = text.to_lowercase();
     let known: BTreeSet<&str> = known.into_iter().collect();
     let holds = |k: &str| k.to_lowercase().contains(&lower);
     let mut holding: Vec<&str> = (known.iter().copied())
-        .filter(|&k| k != text && holds(k))
+        .filter(|&k| !exactly(k, text) && holds(k))
         .collect();
     holding.sort_by_key(|k| k.len());
     let near = nearest::near(text, known.iter().copied());
-    let exact = known.get(text).copied();
+    let mut exact: Vec<&str> = (known.iter().copied())
+        .filter(|&k| exactly(k, text))
+        .collect();
+    exact.sort_by_key(|&k| k != text);
     (exact.into_iter())
         .chain(holding)
         .chain(near.into_iter().filter(|&k| !holds(k)))
         .collect()
+}
+
+/// Whether `name` is `text`, whatever the case of either.
+fn exactly(name: &str, text: &str) -> bool {
+    name.to_lowercase() == text.to_lowercase()
 }
 
 fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
@@ -229,7 +239,7 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
     let names = ranked(text, hashed.iter().map(|p| p.name.as_str()));
     let lower = text.to_lowercase();
     let how = |name: &str| match name {
-        _ if name == text => 0,
+        _ if exactly(name, text) => 0,
         _ if name.to_lowercase().contains(&lower) => 1,
         _ => 2,
     };
@@ -343,6 +353,12 @@ mod tests {
             names("hookshot", &known)[..2],
             ["FakeHookshot", "fakehookshot"]
         );
+        assert_eq!(
+            names("fakehookshot", &known)[..2],
+            ["fakehookshot", "FakeHookshot"],
+            "the exact name whatever its case, as written first"
+        );
+        assert_eq!(names("fakehookshottip", &known)[0], "FakeHookshotTip");
         assert_eq!(names("Swrod", &known), ["Sword"], "a near miss");
         assert!(names("Shield", &known).is_empty());
         assert_eq!(names("Sword", &["Sword", "Sword"]), ["Sword"], "each once");
@@ -431,6 +447,10 @@ mod tests {
             [4, 2, 3, 1],
             "the exact name, then the rest by distance"
         );
+        let first: Vec<_> = (things("obj_fakechest", &here).iter())
+            .map(|h| h.hash.unwrap())
+            .collect();
+        assert_eq!(first[..2], [4, 2], "exact whatever the case");
     }
 
     #[test]

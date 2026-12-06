@@ -496,14 +496,17 @@ fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
 }
 
 /// The answer a verb's typed `result` gives, `done` or not, as `outcome`
-/// for the one line `why`: the result is the evidence.
+/// for the one line `why`: the result is the evidence, its lists of
+/// changed values cut ([`crate::said::cut`]).
 fn told(done: bool, outcome: &str, why: String, result: &impl Serialize) -> Said {
     let said = match done {
         true => Said::done(outcome, why),
         false => Said::gave_up(outcome, why),
     };
+    let mut evidence = json!(result);
+    crate::said::cut(&mut evidence);
     Said {
-        evidence: Some(json!(result)),
+        evidence: Some(evidence),
         ..said
     }
 }

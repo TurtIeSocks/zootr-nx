@@ -91,15 +91,21 @@ static LEVELS: Kept<Key, Level> = Kept::new(4);
 /// files, which never change while the dump stays.
 static PLACED: Kept<(PathBuf, String), Vec<Placement>> = Kept::new(4);
 
+/// The placements of `map` in `game`'s dump: `read` once, then kept.
+fn placements(
+    game: &Path,
+    map: &str,
+    read: impl FnOnce() -> Result<Vec<Placement>>,
+) -> Result<Arc<Vec<Placement>>> {
+    PLACED.get((game.into(), map.to_owned()), read)
+}
+
 /// [`Level::read`] with its collision floors ([`Level::with_floors`]),
 /// built once per map, age and waters.
 pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
     let state = dev.state()?;
-    let placed = timed("placements", || {
-        PLACED.get((game.into(), state.map.clone()), || {
-            warp::placements_in(romfs, &state.map)
-        })
-    })?;
+    let read = || warp::placements_in(romfs, &state.map);
+    let placed = timed("placements", || placements(game, &state.map, read))?;
     let flags = timed("water flags", || super::water_flags(dev, &placed));
     let key = Key::of(game, &state.map, state.child, flags);
     let (map, child, flags) = (key.map.clone(), key.child, key.flags.clone());
@@ -152,6 +158,21 @@ mod tests {
         let kept: Kept<&str, u32> = Kept::new(2);
         assert!(kept.get("village", || anyhow::bail!("no dump")).is_err());
         assert_eq!(*kept.get("village", || Ok(7)).unwrap(), 7);
+    }
+
+    #[test]
+    fn a_maps_placements_are_read_from_the_dump_once() {
+        let reads = Cell::new(0);
+        let read = || {
+            reads.set(reads.get() + 1);
+            Ok(vec![])
+        };
+        let game = Path::new("FakePlacements.dump");
+        placements(game, "FakeVillage_Child", read).unwrap();
+        placements(game, "FakeVillage_Child", read).unwrap();
+        assert_eq!(reads.get(), 1, "the second call read nothing");
+        placements(game, "FakeField_Child", read).unwrap();
+        assert_eq!(reads.get(), 2, "another map is its own");
     }
 
     fn flags(named: &[(&str, bool)]) -> BTreeMap<String, bool> {

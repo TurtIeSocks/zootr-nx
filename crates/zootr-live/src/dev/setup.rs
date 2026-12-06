@@ -377,12 +377,29 @@ impl fmt::Display for Value {
 /// the hook. A read that fails fails it: only a value the game says it
 /// doesn't hold is none.
 pub fn value(gd: &GameData, name: &str, game: Option<&Game>) -> Result<Value> {
+    valued(gd, name, game, true)
+}
+
+/// [`value`] as the app's dev panel shows it: what the value is, whatever
+/// became of the read, which shows as none when it failed.
+pub fn value_shown(gd: &GameData, name: &str, game: Option<&Game>) -> Result<Value> {
+    valued(gd, name, game, false)
+}
+
+/// What a `read` of a value gives: none for a value the game doesn't hold
+/// ([`live::Unheld`]); any other failure fails it when `strict`, else is
+/// none too.
+fn held(read: Option<Result<String>>, strict: bool) -> Result<Option<String>> {
+    match read.transpose() {
+        Err(e) if e.is::<live::Unheld>() || !strict => Ok(None),
+        read => read,
+    }
+}
+
+fn valued(gd: &GameData, name: &str, game: Option<&Game>, strict: bool) -> Result<Value> {
     let info = gd.info(name)?;
     let hash = live::hash(name)?;
-    let live = match game.map(|g| g.get(gd, hash)).transpose() {
-        Err(e) if e.is::<live::Unheld>() => None,
-        read => read?,
-    };
+    let live = held(game.map(|g| g.get(gd, hash)), strict)?;
     Ok(Value {
         info,
         game: game.is_some(),
@@ -433,6 +450,17 @@ mod tests {
     use super::*;
     use crate::config::TestSetup;
     use crate::known::{flag, flow, item, map};
+
+    #[test]
+    fn a_value_the_game_doesnt_hold_is_none_and_another_failure_fails_but_in_the_app() {
+        let unheld = || Some(Err(live::Unheld(0xdead).into()));
+        let lost = || Some(Err(anyhow!("FakeConnection lost")));
+        assert_eq!(held(unheld(), true).unwrap(), None);
+        assert!(held(lost(), true).is_err());
+        assert_eq!(held(lost(), false).unwrap(), None, "the app shows none");
+        assert_eq!(held(Some(Ok("3".into())), true).unwrap(), Some("3".into()));
+        assert_eq!(held(None, true).unwrap(), None, "no game");
+    }
 
     #[test]
     fn an_apply_says_what_it_did_then_the_goals_met_before() {

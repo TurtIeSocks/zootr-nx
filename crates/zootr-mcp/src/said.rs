@@ -5,6 +5,7 @@ use std::fmt;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde::Serialize;
 use serde_json::Value;
+use zootr::gamedata::GameData;
 use zootr::world::Era;
 use zootr_live::dev::UnknownPlace;
 use zootr_live::dev::arrive;
@@ -15,9 +16,10 @@ use zootr_live::target;
 /// number as a double.
 const EXACT: u64 = 1 << 53;
 
-/// The keys whose numbers are ids (a placement's hash, a seed): text
-/// whatever their size, so a client sends back what it read.
-const IDS: [&str; 5] = ["hash", "seed", "abyss", "target", "holder"];
+/// The keys whose numbers are ids (a placement's hash, a seed, a live
+/// actor's model): text whatever their size, so a client sends back what
+/// it read.
+const IDS: [&str; 6] = ["hash", "seed", "abyss", "target", "holder", "model"];
 
 /// How a call ended. Each is an answer, never a protocol error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -208,6 +210,25 @@ fn id(value: &mut Value) {
     }
 }
 
+/// `evidence` with each list of values that changed (`changed`) cut to
+/// those the game names, the rest counted beside it as `unnamed`: a
+/// player reads no bare hash. Flags stay whole.
+pub fn cut(evidence: &mut Value) {
+    match evidence {
+        Value::Object(fields) => {
+            if let Some(Value::Array(changed)) = fields.get_mut("changed") {
+                let all = changed.len();
+                changed.retain(|line| line.as_str().is_some_and(|l| !GameData::unnamed(l)));
+                let unnamed = all - changed.len();
+                fields.insert("unnamed".into(), unnamed.into());
+            }
+            fields.values_mut().for_each(cut);
+        }
+        Value::Array(items) => items.iter_mut().for_each(cut),
+        _ => {}
+    }
+}
+
 /// A refusal as JSON.
 fn plain(refused: &impl Serialize) -> Value {
     serde_json::to_value(refused).expect("a refusal is plain JSON")
@@ -296,6 +317,7 @@ mod tests {
                 "things": [{ "hash": big }, { "hash": 7 }],
                 "matches": [{ "hash": 9, "at": [1.0, 2.0, 3.0] }],
                 "where": { "abyss": 12 },
+                "near": [{ "model": 13 }],
                 "count": big,
                 "exact": EXACT,
             })),
@@ -308,8 +330,31 @@ mod tests {
         assert_eq!(evidence["matches"][0]["hash"], "9");
         assert_eq!(evidence["matches"][0]["at"], json!([1.0, 2.0, 3.0]));
         assert_eq!(evidence["where"]["abyss"], "12");
+        assert_eq!(evidence["near"][0]["model"], "13");
         assert_eq!(evidence["count"], big.to_string());
         assert_eq!(evidence["exact"], EXACT);
+    }
+
+    #[test]
+    fn a_changed_list_keeps_what_the_game_names_and_counts_the_rest() {
+        let mut evidence = json!({
+            "flags": ["#63696a32 false -> true"],
+            "changed": ["FakeRupees 0 -> 20", "#63696a32[2] 0 -> 1", "#FakeLabel 1 -> 2"],
+            "report": { "changed": ["#0000beef (our label) 1 -> 2"] },
+        });
+        cut(&mut evidence);
+        assert_eq!(
+            evidence["changed"],
+            json!(["FakeRupees 0 -> 20", "#FakeLabel 1 -> 2"])
+        );
+        assert_eq!(evidence["unnamed"], 1);
+        assert_eq!(
+            evidence["flags"],
+            json!(["#63696a32 false -> true"]),
+            "flags stay whole"
+        );
+        assert_eq!(evidence["report"]["changed"], json!([]));
+        assert_eq!(evidence["report"]["unnamed"], 1);
     }
 
     #[test]

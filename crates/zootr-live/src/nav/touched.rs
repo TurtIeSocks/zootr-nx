@@ -11,8 +11,8 @@ use serde::Serialize;
 
 use super::Level;
 use super::act::{self, Touch, Used};
-use super::drive;
 use super::kinds::{self, Act};
+use super::{drive, sink};
 use crate::dev::Dev;
 use crate::dev::collect::{self, Collected, Dismissed};
 use crate::dev::evidence::{self, Watch};
@@ -134,8 +134,8 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
             Outcome::Opened,
         ),
         Act::Face { .. } => said(touch == Touch::Event, Outcome::Talked),
-        // A pickup goes the collect way.
-        Act::Over => None,
+        // A pickup goes the collect way, but under water.
+        Act::Over => said(reached && gone, Outcome::Took),
     }
 }
 
@@ -148,20 +148,38 @@ pub fn touched<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
+    files: (&Romfs, &Path),
+    target: &Target,
+    shot: Option<PathBuf>,
+    opened: impl FnMut(&mut I) -> Result<()>,
+) -> Result<Touched> {
+    touched_in(dev, gd, input, files, target, shot, false, opened)
+}
+
+/// [`touched`], with Link `under` water or not. Under water, even a pickup
+/// is used the way [`sink::touch_under`] takes a thing down there, its
+/// picture saved as `shot` (else as [`act::frame`] names it).
+#[allow(clippy::too_many_arguments)]
+pub fn touched_in<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
     (romfs, game): (&Romfs, &Path),
     target: &Target,
     shot: Option<PathBuf>,
+    under: bool,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
     let hash = target.hash(dev, romfs)?;
     let live = evidence::live(dev, hash)?;
-    if live.as_ref().is_some_and(|a| pickup(&a.name)) {
+    if !under && live.as_ref().is_some_and(|a| pickup(&a.name)) {
         return collected(dev, gd, input, hash, shot, opened);
     }
     let level = Level::read(dev, romfs, game)?;
-    let name = level.placement(hash)?.name.clone();
+    let placement = level.placement(hash)?;
+    let name = placement.name.clone();
     // Gone or not loaded: collect says which.
-    if pickup(&name) {
+    if !under && pickup(&name) {
         return collected(dev, gd, input, hash, shot, opened);
     }
     let window = match kinds::is_chest(&name) {
@@ -169,7 +187,14 @@ pub fn touched<M: Memory, I: Input>(
         false => None,
     };
     let mut watch = Watch::start(dev, gd)?;
-    let used = act::used_in(dev, input, &level, hash, shot)?;
+    let used = match under {
+        false => act::used_in(dev, input, &level, hash, shot)?,
+        true => {
+            let shot = shot.map_or_else(|| act::frame(hash), Ok)?;
+            let mut drive = drive::Drive::new(dev, input);
+            sink::touch_under(&mut drive, gd, &level.graph(), placement, shot)?
+        }
+    };
     // An entry is never closed: what follows a door is play beyond it.
     let closed = match used.result {
         Touch::Entered => None,

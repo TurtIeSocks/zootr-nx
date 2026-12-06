@@ -1,7 +1,6 @@
 //! The acts that move Link through the library: `warp`, `go` and `use`.
 
 use std::fmt;
-use std::path::Path;
 
 use anyhow::anyhow;
 use rmcp::handler::server::wrapper::Parameters;
@@ -9,18 +8,15 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use zootr::warp::Placement;
 use zootr::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
-use zootr_live::dev::stand::WarpSpot;
+use zootr_live::dev::stand::{Spot, WarpSpot};
 use zootr_live::dev::{self, Dev, hold};
-use zootr_live::nav::act::Used;
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::graph::Graph;
 use zootr_live::nav::route::{self, NoRoute};
-use zootr_live::nav::sink;
-use zootr_live::nav::touched::{self, Touched};
+use zootr_live::nav::touched::{self, Touched, Way};
 use zootr_live::nav::went::{Done, Went};
 use zootr_live::play::Native;
 use zootr_live::target::Target;
@@ -37,6 +33,8 @@ pub(super) const WARP: Tool = played!(warp, Role::Act, graced(arrive::BUDGET));
 pub(super) const GO: Tool = played!(go, Role::Act, graced(drive::BUDGET));
 /// `go` with `plan`, which moves nothing.
 const GO_PLAN: Tool = played!(go, Role::Sense, None);
+/// `go` with `use`, which then takes as long as a use may.
+const GO_USE: Tool = played!(go, Role::Act, graced(touched::BUDGET));
 pub(super) const USE: Tool = played!(use_it as "use", Role::Act, graced(touched::BUDGET));
 
 /// `warp`'s arguments.
@@ -126,16 +124,17 @@ impl Server {
     }
 
     #[tool(
-        description = "Walk Link to a placement of his map, then use it with USE (as `use` does, its frame the same), or warp beside it with WARP when there is no route. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With PLAN, only the route, and Link stays: a sense."
+        description = "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
     )]
     async fn go(
         &self,
         Parameters(going): Parameters<Going>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let tool = match going.plan {
-            true => GO_PLAN,
-            false => GO,
+        let tool = match (going.plan, going.then_use) {
+            (true, _) => GO_PLAN,
+            (false, true) => GO_USE,
+            (false, false) => GO,
         };
         let ready = |_: &Runner, _: &Known, going: Going| {
             if going.plan && (going.then_use || going.warp) {
@@ -162,8 +161,9 @@ impl Server {
     }
 }
 
-/// `go`'s verb: the route alone, or the walk, then with `use` the server's
-/// own use once Link is near, its frame taken as `use`'s is.
+/// `go`'s verb: the route alone, or the walk (with no route, the warp the
+/// `warp` tool makes beside a target), then with `use` the use `use`
+/// makes once Link is near, its frame taken as `use`'s is.
 fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> anyhow::Result<Said> {
     let Reached {
         dev,
@@ -172,75 +172,69 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         input,
         deadline,
     } = game;
-    let (romfs, dump) = (reader.romfs(), reader.game());
-    let hash = target.hash(dev, romfs)?;
+    let files = (reader.romfs(), reader.game());
+    let hash = target.hash(dev, files.0)?;
     if going.plan {
-        return match route::read(dev, romfs, dump, hash) {
-            Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
-            Err(e) if e.is::<NoRoute>() => Ok(Said::gave_up("no route", format!("{e:#}"))),
-            Err(e) => Err(e),
-        };
+        return planned(route::read(dev, files.0, files.1, hash));
     }
     let how = drive::How {
         then_use: going.then_use,
         warp: going.warp,
         budget: drive::BUDGET,
     };
+    let to = To::Target(Target::from(hash));
+    let warp = || arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[]);
     let mut turn = None;
-    let using =
-        |drive: &mut Drive<'_, Dev, Native>, graph: &Graph, placement: &Placement, under| {
-            if under {
-                return beneath(runner, &mut turn, drive, (gd, graph, placement), deadline);
-            }
+    let using = |drive: &mut Drive<'_, Dev, Native>, _: &Graph, _: &Placement, under: bool| {
+        let input = &mut *drive.input;
+        let target = Target::from(hash);
+        if !under {
             let opened = |input: &mut Native| {
                 turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
                 Ok(())
             };
-            let target = Target::from(hash);
-            let touched = touched::touched(
-                dev,
-                gd,
-                &mut *drive.input,
-                (romfs, dump),
-                &target,
-                None,
-                opened,
-            )?;
-            Ok(Use::Touched(touched))
-        };
-    let (went, used) = drive::go_using(dev, input, romfs, dump, hash, &how, using)?;
+            return touched::touched_in(dev, gd, input, files, &target, None, false, opened);
+        }
+        // Under water the use saves its own picture, as the act's frame.
+        let mut touched = None;
+        let frame = runner.shots.taken_by(|to| {
+            let shot = Some(to.to_path_buf());
+            let used = touched::touched_in(dev, gd, input, files, &target, shot, true, |_| Ok(()));
+            let landed = match &used {
+                Ok(_) => landed(to, deadline),
+                Err(_) => Err(anyhow!("the use under water saved no picture")),
+            };
+            // The picture is the act's frame, not a file to point to.
+            touched = Some(used.map(|mut used| {
+                if let Way::Use(way) = &mut used.way {
+                    way.shot = None;
+                }
+                used
+            }));
+            landed
+        });
+        turn = Some(frame);
+        touched.unwrap_or_else(|| Err(anyhow!("the use under water never began")))
+    };
+    let walk = drive::go_using(dev, input, files, hash, &how, warp, using)?;
+    let walked = Walked {
+        went: walk.went,
+        warped: walk.warped,
+        used: walk.used,
+    };
     Ok(Said {
         frame: turn.and_then(Result::ok),
-        ..walked(Walked { went, used })
+        ..walked_said(&walked)
     })
 }
 
-/// The drive's own use of `placement` under water, its picture saved as
-/// the act's frame in `turn`.
-fn beneath(
-    runner: &Runner,
-    turn: &mut Option<anyhow::Result<String>>,
-    drive: &mut Drive<'_, Dev, Native>,
-    (gd, graph, placement): (&zootr::gamedata::GameData, &Graph, &Placement),
-    deadline: &zootr_live::live::Deadline,
-) -> anyhow::Result<Use> {
-    let mut used = None;
-    let shot = |to: &Path| {
-        let done = sink::touch_under(drive, gd, graph, placement, to.to_path_buf());
-        let saved = match (&done, to.exists()) {
-            (Ok(_), true) => landed(to, deadline),
-            _ => Err(anyhow!("the use under water saved no picture")),
-        };
-        used = Some(done);
-        saved
-    };
-    let frame = runner.shots.taken_by(shot);
-    match used {
-        Some(done) => {
-            *turn = Some(frame);
-            Ok(Use::Under(done?))
-        }
-        None => Err(frame.expect_err("no frame without its use")),
+/// `go` with `plan`'s answer: the route, else no route, given up. Any other
+/// failure fails.
+fn planned(plan: anyhow::Result<route::Plan>) -> anyhow::Result<Said> {
+    match plan {
+        Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
+        Err(e) if e.is::<NoRoute>() => Ok(Said::gave_up("no route", format!("{e:#}"))),
+        Err(e) => Err(e),
     }
 }
 
@@ -267,94 +261,60 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
     })
 }
 
-/// `use`'s answer: done as the word of what it came to, else given up as
+/// A use's outcome: done as the word of what it came to, else given up as
 /// nothing.
+fn outcome(touched: &Touched) -> (bool, String) {
+    let word = touched.outcome.map_or("nothing".into(), |o| o.to_string());
+    (touched.outcome.is_some(), word)
+}
+
+/// `use`'s answer.
 fn touch(touched: &Touched) -> Said {
-    let outcome = touched.outcome.map_or("nothing".into(), |o| o.to_string());
-    let mut said = told(touched.outcome.is_some(), &outcome, first(touched), touched);
-    if let Some(evidence) = &mut said.evidence {
-        cut(evidence);
-    }
-    said
+    let (done, word) = outcome(touched);
+    told(done, &word, first(touched), touched)
 }
 
-/// What `go` used once Link was near: the use `use` makes, or under water
-/// the drive's own.
-#[derive(Serialize)]
-#[serde(untagged)]
-enum Use {
-    Touched(Touched),
-    Under(Used),
-}
-
-/// `go`'s walk, and the use after it when asked.
+/// `go`'s walk, the warp beside the target when there was no route, and
+/// the use after it when asked.
 #[derive(Serialize)]
 struct Walked {
     #[serde(flatten)]
     went: Went,
     #[serde(skip_serializing_if = "Option::is_none")]
-    used: Option<Use>,
+    warped: Option<arrive::Arrived>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    used: Option<Touched>,
 }
 
 impl fmt::Display for Walked {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went)?;
         match &self.used {
-            Some(Use::Touched(touched)) => write!(f, ", then {}", first(touched)),
-            Some(Use::Under(used)) => write!(f, ", then {}", first(used)),
+            Some(touched) => write!(f, ", then {}", first(touched)),
             None => Ok(()),
         }
     }
 }
 
-/// `go`'s answer: done as `arrived` or `warped`, else given up as why the
-/// walk stopped.
-fn walked(mut walked: Walked) -> Said {
-    // The drive's own picture is the act's frame, not a file to point to.
-    if let Some(Use::Under(used)) = &mut walked.used {
-        used.shot = None;
-    }
+/// `go`'s answer. With a use, the use's: done as its word only when it
+/// came to one, else given up as nothing. Without one (not asked, or Link
+/// never got near), the walk's: done as `arrived` or `warped`, else given
+/// up as why it stopped. The walk is in the evidence either way.
+fn walked_said(walked: &Walked) -> Said {
     let went = &walked.went;
-    let outcome = match (went.result, went.reason) {
-        (Done::GaveUp, Some(reason)) => reason.to_string(),
-        (done, _) => done.to_string(),
+    let (done, outcome) = match (&walked.used, went.result, went.reason) {
+        (Some(touched), ..) => outcome(touched),
+        (None, Done::GaveUp, Some(reason)) => (false, reason.to_string()),
+        (None, done, _) => (done != Done::GaveUp, done.to_string()),
     };
-    let mut said = told(
-        went.result != Done::GaveUp,
-        &outcome,
-        first(&walked),
-        &walked,
-    );
-    if let Some(evidence) = &mut said.evidence {
-        cut(evidence);
-    }
-    said
-}
-
-/// `evidence` with each list of values that changed cut to those with a
-/// name, the unnamed counted beside it: a player reads no hash.
-fn cut(evidence: &mut Value) {
-    match evidence {
-        Value::Object(fields) => {
-            if let Some(Value::Array(changed)) = fields.get_mut("changed") {
-                let all = changed.len();
-                changed.retain(|line| line.as_str().is_some_and(|line| !line.starts_with('#')));
-                let unnamed = all - changed.len();
-                fields.insert("unnamed".into(), unnamed.into());
-            }
-            fields.values_mut().for_each(cut);
-        }
-        Value::Array(items) => items.iter_mut().for_each(cut),
-        _ => {}
-    }
+    told(done, &outcome, first(walked), walked)
 }
 
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
     use zootr_live::dev::collect::Collected;
-    use zootr_live::nav::act::{Touch, Used};
-    use zootr_live::nav::touched::{Outcome, Way};
+    use zootr_live::nav::touched::Outcome;
     use zootr_live::nav::went::{Reason, Went};
     use zootr_live::target::Refused;
 
@@ -517,50 +477,64 @@ mod tests {
         }
     }
 
+    /// `go`'s answer to `went`, and to `used` after it.
+    fn gone(went: Went, used: Option<Touched>) -> Said {
+        walked_said(&Walked {
+            went,
+            warped: None,
+            used,
+        })
+    }
+
     #[test]
-    fn go_says_why_the_walk_stopped_and_no_file_of_the_server() {
-        let used = Used {
-            name: "FakeChest".into(),
-            hash: Some(HASH),
-            result: Touch::Nothing,
-            went: went(Done::Arrived, None),
-            hurt: None,
-            side: None,
-            shot: Some("fake/use.png".into()),
-            reached: true,
-        };
-        let gone = Walked {
-            went: went(Done::GaveUp, Some(Reason::NoRoute)),
-            used: Some(Use::Under(used)),
-        };
-        let said = walked(gone).result().structured_content.unwrap();
+    fn go_with_a_use_answers_as_the_use_and_without_one_as_the_walk() {
+        // A warp beside a chest that the use then failed to open.
+        let warped = went(Done::Warped, Some(Reason::NoRoute));
+        let nothing = gone(warped, Some(touched(None)));
         assert_eq!(
-            (&said["kind"], &said["outcome"]),
-            (&json!("gave up"), &json!("no route"))
+            (nothing.kind, nothing.outcome.as_str()),
+            (crate::Kind::GaveUp, "nothing")
         );
-        assert!(!said["why"].as_str().unwrap().contains('\n'), "{said}");
-        let used = &said["evidence"]["used"];
-        assert_eq!(used["hash"], HASH.to_string(), "{said}");
-        assert_eq!(used["shot"], Value::Null, "{said}");
-        let touched = Use::Touched(touched(Some(Outcome::Opened)));
-        let arrived = walked(Walked {
-            went: went(Done::Arrived, None),
-            used: Some(touched),
-        });
-        assert_eq!(arrived.outcome, "arrived");
+        let out = nothing.result().structured_content.unwrap();
+        assert_eq!(
+            out["evidence"]["result"], "warped",
+            "the walk in the evidence"
+        );
+        assert_eq!(out["evidence"]["used"]["hash"], HASH.to_string());
+        assert!(!nothing.why.contains('\n'), "{nothing}");
+        let opened = gone(
+            went(Done::Arrived, None),
+            Some(touched(Some(Outcome::Opened))),
+        );
+        assert_eq!(
+            (opened.kind, opened.outcome.as_str()),
+            (crate::Kind::Done, "opened")
+        );
         let then = format!(", then FakeRupee {HASH}: opened, by collect");
-        assert!(arrived.why.ends_with(&then), "{arrived}");
-        let evidence = arrived.evidence.unwrap();
+        assert!(opened.why.ends_with(&then), "{opened}");
+        let evidence = opened.evidence.unwrap();
         assert_eq!(evidence["used"]["changed"], json!(["FakeRupees 0 -> 20"]));
         assert_eq!(evidence["used"]["unnamed"], 1);
-        let arrived = walked(Walked {
-            went: went(Done::Warped, None),
-            used: None,
-        });
+        let stopped = gone(went(Done::GaveUp, Some(Reason::NoRoute)), None);
+        assert_eq!(
+            (stopped.kind, stopped.outcome.as_str()),
+            (crate::Kind::GaveUp, "no route")
+        );
+        let arrived = gone(warped, None);
         assert_eq!(
             (arrived.kind, arrived.outcome.as_str()),
             (crate::Kind::Done, "warped")
         );
+    }
+
+    #[test]
+    fn a_plan_with_no_route_says_no_route_and_any_other_failure_fails() {
+        let said = planned(Err(NoRoute(Some("FakeLedge")).into())).unwrap();
+        assert_eq!(
+            (said.kind, said.outcome.as_str(), said.why.as_str()),
+            (crate::Kind::GaveUp, "no route", "no route: FakeLedge")
+        );
+        assert!(planned(Err(anyhow!("the fake game stopped"))).is_err());
     }
 
     /// A collect of a rupee that came to `outcome`, with one named value and
@@ -626,9 +600,10 @@ mod tests {
     }
 
     #[test]
-    fn a_plan_is_go_as_a_sense() {
+    fn a_plan_is_go_as_a_sense_and_a_use_has_a_uses_time() {
         let rows = |tool: &Tool| (tool.name, tool.role, tool.budget);
         assert_eq!(rows(&GO_PLAN), ("go", Role::Sense, None));
+        assert_eq!(rows(&GO_USE), ("go", Role::Act, graced(touched::BUDGET)));
         assert_eq!(rows(&GO).0, "go");
         assert!(super::super::PLAYED.iter().any(|t| rows(t) == rows(&GO)));
     }

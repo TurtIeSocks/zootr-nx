@@ -366,17 +366,19 @@ const SHOWN: usize = 64;
 
 /// The current value of any entry the game holds, as the Live tab shows it:
 /// an array's elements in brackets, a binary's size, a struct's members one
-/// per line, `?` for one the game doesn't hold.
+/// per line, `?` for one the game doesn't hold ([`Unheld`]). Any other
+/// failed read of a member fails the whole.
 pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<String> {
     if gd.kind(hash) == Some("Struct") {
-        let lines: Vec<String> = gd
-            .members(hash)?
-            .into_iter()
+        let lines = (gd.members(hash)?.into_iter())
             .map(|(member, value)| {
-                let now = read(mem, gd, global, value).unwrap_or_else(|_| "?".into());
-                format!("{} = {now}", gd.bare(member))
+                let now = match read(mem, gd, global, value) {
+                    Err(e) if e.is::<Unheld>() => "?".into(),
+                    now => now?,
+                };
+                Ok(format!("{} = {now}", gd.bare(member)))
             })
-            .collect();
+            .collect::<Result<Vec<String>>>()?;
         return Ok(lines.join("\n"));
     }
     let whole = |row: &Row, entry| Some((entry, row.2));
@@ -627,6 +629,29 @@ mod tests {
         let err = read(&mem, &GameData::default(), 0x1000, 0xdead).unwrap_err();
         assert_eq!(err.to_string(), "0x0000dead isn't a value the game holds");
         assert!(err.is::<Unheld>());
+    }
+
+    #[test]
+    fn a_struct_member_the_game_doesnt_hold_is_a_question_mark_and_a_failed_read_fails() {
+        let gd = GameData::default().with_struct("FakeStruct", &["FakeMember"]);
+        let fake = ounce_formats::murmur3(b"FakeStruct");
+        let read = read(&ints([5, 7]), &gd, 0x1000, fake).unwrap();
+        assert_eq!(read, "FakeMember = ?");
+        let err = super::read(&Unreadable, &gd, 0x1000, fake).unwrap_err();
+        assert!(!err.is::<Unheld>(), "{err:#}");
+    }
+
+    /// Memory no read reaches: a game whose connection is gone.
+    struct Unreadable;
+
+    impl Memory for Unreadable {
+        fn read(&self, at: u64, _: usize) -> Result<Vec<u8>> {
+            anyhow::bail!("FakeConnection lost reading {at:#x}")
+        }
+
+        fn write(&self, at: u64, _: &[u8]) -> Result<()> {
+            anyhow::bail!("FakeConnection lost writing {at:#x}")
+        }
     }
 
     #[test]

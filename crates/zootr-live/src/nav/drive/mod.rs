@@ -21,7 +21,7 @@ use crate::warp::Side;
 
 mod go;
 
-pub use go::{How, go, go_using};
+pub use go::{How, Walk, go, go_using};
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.

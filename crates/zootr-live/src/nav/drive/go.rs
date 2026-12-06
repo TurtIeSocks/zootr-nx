@@ -57,22 +57,35 @@ pub fn go<M: Memory, I: Input>(
             }
         }
     };
-    let (went, used) = go_using(dev, input, romfs, game, hash, how, using)?;
-    Ok(Gone { went, used })
+    let warp = || crate::dev::stand::warp(dev, romfs, game, &hash.into(), Default::default());
+    let went = go_using(dev, input, (romfs, game), hash, how, warp, using)?;
+    Ok(Gone {
+        went: went.went,
+        used: went.used,
+    })
 }
 
-/// [`go`], the use made by `using` once Link is near: handed the drive
-/// that walked him there, the map's graph, the placement, and whether he
-/// is under water.
-pub fn go_using<M: Memory, I: Input, U>(
+/// What [`go_using`] did: the walk, the warp beside the placement when
+/// there was no route, and the use once near.
+pub struct Walk<W, U> {
+    pub went: Went,
+    pub warped: Option<W>,
+    pub used: Option<U>,
+}
+
+/// [`go`], the warp beside the placement made by `warp` (no side asked),
+/// and the use by `using` once Link is near: handed the drive that walked
+/// him there, the map's graph, the placement, and whether he is under
+/// water.
+pub fn go_using<M: Memory, I: Input, W, U>(
     dev: &Dev<M>,
     input: &mut I,
-    romfs: &Romfs,
-    game: &Path,
+    (romfs, game): (&Romfs, &Path),
     hash: u64,
     how: &How,
+    warp: impl FnOnce() -> Result<W>,
     using: impl FnOnce(&mut Drive<'_, Dev<M>, I>, &Graph, &Placement, bool) -> Result<U>,
-) -> Result<(Went, Option<U>)> {
+) -> Result<Walk<W, U>> {
     let level = Level::read(dev, romfs, game)?;
     let placement = level.placement(hash)?;
     let graph = level.graph();
@@ -96,9 +109,10 @@ pub fn go_using<M: Memory, I: Input, U>(
         }
         None => drive.walk(&graph, goal, ARRIVE)?,
     };
+    let mut warped_by = None;
     if how.warp && went.reason == Some(Reason::NoRoute) {
         let start = Instant::now();
-        crate::dev::stand::warp(dev, romfs, game, &hash.into(), Default::default())?;
+        warped_by = Some(warp()?);
         went = warped(went, start, flat(dev.link()?, goal));
     }
     // A block can leave Link already in reach, which `use` judges itself.
@@ -111,5 +125,9 @@ pub fn go_using<M: Memory, I: Input, U>(
         true => Some(using(&mut drive, &graph, placement, under)?),
         false => None,
     };
-    Ok((went, used))
+    Ok(Walk {
+        went,
+        warped: warped_by,
+        used,
+    })
 }
