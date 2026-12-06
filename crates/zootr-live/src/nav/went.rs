@@ -75,11 +75,8 @@ impl Went {
     /// This walk's line, ending with the pointer to `climb` when it found
     /// no route to a ladder or a climbable wall (`climb`).
     pub fn said(&self, climb: bool) -> String {
-        if climb && self.reason == Some(Reason::NoRoute) {
-            format!("{self}, {}", super::kinds::GO_SAYS)
-        } else {
-            self.to_string()
-        }
+        let no_route = self.reason == Some(Reason::NoRoute);
+        super::kinds::pointed(self.to_string(), climb && no_route)
     }
 }
 

@@ -507,7 +507,12 @@ mod tests {
 
     #[test]
     fn a_plan_with_no_route_says_no_route_and_any_other_failure_fails() {
-        let said = planned(Err(NoRoute(Some("FakeLedge"), false).into())).unwrap();
+        let said = planned(Err(NoRoute {
+            why: Some("FakeLedge"),
+            climb: false,
+        }
+        .into()))
+        .unwrap();
         assert_eq!(
             (said.kind, said.outcome.as_str(), said.why.as_str()),
             (crate::Kind::GaveUp, "no route", "no route: FakeLedge")
@@ -538,7 +543,12 @@ mod tests {
         ] {
             assert!(!said.why.contains("`climb`"), "{said}");
         }
-        let plan = planned(Err(NoRoute(Some("FakeLedge"), true).into())).unwrap();
+        let plan = planned(Err(NoRoute {
+            why: Some("FakeLedge"),
+            climb: true,
+        }
+        .into()))
+        .unwrap();
         assert_eq!(
             plan.why, "no route: FakeLedge, a climb: `climb` rides it",
             "{plan}"

@@ -137,7 +137,17 @@ pub fn climbs(name: &str) -> bool {
 /// What `use` adds when it refuses a ladder or a climbable wall.
 pub const USE_SAYS: &str = "`climb` takes it";
 /// What `go` adds when it finds no route to one.
-pub const GO_SAYS: &str = "a climb: `climb` rides it";
+const GO_SAYS: &str = "a climb: `climb` rides it";
+
+/// `line`, the line of a `go` that found no route, ending with the pointer
+/// to `climb` when `climb`: the target is a ladder or a climbable wall.
+pub fn pointed(line: String, climb: bool) -> String {
+    if climb {
+        format!("{line}, {GO_SAYS}")
+    } else {
+        line
+    }
+}
 
 /// Whether a placement named `name` is a door.
 pub fn is_door(name: &str) -> bool {

@@ -116,6 +116,18 @@ pub struct Heights {
 }
 
 impl Heights {
+    /// The heights `ride` of a climb with floors at `foot` and `top` read.
+    pub fn of(ride: &Ride, foot: f32, top: f32) -> Self {
+        Self {
+            start: ride.start,
+            end: ride.end,
+            lowest: ride.lowest,
+            highest: ride.highest,
+            foot,
+            top,
+        }
+    }
+
     /// How far he rose, or for a ride down, how far he sank.
     fn gained(&self, way: Way) -> f32 {
         match way {
@@ -172,23 +184,15 @@ pub fn judged(way: Way, heights: &Heights, timed_out: bool) -> Ended {
     }
 }
 
-/// How `ride` of a climb whose floors are `foot` and `top` ended: what
-/// stopped it, a hold that missed, else its heights.
-pub fn ended(ride: &Ride, way: Way, foot: f32, top: f32) -> Ended {
-    let heights = Heights {
-        start: ride.start,
-        end: ride.end,
-        lowest: ride.lowest,
-        highest: ride.highest,
-        foot,
-        top,
-    };
+/// How `ride` of a climb with `heights` ended: what stopped it, a hold that
+/// missed, else its heights.
+pub fn ended(ride: &Ride, way: Way, heights: &Heights) -> Ended {
     match ride.stopped {
         Some(Reason::LeftMap) => Ended::LeftMap,
         Some(Reason::Event) => Ended::Event,
         Some(_) => Ended::Fell,
         None if ride.missed => Ended::NoHold,
-        None => judged(way, &heights, ride.timed_out),
+        None => judged(way, heights, ride.timed_out),
     }
 }
 
@@ -393,7 +397,11 @@ pub fn climb<M: Memory, I: Input>(
     let own = level.climbs.iter().find(|c| c.hash == Some(hash));
     let linked = own.map(|c| graph.climb_ends(c).map(|ends| (c, ends)));
     let Some(Ok((c, (foot, top)))) = linked else {
-        let why = why_not(placement, &level.climbs, linked.and_then(Result::err));
+        let why = why_not(
+            placement,
+            (&level.climbs, &graph),
+            linked.and_then(Result::err),
+        );
         let nearest = nearest(&level.climbs, &graph, link, hash);
         return Err(refused(placement, why, nearest).into());
     };
@@ -447,18 +455,8 @@ pub fn climb<M: Memory, I: Input>(
     }
     drive.budget = ride_for;
     let ride = drive.ride(to)?;
-    let heights = Heights {
-        start: ride.start,
-        end: ride.end,
-        lowest: ride.lowest,
-        highest: ride.highest,
-        ..heights
-    };
-    climbed(
-        ended(&ride, way, foot.at[1], top.at[1]),
-        Some(ride),
-        heights,
-    )
+    let heights = Heights::of(&ride, foot.at[1], top.at[1]);
+    climbed(ended(&ride, way, &heights), Some(ride), heights)
 }
 
 /// The placement with `hash` in Link's map, or the refusal that it's
@@ -475,19 +473,24 @@ fn unplaced(level: &Level, hash: u64) -> Result<&Placement, target::Refused> {
 
 /// What `placement`, which has no climb link of its own, is when it is a
 /// climb kind: a climb the planner couldn't link (`own`'s reason), part of
-/// the climb of `climbs` that holds it, or one it holds none for. None for
-/// any other kind.
-fn why_not(placement: &Placement, climbs: &[Climb], own: Option<NoClimb>) -> Option<String> {
+/// the climb of `climbs` that holds it when `graph` links that one, or one
+/// it holds no linked climb for. None for any other kind.
+fn why_not(
+    placement: &Placement,
+    (climbs, graph): (&[Climb], &Graph),
+    own: Option<NoClimb>,
+) -> Option<String> {
     if let Some(no) = own {
         return Some(format!("a climb the planner can't link: {no}"));
     }
     if !kinds::climbs(&placement.name) {
         return None;
     }
-    let holder = climbs.iter().find(|c| c.holds(placement.pose.at));
+    let holder =
+        (climbs.iter()).find(|c| c.holds(placement.pose.at) && graph.climb_ends(c).is_ok());
     Some(match holder.and_then(|c| c.hash) {
         Some(hash) => format!("part of the climb {hash}: give that one"),
-        None => "a climb the planner holds no entry for".into(),
+        None => "a climb the planner holds no linked climb for".into(),
     })
 }
 
@@ -505,6 +508,7 @@ fn refused(placement: &Placement, why: Option<String>, nearest: Vec<Nearby>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::graph::step_up;
 
     fn heights(start: f32, end: f32, lowest: f32) -> Heights {
         Heights {
@@ -593,7 +597,7 @@ mod tests {
 
     #[test]
     fn a_ride_ends_as_what_stopped_it_then_a_missed_hold_then_its_heights() {
-        let ends = |ride: Ride, way| ended(&ride, way, 100.0, 106.5);
+        let ends = |ride: Ride, way| ended(&ride, way, &Heights::of(&ride, 100.0, 106.5));
         assert_eq!(ends(ridden(100.0, 106.0), Way::Up), Ended::Climbed);
         let stopped = |reason| Ride {
             stopped: Some(reason),
@@ -721,11 +725,14 @@ mod tests {
         }
     }
 
+    /// A floor at 0 and a ledge at 6 beside it, as the climbs of `rise` link.
+    fn ledge() -> ounce_formats::NavMesh {
+        use crate::nav::fixture::{mesh, quad};
+        mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0), quad(0.0, 4.0, 4.0, 8.0, 6.0)])
+    }
+
     #[test]
     fn a_refusal_lists_the_linked_climbs_but_the_target_nearest_first_at_most_five() {
-        use crate::nav::fixture::{mesh, quad};
-        use crate::nav::graph::step_up;
-        let floors = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0), quad(0.0, 4.0, 4.0, 8.0, 6.0)]);
         // 0 to 6 are linked, and the target is 3. 7 hangs far from any
         // floor, and the last has no hash.
         let mut climbs: Vec<Climb> = (0..7).map(|i| rise(i, 1.0 + i as f32 * 0.25)).collect();
@@ -734,6 +741,7 @@ mod tests {
             hash: None,
             ..rise(0, 1.0)
         });
+        let floors = ledge();
         let graph = Graph::build(&floors, &[], step_up());
         assert!(graph.climb_ends(&climbs[3]).is_ok());
         assert_eq!(graph.climb_ends(&climbs[7]).err(), Some(NoClimb::Foot));
@@ -759,7 +767,15 @@ mod tests {
             "Obj_FakePot isn't a ladder or a climbable wall. Nearest climbs: \
              Obj_FakeLadder 9"
         );
-        let linked = refused(&pot, why_not(&pot, &[], Some(NoClimb::Top)), vec![]);
+        let linked = refused(
+            &pot,
+            why_not(
+                &pot,
+                (&[], &Graph::build(&ledge(), &[], step_up())),
+                Some(NoClimb::Top),
+            ),
+            vec![],
+        );
         assert_eq!(
             linked.to_string(),
             "Obj_FakePot is a climb the planner can't link: no floor at its top"
@@ -770,18 +786,25 @@ mod tests {
     }
 
     #[test]
-    fn a_climb_kind_with_no_entry_is_part_of_another_climb_or_held_by_none() {
-        let upper =
-            crate::nav::fixture::turned("Obj_FakeLadder", Some(8), [0.5, 4.0, 0.0], [0.0; 3]);
-        let stack = [climb_at("Obj_FakeLadder", Some(9), 0.0)];
-        let part = why_not(&upper, &stack, None).unwrap();
+    fn a_climb_kind_with_no_entry_is_part_of_a_linked_climb_or_has_none() {
+        use crate::nav::fixture::turned;
+        let floors = ledge();
+        let graph = Graph::build(&floors, &[], step_up());
+        let upper = turned("Obj_FakeLadder", Some(8), [1.0, 4.0, 4.0], [0.0; 3]);
+        let stack = [rise(9, 1.0)];
+        let part = why_not(&upper, (&stack, &graph), None).unwrap();
         assert_eq!(part, "part of the climb 9: give that one");
-        let none = why_not(&upper, &[], None).unwrap();
-        assert_eq!(none, "a climb the planner holds no entry for");
-        let elsewhere = climb_at("Obj_FakeLadder", Some(9), 30.0);
-        assert_eq!(why_not(&upper, &[elsewhere], None).unwrap(), none);
-        let pot = crate::nav::fixture::turned("Obj_FakePot", Some(7), [0.5, 4.0, 0.0], [0.0; 3]);
-        assert_eq!(why_not(&pot, &stack, None), None);
+        let none = why_not(&upper, (&[], &graph), None).unwrap();
+        assert_eq!(none, "a climb the planner holds no linked climb for");
+        let away = [rise(9, 30.0)];
+        assert_eq!(why_not(&upper, (&away, &graph), None).unwrap(), none);
+        // A holder the planner can't link is not named.
+        let unlinked = turned("Obj_FakeLadder", Some(8), [50.0, 4.0, 4.0], [0.0; 3]);
+        let hung = [rise(9, 50.0)];
+        assert!(graph.climb_ends(&hung[0]).is_err());
+        assert_eq!(why_not(&unlinked, (&hung, &graph), None).unwrap(), none);
+        let pot = turned("Obj_FakePot", Some(7), [1.0, 4.0, 4.0], [0.0; 3]);
+        assert_eq!(why_not(&pot, (&stack, &graph), None), None);
         let said = refused(&upper, Some(part), vec![]).to_string();
         assert_eq!(said, "Obj_FakeLadder is part of the climb 9: give that one");
     }

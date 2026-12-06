@@ -207,18 +207,28 @@ fn pull(
 /// graph has no way between them. Whether the goal is a ladder or a
 /// climbable wall, which `go` points to `climb` for.
 #[derive(Debug)]
-pub struct NoRoute(pub Option<&'static str>, pub bool);
+pub struct NoRoute {
+    pub why: Option<&'static str>,
+    /// The goal is a ladder or a climbable wall.
+    pub climb: bool,
+}
+
+impl NoRoute {
+    fn because(why: &'static str) -> Self {
+        Self {
+            why: Some(why),
+            climb: false,
+        }
+    }
+}
 
 impl fmt::Display for NoRoute {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self.0 {
-            Some(why) => write!(f, "no route: {why}")?,
-            None => f.write_str("no route")?,
-        }
-        if self.1 {
-            write!(f, ", {}", super::kinds::GO_SAYS)?;
-        }
-        Ok(())
+        let line = match self.why {
+            Some(why) => format!("no route: {why}"),
+            None => "no route".into(),
+        };
+        f.write_str(&super::kinds::pointed(line, self.climb))
     }
 }
 
@@ -246,12 +256,15 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
         None => graph
             .locate(from)
             .map(|start| (start, None))
-            .ok_or(NoRoute(Some("no mesh within 1.5 m of Link"), false))?,
+            .ok_or(NoRoute::because("no mesh within 1.5 m of Link"))?,
     };
     let goal = graph
         .locate(to)
-        .ok_or(NoRoute(Some("no mesh within 1.5 m of the goal"), false))?;
-    let path = search(graph, start.face, goal.face).ok_or(NoRoute(None, false))?;
+        .ok_or(NoRoute::because("no mesh within 1.5 m of the goal"))?;
+    let path = search(graph, start.face, goal.face).ok_or(NoRoute {
+        why: None,
+        climb: false,
+    })?;
     let mut pulled = pull(graph, from, start.at, &path, goal.at);
     if let Some(via) = swim {
         pulled.insert(1, Waypoint { at: start.at, via });
@@ -276,7 +289,11 @@ pub struct Plan {
 /// ladder or a climbable wall if that is what it is.
 fn climbing(e: anyhow::Error, name: &str) -> anyhow::Error {
     match e.downcast::<NoRoute>() {
-        Ok(NoRoute(why, _)) => NoRoute(why, super::kinds::climbs(name)).into(),
+        Ok(no) => NoRoute {
+            climb: super::kinds::climbs(name),
+            ..no
+        }
+        .into(),
         Err(e) => e,
     }
 }

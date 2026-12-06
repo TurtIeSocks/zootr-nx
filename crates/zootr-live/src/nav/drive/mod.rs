@@ -24,6 +24,7 @@ mod ride;
 
 pub use go::{How, Walk, go, go_using};
 pub use ride::Ride;
+use ride::{Hold, Leg};
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -135,56 +136,6 @@ impl<M: Memory> Sense for Dev<M> {
 /// turn clockwise of up.
 fn turned(yaw: f32, eighths: i32) -> f32 {
     yaw - eighths as f32 * std::f32::consts::FRAC_PI_4
-}
-
-/// Whether a leg down a climb from `before` to `after` sank under
-/// [`OFF_CLIMB`]: no "A Climb Down" there, as the Kokiri Forest vines run up
-/// beside their ledge, 3.2 m over the floor at their foot (Mac,
-/// 2026-11-18).
-fn unheld(before: [f32; 3], after: [f32; 3]) -> bool {
-    before[1] - after[1] < OFF_CLIMB
-}
-
-/// Link's hold on the climb that waypoint `at` of a route is the far end
-/// of: whether he took hold at its top, and whether that missed, so he drops
-/// to its foot instead.
-#[derive(Clone, Copy, Debug)]
-struct Hold {
-    at: usize,
-    taken: bool,
-    missed: bool,
-}
-
-impl Hold {
-    fn new(at: usize) -> Self {
-        Self {
-            at,
-            taken: false,
-            missed: false,
-        }
-    }
-
-    /// This hold for waypoint `next`: a fresh one when it is another's.
-    fn of(self, next: usize) -> Self {
-        if self.at == next {
-            self
-        } else {
-            Self::new(next)
-        }
-    }
-
-    /// How near in height the climb's far end is reached.
-    fn on(self) -> f32 {
-        if self.taken { OFF_CLIMB } else { CLIMBED }
-    }
-}
-
-/// What one leg of a walk or a ride did.
-enum Leg {
-    /// Link took hold at the top of a climb down: no push yet.
-    Held,
-    /// A push of `secs` s, which left him at `now`.
-    Pushed { secs: f32, now: [f32; 3] },
 }
 
 /// Whether a leg that meant to cover `expected` m was stopped: it moved
@@ -497,52 +448,6 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             legs,
             left: Some(flat(self.sense.link()?, goal)),
         })
-    }
-
-    /// Onto the climb down to `foot` from its top: facing it at its edge,
-    /// the game offers "A Climb Down". At the Well ladder it did 0.8 m
-    /// from the top's waypoint, not 0.9 m, and Link stops at the edge
-    /// (Mac, 2026-11-18), so he steps up to it first.
-    fn take_hold(&mut self, foot: [f32; 3]) -> Result<()> {
-        self.face(foot)?;
-        self.steer(foot, TAP_MS)?;
-        self.input.press("A")?;
-        sleep(self.settle);
-        Ok(())
-    }
-
-    /// One leg from `here` toward `target`, reached `via`: on a climb down
-    /// from above, first take hold, then push the stick down, else steer at
-    /// it, with `dash` held along with the stick. A leg down that sank under
-    /// [`OFF_CLIMB`] marks the `hold` missed. A route's legs and a ride's
-    /// both take it, so a tuning of one is the other's.
-    fn climb_leg(
-        &mut self,
-        here: [f32; 3],
-        target: [f32; 3],
-        via: Via,
-        hold: &mut Hold,
-        dash: Option<&str>,
-    ) -> Result<Leg> {
-        let below = here[1] - target[1] > hold.on();
-        if via.is_climb() && below && !hold.taken {
-            self.take_hold(target)?;
-            hold.taken = true;
-            return Ok(Leg::Held);
-        }
-        let secs = lean_via(here, target, via);
-        let down = hold.taken && below && !hold.missed;
-        if down {
-            // On the climb, down climbs down: steered at the foot, Link
-            // hung on the Well ladder until the budget ran out (Mac,
-            // 2026-11-18).
-            self.push("LDown", millis(secs))?;
-        } else {
-            self.steer_with(target, millis(secs), dash)?;
-        }
-        let now = self.sense.link()?;
-        hold.missed |= down && unheld(here, now);
-        Ok(Leg::Pushed { secs, now })
     }
 
     /// No route to `goal`: within [`STRAIGHT`] of it, one push straight at
