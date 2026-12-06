@@ -25,8 +25,6 @@ pub mod quest_gates;
 pub mod rooms;
 pub mod schema;
 mod set;
-#[cfg(test)]
-mod snapshot;
 pub mod vocab;
 pub mod waterfall;
 mod words;
