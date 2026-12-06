@@ -122,66 +122,6 @@ kill-dodongo = "melee or hammer or explosives or boomerang or slingshot or bow o
 # Enemy Dodongo, past a blade's reach (2 m).
 kill-dodongo-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
 
-# Enemy Dungeon Boss Barinade.
-kill-dungeon-boss-barinade = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Barinade, past a blade's reach (2 m).
-kill-dungeon-boss-barinade-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Bongo Bongo.
-kill-dungeon-boss-bongo-bongo = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Bongo Bongo, past a blade's reach (2 m).
-kill-dungeon-boss-bongo-bongo-far = "boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Dodongo.
-kill-dungeon-boss-dodongo = "melee or hammer or explosives or boomerang or slingshot or bow or hookshot or longshot"
-
-# Enemy Dungeon Boss Dodongo, past a blade's reach (2 m).
-kill-dungeon-boss-dodongo-far = "boomerang or slingshot or bow or hookshot or longshot"
-
-# Enemy Dungeon Boss Ganon, Enemy Dungeon Boss Ganon Second Half Battle.
-kill-dungeon-boss-ganon = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Ganon, Enemy Dungeon Boss Ganon Second Half Battle, past a blade's reach (2 m).
-kill-dungeon-boss-ganon-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Ganondorf.
-kill-dungeon-boss-ganondorf = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Ganondorf, past a blade's reach (2 m).
-kill-dungeon-boss-ganondorf-far = "boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Gohma.
-kill-dungeon-boss-gohma = "melee or hammer or explosives or boomerang or slingshot or hookshot or longshot or dins-fire"
-
-# Enemy Dungeon Boss Gohma, past a blade's reach (2 m).
-kill-dungeon-boss-gohma-far = "boomerang or slingshot or hookshot or longshot or dins-fire"
-
-# Enemy Dungeon Boss Morpha.
-kill-dungeon-boss-morpha = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Morpha, past a blade's reach (2 m).
-kill-dungeon-boss-morpha-far = "boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Phantom Ganon.
-kill-dungeon-boss-phantom-ganon = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Phantom Ganon, past a blade's reach (2 m).
-kill-dungeon-boss-phantom-ganon-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
-
-# Enemy Dungeon Boss Twinrova.
-kill-dungeon-boss-twinrova = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Twinrova, past a blade's reach (2 m).
-kill-dungeon-boss-twinrova-far = "boomerang or slingshot or bow or fire"
-
-# Enemy Dungeon Boss Volvagia.
-kill-dungeon-boss-volvagia = "melee or hammer or explosives or boomerang or slingshot or bow"
-
-# Enemy Dungeon Boss Volvagia, past a blade's reach (2 m).
-kill-dungeon-boss-volvagia-far = "boomerang or slingshot or bow"
-
 # Enemy Floormaster, Enemy Floormaster Truth.
 kill-floormaster = "melee or hammer or explosives or slingshot or bow or fire"
 
@@ -194,10 +134,10 @@ kill-freezard = "melee or hammer or explosives or boomerang or slingshot or bow 
 # Enemy Freezard, Enemy Freezard Fixed, past a blade's reach (2 m).
 kill-freezard-far = "boomerang or slingshot or bow or fire"
 
-# Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White, Enemy Middle Boss Iron Knuckle Nabooru.
+# Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White.
 kill-iron-knuckle-black = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
 
-# Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White, Enemy Middle Boss Iron Knuckle Nabooru, past a blade's reach (2 m).
+# Enemy Iron Knuckle Black, Enemy Iron Knuckle Silver, Enemy Iron Knuckle White, past a blade's reach (2 m).
 kill-iron-knuckle-black-far = "boomerang or slingshot or bow or fire"
 
 # Enemy Keese Ice.
@@ -224,35 +164,17 @@ kill-dinolfos = "melee or hammer or explosives or slingshot or bow or fire"
 # Enemy Dinolfos, Enemy Lizalfos, Enemy Middle Boss Lizalfos, past a blade's reach (2 m).
 kill-dinolfos-far = "slingshot or bow or fire"
 
-# Enemy Middle Boss Big Octo.
-kill-middle-boss-big-octo = "melee or hammer or bow or hookshot or longshot"
-
-# Enemy Middle Boss Big Octo, past a blade's reach (2 m).
-kill-middle-boss-big-octo-far = "bow or hookshot or longshot"
-
 # Enemy Middle Boss Dark Link.
 kill-middle-boss-dark-link = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
 
 # Enemy Middle Boss Dark Link, past a blade's reach (2 m).
 kill-middle-boss-dark-link-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
 
-# Enemy Middle Boss Flare Dancer.
-kill-middle-boss-flare-dancer = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
-
-# Enemy Middle Boss Flare Dancer, past a blade's reach (2 m).
-kill-middle-boss-flare-dancer-far = "boomerang or slingshot or bow or fire"
-
 # Enemy Middle Boss Gerudo Thief, Enemy Middle Boss Gerudo Thief 02, Enemy Middle Boss Gerudo Thief 03, Enemy Middle Boss Gerudo Thief 04.
 kill-middle-boss-gerudo-thief = "melee or hammer or explosives or boomerang or slingshot or bow or fire"
 
 # Enemy Middle Boss Gerudo Thief, Enemy Middle Boss Gerudo Thief 02, Enemy Middle Boss Gerudo Thief 03, Enemy Middle Boss Gerudo Thief 04, past a blade's reach (2 m).
 kill-middle-boss-gerudo-thief-far = "boomerang or slingshot or bow or fire"
-
-# Enemy Middle Boss Poe Meg.
-kill-middle-boss-poe-meg = "melee or hammer or explosives or bow or fire or hookshot or longshot"
-
-# Enemy Middle Boss Poe Meg, past a blade's reach (2 m).
-kill-middle-boss-poe-meg-far = "bow or fire or hookshot or longshot"
 
 # Enemy Moblin.
 kill-moblin = "melee or hammer or explosives or boomerang or slingshot or bow or fire"

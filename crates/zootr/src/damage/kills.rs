@@ -97,6 +97,25 @@ const MECHANICS: &[(&str, &str)] = &[
     ("Anubis", "a phase it can't be hurt in"),
 ];
 
+/// The bosses and the mini-bosses that fight in phases, by words of their
+/// name: hand rows in `actors/enemies.toml` say what beats each, from
+/// the guides and Ship (the enemies spec's fourth decision), so derive
+/// writes them no kill word.
+const BOSSES: &[&str] = &[
+    "Dungeon Boss",
+    "Kotake Koume Battle Manager",
+    "Middle Boss Big Octo",
+    "Middle Boss Iron Knuckle Nabooru",
+    "Middle Boss Poe Meg",
+    "Middle Boss Flare Dancer",
+];
+
+/// Whether `gyaml` is one of the [`BOSSES`].
+pub fn boss(gyaml: &str) -> bool {
+    let words = format!(" {} ", crate::tools::words(gyaml));
+    BOSSES.iter().any(|b| words.contains(&format!(" {b} ")))
+}
+
 /// How `gyaml` fights that the model doesn't see, when it is one of the
 /// [`MECHANICS`] kinds.
 pub fn mechanic(gyaml: &str) -> Option<&'static str> {
@@ -290,6 +309,14 @@ mod tests {
         );
         // `Bari` is a word of its own, not part of Barinade.
         assert_eq!(mechanic("Enemy_FakeBoss_Barinade"), None);
+    }
+
+    #[test]
+    fn a_boss_or_a_phased_mini_boss_is_left_to_its_hand_row() {
+        assert!(boss("Enemy_Dungeon_Boss_FakeGohma"));
+        assert!(boss("Enemy_Middle_Boss_Poe_Meg_FakeDictionary"));
+        // A plain mini-boss derives.
+        assert!(!boss("Enemy_Middle_Boss_FakeLizalfos"));
     }
 
     #[test]

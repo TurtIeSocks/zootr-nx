@@ -136,6 +136,10 @@ pub struct KindsText {
     pub abilities: String,
 }
 
+/// A boss's derived row's why: its hand row says what beats it.
+const BOSS: &str =
+    "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it";
+
 /// Each actor group's derived file, from the tool table's readers.
 pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
@@ -149,9 +153,10 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
             // but where it fights some way the model doesn't see.
             let (needs, mut why, mut guess) = match killed.kinds.get(&gyaml) {
                 Some((o, need)) => (need.clone(), kills::why(o), false),
+                None if kills::boss(&gyaml) => (ALWAYS.into(), BOSS.into(), true),
                 None => (ALWAYS.into(), "no damage table".into(), true),
             };
-            if let Some(how) = kills::mechanic(&gyaml) {
+            if let Some(how) = kills::mechanic(&gyaml).filter(|_| !kills::boss(&gyaml)) {
                 write!(why, "; {how}, which the model doesn't see")?;
                 guess = true;
             }
@@ -251,7 +256,7 @@ pub fn killers(romfs: &Romfs) -> Result<breaks::Words> {
 pub fn enemies(romfs: &Romfs, placed: &BTreeMap<String, bool>) -> Result<breaks::Words> {
     let enemies: Vec<&str> = (placed.keys())
         .map(String::as_str)
-        .filter(|g| g.starts_with(ENEMY))
+        .filter(|g| g.starts_with(ENEMY) && !kills::boss(g))
         .collect();
     kills::words(romfs, &enemies)
 }

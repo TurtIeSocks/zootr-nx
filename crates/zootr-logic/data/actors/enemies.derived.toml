@@ -431,16 +431,17 @@ guess = true
 [[kind]]
 hash = 0xffb3beb9
 name = "Enemy Dungeon Boss Barinade"
-needs = "kill-dungeon-boss-barinade"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 15; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0xe5c91c8c
 name = "Enemy Dungeon Boss Barinade Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -448,164 +449,175 @@ hash = 0xc0e85f2a
 name = "Enemy Dungeon Boss Barinade Jellyfish Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xb87d359e
 name = "Enemy Dungeon Boss Bongo Bongo"
-needs = "kill-dungeon-boss-bongo-bongo"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 56; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x5a42a320
 name = "Enemy Dungeon Boss Bongo Bongo Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xd9d9fe27
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand"
-needs = "never"
+needs = "always"
 sets = "defeat"
-why = "damage table: no Life, so no attack kills it"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0xadfddede
 name = "Enemy Dungeon Boss Bongo Bongo Left Hand Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x779e51de
 name = "Enemy Dungeon Boss Bongo Bongo Right Hand"
-needs = "never"
+needs = "always"
 sets = "defeat"
-why = "damage table: no Life, so no attack kills it"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x952e544f
 name = "Enemy Dungeon Boss Bongo Bongo Right Hand Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x2e908456
 name = "Enemy Dungeon Boss Dodongo"
-needs = "kill-dungeon-boss-dodongo"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 24; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x53ae3901
 name = "Enemy Dungeon Boss Dodongo Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x2b9afb24
 name = "Enemy Dungeon Boss Ganon"
-needs = "kill-dungeon-boss-ganon"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 36; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x03239fae
 name = "Enemy Dungeon Boss Ganon Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x069efa3b
 name = "Enemy Dungeon Boss Ganon Second Half Battle"
-needs = "kill-dungeon-boss-ganon"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x367c8cc6
 name = "Enemy Dungeon Boss Ganondorf"
-needs = "kill-dungeon-boss-ganondorf"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 70; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x65723551
 name = "Enemy Dungeon Boss Ganondorf Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x593c9652
 name = "Enemy Dungeon Boss Gohma"
-needs = "kill-dungeon-boss-gohma"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 21; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x76bf6cc6
 name = "Enemy Dungeon Boss Gohma Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xfa6437b1
 name = "Enemy Dungeon Boss Kotake"
-needs = "never"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 12; no attack hurts it"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0xff16d983
 name = "Enemy Dungeon Boss Kotake Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xfb62d0d6
 name = "Enemy Dungeon Boss Koume"
-needs = "never"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 12; no attack hurts it"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0xfff44b6d
 name = "Enemy Dungeon Boss Koume Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x07ab5c27
 name = "Enemy Dungeon Boss Morpha"
-needs = "kill-dungeon-boss-morpha"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 48; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x42ea311e
 name = "Enemy Dungeon Boss Morpha Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -613,52 +625,55 @@ hash = 0x222deded
 name = "Enemy Dungeon Boss Morpha Tentacle Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table; ranged only or stunned first, which the model doesn't see"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xa78dceab
 name = "Enemy Dungeon Boss Phantom Ganon"
-needs = "kill-dungeon-boss-phantom-ganon"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 42; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x34cdc868
 name = "Enemy Dungeon Boss Phantom Ganon Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0xa077db7e
 name = "Enemy Dungeon Boss Twinrova"
-needs = "kill-dungeon-boss-twinrova"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 48; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x580f072a
 name = "Enemy Dungeon Boss Twinrova Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
 hash = 0x021b9599
 name = "Enemy Dungeon Boss Volvagia"
-needs = "kill-dungeon-boss-volvagia"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 60; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x54ba72c4
 name = "Enemy Dungeon Boss Volvagia Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1060,7 +1075,7 @@ hash = 0x8daaa810
 name = "Enemy Kotake Koume Battle Manager"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1137,9 +1152,9 @@ why = "damage table: Life 9; killed by Kokiri Sword, Master Sword, Biggoron's Sw
 [[kind]]
 hash = 0x1b9da0b8
 name = "Enemy Middle Boss Big Octo"
-needs = "kill-middle-boss-big-octo"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 9; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bow, Hookshot, Longshot; ranged only or stunned first, which the model doesn't see"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1147,7 +1162,7 @@ hash = 0x352ec1f0
 name = "Enemy Middle Boss Big Octo Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table; ranged only or stunned first, which the model doesn't see"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1168,16 +1183,17 @@ guess = true
 [[kind]]
 hash = 0x42fb4c0a
 name = "Enemy Middle Boss Flare Dancer"
-needs = "kill-middle-boss-flare-dancer"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 42; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0xec72ecda
 name = "Enemy Middle Boss Flare Dancer Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1185,7 +1201,7 @@ hash = 0xdc5c87ec
 name = "Enemy Middle Boss Flare Dancer Fire Body Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1227,9 +1243,9 @@ guess = true
 [[kind]]
 hash = 0xdf31cb9a
 name = "Enemy Middle Boss Iron Knuckle Nabooru"
-needs = "kill-iron-knuckle-black"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 40; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1237,7 +1253,7 @@ hash = 0xac84fed9
 name = "Enemy Middle Boss Iron Knuckle Nabooru Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]
@@ -1258,16 +1274,17 @@ guess = true
 [[kind]]
 hash = 0x436c4b90
 name = "Enemy Middle Boss Poe Meg"
-needs = "kill-middle-boss-poe-meg"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 24; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Hookshot, Longshot, Din's Fire"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
+guess = true
 
 [[kind]]
 hash = 0x4289269d
 name = "Enemy Middle Boss Poe Meg Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it"
 guess = true
 
 [[kind]]

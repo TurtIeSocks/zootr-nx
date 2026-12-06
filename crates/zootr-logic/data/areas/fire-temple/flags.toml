@@ -6,7 +6,7 @@ name = "Beat Volvagia"
 place = "volvagia-room"
 era = "adult"
 item = "beat:volvagia"
-needs = "always"
+needs = "kill-volvagia"
 
 # Spiritual Stones and medallions. Boss doors are in each dungeon's
 # `links.toml`.
