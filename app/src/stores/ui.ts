@@ -593,5 +593,5 @@ export const setHiddenKinds = (on: boolean, kind?: CheckKind) => {
     useUi.setState({ mapHiddenKinds: on ? [] : KIND_ORDER });
   }
 
-  return useUi.getState().mapHiddenKinds
+  return useUi.getState().mapHiddenKinds;
 };
