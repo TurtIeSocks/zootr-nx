@@ -6,3 +6,4 @@ name = "Gimmick Defeat Enemy Open Fire Temple 02"
 needs = "defeat"
 why = "Enemy Torch Slug sets it (6): kill-torch-slug"
 defeats = [5930553965653627978, 8743045069235089570, 9589779297860968464, 11775233865672791356, 17875235627908344469, 18173849526483625199]
+guess = true

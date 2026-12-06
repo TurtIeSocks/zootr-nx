@@ -6,3 +6,4 @@ name = "Spirit Temple Room04 Unlocked"
 needs = "defeat"
 why = "Enemy Anubis sets it (1): kill-anubis"
 defeats = [9819711844107050154]
+guess = true

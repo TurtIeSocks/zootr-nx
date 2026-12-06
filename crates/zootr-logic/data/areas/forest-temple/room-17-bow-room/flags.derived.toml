@@ -6,6 +6,7 @@ name = "Gimmick Defeat Enemy Open Forest Temple 03"
 needs = "(slingshot or bow or boomerang or hookshot) and (defeat)"
 why = "Enemy Stalfos Weak sets it (3): kill-stalfos; Eye Switch A 02 sets it (3): slingshot or bow or boomerang or hookshot"
 defeats = [6133634013688435946, 15631395890589961339]
+guess = true
 
 [[flag]]
 hash = 0xde9e2dc2
@@ -13,3 +14,4 @@ name = "Forest Temple After Appearance Treasure Chest"
 needs = "defeat"
 why = "Enemy Stalfos Weak sets it (2): kill-stalfos"
 defeats = [6133634013688435946, 15631395890589961339]
+guess = true

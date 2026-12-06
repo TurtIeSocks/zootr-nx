@@ -53,6 +53,43 @@ pub fn why(o: &Outcome) -> String {
     why
 }
 
+/// The kinds whose way of fighting the model doesn't see, by words of
+/// their name, with that way (the enemies spec's fourth decision). Each
+/// stays a guess until play pins it or a hand row settles it.
+const MECHANICS: &[(&str, &str)] = &[
+    ("Big Octo", "ranged only or stunned first"),
+    ("Tentacle", "ranged only or stunned first"),
+    ("Biri", "ranged only or stunned first"),
+    ("Bari", "ranged only or stunned first"),
+    ("Gohma Larva", "ranged only or stunned first"),
+    ("Scrub", "ranged only or stunned first: a nut sent back"),
+    ("Bubble Blue", "ranged only or stunned first"),
+    ("Like Like", "ranged only or stunned first"),
+    ("Shell Blade", "hurt from behind or below only"),
+    ("Spike", "hurt from behind or below only"),
+    ("Tailpasaran", "hurt from behind or below only"),
+    ("Torch Slug", "hurt from behind or below only"),
+    ("Stalfos", "a phase it can't be hurt in: it blocks"),
+    ("Iron Knuckle", "a phase it can't be hurt in"),
+    ("Dead Hand", "a phase it can't be hurt in"),
+    ("Wallmaster", "a phase it can't be hurt in"),
+    ("Floormaster", "a phase it can't be hurt in: it splits"),
+    ("Leever", "a phase it can't be hurt in: it burrows"),
+    ("Peahat", "a phase it can't be hurt in"),
+    ("Redead", "a phase it can't be hurt in: its stun"),
+    ("Freezard", "a phase it can't be hurt in: fire melts it"),
+    ("Anubis", "a phase it can't be hurt in"),
+];
+
+/// How `gyaml` fights that the model doesn't see, when it is one of the
+/// [`MECHANICS`] kinds.
+pub fn mechanic(gyaml: &str) -> Option<&'static str> {
+    let words = format!(" {} ", crate::tools::words(gyaml));
+    (MECHANICS.iter())
+        .find(|(name, _)| words.contains(&format!(" {name} ")))
+        .map(|(_, how)| *how)
+}
+
 /// `kill-` and `gyaml`'s family's words without `Enemy`, lowercase:
 /// a Stalfos's `kill-stalfos`.
 pub fn name(gyaml: &str) -> String {
@@ -219,6 +256,20 @@ mod tests {
     fn life_never_rules_an_attack_out() {
         let rates = [("SmallWeapon", 1.0), ("Arrow", 1.0)];
         assert_eq!(kills(10_000, &rates, vec![]), "melee or bow");
+    }
+
+    #[test]
+    fn a_kind_that_fights_some_way_the_model_misses_says_how() {
+        assert_eq!(
+            mechanic("Enemy_FakeStalfos_Weak"),
+            Some("a phase it can't be hurt in: it blocks")
+        );
+        assert_eq!(
+            mechanic("Enemy_FakeShell_Blade"),
+            Some("hurt from behind or below only")
+        );
+        // `Bari` is a word of its own, not part of Barinade.
+        assert_eq!(mechanic("Enemy_FakeBoss_Barinade"), None);
     }
 
     #[test]

@@ -6,3 +6,4 @@ name = "Spirit Temple Room12 Unlocked"
 needs = "defeat"
 why = "Enemy Iron Knuckle Silver sets it (1): kill-iron-knuckle-black"
 defeats = [7930694341815014340]
+guess = true

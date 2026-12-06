@@ -37,14 +37,15 @@ hash = 0xfbbb7b77
 name = "Enemy Anubis"
 needs = "kill-anubis"
 sets = "defeat"
-why = "damage table: Life 1; killed by Deku Stick, Bow, Din's Fire"
+why = "damage table: Life 1; killed by Deku Stick, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xef62c9bb
 name = "Enemy Anubis Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -52,7 +53,7 @@ hash = 0x8154cc9f
 name = "Enemy Anubis Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -83,14 +84,15 @@ hash = 0xe9e0d6df
 name = "Enemy Bari"
 needs = "kill-bari"
 sets = "defeat"
-why = "damage table: Life 2; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 2; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Hookshot, Longshot, Din's Fire; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x085780b2
 name = "Enemy Bari Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -98,7 +100,7 @@ hash = 0x3c2d9717
 name = "Enemy Bari Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -136,14 +138,15 @@ hash = 0x42ad12e4
 name = "Enemy Biri"
 needs = "kill-biri"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Hookshot, Longshot, Din's Fire; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xa0397554
 name = "Enemy Biri Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -151,7 +154,7 @@ hash = 0xa8818aba
 name = "Enemy Biri Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -159,14 +162,15 @@ hash = 0x2072325a
 name = "Enemy Bubble Blue"
 needs = "kill-bubble-blue"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x3e86838c
 name = "Enemy Bubble Blue Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -174,7 +178,7 @@ hash = 0x718ff7bc
 name = "Enemy Bubble Blue Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -305,14 +309,15 @@ hash = 0x100f858f
 name = "Enemy Dead Hand"
 needs = "kill-dead-hand"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire"
+why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x45033743
 name = "Enemy Dead Hand Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -320,14 +325,15 @@ hash = 0x951497ff
 name = "Enemy Dead Hand Hand"
 needs = "kill-dead-hand-hand"
 sets = "defeat"
-why = "damage table: Life 3; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire"
+why = "damage table: Life 3; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xe64d67eb
 name = "Enemy Dead Hand Hand Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -335,7 +341,7 @@ hash = 0x201cc54e
 name = "Enemy Dead Hand Hand Sub Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -607,7 +613,7 @@ hash = 0x222deded
 name = "Enemy Dungeon Boss Morpha Tentacle Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -668,14 +674,15 @@ hash = 0xf7992217
 name = "Enemy Floormaster"
 needs = "kill-floormaster"
 sets = "defeat"
-why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it splits, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xee06d7ab
 name = "Enemy Floormaster Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it splits, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -683,7 +690,7 @@ hash = 0x7120c69a
 name = "Enemy Floormaster Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it splits, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -691,7 +698,7 @@ hash = 0x3a094088
 name = "Enemy Floormaster Little Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it splits, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -699,7 +706,8 @@ hash = 0x0778c81e
 name = "Enemy Floormaster Truth"
 needs = "kill-floormaster"
 sets = "defeat"
-why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it splits, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x6052895d
@@ -746,14 +754,15 @@ hash = 0xfb39d3e3
 name = "Enemy Freezard"
 needs = "kill-freezard"
 sets = "defeat"
-why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: fire melts it, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xaa612497
 name = "Enemy Freezard Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: fire melts it, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -761,7 +770,7 @@ hash = 0x5df434f3
 name = "Enemy Freezard Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: fire melts it, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -769,7 +778,8 @@ hash = 0xf1f394f5
 name = "Enemy Freezard Fixed"
 needs = "kill-freezard"
 sets = "defeat"
-why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: fire melts it, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x2402ee0b
@@ -879,7 +889,7 @@ hash = 0x6778a160
 name = "Enemy Gohma Larva Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -887,7 +897,7 @@ hash = 0x6ba0e232
 name = "Enemy Gohma Larva Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -926,14 +936,15 @@ hash = 0x33b59f6b
 name = "Enemy Iron Knuckle Black"
 needs = "kill-iron-knuckle-black"
 sets = "defeat"
-why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x8eeb41a3
 name = "Enemy Iron Knuckle Black Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -941,14 +952,15 @@ hash = 0x64e545c4
 name = "Enemy Iron Knuckle Silver"
 needs = "kill-iron-knuckle-black"
 sets = "defeat"
-why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xe69a060d
 name = "Enemy Iron Knuckle Silver Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -956,14 +968,15 @@ hash = 0xc3e5de63
 name = "Enemy Iron Knuckle White"
 needs = "kill-iron-knuckle-black"
 sets = "defeat"
-why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 34; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xde162756
 name = "Enemy Iron Knuckle White Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1055,7 +1068,7 @@ hash = 0x45bff9b4
 name = "Enemy Leever Big Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it burrows, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1063,7 +1076,7 @@ hash = 0xe290ac06
 name = "Enemy Leever Big Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it burrows, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1071,7 +1084,7 @@ hash = 0x6e37d35a
 name = "Enemy Leever Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it burrows, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1079,7 +1092,7 @@ hash = 0x8f1a0284
 name = "Enemy Leever Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it burrows, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1087,21 +1100,23 @@ hash = 0x8b3078ef
 name = "Enemy Leever Fixed"
 needs = "kill-leever-fixed"
 sets = "defeat"
-why = "damage table: Life 2; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 2; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it burrows, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xa455a312
 name = "Enemy Like Like"
 needs = "kill-like-like"
 sets = "defeat"
-why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 12; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x1cc838bf
 name = "Enemy Like Like Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1109,7 +1124,7 @@ hash = 0xec0e225c
 name = "Enemy Like Like Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1124,14 +1139,15 @@ hash = 0x1b9da0b8
 name = "Enemy Middle Boss Big Octo"
 needs = "kill-middle-boss-big-octo"
 sets = "defeat"
-why = "damage table: Life 9; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bow, Hookshot, Longshot"
+why = "damage table: Life 9; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bow, Hookshot, Longshot; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x352ec1f0
 name = "Enemy Middle Boss Big Octo Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1213,14 +1229,15 @@ hash = 0xdf31cb9a
 name = "Enemy Middle Boss Iron Knuckle Nabooru"
 needs = "kill-iron-knuckle-black"
 sets = "defeat"
-why = "damage table: Life 40; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 40; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xac84fed9
 name = "Enemy Middle Boss Iron Knuckle Nabooru Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1327,21 +1344,23 @@ hash = 0xcd059a3c
 name = "Enemy Peahat"
 needs = "kill-peahat"
 sets = "defeat"
-why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x98c4287e
 name = "Enemy Peahat Aircraft Carrier"
 needs = "kill-peahat"
 sets = "defeat"
-why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 6; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Hookshot, Longshot, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x00ead0d2
 name = "Enemy Peahat Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1349,7 +1368,7 @@ hash = 0x91360e1a
 name = "Enemy Peahat Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1357,7 +1376,7 @@ hash = 0xc840e164
 name = "Enemy Peahat Larva Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1365,7 +1384,7 @@ hash = 0x56156ae0
 name = "Enemy Peahat Larva Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1373,7 +1392,8 @@ hash = 0x72056ac4
 name = "Enemy Peahat Larva Independent"
 needs = "kill-peahat-larva-independent"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x57c14fd4
@@ -1609,14 +1629,15 @@ hash = 0x32e9f2e1
 name = "Enemy Scrub Business"
 needs = "kill-scrub-business"
 sets = "defeat"
-why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; ranged only or stunned first: a nut sent back, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xfccd8dcb
 name = "Enemy Scrub Business Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1624,7 +1645,7 @@ hash = 0x754eef33
 name = "Enemy Scrub Business Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1632,7 +1653,7 @@ hash = 0x0cc7f211
 name = "Enemy Scrub Business Leaf"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1640,7 +1661,7 @@ hash = 0x00365e03
 name = "Enemy Scrub Business Leaf Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1648,21 +1669,23 @@ hash = 0x7a26b7b0
 name = "Enemy Scrub Deku"
 needs = "kill-scrub-deku"
 sets = "defeat"
-why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; ranged only or stunned first: a nut sent back, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xc3aabdc7
 name = "Enemy Scrub Deku Brothers"
 needs = "kill-scrub-deku"
 sets = "defeat"
-why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 100; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; ranged only or stunned first: a nut sent back, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xa2394b4b
 name = "Enemy Scrub Deku Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1670,7 +1693,7 @@ hash = 0x3a94a305
 name = "Enemy Scrub Deku Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1678,7 +1701,7 @@ hash = 0xe5de73bb
 name = "Enemy Scrub Deku Leaf"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1686,7 +1709,7 @@ hash = 0xf240bcf4
 name = "Enemy Scrub Deku Leaf Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1694,7 +1717,7 @@ hash = 0xeb906432
 name = "Enemy Scrub Forest Stage"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1702,7 +1725,7 @@ hash = 0xb3fcfd66
 name = "Enemy Scrub Forest Stage Elder"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1710,7 +1733,7 @@ hash = 0x141a9212
 name = "Enemy Scrub Forest Stage Elder Leaf"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1718,7 +1741,7 @@ hash = 0x0ea8d91e
 name = "Enemy Scrub Forest Stage Leaf"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1726,14 +1749,15 @@ hash = 0xe21b048c
 name = "Enemy Scrub Mad"
 needs = "kill-scrub-mad"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; ranged only or stunned first: a nut sent back, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x9917ab95
 name = "Enemy Scrub Mad Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1741,7 +1765,7 @@ hash = 0x246da743
 name = "Enemy Scrub Mad Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1749,7 +1773,7 @@ hash = 0x058c7534
 name = "Enemy Scrub Mad Leaf"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1757,7 +1781,7 @@ hash = 0x7bb98830
 name = "Enemy Scrub Mad Leaf Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; ranged only or stunned first: a nut sent back, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1795,14 +1819,15 @@ hash = 0x2a5a4611
 name = "Enemy Shell Blade"
 needs = "kill-shell-blade"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; hurt from behind or below only, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x7fbe5c30
 name = "Enemy Shell Blade Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1810,7 +1835,7 @@ hash = 0x6a3afb4b
 name = "Enemy Shell Blade Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1917,14 +1942,15 @@ hash = 0x336c8a74
 name = "Enemy Spike"
 needs = "kill-spike"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire; hurt from behind or below only, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xefb41195
 name = "Enemy Spike Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1932,7 +1958,7 @@ hash = 0x1e0deafb
 name = "Enemy Spike Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1940,7 +1966,7 @@ hash = 0x0fb051a5
 name = "Enemy Spike Stone Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1972,21 +1998,23 @@ hash = 0x3e08a48b
 name = "Enemy Stalfos"
 needs = "kill-stalfos"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it blocks, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x577abab5
 name = "Enemy Stalfos Always Respawn"
 needs = "kill-stalfos"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it blocks, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x6713a248
 name = "Enemy Stalfos Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it blocks, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -1994,14 +2022,15 @@ hash = 0x74fac2c4
 name = "Enemy Stalfos For Child"
 needs = "kill-stalfos"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it blocks, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x0231c765
 name = "Enemy Stalfos Haribote"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it blocks, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2009,14 +2038,15 @@ hash = 0x81733929
 name = "Enemy Stalfos Weak"
 needs = "kill-stalfos"
 sets = "defeat"
-why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 18; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in: it blocks, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x971164e3
 name = "Enemy Stalfos Weak Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in: it blocks, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2054,14 +2084,15 @@ hash = 0x8e00031d
 name = "Enemy Tailpasaran"
 needs = "kill-tailpasaran"
 sets = "defeat"
-why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Bow, Hookshot, Longshot, Din's Fire"
+why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Bow, Hookshot, Longshot, Din's Fire; hurt from behind or below only, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x4d3cbc2e
 name = "Enemy Tailpasaran Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2069,7 +2100,7 @@ hash = 0x8ae6c9e5
 name = "Enemy Tailpasaran Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2123,35 +2154,39 @@ hash = 0x831516af
 name = "Enemy Tentacle Blue"
 needs = "kill-tentacle-blue"
 sets = "defeat"
-why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang"
+why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xec2de0f9
 name = "Enemy Tentacle Green"
 needs = "kill-tentacle-blue"
 sets = "defeat"
-why = "damage table: Life 5; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang"
+why = "damage table: Life 5; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0xd44706a3
 name = "Enemy Tentacle Red"
 needs = "kill-tentacle-blue"
 sets = "defeat"
-why = "damage table: Life 3; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang"
+why = "damage table: Life 3; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Bomb, Bombchu, Boomerang; ranged only or stunned first, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x293bd762
 name = "Enemy Torch Slug"
 needs = "kill-torch-slug"
 sets = "defeat"
-why = "damage table: Life 8; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire"
+why = "damage table: Life 8; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Bow, Din's Fire; hurt from behind or below only, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x1ab8890e
 name = "Enemy Torch Slug Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2159,7 +2194,7 @@ hash = 0x98ec0044
 name = "Enemy Torch Slug Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; hurt from behind or below only, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2213,14 +2248,15 @@ hash = 0xc5898880
 name = "Enemy Wallmaster"
 needs = "kill-wallmaster"
 sets = "defeat"
-why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire"
+why = "damage table: Life 4; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Slingshot, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+guess = true
 
 [[kind]]
 hash = 0x50fb6f7b
 name = "Enemy Wallmaster Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]
@@ -2228,7 +2264,7 @@ hash = 0x6dba4109
 name = "Enemy Wallmaster Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table"
+why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
 guess = true
 
 [[kind]]

@@ -6,6 +6,7 @@ name = "Inside Ganon Castle Dungeon Room24 Unlocked"
 needs = "defeat"
 why = "Enemy Iron Knuckle White sets it (2): kill-iron-knuckle-black; Enemy Iron Knuckle Black sets it (2): kill-iron-knuckle-black"
 defeats = [5229286725123048971, 7746535626190745576]
+guess = true
 
 [[flag]]
 hash = 0xa03ca29b
@@ -13,3 +14,4 @@ name = "Inside Ganon Castle Dungeon Room24 Cleared"
 needs = "defeat"
 why = "Enemy Iron Knuckle White sets it (2): kill-iron-knuckle-black; Enemy Iron Knuckle Black sets it (2): kill-iron-knuckle-black"
 defeats = [5229286725123048971, 7746535626190745576]
+guess = true

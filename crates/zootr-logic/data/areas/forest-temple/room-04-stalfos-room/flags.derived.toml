@@ -6,3 +6,4 @@ name = "Gimmick Defeat Enemy Open Forest Temple 01"
 needs = "defeat"
 why = "Enemy Stalfos Weak sets it (2): kill-stalfos"
 defeats = [1639162365107625161, 10526761513561859643]
+guess = true

@@ -6,3 +6,4 @@ name = "Inside Ganon Castle Dungeon Room22 Cleared"
 needs = "defeat"
 why = "Enemy Stalfos sets it (2): kill-stalfos"
 defeats = [4821530632224218285, 7385680628307858778]
+guess = true

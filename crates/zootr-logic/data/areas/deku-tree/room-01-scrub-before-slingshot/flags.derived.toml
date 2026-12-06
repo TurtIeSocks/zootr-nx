@@ -5,3 +5,4 @@ hash = 0x64edd2f3
 name = "Inside The Deku Tree Room B Cleared"
 needs = "kill-scrub-deku"
 why = "Enemy Scrub Deku sets it (1): kill-scrub-deku"
+guess = true

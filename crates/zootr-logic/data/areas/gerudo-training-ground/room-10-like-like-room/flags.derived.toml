@@ -12,3 +12,4 @@ name = "Gerudo Training Ground Dungeon Room10 Defeat Enemy"
 needs = "defeat"
 why = "Enemy Like Like sets it (3): kill-like-like"
 defeats = [304378747580028585, 12262601019028426350, 16135855386590131258]
+guess = true

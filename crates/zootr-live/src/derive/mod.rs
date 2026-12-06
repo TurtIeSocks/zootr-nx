@@ -146,11 +146,16 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let killed = enemies(romfs, &placed)?;
     for (gyaml, dealt) in placed {
         if gyaml.starts_with(ENEMY) {
-            // What kills it, as the damage model says, ships as fact.
-            let (needs, why, guess) = match killed.kinds.get(&gyaml) {
+            // What kills it, as the damage model says, ships as fact,
+            // but where it fights some way the model doesn't see.
+            let (needs, mut why, mut guess) = match killed.kinds.get(&gyaml) {
                 Some((o, need)) => (need.clone(), kills::why(o), false),
                 None => (ALWAYS.into(), "no damage table".into(), true),
             };
+            if let Some(how) = kills::mechanic(&gyaml) {
+                write!(why, "; {how}, which the model doesn't see")?;
+                guess = true;
+            }
             rows.push((
                 words(&gyaml),
                 murmur3(gyaml.as_bytes()),
