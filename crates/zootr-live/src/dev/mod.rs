@@ -15,7 +15,7 @@ use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, 
 use crate::ammo;
 use crate::checks::Swap;
 use crate::gamedata::GameData;
-use crate::known::{Name, field, flag, scene};
+use crate::known::{Name, field, flag, item, scene};
 use crate::live::{self, Game, Memory};
 use crate::patch;
 
@@ -495,13 +495,16 @@ impl<M: Memory> Dev<M> {
     }
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
-    /// grant once, then the count written over its stock.
+    /// grant once, then the count written over its stock. The Scarecrow's
+    /// Song comes with a melody ([`ocarina::SCARECROW_TUNE`]).
     /// A dungeon key given in its dungeon is also counted there, as a
     /// chest's would be ([`setup::key_counter`]). A line's id
     /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
     /// one Link needs next, and a start word the item it stands for.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
         let gift = gift(gd, actor, count)?;
+        let scarecrow = (gift.grants.iter())
+            .any(|g| matches!(g, Grant::Game(a, _) if a == item::MELODY_SCARECROW_SONG.get()));
         if gift.level {
             // A line gives the level Link needs next, as a chest does.
             return self.grant(gift.grants, true).map(drop);
@@ -512,6 +515,10 @@ impl<M: Memory> Dev<M> {
             _ => 0,
         };
         self.grant(gift.grants, false)?;
+        if scarecrow {
+            let melody = zootr_hook::ui::songs::SCARECROW_MELODY;
+            live::set(&self.game, self.global, melody, ocarina::SCARECROW_TUNE)?;
+        }
         let (name, value) = match counter {
             None => return Ok(()),
             Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),

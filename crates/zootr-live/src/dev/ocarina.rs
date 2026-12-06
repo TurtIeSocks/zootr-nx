@@ -52,6 +52,11 @@ pub const BUDGET: Duration = OUT
     .saturating_add(HEARD)
     .saturating_add(SCENE);
 
+/// The melody a given Scarecrow's Song comes with, so Pierre answers it
+/// without a visit to Bonooru: L R L R L R L R, as the pitches
+/// [`songs::SCARECROW_MELODY`] holds.
+pub(super) const SCARECROW_TUNE: &str = "4,7,4,7,4,7,4,7";
+
 /// A song, as `--start` names it, in the songbook's order.
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
@@ -248,6 +253,19 @@ mod tests {
     use ounce_formats::murmur3;
 
     use super::*;
+
+    #[test]
+    fn the_scarecrow_tune_is_l_r_four_times() {
+        let pitches: Vec<u32> = (SCARECROW_TUNE.split(','))
+            .map(|p| p.parse().unwrap())
+            .collect();
+        let notes = songs::Notes::from_pitches(&pitches).unwrap();
+        let buttons: Vec<_> = (0..songs::MAX_NOTES)
+            .map_while(|i| notes.get(i))
+            .map(button)
+            .collect();
+        assert_eq!(buttons, ["L", "R"].repeat(4));
+    }
 
     #[test]
     fn a_song_reads_as_the_command_line_writes_it() {
