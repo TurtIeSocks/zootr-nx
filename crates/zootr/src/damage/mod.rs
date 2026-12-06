@@ -12,6 +12,8 @@ use ounce_formats::{ActorPack, Byml, Romfs};
 use crate::items::show;
 use crate::known::field;
 
+pub mod attacks;
+
 /// The file in `pack` under `folder`, its own when the folder holds a
 /// base file too.
 pub fn file(pack: &ActorPack, name: &str, folder: &str) -> Option<String> {
@@ -166,6 +168,12 @@ pub struct Table {
     /// A hammer's shockwave: its damage and whether it kills outright,
     /// when the table turns it on.
     pub shockwave: Option<(i64, bool)>,
+    /// What a Weak impact on its body deals, when the table turns impulse
+    /// damage on (`ImpulseDamageParameters`).
+    pub impulse: Option<i64>,
+    /// Whether its actor burns to death: its material burns, and burning
+    /// kills it.
+    pub burns: bool,
 }
 
 pub fn hash(v: &Byml) -> Option<u32> {
@@ -242,6 +250,18 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
             let kills = w.get("IsInstaKill").and_then(|e| e.as_bool().ok());
             (int(w.get("Damage")).unwrap_or(0), kills == Some(true))
         });
+    let impulse = ext_field("ImpulseDamageParameters").and_then(|i| i.as_map().ok());
+    let impulse = impulse
+        .filter(|i| {
+            i.get("IsImpulseDamageEnabled")
+                .and_then(|e| e.as_bool().ok())
+                == Some(true)
+        })
+        .map(|i| int(i.get("IntensityWeakDamage")).unwrap_or(0));
+    let burns = match pack.actor_param()? {
+        Some(param) => crate::tools::burns(&pack, &param)?,
+        None => false,
+    };
     let exceptions = ext_field("ExternalDamageExceptionDefines").and_then(|v| v.as_array().ok());
     let exceptions = (exceptions.into_iter().flatten())
         .filter_map(|e| e.as_map().ok())
@@ -272,6 +292,8 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         rates,
         exceptions,
         shockwave,
+        impulse,
+        burns,
     }))
 }
 
@@ -389,7 +411,7 @@ mod tests {
                     ..Default::default()
                 }),
             ],
-            shockwave: None,
+            ..Default::default()
         }
     }
 
@@ -432,7 +454,7 @@ mod tests {
                     ..Default::default()
                 }],
             }],
-            shockwave: None,
+            ..Default::default()
         };
         let roll = hit("Body", &["PlayerRolling"], &[], 0);
         assert_eq!(damage(&t, &roll), Some(10_000));

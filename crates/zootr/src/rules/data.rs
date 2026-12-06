@@ -204,6 +204,8 @@ mod tests {
                 // The crate above reads `nav`'s limits and ranges.
                 || p == "player/limits.toml"
                 || p == "player/arsenal.toml"
+                // The damage model reads Link's attacks.
+                || p == crate::damage::attacks::FILE
         };
         let stray: BTreeSet<&str> = (BUILT_IN.iter())
             .map(|(p, _)| *p)

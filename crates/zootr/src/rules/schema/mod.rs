@@ -323,6 +323,11 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
         "`player/abilities.toml`".into(),
     ));
 
+    let mut s = root::<crate::damage::attacks::Attacks>();
+    needs(&mut s, &words, &[("Attack", "word"), ("Lift", "word")]);
+    let files = format!("`{}`", crate::damage::attacks::FILE);
+    out.push(("attacks", s, "Link's attacks", files));
+
     Ok((out.into_iter())
         .map(|(name, s, title, files)| (name, titled(prune(s), title, &files)))
         .collect())

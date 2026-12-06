@@ -1,0 +1,430 @@
+# Link's attacks, for the damage model (`zootr::damage`): each move, the
+# entry of an attack file it hits with, the rule that grants it, and how
+# far it reaches. `probe hurts --by-link` prints each against a damage
+# table, and derive writes what breaks each breakable from them
+# (`player/abilities.derived.toml`).
+#
+# - `pack`: whose attack file: `link` for his own (both ages' packs), or
+#   an actor's name hash, as `known::Name` writes it.
+# - `attack`: the entry's `AttackType`, a name or `#` and its hash where
+#   `main` names none.
+# - `gear`: the actor whose `BaseAttack` is the hit's power (a weapon's
+#   `WeaponParam`, `BowParam` or `HookshotParam`), its weapon sub-types
+#   the hit's attributes. Without it, the attack file's `BaseAttackPower`.
+# - `word`: the rule that grants the move, in ability words, so ages stay
+#   in the words. `never` for gear logic leaves out.
+# - `reach`: how far from the floor Link stands on it hits, in m, as logic
+#   counts it. A blade's is the gold skulltula's playtested 2.0 m. A ranged
+#   weapon's is `arsenal.toml`'s range times `limits.toml`'s margin.
+# - `burns`: its fire burns away what burns to death (grass), whatever
+#   its damage: Din's Fire burnt grass and gave its drop (live, 2026-12-05).
+# - `impact`: a second hit, the body's impact at that intensity, of type
+#   `Impulse` (`docs/research/breakables.md`, "Why a roll breaks a pot").
+
+# The swords, one-handed and two-handed: a first slash, a jump attack, a
+# spin and a fully charged spin. The Giant's Knife breaks, so logic leaves
+# it out, and the Broken Knife with it (`adult-sword`).
+[[attack]]
+item = "Kokiri Sword"
+move = "slash"
+pack = "link"
+attack = "#ed4cceee"
+gear = "0xa3c410aa39bd8c7f"
+word = "kokiri-sword"
+reach = 2.0
+
+[[attack]]
+item = "Kokiri Sword"
+move = "jump"
+pack = "link"
+attack = "#b5a2dc0e"
+gear = "0xa3c410aa39bd8c7f"
+word = "kokiri-sword"
+reach = 2.0
+
+[[attack]]
+item = "Kokiri Sword"
+move = "spin"
+pack = "link"
+attack = "#a8f4245c"
+gear = "0xa3c410aa39bd8c7f"
+word = "kokiri-sword"
+reach = 2.0
+
+[[attack]]
+item = "Kokiri Sword"
+move = "full spin"
+pack = "link"
+attack = "#3867fad7"
+gear = "0xa3c410aa39bd8c7f"
+word = "kokiri-sword"
+reach = 2.0
+
+[[attack]]
+item = "Master Sword"
+move = "slash"
+pack = "link"
+attack = "#ed4cceee"
+gear = "0x85806047050c308e"
+word = "master-sword"
+reach = 2.0
+
+[[attack]]
+item = "Master Sword"
+move = "jump"
+pack = "link"
+attack = "#b5a2dc0e"
+gear = "0x85806047050c308e"
+word = "master-sword"
+reach = 2.0
+
+[[attack]]
+item = "Master Sword"
+move = "spin"
+pack = "link"
+attack = "#a8f4245c"
+gear = "0x85806047050c308e"
+word = "master-sword"
+reach = 2.0
+
+[[attack]]
+item = "Master Sword"
+move = "full spin"
+pack = "link"
+attack = "#3867fad7"
+gear = "0x85806047050c308e"
+word = "master-sword"
+reach = 2.0
+
+[[attack]]
+item = "Giant's Knife"
+move = "slash"
+pack = "link"
+attack = "#ef32df59"
+gear = "0x3366399f30a2559d"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Giant's Knife"
+move = "jump"
+pack = "link"
+attack = "#febf15f0"
+gear = "0x3366399f30a2559d"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Giant's Knife"
+move = "spin"
+pack = "link"
+attack = "#0c5ac497"
+gear = "0x3366399f30a2559d"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Giant's Knife"
+move = "full spin"
+pack = "link"
+attack = "#cccd6cbe"
+gear = "0x3366399f30a2559d"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Biggoron's Sword"
+move = "slash"
+pack = "link"
+attack = "#ef32df59"
+gear = "0xa905800edbc0626b"
+word = "adult and item:biggorons-sword"
+reach = 2.0
+
+[[attack]]
+item = "Biggoron's Sword"
+move = "jump"
+pack = "link"
+attack = "#febf15f0"
+gear = "0xa905800edbc0626b"
+word = "adult and item:biggorons-sword"
+reach = 2.0
+
+[[attack]]
+item = "Biggoron's Sword"
+move = "spin"
+pack = "link"
+attack = "#0c5ac497"
+gear = "0xa905800edbc0626b"
+word = "adult and item:biggorons-sword"
+reach = 2.0
+
+[[attack]]
+item = "Biggoron's Sword"
+move = "full spin"
+pack = "link"
+attack = "#cccd6cbe"
+gear = "0xa905800edbc0626b"
+word = "adult and item:biggorons-sword"
+reach = 2.0
+
+[[attack]]
+item = "Broken Knife"
+move = "slash"
+pack = "link"
+attack = "#ef32df59"
+gear = "0x6e9ff588196281d6"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Broken Knife"
+move = "jump"
+pack = "link"
+attack = "#febf15f0"
+gear = "0x6e9ff588196281d6"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Broken Knife"
+move = "spin"
+pack = "link"
+attack = "#0c5ac497"
+gear = "0x6e9ff588196281d6"
+word = "never"
+reach = 2.0
+
+[[attack]]
+item = "Broken Knife"
+move = "full spin"
+pack = "link"
+attack = "#cccd6cbe"
+gear = "0x6e9ff588196281d6"
+word = "never"
+reach = 2.0
+
+# The Deku Stick swings in the sub-weapon slot as a `SmallWeapon`, lit
+# or not. A lit stick's hit carries the element `Fire`, but logic doesn't
+# know where it was lit, so it isn't counted to burn.
+[[attack]]
+item = "Deku Stick"
+move = "swing"
+pack = "link"
+attack = "#2a74bfad"
+gear = "0x749a344aba405e07"
+word = "sticks"
+reach = 2.0
+
+[[attack]]
+item = "Deku Stick"
+move = "jump"
+pack = "link"
+attack = "#f73a1970"
+gear = "0x749a344aba405e07"
+word = "sticks"
+reach = 2.0
+
+[[attack]]
+item = "Deku Stick"
+move = "lit swing"
+pack = "link"
+attack = "#4f9d320a"
+gear = "0x749a344aba405e07"
+word = "sticks"
+reach = 2.0
+
+[[attack]]
+item = "Deku Stick"
+move = "lit jump"
+pack = "link"
+attack = "#66e3b739"
+gear = "0x749a344aba405e07"
+word = "sticks"
+reach = 2.0
+
+[[attack]]
+item = "Megaton Hammer"
+move = "swing"
+pack = "link"
+attack = "HammerAttack"
+gear = "0x1ad00da41d925af4"
+word = "hammer"
+reach = 2.0
+
+[[attack]]
+item = "Megaton Hammer"
+move = "jump"
+pack = "link"
+attack = "#56923dbf"
+gear = "0x1ad00da41d925af4"
+word = "hammer"
+reach = 2.0
+
+[[attack]]
+item = "Megaton Hammer"
+move = "edge"
+pack = "link"
+attack = "#29bec49d"
+gear = "0x1ad00da41d925af4"
+word = "hammer"
+reach = 2.0
+
+[[attack]]
+item = "Megaton Hammer"
+move = "shockwave"
+pack = "0x0c4bbe9a15c0147b"
+attack = "Default"
+word = "hammer"
+reach = 2.0
+
+[[attack]]
+item = "Bottle"
+move = "swing"
+pack = "link"
+attack = "Bottle"
+gear = "0xe6ba6d75842520fa"
+word = "bottle"
+reach = 2.0
+
+# Rolling into it. The roll's own hit has power 0, and only a crate's
+# exception adds to it. Its body's impact is graded Weak, a guess pinned
+# by play: a roll broke a pot (live, 2026-12-05).
+[[attack]]
+item = "(none)"
+move = "roll"
+pack = "link"
+attack = "ChargeAttack"
+word = "always"
+reach = 0.5
+impact = "Weak"
+
+[[attack]]
+item = "Bomb"
+move = "blast"
+pack = "0x6ed3ebb8b3ea7553"
+attack = "None"
+word = "bombs"
+reach = 2.0
+
+[[attack]]
+item = "Bombchu"
+move = "blast"
+pack = "0x6648ee474d5db047"
+attack = "None"
+word = "bombchus"
+reach = 2.0
+
+[[attack]]
+item = "Boomerang"
+move = "throw"
+pack = "0x289a7328bb01a605"
+attack = "Default"
+word = "boomerang"
+reach = 8.5
+
+[[attack]]
+item = "Deku Nut"
+move = "flash"
+pack = "0x98333e189663c7cf"
+attack = "Default"
+word = "nuts"
+reach = 2.0
+
+[[attack]]
+item = "Slingshot"
+move = "seed"
+pack = "0x8b4de57a66def57b"
+attack = "Default"
+gear = "0x3045946e12159b81"
+word = "slingshot"
+reach = 17.0
+
+[[attack]]
+item = "Bow"
+move = "arrow"
+pack = "0x549c8dcfaf18317f"
+attack = "Default"
+gear = "0xd9a22d17e30068fc"
+word = "bow"
+reach = 17.0
+
+[[attack]]
+item = "Bow"
+move = "fire arrow"
+pack = "0x549c8dcfaf18317f"
+attack = "FireArrow"
+gear = "0xd9a22d17e30068fc"
+word = "magic and bow and item:fire-arrows"
+reach = 17.0
+burns = true
+
+[[attack]]
+item = "Bow"
+move = "ice arrow"
+pack = "0x549c8dcfaf18317f"
+attack = "IceArrow"
+gear = "0xd9a22d17e30068fc"
+word = "magic and bow and item:ice-arrows"
+reach = 17.0
+
+[[attack]]
+item = "Bow"
+move = "light arrow"
+pack = "0x549c8dcfaf18317f"
+attack = "LightArrow"
+gear = "0xd9a22d17e30068fc"
+word = "magic and bow and item:light-arrows"
+reach = 17.0
+
+[[attack]]
+item = "Hookshot"
+move = "tip"
+pack = "0x0e2398b90d0984ca"
+attack = "Default"
+gear = "0x6042582236acf847"
+word = "hookshot"
+reach = 8.5
+
+[[attack]]
+item = "Longshot"
+move = "tip"
+pack = "0xd6f8ce11a78692e4"
+attack = "Default"
+gear = "0xc6a9c5a3408dd54e"
+word = "longshot"
+reach = 17.0
+
+# Din's Fire's field: its own attack file, power 6, fire.
+[[attack]]
+item = "Din's Fire"
+move = "field"
+pack = "0x3a70f77b8fca51e7"
+attack = "#48db8265"
+word = "dins-fire"
+reach = 5.95
+burns = true
+
+# What Link lifts, by the `LiftGrade` its `LiftableParam` asks: the word
+# that lifts it, and how far from the floor he takes hold, in m (a pot's
+# measured hand reach, `limits.toml`). Lifting grass or a pot and
+# throwing it breaks it.
+[[lift]]
+grade = "None"
+word = "lift"
+reach = 1.0
+
+[[lift]]
+grade = "Low"
+word = "goron-bracelet"
+reach = 1.0
+
+[[lift]]
+grade = "Middle"
+word = "silver-gauntlets"
+reach = 1.0
+
+[[lift]]
+grade = "High"
+word = "gold-gauntlets"
+reach = 1.0
