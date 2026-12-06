@@ -37,6 +37,11 @@ pub struct SeedArgs {
     /// the first wins. The seed wins over every mod.
     #[arg(long, value_name = "DIR")]
     pub overlay: Vec<PathBuf>,
+    /// Leave the − menu's Randomizer tab out of the code patch, for a game
+    /// whose other mods (a co-op mod) hook the same − menu. A game that
+    /// builds the patch in rebuilds when this changes.
+    #[arg(long)]
+    pub no_randomizer_tab: bool,
     /// Pin a shuffled exit, as `EXIT=TARGET`: the exit leads where the
     /// target does in vanilla. Each is an exit id from `exits` (`from>to`,
     /// plus `@start` where two share their maps) or a dungeon's id for its
@@ -148,6 +153,7 @@ impl SeedArgs {
             release: self.release,
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
+            no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
         }
     }

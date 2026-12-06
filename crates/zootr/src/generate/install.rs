@@ -169,10 +169,15 @@ fn settings_lines(targets: &[Target], run: &Run) -> Result<()> {
 const STAMP: &str = ".zootr-seed";
 
 /// What tells one seed's mod from another's: the dump and build that
-/// write it, then its share string.
+/// write it, then its share string and whether it leaves the tab out.
 pub fn seed_key(romfs: &Romfs, seed: u64, settings: &Settings, extras: &Extras) -> String {
     let share = crate::share::encode(seed, settings, extras);
-    format!("{}\n{share}", crate::per_dump::key(romfs))
+    // The share code leaves the tab out, but the patch differs by it.
+    let tab = match extras.no_randomizer_tab {
+        true => "\nno-randomizer-tab",
+        false => "",
+    };
+    format!("{}\n{share}{tab}", crate::per_dump::key(romfs))
 }
 
 /// Whether every one of `taken`, the targets taking the seed, holds the
@@ -247,6 +252,27 @@ mod tests {
             progressive: crate::progressive::Lines::climbing(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_seed_without_the_tab_has_its_own_stamp() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::Settings::new();
+        let key = |no_randomizer_tab| {
+            let extras = Extras {
+                no_randomizer_tab,
+                ..Default::default()
+            };
+            seed_key(&romfs, 7, &settings, &extras)
+        };
+        assert_ne!(key(false), key(true), "a reinstall writes the other patch");
+        assert_eq!(
+            key(true),
+            key(false) + "\nno-randomizer-tab",
+            "one with it keeps its stamp"
+        );
     }
 
     #[test]

@@ -237,6 +237,17 @@ impl Hook {
         Ok(self.code()?.into_iter().chain(self.sites()).collect())
     }
 
+    /// `patches` without the − menu's Randomizer tab: its sites left out,
+    /// so the game's own − branch builds its three tabs. The one way the
+    /// code patch differs, by the player's app setting, for a game whose
+    /// other mods hook the same − menu (the tab toggle spec).
+    pub fn without_tab(&self, patches: Vec<Patch>) -> Vec<Patch> {
+        let tab = znx::sites(&self.build).map(|(at, _)| at);
+        (patches.into_iter())
+            .filter(|p| !tab.contains(&p.at))
+            .collect()
+    }
+
     /// [`Hook::patches`] for a seed with the progressive lines, `flags` and
     /// `spots`, and nothing else.
     pub(crate) fn plain(&self, flags: u32, spots: &[Spot]) -> Result<Vec<Patch>> {
