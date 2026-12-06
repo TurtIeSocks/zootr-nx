@@ -3,6 +3,108 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.28.0] - 2026-12-06
+
+### Added
+
+- A button two steps in a row name stays down between them
+- Item puts on only what Link holds, and aims it in one call
+- Use picks its way by the target and closes what it opens
+- Shuffle enemy kinds by habitat, behind the Enemies setting
+- `defeat` asks for what beats the kinds the seed drew
+- Room flags an enemy sets say `defeat`, with its placements
+- The spoiler lists each swap by area and room
+- The Enemies settings are experimental
+- Warp goes to a map spot or a target, holding values through the load
+- Around answers from the placements, the navmesh and the live actors
+- Name how long a warp and a use may take, and find's check
+- Around, read, find, warp, go and use reach the game
+- Name the check on the dev panel's actor rows, and search by it
+- Show the dev search's tags as chips under the search
+- The budgets and checks the play server's last tools take
+- Move, face, act, press, item, ocarina, push, slay, apply, play
+- Link's attacks are a logic file
+- Breakables need what the damage model says breaks them
+- A breakable check needs what reaches it
+- A -high word for what breaks a holder up off the floor
+- Set writes a number array
+- A given Scarecrow's Song comes with L R L R L R L R
+- Small rocks need what the damage model says breaks them
+- A seed can leave the Randomizer tab out of its code patch
+- A Settings switch for the in-game Randomizer tab
+- A rule in words drops an `or` branch another one covers
+- Enemies need what the damage model says kills them
+- Enemies that fight some way the model misses stay guesses
+- An enemy out of melee reach needs what kills it from there
+- Gold skulltulas need their kill words
+- Bosses and phased mini-bosses get hand rows
+- Anubis falls to fire alone, as play says
+- Enemy rules read their kill words, and hurt goes
+- The Spirit Temple Anubis rooms open by their fire traps
+- Climb a ladder or a climbable wall by its placement
+- A climb tool that rides a ladder or a climbable wall
+- Point use and go at climb when they meet a ladder
+- The climb pointer lives beside the kinds it speaks of
+- Judge the ride by its highest look, say why each ends
+- Fire-arrows, ice-arrows and light-arrows are ability words
+- Shorthand words for groups the rules repeat
+- A place's source can give a flag
+- Add all/none button to map layers
+
+### Fixed
+
+- A use earns its word only when it came to something
+- A door's load is not something a use closes
+- Item keeps Link's count, gives nothing to aim, and counts its shots
+- Use reads its map once, and a pickup keeps its frame and close
+- A close lasts as long as a chest takes to open and say its get
+- Item refuses a word that names no item as that, with the closest
+- A close keeps its twelve presses, and a chest's wait for its window
+- A gone pickup fails as collect says, and fired is absent when unknown
+- Item takes what the menu puts on, and says so of the rest
+- A load during a chest's wait closes nothing, and reads as a load
+- The spoiler and dev slay draw with the seed
+- What live play on a slot found in foreign spots
+- The Flare Dancer stays out of the draw
+- Around lists every placement once and leaves out what Link carries
+- A warp to a target resolves it before writing the held values
+- A held name the game lacks is refused as typed, before anything
+- A warp to a target decides where Link lands before writing
+- Around leaves out only what stands inside Link, and counts it
+- Hook five functions so an ahead-of-time build can lift them
+- Read the Baba drops file for its field offsets
+- Hook the drop reader, not its two calls
+- A run's end stops its steps before any call says why
+- The play tools refuse bad names before the game, ids read as text
+- Go with use says what the use came to, and reads never guess
+- The last tools refuse what they can't, and say what they did
+- Each item word find lists is given or says what to pass
+- A breakable is broken from the floor just over its root
+- A breakable behind an obstacle it pays is broken from there
+- Loose pickups and switches find the floor just over their root
+- A check standing in a part closed off pays what closes it
+- The Shadow Temple's skulltula near the ship takes the scarecrow
+- A held song's scene gets long enough to end before B
+- An apply an event halted says how to go on
+- A start's give takes the words apply's give takes
+- One wording for a give that is no item, and review's small items
+- ReDeads are mechanic kinds too
+- Koume and Kotake need the Mirror Shield alone
+- Link by the end of a climb is at it, not 3D within a metre
+- A shop slot over a counter is bought from its room's floor
+- The soil Gold Skulltulas pop to bugs from a bottle
+- Zora's Fountain's floor heart piece takes Iron Boots and Zora Tunic
+- Lake Hylia's tree Gold Skulltula takes the Longshot
+- Lake Hylia's lab crate Gold Skulltula takes Iron Boots and Hookshot
+- The Goron City pot's heart piece needs its torches lit first
+- A source records that it gives a flag when it's read
+- The lost dog waits on the Kakariko gate
+- The Happy Mask Shop opens with the Kakariko gate
+
+### Faster
+
+- Around reads the ground in tens of milliseconds, not seconds
+
 ## [0.27.0] - 2026-12-05
 
 ### Added
