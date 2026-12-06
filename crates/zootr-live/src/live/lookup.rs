@@ -4,9 +4,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::Shape::Inline;
+use super::Shape::{Inline, List};
 use super::{
     COUNT, MAP, MAP_CAP, Memory, Row, TYPES, entries_pointer, items, manager, quad, show, sized,
     table, word,
@@ -403,22 +403,62 @@ pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<
 
 /// Writes the current value, and for a scalar the copy after it, which
 /// is the one the game saves from. Text has no copy: the next slot
-/// follows it. Data pages only.
+/// follows it. A number array takes its elements comma-separated, written
+/// over both its copies and padded with zeros: never more than it holds.
+/// Data pages only.
 ///
 /// Its address is checked first (see [`read_checked`]): a write never
 /// goes through a stale one.
 pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()> {
-    let (mut got, _) = read_checked(mem, global, &[hash], |_, _| None, &[])?;
-    let Some(((_, kind, _, Inline(off, width)), entry, _)) = got.remove(0) else {
-        bail!("{hash:#010x} isn't a value the game holds inline")
+    let whole = |row: &Row, entry| Some((entry, row.2));
+    let (mut got, _) = read_checked(mem, global, &[hash], whole, &[])?;
+    let Some(((_, kind, _, shape), at, Some(entry))) = got.remove(0) else {
+        bail!("{hash:#010x} isn't a value the game holds")
     };
-    let bytes = value::encode(kind, value, *width)?;
-    let copies = if value::input(kind) == value::Input::Text {
-        1
-    } else {
-        2
-    };
-    mem.write(entry + *off as u64, &bytes.repeat(copies))
+    match *shape {
+        Inline(off, width) => {
+            let bytes = value::encode(kind, value, width)?;
+            let copies = if value::input(kind) == value::Input::Text {
+                1
+            } else {
+                2
+            };
+            mem.write(at + off as u64, &bytes.repeat(copies))
+        }
+        List(pair, width, 0) if value::input(kind) == value::Input::Number => {
+            set_list(mem, kind, &entry, pair, width, value)
+        }
+        _ => bail!("{hash:#010x} is a {kind}, which isn't written here"),
+    }
+}
+
+/// [`set`] for an array of numbers, whose `(length, pointer)` pairs, current
+/// first, sit at `pair` and the 0x10 after it in entry `e`.
+fn set_list(
+    mem: &impl Memory,
+    kind: &str,
+    e: &[u8],
+    pair: usize,
+    width: usize,
+    value: &str,
+) -> Result<()> {
+    let len = quad(e, pair) as usize;
+    let given: Vec<&str> = value.split(',').map(str::trim).collect();
+    ensure!(
+        given.len() <= len,
+        "a {kind} of {len} can't take {} values",
+        given.len()
+    );
+    let padded = given.into_iter().chain(std::iter::repeat("0")).take(len);
+    let bytes = (padded.map(|v| value::encode(kind, v, width)))
+        .collect::<Result<Vec<_>>>()?
+        .concat();
+    for copy in [pair, pair + 0x10] {
+        if quad(e, copy) as usize == len && quad(e, copy + 8) != 0 {
+            mem.write(quad(e, copy + 8), &bytes)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -702,5 +742,28 @@ mod tests {
         assert_eq!(at(3), "[1, -2, 3]");
         assert_eq!(at(18), "768 bytes");
         assert!(read(&mem, &gd, 0x1000, 0xdead).is_err());
+    }
+
+    #[test]
+    fn a_number_array_is_written_over_both_its_copies_and_padded() {
+        needs_names!();
+        let pairs: [(usize, &[u8]); 4] = [
+            (0x20, &8u64.to_le_bytes()),
+            (0x28, &0x50000u64.to_le_bytes()),
+            (0x30, &8u64.to_le_bytes()),
+            (0x38, &0x51000u64.to_le_bytes()),
+        ];
+        let old = vec![0xee; 32];
+        let heap = [(0x50000, old.clone()), (0x51000, old)];
+        let mem = game(&[(21, vec![entry(21, &pairs)])], &heap);
+        set(&mem, 0x1000, hash(21, 0), "4, 7").unwrap();
+        let want: Vec<u8> = [4u32, 7, 0, 0, 0, 0, 0, 0]
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect();
+        assert_eq!(mem.read(0x50000, 32).unwrap(), want);
+        assert_eq!(mem.read(0x51000, 32).unwrap(), want);
+        let nine = ["1"; 9].join(",");
+        assert!(set(&mem, 0x1000, hash(21, 0), &nine).is_err());
     }
 }
