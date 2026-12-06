@@ -1,4 +1,5 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
+import { memo } from "react";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
 import { SwitchField } from "@/components/toggle-field";
@@ -11,7 +12,7 @@ import { warpBeside } from "@/dev/requests";
 import { sortRows } from "@/dev/sort";
 import { SortToggle } from "@/dev/sort-toggle";
 import { StarRow } from "@/dev/star-button";
-import { useStars } from "@/dev/stars";
+import { useStar, useStars } from "@/dev/stars";
 import { HOVER_ACTION, LIST, ROW } from "@/dev/styles";
 import {
   type HiddenChip,
@@ -181,7 +182,7 @@ function LiveList() {
             count={
               live.status === "ok" ? (
                 <span className="normal-case tracking-normal">
-                  read <Ago at={live.at} />
+                  read <ReadAgo />
                 </span>
               ) : undefined
             }
@@ -218,6 +219,12 @@ function LiveList() {
   );
 }
 
+/** How long ago the last read came. */
+function ReadAgo() {
+  const [at] = useDev.usePath("live.at");
+  return <Ago at={at} />;
+}
+
 function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
   if (rows.length === 0) return <ListNote>No actors match</ListNote>;
   return rows.map((row) => (
@@ -252,18 +259,30 @@ function RowText({
   );
 }
 
+/** Props for {@link LiveActor}. */
+interface LiveActorProps {
+  row: LiveRow;
+  map: string;
+}
+
+/** Whether two draws of a live actor read the same. Each read makes its
+ * rows afresh, but keeps each actor that didn't change. */
+const sameActor = (a: LiveActorProps, b: LiveActorProps) =>
+  a.row.near === b.row.near && a.row.tag === b.row.tag && a.map === b.map;
+
 /** A live actor: a click hides its model or shows it again, and Warp
- * beside, on hover, takes Link to it on the side picked in Warp. */
-function LiveActor({ row, map }: { row: LiveRow; map: string }) {
+ * beside, on hover, takes Link to it on the side picked in Warp. Memoized,
+ * so a read that didn't change it skips its redraw. */
+const LiveActor = memo(function LiveActor({ row, map }: LiveActorProps) {
   const can = useCanSend();
   const hidden = row.near.hidden === "ours";
   const { actor, hash } = row.near;
   const name = named(actor, row.tag);
-  const stars = useStars("actors");
+  const star = useStar("actors", hash);
 
   return (
     <StarRow
-      star={{ name, on: stars.has(hash), onToggle: () => stars.toggle(hash) }}
+      star={{ name, on: star.on, onToggle: star.toggle }}
       aria-pressed={hidden}
       onClick={() =>
         send("hide", `${hidden ? "show" : "hide"} ${name}`, () =>
@@ -289,7 +308,7 @@ function LiveActor({ row, map }: { row: LiveRow; map: string }) {
       <RowText row={row} struck={hidden} />
     </StarRow>
   );
-}
+}, sameActor);
 
 /** An actor the game keeps hidden: shown, not toggled, since a show never
  * undoes the game's own hide. */
