@@ -365,9 +365,17 @@ impl Words {
         if let Some(room) = room {
             return room.file.name.clone();
         }
+        // A place no map lists reads by the ledger's id for it, its folder
+        // and an age: `hyrule-field-adult`.
         let area = match super::rooms::place_of(&self.book.places, map) {
             Some(place) => place.name.clone(),
-            None => crate::ledger::place_name(map),
+            None => {
+                let id = crate::ledger::place_name(map);
+                let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
+                (self.book.places.iter())
+                    .find(|p| p.folder == folder)
+                    .map_or(id.clone(), |p| p.name.clone())
+            }
         };
         match crate::logic::regions::split(node) {
             Some((_, region)) => format!("{area}, {}", title(region)),
@@ -639,10 +647,24 @@ impl Words {
 /// An actor the game's text doesn't name, like a song: by its rule word
 /// (`Serenade of Water`), else its id made readable.
 fn unnamed(actor: &str) -> String {
+    if let Some(dungeon) = keys_of(actor) {
+        return format!("{dungeon} Small Key");
+    }
     match vocab::ITEMS.iter().find(|(_, n)| n.get() == actor) {
         Some((word, _)) => title(word),
         None => crate::names::pretty(actor),
     }
+}
+
+/// The dungeon whose small key or key ring copy `actor` is, by name.
+fn keys_of(actor: &str) -> Option<&'static str> {
+    let n = (1..=crate::keys::DUNGEONS.len())
+        .find(|&n| actor == crate::key_tints::ring(n) || actor == crate::key_tints::chest_key(n))?;
+    let flag = crate::keys::dungeon(n).name;
+    let (_, name, _) = crate::inventory::DUNGEONS
+        .iter()
+        .find(|(f, ..)| *f == flag)?;
+    Some(name)
 }
 
 /// Takes `form`'s parts out of `parts`, an `and` group's when `all`,

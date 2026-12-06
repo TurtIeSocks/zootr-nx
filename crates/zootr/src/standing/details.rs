@@ -260,14 +260,18 @@ mod tests {
             .any(|rest| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4)
     }
 
-    /// Whether `text` lists what a group or a level says in one name: a
-    /// Bombchu pack, a bottle's contents, a count of an upgrade line.
+    /// Whether `text` lists what a group or a level says in one name (a
+    /// Bombchu pack, a bottle's contents, a count of an upgrade line), or
+    /// names a key copy or a place by its id.
     fn noisy(text: &str) -> bool {
         [
             "Five Bombchus",
             "Empty Bottle or",
             "× Hookshot",
             "× Goron Bracelet",
+            "Key Ring",
+            "-adult",
+            "-child",
         ]
         .iter()
         .any(|n| text.contains(n))
