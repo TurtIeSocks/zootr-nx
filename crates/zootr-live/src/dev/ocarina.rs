@@ -8,8 +8,9 @@
 //! Live (other machine, 2026-12-02): d-pad Left on a plain screen takes the
 //! ocarina out, turning the screen Enum `#578d41e1` from `None` to
 //! `Ocarina`. Notes held 0.1 s with 0.1 s between go in. A song in the
-//! songbook closes the prompt by itself once its playback ends, about 4 s
-//! after the last note: the screen goes back to `None`. One that sets
+//! songbook closes the prompt by itself once its scene ends, 10.5 to 11 s
+//! after the last note on a slot (2026-12-05): the screen goes back to
+//! `None`. One that sets
 //! something off keeps it up through the scene (Storms on the Kokiri
 //! Forest hole's cover, 14 s and more), so a flag it set counts too. One
 //! the songbook lacks leaves the prompt open, and B puts the ocarina away.
@@ -29,6 +30,7 @@ use crate::known::{Name, item};
 use crate::live::{self, Memory};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
+use crate::savefile::Change;
 
 /// The screen Enum (GameData, unnamed): `Ocarina` while the ocarina takes
 /// notes, `None` in play.
@@ -40,22 +42,37 @@ const HOLD: f32 = 0.1;
 const GAP: f32 = 0.1;
 /// How long the ocarina gets to come out or go away.
 const OUT: Duration = Duration::from_secs(3);
-/// How long a heard song's playback gets to close the prompt.
-const HEARD: Duration = Duration::from_secs(10);
+/// How long the game gets to close the prompt after a song Link holds.
+/// Measured on a slot (2026-12-05): the heard song's scene ended 10.5 to
+/// 11 s after the last note, so 10 s cut it short.
+const HEARD_HELD: Duration = Duration::from_secs(20);
+/// How long a song Link doesn't hold gets before B puts the ocarina away.
+/// Measured on a slot (2026-12-05): its prompt never closed by itself, and
+/// was still up 25 s after the last note.
+const HEARD_UNHELD: Duration = Duration::from_secs(10);
 /// How long the scene a heard song set off gets to end.
 const SCENE: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
 /// How long a [`play`] takes at most: the ocarina out, the notes, the
-/// prompt closing and the scene a heard song set off.
+/// prompt closing (the longer wait, a held song's) and the scene a heard
+/// song set off.
 pub const BUDGET: Duration = OUT
     .saturating_add(Duration::from_secs(2))
-    .saturating_add(HEARD)
+    .saturating_add(HEARD_HELD)
     .saturating_add(SCENE);
 
 /// The melody a given Scarecrow's Song comes with, so Pierre answers it
 /// without a visit to Bonooru: L R L R L R L R, as the pitches
 /// [`songs::SCARECROW_MELODY`] holds.
 pub(super) const SCARECROW_TUNE: &str = "4,7,4,7,4,7,4,7";
+
+/// How long the game gets to close the prompt after the last note.
+const fn heard(in_songbook: bool) -> Duration {
+    match in_songbook {
+        true => HEARD_HELD,
+        false => HEARD_UNHELD,
+    }
+}
 
 /// A song, as `--start` names it, in the songbook's order.
 #[derive(
@@ -196,6 +213,33 @@ fn until<M: Memory>(dev: &Dev<M>, gd: &GameData, want: bool, within: Duration) -
     }
 }
 
+/// What the game made of the notes just played: whether it heard them, and
+/// the changes seen while it decided. `away` waits up to a time for the
+/// ocarina to go away by itself, `changes` reads what changed, `put_away`
+/// presses B.
+fn listen(
+    in_songbook: bool,
+    mut away: impl FnMut(Duration) -> Result<bool>,
+    mut changes: impl FnMut() -> Result<Vec<Change>>,
+    mut put_away: impl FnMut() -> Result<()>,
+) -> Result<(bool, Vec<Change>)> {
+    if away(heard(in_songbook))? {
+        return Ok((true, vec![]));
+    }
+    // A song that sets something off (a hole's cover going) keeps the
+    // prompt up through its scene: a flag it set says it was heard.
+    let changes = changes()?;
+    let registered = !evidence::flags(&changes).is_empty();
+    match registered {
+        true => away(SCENE)?,
+        false => {
+            put_away()?;
+            away(OUT)?
+        }
+    };
+    Ok((registered, changes))
+}
+
 /// Take the ocarina out, play `song`, and say whether the game heard it.
 /// One it didn't hear is put away with B.
 pub fn play<M: Memory, I: Input>(
@@ -218,21 +262,12 @@ pub fn play<M: Memory, I: Input>(
     }
     let mut watch = Watch::start(dev, gd)?;
     trace::trace(dev, input, &song.steps(), 0.0, None)?;
-    let mut changes = vec![];
-    let mut registered = until(dev, gd, false, HEARD)?;
-    if !registered {
-        // A song that sets something off (a hole's cover going) keeps the
-        // prompt up through its scene: a flag it set says it was heard.
-        changes = watch.changes()?;
-        registered = !evidence::flags(&changes).is_empty();
-        match registered {
-            true => until(dev, gd, false, SCENE)?,
-            false => {
-                input.press("B")?;
-                until(dev, gd, false, OUT)?
-            }
-        };
-    }
+    let (registered, mut changes) = listen(
+        in_songbook,
+        |within| until(dev, gd, false, within),
+        || watch.changes(),
+        || input.press("B"),
+    )?;
     changes.extend(watch.changes()?);
     let (flags, changed) = evidence::split(&changes);
     let now = dev.state()?.map;
@@ -249,6 +284,8 @@ pub fn play<M: Memory, I: Input>(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::{Cell, RefCell};
+
     use ounce_formats::Byml;
     use ounce_formats::murmur3;
 
@@ -307,6 +344,88 @@ mod tests {
             played.to_string(),
             "sarias-song (R A Y R A Y): not registered (not in songbook)"
         );
+    }
+
+    /// A game whose prompt closes by itself `closes` after the last note,
+    /// or never: `away` advances its own clock, so a test sleeps for none
+    /// of the waits.
+    struct Prompt {
+        now: Cell<Duration>,
+        closes: Cell<Option<Duration>>,
+        asked: RefCell<Vec<Duration>>,
+        pressed: Cell<u32>,
+    }
+
+    impl Prompt {
+        fn closing(after: Option<u64>) -> Self {
+            Self {
+                now: Cell::new(Duration::ZERO),
+                closes: Cell::new(after.map(Duration::from_secs)),
+                asked: RefCell::default(),
+                pressed: Cell::new(0),
+            }
+        }
+
+        /// [`listen`] on this game, `flags` being what the watch sees.
+        fn listen(&self, in_songbook: bool, flags: Vec<Change>) -> Result<(bool, Vec<Change>)> {
+            listen(
+                in_songbook,
+                |within| {
+                    self.asked.borrow_mut().push(within);
+                    let end = self.now.get() + within;
+                    match self.closes.get().filter(|&at| at <= end) {
+                        Some(at) => {
+                            self.now.set(self.now.get().max(at));
+                            Ok(true)
+                        }
+                        None => {
+                            self.now.set(end);
+                            Ok(false)
+                        }
+                    }
+                },
+                || Ok(flags.clone()),
+                || {
+                    self.pressed.set(self.pressed.get() + 1);
+                    self.closes.set(Some(self.now.get()));
+                    Ok(())
+                },
+            )
+        }
+    }
+
+    #[test]
+    fn a_held_song_is_heard_when_its_scene_ends_past_the_old_wait() {
+        // Live (a slot, 2026-12-05): Zelda's Lullaby held, the prompt gone
+        // 10.5 to 11 s after the last note.
+        let prompt = Prompt::closing(Some(11));
+        let (registered, changes) = prompt.listen(true, vec![]).unwrap();
+        assert!(registered);
+        assert!(changes.is_empty());
+        assert_eq!(prompt.pressed.get(), 0, "B cut the scene short");
+    }
+
+    #[test]
+    fn a_song_not_held_waits_a_little_then_is_put_away() {
+        // Live (a slot, 2026-12-05): the Sun's Song's notes without the
+        // song left the prompt up 25 s later, and B closed it.
+        let prompt = Prompt::closing(None);
+        let (registered, _) = prompt.listen(false, vec![]).unwrap();
+        assert!(!registered);
+        assert_eq!(prompt.pressed.get(), 1);
+        assert_eq!(*prompt.asked.borrow(), [heard(false), OUT]);
+        assert!(heard(false) < heard(true));
+    }
+
+    #[test]
+    fn a_flag_a_song_set_keeps_the_prompt_through_its_scene() {
+        let prompt = Prompt::closing(Some(25));
+        let flag = Change::keyed(77, true);
+        let (registered, changes) = prompt.listen(true, vec![flag]).unwrap();
+        assert!(registered);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(prompt.pressed.get(), 0);
+        assert_eq!(*prompt.asked.borrow(), [heard(true), SCENE]);
     }
 
     /// The songbook's data: each song's notes by pitch name, in the
