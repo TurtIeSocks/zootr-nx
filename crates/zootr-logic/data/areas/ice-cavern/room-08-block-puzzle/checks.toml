@@ -12,7 +12,7 @@ evidence = [
 [[check]]
 hash = 14822647495538506998
 name = "Ice Cavern GS Push Block Room"
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "on the wall left of the entrance, in the Hookshot's reach from the floor"
 evidence = [
     "guide: thewayfinder ice-cavern.md lines 163 and 349, the Skulltula on the wall left of the entrance, Hookshot it",

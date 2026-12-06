@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -58,8 +58,36 @@ pub fn places(romfs: &Romfs) -> Result<BTreeSet<Place>> {
         .collect())
 }
 
-/// Refuses `place` unless a scene exit arrives there. The game crashes on a
-/// map it doesn't have, and an unknown spot leaves a black screen.
+/// A map spot no scene exit arrives at, and the spots of the maps named
+/// like its map.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct UnknownPlace {
+    pub place: String,
+    pub close: Vec<String>,
+}
+
+impl fmt::Display for UnknownPlace {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let place = &self.place;
+        match self.close.is_empty() {
+            true => write!(
+                f,
+                "{place} isn't an arrival point. `zootr probe places` lists them"
+            ),
+            false => write!(
+                f,
+                "{place} isn't an arrival point. Close: {}",
+                self.close.join(", ")
+            ),
+        }
+    }
+}
+
+impl std::error::Error for UnknownPlace {}
+
+/// Refuses `place` unless a scene exit arrives there, as [`UnknownPlace`]. The
+/// game crashes on a map it doesn't have, and an unknown spot leaves a
+/// black screen.
 pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
     if places.contains(place) {
         return Ok(());
@@ -68,13 +96,11 @@ pub fn known(place: &Place, places: &BTreeSet<Place>) -> Result<()> {
         .filter(|p| p.map.starts_with(&place.map) || place.map.starts_with(&p.map))
         .map(ToString::to_string)
         .collect::<Vec<_>>();
-    match close.is_empty() {
-        true => bail!("{place} isn't an arrival point. `zootr probe places` lists them"),
-        false => bail!(
-            "{place} isn't an arrival point. Close: {}",
-            close.join(", ")
-        ),
+    Err(UnknownPlace {
+        place: place.to_string(),
+        close,
     }
+    .into())
 }
 
 /// Where each arrival point in `map` is, by its spot's name.

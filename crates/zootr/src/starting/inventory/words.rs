@@ -87,14 +87,85 @@ pub fn parse(arg: &str) -> Result<(String, i32)> {
     Ok((word.to_owned(), n))
 }
 
-/// Every word `--start` takes.
-pub fn words() -> String {
+/// Every word `--start` takes, as its help lists them.
+pub fn word_list() -> Vec<String> {
     let items = WORDS.iter().filter(|(_, a)| !barred(a)).map(|(w, _)| *w);
     let all = items
         .chain([HEARTS, RUPEE_WORD, NONE, ARSENAL])
         .map(str::to_owned);
     let lines = crate::progressive::NAMED.iter().map(|l| l.word());
-    all.chain(lines).collect::<Vec<_>>().join(", ")
+    all.chain(lines).collect()
+}
+
+/// What to pass instead of `word`, a start's word for a count or a
+/// whole start that no give grants.
+pub fn ungiven(word: &str) -> Option<&'static str> {
+    match word {
+        HEARTS => Some("a heart count, not an item: write Link's life in `defaults`"),
+        RUPEE_WORD => Some("a count, not an item: write the rupees in `defaults`"),
+        NONE => Some("a start of nothing, not an item: leave it out"),
+        ARSENAL => Some("a start's whole kit, not an item: give its items by name"),
+        _ => None,
+    }
+}
+
+/// What a give's word names, by any name `find` of kind item lists.
+pub enum Given<'a> {
+    /// A progressive line, by its id or word.
+    Line(&'static crate::progressive::Line),
+    /// A start's word: the pouch actor it stands for.
+    Pouch(&'static Name),
+    /// A word that is no item.
+    Instead(NotAnItem<'a>),
+    /// Any other name, an actor's as it is.
+    Actor(&'a str),
+}
+
+/// A give word that is no item, and what to pass instead ([`ungiven`]):
+/// the one wording of that refusal.
+pub struct NotAnItem<'a> {
+    pub word: &'a str,
+    pub instead: &'static str,
+}
+
+impl std::fmt::Display for NotAnItem<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} is {}", self.word, self.instead)
+    }
+}
+
+/// What `word` names as a give.
+pub fn given(word: &str) -> Given<'_> {
+    let line = crate::progressive::by_id(word).or_else(|| crate::progressive::by_word(word));
+    if let Some(line) = line {
+        return Given::Line(line);
+    }
+    if let Some(instead) = ungiven(word) {
+        return Given::Instead(NotAnItem { word, instead });
+    }
+    match WORDS.iter().find(|(w, _)| *w == word) {
+        Some((_, actor)) => Given::Pouch(actor),
+        None => Given::Actor(word),
+    }
+}
+
+/// A new game's give for each of `words`: the pouch actors the seed takes,
+/// a line's id levelled by its repeats. Fails on a word that is no item.
+pub fn seed_gives(words: &[String]) -> Result<Vec<String>> {
+    let actors = (words.iter())
+        .map(|word| match given(word) {
+            Given::Line(line) => Ok(line.id()),
+            Given::Pouch(actor) => Ok(actor.get().to_owned()),
+            Given::Instead(miss) => bail!("{miss}"),
+            Given::Actor(actor) => Ok(actor.to_owned()),
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok(crate::progressive::leveled(&actors))
+}
+
+/// [`word_list`] as one line.
+pub fn words() -> String {
+    word_list().join(", ")
 }
 
 /// Whether grid actor `a` is a stone or medallion, which no new game

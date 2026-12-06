@@ -3,5 +3,5 @@
 [[flag]]
 hash = 0x2662855d
 name = "Forest Temple Room08 Eye Switch Clear"
-needs = "slingshot or bow or boomerang or hookshot"
-why = "Eye Switch A 02 sets it (1): slingshot or bow or boomerang or hookshot"
+needs = "projectile"
+why = "Eye Switch A 02 sets it (1): projectile"

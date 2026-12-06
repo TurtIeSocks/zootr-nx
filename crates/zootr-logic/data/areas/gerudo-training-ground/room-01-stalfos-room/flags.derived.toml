@@ -3,6 +3,7 @@
 [[flag]]
 hash = 0xd8bd9906
 name = "Gerudo Training Ground Dungeon Room01 Defeat Enemy A"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Stalfos sets it (4): melee or explosives or hammer or slingshot or bow or fire"
+needs = "defeat"
+why = "Enemy Stalfos sets it (4): kill-stalfos"
+defeats = [7021046199117902786, 12275608568214173935, 12579840899936310700, 18162474085756963459]
 guess = true

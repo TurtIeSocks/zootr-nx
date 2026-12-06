@@ -90,114 +90,114 @@ why = "drop 3.5 to 4.3 m"
 [[link]]
 from = "c"
 to = "v"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 6226476025750490375: lift"
+why = "walk, 19 edges; Lift Rock A 01 6226476025750490375: break-rock"
 
 [[link]]
 from = "c"
 to = "v"
-needs = "(hover-boots) and (lift)"
+needs = "(hover-boots) and (break-rock)"
 via = "hover"
-why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 6226476025750490375: lift"
+why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 6226476025750490375: break-rock"
 
 [[link]]
 from = "c"
 to = "w"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 15770142332975255876: lift"
+why = "walk, 18 edges; Lift Rock A 01 15770142332975255876: break-rock"
 
 [[link]]
 from = "c"
 to = "x"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 5675403228854574159: lift"
+why = "walk, 20 edges; Lift Rock A 01 5675403228854574159: break-rock"
 
 [[link]]
 from = "c"
 to = "y"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 13833126295519757344: lift"
+why = "walk, 20 edges; Lift Rock A 01 13833126295519757344: break-rock"
 
 [[link]]
 from = "c"
 to = "z"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 11881247981246911148: lift"
+why = "walk, 17 edges; Lift Rock A 01 11881247981246911148: break-rock"
 
 [[link]]
 from = "c"
 to = "aa"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 15115104996046978489: lift"
+why = "walk, 20 edges; Lift Rock A 01 15115104996046978489: break-rock"
 
 [[link]]
 from = "c"
 to = "ab"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 13164882936498639212: lift"
+why = "walk, 19 edges; Lift Rock A 01 13164882936498639212: break-rock"
 
 [[link]]
 from = "c"
 to = "ac"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 9 edges; Lift Rock A 01 2657789777104100407: lift"
+why = "walk, 9 edges; Lift Rock A 01 2657789777104100407: break-rock"
 
 [[link]]
 from = "c"
 to = "ad"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 2657789777104100407: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 8 edges; Lift Rock A 01 2657789777104100407: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "c"
 to = "ae"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 802407974539353270: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 14 edges; Lift Rock A 01 802407974539353270: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "c"
 to = "af"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 10656348214587939196: lift"
+why = "walk, 15 edges; Lift Rock A 01 10656348214587939196: break-rock"
 
 [[link]]
 from = "c"
 to = "ag"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 591443488390566560: lift"
+why = "walk, 8 edges; Lift Rock A 01 591443488390566560: break-rock"
 
 [[link]]
 from = "c"
 to = "ah"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 5312950394209176374: lift; Lift Rock A 01 15388836867476865988: lift"
+why = "walk, 25 edges; Lift Rock A 01 5312950394209176374: break-rock; Lift Rock A 01 15388836867476865988: break-rock"
 
 [[link]]
 from = "c"
 to = "ai"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 5853846732169153879: lift; Lift Rock A 01 13817169663978116369: lift"
+why = "walk, 16 edges; Lift Rock A 01 5853846732169153879: break-rock; Lift Rock A 01 13817169663978116369: break-rock"
 
 [[link]]
 from = "c"
 to = "aj"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 8931631613049749371: lift; Lift Rock A 01 15732862253800965646: lift"
+why = "walk, 21 edges; Lift Rock A 01 8931631613049749371: break-rock; Lift Rock A 01 15732862253800965646: break-rock"
 
 [[link]]
 from = "d"
@@ -337,139 +337,139 @@ why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-stor
 [[link]]
 from = "v"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 6226476025750490375: lift"
+why = "walk, 19 edges; Lift Rock A 01 6226476025750490375: break-rock"
 
 [[link]]
 from = "v"
 to = "c"
-needs = "(hover-boots) and (lift)"
+needs = "(hover-boots) and (break-rock)"
 via = "hover"
-why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 6226476025750490375: lift"
+why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 6226476025750490375: break-rock"
 
 [[link]]
 from = "w"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 15770142332975255876: lift"
+why = "walk, 18 edges; Lift Rock A 01 15770142332975255876: break-rock"
 
 [[link]]
 from = "x"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 5675403228854574159: lift"
+why = "walk, 20 edges; Lift Rock A 01 5675403228854574159: break-rock"
 
 [[link]]
 from = "y"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 13833126295519757344: lift"
+why = "walk, 20 edges; Lift Rock A 01 13833126295519757344: break-rock"
 
 [[link]]
 from = "z"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 11881247981246911148: lift"
+why = "walk, 17 edges; Lift Rock A 01 11881247981246911148: break-rock"
 
 [[link]]
 from = "aa"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 15115104996046978489: lift"
+why = "walk, 20 edges; Lift Rock A 01 15115104996046978489: break-rock"
 
 [[link]]
 from = "ab"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 13164882936498639212: lift"
+why = "walk, 19 edges; Lift Rock A 01 13164882936498639212: break-rock"
 
 [[link]]
 from = "ac"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 9 edges; Lift Rock A 01 2657789777104100407: lift; Lift Rock A 01 4738397009648900238 on the way across the room: lift"
+why = "walk, 9 edges; Lift Rock A 01 2657789777104100407: break-rock; Lift Rock A 01 4738397009648900238 on the way across the room: break-rock"
 
 [[link]]
 from = "ac"
 to = "ad"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 4 edges; Lift Rock A 01 2657789777104100407: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 4 edges; Lift Rock A 01 2657789777104100407: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "ad"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 2657789777104100407: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 8 edges; Lift Rock A 01 2657789777104100407: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "ad"
 to = "ac"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 4 edges; Lift Rock A 01 2657789777104100407: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 4 edges; Lift Rock A 01 2657789777104100407: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "ad"
 to = "ae"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 802407974539353270: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 5 edges; Lift Rock A 01 802407974539353270: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "ae"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 802407974539353270: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 14 edges; Lift Rock A 01 802407974539353270: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "ae"
 to = "ad"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 802407974539353270: lift; Lift Rock A 01 4738397009648900238: lift"
+why = "walk, 5 edges; Lift Rock A 01 802407974539353270: break-rock; Lift Rock A 01 4738397009648900238: break-rock"
 
 [[link]]
 from = "af"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 10656348214587939196: lift"
+why = "walk, 15 edges; Lift Rock A 01 10656348214587939196: break-rock"
 
 [[link]]
 from = "ag"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 591443488390566560: lift"
+why = "walk, 8 edges; Lift Rock A 01 591443488390566560: break-rock"
 
 [[link]]
 from = "ah"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 5312950394209176374: lift; Lift Rock A 01 15388836867476865988: lift"
+why = "walk, 25 edges; Lift Rock A 01 5312950394209176374: break-rock; Lift Rock A 01 15388836867476865988: break-rock"
 
 [[link]]
 from = "ai"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 5853846732169153879: lift; Lift Rock A 01 13817169663978116369: lift"
+why = "walk, 16 edges; Lift Rock A 01 5853846732169153879: break-rock; Lift Rock A 01 13817169663978116369: break-rock"
 
 [[link]]
 from = "aj"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 8931631613049749371: lift; Lift Rock A 01 15732862253800965646: lift"
+why = "walk, 21 edges; Lift Rock A 01 8931631613049749371: break-rock; Lift Rock A 01 15732862253800965646: break-rock"

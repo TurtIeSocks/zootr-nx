@@ -6,7 +6,7 @@ name = "Beat Barinade"
 place = "barinade-room"
 era = "child"
 item = "beat:barinade"
-needs = "always"
+needs = "kill-barinade"
 
 # Spiritual Stones and medallions. Boss doors are in each dungeon's
 # `links.toml`.

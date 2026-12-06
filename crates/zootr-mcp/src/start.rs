@@ -210,7 +210,7 @@ impl Start {
         let extras = Extras {
             defaults: [extras.defaults.clone(), rides.defaults].concat(),
             spawn: rides.spawn,
-            give: rides.give,
+            give: zootr::starting::seed_gives(&rides.give)?,
             progress: rides.progress,
             ..extras
         };
@@ -327,6 +327,7 @@ fn flags(options: &toml::Table) -> (Vec<(String, String)>, Vec<String>) {
 #[cfg(test)]
 mod tests {
     use clap::Parser;
+    use zootr::known::item;
 
     use super::*;
 
@@ -395,6 +396,24 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         assert_eq!(extras.spawn.as_deref(), Some("FakeTemple/FakeEntrance"));
         assert_eq!(extras.give, ["Item_FakeKey"]);
         assert_eq!(start.live(), TestSetup::default());
+    }
+
+    #[test]
+    fn a_new_files_give_takes_the_words_apply_takes() {
+        let give = |words: &str| {
+            let text = EXAMPLE.replace("[\"Item_FakeKey\"]", words);
+            let start = Start::parse(&text).unwrap();
+            start.seed_of(&start.options().unwrap())
+        };
+        let (_, extras) = give(r#"["zeldas-lullaby", "bombs", "Item_FakeKey"]"#).unwrap();
+        let actors = [item::MELODY_ZELDA_LULLABY, item::BOMB].map(|n| n.get());
+        assert_eq!(extras.give, [actors[0], actors[1], "Item_FakeKey"]);
+        let (_, lines) = give(r#"["progressive-hookshot", "progressive-hookshot"]"#).unwrap();
+        assert_eq!(lines.give, [item::HOOKSHOT.get(), item::LONGSHOT.get()]);
+        for word in ["rupees", "heart-containers", "none", "arsenal"] {
+            let said = give(&format!("[\"{word}\"]")).unwrap_err();
+            assert!(format!("{said:#}").starts_with(word), "{said:#}");
+        }
     }
 
     #[test]

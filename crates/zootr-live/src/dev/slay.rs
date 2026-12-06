@@ -11,19 +11,23 @@
 //! Every enemy of one call is fought at once, within a budget: one by one,
 //! a room of sleepers took minutes (2026-12-01).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{ActorPack, BymlMap, Romfs};
 use serde::Serialize;
 
 use super::Dev;
 use crate::enemies::ENEMY;
+use crate::enemies::shuffle::EnemyMap;
 use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
+use crate::per_dump::PerDump;
+use crate::target::Refused::Unplaced;
 use crate::warp;
 
 /// How long an enemy gets to die, and how often it's looked at. One that
@@ -39,27 +43,108 @@ const STIRRED: f32 = 0.1;
 const GRACE: Duration = Duration::from_secs(2);
 /// How long a whole `slay` call gets, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(30);
+/// How far from Link a `slay` looks for enemies, in m, unless told
+/// otherwise.
+pub const WITHIN: f32 = 30.0;
 /// How far from a dying enemy what it spawns or lets out may be: a Floormaster's
 /// hands jump out round it.
 const BROOD: f32 = 10.0;
 
+/// How many of the names nearest a bad one a refusal offers.
+const CLOSEST: usize = 5;
+
+/// Why a `slay` beat nothing, before anything was written.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "refused", rename_all = "snake_case")]
+pub enum Refused {
+    /// `name` names no enemy of the game. `closest` are the enemies
+    /// nearest it.
+    Unnamed { name: String, closest: Vec<String> },
+    /// No enemy `quarry` names has a Life within `within` m of Link, in
+    /// his room when `room`.
+    Unreached {
+        quarry: String,
+        within: f32,
+        room: bool,
+    },
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Unnamed { name, closest } if closest.is_empty() => {
+                write!(f, "{name} names no enemy")
+            }
+            Self::Unnamed { name, closest } => {
+                write!(f, "{name} names no enemy. Closest: {}", closest.join(", "))
+            }
+            Self::Unreached {
+                quarry,
+                within,
+                room,
+            } => {
+                let place = if *room { " in Link's room" } else { "" };
+                write!(
+                    f,
+                    "no {quarry} with a Life within {within} m of Link{place}"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for Refused {}
+
+/// Every enemy the game has, by its actor's name, once per dump.
+pub fn enemies(romfs: &Romfs) -> Result<Vec<String>> {
+    static ENEMIES: PerDump<Arc<Vec<String>>> = PerDump::new();
+    let all = ENEMIES.get(romfs, || {
+        let packs = crate::game::listing(romfs, "Pack/Actor")?;
+        let names = (packs.iter())
+            .filter_map(|p| p.split('.').next())
+            .filter(|n| n.starts_with(ENEMY))
+            .map(str::to_owned);
+        Ok(Arc::new(
+            names.collect::<BTreeSet<_>>().into_iter().collect(),
+        ))
+    })?;
+    Ok(all.to_vec())
+}
+
+/// `name`, when it names one of `enemies`; refused with the nearest
+/// otherwise.
+pub fn hunted(name: &str, enemies: &[String]) -> Result<(), Refused> {
+    if enemies.iter().any(|e| e == name) {
+        return Ok(());
+    }
+    let closest = crate::find::ranked(name, enemies.iter().map(String::as_str));
+    Err(Refused::Unnamed {
+        name: name.into(),
+        closest: closest
+            .into_iter()
+            .take(CLOSEST)
+            .map(str::to_owned)
+            .collect(),
+    })
+}
+
 /// What to beat: the live actor of a placement, or every actor of a name.
 #[derive(Debug, PartialEq)]
-pub enum Target {
+pub enum Quarry {
     Placement(u64),
     Name(String),
     /// The actor of a name nearest a point: one seen there just now.
     At(String, [f32; 3]),
 }
 
-impl Target {
+impl Quarry {
     pub fn parse(s: &str) -> Self {
         s.parse()
             .map_or_else(|_| Self::Name(s.into()), Self::Placement)
     }
 }
 
-impl fmt::Display for Target {
+impl fmt::Display for Quarry {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Self::Placement(h) => write!(f, "placement {h}"),
@@ -67,6 +152,20 @@ impl fmt::Display for Target {
             Self::At(n, [x, y, z]) => write!(f, "{n} at {x:.1},{y:.1},{z:.1}"),
         }
     }
+}
+
+/// The installed seed's enemy draw: empty with none installed, or one
+/// that keeps every enemy where the game puts it.
+fn installed_draw(romfs: &Romfs) -> Result<EnemyMap> {
+    let history = crate::history::History::load()?;
+    let Ok(entry) = history.installed_entry() else {
+        return Ok(EnemyMap::new());
+    };
+    let new_game = crate::settings::NewGame {
+        seed: entry.brief.seed,
+        ..crate::settings::NewGame::from_settings(&entry.settings, &[])?
+    };
+    crate::enemies::shuffle::draw(romfs, &new_game)
 }
 
 /// An enemy near Link, with the Life it has left.
@@ -210,7 +309,7 @@ impl<M: Memory> Dev<M> {
     pub fn slay(
         &self,
         romfs: &Romfs,
-        target: &Target,
+        target: &Quarry,
         within: f32,
         budget: Duration,
     ) -> Result<Lines<Slain>> {
@@ -218,18 +317,28 @@ impl<M: Memory> Dev<M> {
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
         let (name, spot) = match target {
-            Target::Name(name) => (name.clone(), None),
-            Target::At(name, at) => (name.clone(), Some(*at)),
-            Target::Placement(hash) => {
+            Quarry::Name(name) => (name.clone(), None),
+            Quarry::At(name, at) => (name.clone(), Some(*at)),
+            Quarry::Placement(hash) => {
                 let map = self.state()?.map;
-                let placed = (warp::placements_in(romfs, &map)?.into_iter())
-                    .find(|p| p.hash == Some(*hash))
-                    .with_context(|| format!("{map} has no placement {hash}"))?;
-                (placed.name, Some(placed.pose.at))
+                let placed =
+                    (warp::placements_in(romfs, &map)?.into_iter()).find(|p| p.hash == Some(*hash));
+                let (target, nearest) = (hash.to_string(), Vec::new());
+                let placed = placed.ok_or(Unplaced {
+                    target,
+                    map,
+                    nearest,
+                })?;
+                // The kind the installed seed drew there, if it drew anew.
+                let name = (installed_draw(romfs)?.remove(hash)).unwrap_or(placed.name);
+                (name, Some(placed.pose.at))
             }
         };
         // NPCs have a Life too, and a write leaves them at 0 until it's put back.
-        ensure!(name.starts_with(ENEMY), "{name} isn't an enemy");
+        if !name.starts_with(ENEMY) {
+            let closest = Vec::new();
+            return Err(Refused::Unnamed { name, closest }.into());
+        }
         let near = (all.iter()).filter(|a| a.name == name && distance(link, a.pos) <= within);
         let picked: Vec<&Actor> = match spot {
             None => near.collect(),
@@ -237,10 +346,15 @@ impl<M: Memory> Dev<M> {
                 .into_iter()
                 .collect(),
         };
+        // None had a Life, so none was written.
         let slain = self.beat_all(romfs, link, &all, picked, until)?;
         ensure!(
             !slain.is_empty(),
-            "no {target} with a Life within {within} m of Link"
+            Refused::Unreached {
+                quarry: target.to_string(),
+                within,
+                room: false,
+            }
         );
         Ok(Lines(slain))
     }
@@ -262,14 +376,13 @@ impl<M: Memory> Dev<M> {
                 && room.as_ref().is_none_or(|(r, rooms)| rooms.holds(*r, a))
         });
         let slain = self.beat_all(romfs, link, &all, picked.collect(), until)?;
-        let place = if room.is_some() {
-            " in Link's room"
-        } else {
-            ""
-        };
         ensure!(
             !slain.is_empty(),
-            "no enemy with a Life within {within} m of Link{place}"
+            Refused::Unreached {
+                quarry: "enemy".into(),
+                within,
+                room: room.is_some(),
+            }
         );
         Ok(Lines(slain))
     }
@@ -360,7 +473,7 @@ impl<M: Memory> Dev<M> {
                 return Ok(Fate::Died);
             }
         }
-        match self.play(event)? {
+        match self.start(event)? {
             true => Ok(Fate::Felled),
             false => Ok(Fate::NeverWoke),
         }
@@ -679,12 +792,12 @@ mod tests {
     #[test]
     fn a_target_is_a_hash_or_a_name() {
         assert_eq!(
-            Target::parse("9866222048459639395"),
-            Target::Placement(9866222048459639395)
+            Quarry::parse("9866222048459639395"),
+            Quarry::Placement(9866222048459639395)
         );
         assert_eq!(
-            Target::parse("Enemy_FakeBat"),
-            Target::Name("Enemy_FakeBat".into())
+            Quarry::parse("Enemy_FakeBat"),
+            Quarry::Name("Enemy_FakeBat".into())
         );
     }
 

@@ -6,7 +6,7 @@ name = "Beat Gohma"
 place = "gohma-room"
 era = "child"
 item = "beat:gohma"
-needs = "always"
+needs = "kill-gohma"
 
 # Spiritual Stones and medallions. Boss doors are in each dungeon's
 # `links.toml`.

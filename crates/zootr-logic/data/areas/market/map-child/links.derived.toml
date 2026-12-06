@@ -28,7 +28,7 @@ why = "door 13755201312194002296, 16853432197684978707"
 
 [[link]]
 from = "b"
-to = "k"
+to = "l"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
@@ -91,34 +91,34 @@ why = "door 1125474291914720999, 17457151287149264444"
 
 [[link]]
 from = "h"
-to = "j"
+to = "k"
 needs = "always"
 via = "door"
 why = "door 4144201167089918591, 16880416353209350308"
 
 [[link]]
 from = "i"
-to = "j"
-needs = "always"
-via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-from = "j"
-to = "h"
-needs = "always"
-via = "door"
-why = "door 4144201167089918591, 16880416353209350308"
-
-[[link]]
-from = "j"
-to = "i"
+to = "k"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
 from = "k"
+to = "h"
+needs = "always"
+via = "door"
+why = "door 4144201167089918591, 16880416353209350308"
+
+[[link]]
+from = "k"
+to = "i"
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
+
+[[link]]
+from = "l"
 to = "b"
 needs = "always"
 via = "walk"

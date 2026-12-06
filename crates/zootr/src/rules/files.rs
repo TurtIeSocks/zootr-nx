@@ -16,7 +16,7 @@ use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
 
-pub(super) const ABILITIES: &str = "player/abilities.toml";
+pub(crate) const ABILITIES: &str = "player/abilities.toml";
 
 /// The hand rule files at the data root: the ability words alone. Every
 /// other hand rule is in a place's files under `areas/` ([`halves`]).
@@ -234,7 +234,12 @@ pub struct SourceRule {
     pub era: Era,
     /// The region of its map it stands in, past the map's own.
     pub region: Option<String>,
+    /// An `item:`, `beat:` or `event:` word, or a `flag:#1a2b3c4d` a place
+    /// with no room files sets (Lake Hylia's soil).
     pub item: String,
+    /// Whether `item` is a flag, which the source sets.
+    #[serde(skip)]
+    pub flag: bool,
     needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
@@ -248,9 +253,26 @@ debug_but_origin!(SourceRule {
     era,
     region,
     item,
+    flag,
     needs,
     expr
 });
+
+/// What a source gives as logic names it: a flag as its `#1a2b3c4d`, as a
+/// room's `[[flag]]` gives it, else the game's id for the word.
+fn source_word(word: &str) -> Result<String> {
+    match word.strip_prefix("flag:") {
+        Some(hash) => {
+            let hex = hash.strip_prefix('#').filter(|h| h.len() == 8);
+            ensure!(
+                hex.is_some_and(|h| u32::from_str_radix(h, 16).is_ok()),
+                "`{word}` isn't a flag's `flag:#1a2b3c4d`"
+            );
+            Ok(hash.to_owned())
+        }
+        None => vocab::id(word),
+    }
+}
 
 pub(super) fn always() -> Expr {
     Expr::Word(super::ALWAYS.into())
@@ -270,16 +292,20 @@ pub fn settings_read() -> BTreeSet<String> {
         .collect()
 }
 
-/// The hand rule files in `tree`, in [`HAND`]'s order. Each must be
-/// there.
+/// The hand rule files in `tree`, in [`HAND`]'s order, each of which must
+/// be there, then the derived ability words beside them when derive has
+/// written them.
 pub(super) fn hand<'a>(tree: &[(&'a str, &'a str)]) -> Result<Vec<(&'a str, &'a str)>> {
-    (HAND.iter())
+    let mut out: Vec<(&str, &str)> = (HAND.iter())
         .map(|&name| {
             (tree.iter().copied())
                 .find(|(path, _)| *path == name)
                 .with_context(|| format!("no logic/{name}"))
         })
-        .collect()
+        .collect::<Result<_>>()?;
+    let derived = crate::damage::breaks::FILE;
+    out.extend((tree.iter().copied()).filter(|(path, _)| *path == derived));
+    Ok(out)
 }
 
 /// Whether `hash` is a real check: one a checks file names.
@@ -424,10 +450,15 @@ impl Book {
             vocab::words(&mut expr).with_context(|| origin.to_string())?;
             Ok(expr)
         };
-        if name == ABILITIES {
+        if name == ABILITIES || name == crate::damage::breaks::FILE {
             let table: BTreeMap<String, Spanned<String>> = toml::from_str(text)?;
             for (word, spanned) in table {
                 let (needs, origin) = lines.take(spanned);
+                ensure!(
+                    !self.abilities.contains_key(&word),
+                    "{origin}: `{word}` is already an ability word: a name is \
+                     derived or written by hand, not both"
+                );
                 self.abilities.insert(word.clone(), need(&needs, &origin)?);
                 self.origins.abilities.insert(word, origin);
             }
@@ -456,9 +487,11 @@ impl Book {
                 ),
             };
             let name = crate::check_names::of(rule.hash).map(String::from);
+            let mut needs = need(&needs, &origin)?;
+            super::defeat::scope(&mut needs, &rule.hash.to_string());
             let entry = CheckEntry {
                 name: name.unwrap_or(rule.name),
-                needs: need(&needs, &origin)?,
+                needs,
                 place,
                 region: rule.region,
                 optional: rule.setting.is_some(),
@@ -525,7 +558,8 @@ impl Book {
         for spanned in file.source {
             let (mut source, origin) = lines.take(spanned);
             source.place = vocab::node(&source.place).with_context(|| origin.to_string())?;
-            source.item = vocab::id(&source.item).with_context(|| origin.to_string())?;
+            source.flag = source.item.starts_with("flag:");
+            source.item = source_word(&source.item).with_context(|| origin.to_string())?;
             source.expr = need(&source.needs, &origin)?;
             source.origin = origin;
             self.sources.push(source);
@@ -701,6 +735,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_source_gives_a_flag_by_its_hash() {
+        assert_eq!(source_word("flag:#1294bb19").unwrap(), "#1294bb19");
+        assert!(source_word("flag:#12").is_err());
+        assert!(source_word("flag:FakeSoil").is_err());
+    }
+
+    #[test]
     fn files_fail_loudly() {
         let abilities = (ABILITIES, "a = \"b\"\nb = \"a\"");
         assert!(Book::from_files(&[abilities]).is_err());
@@ -708,6 +749,12 @@ mod tests {
         assert!(Book::from_files(&[unknown]).is_err());
         let written = (ABILITIES, "a = \"Item_A\"");
         assert!(Book::from_files(&[written]).is_err());
+        let hand = (ABILITIES, "a = \"child\"");
+        let derived = (crate::damage::breaks::FILE, "b = \"adult\"");
+        assert!(Book::from_files(&[hand, derived]).is_ok());
+        let both = (crate::damage::breaks::FILE, "a = \"adult\"");
+        let err = format!("{:#}", Book::from_files(&[hand, both]).err().unwrap());
+        assert!(err.contains("`a` is already an ability word"), "{err}");
         let twice = "[[check]]\nhash = 1\nname = \"x\"\nneeds = \"child\"\n";
         let ok = (ABILITIES, "");
         let err = Book::from_files(&[ok, ("A.toml", twice), ("B.toml", twice)]).err();

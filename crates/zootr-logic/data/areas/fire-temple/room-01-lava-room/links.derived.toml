@@ -47,6 +47,6 @@ guess = true
 [[link]]
 from = "b"
 to = 22
-needs = "explosives or hammer"
+needs = "smash"
 via = "ride"
 why = "confirmed: ride the moving floor to the corridor, then break the cracked wall (Fire Temple Crack Wall A 01 3450708986142730000) into the cell"

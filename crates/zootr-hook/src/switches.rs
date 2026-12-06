@@ -16,6 +16,13 @@ pub const RESOURCES: u32 = 4;
 /// Not held: Link's hearts drop to zero on his next update, as a last hit
 /// would, and the hook clears the bit.
 pub const KILL: u32 = 8;
+/// Held in any seed, not only a dev one: the game's minimap stays hidden,
+/// for the app's own minimap. Turning it off doesn't show it again: the
+/// app writes the game's flag back itself.
+pub const HIDE_MINIMAP: u32 = 16;
+/// GameData's bool that hides the game's minimap. An area sets it when
+/// its exit is skipped (a teleport).
+pub const NO_MINIMAP: u32 = 0x9a4d_d779;
 
 /// Link's hearts, in quarters, and where his player object keeps them: a
 /// ref the player points at, MaxLife's after it.

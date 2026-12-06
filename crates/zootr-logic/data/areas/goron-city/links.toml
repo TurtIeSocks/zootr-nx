@@ -15,7 +15,7 @@ arrivals = ["goron-city-lost-wood-side-before"]
 
 [[region.link]]
 to = "goron-city"
-needs = "explosives or hammer"
+needs = "smash"
 
 [[region]]
 name = "goron-city-darunias-chamber"
@@ -32,7 +32,7 @@ map = "goron-city"
 
 [[region.link]]
 to = "goron-city-woods-tunnel"
-needs = "explosives or hammer"
+needs = "smash"
 
 [[region.link]]
 to = "goron-city-darunias-chamber"

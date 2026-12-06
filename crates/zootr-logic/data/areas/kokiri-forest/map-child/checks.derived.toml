@@ -8,12 +8,18 @@ guess = true
 
 [[check]]
 hash = 1106450200910772173
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "c"
+
+[[check]]
+hash = 1135865174486388723
 needs = "always"
 why = "in reach from its room"
 part = "c"
 
 [[check]]
-hash = 1135865174486388723
+hash = 1212183037605930043
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -26,6 +32,12 @@ part = "c"
 
 [[check]]
 hash = 1640513490125741145
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "c"
+
+[[check]]
+hash = 1748192465494650957
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -40,19 +52,19 @@ guess = true
 [[check]]
 hash = 2108281022000564101
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 2661037609348760452
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 2661037609348760452 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 2661037609348760452 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 2882450735448834595
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -63,14 +75,14 @@ part = "c"
 
 [[check]]
 hash = 4182932136190668163
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 4182932136190668163 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 4182932136190668163 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 4460159811813955992
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -87,15 +99,21 @@ why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
+hash = 4804777660082210636
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 5133775918408786238
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 5556420768102851394
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 5556420768102851394 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 5556420768102851394 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -106,20 +124,26 @@ part = "c"
 
 [[check]]
 hash = 6429280567576879719
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 6429280567576879719 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 6429280567576879719 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 7243630621233515413
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 7243630621233515413 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 7243630621233515413 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 7313645087345190627
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 7313645087345190627 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 7313645087345190627 in front: break-rock"
+part = "c"
+
+[[check]]
+hash = 8161552603046357963
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]
@@ -130,8 +154,8 @@ part = "c"
 
 [[check]]
 hash = 9296345993092817586
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 9296345993092817586 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 9296345993092817586 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -142,7 +166,7 @@ part = "c"
 
 [[check]]
 hash = 9623998892552467148
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
@@ -160,8 +184,8 @@ part = "c"
 
 [[check]]
 hash = 9810178254940844962
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 9810178254940844962 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 9810178254940844962 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -178,6 +202,24 @@ part = "c"
 
 [[check]]
 hash = 11400416564850751157
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "c"
+
+[[check]]
+hash = 11595064306709942551
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 12274555791381804315
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 12416733255464110660
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -195,9 +237,15 @@ why = "0.1 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "c"
 
 [[check]]
-hash = 13297194429826823773
+hash = 13192127861177212694
 needs = "always"
 why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 13297194429826823773
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
@@ -214,44 +262,44 @@ part = "c"
 
 [[check]]
 hash = 14765439090025621259
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 14765439090025621259 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 14765439090025621259 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 14828228683041039284
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 15339892171811522074
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 15339892171811522074 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 15339892171811522074 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 15406610986108637956
 needs = "always"
-why = "0.7 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "c"
 
 [[check]]
 hash = 16857565298886773615
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 16857565298886773615 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 16857565298886773615 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 17067594426901953848
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
 [[check]]
 hash = 17186151219195818834
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 17186151219195818834 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 17186151219195818834 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -280,20 +328,20 @@ part = "h"
 
 [[check]]
 hash = 3535150139081827459
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]
 hash = 10951624736530275630
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]
 hash = 11271184709488608562
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "p"
 
 [[check]]
@@ -304,42 +352,42 @@ part = "t"
 
 [[check]]
 hash = 12045642716728132811
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 12045642716728132811 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 12045642716728132811 in front: break-rock"
 part = "z"
 
 [[check]]
 hash = 8795160036094865435
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 8795160036094865435 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 8795160036094865435 in front: break-rock"
 part = "ad"
 
 [[check]]
 hash = 13219695470225186387
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 13219695470225186387 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 13219695470225186387 in front: break-rock"
 part = "ae"
 
 [[check]]
 hash = 13321954940214063371
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 13321954940214063371 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 13321954940214063371 in front: break-rock"
 part = "ae"
 
 [[check]]
 hash = 4164292104786619976
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 4164292104786619976 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 4164292104786619976 in front: break-rock"
 part = "af"
 
 [[check]]
 hash = 13002777795600434992
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 13002777795600434992 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 13002777795600434992 in front: break-rock"
 part = "ag"
 
 [[check]]
 hash = 16780156705177292663
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 16780156705177292663 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 16780156705177292663 in front: break-rock"
 part = "ag"

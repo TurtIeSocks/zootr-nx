@@ -9,6 +9,7 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
         "label": "main",
@@ -38,6 +39,22 @@
         "resizable": true
       },
       {
+        "label": "minimap",
+        "title": "zootr-nx minimap",
+        "create": false,
+        "width": 280,
+        "height": 280,
+        "resizable": true
+      },
+      {
+        "label": "drawer",
+        "title": "zootr-nx check",
+        "create": false,
+        "width": 400,
+        "height": 280,
+        "resizable": false
+      },
+      {
         "label": "dev",
         "title": "zootr-nx dev",
         "create": false,
@@ -54,9 +71,12 @@
         "default",
         {
           "identifier": "drag",
-          "description": "The main window moves by its sidebar top and topbar, and a floating pop out by its bar, marked data-tauri-drag-region.",
-          "windows": ["main", "tracker", "map", "dev", "section-*"],
-          "permissions": ["core:window:allow-start-dragging"]
+          "description": "The main window moves by its sidebar top and topbar, and a floating pop out by its bar, marked data-tauri-drag-region. An overlay being arranged resizes by its edges.",
+          "windows": ["main", "tracker", "map", "minimap", "dev", "section-*"],
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "core:window:allow-start-resize-dragging"
+          ]
         }
       ]
     }

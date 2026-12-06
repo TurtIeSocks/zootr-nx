@@ -79,8 +79,8 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
                 m.uc.reg_write(R::X3, 1).unwrap();
                 let stack = m.uc.reg_read(R::SP).unwrap();
                 write64(&mut m, stack, 1);
-                let original = b.entries.granted + 4;
-                assert_eq!(m.next_call(at(b.entries.granted)), Some(original));
+                let (entry, original) = m.h.into_hook(b.entries.granted).unwrap();
+                assert_eq!(m.next_call(at(entry)), Some(original));
                 let mut stack_arg = [0; 8];
                 m.uc.mem_read(m.uc.reg_read(R::SP).unwrap(), &mut stack_arg)
                     .unwrap();

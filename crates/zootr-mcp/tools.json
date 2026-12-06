@@ -1,20 +1,625 @@
 [
   {
-    "name": "finish",
-    "description": "End the run: quit the game it booted, then give the slot back. Nothing works after it.",
+    "name": "act",
+    "description": "Play one of Link's tricks: a backflip, a sidehop, a roll, a jump attack or a slash. Says how far and which way it took him, by clock hour, and whether that was the trick's way; a slash swings where he stands and says the steps it pressed. A slash with TARGET walks up to it and swings, and says whether the evidence shows a hit on it: its Life, whether it went, the flags that moved.",
+    "inputSchema": {
+      "$defs": {
+        "Move": {
+          "description": "A movement trick: a backflip, a sidehop either way, a roll, a jump attack, or a sword slash.",
+          "oneOf": [
+            {
+              "enum": [
+                "backflip",
+                "sidehop-left",
+                "sidehop-right",
+                "roll",
+                "jump-attack"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "slash",
+              "description": "A sword swing, at a target when given one.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "move": {
+          "$ref": "#/$defs/Move",
+          "description": "The trick to play. For example `backflip`."
+        },
+        "target": {
+          "description": "For a slash alone: what to walk up to and swing at, a placement's\nhash or a name Link's map places once. For example\n`\"12345678901234567890\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "move"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "answer",
+    "description": "Answer the open question: yes, no or couldn't test, citing at least one frame of this run, with a note. Answers with the question's goals as they read now and the next question.",
+    "inputSchema": {
+      "$defs": {
+        "Verdict": {
+          "description": "What a player found.",
+          "enum": [
+            "yes",
+            "no",
+            "couldn't test"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "frames": {
+          "description": "The ids of this run's frames the verdict rests on: at least one. For\nexample `[\"f003\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "note": {
+          "default": "",
+          "description": "What was seen, in a line or two. For example `the door opened on the\nfirst press`.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The open question's number, from 1. For example `1`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "verdict": {
+          "$ref": "#/$defs/Verdict",
+          "description": "Yes, no or couldn't test. For example `yes`."
+        }
+      },
+      "required": [
+        "question",
+        "verdict",
+        "frames"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "apply",
+    "description": "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it; goals alone are read, not written. A write that fails part way says what it wrote, the job that failed and those it never reached.",
+    "inputSchema": {
+      "$defs": {
+        "Side": {
+          "description": "Which side of the actor Link lands on, as it faces.",
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "defaults": {
+          "default": [],
+          "description": "GameData values to write, `NAME=VALUE`, each name as `find` of kind\nflag gives it. For example `[\"NAME=3\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "give": {
+          "default": [],
+          "description": "Items to give, one each, by the names `find` of kind item gives: a\nstart's word, an item's name, or a progressive line's. For example\n`[\"bombs\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "goals": {
+          "default": [],
+          "description": "`NAME=VALUE` goals: read before anything is written, and those that\nalready hold are said. Alone, only read. For example\n`[\"NAME=true\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hour": {
+          "description": "The hour to set, 0 to 23. For example `21`.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "near": {
+          "description": "A thing the map Link lands on places, to warp beside once there:\nthe spawn's map, or his own without a spawn. For example\n`NAME`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progress": {
+          "default": [],
+          "description": "Quest steps to run, in order, `CHALLENGE=STEP`. For example\n`[\"CHALLENGE=Step02\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Side"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Which side of `near` to land on, front when left out. For example\n`back`."
+        },
+        "spawn": {
+          "description": "A map spot MAP/SPOT to teleport to last, as `find` of kind place\ngives it. For example `MAP/SPOT`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "around",
+    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now. Live things load only near Link: warp beside a spot before reading what stands there.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "radius": {
+          "description": "How far to look around Link, in m, measured flat: above zero. For\nexample `12`.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "radius"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "climb",
+    "description": "Ride a ladder or a climbable wall of Link's map, up or down: walk to the end he starts from (unless he stands on a block under it), then mount and climb. Answers climbed, or gives up as no hold (with how far the bottom rung hangs over the floor), fell, no route, out of time, stuck, left map or event; a placement that is no climb, or an end Link already stands at, is refused before anything is pressed.",
+    "inputSchema": {
+      "$defs": {
+        "Way": {
+          "description": "Which way to ride.",
+          "oneOf": [
+            {
+              "const": "up",
+              "description": "From the floor at its foot to the floor at its top.",
+              "type": "string"
+            },
+            {
+              "const": "down",
+              "description": "From the floor at its top to the floor at its foot.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "The ladder or climbable wall: a placement's hash, as `around` or\n`find` gives it, or a name Link's map places once. For example\n`\"12345678901234567890\"`.",
+          "type": "string"
+        },
+        "way": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Way"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Up or down. Away from the end Link is nearer to when left out. For\nexample `up`."
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "dismiss",
+    "description": "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press.",
     "inputSchema": {
       "properties": {},
       "type": "object"
     }
   },
   {
+    "name": "face",
+    "description": "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Says whether he faces it and how far off it he stands.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "What to face: a placement's hash, as `around` or `find` gives it, a\npoint `x,y,z`, or a name Link's map places once. For example\n`-40,118,20`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "find",
+    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
+    "inputSchema": {
+      "$defs": {
+        "Kind": {
+          "description": "Which names to look through.",
+          "oneOf": [
+            {
+              "const": "item",
+              "description": "Item names, as a start gives them.",
+              "type": "string"
+            },
+            {
+              "const": "place",
+              "description": "Map spots MAP/SPOT, as warp takes them.",
+              "type": "string"
+            },
+            {
+              "const": "thing",
+              "description": "The placements of Link's map with their hashes and distances, as go, use and warp take them.",
+              "type": "string"
+            },
+            {
+              "const": "flag",
+              "description": "GameData names, as read and warp's hold take them.",
+              "type": "string"
+            },
+            {
+              "const": "event",
+              "description": "Event names, as play takes them.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/Kind",
+          "description": "Which names to look through. For example `thing`."
+        },
+        "text": {
+          "description": "Part of a name, or a near miss of one. For example `chest`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "kind"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "finish",
+    "description": "End the run: quit the game it booted, give the slot back, and write the run's report with your surprises. Answers with the report's path and its summary. Nothing works after it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "surprises": {
+          "default": [],
+          "description": "What surprised you in the run, each a plain fact. For example\n`[\"the door opened before the switch was hit\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "frame",
+    "description": "Save the game's picture now as evidence called NAME, with a caption: a 900 px JPEG an answer or the report can point to. Answers with the frame's id and its path.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "caption": {
+          "default": "",
+          "description": "What the frame shows. For example `the chest open, its item held up`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The evidence's name, one plain word: its file is NAME.jpg. For\nexample `opened`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "go",
+    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "plan": {
+          "default": false,
+          "description": "The route alone, Link left where he stands: a sense, with neither\n`use` nor `warp`. For example `true`.",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
+          "type": "string"
+        },
+        "use": {
+          "default": false,
+          "description": "Then use it, once there, as `use` does. For example `true`.",
+          "type": "boolean"
+        },
+        "warp": {
+          "default": false,
+          "description": "With no route, warp beside it instead and say `warped`. For example\n`true`.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "item",
+    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "at": {
+          "description": "What to aim it at and fire: a placement's hash, a point `x,y,z`, or\na name Link's map places once. A weapon alone. For example\n`-40,118,20`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "The item, as `find` of kind item gives it, or a start's word. For\nexample `slingshot`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "move",
+    "description": "Push the stick toward HOUR (a clock hour from Link's facing: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "hour": {
+          "description": "Which way to push the stick: a clock hour from Link's facing, 12\nahead, 3 to his right, 1 to 12. For example `12`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "secs": {
+          "description": "How long to hold it, in s: above zero, at most 20. For example\n`1.5`.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hour",
+        "secs"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "ocarina",
+    "description": "Take the ocarina out and play a song. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved.",
+    "inputSchema": {
+      "$defs": {
+        "Song": {
+          "description": "One of the twelve songs, in the songbook's order.",
+          "enum": [
+            "zeldas-lullaby",
+            "eponas-song",
+            "sarias-song",
+            "suns-song",
+            "song-of-time",
+            "song-of-storms",
+            "minuet-of-forest",
+            "bolero-of-fire",
+            "serenade-of-water",
+            "requiem-of-spirit",
+            "nocturne-of-shadow",
+            "prelude-of-light"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "song": {
+          "$ref": "#/$defs/Song",
+          "description": "The song to play. For example `zeldas-lullaby`."
+        }
+      },
+      "required": [
+        "song"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "play",
+    "description": "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it. An event bound to a room can crash the game when started from outside it: warp into the room first.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "event": {
+          "description": "The event, by its flow's name, with Link as its starter. For example\n`EVENT`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "press",
+    "description": "Press the game's buttons: steps in the control card's grammar, played back to back, a button held through steps that name it, while Link's position is read. Says how far he went, his rise and his fall. The fallback for what no other act does, and the one act besides dismiss a busy screen doesn't refuse.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "steps": {
+          "description": "The steps, played back to back, in the control card's grammar:\nBUTTONS joined by `+`, held `~SECS` (0.15 s when left out), or\n`wait~SECS`. For example `[\"ZL~0.3\", \"ZL+LUp+X~0.3\", \"wait~0.5\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "push",
+    "description": "Push or pull a block a step at a time, toward a target or a clock hour from Link's facing, from where its live actor stands. Says how it ended (reached, stuck, climbed, no grab, left map, gone, max steps), how many steps it took and where the block is.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "dir": {
+          "description": "Which way to move it: a clock hour from Link's facing, 1 to 12.\nGive this or `to`. For example `12`.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "pull": {
+          "default": false,
+          "description": "Pull it toward Link rather than push it away. For example `true`.",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "The block: a placement's hash, as `around` or `find` gives it, or a\nname Link's map places once. For example `\"12345678901234567890\"`.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Where to move it: a placement's hash, a point `x,y,z`, or a name\nLink's map places once. Give this or `dir`. For example\n`-40,118,20`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "read",
+    "description": "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken: true, false, or no `checked` where the check has no flag. Every name is checked before the game is read.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "names": {
+          "description": "What to read: GameData names, as `find` of kind flag gives them, or\nplacement hashes, each read as whether its check is taken. For\nexample `[\"12345678901234567890\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "names"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "see",
+    "description": "The game's picture: now, saved as the run's next frame, or an earlier frame of this run by its id. The only tool that shows a picture. Says the frame's evidence path once it is evidence.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "frame": {
+          "description": "An earlier frame of this run by its id, now when left out. For\nexample `f003`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "slay",
+    "description": "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time. A slain Deku Baba drops nothing: slay can't settle a question about its drop.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "The enemy: a placement's hash, or a name, for every enemy of it near\nLink. Every enemy near him when left out. For example\n`\"12345678901234567890\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
     "name": "start",
-    "description": "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes and the run's box. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands.",
+    "description": "Begin the run a start file names: wait in line for a slot, build and install its seed, boot the game, apply the setup, and answer once Link is in play with where he stands, the questions with their minutes, the open one, the run's box and the control card. The run's clock starts then. Called again, it goes on from the first step not done, or once in play gives the same answer with the clock as it stands.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "name": {
-          "description": "The start to run: NAME, for NAME.toml in the server's starts folder.",
+          "description": "The start to run: NAME, for NAME.toml in the server's starts folder.\nFor example `door-opens`.",
           "type": "string"
         }
       },
@@ -29,6 +634,92 @@
     "description": "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record.",
     "inputSchema": {
       "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "use",
+    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "warp",
+    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens.",
+    "inputSchema": {
+      "$defs": {
+        "Era": {
+          "enum": [
+            "child",
+            "adult"
+          ],
+          "type": "string"
+        },
+        "WarpSpot": {
+          "description": "Where by a thing Link lands: auto (where he can use it, else the first spot in bounds), on one of its sides as it faces, on top of it, or below it.",
+          "enum": [
+            "auto",
+            "front",
+            "back",
+            "left",
+            "right",
+            "top",
+            "below"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Era"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age to arrive as, his own when left out: a map spot switches\nfirst when its map is the other age's. For example `adult`."
+        },
+        "hold": {
+          "default": [],
+          "description": "GameData values written before the warp and all through its load:\n`NAME=VALUE`, or a bare NAME for true, each name as `find` of kind\nflag gives it. For example `[\"NAME=3\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WarpSpot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where by a thing Link lands, `auto` when left out. For example\n`front`."
+        },
+        "to": {
+          "description": "Where to: a map spot MAP/SPOT, as `find` of kind place gives it, or\na target of Link's map: a placement's hash, a point `x,y,z` or a\nname it places once. For example `-40,118,20`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to"
+      ],
       "type": "object"
     }
   }

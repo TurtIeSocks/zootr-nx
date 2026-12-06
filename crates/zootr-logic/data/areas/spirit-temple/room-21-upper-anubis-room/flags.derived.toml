@@ -3,6 +3,6 @@
 [[flag]]
 hash = 0xe0103d5e
 name = "Spirit Temple Room22 Unlocked 01"
-needs = "(damage) and (explosives or mirror-shield)"
-why = "Enemy Anubis sets it (4): damage; Enemy Beamos sets it (4): explosives or mirror-shield"
-guess = true
+needs = "defeat"
+why = "Enemy Anubis sets it (4): kill-anubis; Enemy Beamos sets it (4): explosives or mirror-shield"
+defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]

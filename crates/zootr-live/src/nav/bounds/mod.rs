@@ -41,7 +41,7 @@ const ABOVE: f32 = 0.5;
 const STILL: f32 = 0.05;
 const TICK: Duration = Duration::from_millis(100);
 /// How long a warp's fall or float may take before he's read anyway.
-const SETTLE: Duration = Duration::from_secs(3);
+pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 /// How far over his floor Link's feet may read once he's settled, in m:
 /// higher, he stands on something the map's floors don't hold (a wall's
 /// rim) or is still in the air.
@@ -540,6 +540,22 @@ impl Reader {
         })
     }
 
+    /// The game files it reads.
+    pub fn romfs(&self) -> &Romfs {
+        &self.romfs
+    }
+
+    /// The dump's path it was given.
+    pub fn game(&self) -> &Path {
+        &self.game
+    }
+
+    /// The game files and the dump's path, as the library's verbs take
+    /// them.
+    pub fn files(&self) -> (&Romfs, &Path) {
+        (&self.romfs, &self.game)
+    }
+
     /// [`read`], with what it read before.
     pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
         let at = settled(dev)?;
@@ -618,14 +634,35 @@ pub fn after<M: Memory, T>(
     let verdict = crate::dev::timing::timed("where", || match read(dev, romfs, game) {
         Ok(w) if w.verdict.is_in() && !always => None,
         Ok(w) => Some(w.verdict),
-        Err(e) => Some(Verdict::Unknown(format!("where: {e:#}"))),
+        Err(e) => Some(unread(&e)),
     });
     Followed { report, verdict }
+}
+
+/// The verdict when where Link stands couldn't be read: said, not an
+/// error, after a command that already ran.
+pub fn unread(e: &anyhow::Error) -> Verdict {
+    Verdict::Unknown(format!("where: {e:#}"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reader_hands_back_the_dump_it_was_given() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let reader = Reader::new(romfs.clone(), game).unwrap();
+        assert_eq!(reader.game(), game);
+        let path = crate::gamedata::PATH;
+        assert_eq!(
+            reader.romfs().read(path).unwrap(),
+            romfs.read(path).unwrap()
+        );
+    }
 
     #[test]
     fn a_verdict_reads_in_words_and_json() {
@@ -649,6 +686,7 @@ mod tests {
                 left: Some(4.5),
             },
             used: None,
+            climb: false,
         }
     }
 

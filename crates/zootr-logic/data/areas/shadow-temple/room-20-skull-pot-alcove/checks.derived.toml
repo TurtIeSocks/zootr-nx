@@ -3,14 +3,14 @@
 [[check]]
 hash = 2390438047371933001
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9802947017180102035
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10270336409167849808
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.1 m from its room's floor, within a blade's reach (2 m)"

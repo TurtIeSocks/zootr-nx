@@ -33,6 +33,7 @@ export function AppSettings() {
       </Card>
       <GameAssets />
       <UpdateCheck />
+      <RandomizerTab />
       <DevTools />
       <EditorCommand />
     </>
@@ -144,6 +145,19 @@ function UpdateCheck() {
       field={APP_FIELDS.updateCheck}
       checked={!off}
       change={(on) => ({ no_update_check: !on })}
+    />
+  );
+}
+
+/** Whether seeds add the Randomizer tab to the − menu. Saved inverted, so
+ * a config without it keeps the tab. */
+function RandomizerTab() {
+  const [off] = useConfig.usePath("config.no_randomizer_tab");
+  return (
+    <SwitchRow
+      field={APP_FIELDS.randomizerTab}
+      checked={!off}
+      change={(on) => ({ no_randomizer_tab: !on })}
     />
   );
 }

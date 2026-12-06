@@ -124,6 +124,8 @@ test("the mode button floats the window over the game", async () => {
   await waitFor(() => expect(shownItems.length).toBeGreaterThan(0));
   act(() => shownItem("Floating").action?.());
   expect(useUi.getState().pop.mode).toBe("floating");
+  // The bar has the same button, so the header's goes.
+  expect(screen.queryByRole("button", { name: "Window mode" })).toBeNull();
   act(() => useUi.setPath("pop.mode", "window"));
 });
 

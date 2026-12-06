@@ -76,9 +76,9 @@ why = "drop 2.6 to 4.8 m"
 [[link]]
 from = "c"
 to = "p"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 62 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "walk, 62 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 from = "c"
@@ -225,16 +225,16 @@ why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' floa
 [[link]]
 from = "p"
 to = "c"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 62 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "walk, 62 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 from = "p"
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: explosives or hammer"
+why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
 
 [[link]]
 from = "q"

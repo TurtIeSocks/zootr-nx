@@ -93,8 +93,6 @@ pub const V65536: Build = Build {
     calls: Calls {
         content1: 0x2a8_d7d8,
         content2: 0x2a8_d87c,
-        drop1: 0x2ea_0fd0,
-        drop2: 0x2e9_f308,
         seed_guide: 0x56_b678,
         run: 0x92_1f30,
         npad_full: 0x340_89fc,

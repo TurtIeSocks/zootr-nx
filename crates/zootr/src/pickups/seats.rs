@@ -30,7 +30,7 @@ pub const BOULDERS: Kind = Kind {
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: GYAML,
-    needs: Some("break-boulder"),
+    needs: Some("smash"),
     named: None,
 };
 

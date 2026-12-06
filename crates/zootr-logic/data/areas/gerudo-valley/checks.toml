@@ -68,7 +68,6 @@ hash = 8326970197618554626
 name = "GV GS Bean Patch"
 needs = "always"
 setting = "gold-skulltulas"
-gap = "Only the child gets it, from the bean patch in Gerudo Valley, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 16129198288828948135

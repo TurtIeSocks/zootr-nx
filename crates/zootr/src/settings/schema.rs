@@ -16,6 +16,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(pool_defs());
     all.extend(dungeon_defs());
     all.extend(dream_world_defs());
+    all.extend(enemy_defs());
     all.extend(enhancement_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
@@ -682,6 +683,48 @@ fn dream_world_defs() -> Vec<SettingDef> {
     )]
 }
 
+/// Which enemies stand where, and the kinds Shuffled draws.
+fn enemy_defs() -> Vec<SettingDef> {
+    let shuffled = || Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);
+    // Not ready for players yet: the app shows them with developer tools.
+    let mut defs = vec![
+        experimental(choice(
+            ENEMIES,
+            place::ENEMIES,
+            "Enemies",
+            "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
+            Enemies::label,
+        )),
+        experimental(any_of(
+            &[shuffled()],
+            choice(
+                ENEMY_ODDS,
+                place::ENEMIES,
+                "Enemy Odds",
+                "Weighted draws each kind as often as the game places it, so Iron Knuckles stay rare. Uniform draws every kind left on as often as any other",
+                EnemyOdds::label,
+            ),
+        )),
+    ];
+    let kinds = crate::enemies::shuffle::FAMILIES.iter().map(|f| {
+        let def = toggle(
+            f.toggle(),
+            place::ENEMY_KINDS,
+            f.label,
+            place::ENEMY_KINDS.about,
+        );
+        experimental(any_of(
+            &[shuffled()],
+            SettingDef {
+                kind: Kind::Toggle { default: true },
+                ..def
+            },
+        ))
+    });
+    defs.extend(kinds);
+    defs
+}
+
 /// The comfort and gameplay changes, and the items either Link can use.
 fn enhancement_defs() -> Vec<SettingDef> {
     let both = (crate::ageless::toggles::TOGGLES.iter())
@@ -705,12 +748,6 @@ fn enhancement_defs() -> Vec<SettingDef> {
             place::COMFORT,
             "Quiet Navi",
             "Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, and reminders. Hints you ask her for still work",
-        ),
-        toggle(
-            QUIET_ENEMIES,
-            place::COMFORT,
-            "Quiet Enemies",
-            "Enemies never show, so nothing grabs Link or knocks him back. Gold Skulltulas, scrubs, Big Poes, the Skull Kid and enemies that are checks stay. For the play harness's seeds",
         ),
         toggle(
             ONE_TAP_SONGS,
@@ -850,4 +887,24 @@ fn cutscene_defs() -> Vec<SettingDef> {
     });
     defs.extend(areas);
     defs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The enemy randomizer isn't ready for players: each of its settings
+    /// shows only with developer tools, and a seed keeps its enemies
+    /// unless one is picked.
+    #[test]
+    fn the_enemies_settings_are_experimental_and_vanilla() {
+        let defs = enemy_defs();
+        assert_eq!(defs.len(), 2 + crate::enemies::shuffle::FAMILIES.len());
+        assert!(
+            defs.iter().all(|d| d.experimental),
+            "every one experimental"
+        );
+        let vanilla = choice_id(Enemies::Vanilla);
+        assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
+    }
 }

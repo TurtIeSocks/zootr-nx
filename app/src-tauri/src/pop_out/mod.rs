@@ -1,12 +1,21 @@
 //! The pop outs (the items window, a section's window, the map, the dev
 //! panel): opening them, and their modes. A pop out is a titled Window, or
 //! Floating (borderless, over everything, on every desktop, with the
-//! frontend's bar on top that it collapses to), or Docked: floating and
-//! held against a side of the game's window ([`dock`]). On the Mac a
-//! floating one is a non-activating panel ([`panel`]).
+//! frontend's bar on top that it collapses to), Docked: floating and held
+//! against a side of the game's window ([`dock`]), or an Overlay: floating
+//! and on the game's picture ([`overlay`]). The game's window places both
+//! ([`watch`]). On the Mac a floating one is a non-activating panel
+//! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]). The
+//! minimap overlay shows a check's card in a drawer beside it
+//! ([`drawer`]).
 
 mod dock;
+pub(crate) mod drawer;
+mod menu;
+mod overlay;
+mod pad;
 mod panel;
+mod watch;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -16,7 +25,12 @@ use tauri::{
 };
 use zootr_live::game_window::Frame;
 
-pub(crate) use dock::{DockSide, Docks, GameFrame};
+pub(crate) use dock::DockSide;
+pub(crate) use drawer::{Drawer, DrawerCard};
+pub(crate) use menu::{install as install_menu, picked as menu_picked};
+pub(crate) use overlay::{OnGame, OverlayShape};
+pub(crate) use pad::PadPressed;
+pub(crate) use watch::{Arranging, DEV, GameFrame, Hovered, MINIMAP, Placed, hides_minimap};
 
 use crate::Res;
 
@@ -35,6 +49,7 @@ pub(crate) enum PopMode {
     Window,
     Floating,
     Docked,
+    Overlay,
 }
 
 /// A pop out's mode, the side it docks to, and whether it's collapsed to
@@ -47,6 +62,8 @@ pub(crate) struct PopShape {
     /// The size it was last given, in physical pixels, or none for its
     /// `tauri.conf.json` size.
     size: Option<(u32, u32)>,
+    /// Where it sits on the game and when it shows, as an overlay.
+    overlay: OverlayShape,
 }
 
 /// What shaping a pop out came to: where the game's window is, as last
@@ -57,13 +74,19 @@ pub(crate) struct Shaped {
     /// floating one): save the view and call `pop_out_reopen`.
     reopen: bool,
     game: Option<Frame>,
+    /// Where an overlay with no spot of its own was put on the game: the
+    /// page keeps it.
+    on: Option<OnGame>,
 }
 
 /// The mode `label` was last in, as `ui.json` has it: what it's built for.
 fn saved_mode(label: &str) -> PopMode {
     crate::ui::saved(label)
         .and_then(|part| serde_json::from_value(part.pointer("/state/pop/mode")?.clone()).ok())
-        .unwrap_or(PopMode::Window)
+        .unwrap_or(match label {
+            MINIMAP => PopMode::Overlay,
+            _ => PopMode::Window,
+        })
 }
 
 /// The `tauri.conf.json` entry for `label`, or the error naming it. A
@@ -82,6 +105,29 @@ pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a Wind
         .ok_or_else(|| format!("no {entry} window in tauri.conf.json"))
 }
 
+/// Closes every pop out once the main window is gone, so the app quits
+/// with it: an overlay hidden while there's no game is still a window,
+/// and kept the app running with nothing to show and no main window for
+/// the Dock icon to bring back. Pop outs aren't reopened at launch, so
+/// none outlives the app. Each closes as a window (its CloseRequested).
+pub(crate) fn close_with_main(app: &AppHandle) {
+    let Some(main) = app.get_webview_window("main") else {
+        return;
+    };
+    let app = app.clone();
+    main.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            for (label, window) in app.webview_windows() {
+                if label != "main"
+                    && let Err(e) = window.close()
+                {
+                    log::warn!("{label} didn't close with the app: {e}");
+                }
+            }
+        }
+    });
+}
+
 /// Opens the pop out named `label`, or brings it forward. It's built from
 /// its `tauri.conf.json` entry (a section's from the tracker's) for the
 /// mode it was last in, and starts hidden: the page puts it back where it
@@ -90,7 +136,24 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     if let Some(window) = app.get_webview_window(label) {
         return window.set_focus().map_err(|e| e.to_string());
     }
-    let floats = saved_mode(label) != PopMode::Window;
+    let window = build(app, label, saved_mode(label) != PopMode::Window)?;
+    menu::refresh(app, None);
+    let (app, label) = (app.clone(), label.to_string());
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            menu::refresh(&app, Some(&label));
+            if label == MINIMAP {
+                drawer::close(&app);
+            }
+        }
+    });
+    Ok(())
+}
+
+/// Builds `label` hidden from its `tauri.conf.json` entry: as a window, or
+/// `floats` (borderless, over everything, on every desktop, a panel on the
+/// Mac). However it closes, a panel closes as a window.
+fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     let mut config = window_config(app, label)?.clone();
     config.label = label.to_string();
     config.visible = false;
@@ -100,6 +163,9 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     // A floating one never takes the game's key window, so the click that
     // reaches it must act, not only focus it.
     config.accept_first_mouse |= floats;
+    // An overlay's page may be see-through, and a panel never changes
+    // shape after it's built, so every floating one can be.
+    config.transparent |= floats;
     let window = tauri::WebviewWindowBuilder::from_config(app, &config)
         .and_then(|b| b.build())
         .map_err(|e| e.to_string())?;
@@ -109,7 +175,8 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
     let (app, label) = (app.clone(), label.to_string());
     window.on_window_event(move |event| match event {
         // A panel closes as a window, the plugin's way: WebKit lets go of
-        // it through the window's own class.
+        // it through the window's own class. Closed as a panel, WebKit
+        // throws and takes the app down.
         WindowEvent::CloseRequested { .. } => {
             if let Some(window) = app.get_webview_window(&label)
                 && let Err(e) = panel::set(&window, false)
@@ -120,7 +187,7 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
         WindowEvent::Destroyed => panel::forget(&app, &label),
         _ => {}
     });
-    Ok(())
+    Ok(window)
 }
 
 /// Closes the calling pop out and opens it again, built for the mode the
@@ -153,7 +220,7 @@ pub(crate) fn pop_out_reopen(app: AppHandle, window: WebviewWindow) -> Res<()> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_pop_out(app: AppHandle) -> Res<()> {
-    open(&app, "dev")
+    open(&app, DEV)
 }
 
 /// Gives the calling pop out `shape`: its frame and level for the mode,
@@ -166,7 +233,7 @@ pub(crate) async fn dev_pop_out(app: AppHandle) -> Res<()> {
 pub(crate) fn pop_out_shape(
     app: AppHandle,
     window: WebviewWindow,
-    docks: State<'_, Docks>,
+    placed: State<'_, Placed>,
     shape: PopShape,
 ) -> Res<Shaped> {
     let floats = shape.mode != PopMode::Window;
@@ -174,18 +241,82 @@ pub(crate) fn pop_out_shape(
         return Ok(Shaped {
             reopen: true,
             game: None,
+            on: None,
         });
     }
     apply(&app, &window, &shape).map_err(|e| e.to_string())?;
+    // The system traces a window's shadow round what its page draws, so
+    // an overlay's see-through page would wear an outline that follows the
+    // map about.
+    if let Err(e) = window.set_shadow(shape.mode != PopMode::Overlay) {
+        log::warn!("{}: couldn't set its shadow: {e}", window.label());
+    }
     let label = window.label().to_string();
+    if shape.mode == PopMode::Overlay {
+        let (game, on) = placed.overlay(&app, &window, shape.overlay);
+        return Ok(Shaped {
+            reopen: false,
+            game,
+            on,
+        });
+    }
+    let (game, was_overlay) = placed.unplace(&label);
+    if was_overlay {
+        // The watch may have hidden it, and it may let clicks through.
+        window
+            .set_ignore_cursor_events(false)
+            .map_err(|e| e.to_string())?;
+        window.show().map_err(|e| e.to_string())?;
+    }
     let game = match shape.mode {
-        PopMode::Docked => docks.dock(&app, label, shape.side),
-        _ => docks.undock(&label),
+        PopMode::Docked => placed.dock(&app, label, shape.side),
+        _ => game,
     };
     Ok(Shaped {
         reopen: false,
         game,
+        on: None,
     })
+}
+
+/// Starts or ends arranging the overlays: while it lasts each shows its
+/// bar, takes clicks and stays where it's dragged.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn overlay_arrange(app: AppHandle, placed: State<'_, Placed>, on: bool) {
+    placed.arrange(&app, on);
+}
+
+/// Where the calling overlay is now, as a part of the game's window: the
+/// spot it keeps once it's been dragged or resized while arranging, or
+/// once the game is first seen if it had none.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn overlay_spot(window: WebviewWindow, placed: State<'_, Placed>) -> Option<OnGame> {
+    placed.spot(&window)
+}
+
+/// Whether the overlays are being arranged.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn overlay_arranging(placed: State<'_, Placed>) -> bool {
+    placed.arranging()
+}
+
+/// Puts the toggled overlays down, as a left stick click would: B on the
+/// dev panel by controller, with nothing open in it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn overlay_put_down(placed: State<'_, Placed>) {
+    placed.close_toggled();
+}
+
+/// Says a menu is about to open from the calling pop out, or has closed,
+/// so it opens over the fullscreen game ([`panel::menu_opens`]).
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn pop_out_menu(window: WebviewWindow, open: bool) -> Res<()> {
+    panel::menu_opens(&window, open).map_err(|e| e.to_string())
 }
 
 /// Says whether a field in the calling pop out has focus. A floating one
@@ -212,6 +343,10 @@ fn apply(app: &AppHandle, window: &WebviewWindow, shape: &PopShape) -> tauri::Re
         window.set_decorations(!floats)?;
         window.set_always_on_top(floats)?;
         window.set_visible_on_all_workspaces(floats)?;
+    }
+    // The game sizes an overlay, as a part of its own window.
+    if shape.mode == PopMode::Overlay {
+        return window.set_min_size(None::<Size>);
     }
     let config = window_config(app, window.label()).ok();
     if floats && shape.collapsed {

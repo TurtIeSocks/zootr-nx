@@ -43,11 +43,16 @@ why = "derived: a walk of 69 faces"
 
 [[part]]
 key = "j"
-at = "-124.58506,97.377235,12.052312"
+at = "23.446875,100.078125,6.484375"
 why = "derived: a walk of 6 faces"
 
 [[part]]
 key = "k"
+at = "-124.58506,97.377235,12.052312"
+why = "derived: a walk of 6 faces"
+
+[[part]]
+key = "l"
 at = "-69.9681,97.375,12.510417"
 why = "derived: a walk of 3 faces"
 

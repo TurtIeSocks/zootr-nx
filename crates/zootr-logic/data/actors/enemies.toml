@@ -4,7 +4,7 @@
 [[kind]]
 hash = 0xe3387be4
 name = "Enemy Beamos"
-uses = "explosives or mirror-shield"
+needs = "explosives or mirror-shield"
 sets = "defeat"
 why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
 evidence = [
@@ -18,7 +18,7 @@ evidence = [
 [[kind]]
 hash = 0x613fde19
 name = "Enemy Beamos For High Place"
-uses = "explosives or mirror-shield"
+needs = "explosives or mirror-shield"
 sets = "defeat"
 guess = true
 why = "only explosives and its own laser hurt it: blades, arrows and the Hookshot bounce off, and the Mirror Shield throws the laser back"
@@ -29,4 +29,268 @@ evidence = [
     "both references: Ship kills a Beamos with explosives only (CanKillEnemy, RE_BEAMOS); Archipelago gates its Beamos rooms on has_explosives",
     "the high-place variant shares the Beamos's damage table and wasn't hit in either playtest: guess",
     "game data disagrees on paper: Life 2 and damage rate 1 for every kind (probe hurts); the AI's guard isn't traced, the playtests settle it",
+]
+
+[[kind]]
+hash = 0x68f501c5
+name = "Enemy Wolfos White"
+needs = "melee or smash or shoot or dins-fire"
+sets = "defeat"
+why = "falls to anything but the Boomerang and the Hookshot"
+evidence = [
+    "playtest 2026-11-24, Ice Cavern Iron Boots Room, the maintainer: basically everything except the Boomerang, Hookshot and Longshot",
+]
+
+[[kind]]
+hash = 0x42fb4c0a
+name = "Enemy Middle Boss Flare Dancer"
+needs = "flare-dancer"
+sets = "defeat"
+why = "its fire has to come off before its core can be hit: a hammer blow, the Hookshot or a bomb strips it, then the core is hit; the hammer does both"
+evidence = [
+    "local guide (thewayfinder, Fire Temple 9.4, line 343): pound the floor near it with the Megaton Hammer to knock its flames off, then slash the core",
+    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
+    "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
+]
+
+[[kind]]
+hash = 0xfbbb7b77
+name = "Enemy Anubis"
+needs = "kill-anubis"
+sets = "defeat"
+why = "only fire kills it: Din's Fire, or the trap its room lights"
+evidence = [
+    "playtest 2026-12-06, Spirit Temple, the maintainer: Anubis falls to fire alone",
+    "the enemies spec: Anubis reads fire only (its table, with Ship and the guides)",
+    "its damage table also passes a lit Deku Stick's swing (probe hurts): play overrules it",
+]
+
+# Bosses and the mini-bosses that fight in phases (the enemies spec's
+# fourth decision): from the four remake guides (research/guides/raw/)
+# and Ship (research/ship-boss-logic.md). guess = true where they
+# disagree, with the stricter rule every source allows.
+
+[[kind]]
+hash = 0x593c9652
+name = "Enemy Dungeon Boss Gohma"
+needs = "kill-gohma"
+sets = "defeat"
+why = "the Slingshot or a Deku Nut stuns her through her eye, then a blade hits"
+evidence = [
+    "thewayfinder inside-the-deku-tree.md 9.1 to 9.4: Slingshot her red eye to stun her, then attack; a Deku Stick hits harder than the Kokiri Sword; a Deku Nut also stuns her",
+    "ign deku-tree.md:227: Slingshot her eye to stun her, then slash; Deku Nuts stun too",
+    "game8 deku-tree.md:251,303: hit her eye, then the sword; useful items Deku Nut and Fairy Slingshot",
+    "zeldadungeon deku-tree.md:139-140: Slingshot the eye, then sword slashes",
+    "Ship (ship-boss-logic.md, section 11): a jumpslash weapon and (nuts or slingshot or another ranged item)",
+]
+
+[[kind]]
+hash = 0x2e908456
+name = "Enemy Dungeon Boss Dodongo"
+needs = "kill-king-dodongo"
+sets = "defeat"
+why = "a bomb or a carried bomb flower swallowed as he inhales stuns him, then a blade or the hammer hits"
+evidence = [
+    "thewayfinder dodongos-cavern.md 9.2 to 9.3: a bomb into his mouth (a lit bomb flower works too), then slash his head; Deku Stick jump attacks deal heavy damage",
+    "ign dodongos-cavern.md:216-226: a bomb or a bomb flower into his mouth, then quick stabs or a jump attack",
+    "game8 dodongos-cavern.md:189: a bomb toward his mouth as he inhales",
+    "zeldadungeon dodongos-cavern.md:162: a bomb flower or a bomb, then sword slashes",
+    "Ship (section 2): a jumpslash weapon (the hammer counts) and (bombs or the Goron's Bracelet's bomb flowers); bombchus alone are a trick",
+]
+
+[[kind]]
+hash = 0xffb3beb9
+name = "Enemy Dungeon Boss Barinade"
+needs = "kill-barinade"
+sets = "defeat"
+why = "the Boomerang cuts its tentacles and stuns it, then a blade hits"
+evidence = [
+    "thewayfinder jabu-jabus-belly.md (Barinade steps): the Boomerang severs the tentacles and stuns it; slash it while it's down",
+    "ign jabu-jabu.md:210-224: the Boomerang on the tethers and its abdomen, then jump and spin attacks",
+    "game8 jabu-jabu.md:175,225: the Boomerang is the key; useful item Boomerang",
+    "zeldadungeon jabu-jabu.md:149-154: the Boomerang, then sword slashes",
+    "Ship (section 3): the Boomerang and (the Kokiri Sword or sticks)",
+]
+
+[[kind]]
+hash = 0xa78dceab
+name = "Enemy Dungeon Boss Phantom Ganon"
+needs = "kill-phantom-ganon"
+sets = "defeat"
+guess = true
+why = "arrows at the real rider, then a sword bats his energy back and hits him"
+evidence = [
+    "thewayfinder forest-temple.md (Phantom Ganon steps): three arrow hits, then swing the sword at his energy balls and slash him while he's down; an empty bottle also bats them back",
+    "ign forest-temple.md:343-373: the Fairy Bow, then the sword's rally and slashes",
+    "game8 forest-temple.md:373-381,443: arrows, then deflect the energy ball; useful items Fairy Bow and Master Sword",
+    "zeldadungeon forest-temple.md:229-233: arrows, then reflect the orb and sword slashes",
+    "Ship (section 4): a sword and (the Hookshot or the Bow): the Hookshot no guide names, so the row keeps the Bow",
+]
+
+[[kind]]
+hash = 0x021b9599
+name = "Enemy Dungeon Boss Volvagia"
+needs = "kill-volvagia"
+sets = "defeat"
+why = "the Megaton Hammer on its head as it surfaces stuns it, then the sword or the hammer hits"
+evidence = [
+    "thewayfinder fire-temple.md:373-379: the Megaton Hammer on its head, then sword slashes or a hammer jump attack; arrows hit it in flight",
+    "ign fire-temple.md:336-342: a hammer jump attack breaks its helm",
+    "game8 fire-temple.md:221-227,287: the hammer, then arrows at its head",
+    "zeldadungeon fire-temple.md:178-184: the hammer, then the sword",
+    "Ship (section 5): the hammer",
+]
+
+[[kind]]
+hash = 0x07ab5c27
+name = "Enemy Dungeon Boss Morpha"
+needs = "kill-morpha"
+sets = "defeat"
+guess = true
+why = "the Longshot pulls its nucleus out of the water, then a sword hits"
+evidence = [
+    "thewayfinder water-temple.md:539-551: fire the Longshot at the nucleus, then slash it",
+    "ign water-temple.md:266-292: the Longshot pulls its core out, then the sword; its table lists the Hookshot",
+    "game8 water-temple.md:391-393,432: Longshot the core; useful item Hookshot",
+    "zeldadungeon water-temple.md:199-202: the Longshot, then the sword",
+    "Ship (section 6): the Hookshot and (a sword or the hammer): the walkthroughs use the Longshot and a sword, so the row keeps those",
+]
+
+[[kind]]
+hash = 0xb87d359e
+name = "Enemy Dungeon Boss Bongo Bongo"
+needs = "kill-bongo-bongo"
+sets = "defeat"
+guess = true
+why = "arrows stun its hands and hit its eye, seen with the Lens, then a sword"
+evidence = [
+    "thewayfinder shadow-temple.md:397-415: an arrow (the Hookshot works too) stuns each hand; the Lens shows its eye; an arrow, then slash it",
+    "ign shadow-temple.md:236-257: the bow or the Hookshot on its hands, the Lens, the Fairy Bow at its eye",
+    "game8 shadow-temple.md:73,94: the Hover Boots and the Lens; strike the hands",
+    "zeldadungeon shadow-temple.md:113-115: arrows at the hands and the eye, then the sword; the Lens isn't necessary",
+    "Ship (section 7): the Lens, a sword, and (the Hookshot or the Bow): the guides shoot the eye with an arrow, so the row keeps the Bow and the Lens",
+]
+
+[[kind]]
+hash = 0xfb62d0d6
+name = "Enemy Dungeon Boss Koume"
+needs = "kill-koume-kotake"
+sets = "defeat"
+guess = true
+why = "hurt only by her sister's beam, turned back with the Mirror Shield: her table takes Beam and Bottle only, and the bottle stays out until play shows it works"
+evidence = [
+    "every guide: reflect one sister's beam into the other with the Mirror Shield (thewayfinder spirit-temple.md:487, zeldadungeon spirit-temple.md:236)",
+    "her damage table rates Beam and Bottle alone (probe hurts, 2026-12-05); no guide names the bottle",
+    "the maintainer, 2026-12-06: the bottle stays out until play shows it works",
+]
+
+[[kind]]
+hash = 0xfa6437b1
+name = "Enemy Dungeon Boss Kotake"
+needs = "kill-koume-kotake"
+sets = "defeat"
+guess = true
+why = "hurt only by her sister's beam, turned back with the Mirror Shield: her table takes Beam and Bottle only, and the bottle stays out until play shows it works"
+evidence = [
+    "every guide: reflect one sister's beam into the other with the Mirror Shield (thewayfinder spirit-temple.md:487, zeldadungeon spirit-temple.md:236)",
+    "her damage table rates Beam and Bottle alone (probe hurts, 2026-12-05); no guide names the bottle",
+    "the maintainer, 2026-12-06: the bottle stays out until play shows it works",
+]
+
+[[kind]]
+hash = 0xa077db7e
+name = "Enemy Dungeon Boss Twinrova"
+needs = "kill-twinrova"
+sets = "defeat"
+guess = true
+why = "the Mirror Shield stores three blasts of one element and fires them back, then a sword hits"
+evidence = [
+    "thewayfinder spirit-temple.md:493-505: store three in the Mirror Shield, then slash her with the sword",
+    "ign spirit-temple.md:354-382: the Mirror Shield, then slash",
+    "game8 spirit-temple.md:335,381: block three of one element, then strike; useful item Mirror Shield",
+    "zeldadungeon spirit-temple.md:238-241: the Mirror Shield, then sword slashes",
+    "Ship (section 8): the Mirror Shield and (a sword or the hammer): no guide names the hammer, so the row keeps a sword",
+]
+
+[[kind]]
+hash = 0x367c8cc6
+name = "Enemy Dungeon Boss Ganondorf"
+needs = "kill-ganondorf"
+sets = "defeat"
+why = "the Master Sword bats his energy back, a Light Arrow drops him, the sword hits"
+evidence = [
+    "thewayfinder ganons-castle.md:379-397: bat his energy back, then a Light Arrow, then slash",
+    "ign ganons-castle.md:233-265: the Master Sword's rally, a Light Arrow removes his armor, then slash",
+    "game8 ganons-castle.md:428-432: bat his energy ball back, then a Light Arrow brings him down",
+    "zeldadungeon ganons-castle.md:146-149: deflect the orb, a Light Arrow, then sword strikes",
+]
+
+[[kind]]
+hash = 0x2b9afb24
+name = "Enemy Dungeon Boss Ganon"
+needs = "kill-ganon"
+sets = "defeat"
+guess = true
+why = "a Light Arrow stuns him, his tail takes the hammer or Biggoron's Sword, and the Master Sword ends it"
+evidence = [
+    "thewayfinder ganons-castle.md:445-475: Biggoron's Sword or the Megaton Hammer on his tail, a Light Arrow to stun him, the Master Sword's final blow",
+    "game8 ganons-castle.md:486-508: the hammer or Biggoron's Sword on the tail, Light Arrows at his forehead, then the Master Sword",
+    "ign ganons-castle.md:300-320: Biggoron's Sword or the hammer on the tail, arrows too; a Light Arrow freezes him",
+    "zeldadungeon ganons-castle.md:182-184: the hammer on the tail, or an arrow: the guides disagree on arrows alone, so the row keeps the hammer or Biggoron's Sword",
+]
+
+[[kind]]
+hash = 0x069efa3b
+name = "Enemy Dungeon Boss Ganon Second Half Battle"
+needs = "kill-ganon"
+sets = "defeat"
+guess = true
+why = "Ganon's fight after the Master Sword comes back: a Light Arrow, then the Master Sword"
+evidence = [
+    "game8 ganons-castle.md:502-508: Light Arrows at his forehead, then the Master Sword",
+    "zeldadungeon ganons-castle.md:184: sword strikes or arrows at his glowing arms",
+]
+
+[[kind]]
+hash = 0x1b9da0b8
+name = "Enemy Middle Boss Big Octo"
+needs = "kill-big-octo"
+sets = "defeat"
+guess = true
+why = "the Boomerang stops it, then a blade hits the weak spot on its back"
+evidence = [
+    "thewayfinder jabu-jabus-belly.md:205-217: the Boomerang stuns it, slash the weak spot on its rear",
+    "ign jabu-jabu.md:167-183: the Boomerang, then a jump attack on its back",
+    "game8 jabu-jabu.md:153,231: the Boomerang exposes its rear, then a Deku Stick",
+    "zeldadungeon jabu-jabu.md:120-121: stun it with the Boomerang, then slash its back with the sword",
+    "Ship (section 3): the Kokiri Sword or sticks alone, no Boomerang: every guide stuns it first, so the row keeps the Boomerang",
+]
+
+[[kind]]
+hash = 0xdf31cb9a
+name = "Enemy Middle Boss Iron Knuckle Nabooru"
+needs = "kill-nabooru"
+sets = "defeat"
+guess = true
+why = "a sword between its swings, or explosives"
+evidence = [
+    "thewayfinder bosses.md (Nabooru): the bait-and-punish rhythm, adding bombs",
+    "ign spirit-temple.md:244-328: the Biggoron Sword or Bombchus; useful item Bombchu",
+    "game8 spirit-temple.md:273: as the first Iron Knuckle, with the Biggoron Sword",
+    "Ship (section 8): an Iron Knuckle falls to a jumpslash weapon (the hammer counts) or explosives: no guide names the hammer, so the row keeps a sword",
+]
+
+[[kind]]
+hash = 0x436c4b90
+name = "Enemy Middle Boss Poe Meg"
+needs = "kill-meg"
+sets = "defeat"
+guess = true
+why = "an arrow finds the real one among her copies, then a sword"
+evidence = [
+    "thewayfinder forest-temple.md:319-325: hit the real one with an arrow until she falls",
+    "ign forest-temple.md:298-312: the bow stuns her, then sword swings",
+    "game8 forest-temple.md:335-337,449: the Fairy Bow, then the sword",
+    "zeldadungeon forest-temple.md:207-208: shoot the purple one, then slash",
+    "the Wayfinder uses arrows alone, the others a sword after: the row keeps both",
 ]

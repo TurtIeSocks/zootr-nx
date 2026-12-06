@@ -6,7 +6,7 @@
 [[flag]]
 hash = 0x16cb45c3
 name = "Dodongo Cavern Opened Dodongo Mouth"
-needs = "explosives and (slingshot or bow or longshot or hover-boots)"
+needs = "explosives and (shoot or longshot or hover-boots)"
 at = "-1.4,116.12,-35.6"
 why = "a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
 evidence = [

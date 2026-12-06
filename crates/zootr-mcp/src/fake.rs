@@ -2,19 +2,100 @@
 //! waits to be let go, or panics, call by call as its script says.
 
 use std::collections::VecDeque;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail, ensure};
 use tokio::sync::mpsc;
+use zootr::config::TestSetup;
+use zootr::gamedata::GameData;
+use zootr::inventory::givable;
+use zootr_live::dev::arrive;
+use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{State, Switches};
+use zootr_live::dev::{EventPlaying, Goal, Halted, NoSpot, Place, State, Switches, climb, slay};
+use zootr_live::gear;
 use zootr_live::live::Deadline;
 
 use zootr_live::nav::bounds::{Under, Verdict, Where};
+use zootr_live::target;
 
 use crate::frame::{Play, Reach, Run};
+use crate::slot::Reached;
+use crate::world::Known;
+
+/// The fake game's names: one Bool, `FakeFlag_Done`, one map spot,
+/// `FakeHill_Child/FakeSpot`, one item to give and wield, `FakeSling`, one enemy,
+/// `Enemy_FakeFoe`, and one event, `FakeFlow`. No game files: its map
+/// places one thing to land beside, `FakeSign`.
+pub fn known() -> Arc<Known> {
+    let spot = Place::parse("FakeHill_Child/FakeSpot").expect("a map spot");
+    Arc::new(Known {
+        gd: Arc::new(givable(
+            GameData::default().with_bool("FakeFlag_Done"),
+            &["FakeSling"],
+        )),
+        places: [spot].into(),
+        items: vec!["FakeSling".into()],
+        enemies: vec!["Enemy_FakeFoe".into()],
+        events: Arc::new(["FakeFlow".to_owned()].into()),
+        files: None,
+    })
+}
+
+/// Where the fake map's `FakeSign` puts Link.
+pub const SIGN: [f32; 3] = [4.0, 5.0, 6.0];
+
+/// A typed refusal of the library's, or an apply it halted part way.
+#[derive(Clone)]
+pub enum Refusal {
+    Target(target::Refused),
+    Warp(arrive::Refused),
+    Gear(gear::Refused),
+    Slay(slay::Refused),
+    Climb(climb::Refused),
+    Halted(Halted),
+    /// An apply halted because an event is playing.
+    Playing(Halted),
+}
+
+impl From<slay::Refused> for Refusal {
+    fn from(refused: slay::Refused) -> Self {
+        Self::Slay(refused)
+    }
+}
+
+impl From<climb::Refused> for Refusal {
+    fn from(refused: climb::Refused) -> Self {
+        Self::Climb(refused)
+    }
+}
+
+impl From<Halted> for Refusal {
+    fn from(halted: Halted) -> Self {
+        Self::Halted(halted)
+    }
+}
+
+impl From<target::Refused> for Refusal {
+    fn from(refused: target::Refused) -> Self {
+        Self::Target(refused)
+    }
+}
+
+impl From<gear::Refused> for Refusal {
+    fn from(refused: gear::Refused) -> Self {
+        Self::Gear(refused)
+    }
+}
+
+impl From<arrive::Refused> for Refusal {
+    fn from(refused: arrive::Refused) -> Self {
+        Self::Warp(refused)
+    }
+}
 
 /// What the fake game does on a call. Past its script, it answers.
 #[derive(Clone, Copy)]
@@ -38,11 +119,25 @@ pub struct Fakes {
     pub called: Arc<AtomicUsize>,
     /// Times the state was read, by a call or for where Link stands.
     pub states: Arc<AtomicUsize>,
+    /// Times a verb asked for the game's parts, which a fake has none of.
+    pub reaches: Arc<AtomicUsize>,
+    /// What the library refuses a verb that asks for the game's parts.
+    refused: Arc<Mutex<Option<Refusal>>>,
     /// The map Link is on.
     map: Arc<Mutex<String>>,
     /// The map Link's settle ends on, once.
     moves_to: Arc<Mutex<Option<String>>>,
     busy: Arc<AtomicBool>,
+    /// The screen is busy: an event plays.
+    open: Arc<AtomicBool>,
+    /// A dismiss leaves the screen busy.
+    sticky: Arc<AtomicBool>,
+    /// A shot saves nothing.
+    blind: Arc<AtomicBool>,
+    /// The goals can't be read.
+    unread: Arc<AtomicBool>,
+    /// The map Link is on can't be read.
+    lost: Arc<AtomicBool>,
     released: Arc<AtomicBool>,
     enters: mpsc::UnboundedSender<usize>,
     entered: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<usize>>>,
@@ -57,14 +152,21 @@ impl Fakes {
             reached: Arc::default(),
             called: Arc::default(),
             states: Arc::default(),
+            reaches: Arc::default(),
+            refused: Arc::default(),
             map: Arc::new(Mutex::new("FakeHill_Child".into())),
             moves_to: Arc::default(),
             busy: Arc::default(),
+            open: Arc::default(),
+            sticky: Arc::default(),
+            blind: Arc::default(),
+            unread: Arc::default(),
+            lost: Arc::default(),
             released: Arc::default(),
             enters,
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
         };
-        (Run::new(fakes.reach()), fakes)
+        (Run::new(fakes.reach(), known()), fakes)
     }
 
     /// How a run reaches these games.
@@ -91,6 +193,37 @@ impl Fakes {
     /// Link's next settle ends on `map`.
     pub fn moving_to(&self, map: &str) {
         *self.moves_to.lock().unwrap() = Some(map.into());
+    }
+
+    /// An event plays on the screen from now on, or none.
+    pub fn opening(&self, open: bool) {
+        self.open.store(open, Ordering::SeqCst);
+    }
+
+    /// A dismiss leaves the screen busy from now on.
+    pub fn sticking(&self) {
+        self.sticky.store(true, Ordering::SeqCst);
+    }
+
+    /// Every shot from now on saves nothing, or saves again.
+    pub fn blinding(&self, blind: bool) {
+        self.blind.store(blind, Ordering::SeqCst);
+    }
+
+    /// The goals can't be read from now on.
+    pub fn failing_goals(&self) {
+        self.unread.store(true, Ordering::SeqCst);
+    }
+
+    /// The map Link is on can't be read from now on.
+    pub fn losing_the_map(&self) {
+        self.lost.store(true, Ordering::SeqCst);
+    }
+
+    /// A verb that asks for the game's parts is refused `refused` from now
+    /// on, as the library refuses a target or a warp.
+    pub fn refusing(&self, refused: impl Into<Refusal>) {
+        *self.refused.lock().unwrap() = Some(refused.into());
     }
 
     /// Let a call that [`Act::Waits`] answer.
@@ -126,6 +259,7 @@ impl Fake {
 
 impl Play for Fake {
     fn settled(&mut self) -> Result<[f32; 3]> {
+        self.deadline.left()?;
         if let Some(map) = self.fakes.moves_to.lock().unwrap().take() {
             *self.fakes.map.lock().unwrap() = map;
         }
@@ -152,6 +286,107 @@ impl Play for Fake {
             abyss: None,
             verdict: Verdict::InBounds,
         })
+    }
+
+    fn busy(&mut self) -> Result<bool> {
+        Ok(self.fakes.open.load(Ordering::SeqCst))
+    }
+
+    fn hearts(&mut self) -> Result<i32> {
+        Ok(12)
+    }
+
+    fn zr(&mut self) -> Result<String> {
+        Ok("FakeSling".into())
+    }
+
+    fn shot(&mut self, to: &Path) -> Result<()> {
+        ensure!(
+            !self.fakes.blind.load(Ordering::SeqCst),
+            "the fake game shows nothing"
+        );
+        let picture = image::RgbImage::from_pixel(1280, 720, image::Rgb([20, 120, 40]));
+        picture.save_with_format(to, image::ImageFormat::Png)?;
+        Ok(())
+    }
+
+    fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
+        ensure!(
+            !self.fakes.unread.load(Ordering::SeqCst),
+            "the fake goals can't be read"
+        );
+        let goal = |line: &String| {
+            let (name, want) = line.split_once('=').unwrap_or((line, ""));
+            Goal {
+                name: name.into(),
+                want: want.into(),
+                now: Some("true".into()),
+                met: want == "true",
+                error: None,
+            }
+        };
+        Ok(lines.iter().map(goal).collect())
+    }
+
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let Some(near) = &setup.near else {
+            return Ok(None);
+        };
+        let map = match &setup.spawn {
+            Some(spawn) => Place::parse(spawn)?.map,
+            None => {
+                self.fakes.states.fetch_add(1, Ordering::SeqCst);
+                ensure!(
+                    !self.fakes.lost.load(Ordering::SeqCst),
+                    "the fake map was lost"
+                );
+                self.fakes.map.lock().unwrap().clone()
+            }
+        };
+        match near == "FakeSign" {
+            true => Ok(Some(SIGN)),
+            false => Err(NoSpot(format!("{map} places no {near}. Nearest: FakeSign")).into()),
+        }
+    }
+
+    fn dismiss(&mut self) -> Result<Dismissed> {
+        let fakes = &self.fakes;
+        if !fakes.open.load(Ordering::SeqCst) {
+            return Ok(Dismissed {
+                presses: 0,
+                quiet: true,
+            });
+        }
+        if fakes.sticky.load(Ordering::SeqCst) {
+            return Ok(Dismissed {
+                presses: 12,
+                quiet: false,
+            });
+        }
+        fakes.open.store(false, Ordering::SeqCst);
+        Ok(Dismissed {
+            presses: 2,
+            quiet: true,
+        })
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        self.fakes.reaches.fetch_add(1, Ordering::SeqCst);
+        match self.fakes.refused.lock().unwrap().clone() {
+            Some(Refusal::Target(refused)) => return Err(refused.into()),
+            Some(Refusal::Warp(refused)) => return Err(refused.into()),
+            Some(Refusal::Gear(refused)) => return Err(refused.into()),
+            Some(Refusal::Slay(refused)) => return Err(refused.into()),
+            Some(Refusal::Climb(refused)) => return Err(refused.into()),
+            Some(Refusal::Halted(halted)) => {
+                return Err(anyhow!("the fake grant was lost").context(halted));
+            }
+            Some(Refusal::Playing(halted)) => {
+                return Err(anyhow::Error::new(EventPlaying).context(halted));
+            }
+            None => {}
+        }
+        bail!("the fake game has no parts a verb takes")
     }
 
     fn stated(&mut self) -> Result<Stated> {

@@ -1,10 +1,12 @@
-import { useMemo } from "react";
+import { use, useMemo } from "react";
 import {
+  POPOVER_SURFACE,
   Popover,
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { FlatCards } from "@/map/flat-cards";
 
 /** Props for {@link MapCard}. */
 export interface MapCardProps {
@@ -34,6 +36,18 @@ export function MapCard({
   children,
 }: ShellProps) {
   const at = useMemo(() => ({ current: anchor }), [anchor]);
+  const flat = use(FlatCards);
+  if (flat)
+    return (
+      <section
+        aria-label={label}
+        className={cn(POPOVER_SURFACE, "text-[13px]", className)}
+        // As tall as its content, up to the room it's given.
+        style={{ maxHeight: "var(--room, 100%)" }}
+      >
+        {children}
+      </section>
+    );
   if (!anchor) return null;
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>

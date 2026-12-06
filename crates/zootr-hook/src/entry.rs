@@ -6,7 +6,7 @@
 /// The event request's string argument calls, as an opening chest sets
 /// its `ContentName`.
 pub const CONTENT_NAME: u32 = 0;
-/// The drop reader's calls, as a loading room reads a chest's placement.
+/// The drop reader, as a loading room reads a chest's placement.
 pub const DROP_ACTOR: u32 = 4;
 pub const MAP_LOADED: u32 = 8;
 pub const CHEST_MADE: u32 = 12;
@@ -85,7 +85,7 @@ mod tests {
     /// Each entry's branch target in `game/mod.rs`, and its offset here.
     const ENTRIES: [(&str, u32); 43] = [
         ("content_name_entry", CONTENT_NAME),
-        ("drop_actor", DROP_ACTOR),
+        ("drop_actor_entry", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
         ("chest_made_entry", CHEST_MADE),
         ("granted_entry", GRANTED),

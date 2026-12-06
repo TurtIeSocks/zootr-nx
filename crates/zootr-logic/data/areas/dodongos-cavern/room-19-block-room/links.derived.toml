@@ -8,9 +8,9 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 to = 20
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 9 edges; Dodongo Cave Crack Wall A 01 5992355133787479731: explosives or hammer"
+why = "walk, 9 edges; Dodongo Cave Crack Wall A 01 5992355133787479731: smash"
 
 [[link]]
 to = 20

@@ -18,7 +18,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::Dev;
 use super::evidence::{self, Watch};
@@ -28,11 +28,10 @@ use crate::gear;
 use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
-use crate::nav::Level;
 use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
-use crate::warp;
+use crate::target::{Picked, Target};
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -55,7 +54,7 @@ const NEARBY: f32 = 8.0;
 const LEARN: f32 = 1.0;
 
 /// An item that fires on ZR.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum Weapon {
     Bow,
@@ -66,7 +65,7 @@ pub enum Weapon {
 }
 
 impl Weapon {
-    const ALL: [Weapon; 5] = [
+    pub(crate) const ALL: [Weapon; 5] = [
         Weapon::Bow,
         Weapon::Hookshot,
         Weapon::Longshot,
@@ -86,7 +85,7 @@ impl Weapon {
     }
 
     /// The one the ZR item's Enum names `name`.
-    fn on_ring(name: &str) -> Option<Self> {
+    pub(crate) fn on_ring(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|w| w.ring() == name)
     }
 
@@ -98,6 +97,16 @@ impl Weapon {
             Weapon::Longshot => item::LONGSHOT,
             Weapon::Slingshot => actor::WEAPON_RANGE_SLING_SHOT,
             Weapon::Boomerang => item::BOOMERANG,
+        }
+    }
+
+    /// What each shot spends: arrows or seeds. A hook and the Boomerang
+    /// spend nothing.
+    pub fn ammo(self) -> Option<&'static Name> {
+        match self {
+            Weapon::Bow => Some(item::ARROW_NORMAL),
+            Weapon::Slingshot => Some(item::DEKU_SEED),
+            Weapon::Hookshot | Weapon::Longshot | Weapon::Boomerang => None,
         }
     }
 
@@ -247,6 +256,11 @@ pub struct Aimed {
     /// and whether an event started (a switch's camera).
     pub moved: Vec<String>,
     pub event: bool,
+    /// The ammo spent across the aim, from entering it to the end: the
+    /// shots fired, less what the shot picked up (a pot of seeds it broke)
+    /// and 0 while the resources switch keeps the ammo full. Absent when
+    /// it can't be known: a weapon that spends none, or ammo with no count.
+    pub fired: Option<i32>,
 }
 
 impl Aimed {
@@ -281,6 +295,9 @@ impl fmt::Display for Aimed {
         }
         if self.event {
             write!(f, "\nan event started")?;
+        }
+        if let Some(n) = self.fired {
+            write!(f, "\nfired {n}")?;
         }
         for line in &self.moved {
             write!(f, "\n{line}")?;
@@ -337,17 +354,6 @@ fn turn_to<M: Memory, I: Input>(
     Ok((look, TURNS))
 }
 
-/// `target` as a spot: `x,y,z`, or a placement hash of the current map.
-pub fn spot<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, target: &str) -> Result<[f32; 3]> {
-    Ok(match warp::point(target) {
-        Some(at) => at,
-        None => {
-            let hash = target.parse().context("a placement hash or a spot x,y,z")?;
-            Level::read(dev, romfs, game)?.placement(hash)?.pose.at
-        }
-    })
-}
-
 /// Put `want` on ZR through the menu, a second time if the first missed:
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
@@ -358,8 +364,19 @@ pub fn equip<M: Memory, I: Input>(
     input: &mut I,
     want: Weapon,
 ) -> Result<()> {
+    equip_with(dev, gd, input, want, false)
+}
+
+/// [`equip`], each give leaving Link's count as it was when `keep`.
+pub(crate) fn equip_with<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    want: Weapon,
+    keep: bool,
+) -> Result<()> {
     for _ in 0..2 {
-        gear::equip(dev, gd, input, want.item())?;
+        gear::put_on(dev, gd, input, want.item(), keep)?;
         if gear::on_zr(dev, gd)? == want.ring() {
             return Ok(());
         }
@@ -374,20 +391,23 @@ pub fn weapon(item: &str) -> Option<Weapon> {
     Weapon::ALL.into_iter().find(|w| w.item().get() == item)
 }
 
-/// Aim `item` at `target` (a placement hash or `x,y,z`) and fire, with
-/// the item put on ZR first unless it's there, or without `item` whatever
-/// ZR holds.
+/// Aim `item` at `target` and fire, with the item put on ZR first unless
+/// it's there, or without `item` whatever ZR holds.
 pub fn aim<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
-    target: &str,
+    target: &Target,
     item: Option<Weapon>,
 ) -> Result<Aimed> {
-    let at = spot(dev, romfs, game, target)?;
-    let hash = target.parse::<u64>().ok();
+    let picked = target.picked(dev, romfs)?;
+    let at = picked.spot(dev, romfs, game)?;
+    let hash = match picked {
+        Picked::Hash(hash) => Some(hash),
+        Picked::Point(_) => None,
+    };
     let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
     let item = match (item, held) {
         (Some(want), Some(held)) if want == held => want,
@@ -396,7 +416,7 @@ pub fn aim<M: Memory, I: Input>(
             want
         }
         (None, Some(held)) => held,
-        (None, None) => bail!("ZR holds nothing that fires: name one with --item"),
+        (None, None) => bail!("ZR holds nothing that fires: put a weapon on it first"),
     };
     let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
         .context("no camera actor in the game")?
@@ -415,12 +435,19 @@ pub fn aim<M: Memory, I: Input>(
     let scene = evidence::scene(dev)?;
     // What moves on its own (a rolling rock, an enemy) isn't the shot's.
     let busy = evidence::moved(&still, &scene, at, NEARBY);
+    let ammo = |dev| {
+        (item.ammo())
+            .and_then(|a| gear::count(dev, gd, a.get()).transpose())
+            .transpose()
+    };
+    let stocked = ammo(dev)?;
     // Then in aim, whose camera sits over Link's shoulder.
     input.hold("ZR", (ENTER * 1000.0) as u64)?;
     let (look, turns) = turn_to(dev, input, (camera, Some("ZR")), at)?;
     let off = look.off(at);
     let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
     let event = dev.busy()?;
+    let fired = stocked.zip(ammo(dev)?).map(|(was, now)| was - now);
     let changes = watch.changes()?;
     let after = evidence::scene(dev)?;
     let moved = (evidence::moved(&scene, &after, at, NEARBY).into_iter())
@@ -448,12 +475,18 @@ pub fn aim<M: Memory, I: Input>(
         there,
         moved,
         event,
+        fired,
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_weapon_reads_as_the_command_line_writes_it() {
+        crate::world::same_words::<Weapon>();
+    }
 
     /// A camera at `at` looking along `look` (a unit vector), with an
     /// upright frame round it.
@@ -546,6 +579,15 @@ mod tests {
     }
 
     #[test]
+    fn the_bow_and_the_slingshot_spend_ammo_the_others_none() {
+        assert_eq!(Weapon::Bow.ammo(), Some(item::ARROW_NORMAL));
+        assert_eq!(Weapon::Slingshot.ammo(), Some(item::DEKU_SEED));
+        for w in [Weapon::Hookshot, Weapon::Longshot, Weapon::Boomerang] {
+            assert_eq!(w.ammo(), None, "{w:?}");
+        }
+    }
+
+    #[test]
     fn a_pull_or_a_flag_or_a_gone_target_is_a_hit() {
         let aimed = |flags: Vec<String>, pulled, there| Aimed {
             item: Weapon::Bow,
@@ -559,10 +601,17 @@ mod tests {
             there,
             moved: vec![],
             event: false,
+            fired: None,
         };
         assert!(!aimed(vec![], 0.2, Some(true)).hit());
         assert!(aimed(vec!["FakeEye true".into()], 0.0, None).hit());
         assert!(aimed(vec![], 6.0, None).hit());
         assert!(aimed(vec![], 0.0, Some(false)).hit());
+        let twice = Aimed {
+            fired: Some(2),
+            ..aimed(vec![], 0.0, None)
+        };
+        assert!(twice.to_string().contains("\nfired 2"));
+        assert!(!aimed(vec![], 0.0, None).to_string().contains("fired"));
     }
 }

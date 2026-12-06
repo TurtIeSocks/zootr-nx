@@ -36,6 +36,7 @@ export const full = (c: Config): FullConfig => ({
   dev_tools: false,
   game_assets: false,
   no_update_check: false,
+  no_randomizer_tab: false,
   ...c,
   test: fullTest(c.test),
   saved_tests: c.saved_tests ?? {},

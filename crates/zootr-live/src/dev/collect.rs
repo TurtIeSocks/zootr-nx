@@ -7,7 +7,8 @@
 //! onto it, A, for one that waits to be picked up.
 
 use std::fmt;
-use std::time::Duration;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
@@ -74,6 +75,9 @@ pub struct Collected {
     pub gone: bool,
     pub flags: Vec<String>,
     pub changed: Vec<String>,
+    /// The frame saved, by a caller that asked for one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shot: Option<PathBuf>,
 }
 
 impl fmt::Display for Collected {
@@ -95,6 +99,9 @@ impl fmt::Display for Collected {
         for line in &self.changed {
             write!(f, "\nchanged {line}")?;
         }
+        if let Some(shot) = &self.shot {
+            write!(f, "\nframe: {}", shot.display())?;
+        }
         Ok(())
     }
 }
@@ -102,8 +109,31 @@ impl fmt::Display for Collected {
 /// How many times A is pressed to close a get's text before giving up.
 const PAGES: usize = 12;
 
+/// How long a chest's close waits for its get window before going ahead:
+/// a big chest's lid and the item's rise take about 6 s.
+const WINDOW: Duration = Duration::from_secs(10);
+
 /// How long after each press before the next look.
 const PAGE: Duration = Duration::from_millis(600);
+
+/// How long a close may take: the wait for a get window, then every press.
+pub const CLOSE: Duration = WINDOW.saturating_add(PAGE.saturating_mul(PAGES as u32));
+
+/// How long between looks for a get window.
+const LOOK: Duration = Duration::from_millis(100);
+
+/// The waits of a close: a test's are short.
+struct Pace {
+    page: Duration,
+    look: Duration,
+    window: Duration,
+}
+
+const PACE: Pace = Pace {
+    page: PAGE,
+    look: LOOK,
+    window: WINDOW,
+};
 
 /// What dismissing text did.
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -128,29 +158,66 @@ impl fmt::Display for Dismissed {
 }
 
 /// Press A while an event (a get's fanfare and text) plays, until it ends
-/// or [`PAGES`] presses go by.
+/// or [`PAGES`] presses go by. A map that starts loading stops the
+/// presses, not quiet yet: A pressed through a load lands in play beyond.
 pub fn dismiss<S: Sense, I: Input>(game: &S, input: &mut I) -> Result<Dismissed> {
-    dismissing(game, input, PAGE)
+    dismissing(game, input, PACE.page)
 }
 
 fn dismissing<S: Sense, I: Input>(game: &S, input: &mut I, page: Duration) -> Result<Dismissed> {
-    for presses in 0..=PAGES {
-        if !game.busy()? {
-            return Ok(Dismissed {
-                presses,
-                quiet: true,
-            });
-        }
-        if presses == PAGES {
-            break;
+    let mut presses = 0;
+    loop {
+        let state = game.state()?;
+        let quiet = !state.event && !state.loading;
+        if quiet || state.loading || presses == PAGES {
+            return Ok(Dismissed { presses, quiet });
         }
         input.press("A")?;
+        presses += 1;
         std::thread::sleep(page);
     }
-    Ok(Dismissed {
-        presses: PAGES,
-        quiet: false,
-    })
+}
+
+/// While an event plays, give `opened` its turn, then [`dismiss`] it.
+/// With `window`, what the last get window named before the use, the turn
+/// and the presses wait for a get window naming another (a chest's, once
+/// its lid is up), up to [`WINDOW`], then go ahead. `None` when no event
+/// played, or a map loads: a load is nothing to close.
+pub fn close<S: Sense, I: Input>(
+    game: &S,
+    input: &mut I,
+    opened: &mut impl FnMut(&mut I) -> Result<()>,
+    window: Option<&str>,
+) -> Result<Option<Dismissed>> {
+    closing(game, input, opened, window, &PACE)
+}
+
+fn closing<S: Sense, I: Input>(
+    game: &S,
+    input: &mut I,
+    opened: &mut impl FnMut(&mut I) -> Result<()>,
+    window: Option<&str>,
+    pace: &Pace,
+) -> Result<Option<Dismissed>> {
+    let from = Instant::now();
+    let state = game.state()?;
+    if !state.event || state.loading {
+        return Ok(None);
+    }
+    if let Some(before) = window {
+        while from.elapsed() < pace.window && game.shown()? == before {
+            let state = game.state()?;
+            if state.loading {
+                return Ok(None);
+            }
+            if !state.event {
+                break;
+            }
+            std::thread::sleep(pace.look);
+        }
+    }
+    opened(input)?;
+    dismissing(game, input, pace.page).map(Some)
 }
 
 /// Collect the pickup whose placement hash is `hash`, trying each way in
@@ -161,6 +228,18 @@ pub fn collect<M: Memory, I: Input>(
     input: &mut I,
     hash: u64,
 ) -> Result<Collected> {
+    Ok(collect_with(dev, gd, input, hash, |_| Ok(()))?.0)
+}
+
+/// [`collect`], giving `opened` its turn while a try's get plays, before
+/// it closes, with what the last close took.
+pub fn collect_with<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    hash: u64,
+    mut opened: impl FnMut(&mut I) -> Result<()>,
+) -> Result<(Collected, Option<Dismissed>)> {
     let pickup = evidence::live(dev, hash)?
         .with_context(|| format!("{hash} has no live actor: taken already, or not loaded"))?;
     ensure!(
@@ -173,6 +252,7 @@ pub fn collect<M: Memory, I: Input>(
     let mut watch = Watch::start(dev, gd)?;
     let mut tries = vec![];
     let mut gone = false;
+    let mut closed = None;
     for t in Try::ALL {
         match t {
             Try::PressA => dev.warp(at)?,
@@ -182,7 +262,7 @@ pub fn collect<M: Memory, I: Input>(
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
-        dismiss(dev, input)?;
+        closed = close(dev, input, &mut opened, None)?.or(closed);
         if evidence::live(dev, hash)?.is_none() {
             gone = true;
             break;
@@ -190,7 +270,7 @@ pub fn collect<M: Memory, I: Input>(
     }
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
-    Ok(Collected {
+    let collected = Collected {
         hash,
         name: pickup.name,
         at,
@@ -198,13 +278,22 @@ pub fn collect<M: Memory, I: Input>(
         gone,
         flags,
         changed,
-    })
+        shot: None,
+    };
+    Ok((collected, closed))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::nav::sim;
+
+    /// A close that never waits, with time enough to finish.
+    const FAST: Pace = Pace {
+        page: Duration::ZERO,
+        look: Duration::ZERO,
+        window: Duration::from_secs(5),
+    };
 
     #[test]
     fn a_try_starts_a_few_m_off_on_links_side_at_the_pickups_height() {
@@ -239,7 +328,7 @@ mod tests {
 
     fn dismissed(after: Option<usize>) -> (Dismissed, Vec<String>) {
         let (eyes, mut hands) = text(after);
-        let done = dismissing(&eyes, &mut hands, Duration::ZERO).unwrap();
+        let done = dismissing(&eyes, &mut hands, FAST.page).unwrap();
         (done, eyes.0.borrow().presses.clone())
     }
 
@@ -277,6 +366,56 @@ mod tests {
     }
 
     #[test]
+    fn the_caller_gets_its_turn_before_the_close() {
+        let (eyes, mut hands) = text(Some(2));
+        let mut turns = vec![];
+        let mut opened = |hands: &mut sim::Hands| {
+            turns.push(hands.0.borrow().presses.len());
+            Ok(())
+        };
+        let closed = closing(&eyes, &mut hands, &mut opened, None, &FAST).unwrap();
+        assert_eq!(turns, [0], "once, before any A");
+        assert_eq!(
+            closed,
+            Some(Dismissed {
+                presses: 2,
+                quiet: true
+            })
+        );
+    }
+
+    #[test]
+    fn nothing_open_takes_no_turn_and_no_press() {
+        let (eyes, mut hands) = text(Some(0));
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let closed = closing(&eyes, &mut hands, &mut opened, None, &FAST).unwrap();
+        assert_eq!((closed, turns), (None, 0));
+        assert!(eyes.0.borrow().presses.is_empty());
+    }
+
+    #[test]
+    fn a_load_is_not_something_to_close() {
+        for event in [false, true] {
+            let (eyes, mut hands) = sim::start([0.0; 3], 0.0);
+            let mut world = eyes.0.borrow_mut();
+            (world.loading, world.event) = (true, event);
+            drop(world);
+            let mut turns = 0;
+            let mut opened = |_: &mut sim::Hands| {
+                turns += 1;
+                Ok(())
+            };
+            let closed = closing(&eyes, &mut hands, &mut opened, None, &FAST).unwrap();
+            assert_eq!((closed, turns), (None, 0), "event {event}");
+            assert!(eyes.0.borrow().presses.is_empty());
+        }
+    }
+
+    #[test]
     fn text_that_never_closes_stops_after_twelve_presses() {
         let (done, presses) = dismissed(None);
         assert_eq!(
@@ -288,5 +427,119 @@ mod tests {
         );
         assert_eq!(presses.len(), 12);
         assert_eq!(done.to_string(), "still busy after 12 presses of A");
+    }
+
+    #[test]
+    fn a_load_stops_the_presses() {
+        let (eyes, mut hands) = text(None);
+        eyes.0.borrow_mut().after_press = Some(Box::new(|w: &mut sim::World| {
+            w.loading = w.presses.len() == 2;
+        }));
+        let done = dismissing(&eyes, &mut hands, FAST.page).unwrap();
+        assert_eq!(
+            done,
+            Dismissed {
+                presses: 2,
+                quiet: false
+            }
+        );
+    }
+
+    /// A chest's event: its get window names `Item_FakeRupee` at the
+    /// `at`th look, and its text closes after two presses.
+    fn chest(at: Option<usize>) -> (sim::Eyes, sim::Hands) {
+        let (eyes, hands) = text(Some(2));
+        let mut looks = 0;
+        eyes.0.borrow_mut().before_shown = Some(Box::new(move |w: &mut sim::World| {
+            looks += 1;
+            if Some(looks) == at {
+                w.shown = "Item_FakeRupee".into();
+            }
+        }));
+        eyes.0.borrow_mut().shown = "Item_FakeNut".into();
+        (eyes, hands)
+    }
+
+    #[test]
+    fn a_chests_turn_waits_for_its_get_window() {
+        let (eyes, mut hands) = chest(Some(4));
+        let mut turns = vec![];
+        let mut opened = |hands: &mut sim::Hands| {
+            let world = hands.0.borrow();
+            turns.push((world.shown.clone(), world.presses.len()));
+            Ok(())
+        };
+        let window = Some("Item_FakeNut");
+        let closed = closing(&eyes, &mut hands, &mut opened, window, &FAST).unwrap();
+        assert_eq!(
+            turns,
+            [("Item_FakeRupee".to_string(), 0)],
+            "no A on the lid"
+        );
+        assert_eq!(
+            closed,
+            Some(Dismissed {
+                presses: 2,
+                quiet: true
+            })
+        );
+    }
+
+    #[test]
+    fn a_load_in_a_chests_wait_closes_nothing_and_takes_no_turn() {
+        let (eyes, mut hands) = chest(None);
+        let mut looks = 0;
+        eyes.0.borrow_mut().before_shown = Some(Box::new(move |w: &mut sim::World| {
+            looks += 1;
+            w.loading = looks == 3;
+        }));
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let window = Some("Item_FakeNut");
+        let closed = closing(&eyes, &mut hands, &mut opened, window, &FAST).unwrap();
+        assert_eq!((closed, turns), (None, 0));
+        assert!(eyes.0.borrow().presses.is_empty());
+    }
+
+    #[test]
+    fn a_talks_close_starts_at_once() {
+        let (eyes, mut hands) = chest(Some(1));
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let closed = closing(&eyes, &mut hands, &mut opened, None, &FAST).unwrap();
+        assert_eq!(turns, 1);
+        assert_eq!(
+            eyes.0.borrow().shown,
+            "Item_FakeNut",
+            "no window looked for"
+        );
+        assert_eq!(closed.map(|d| d.presses), Some(2));
+    }
+
+    #[test]
+    fn a_chest_that_shows_no_window_gets_its_turn_once_the_wait_runs_out() {
+        let (eyes, mut hands) = chest(None);
+        let pace = Pace {
+            look: Duration::from_millis(1),
+            window: Duration::from_millis(20),
+            ..FAST
+        };
+        let mut turns = 0;
+        let mut opened = |_: &mut sim::Hands| {
+            turns += 1;
+            Ok(())
+        };
+        let from = Instant::now();
+        let window = Some("Item_FakeNut");
+        let closed = closing(&eyes, &mut hands, &mut opened, window, &pace).unwrap();
+        assert!(from.elapsed() >= pace.window);
+        assert_eq!(turns, 1);
+        assert_eq!(closed.map(|d| d.presses), Some(2));
     }
 }

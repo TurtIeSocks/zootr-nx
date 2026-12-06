@@ -119,6 +119,10 @@ pub struct Config {
     /// Don't ask GitHub for a newer release. Inverted so the derived
     /// `Default` leaves checks on.
     pub no_update_check: bool,
+    /// Leave the − menu's Randomizer tab out of every seed's code patch,
+    /// for a game whose other mods hook the same − menu. Inverted so the
+    /// derived `Default` keeps the tab.
+    pub no_randomizer_tab: bool,
 }
 
 /// Where a new game starts and what it holds, for a playtest: what the CLI's
@@ -205,6 +209,7 @@ impl Config {
                 .filter(|o| o.on)
                 .map(|o| o.path.clone())
                 .collect(),
+            no_randomizer_tab: self.no_randomizer_tab,
             ..test
         }
     }

@@ -5,335 +5,335 @@
 [[kind]]
 hash = 0xf04ae3fd
 name = "Arrow Fire"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xebfd177b
 name = "Bottle Letter"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x37ded9af
 name = "Broken Box A 01"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 5; broken by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Din's Fire"
 
 [[kind]]
 hash = 0xc23af74f
 name = "Deku Nut"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xb5bbc9a8
 name = "Deku Seed"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x7c4d155b
 name = "Deku Stick"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x74b521f0
 name = "Dungeon Small Key"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xc7217536
 name = "Dungeon Small Key Gerudo Fortress 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x11fbe812
 name = "Dungeon Small Key Gerudo Fortress 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x949c1ba1
 name = "Dungeon Small Key Gerudo Fortress 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x78a12b79
 name = "Dungeon Small Key Gerudo Fortress 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x17cb50f0
 name = "Gerudo Valley Heart Piece"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6063970f
 name = "Goron City Large Pot A 01"
-uses = "always"
+needs = "never"
 sets = "none"
-why = "no obstacle"
+why = "damage table: no Life, so no attack breaks it; it isn't lifted"
 
 [[kind]]
 hash = 0x33c1e53a
 name = "Heart"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xccee1c7d
 name = "Heart Container"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x68808322
 name = "Heart In Water"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2c545482
 name = "Heart Piece"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x93bc63f4
 name = "Hrl City Shop TBox A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6f841599
 name = "Kokiri Beehive A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe7282ac0
 name = "Plant Grass A 01"
-uses = "always"
+needs = "break-grass"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Megaton Hammer, Bomb, Bombchu, Boomerang, Bow, Hookshot, Longshot; burnt away by Bow (fire arrow), Din's Fire (field)"
 
 [[kind]]
 hash = 0x16d203d3
 name = "Plant Grass A 01 Respawn"
-uses = "always"
+needs = "break-grass"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Megaton Hammer, Bomb, Bombchu, Boomerang, Bow, Hookshot, Longshot; burnt away by Bow (fire arrow), Din's Fire (field)"
 
 [[kind]]
 hash = 0xc75fbeed
 name = "Plant Grass A 03"
-uses = "always"
+needs = "break-grass"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Megaton Hammer, Bomb, Bombchu, Boomerang, Bow, Hookshot, Longshot; burnt away by Bow (fire arrow), Din's Fire (field)"
 
 [[kind]]
 hash = 0xc4944374
 name = "Pot A 01"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xd389a2c4
 name = "Pot A 02"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x0007eb9c
 name = "Pot A 02 Respawn"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x9fd8600d
 name = "Pot A 03"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x22105357
 name = "Pot A 04"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x14d1b717
 name = "Pot A 05"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xbac6d097
 name = "Pot A 05 Respawn"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xf8a19bc6
 name = "Pot A 06"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xeb937611
 name = "Pot A 07"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xb4dd812a
 name = "Pot A 07 Respawn"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0xeb5d2475
 name = "Pot A 08"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x794820d3
 name = "Pot A 08 Respawn"
-uses = "always"
+needs = "always"
 sets = "none"
-why = "no obstacle"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 
 [[kind]]
 hash = 0x89f0a35d
 name = "Rupee Blue"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x38cb540a
 name = "Rupee Green"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa920c3ce
 name = "Rupee Purple"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x13a0a3bf
 name = "Rupee Red"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x6a8a219f
 name = "TBox A 01"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xa5b762ae
 name = "TBox A 01 Memo11"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x9feb6c77
 name = "TBox A 01 No Bake"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x22312b40
 name = "TBox A 02"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x4641587d
 name = "TBox A 02 No Bake"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x2352d291
 name = "TBox A 03"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0x14a7ba5e
 name = "TBox A 03 No Bake"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xe7d1db8d
 name = "TBox A 04"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xf4579739
 name = "TBox A 06"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"
 
 [[kind]]
 hash = 0xdaf8dbf3
 name = "TBox A 06 No Bake"
-uses = "always"
+needs = "always"
 sets = "none"
 why = "no obstacle"

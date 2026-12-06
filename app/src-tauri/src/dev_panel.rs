@@ -8,6 +8,7 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr::check_names;
 use zootr::config::{Config, Target};
 use zootr::warp;
 use zootr_live::dev::{self, Dev, Place};
@@ -59,6 +60,13 @@ pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
     }
     *kept = None;
     let dev = Arc::new(Dev::new(live::Game::attach(&target)?)?);
+    // A save made while the app hid the game's minimap would keep it hidden
+    // after the app quit or crashed.
+    if !crate::pop_out::hides_minimap()
+        && let Err(e) = dev.hide_minimap(false)
+    {
+        log::debug!("The game's minimap can't be given back: {e:#}");
+    }
     *kept = Some((target, dev.clone()));
     Ok(dev)
 }
@@ -114,8 +122,15 @@ pub(crate) struct DevActor {
     hash: String,
     /// Its own `Name`, telling it from the actor's other placements.
     label: Option<String>,
+    /// The check it is, by its hand-written name, when it's a named one.
+    check: Option<String>,
     /// Where the map's files place it, for sorting by distance.
     pos: [f32; 3],
+}
+
+/// The check `hash` places, by its hand-written name.
+fn check_name(hash: u64) -> Option<String> {
+    check_names::of(hash).map(str::to_owned)
 }
 
 /// Every placement `map` has, for the panel's warp.
@@ -127,6 +142,7 @@ pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
+                check: p.hash.and_then(check_name),
                 hash: p.hash.unwrap_or_default().to_string(),
                 actor: p.name,
                 label: p.label,
@@ -151,7 +167,8 @@ pub(crate) async fn dev_warp(actor: String, spot: dev::stand::Spot) -> Res<Strin
     blocking(move || {
         let config = Config::load()?;
         let game_dir = config.game.as_ref().context("Set the game dump first")?;
-        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &actor, spot)?;
+        let target = actor.parse()?;
+        let warped = dev::stand::warp(&*dev_game()?, &romfs(&config)?, game_dir, &target, spot)?;
         Ok(warped.to_string())
     })
     .await
@@ -166,6 +183,8 @@ pub(crate) struct DevNear {
     /// The placement's own `Name`, when the map's files have it: an actor
     /// a seed adds has none.
     label: Option<String>,
+    /// The check it is, by its hand-written name, when it's a named one.
+    check: Option<String>,
     distance: f32,
     hidden: Hidden,
 }
@@ -188,6 +207,7 @@ pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
                 Some(DevNear {
                     hash: hash.to_string(),
                     label: labels.get(&hash).cloned(),
+                    check: check_name(hash),
                     actor: n.name,
                     distance: n.distance,
                     hidden: n.hidden,
@@ -272,7 +292,7 @@ pub(crate) async fn dev_value(app: AppHandle, name: String) -> Res<dev::Value> {
         let config = Config::load()?;
         let gd = app.state::<Live>().gamedata(&config)?;
         let dev = dev_game().ok();
-        dev::value(&gd, name.trim(), dev.as_deref().map(Dev::game))
+        dev::value_shown(&gd, name.trim(), dev.as_deref().map(Dev::game))
     })
     .await
 }
@@ -345,4 +365,20 @@ pub(crate) async fn dev_goals(app: AppHandle) -> Res<BTreeMap<String, Vec<dev::G
             .collect())
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A named placement's row says its check; one that isn't a check
+    /// has none.
+    #[test]
+    fn a_named_placement_carries_its_check() {
+        assert_eq!(
+            check_name(1804603571840151022).as_deref(),
+            Some("LH South Islet Child Grass 3")
+        );
+        assert_eq!(check_name(1), None);
+    }
 }

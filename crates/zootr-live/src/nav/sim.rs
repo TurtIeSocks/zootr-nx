@@ -31,6 +31,10 @@ pub struct World {
     pub stale: Option<f32>,
     pub map: String,
     pub event: bool,
+    /// A map loading.
+    pub loading: bool,
+    /// The item the last get window named.
+    pub shown: String,
     /// Hearts, in quarters.
     pub hearts: i32,
     /// Rectangles `[x0, z0, x1, z1]` that Link can't enter.
@@ -40,10 +44,14 @@ pub struct World {
     /// Each button pressed.
     pub presses: Vec<String>,
     pub shots: Vec<PathBuf>,
+    /// Each control line queued.
+    pub queued: Vec<String>,
     /// Runs after each stick push has moved Link.
     pub after_push: Option<Hook>,
     /// Runs after each button press.
     pub after_press: Option<Hook>,
+    /// Runs before each read of what a get window named.
+    pub before_shown: Option<Hook>,
     /// Whether ZL has put the camera behind him since the last push.
     camera: bool,
 }
@@ -76,13 +84,17 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
         stale: None,
         map: "Test".into(),
         event: false,
+        loading: false,
+        shown: String::new(),
         hearts: 12,
         walls: vec![],
         pushes: vec![],
         presses: vec![],
         shots: vec![],
+        queued: vec![],
         after_push: None,
         after_press: None,
+        before_shown: None,
         camera: false,
     }));
     (Eyes(world.clone()), Hands(world))
@@ -91,8 +103,9 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
 /// A dev panel on a game that holds only its hook: any other read fails.
 pub fn dev() -> Dev<Fake> {
     let main = 0x10_0000;
-    let at = patch::OFFSETS.entries.link_update;
-    let hook = (patch::Hook::of(crate::game::Release::V111).site(at)).unwrap();
+    let h = patch::Hook::of(crate::game::Release::V111);
+    let (at, _) = h.into_hook(patch::OFFSETS.entries.link_update).unwrap();
+    let hook = h.site(at).unwrap();
     let game = Fake::new(vec![(main + u64::from(at), hook)]);
     Dev::with(game, main + u64::from(patch::OFFSETS.got.gamedata)).unwrap()
 }
@@ -120,7 +133,7 @@ impl Sense for Eyes {
         Ok(State {
             map: world.map.clone(),
             child: true,
-            loading: false,
+            loading: world.loading,
             event: world.event,
             switches: Switches::default(),
         })
@@ -130,9 +143,15 @@ impl Sense for Eyes {
         Ok(self.0.borrow().hearts)
     }
 
-    /// Nothing loads in this world: only an event holds it.
     fn busy(&self) -> Result<bool> {
-        Ok(self.0.borrow().event)
+        let world = self.0.borrow();
+        Ok(world.event || world.loading)
+    }
+
+    fn shown(&self) -> Result<String> {
+        let mut world = self.0.borrow_mut();
+        run(&mut world, |w| &mut w.before_shown);
+        Ok(world.shown.clone())
     }
 }
 
@@ -179,9 +198,14 @@ impl Input for Hands {
         world.pushes.push((direction.into(), ms));
         // A button held along with the stick (a dash) moves him no further.
         let direction = direction.split('+').next().unwrap_or(direction);
-        let eighths = CLOCKWISE.iter().position(|&d| d == direction).unwrap();
+        // On a climb the stick goes down it: he is neither turned nor walked.
+        let climbing = direction == "LDown";
+        let eighths = match climbing {
+            true => 0,
+            false => CLOCKWISE.iter().position(|&d| d == direction).unwrap(),
+        };
         world.yaw -= eighths as f32 * std::f32::consts::FRAC_PI_4;
-        if ms > TAP {
+        if ms > TAP && !climbing {
             let want = SPEED * ms as f32 / 1000.0;
             let (sin, cos) = world.yaw.sin_cos();
             let mut walked = 0.0;
@@ -204,6 +228,11 @@ impl Input for Hands {
 
     fn shot(&mut self, to: &Path) -> Result<()> {
         self.0.borrow_mut().shots.push(to.to_owned());
+        Ok(())
+    }
+
+    fn queue(&mut self, line: &str) -> Result<()> {
+        self.0.borrow_mut().queued.push(line.into());
         Ok(())
     }
 }

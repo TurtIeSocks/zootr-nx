@@ -65,7 +65,7 @@ pub(super) const RESULTS: &str = "results.jsonl";
 /// the harness's way.
 pub const BASE: [&str; 4] = [
     settings::SKIP_ALL,
-    settings::QUIET_ENEMIES,
+    "enemies=none",
     "open-forest",
     "kakariko-gate",
 ];
@@ -781,7 +781,8 @@ mod tests {
     fn every_mix_keeps_the_test_seed_rules() {
         for i in 0..MIXES.len() {
             let (_, s) = mix(i);
-            assert!(BASE.iter().all(|id| s.contains_key(*id)), "mix {i}");
+            let ids = BASE.iter().map(|e| e.split('=').next().unwrap());
+            assert!(ids.into_iter().all(|id| s.contains_key(id)), "mix {i}");
         }
         assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
         assert_eq!(mix(3).1[settings::SCRUBS], "all");

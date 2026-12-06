@@ -1,4 +1,4 @@
-import { useShallow } from "zustand/react/shallow";
+import { useMemo } from "react";
 import { commands, type Edit, type Pending } from "@/bindings";
 import { call } from "@/lib/api";
 import { useUi } from "@/stores/ui";
@@ -7,8 +7,11 @@ import { useUi } from "@/stores/ui";
 export type SaveTab = "items" | "flags" | "presets";
 
 /** What's waiting to be saved, as the commands take it. */
-export const usePending = (): Pending =>
-  useUi(useShallow((s) => ({ presets: s.save.presets, edits: s.save.edits })));
+export function usePending(): Pending {
+  const [presets] = useUi.usePath("save.presets");
+  const [edits] = useUi.usePath("save.edits");
+  return useMemo(() => ({ presets, edits }), [presets, edits]);
+}
 
 /** How many changes are waiting: each preset, and each thing the edits
  * change, as the backend counts them (a cell once, however many values

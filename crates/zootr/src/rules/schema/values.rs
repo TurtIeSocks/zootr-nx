@@ -67,10 +67,16 @@ pub(super) fn needs() -> Values {
     out.push(ALWAYS, "Always met");
     out.push("child", "Link is a child");
     out.push("adult", "Link is an adult");
-    let text = super::super::data::built_in(files::ABILITIES);
-    let abilities: BTreeMap<String, String> = toml::from_str(text).expect("the ability words read");
-    for (word, rule) in abilities {
-        out.push(word, rule);
+    for file in [files::ABILITIES, crate::damage::breaks::FILE] {
+        let mut built = super::super::data::BUILT_IN.iter();
+        let Some((_, text)) = built.find(|(p, _)| *p == file) else {
+            continue;
+        };
+        let abilities: BTreeMap<String, String> =
+            toml::from_str(text).expect("the ability words read");
+        for (word, rule) in abilities {
+            out.push(word, rule);
+        }
     }
     for (word, name) in vocab::ITEMS {
         let item =

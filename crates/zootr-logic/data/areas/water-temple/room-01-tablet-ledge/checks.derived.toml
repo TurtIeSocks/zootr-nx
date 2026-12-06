@@ -2,6 +2,6 @@
 
 [[check]]
 hash = 11571778270592589517
-needs = "gold-skulltula"
-why = "19.1 m from its room's floor, past every weapon"
+needs = "kill-gold-skulltula-far"
+why = "19.1 m from its room's floor, past every fetching weapon"
 guess = true

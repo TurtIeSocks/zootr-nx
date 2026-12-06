@@ -3,7 +3,7 @@
 [[flag]]
 hash = 0x695a1137
 name = "Insidejabujabu Room5 Cleared"
-needs = "slingshot or bow or boomerang or longshot"
+needs = "shoot or boomerang or longshot"
 why = "the switch over the boss corridor's door, 9.1 m up: the boomerang reaches it locked on, as the slingshot and the bow do"
 guess = true
 evidence = [

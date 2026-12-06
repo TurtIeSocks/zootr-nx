@@ -45,7 +45,7 @@ fn bracketed(needs: &str) -> String {
     }
 }
 
-/// A web's `uses` with a stick lit at a flame that asks `flame`.
+/// A web's `needs` with a stick lit at a flame that asks `flame`.
 fn with_stick(uses: &str, flame: &str) -> String {
     let stick = match flame == ALWAYS {
         true => STICKS.to_owned(),
@@ -172,7 +172,7 @@ pub(super) fn flames<'k>(
                     .filter_map(|s| level.placement(s).ok())
                     .filter(|s| !torch(s));
                 let switches = read.filter_map(&kind).filter(|k| k.sets == Sets::Flag);
-                let needs: Vec<&str> = switches.map(|k| k.uses.as_str()).collect();
+                let needs: Vec<&str> = switches.map(|k| k.needs.as_str()).collect();
                 (!needs.is_empty()).then(|| super::all_of(&needs))
             }
             (false, None) => None,
@@ -187,7 +187,7 @@ pub(super) fn flames<'k>(
 
 /// Whether obstacle `h` of kind `k` is a web fire burns.
 fn is_web(level: &Level, h: u64, k: &Kind) -> bool {
-    let mut words = (k.uses).split(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+    let mut words = (k.needs).split(|c: char| !c.is_ascii_alphanumeric() && c != '-');
     words.any(|w| w == FIRE)
         && (level.placement(h)).is_ok_and(|p| p.name.contains(field::SPIDER_WEB.get()))
 }
@@ -209,9 +209,9 @@ impl Lit {
                     if out.contains_key(&(k.hash, f.needs.clone())) {
                         continue;
                     }
-                    let uses = with_stick(&k.uses, &f.needs);
-                    let why = format!("{}, or a Deku Stick lit at a flame in reach", k.uses);
-                    out.insert((k.hash, f.needs.clone()), k.using(uses, why)?);
+                    let uses = with_stick(&k.needs, &f.needs);
+                    let why = format!("{}, or a Deku Stick lit at a flame in reach", k.needs);
+                    out.insert((k.hash, f.needs.clone()), k.needing(uses, why)?);
                 }
             }
         }

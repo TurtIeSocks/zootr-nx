@@ -50,6 +50,21 @@ impl Era {
     }
 }
 
+/// Each word clap takes for `T` is serde's for it too, both ways, so a
+/// caller that reads JSON takes the command line's words.
+#[cfg(any(test, feature = "fixture"))]
+pub fn same_words<T>()
+where
+    T: clap::ValueEnum + serde::Serialize + serde::de::DeserializeOwned + PartialEq + fmt::Debug,
+{
+    for value in T::value_variants() {
+        let word = value.to_possible_value().expect("not skipped");
+        let word = serde_json::Value::from(word.get_name());
+        assert_eq!(serde_json::to_value(value).unwrap(), word);
+        assert_eq!(&serde_json::from_value::<T>(word).unwrap(), value);
+    }
+}
+
 impl From<bool> for Era {
     /// The age of a `child` flag.
     fn from(child: bool) -> Self {
@@ -222,6 +237,11 @@ pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<String, String>> {
 mod tests {
     use super::*;
     use crate::known::{flag, map};
+
+    #[test]
+    fn an_age_reads_as_the_command_line_writes_it() {
+        same_words::<Era>();
+    }
 
     #[test]
     fn nodes_and_eras_come_from_the_file_name() {

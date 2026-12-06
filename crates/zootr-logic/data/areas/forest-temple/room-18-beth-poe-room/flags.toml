@@ -13,7 +13,7 @@ evidence = [
 [[flag]]
 hash = 0xa2befb49
 name = "Forest Temple Room 13 Appear Treasure Chest"
-needs = "flag:#71ac9d84 and damage"
+needs = "flag:#71ac9d84 and kill-poe-amy"
 why = "Beth sleeps in her painting until an arrow calls her out, then any weapon beats her"
 evidence = [
     "playtest 2026-11-29 (Forest round 1): Beth never woke and her room's flags stayed 0 until the painting was shot",

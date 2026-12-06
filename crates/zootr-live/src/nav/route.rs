@@ -203,8 +203,39 @@ fn pull(
     out
 }
 
-/// The route from `from` to `to`. `Err` says `no route` and why when a
-/// spot is off the mesh or the graph has no way between them.
+/// Why there is no route, when it's known: a spot off the mesh. Else the
+/// graph has no way between them. Whether the goal is a ladder or a
+/// climbable wall, which `go` points to `climb` for.
+#[derive(Debug)]
+pub struct NoRoute {
+    pub why: Option<&'static str>,
+    /// The goal is a ladder or a climbable wall.
+    pub climb: bool,
+}
+
+impl NoRoute {
+    fn because(why: &'static str) -> Self {
+        Self {
+            why: Some(why),
+            climb: false,
+        }
+    }
+}
+
+impl fmt::Display for NoRoute {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let line = match self.why {
+            Some(why) => format!("no route: {why}"),
+            None => "no route".into(),
+        };
+        f.write_str(&super::kinds::pointed(line, self.climb))
+    }
+}
+
+impl std::error::Error for NoRoute {}
+
+/// The route from `from` to `to`. `Err` is [`NoRoute`] when a spot is off
+/// the mesh or the graph has no way between them.
 pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
     // A map with no mesh of its own (Hyrule Field's is in tiles) is walked
     // in a straight line.
@@ -225,12 +256,15 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
         None => graph
             .locate(from)
             .map(|start| (start, None))
-            .context("no route: no mesh within 1.5 m of Link")?,
+            .ok_or(NoRoute::because("no mesh within 1.5 m of Link"))?,
     };
     let goal = graph
         .locate(to)
-        .context("no route: no mesh within 1.5 m of the goal")?;
-    let path = search(graph, start.face, goal.face).context("no route")?;
+        .ok_or(NoRoute::because("no mesh within 1.5 m of the goal"))?;
+    let path = search(graph, start.face, goal.face).ok_or(NoRoute {
+        why: None,
+        climb: false,
+    })?;
     let mut pulled = pull(graph, from, start.at, &path, goal.at);
     if let Some(via) = swim {
         pulled.insert(1, Waypoint { at: start.at, via });
@@ -251,6 +285,19 @@ pub struct Plan {
     pub route: Route,
 }
 
+/// `e`, when it is no route to the placement `name`, marked as one to a
+/// ladder or a climbable wall if that is what it is.
+fn climbing(e: anyhow::Error, name: &str) -> anyhow::Error {
+    match e.downcast::<NoRoute>() {
+        Ok(no) => NoRoute {
+            climb: super::kinds::climbs(name),
+            ..no
+        }
+        .into(),
+        Err(e) => e,
+    }
+}
+
 /// The route from `from` to the placement with `hash` in `level`.
 pub fn plan_to(level: &Level, from: [f32; 3], hash: u64) -> Result<Plan> {
     let (map, placed) = (&level.map, &level.placed);
@@ -262,7 +309,7 @@ pub fn plan_to(level: &Level, from: [f32; 3], hash: u64) -> Result<Plan> {
         name: goal.name.clone(),
         hash,
         goal: goal.pose.at,
-        route: plan(&graph, from, goal.pose.at)?,
+        route: plan(&graph, from, goal.pose.at).map_err(|e| climbing(e, &goal.name))?,
     })
 }
 
@@ -309,6 +356,29 @@ mod tests {
 
     fn route(m: &NavMesh, placed: &[Placement], from: [f32; 3], to: [f32; 3]) -> Route {
         plan(&Graph::build(m, placed, step_up()), from, to).unwrap()
+    }
+
+    #[test]
+    fn no_route_to_a_ladder_or_a_wall_points_to_climb_and_to_a_pot_doesnt() {
+        use crate::nav::fixture::placed;
+        let islands = mesh(&[
+            quad(0.0, 0.0, 4.0, 4.0, 0.0),
+            quad(10.0, 0.0, 14.0, 4.0, 0.0),
+        ]);
+        let at = [12.0, 0.0, 2.0];
+        let level = Level::new(
+            "FakeHill_Child",
+            islands,
+            vec![
+                placed("Obj_FakeLadder", Some(1), at),
+                placed("Land_FakeIvyClimbable_A_01", Some(2), at),
+                placed("Obj_FakePot", Some(3), at),
+            ],
+        );
+        let said = |hash| format!("{:#}", plan_to(&level, [2.0, 0.0, 2.0], hash).unwrap_err());
+        assert_eq!(said(1), "no route, a climb: `climb` rides it");
+        assert_eq!(said(2), "no route, a climb: `climb` rides it");
+        assert_eq!(said(3), "no route");
     }
 
     fn spots(r: &Route) -> Vec<[f32; 2]> {

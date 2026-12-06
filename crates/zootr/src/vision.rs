@@ -336,7 +336,8 @@ fn post(api: Api, url: &str, key_file: &Path, body: &Value) -> Result<Value> {
     serde_json::from_slice(&out.stdout).context("the vision model's reply isn't JSON")
 }
 
-fn base64(bytes: &[u8]) -> String {
+/// `bytes` in standard base64, padded.
+pub fn base64(bytes: &[u8]) -> String {
     const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {

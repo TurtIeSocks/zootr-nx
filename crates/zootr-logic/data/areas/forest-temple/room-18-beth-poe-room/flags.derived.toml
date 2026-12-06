@@ -10,6 +10,5 @@ guess = true
 [[flag]]
 hash = 0xa2befb49
 name = "Forest Temple Room 13 Appear Treasure Chest"
-needs = "damage"
-why = "Enemy Poe Beth sets it (1): damage"
-guess = true
+needs = "kill-poe-amy"
+why = "Enemy Poe Beth sets it (1): kill-poe-amy"

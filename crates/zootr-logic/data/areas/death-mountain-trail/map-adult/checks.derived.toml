@@ -2,20 +2,20 @@
 
 [[check]]
 hash = 327492638871129940
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 327492638871129940 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 327492638871129940 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 3834806024043284116
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 3834806024043284116 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 3834806024043284116 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 5670786033047026238
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 5670786033047026238 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 5670786033047026238 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -38,20 +38,20 @@ part = "c"
 
 [[check]]
 hash = 12245920151873026789
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 03 12245920151873026789 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 03 12245920151873026789 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 13948143684682776614
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 13948143684682776614 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 13948143684682776614 in front: break-rock"
 part = "c"
 
 [[check]]
 hash = 15028130154350955098
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in front: break-rock"
 part = "c"
 
 [[check]]
@@ -68,7 +68,7 @@ part = "d"
 
 [[check]]
 hash = 832677387023638406
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.6 m from its room's floor, within a blade's reach (2 m)"
 part = "f"
 
@@ -80,26 +80,26 @@ part = "f"
 
 [[check]]
 hash = 3405298614843554622
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 3405298614843554622 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 3405298614843554622 in front: smash"
 part = "h"
 
 [[check]]
 hash = 8580335210618464267
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 8580335210618464267 in front: smash"
 part = "h"
 
 [[check]]
 hash = 399653387701256048
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 399653387701256048 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 399653387701256048 in front: smash"
 part = "i"
 
 [[check]]
 hash = 14984065111564053892
-needs = "explosives or hammer"
-why = "broken from the floor beside it; Broken Rock A 01 14984065111564053892 in front: explosives or hammer"
+needs = "smash"
+why = "broken from the floor beside it; Broken Rock A 01 14984065111564053892 in front: smash"
 part = "i"
 
 [[check]]
@@ -140,13 +140,13 @@ part = "j"
 
 [[check]]
 hash = 11830620217139163618
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
 [[check]]
 hash = 17669199296215821346
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.4 m from its room's floor, within a blade's reach (2 m)"
 part = "y"
 
@@ -164,6 +164,6 @@ part = "ai"
 
 [[check]]
 hash = 351345377871782696
-needs = "(explosives or hammer) and (boomerang or hookshot)"
-why = "Wall Crack 1600448280623797586 in front: explosives or hammer; 3.6 m from its room's floor: its token stays there, in each one's range"
+needs = "(smash) and (kill-gold-skulltula-far)"
+why = "Wall Crack 1600448280623797586 in front: smash; 3.6 m from its room's floor: its token stays there, in each one's range"
 part = "ao"

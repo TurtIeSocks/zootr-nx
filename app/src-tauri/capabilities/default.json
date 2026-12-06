@@ -1,11 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window, the items and map pop outs, a tracker section's own window and the dev panel: core permissions, the open and save dialogs for picking paths, sizing a window to what it draws and putting a section's window back where it sat, closing a window once its view state is saved, and a floating pop out's close button, opening https links in the browser, and installing an update then restarting on it. The app's own commands are open to all of them.",
+  "description": "The main window, the items, map and minimap pop outs, the minimap's check drawer, a tracker section's own window and the dev panel: core permissions, the open and save dialogs for picking paths, sizing a window to what it draws and putting a section's window back where it sat, closing a window once its view state is saved, and a floating pop out's close button, opening https links in the browser, and installing an update then restarting on it. The app's own commands are open to all of them.",
   "windows": [
     "main",
     "tracker",
     "map",
+    "minimap",
+    "drawer",
     "dev",
     "section-*"
   ],

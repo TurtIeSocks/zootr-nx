@@ -3,7 +3,7 @@
 [[flag]]
 hash = 0x7126a506
 name = "Inside Ganon Castle Dungeon Room08 Step Switch"
-needs = "(magic and bow and item:fire-arrows) or (longshot and (lens or hover-boots))"
+needs = "fire-arrows or (longshot and (lens or hover-boots))"
 why = "the step switch that makes the gauntlets chest appear is on a lower ledge past the chest platform, which the references reach by Fire Arrows or the Longshot, then the Lens or Hover Boots"
 guess = true
 evidence = [
@@ -14,7 +14,7 @@ evidence = [
 [[flag]]
 hash = 0x2bd3636f
 name = "Inside Ganon Castle Dungeon Room08 Hummer Switch"
-needs = "hammer and (lens or (longshot and hover-boots)) and ((magic and bow and item:fire-arrows) or longshot)"
+needs = "hammer and (lens or (longshot and hover-boots)) and (fire-arrows or longshot)"
 why = "the rusted switch that opens the core's shutter takes the Megaton Hammer, on the far side of the chest platform"
 guess = true
 evidence = [

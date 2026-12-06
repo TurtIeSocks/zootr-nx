@@ -8,9 +8,9 @@ why = "walk, 2 edges"
 
 [[link]]
 to = 14
-needs = "explosives or hammer or goron-bracelet"
+needs = "smash or goron-bracelet"
 via = "walk"
-why = "walk, 2 edges; Wall Crack 4510904998256755578: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "walk, 2 edges; Wall Crack 4510904998256755578: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
@@ -27,22 +27,22 @@ why = "drop 0.6 to 1.1 m"
 
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 6 edges; Wall Crack 13202633467597206724: explosives or hammer"
+why = "walk, 6 edges; Wall Crack 13202633467597206724: smash"
 
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Wall Crack 13202633467597206724: explosives or hammer"
+why = "level gap 1.5 m: within a running jump (2.7 m); Wall Crack 13202633467597206724: smash"
 
 [[link]]
 from = "b"
 to = 13
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 6 edges; Wall Crack 13202633467597206724: explosives or hammer"
+why = "walk, 6 edges; Wall Crack 13202633467597206724: smash"
 
 [[link]]
 from = "b"
@@ -54,9 +54,9 @@ why = "drop 4.5 m"
 [[link]]
 from = "b"
 to = 13
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); Wall Crack 13202633467597206724: explosives or hammer"
+why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); Wall Crack 13202633467597206724: smash"
 
 [[link]]
 from = "b"

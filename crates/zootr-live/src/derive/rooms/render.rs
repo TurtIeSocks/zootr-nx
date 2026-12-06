@@ -12,6 +12,25 @@ use super::confirmed::split;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
 
+/// `needs` joined: each kept once, more than one in brackets with `and`.
+pub(super) fn all_of(uses: &[&str]) -> String {
+    let mut kept: Vec<&str> = vec![];
+    for u in uses.iter().filter(|u| **u != crate::derive::ALWAYS) {
+        if !kept.contains(u) {
+            kept.push(u);
+        }
+    }
+    match &kept[..] {
+        [] => crate::derive::ALWAYS.to_owned(),
+        [one] => (*one).to_owned(),
+        many => many
+            .iter()
+            .map(|n| format!("({n})"))
+            .collect::<Vec<_>>()
+            .join(" and "),
+    }
+}
+
 /// The ability word for holding a bean to plant.
 const MAGIC_BEANS: &str = "magic-beans";
 
@@ -170,6 +189,10 @@ pub(super) fn room_files(
                     ("why", quote(&why)),
                 ];
                 in_part(&mut fields);
+                if !lock.defeats.is_empty() {
+                    let each: Vec<String> = lock.defeats.iter().map(u64::to_string).collect();
+                    fields.push(("defeats", format!("[{}]", each.join(", "))));
+                }
                 entry("flag", &fields, guess);
             }
             let mut confirmed_here: Vec<&Flag> = (placed.values())

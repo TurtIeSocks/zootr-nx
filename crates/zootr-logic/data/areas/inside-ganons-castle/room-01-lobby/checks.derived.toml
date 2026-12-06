@@ -3,39 +3,39 @@
 [[check]]
 hash = 3224502012561623799
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 4656702765770784238
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 8906715134377445150
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9619715366192254862
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10177407372807102311
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 13727300571360846696
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14939864650084270773
 needs = "lens"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 15112722761056963440
 needs = "lens"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.1 m from its room's floor: what breaks it from there"

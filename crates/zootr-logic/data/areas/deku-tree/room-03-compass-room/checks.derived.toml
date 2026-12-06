@@ -2,13 +2,13 @@
 
 [[check]]
 hash = 1816878459590690022
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 1977371275298064713
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9284193025315608699
@@ -22,5 +22,5 @@ why = "0.7 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 13609975487234437568
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.8 m from its room's floor, within a blade's reach (2 m)"

@@ -100,6 +100,13 @@ fn save(path: &Path, label: &str, own: Value, shared: Value) -> anyhow::Result<O
     Ok(changed.then_some(now))
 }
 
+/// Keeps `value` as a part of `ui.json` the app writes itself, under a
+/// `label` no window has.
+pub(crate) fn keep(file: &UiFile, label: &str, value: Value) -> anyhow::Result<()> {
+    let _held = file.0.lock().unwrap();
+    save(&path()?, label, value, Value::Object(Map::new())).map(drop)
+}
+
 /// `label`'s own part of `ui.json` as last saved, if there is one: what a
 /// window is built for before its page loads.
 pub(crate) fn saved(label: &str) -> Option<Value> {

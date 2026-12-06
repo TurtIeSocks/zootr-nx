@@ -4,14 +4,13 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 
+use super::drive::Sense;
 use crate::checks::flat;
-use crate::dev::Dev;
-use crate::live::Memory;
 use crate::play::{Input, PRESS, check_buttons, line};
 
 /// Link has left his start height once he's this far below it, in m.
@@ -19,6 +18,9 @@ pub const OFF: f32 = 0.3;
 /// How long to keep reading after the last step by default, in s: long
 /// enough for a fall to land.
 pub const SETTLE: f32 = 1.5;
+/// The longest a trace's steps and settle may last together, for a caller
+/// that keeps a deadline.
+pub const BUDGET: Duration = Duration::from_secs(60);
 /// What the trace is saved as in its folder.
 const FILE: &str = "trace.json";
 
@@ -178,6 +180,57 @@ fn starts(steps: &[Step]) -> Vec<f32> {
         .collect()
 }
 
+/// What the trace sends at a time.
+#[derive(Clone, Debug, PartialEq)]
+enum Cue {
+    /// A control line: buttons pressed together and let go together.
+    Line(String),
+    Shot,
+}
+
+/// The steps as control lines by start time: each button one press for as
+/// long as steps in a row name it, so it isn't let go between them. A shot
+/// between takes no time and keeps it down. Buttons that start and end
+/// together share a line.
+fn cues(steps: &[Step]) -> Result<Vec<(f32, Cue)>> {
+    let starts = starts(steps);
+    let names = |i: usize, b: &str| matches!(&steps[i], Step::Hold(held, _) if held.split('+').any(|h| h == b));
+    let before = |i: usize| (0..i).rev().find(|&j| steps[j] != Step::Shot);
+    let after = |i: usize| (i + 1..steps.len()).find(|&j| steps[j] != Step::Shot);
+    let mut cues = vec![];
+    for (i, step) in steps.iter().enumerate() {
+        let buttons = match step {
+            Step::Hold(buttons, _) => buttons,
+            Step::Wait(_) => continue,
+            Step::Shot => {
+                cues.push((starts[i], Cue::Shot));
+                continue;
+            }
+        };
+        // Each run's buttons by the step it ends on.
+        let mut runs: Vec<(usize, Vec<&str>)> = vec![];
+        for b in buttons.split('+') {
+            if before(i).is_some_and(|j| names(j, b)) {
+                continue;
+            }
+            let mut last = i;
+            while let Some(j) = after(last).filter(|&j| names(j, b)) {
+                last = j;
+            }
+            match runs.iter_mut().find(|(l, _)| *l == last) {
+                Some((_, run)) => run.push(b),
+                None => runs.push((last, vec![b])),
+            }
+        }
+        for (last, run) in runs {
+            let secs: f32 = steps[i..=last].iter().map(Step::secs).sum();
+            let ms = (secs * 1000.0).round() as u64;
+            cues.push((starts[i], Cue::Line(line(&run.join("+"), Some(ms))?)));
+        }
+    }
+    Ok(cues)
+}
+
 /// Refuses a `--settle` that a run would never get past, or a negative
 /// one, which is no time to wait.
 pub(super) fn check_settle(settle: f32) -> Result<()> {
@@ -196,10 +249,22 @@ fn end(steps: &[Step], settle: f32) -> Result<f32> {
     Ok(last.map_or(0.0, |(t, s)| t + s.secs()) + settle)
 }
 
+/// When `steps` and `settle` end, in s from the first step: refused past
+/// [`BUDGET`].
+pub fn timed(steps: &[Step], settle: f32) -> Result<f32> {
+    let end = end(steps, settle)?;
+    let most = BUDGET.as_secs_f32();
+    ensure!(
+        end <= most,
+        "the steps and their settle last {end:.1} s, longer than {most} s"
+    );
+    Ok(end)
+}
+
 /// Play `steps` and read Link's position every frame until `settle` s past
 /// the last, saving frames and the trace in `out` when given.
-pub fn trace<M: Memory, I: Input>(
-    dev: &Dev<M>,
+pub fn trace<I: Input>(
+    dev: &impl Sense,
     input: &mut I,
     steps: &[Step],
     settle: f32,
@@ -208,31 +273,28 @@ pub fn trace<M: Memory, I: Input>(
     let shoots = steps.contains(&Step::Shot);
     ensure!(!shoots || out.is_some(), "a shot needs --out to save it in");
     let end = end(steps, settle)?;
+    let cues = cues(steps)?;
     if let Some(dir) = out {
         std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
     }
-    let starts = starts(steps);
     let (mut samples, mut shots, mut next) = (Vec::new(), Vec::new(), 0);
     let begun = Instant::now();
     loop {
         let t = begun.elapsed().as_secs_f32();
-        while next < steps.len() && starts[next] <= t {
-            match &steps[next] {
-                Step::Hold(buttons, secs) => {
-                    input.queue(&line(buttons, Some((secs * 1000.0).round() as u64))?)?
-                }
-                Step::Wait(_) => {}
-                Step::Shot => {
+        while let Some((at, cue)) = cues.get(next).filter(|(at, _)| *at <= t) {
+            match cue {
+                Cue::Line(line) => input.queue(line)?,
+                Cue::Shot => {
                     let dir = out.context("a shot needs --out")?;
-                    let to = std::path::absolute(dir.join(format!("{:05.2}s.png", starts[next])))?;
+                    let to = std::path::absolute(dir.join(format!("{at:05.2}s.png")))?;
                     input.queue(&format!("shot {}", to.display()))?;
-                    shots.push((starts[next], to));
+                    shots.push((*at, to));
                 }
             }
             next += 1;
         }
         samples.push(Sample { t, at: dev.link()? });
-        if t >= end && next == steps.len() {
+        if t >= end && next == cues.len() {
             break;
         }
     }
@@ -292,6 +354,72 @@ mod tests {
     }
 
     #[test]
+    fn a_button_steps_in_a_row_name_stays_down() {
+        let steps = ["ZR~1", "ZR+X~0.2", "ZR~1"].map(|s| Step::parse(s).unwrap());
+        let line = |s: &str| Cue::Line(s.into());
+        assert_eq!(
+            cues(&steps).unwrap(),
+            [(0.0, line("ZR~2.2")), (1.0, line("X~0.2"))]
+        );
+    }
+
+    #[test]
+    fn a_wait_lets_go_and_a_shot_does_not() {
+        let steps = ["A~0.5", "shot", "A~0.5", "wait~0.5", "A~0.2", "LUp+A~0.2"]
+            .map(|s| Step::parse(s).unwrap());
+        let line = |s: &str| Cue::Line(s.into());
+        assert_eq!(
+            cues(&steps).unwrap(),
+            [
+                (0.0, line("A~1")),
+                (0.5, Cue::Shot),
+                (1.5, line("A~0.4")),
+                (starts(&steps)[5], line("LUp~0.2")),
+            ]
+        );
+    }
+
+    #[test]
+    fn buttons_that_start_and_end_together_share_a_line() {
+        let steps =
+            ["ZL~0.3", "ZL+LUp+X~0.12", "ZL+Y~0.2", "ZL~0.6"].map(|s| Step::parse(s).unwrap());
+        let lines: Vec<_> = (cues(&steps).unwrap().into_iter())
+            .map(|(_, c)| c)
+            .collect();
+        let line = |s: &str| Cue::Line(s.into());
+        assert_eq!(lines, [line("ZL~1.22"), line("LUp+X~0.12"), line("Y~0.2")]);
+        let once = [Step::parse("LUp+A~0.5").unwrap()];
+        assert_eq!(cues(&once).unwrap(), [(0.0, line("LUp+A~0.5"))]);
+    }
+
+    #[test]
+    fn a_script_with_no_repeat_sends_each_step_as_typed() {
+        let secs = [0.1, 0.0125, 0.0375, 0.3, 1.7, 0.0005, 2.4445, 0.33, 0.0105];
+        let buttons = ["A", "B", "LUp", "ZL", "X"];
+        let steps: Vec<_> = (secs.iter().enumerate())
+            .map(|(i, &s)| Step::Hold(buttons[i % buttons.len()].into(), s))
+            .collect();
+        let sent: Vec<_> = (cues(&steps).unwrap().into_iter())
+            .map(|(_, c)| c)
+            .collect();
+        let typed: Vec<_> = (steps.iter())
+            .map(|s| match s {
+                Step::Hold(b, s) => Cue::Line(line(b, Some((s * 1000.0).round() as u64)).unwrap()),
+                _ => unreachable!(),
+            })
+            .collect();
+        assert_eq!(sent, typed);
+    }
+
+    #[test]
+    fn the_trace_sends_each_held_button_once_in_order() {
+        let (eyes, mut hands) = sim::start([0.0; 3], 0.0);
+        let steps = ["ZR~0.3", "ZR+X~0.1", "ZR~0.3"].map(|s| Step::parse(s).unwrap());
+        trace(&eyes, &mut hands, &steps, 0.0, None).unwrap();
+        assert_eq!(hands.0.borrow().queued, ["ZR~0.7", "X~0.1"]);
+    }
+
+    #[test]
     fn a_hover_off_a_ledge_reads_its_reach_at_level() {
         let at = |t: f32, x: f32, y: f32| Sample { t, at: [x, y, 0.0] };
         let samples = vec![
@@ -306,5 +434,15 @@ mod tests {
         assert_eq!(t.level_flat, Some(4.5));
         assert!((t.rise - 0.1).abs() < 1e-4 && (t.fall - 2.0).abs() < 1e-4);
         assert_eq!((t.flat, t.farthest), (5.5, 5.5));
+    }
+
+    #[test]
+    fn steps_that_outlast_the_budget_are_refused() {
+        let steps = |secs| vec![Step::Hold("A".into(), secs), Step::Wait(1.0)];
+        assert_eq!(timed(&steps(2.0), SETTLE).unwrap(), 4.5);
+        let most = BUDGET.as_secs_f32();
+        let err = timed(&steps(most), SETTLE).unwrap_err();
+        assert!(err.to_string().contains("longer than"), "{err}");
+        assert!(timed(&steps(1.0), -1.0).is_err(), "no settle below 0");
     }
 }

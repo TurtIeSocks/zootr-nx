@@ -189,12 +189,13 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapBackground: null,
     mapPinSize: 1,
     mapHiddenKinds: [],
+    mapDev: false,
     warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");
   expect(own.state.tab).toBe("Play");
-  // Each map window keeps its own dev mode.
-  expect(own.state.mapDev).toBe(false);
+  // Dev mode is one switch for every map window.
+  expect(own.state).not.toHaveProperty("mapDev");
 
   backendFile.uiLoad.mockResolvedValue({
     status: "ok",
@@ -227,6 +228,7 @@ test("a pop out sends only the shared keys any window sets", async () => {
     warpSpot: "top",
     mapPinSize: 1.5,
     mapHiddenKinds: [],
+    mapDev: false,
   });
   expect(own.state).not.toHaveProperty("warpSpot");
   expect(own.state).not.toHaveProperty("theme");

@@ -412,7 +412,7 @@ pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
 pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 // A name's hash is GameData's own: the library below reads it too.
 pub use crate::gamedata::hash;
-pub use lookup::{Places, bools, locate, nonzero, read, set, value, value_with};
+pub use lookup::{Places, Unheld, bools, inline, locate, nonzero, read, set, value, value_with};
 pub use poll::{Baseline, Noise, Poll};
 pub use setting::{Failed, Set, set_named};
 
@@ -428,6 +428,11 @@ pub(crate) mod tests {
     impl Fake {
         pub(crate) fn new(blocks: Vec<(u64, Vec<u8>)>) -> Self {
             Self(std::cell::RefCell::new(blocks))
+        }
+
+        /// Its blocks, each a start and its bytes.
+        pub(crate) fn blocks(self) -> Vec<(u64, Vec<u8>)> {
+            self.0.into_inner()
         }
 
         /// The block holding `at`, and how far into it `at` is.

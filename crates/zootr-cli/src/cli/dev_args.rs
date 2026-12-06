@@ -5,6 +5,27 @@ use clap::Subcommand;
 
 use anyhow::Result;
 
+/// A `dev` command: `find`, which answers from the dump, or one that acts
+/// on the running game.
+#[derive(Subcommand)]
+pub(super) enum Dev {
+    /// The exact names the other commands take, from part of one: the
+    /// exact name first, then names holding the text (case ignored), then
+    /// near misses. `thing`s are the placements of Link's map with their
+    /// hashes, nearest first, or every map's names with no game up.
+    Find {
+        #[arg(value_enum)]
+        kind: crate::find::Kind,
+        text: String,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(flatten)]
+    Running(DevCommand),
+}
+
+/// The `dev` commands that act on the running game.
 #[derive(Subcommand)]
 pub(super) enum DevCommand {
     /// The map, the age, and whether a teleport would be refused.
@@ -27,6 +48,7 @@ pub(super) enum DevCommand {
     /// Send Link to `MAP/SPOT`, switching age first when it's the other
     /// age's map.
     Teleport {
+        #[arg(allow_hyphen_values = true)]
         place: String,
         /// Then warp beside this placed actor of the map, e.g.
         /// the one `probe actors` lists.
@@ -39,14 +61,22 @@ pub(super) enum DevCommand {
         /// map tests a target that age has no map for.
         #[arg(long = "as", value_enum)]
         age: Option<crate::world::Era>,
+        /// Write this GameData value before the teleport and all through
+        /// its load, which a load clears (a Business Scrub's seller flag):
+        /// `NAME=VALUE`, or a bare `NAME` for true. Repeat for more. Then
+        /// waits for the landing and says where Link is and whether he's in
+        /// bounds. `PLACE` may then be a target of Link's map too.
+        #[arg(long, value_name = "NAME=VALUE")]
+        hold: Vec<String>,
     },
     /// Warp Link beside a placed actor of the current map, by its actor
     /// name or its placement hash from `probe actors`, or onto a spot
     /// given as `x,y,z`. By hash it goes by where the actor stands now (a
-    /// pushed block), and lands clear of its collision.
+    /// pushed block), and lands clear of its collision. A name the map
+    /// places more than once is refused with each one's hash.
     Warp {
         #[arg(allow_hyphen_values = true)]
-        actor: String,
+        actor: crate::target::Target,
         /// Where by the actor to land. `auto` tries the spot `use` stands
         /// at, its top, its sides clear of it, then the floor under it, and
         /// lands on the first `dev where` judges in bounds, clear of other
@@ -66,6 +96,12 @@ pub(super) enum DevCommand {
         /// Also terrain, areas, anchors and locators.
         #[arg(long)]
         all: bool,
+        /// One answer from the placements, the navmesh and the live
+        /// actors: the ground (walls, drops, steps) by clock hour, then
+        /// each thing once, `placed`, or `live` where a loaded actor
+        /// stands now.
+        #[arg(long, conflicts_with = "all")]
+        live: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -81,10 +117,12 @@ pub(super) enum DevCommand {
         json: bool,
     },
     /// Walk Link to a placed actor of the current map, by its placement
-    /// hash from `probe actors`. Gives up with a reason (`no route`,
-    /// `blocked`, `left map`, `event` or `budget`), never silently.
+    /// hash from `probe actors` or a name the map places once. Gives up
+    /// with a reason (`no route`, `blocked`, `left map`, `event` or
+    /// `budget`), never silently.
     Go {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
         /// Print the route (waypoints and the links, door, drop or step,
         /// between them) without moving Link.
         #[arg(long, conflicts_with_all = ["use_it", "warp", "budget"])]
@@ -96,7 +134,7 @@ pub(super) enum DevCommand {
         #[arg(long)]
         warp: bool,
         /// Seconds the walk may take.
-        #[arg(long, default_value_t = 60)]
+        #[arg(long, default_value_t = crate::nav::drive::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -108,10 +146,10 @@ pub(super) enum DevCommand {
     Move {
         /// From his facing, as `scene` reads them: 12 ahead, 3 to his
         /// right. The stick has eight directions, so some hours share one.
-        #[arg(value_parser = clap::value_parser!(u8).range(1..=12))]
+        #[arg(value_parser = hour)]
         hour: u8,
-        /// How long to push. Link covers about 5 m a second.
-        #[arg(value_parser = positive)]
+        /// How long to push, at most 20 s. Link covers about 5 m a second.
+        #[arg(value_parser = held)]
         secs: f32,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -121,7 +159,9 @@ pub(super) enum DevCommand {
     /// `shot`) while reading where Link stands every frame, then say how
     /// far he went, how high and low, and how far he got before he fell
     /// below his start height. With `--out`, saves the frames and
-    /// `trace.json` there.
+    /// `trace.json` there. A button that steps in a row name stays held
+    /// across them (`ZR~1 ZR+X~0.2` holds ZR 1.2 s): a double tap needs a
+    /// `wait` between.
     Trace {
         #[arg(required = true, value_parser = crate::nav::trace::Step::parse)]
         steps: Vec<crate::nav::trace::Step>,
@@ -167,9 +207,11 @@ pub(super) enum DevCommand {
     /// How far from a placed holder of the current map its button prompt
     /// shows: warp Link to spots along lines out from its front, farthest
     /// first, face it, and ask the vision model whether `word` is up. Says
-    /// each line's edge and every spot tried, by where Link stood.
+    /// each line's edge and every spot tried, by where Link stood. The
+    /// holder is its placement hash or a name the map places once.
     Reach {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
         /// The prompt's word, like `Open` or `Lift`.
         #[arg(long, default_value = "Open")]
         word: String,
@@ -203,20 +245,22 @@ pub(super) enum DevCommand {
     /// after.
     Equip { item: String },
     /// Turn Link to face a placed actor of the current map, by its
-    /// placement hash, or a spot given as `x,y,z`, then ZL, for aiming: a
-    /// slingshot shot, a bomb throw or a run then goes its way. Says
-    /// whether he faces it and how far off it is.
+    /// placement hash or a name the map places once, or a spot given as
+    /// `x,y,z`, then ZL, for aiming: a slingshot shot, a bomb throw or a
+    /// run then goes its way. Says whether he faces it and how far off it
+    /// is.
     Face {
         #[arg(allow_hyphen_values = true)]
-        target: String,
+        target: crate::target::Target,
     },
-    /// Shoot an item on ZR at a placement hash or a spot `x,y,z`, above or
-    /// below Link too: face it, turn the camera until it looks through it,
-    /// then fire. Says `hit` from evidence (a flag changed, a hook pulled
-    /// Link, the target gone) and how far off the look was.
+    /// Shoot an item on ZR at a placement hash, a name the map places once
+    /// or a spot `x,y,z`, above or below Link too: face it, turn the camera
+    /// until it looks through it, then fire. Says `hit` from evidence (a
+    /// flag changed, a hook pulled Link, the target gone) and how far off
+    /// the look was.
     Aim {
         #[arg(allow_hyphen_values = true)]
-        target: String,
+        target: crate::target::Target,
         /// The item to fire, put on ZR through the menu unless it's there.
         /// Without it, whatever ZR holds fires.
         #[arg(long, value_enum)]
@@ -225,16 +269,33 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Put an item Link holds on through the menu, as a player can: one he
+    /// lacks is refused with what he holds, and nothing is given. With
+    /// `--at`, aim it there and fire as `aim` does, putting it on only when
+    /// ZR holds another. Says what ZR holds, and `hit` with `--at`.
+    Item {
+        /// The item, as `give` or `--start` names it.
+        name: String,
+        /// A placement hash, a name the map places once or a spot `x,y,z`.
+        #[arg(long, allow_hyphen_values = true)]
+        at: Option<crate::target::Target>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
     /// A movement trick (a ZL lock, the stick and X: backflip, sidehops,
     /// a jump attack; or a running roll), played while Link's position is
     /// read: says how far it took him and which way by clock hour. `slash`
-    /// with a target's placement hash turns Link to it, closes to sword
-    /// range, locks on and swings, then says whether its Life dropped.
+    /// with a target (its placement hash, or a name the map places once)
+    /// turns Link to it, closes to sword range, locks on and swings, then
+    /// says whether its Life dropped.
     Act {
         #[arg(value_enum)]
         r#move: crate::dev::moves::Move,
-        /// For `slash`: the target's placement hash.
-        target: Option<u64>,
+        /// For `slash`: the target's placement hash, or a name the map
+        /// places once.
+        #[arg(allow_hyphen_values = true)]
+        target: Option<crate::target::Target>,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -251,28 +312,33 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Take a pickup by its placement hash, as a player does: run through
-    /// it, then jump through it, then A on it. Says whether its live actor
-    /// went and the flags and counts that changed.
+    /// Take a pickup by its placement hash or a name the map places once,
+    /// as a player does: run through it, then jump through it, then A on
+    /// it. Says whether its live actor went and the flags and counts that
+    /// changed.
     Collect {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
     },
-    /// Push (or pull) a block by its placement hash, from where its live
-    /// actor stands now: Link beside the face away from the way, facing
-    /// it, then A held with the stick, a step at a time. Says each step's
-    /// block and Link, and how it ended: `reached`, `stuck`, `climbed`
-    /// (Link mounted it), `no grab`, `left map`, `gone` or `max steps`.
+    /// Push (or pull) a block by its placement hash or a name the map
+    /// places once, from where its live actor stands now: Link beside the
+    /// face away from the way, facing it, then A held with the stick, a
+    /// step at a time. Says each step's block and Link, and how it ended:
+    /// `reached`, `stuck`, `climbed` (Link mounted it), `no grab`, `left
+    /// map`, `gone` or `max steps`.
     Push {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
         /// Toward this anchor (its placement hash, from `probe
-        /// pushables`) or spot `x,y,z`, until the block reaches it.
+        /// pushables`, or its name) or spot `x,y,z`, until the block
+        /// reaches it.
         #[arg(long, allow_hyphen_values = true, conflicts_with = "dir")]
-        to: Option<String>,
+        to: Option<crate::target::Target>,
         /// Toward this clock hour from Link's facing (12 ahead).
-        #[arg(long, required_unless_present = "to", value_parser = clap::value_parser!(u8).range(1..=12))]
+        #[arg(long, required_unless_present = "to", value_parser = hour)]
         dir: Option<u8>,
         /// Pull instead: Link stands on the way's side and backs off.
         #[arg(long)]
@@ -284,24 +350,52 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Land a pond fish by its placement hash (fishsanity): cast from the
-    /// shore nearest it, let it bite, strike and reel, renting the rod
-    /// first if Link has none. Says `landed` and which fish (whichever
-    /// bit), or gives up: `no fish`, `no bite`, `escaped`, `event`.
+    /// Ride a ladder or a climbable wall of the current map, by its
+    /// placement hash or a name the map places once: walk to the floor at
+    /// the end Link starts from (unless he stands on a block under it), then
+    /// mount and ride it. Says `climbed` (up or down, how far), or gives
+    /// up: `no hold` (and how far its bottom rung hangs over the floor, if
+    /// it does), `fell`, `no route`, `out of time`, `stuck`, `left map` or
+    /// `event`. A target with no climb link is refused with the nearest
+    /// climbs.
+    Climb {
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
+        /// Which way to ride: away from the end Link is nearer to when left
+        /// out.
+        #[arg(long, value_enum)]
+        way: Option<crate::dev::climb::Way>,
+        /// One JSON object instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Land a pond fish by its placement hash or a name the map places
+    /// once (fishsanity): cast from the shore nearest it, let it bite,
+    /// strike and reel, renting the rod first if Link has none. Says
+    /// `landed` and which fish (whichever bit), or gives up: `no fish`, `no
+    /// bite`, `escaped`, `event`.
     Fish {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
         /// How long to keep casting, in seconds.
-        #[arg(long, default_value_t = 600)]
+        #[arg(long, default_value_t = crate::nav::fish::BUDGET.as_secs())]
         budget: u64,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
     },
-    /// Walk to where a placed actor of the current map is used from, face
-    /// it, then press A, or for a door walk through. Says `event`,
-    /// `entered` or `nothing`, and where a frame of the game was saved.
+    /// Walk to where a placed actor of the current map is used from, by its
+    /// placement hash or a name the map places once, face it, then press
+    /// A, or for a door walk through. Says `event`, `entered` or
+    /// `nothing`, and where a frame of the game was saved.
     Use {
-        hash: u64,
+        #[arg(allow_hyphen_values = true)]
+        target: crate::target::Target,
+        /// Pick the way by what the target is, a pickup collected, close
+        /// what the use opened, and say what it did (opened, talked,
+        /// entered, took, broke) and the flags that moved.
+        #[arg(long)]
+        close: bool,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,
@@ -402,7 +496,7 @@ pub(super) enum DevCommand {
         #[arg(default_value = "")]
         event: String,
         /// How long to wait for a door.
-        #[arg(long, default_value_t = 60)]
+        #[arg(long, default_value_t = crate::dev::REDIRECT_WAIT.as_secs())]
         secs: u64,
         /// Wait this long after the reserve before writing (ms).
         #[arg(long, default_value_t = 0)]
@@ -517,9 +611,17 @@ pub enum MemCommand {
 
 /// A number above zero.
 fn positive(arg: &str) -> Result<f32> {
-    let n: f32 = arg.parse()?;
-    anyhow::ensure!(n > 0.0, "{arg} isn't above zero");
-    Ok(n)
+    crate::nav::shove::positive(arg.parse()?)
+}
+
+/// How long a `move` holds the stick: above zero, at most the longest.
+fn held(arg: &str) -> Result<f32> {
+    crate::nav::shove::held(arg.parse()?)
+}
+
+/// A clock hour from Link's facing, 1 to 12.
+fn hour(arg: &str) -> Result<u8> {
+    crate::nav::shove::hour(arg.parse()?)
 }
 
 #[cfg(test)]
@@ -527,6 +629,7 @@ mod tests {
     use clap::Parser;
 
     use super::super::args::Cli;
+    use super::DevCommand;
 
     fn parses(line: &str) -> bool {
         Cli::try_parse_from(line.split(' ')).is_ok()
@@ -539,6 +642,33 @@ mod tests {
     }
 
     #[test]
+    fn a_move_and_a_push_take_a_clock_hour_and_a_time_above_zero() {
+        assert!(parses("zootr dev move 12 0.5"));
+        assert!(!parses("zootr dev move 13 1"));
+        assert!(!parses("zootr dev move 0 1"));
+        assert!(!parses("zootr dev move 3 0"));
+        assert!(parses("zootr dev push 1 --dir 12"));
+        assert!(!parses("zootr dev push 1 --dir 13"));
+    }
+
+    #[test]
+    fn a_climb_takes_a_target_and_a_way_up_or_down() {
+        assert!(parses("zootr dev climb 42"));
+        assert!(parses("zootr dev climb Obj_FakeLadder --way down --json"));
+        assert!(parses("zootr dev climb -40,118,20 --way up"));
+        assert!(!parses("zootr dev climb 42 --way sideways"));
+        assert!(!parses("zootr dev climb"));
+        let DevCommand::Climb { way, .. } = dev("zootr dev climb 42 --way down") else {
+            panic!()
+        };
+        assert_eq!(way, Some(crate::dev::climb::Way::Down));
+        let DevCommand::Climb { way, .. } = dev("zootr dev climb 42") else {
+            panic!()
+        };
+        assert_eq!(way, None);
+    }
+
+    #[test]
     fn time_reads_without_an_hour() {
         assert!(parses("zootr dev time"));
         assert!(parses("zootr dev time 18"));
@@ -548,6 +678,108 @@ mod tests {
     fn ocarina_takes_a_song_by_its_start_word() {
         assert!(parses("zootr dev ocarina song-of-time --json"));
         assert!(!parses("zootr dev ocarina scarecrow"));
+    }
+
+    #[test]
+    fn a_target_is_a_hash_a_name_or_a_point() {
+        assert!(parses("zootr dev go 42 --use"));
+        assert!(parses("zootr dev go Obj_FakePot"));
+        assert!(parses("zootr dev face -1.5,2,3"));
+        assert!(parses("zootr dev act slash Obj_FakeFoe"));
+        assert!(parses("zootr dev push Obj_FakeBlock --to 1,2,3"));
+        assert!(!parses("zootr dev use"));
+    }
+
+    #[test]
+    fn every_target_takes_a_point_with_a_leading_minus() {
+        for line in [
+            "warp -40,118,20",
+            "go -40,118,20 --plan",
+            "reach -40,118,20",
+            "face -40,118,20",
+            "aim -40,118,20",
+            "item slingshot --at -40,118,20",
+            "act slash -40,118,20",
+            "collect -40,118,20",
+            "push -40,118,20 --dir 3",
+            "push 1 --to -40,118,20",
+            "fish -40,118,20",
+            "climb -40,118,20",
+            "use -40,118,20",
+            "use -40,118,20 --close",
+        ] {
+            assert!(parses(&format!("zootr dev {line}")), "{line}");
+        }
+    }
+
+    #[test]
+    fn a_move_longer_than_a_push_holds_is_refused_before_it_connects() {
+        assert!(parses("zootr dev move 12 1.5"));
+        assert!(parses("zootr dev move 12 20"));
+        assert!(!parses("zootr dev move 12 20.5"));
+        assert!(!parses("zootr dev move 12 0"));
+    }
+
+    #[test]
+    fn find_takes_a_kind_then_text() {
+        assert!(parses("zootr dev find item hook"));
+        assert!(parses("zootr dev find thing Obj_FakePot --json"));
+        assert!(!parses("zootr dev find hook"));
+        assert!(!parses("zootr dev find items hook"));
+    }
+
+    fn dev(line: &str) -> DevCommand {
+        match Cli::try_parse_from(line.split(' ')).unwrap().command {
+            super::super::args::Command::Dev(super::Dev::Running(cmd)) => cmd,
+            _ => panic!("{line} isn't a dev command"),
+        }
+    }
+
+    #[test]
+    fn a_verbs_budget_defaults_to_its_librarys() {
+        let DevCommand::Go { budget, .. } = dev("zootr dev go 1") else {
+            panic!()
+        };
+        assert_eq!(budget, 60);
+        assert_eq!(budget, crate::nav::drive::BUDGET.as_secs());
+        let DevCommand::Fish { budget, .. } = dev("zootr dev fish 1") else {
+            panic!()
+        };
+        assert_eq!(budget, 600);
+        assert_eq!(budget, crate::nav::fish::BUDGET.as_secs());
+        let DevCommand::Redirect { secs, .. } = dev("zootr dev redirect FakeHill_Child A") else {
+            panic!()
+        };
+        assert_eq!(secs, 60);
+        assert_eq!(secs, crate::dev::REDIRECT_WAIT.as_secs());
+    }
+
+    #[test]
+    fn a_teleport_holds_each_value_it_is_given() {
+        let DevCommand::Teleport { hold, .. } =
+            dev("zootr dev teleport FakeTemple/FakeGate --hold FakeFlag --hold FakeDepth=9")
+        else {
+            panic!()
+        };
+        assert_eq!(hold, ["FakeFlag", "FakeDepth=9"]);
+        let DevCommand::Teleport { place, hold, .. } =
+            dev("zootr dev teleport -40,118,20 --hold FakeFlag")
+        else {
+            panic!()
+        };
+        assert_eq!((place.as_str(), hold.len()), ("-40,118,20", 1));
+        let DevCommand::Teleport { hold, .. } = dev("zootr dev teleport FakeTemple/FakeGate")
+        else {
+            panic!()
+        };
+        assert!(hold.is_empty());
+    }
+
+    #[test]
+    fn around_answers_live_or_with_all_never_both() {
+        assert!(parses("zootr dev around --live --radius 8 --json"));
+        assert!(parses("zootr dev around --all"));
+        assert!(!parses("zootr dev around --live --all"));
     }
 
     #[test]

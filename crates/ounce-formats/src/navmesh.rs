@@ -226,6 +226,18 @@ impl NavMesh {
     /// Border edges within `radius` (flat) of `p` and within `reach` of its
     /// height, nearest first, each with the floor a `step` past it.
     pub fn borders(&self, p: [f32; 3], radius: f32, reach: f32, step: f32) -> Vec<Border> {
+        // Every spot a step past a border lies within this of `p`, flat:
+        // the faces whose span reaches no nearer have no floor there.
+        let wide = radius + step;
+        let under: Vec<usize> = (0..self.faces.len())
+            .filter(|&f| {
+                let [lo, hi] = self.span(f);
+                lo[0] <= p[0] + wide
+                    && hi[0] >= p[0] - wide
+                    && lo[1] <= p[2] + wide
+                    && hi[1] >= p[2] - wide
+            })
+            .collect();
         let mut out: Vec<Border> = (0..self.edges.len())
             .filter(|&i| self.edges[i].across.is_none())
             .filter_map(|i| {
@@ -242,7 +254,8 @@ impl NavMesh {
                         [0.0, 0.0]
                     };
                     let past = [near[0] + toward[0] * step, p[1], near[2] + toward[1] * step];
-                    let beyond = self.footing(past, 50.0).map(|f| f.height - p[1]);
+                    let beyond = (self.footing_among(under.iter().copied(), past, 50.0))
+                        .map(|f| f.height - p[1]);
                     Border {
                         edge: i,
                         distance,

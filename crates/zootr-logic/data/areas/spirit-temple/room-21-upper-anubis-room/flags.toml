@@ -1,0 +1,15 @@
+# Settled by playtest.
+
+# Three Anubis and a Beamos. Walking off the ledge, at a heart's cost,
+# lures every Anubis onto the floor plate's fire trap; the Beamos takes
+# explosives or its laser thrown back by the Mirror Shield. Enemies the
+# seed draws in their place are `defeat`'s.
+[[flag]]
+hash = 0xe0103d5e
+name = "Spirit Temple Room22 Unlocked 01"
+needs = "defeat or explosives or mirror-shield"
+why = "walking off the ledge, at a heart's cost, lures all three Anubis onto the floor plate's fire trap; the Beamos takes explosives or the Mirror Shield; drawn enemies are defeat's"
+evidence = [
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap, with no Song of Time, by walking off the ledge, which costs a heart",
+    "the Beamos's hand row: explosives or the Mirror Shield",
+]

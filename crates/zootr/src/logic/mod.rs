@@ -252,6 +252,8 @@ impl World {
         ctx: &Ctx,
         checks: &[ItemCheck],
     ) -> Result<Self> {
+        let read = ctx.with_defeats(data.tools.romfs())?;
+        let ctx = read.as_ref().unwrap_or(ctx);
         let Data {
             tools,
             scan,
@@ -469,7 +471,7 @@ impl Build<'_> {
                 name: s.name.clone(),
                 places,
                 item: s.item.clone(),
-                gives: Gives::Item,
+                gives: if s.flag { Gives::Flag } else { Gives::Item },
                 need: match crate::carpenters::logic::source_need(book, ctx, &s.item)? {
                     Some(keys) => Need::All(vec![book.need(&s.expr, ctx)?, keys]),
                     None => book.need(&s.expr, ctx)?,
@@ -943,7 +945,7 @@ pub(super) mod tests {
             &mut tools,
         )
         .unwrap();
-        assert!(eye.starts_with("(slingshot or bow or boomerang"), "{eye}");
+        assert!(eye.starts_with("(projectile"), "{eye}");
         assert!(eye.ends_with(") or fire"), "{eye}");
     }
 }

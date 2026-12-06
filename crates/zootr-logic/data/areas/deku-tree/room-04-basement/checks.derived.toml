@@ -2,13 +2,13 @@
 
 [[check]]
 hash = 4077483205678899114
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6108036589892819583
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 12889104996486369065
@@ -17,10 +17,10 @@ why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); Insid
 
 [[check]]
 hash = 16101480770659370603
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "4.8 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 18075358844331090388
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.7 m from its room's floor: its token stays there, in each one's range"

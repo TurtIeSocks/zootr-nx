@@ -63,12 +63,9 @@ pub type Steps = Vec<(String, String)>;
 /// answers: the flag that raises a chest risen on a condition, like enemies
 /// beaten, or the one that makes a Business Scrub a seller. `NAME` sets a
 /// Bool true, `NAME=VALUE` sets any value (see [`preset`]).
+///
+/// [`preset`]: crate::dev::hold::preset
 pub type Ready = Vec<String>;
-
-/// The GameData name and value a [`Ready`] entry sets.
-pub fn preset(entry: &str) -> (&str, &str) {
-    entry.split_once('=').unwrap_or((entry, "true"))
-}
 
 /// How a spot is made to give its item.
 #[derive(Clone, Debug, PartialEq)]
@@ -625,12 +622,6 @@ mod tests {
                     .any(|r| r == flag::MINI_GAME_DAMPE_RACE_IS_APPEAR_TREASURE_BOX)
             );
         }
-    }
-
-    #[test]
-    fn a_preset_sets_a_bool_true_unless_it_names_a_value() {
-        assert_eq!(preset("Flag"), ("Flag", "true"));
-        assert_eq!(preset("Depth=9"), ("Depth", "9"));
     }
 
     #[test]

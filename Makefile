@@ -13,5 +13,8 @@ zootr:
 live: zootr
 	$(ZOOTR) live $(ARGS)
 
-dev-app:
+debug:
 	cd app && pnpm install && pnpm tauri dev
+
+release:
+	cd app && pnpm install && pnpm tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'

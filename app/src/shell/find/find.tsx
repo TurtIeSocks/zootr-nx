@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { commands } from "@/bindings";
 import { Palette, type PaletteGroup } from "@/components/palette/palette";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
@@ -52,16 +52,34 @@ async function playTarget(name: string | undefined) {
   return result.status === "error" ? message(result.error) : undefined;
 }
 
-/** Every hit, from the stores as they are now. */
-function useHits(): Hit[] {
-  const [schema] = useConfig.usePath("schema");
+/** The pages, kept until the groups, dev tools or an install change. */
+function usePageHits(): Hit[] {
   const [groups] = useConfig.usePath("groups");
+  const devTools = useDevTools();
+  const installed = useSeeds((s) => !!s.history.installed);
+  return useMemo(
+    () =>
+      pages(
+        groups.map((g) => g.name),
+        devTools,
+        installed,
+      ),
+    [groups, devTools, installed],
+  );
+}
+
+/** The settings, kept until the schema or dev tools change. */
+function useSettingHits(): Hit[] {
+  const [schema] = useConfig.usePath("schema");
+  const devTools = useDevTools();
+  return useMemo(() => settings(schema, devTools), [schema, devTools]);
+}
+
+/** The actions, kept until what they say or can do changes. */
+function useActionHits(): Hit[] {
   const [targets] = useConfig.usePath("config.targets");
   const [choice] = useConfig.usePath("config.picked");
   const devTools = useDevTools();
-  const [entries] = useSeeds.usePath("history.entries");
-  const [installed] = useSeeds.usePath("history.installed");
-  const [rows] = useChecks.usePath("rows");
   const [blocked] = useSeeds.usePath("blocked");
   const [unbuildable] = useSeeds.usePath("unbuildable");
   const [busy] = useSeeds.usePath("busy");
@@ -71,16 +89,9 @@ function useHits(): Hit[] {
   const picked = choice ?? targets[0]?.name;
   const build = useBuild(picked);
   const running = useTargetRunning(picked);
-
   return useMemo(
-    () => [
-      ...pages(
-        groups.map((g) => g.name),
-        devTools,
-        !!installed,
-      ),
-      ...settings(schema, devTools),
-      ...actions({
+    () =>
+      actions({
         blocked,
         unbuildable,
         generating,
@@ -100,13 +111,7 @@ function useHits(): Hit[] {
         mapDev,
         toggleMapDev,
       }),
-      ...seeds(entries),
-      ...(installed ? checks(rows) : []),
-    ],
     [
-      schema,
-      groups,
-      devTools,
       blocked,
       unbuildable,
       generating,
@@ -115,11 +120,42 @@ function useHits(): Hit[] {
       running,
       build,
       theme,
+      devTools,
       mapDev,
-      entries,
-      installed,
-      rows,
     ],
+  );
+}
+
+/** The seeds in history, kept until it changes. */
+function useSeedHits(): Hit[] {
+  const [entries] = useSeeds.usePath("history.entries");
+  return useMemo(() => seeds(entries), [entries]);
+}
+
+/** The installed seed's checks, kept until they change. */
+function useCheckHits(): Hit[] {
+  const installed = useSeeds((s) => !!s.history.installed);
+  const [rows] = useChecks.usePath("rows");
+  return useMemo(() => (installed ? checks(rows) : []), [installed, rows]);
+}
+
+/** Every hit, each source read and kept apart, so a change rebuilds only
+ * its own source's hits and the rest keep theirs. */
+function useHits(): Hit[] {
+  const pageHits = usePageHits();
+  const settingHits = useSettingHits();
+  const actionHits = useActionHits();
+  const seedHits = useSeedHits();
+  const checkHits = useCheckHits();
+  return useMemo(
+    () => [
+      ...pageHits,
+      ...settingHits,
+      ...actionHits,
+      ...seedHits,
+      ...checkHits,
+    ],
+    [pageHits, settingHits, actionHits, seedHits, checkHits],
   );
 }
 
@@ -150,7 +186,8 @@ function FindDialog() {
       : recents(hits, recent);
   const items = found.map((h) => (said[h.id] ? { ...h, body: said[h.id] } : h));
 
-  const run = (h: Hit) => {
+  // Holds still, so a row that didn't change skips its redraw.
+  const run = useCallback((h: Hit) => {
     if (h.muted) return;
     useUi.setPath("find.recent", (r) =>
       remember(
@@ -165,7 +202,7 @@ function FindDialog() {
     const say = (words: string) => setSaid((s) => ({ ...s, [h.id]: words }));
     say(h.pending ?? "…");
     void out.then((words) => (words ? say(words) : close()));
-  };
+  }, []);
 
   return (
     <Palette

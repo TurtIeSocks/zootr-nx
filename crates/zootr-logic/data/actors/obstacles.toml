@@ -4,7 +4,7 @@
 [[kind]]
 hash = 0x559a3c3a
 name = "Inside Jabu Jabu Tentacle A 01"
-uses = "boomerang"
+needs = "boomerang"
 sets = "opens"
 why = "a tentacle in the way, gone once the red tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
 evidence = [
@@ -16,7 +16,7 @@ evidence = [
 [[kind]]
 hash = 0x42dfc94a
 name = "Inside Jabu Jabu Tentacle A 02"
-uses = "boomerang"
+needs = "boomerang"
 sets = "opens"
 why = "a tentacle in the way, gone once the blue tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
 evidence = [
@@ -28,7 +28,7 @@ evidence = [
 [[kind]]
 hash = 0x8970ad05
 name = "Inside Jabu Jabu Tentacle A 03"
-uses = "boomerang"
+needs = "boomerang"
 sets = "opens"
 why = "a tentacle in the way, gone once the green tentacle hanging from its room's ceiling dies, which only the Boomerang reaches"
 evidence = [
@@ -40,7 +40,7 @@ evidence = [
 [[kind]]
 hash = 0x4f666d04
 name = "Dodongo Cave Broken Stair A 01"
-uses = "explosives or goron-bracelet or dins-fire"
+needs = "bomb-flower or dins-fire"
 sets = "opens"
 why = "the broken stair between the stair room's floors, lowered by setting off the bomb flowers along it"
 evidence = [
@@ -51,7 +51,7 @@ evidence = [
 [[kind]]
 hash = 0x18939330
 name = "Broken Rock A 02"
-uses = "hammer"
+needs = "hammer"
 sets = "opens"
 why = "a red boulder: only the Megaton Hammer breaks it, a blast doesn't"
 evidence = [
@@ -65,7 +65,7 @@ evidence = [
 [[kind]]
 hash = 0xf9641ce5
 name = "Death Mt Trail Broken Rock A 01"
-uses = "explosives or goron-bracelet"
+needs = "bomb-flower"
 sets = "opens"
 why = "the rock before Dodongo's Cavern: a blast breaks it, a bomb or the bomb flower above it pulled and dropped"
 evidence = [
@@ -77,7 +77,7 @@ evidence = [
 [[kind]]
 hash = 0x1148ddb8
 name = "Lift Rock A 02"
-uses = "lift"
+needs = "lift"
 sets = "opens"
 guess = true
 why = "a small rock lifted as Lift Rock A 01 is: the tool table read no grade in its pack and guessed the Golden Gauntlets from its name"
@@ -90,7 +90,7 @@ evidence = [
 [[kind]]
 hash = 0xd89f55fe
 name = "Hrl City Shop Door Chain Lock A 01"
-uses = "always"
+needs = "always"
 sets = "opens"
 why = "the Treasure Chest Game's lock on each room's way on, opened by the game's own key from that room's chest, never a pool key; the rule for the game sits on its prize chest"
 evidence = [

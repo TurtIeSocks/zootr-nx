@@ -70,6 +70,15 @@ pub enum Hidden {
 }
 
 impl Hidden {
+    /// How a line says it: nothing when shown.
+    pub fn words(self) -> Option<&'static str> {
+        match self {
+            Hidden::Shown => None,
+            Hidden::Ours => Some("hidden"),
+            Hidden::Game => Some("hidden by the game"),
+        }
+    }
+
     fn of(mask: u8) -> Self {
         match mask {
             0 => Self::Shown,

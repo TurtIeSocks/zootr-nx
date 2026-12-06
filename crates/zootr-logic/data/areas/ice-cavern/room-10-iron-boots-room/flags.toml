@@ -3,8 +3,8 @@
 [[flag]]
 hash = 0x3e9fae66
 name = "Ice Cavern Room04 Unlocked"
-needs = "melee or hammer or slingshot or bow or explosives or dins-fire"
-why = "the White Wolfos falls to anything but the Boomerang and the Hookshot"
+needs = "defeat"
+why = "the White Wolfos's death unlocks it; what beats a White Wolfos is its kind's row (actors/enemies.toml)"
 evidence = [
-    "playtest 2026-11-24, the maintainer: basically everything except the Boomerang, Hookshot and Longshot",
+    "playtest 2026-11-24, the maintainer: the chest appears once the White Wolfos dies",
 ]

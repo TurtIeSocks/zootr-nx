@@ -134,7 +134,7 @@ fn hold(schema: &mut Value, name: &str, values: &Value, at: &[(&str, &str)]) {
     }
 }
 
-/// Every `needs`, and `uses` in `extra`, offering one word, an
+/// Every `needs`, and the one named in `extra`, offering one word, an
 /// expression still a plain string: JSON Schema can't read one.
 fn needs(schema: &mut Value, words: &Value, extra: &[(&str, &str)]) {
     let one = json!({ "anyOf": [words, { "type": "string" }] });
@@ -266,12 +266,9 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     let mut s = standard("flags");
     needs(&mut s, &words, &[]);
     hold(&mut s, "place", &places, &[("SourceRule", "place")]);
-    hold(
-        &mut s,
-        "item",
-        &values::items().schema(),
-        &[("SourceRule", "item")],
-    );
+    let flag = json!({ "type": "string", "pattern": "^flag:#[0-9a-f]{8}$" });
+    let item = json!({ "anyOf": [values::items().schema(), flag] });
+    hold(&mut s, "item", &item, &[("SourceRule", "item")]);
     out.push(("flags", s, "A place's flags", standard_files("flags")));
 
     let s = standard("spots");
@@ -282,7 +279,7 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     out.push(("actors", s, "A place's actors", standard_files("actors")));
 
     let mut s = root::<KindFile>();
-    needs(&mut s, &words, &[("Kind", "uses")]);
+    needs(&mut s, &words, &[("Kind", "needs")]);
     hold(
         &mut s,
         "kind",
@@ -322,6 +319,11 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
         "The ability words",
         "`player/abilities.toml`".into(),
     ));
+
+    let mut s = root::<crate::damage::attacks::Attacks>();
+    needs(&mut s, &words, &[("Attack", "word"), ("Lift", "word")]);
+    let files = format!("`{}`", crate::damage::attacks::FILE);
+    out.push(("attacks", s, "Link's attacks", files));
 
     Ok((out.into_iter())
         .map(|(name, s, title, files)| (name, titled(prune(s), title, &files)))
