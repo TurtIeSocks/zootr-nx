@@ -2,9 +2,9 @@
 
 [[link]]
 to = "i"
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 to = "m"
@@ -48,45 +48,45 @@ guess = true
 
 [[link]]
 to = "x"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 1846829036121299313: lift"
+why = "walk, 24 edges; Lift Rock A 01 1846829036121299313: break-rock"
 
 [[link]]
 to = "y"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 3151283906786313067: lift"
+why = "walk, 28 edges; Lift Rock A 03 3151283906786313067: break-rock"
 
 [[link]]
 to = "z"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 17758323757509734186: lift"
+why = "walk, 23 edges; Lift Rock A 01 17758323757509734186: break-rock"
 
 [[link]]
 to = "ab"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 9098182495644025696: lift"
+why = "walk, 19 edges; Lift Rock A 01 9098182495644025696: break-rock"
 
 [[link]]
 to = "ac"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 3794108288976088388: lift"
+why = "walk, 21 edges; Lift Rock A 01 3794108288976088388: break-rock"
 
 [[link]]
 to = "af"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18192086157806368451: lift"
+why = "walk, 25 edges; Lift Rock A 01 18192086157806368451: break-rock"
 
 [[link]]
 to = "ai"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 17030155793043366699: lift"
+why = "walk, 20 edges; Lift Rock A 01 17030155793043366699: break-rock"
 
 [[link]]
 to = "al"
@@ -108,15 +108,15 @@ why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = "am"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 to = "am"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -166,51 +166,51 @@ why = "gap 0.7 to 1.0 m, falling up to 4.7 m: within a running jump off the edge
 [[link]]
 from = "e"
 to = "aa"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 2465861655194430312: lift"
+why = "walk, 20 edges; Lift Rock A 01 2465861655194430312: break-rock"
 
 [[link]]
 from = "e"
 to = "ad"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 352697202323389437: lift"
+why = "walk, 22 edges; Lift Rock A 01 352697202323389437: break-rock"
 
 [[link]]
 from = "e"
 to = "ae"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 16808421367294770117: lift"
+why = "walk, 23 edges; Lift Rock A 01 16808421367294770117: break-rock"
 
 [[link]]
 from = "e"
 to = "ag"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 18089518693918851857: lift"
+why = "walk, 20 edges; Lift Rock A 01 18089518693918851857: break-rock"
 
 [[link]]
 from = "e"
 to = "ah"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 17604351797179232812: lift"
+why = "walk, 20 edges; Lift Rock A 01 17604351797179232812: break-rock"
 
 [[link]]
 from = "e"
 to = "aj"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 12414690125675705208: lift"
+why = "walk, 21 edges; Lift Rock A 01 12414690125675705208: break-rock"
 
 [[link]]
 from = "e"
 to = "ak"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 15615314528351978483: lift"
+why = "walk, 21 edges; Lift Rock A 01 15615314528351978483: break-rock"
 
 [[link]]
 from = "f"
@@ -250,9 +250,9 @@ why = "gap 0.7 to 4.2 m, falling up to 5.0 m: within a running jump off the edge
 [[link]]
 from = "i"
 to = 2
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "i"
@@ -264,23 +264,23 @@ why = "gap 1.7 m, falling up to 1.8 m: within a running jump off the edge (3.5 m
 [[link]]
 from = "i"
 to = "am"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 14 edges; Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "walk, 14 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "i"
 to = "am"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "i"
 to = "am"
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "m"
@@ -350,100 +350,100 @@ why = "gap 0.7 to 1.5 m, falling up to 5.0 m: within a running jump off the edge
 [[link]]
 from = "x"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 1846829036121299313: lift"
+why = "walk, 24 edges; Lift Rock A 01 1846829036121299313: break-rock"
 
 [[link]]
 from = "y"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 3151283906786313067: lift"
+why = "walk, 28 edges; Lift Rock A 03 3151283906786313067: break-rock"
 
 [[link]]
 from = "z"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 17758323757509734186: lift"
+why = "walk, 23 edges; Lift Rock A 01 17758323757509734186: break-rock"
 
 [[link]]
 from = "aa"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 2465861655194430312: lift"
+why = "walk, 20 edges; Lift Rock A 01 2465861655194430312: break-rock"
 
 [[link]]
 from = "ab"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 9098182495644025696: lift"
+why = "walk, 19 edges; Lift Rock A 01 9098182495644025696: break-rock"
 
 [[link]]
 from = "ac"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 3794108288976088388: lift"
+why = "walk, 21 edges; Lift Rock A 01 3794108288976088388: break-rock"
 
 [[link]]
 from = "ad"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 352697202323389437: lift"
+why = "walk, 22 edges; Lift Rock A 01 352697202323389437: break-rock"
 
 [[link]]
 from = "ae"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 16808421367294770117: lift"
+why = "walk, 23 edges; Lift Rock A 01 16808421367294770117: break-rock"
 
 [[link]]
 from = "af"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18192086157806368451: lift"
+why = "walk, 25 edges; Lift Rock A 01 18192086157806368451: break-rock"
 
 [[link]]
 from = "ag"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 18089518693918851857: lift"
+why = "walk, 20 edges; Lift Rock A 01 18089518693918851857: break-rock"
 
 [[link]]
 from = "ah"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 17604351797179232812: lift"
+why = "walk, 20 edges; Lift Rock A 01 17604351797179232812: break-rock"
 
 [[link]]
 from = "ai"
 to = 2
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 17030155793043366699: lift"
+why = "walk, 20 edges; Lift Rock A 01 17030155793043366699: break-rock"
 
 [[link]]
 from = "aj"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 12414690125675705208: lift"
+why = "walk, 21 edges; Lift Rock A 01 12414690125675705208: break-rock"
 
 [[link]]
 from = "ak"
 to = "e"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 15615314528351978483: lift"
+why = "walk, 21 edges; Lift Rock A 01 15615314528351978483: break-rock"
 
 [[link]]
 from = "al"
@@ -476,35 +476,35 @@ why = "fall; Lift Rock B 01 12476546951712559797: silver-gauntlets"
 [[link]]
 from = "am"
 to = 2
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "am"
 to = 2
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "am"
 to = "i"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 14 edges; Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "walk, 14 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "am"
 to = "i"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "am"
 to = "i"
-needs = "(hover-boots) and (explosives or hammer)"
+needs = "(hover-boots) and (smash)"
 via = "hover"
-why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: explosives or hammer"
+why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"

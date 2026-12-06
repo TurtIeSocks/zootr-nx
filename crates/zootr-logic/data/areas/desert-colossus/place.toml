@@ -1,5 +1,5 @@
 name = "Desert Colossus"
-derived = false
+derived = true
 
 [maps]
 map-adult = "desert-colossus-adult"
