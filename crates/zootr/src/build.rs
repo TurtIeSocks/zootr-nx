@@ -104,8 +104,11 @@ pub fn status(target: &Target) -> Option<Status> {
         return target.rebuild.is_some().then_some(Status::Unrecorded);
     };
     let name = target.mod_dir.file_name().map(|n| n.to_string_lossy());
+    // A build names a mod by its folder (`zootr`) or, since the ahead-of-time
+    // build's 4.0, by its id (`local/zootr`), whose last part is the folder.
+    let folder = |l: &Line| l.mod_name.rsplit('/').next().map(str::to_owned);
     let ours = (parse(&text).into_iter())
-        .find(|l| Some(l.mod_name.as_str()) == name.as_deref() && l.file == patch::EXEFS);
+        .find(|l| folder(l).as_deref() == name.as_deref() && l.file == patch::EXEFS);
     let installed = std::fs::read(patch::exefs(&target.mod_dir)).ok();
     let installed = installed.map(|b| format!("{:08x}", fnv1a(&b)));
     // With no patch installed, a build of today's code patch plays
@@ -489,6 +492,10 @@ mod tests {
         install(&t);
         manifest(&dir, "zootr-old", fnv1a(PATCH), "code");
         assert_eq!(status(&t), Some(Status::Stale), "mod folder renamed");
+        manifest(&dir, "local/zootr", fnv1a(PATCH), "code");
+        assert_eq!(status(&t), Some(Status::Current), "named by its mod id");
+        manifest(&dir, "local/zootr-old", fnv1a(PATCH), "code");
+        assert_eq!(status(&t), Some(Status::Stale), "another mod's id");
 
         manifest(&dir, "zootr", fnv1a(PATCH), "unsupported");
         let refused = status(&t).unwrap();
