@@ -17,6 +17,9 @@ impl Runner {
         }
         let checked = self.world.read(name);
         let checked = checked.map_err(|e| Said::refused("bad start", format!("{e:#}")))?;
+        let build = &self.shots.files().build;
+        let allowed = build.allows(&checked.name, checked.build.as_deref());
+        allowed.map_err(|e| Said::refused("wrong build", format!("{e:#}")))?;
         let mut record = self.record();
         record.checked = Some(Arc::new(checked));
         record.step = Step::Queue;
@@ -234,7 +237,7 @@ mod tests {
     use serde_json::json;
 
     use super::super::tests::named;
-    use crate::fake_world::{QUICK, SLOT, call, client, served};
+    use crate::fake_world::{QUICK, SLOT, call, client, served, served_as};
 
     const SENSE: Duration = Duration::from_secs(10);
 
@@ -425,6 +428,33 @@ mod tests {
         assert_ne!(said["kind"], "done", "{said}");
         ending.await.unwrap().unwrap();
         world.unkept().await;
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_start_for_another_build_is_refused_and_nothing_is_joined() {
+        let (server, world) = served(SENSE, QUICK);
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-other")).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("wrong build"))
+        );
+        let why = "start fake-other is for build fake-branch and this server is main's: \
+            the lead runs `zootr-mcp check fake-other`, then dispatches again";
+        assert_eq!(said["why"], why, "{said}");
+        client.cancel().await.unwrap();
+        assert_eq!(world.log(), ["read"]);
+    }
+
+    #[tokio::test]
+    async fn a_start_for_the_servers_own_build_goes_on() {
+        let build = crate::Build::new(Some("fake-branch".into()), None);
+        let (server, world) = served_as(SENSE, QUICK, build);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-other")).await;
+        assert_eq!(said["kind"], "done", "{said}");
         client.cancel().await.unwrap();
     }
 

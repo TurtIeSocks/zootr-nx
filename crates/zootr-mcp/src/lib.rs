@@ -3,6 +3,7 @@
 //! speaks over.
 
 mod boxes;
+mod build;
 mod check;
 mod end;
 #[cfg(test)]
@@ -23,6 +24,7 @@ pub mod stream;
 pub mod timings;
 mod world;
 
+pub use build::Build;
 pub use check::{Checked, check};
 pub use end::{End, Finished};
 pub use frame::{Play, Reach, Run, SENSE};

@@ -66,4 +66,19 @@ fn a_good_start_exits_zero_and_prints_itself() {
         "{printed}"
     );
     assert!(printed.contains("builds: "), "{printed}");
+    assert_eq!(printed.lines().next(), Some("build: main"), "{printed}");
+}
+
+#[test]
+fn a_start_for_another_build_exits_non_zero_with_its_line() {
+    let Some(dump) = dump() else {
+        return;
+    };
+    let text = format!("build = \"fake-other\"\nnote = \"a fake start\"\n{QUESTION}");
+    let out = check(&dump, "fake-away", &text);
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{said}");
+    let line = "start fake-away is for build fake-other and this server is main's: \
+        the lead runs `zootr-mcp check fake-away`, then dispatches again";
+    assert!(said.contains(line), "{said}");
 }

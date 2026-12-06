@@ -14,6 +14,7 @@ use zootr::turn::held::{self, Kept, Renewed};
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{Closed, Input};
 
+use crate::build::Build;
 use crate::check::Checked;
 use crate::fake::Fakes;
 use crate::frame::Reach;
@@ -108,6 +109,7 @@ impl FakeWorld {
             run: "fake-run-0101".into(),
             session: "fake-session".into(),
             mirror: Some("fake-mirror".into()),
+            build: Build::default(),
         }
     }
 
@@ -290,6 +292,8 @@ guide = "fake guide, lines 1-2"
 ask = "Does the fake door close?"
 minutes = 10
 "#;
+        let other = format!("build = \"fake-branch\"\n{text}");
+        let text = if name == "fake-other" { &other } else { text };
         let start = Start {
             name: name.into(),
             ..Start::parse(text)?
@@ -301,6 +305,7 @@ minutes = 10
         let (settings, extras) = start.seed_of(&options)?;
         Ok(Checked {
             name: start.name.clone(),
+            build: start.build.clone(),
             note: start.note.clone(),
             seed: options.seed,
             settings,
@@ -492,8 +497,17 @@ impl Input for FakeWorld {
 
 /// A server on a fresh fake world, whose senses get `sense`.
 pub fn served(sense: Duration, times: Times) -> (crate::Server, FakeWorld) {
+    served_as(sense, times, Build::default())
+}
+
+/// A server that is the build `build`, on a fresh fake world.
+pub fn served_as(sense: Duration, times: Times, build: Build) -> (crate::Server, FakeWorld) {
     let world = FakeWorld::new();
-    let server = crate::Server::new(sense, Arc::new(world.clone()), times, world.files());
+    let files = Files {
+        build,
+        ..world.files()
+    };
+    let server = crate::Server::new(sense, Arc::new(world.clone()), times, files);
     (server, world)
 }
 

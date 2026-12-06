@@ -16,12 +16,15 @@ use zootr::settings::Settings;
 use zootr::world::Era;
 use zootr_live::dev::Switches;
 
+use crate::build::Build;
 use crate::start::{Question, Start, numbered};
 
 /// A start whose every name is real: what a run starts from.
 #[derive(Debug, Serialize)]
 pub struct Checked {
     pub name: String,
+    /// The build the start is written for. Main when `None`.
+    pub build: Option<String>,
     pub note: String,
     /// The seed's number, when the start names one.
     pub seed: Option<u64>,
@@ -101,6 +104,7 @@ impl Checked {
         let (settings, extras) = start.seed_of(&options)?;
         Ok(Checked {
             name: start.name.clone(),
+            build: start.build.clone(),
             note: start.note.clone(),
             seed: options.seed,
             settings,
@@ -115,11 +119,14 @@ impl Checked {
     }
 }
 
-/// Read the start `starts/NAME.toml`, check it against the dump at
+/// Read the start `starts/NAME.toml`, refuse it when it is for another
+/// build than `build`, check it against the dump at
 /// `game`, and build its seed into a folder gone after: no slot, game or
 /// turn is touched, and the history isn't written.
-pub fn check(game: &Path, starts: &Path, name: &str) -> Result<(Checked, Placed)> {
-    let checked = Checked::new(game, &Start::read(starts, name)?)?;
+pub fn check(game: &Path, starts: &Path, name: &str, build: &Build) -> Result<(Checked, Placed)> {
+    let start = Start::read(starts, name)?;
+    build.allows(name, start.build.as_deref())?;
+    let checked = Checked::new(game, &start)?;
     let label = Label {
         name: checked.name.clone(),
         note: checked.note.clone(),
@@ -422,7 +429,7 @@ yes = ["{goal}=0"]
             names
         };
         let before = logs();
-        let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach");
+        let checked = check(Path::new(DEV_DUMP), &dir, "fake-reach", &Build::default());
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(
             logs(),
