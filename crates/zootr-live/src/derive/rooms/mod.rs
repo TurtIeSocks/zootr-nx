@@ -53,8 +53,8 @@ use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Lock, locks_in, room_in_name, side_of};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
-    skulltula_parts, skulltula_reach, switch_reach,
+    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, kill_reach, loose_reach, paid_only,
+    skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
 };
 use render::{CheckOut, Traced, all_of, room_files};
 use spots::flat;
@@ -211,12 +211,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
             // A hit switch hung past a blade's reach needs a weapon that
             // gets there from its room's floor.
+            // An enemy out of melee reach needs what kills it from there,
+            // unless the seed draws it anew (`defeat`).
+            let drawn = |p: &Placement| crate::enemies::shuffle::shuffles(&p.name);
             let reaches: Vec<Reach> = placed()
-                .filter(|p| kind_at(p).is_some_and(Kind::hit))
+                .filter(|p| !drawn(p))
                 .filter_map(|p| {
-                    let r = room_at(p)?;
+                    let (r, k) = (room_at(p)?, kind_at(p)?);
                     let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
-                    switch_reach(&graph, stands, p.pose.at)
+                    match k.hit() {
+                        true => switch_reach(&graph, stands, p.pose.at),
+                        false => {
+                            kill_reach(&graph, stands, p.pose.at, &whole.kills, &p.name, &k.needs)
+                        }
+                    }
                 })
                 .collect();
             let reach = (!reaches.is_empty()).then(|| Reach {

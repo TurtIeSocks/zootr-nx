@@ -243,6 +243,11 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     })
 }
 
+/// The damage model's kill words for every placed enemy.
+pub fn killers(romfs: &Romfs) -> Result<breaks::Words> {
+    enemies(romfs, &placed_kinds(romfs)?)
+}
+
 /// The damage model's kill words for the placed enemies.
 pub fn enemies(romfs: &Romfs, placed: &BTreeMap<String, bool>) -> Result<breaks::Words> {
     let enemies: Vec<&str> = (placed.keys())

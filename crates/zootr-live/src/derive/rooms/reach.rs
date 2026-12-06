@@ -224,6 +224,30 @@ pub(super) fn break_reach(
     })
 }
 
+/// What kills the enemy `gyaml` at `at`, when it is out of melee reach
+/// of the floor `stands` keeps ([`floor_near`]): its kill word's variant
+/// for that far, the attacks that get there. `None` within reach, where
+/// its word stands, off any floor, or for an enemy whose row isn't its
+/// derived word.
+pub(super) fn kill_reach(
+    graph: &Graph,
+    stands: impl Fn(usize) -> bool,
+    at: [f32; 3],
+    words: &Words,
+    gyaml: &str,
+    needs: &str,
+) -> Option<Reach> {
+    let (_, word) = words.kinds.get(gyaml)?;
+    let floor = floor_near(graph, at, REACH_MAX, stands)?;
+    let d = dist(floor.at, at);
+    let here = words.at(gyaml, d)?;
+    (word == needs && here != *word).then(|| Reach {
+        why: format!("{d:.1} m from its room's floor: what kills it from there"),
+        needs: here,
+        guess: false,
+    })
+}
+
 /// How far from its room's floor Link takes a loose pickup by walking
 /// into it. Past this it may want a jump, the Boomerang or a hookshot,
 /// which derive doesn't trace, so its rule is a guess.
@@ -320,6 +344,38 @@ mod tests {
         // Past `max` of any floor: whatever breaks it, as a guess.
         let none = at(5.0, 1.0, "Obj_FakeGrass").unwrap();
         assert_eq!((none.needs.as_str(), none.guess), ("break-grass", true));
+    }
+
+    #[test]
+    fn an_enemy_out_of_melee_reach_needs_what_kills_it_from_there() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
+            word: word.into(),
+            reach,
+            what: word.into(),
+            burns: false,
+        };
+        let o = crate::damage::breaks::Outcome {
+            gyaml: "Enemy_Fake".into(),
+            life: Some(2),
+            breakers: vec![b("melee", 2.0), b("bow", 17.0)],
+        };
+        let kinds = vec![o.gyaml.clone()];
+        let words = Words {
+            words: vec![
+                ("kill-fake".into(), o.rule(0.0), kinds.clone()),
+                ("kill-fake-far".into(), o.far(), kinds),
+            ],
+            kinds: [(o.gyaml.clone(), (o, "kill-fake".into()))].into(),
+        };
+        let at = |y: f32, needs: &str| {
+            kill_reach(&g, |_| true, [2.0, y, 2.0], &words, "Enemy_Fake", needs)
+        };
+        assert!(at(1.0, "kill-fake").is_none());
+        assert_eq!(at(5.0, "kill-fake").unwrap().needs, "kill-fake-far");
+        // A hand row says otherwise: it stands.
+        assert!(at(5.0, "explosives").is_none());
     }
 
     #[test]

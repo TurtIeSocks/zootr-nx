@@ -198,6 +198,8 @@ pub(super) struct Whole {
     pub exits: BTreeSet<Exit>,
     /// What breaks each breakable holder, from the damage model.
     pub breaks: crate::damage::breaks::Words,
+    /// What kills each enemy, from the damage model.
+    pub kills: crate::damage::breaks::Words,
 }
 
 impl Whole {
@@ -235,6 +237,7 @@ impl Whole {
             game_data: game_data?,
             exits: exits?,
             breaks: crate::derive::breakables(romfs)?,
+            kills: crate::derive::killers(romfs)?,
         })
     }
 }

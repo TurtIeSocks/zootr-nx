@@ -3,11 +3,11 @@
 [[flag]]
 hash = 0x482f8dd4
 name = "Insidejabujabu Gimmick Room12 Treasure"
-needs = "kill-shabom"
-why = "Enemy Shabom Always Respawn sets it (9): kill-shabom"
+needs = "(kill-shabom) and (kill-shabom-far)"
+why = "Enemy Shabom Always Respawn sets it (9): kill-shabom; 2.2 m from its room's floor: what kills it from there; 2.4 m from its room's floor: what kills it from there; 3.5 m from its room's floor: what kills it from there; 3.1 m from its room's floor: what kills it from there; 3.4 m from its room's floor: what kills it from there"
 
 [[flag]]
 hash = 0x76f26ef4
 name = "Insidejabujabu Room12 Cleared"
-needs = "kill-shabom"
-why = "Enemy Shabom Always Respawn sets it (9): kill-shabom"
+needs = "(kill-shabom) and (kill-shabom-far)"
+why = "Enemy Shabom Always Respawn sets it (9): kill-shabom; 2.2 m from its room's floor: what kills it from there; 2.4 m from its room's floor: what kills it from there; 3.5 m from its room's floor: what kills it from there; 3.1 m from its room's floor: what kills it from there; 3.4 m from its room's floor: what kills it from there"
