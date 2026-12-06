@@ -17,10 +17,11 @@ evidence = [
 # Kaepora Gaebora on the summit flies the child down to Impa's roof. His
 # talk offers the ride only once Link holds Din's Fire: it asks the item's
 # get flag, which no flow sets, so only Link getting the item does. Skip
-# Kaepora Gaebora takes his rides away.
+# Kaepora Gaebora keeps the ride: his flow reserves the map change itself,
+# so only the flight is gone.
 [[ride]]
 from = "death-mountain-trail-child"
 region = "death-mountain-trail-summit"
 to = "kakariko-village-child"
 lands = "from-mountain-trail"
-needs = "item:dins-fire and setting:skip-owl=off"
+needs = "item:dins-fire"
