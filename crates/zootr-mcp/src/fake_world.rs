@@ -14,6 +14,7 @@ use zootr::turn::held::{self, Kept, Renewed};
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{Closed, Input};
 
+use crate::build::Build;
 use crate::check::Checked;
 use crate::fake::Fakes;
 use crate::frame::Reach;
@@ -108,6 +109,7 @@ impl FakeWorld {
             run: "fake-run-0101".into(),
             session: "fake-session".into(),
             mirror: Some("fake-mirror".into()),
+            build: Build::default(),
         }
     }
 
@@ -269,7 +271,7 @@ impl World for FakeWorld {
         self.with(|s| s.refuses)
     }
 
-    fn read(&self, name: &str) -> Result<Checked> {
+    fn read(&self, name: &str, build: &Build) -> Result<Checked> {
         self.did("read");
         ensure!(
             name != "fake-bad",
@@ -290,10 +292,18 @@ guide = "fake guide, lines 1-2"
 ask = "Does the fake door close?"
 minutes = 10
 "#;
+        // A start for another build, with a name this build refuses too.
+        let other = format!("build = \"fake-branch\"\n{text}");
+        let text = match name {
+            "fake-other" => other,
+            "fake-other-bad" => other.replace("seed = 7", "seed = 7\nfake-unknown = 1"),
+            _ => text.to_owned(),
+        };
         let start = Start {
             name: name.into(),
-            ..Start::parse(text)?
+            ..Start::parse(&text)?
         };
+        build.allows(name, start.build.as_deref())?;
         // Check's reading of the start, short of the dump it finds names in.
         let options = start
             .options()
@@ -301,6 +311,7 @@ minutes = 10
         let (settings, extras) = start.seed_of(&options)?;
         Ok(Checked {
             name: start.name.clone(),
+            build: start.build.clone(),
             note: start.note.clone(),
             seed: options.seed,
             settings,
@@ -492,8 +503,17 @@ impl Input for FakeWorld {
 
 /// A server on a fresh fake world, whose senses get `sense`.
 pub fn served(sense: Duration, times: Times) -> (crate::Server, FakeWorld) {
+    served_as(sense, times, Build::default())
+}
+
+/// A server that is the build `build`, on a fresh fake world.
+pub fn served_as(sense: Duration, times: Times, build: Build) -> (crate::Server, FakeWorld) {
     let world = FakeWorld::new();
-    let server = crate::Server::new(sense, Arc::new(world.clone()), times, world.files());
+    let files = Files {
+        build,
+        ..world.files()
+    };
+    let server = crate::Server::new(sense, Arc::new(world.clone()), times, files);
     (server, world)
 }
 

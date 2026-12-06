@@ -18,6 +18,7 @@ use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use serde::Serialize;
 
+use crate::build::Build;
 use crate::frame::{Play, best};
 use crate::said::Said;
 
@@ -42,6 +43,8 @@ pub struct Files {
     pub session: String,
     /// Where the evidence folder is copied to, as it grows.
     pub mirror: Option<PathBuf>,
+    /// The build this server is.
+    pub build: Build,
 }
 
 /// An evidence frame: its file, and its copy's once mirrored.
@@ -370,6 +373,7 @@ mod tests {
             run: "FakeRun".into(),
             session: "FakeSession".into(),
             mirror: None,
+            build: Build::default(),
         });
         shots.claim().unwrap();
         shots

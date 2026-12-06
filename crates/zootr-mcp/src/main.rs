@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
-use clap::{Parser, Subcommand};
-use zootr_mcp::{Ended, Files, SENSE, Server, Slot, Times, serve};
+use clap::{Args, Parser, Subcommand};
+use zootr_mcp::{Build, Ended, Files, SENSE, Server, Slot, Times, serve};
 
 /// The MCP server player agents drive the game through.
 #[derive(Parser)]
@@ -13,6 +13,23 @@ use zootr_mcp::{Ended, Files, SENSE, Server, Slot, Times, serve};
 struct Cli {
     #[command(subcommand)]
     command: Command,
+}
+
+/// Which build this binary is.
+#[derive(Args)]
+struct Built {
+    /// Which build this binary is. A start for another build is refused.
+    #[arg(long, value_name = "NAME", value_parser = zootr_mcp::build_word)]
+    build: Option<String>,
+    /// Free text about the build, for the report: a short commit, say.
+    #[arg(long, value_name = "TEXT")]
+    commit: Option<String>,
+}
+
+impl From<Built> for Build {
+    fn from(built: Built) -> Self {
+        Build::new(built.build, built.commit)
+    }
 }
 
 #[derive(Subcommand)]
@@ -39,6 +56,8 @@ enum Command {
         /// Where the evidence folder is copied to, as answers name it.
         #[arg(long, value_name = "DIR")]
         mirror: Option<PathBuf>,
+        #[command(flatten)]
+        built: Built,
     },
     /// Check the start `DIR/NAME.toml` before a player is spent on it:
     /// every name in it, and its seed built where nothing plays it. Prints
@@ -48,6 +67,8 @@ enum Command {
         /// The folder of start files.
         #[arg(long, value_name = "DIR")]
         starts: PathBuf,
+        #[command(flatten)]
+        built: Built,
     },
 }
 
@@ -60,6 +81,7 @@ fn main() -> Result<()> {
             plays,
             run,
             mirror,
+            built,
         } => {
             if timings {
                 zootr_mcp::timings::on();
@@ -72,12 +94,19 @@ fn main() -> Result<()> {
                 run: run.unwrap_or_else(|| session.clone()),
                 session: session.clone(),
                 mirror,
+                build: built.into(),
             };
             served(starts, session, files)
         }
-        Command::Check { name, starts } => {
+        Command::Check {
+            name,
+            starts,
+            built,
+        } => {
             let game = zootr::config::Config::load()?.dump();
-            let (checked, placed) = zootr_mcp::check(&game, &starts, &name)?;
+            let build = Build::from(built);
+            let (checked, placed) = zootr_mcp::check(&game, &starts, &name, &build)?;
+            println!("build: {build}");
             println!("{checked}");
             let (seed, chests, changed) = (placed.seed, placed.chests, placed.changed);
             println!("seed {seed} builds: {chests} chests, {changed} changed");

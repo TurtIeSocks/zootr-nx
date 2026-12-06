@@ -54,6 +54,9 @@ pub struct Start {
     /// The file's name, without `.toml`. It names the seed.
     #[serde(skip)]
     pub name: String,
+    /// The build the start is written for: one plain word. Main when left
+    /// out.
+    pub build: Option<String>,
     /// What the run is for. It becomes the seed's note.
     #[serde(default)]
     pub note: String,
@@ -132,6 +135,12 @@ impl Start {
 
     pub(crate) fn parse(text: &str) -> Result<Start> {
         let start: Start = toml::from_str(text)?;
+        if let Some(build) = &start.build {
+            ensure!(
+                zootr::kept::plain(build),
+                "a build is one plain word, not {build:?}"
+            );
+        }
         ensure!(
             !start.note.trim().is_empty(),
             "a start says what the run is for in its note"
@@ -371,6 +380,23 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         --preset open-forest --preset kakariko-gate --start kokiri-sword \
         --start deku-shield --start slingshot --start bomb-bag \
         --start fairy-ocarina --start boomerang";
+
+    #[test]
+    fn a_start_names_its_build_or_leaves_it_out() {
+        let with = |line: &str| Start::parse(&format!("{line}\n{EXAMPLE}")).unwrap().build;
+        assert_eq!(with(""), None);
+        assert_eq!(with("build = \"main\""), Some("main".into()));
+        assert_eq!(with("build = \"fake-branch\""), Some("fake-branch".into()));
+    }
+
+    #[test]
+    fn a_build_that_is_not_one_plain_word_is_refused() {
+        let said = refused(&format!("build = \"fake branch/1\"\n{EXAMPLE}"));
+        assert!(
+            said.contains("a build is one plain word, not \"fake branch/1\""),
+            "{said}"
+        );
+    }
 
     fn refused(text: &str) -> String {
         format!("{:#}", Start::parse(text).unwrap_err())

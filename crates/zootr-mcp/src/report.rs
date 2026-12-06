@@ -11,6 +11,7 @@ use std::sync::Arc;
 use anyhow::Result;
 use serde::Serialize;
 
+use crate::build::Build;
 use crate::check::Checked;
 use crate::end::{End, Finished};
 use crate::log::Called;
@@ -39,6 +40,7 @@ struct Ran {
     start: String,
     session: String,
     slot: String,
+    build: Build,
     seed: Option<u64>,
     minutes: u32,
     questions: Vec<Question>,
@@ -71,6 +73,7 @@ impl Runner {
                 start: checked.name.clone(),
                 session: self.shots.files().session.clone(),
                 slot,
+                build: self.shots.files().build.clone(),
                 seed,
                 minutes,
                 questions: checked.questions.clone(),
@@ -169,12 +172,12 @@ impl Ran {
             md,
             "# Run report: {}\n\n\
              - Start: {}\n- Session: {}\n- Slot: {}\n- Seed: {seed}\n\
-             - Binary: zootr-mcp {}\n- Minutes used: {}\n\n",
+             - Build: {}\n- Minutes used: {}\n\n",
             self.start,
             self.start,
             self.session,
             or_none(&self.slot),
-            env!("CARGO_PKG_VERSION"),
+            self.build,
             self.minutes,
         );
         md.push_str("## Answers\n\n");
@@ -288,7 +291,7 @@ mod tests {
 
     use serde_json::json;
 
-    use crate::fake_world::{QUICK, call, client, served};
+    use crate::fake_world::{QUICK, call, client, served, served_as};
     use crate::world::Times;
 
     const SENSE: Duration = Duration::from_secs(10);
@@ -337,6 +340,7 @@ mod tests {
         }
         for line in [
             "- Slot: FakeSlot\n",
+            "- Build: main\n",
             "- Seed: 7\n",
             "### Question 1: Does the fake door open?\n",
             "- Verdict: no\n",
@@ -355,6 +359,24 @@ mod tests {
         ] {
             assert!(md.contains(line), "no {line:?}:\n{md}");
         }
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_report_names_the_build_with_its_commit_text() {
+        let text = Some("abc1234, 3 files changed since".into());
+        let build = crate::Build::new(Some("fake-branch".into()), text);
+        let (server, world) = served_as(SENSE, QUICK, build);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let started = call(&client, "start", json!({ "name": "fake-other" })).await;
+        assert_eq!(started["kind"], "done", "{started}");
+        let said = call(&client, "finish", json!({ "surprises": [] })).await;
+        let path = said["evidence"]["report"]["path"].as_str().unwrap();
+        let md = std::fs::read_to_string(path).unwrap();
+        let line = "- Build: fake-branch at abc1234, 3 files changed since\n";
+        assert!(md.contains(line), "{md}");
+        assert!(!md.contains("Binary"), "{md}");
         client.cancel().await.unwrap();
     }
 
