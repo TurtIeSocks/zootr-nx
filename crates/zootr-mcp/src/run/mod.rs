@@ -241,8 +241,7 @@ impl Runner {
         let evidence = json!({
             "start": checked.name,
             "slot": game,
-            // Text: a client reads a JSON number past 2^53 rounded.
-            "seed": record.seed.as_ref().map(|s| s.number.to_string()),
+            "seed": record.seed.as_ref().map(|s| s.number),
             "warnings": record.seed.as_ref().map(|s| &s.warnings),
             "setup": record.setup,
             "questions": checked.questions,

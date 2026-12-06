@@ -156,6 +156,11 @@ impl Shots {
     /// id is used up whether or not the picture lands, and a file found
     /// at its path is removed first, so no frame is ever another's.
     pub fn take(&self, game: &mut dyn Play) -> Result<String> {
+        self.taken_by(|to| game.shot(to))
+    }
+
+    /// [`Shots::take`], the picture saved by `shoot`.
+    pub fn taken_by(&self, shoot: impl FnOnce(&Path) -> Result<()>) -> Result<String> {
         self.made()?;
         let frames = self.frames();
         std::fs::create_dir_all(&frames).with_context(|| format!("making {}", frames.display()))?;
@@ -171,14 +176,18 @@ impl Shots {
             }
             _ => {}
         }
-        game.shot(&path)?;
+        shoot(&path)?;
         self.taken().landed.insert(id.clone());
         Ok(id)
     }
 
     /// `said` with the frame saved as an act ended, or why there's none:
-    /// none once a read was `spent`, failed for good.
+    /// none once a read was `spent`, failed for good. A frame the act saved
+    /// itself is kept.
     pub fn framed(&self, game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
+        if said.frame.is_some() {
+            return said;
+        }
         let mut why = None;
         let taken = best(spent, || {
             self.take(game)

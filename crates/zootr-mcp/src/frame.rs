@@ -17,6 +17,7 @@ use zootr_live::live::{self, Deadline};
 use zootr_live::nav::bounds::Where;
 
 use crate::said::{Link, Said};
+use crate::slot::Reached;
 
 /// A sense's budget.
 pub const SENSE: Duration = Duration::from_secs(10);
@@ -51,6 +52,9 @@ pub trait Play: Send {
     /// Press A while the screen is busy, up to a dozen times.
     fn dismiss(&mut self) -> Result<Dismissed>;
 
+    /// The game and its files as a tool's verb in the library takes them.
+    fn reached(&mut self) -> Result<Reached<'_>>;
+
     /// Where Link stands, and whether that's in bounds, as `zootr dev
     /// where` reads it.
     fn placed(&mut self) -> Result<Where> {
@@ -77,10 +81,11 @@ fn unless_final<T>(read: Result<T>) -> Result<Result<T>> {
     }
 }
 
-/// A verb's answer, or its give-up when it failed short of ending the
-/// connection.
+/// A verb's answer, its refusal when the library refused, or its give-up
+/// when it failed short of ending the connection.
 pub(crate) fn answered(done: Result<Said>) -> Result<Said> {
-    unless_final(done).map(|done| done.unwrap_or_else(|err| failed(&err)))
+    let said = |err| Said::refusal(&err).unwrap_or_else(|| failed(&err));
+    unless_final(done).map(|done| done.unwrap_or_else(said))
 }
 
 /// `said` with what every answer from the game says beside the verb's
@@ -244,6 +249,14 @@ impl Play for Watched<'_> {
     fn dismiss(&mut self) -> Result<Dismissed> {
         let read = self.game.dismiss();
         self.watch(read)
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        let reached = self.game.reached();
+        if let Err(e) = &reached {
+            self.spent |= live::is_final(e);
+        }
+        reached
     }
 }
 

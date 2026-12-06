@@ -7,7 +7,7 @@ use rmcp::model::CallToolRequestParams;
 use super::*;
 
 /// A served fake run, in play.
-async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
+pub(super) async fn playing() -> (crate::fake_world::Client, crate::fake_world::FakeWorld) {
     let (server, world) =
         crate::fake_world::served(Duration::from_secs(10), crate::fake_world::QUICK);
     world.grant();
@@ -31,6 +31,50 @@ async fn result(
     client.call_tool(params).await.unwrap()
 }
 
+/// `tool`'s answer to `args`, a refusal as `outcome` that read nothing
+/// of the game and saved no frame.
+pub(super) async fn unread(
+    client: &crate::fake_world::Client,
+    world: &crate::fake_world::FakeWorld,
+    tool: &'static str,
+    args: Value,
+    outcome: &str,
+) -> Value {
+    use std::sync::atomic::Ordering::SeqCst;
+    let fakes = &world.fakes;
+    let read = || {
+        (
+            fakes.called.load(SeqCst),
+            fakes.states.load(SeqCst),
+            fakes.reaches.load(SeqCst),
+        )
+    };
+    let before = read();
+    let said = crate::fake_world::call(client, tool, args).await;
+    assert_eq!(
+        (&said["kind"], &said["outcome"]),
+        (&json!("refused"), &json!(outcome)),
+        "{said}"
+    );
+    assert_eq!(read(), before, "{tool} read the game: {said}");
+    assert!(
+        said.get("frame").is_none() && said.get("link").is_none(),
+        "{said}"
+    );
+    said
+}
+
+/// The answer a game with no parts gives a verb that reaches it.
+pub(super) fn reached(said: &Value) {
+    assert_eq!(
+        (&said["kind"], &said["outcome"]),
+        (&json!("gave up"), &json!("failed")),
+        "{said}"
+    );
+    let why = said["why"].as_str().unwrap();
+    assert!(why.contains("the fake game has no parts"), "{said}");
+}
+
 #[tokio::test]
 async fn start_says_the_open_question_and_the_card() {
     let (server, world) =
@@ -42,7 +86,10 @@ async fn start_says_the_open_question_and_the_card() {
     assert_eq!(evidence["open"]["question"], 1, "{said}");
     assert_eq!(evidence["open"]["ask"], "Does the fake door open?");
     assert_eq!(evidence["card"], CARD);
-    assert_eq!(evidence["seed"], "7");
+    assert_eq!(
+        evidence["seed"], 7,
+        "a seed a client reads exactly stays a number"
+    );
     client.cancel().await.unwrap();
 }
 

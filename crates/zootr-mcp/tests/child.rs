@@ -131,7 +131,8 @@ fn a_closed_input_stops_the_server_once_and_its_print_stays_off_the_stream() {
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|tool| tool["name"].clone()).collect();
     let all = [
-        "answer", "dismiss", "finish", "frame", "see", "start", "state",
+        "answer", "around", "dismiss", "find", "finish", "frame", "go", "read", "see", "start",
+        "state", "use", "warp",
     ];
     assert_eq!(names, all.map(|name| json!(name)));
     served.input = None;

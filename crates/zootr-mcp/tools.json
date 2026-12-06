@@ -47,10 +47,76 @@
     }
   },
   {
+    "name": "around",
+    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "radius": {
+          "description": "How far to look, in m, measured flat: above zero.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "required": [
+        "radius"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "dismiss",
     "description": "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse.",
     "inputSchema": {
       "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "find",
+    "description": "The exact names the other tools take, from part of one, best first: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read takes).",
+    "inputSchema": {
+      "$defs": {
+        "Kind": {
+          "description": "Which names a find looks through.",
+          "oneOf": [
+            {
+              "const": "item",
+              "description": "What `give` and a start take.",
+              "type": "string"
+            },
+            {
+              "const": "place",
+              "description": "The map spots `teleport` takes, `MAP/SPOT`.",
+              "type": "string"
+            },
+            {
+              "const": "thing",
+              "description": "What a target names: the placements of Link's map, with their\nhashes, else every placed actor's name.",
+              "type": "string"
+            },
+            {
+              "const": "flag",
+              "description": "The GameData names `set` and `read` take.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "text": {
+          "description": "Part of a name, or a near miss of one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "kind"
+      ],
       "type": "object"
     }
   },
@@ -95,6 +161,58 @@
     }
   },
   {
+    "name": "go",
+    "description": "Walk Link to a placement of his map, then use it with USE, or warp beside it with WARP when there is no route. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With PLAN, only the route, and Link stays: a sense.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "plan": {
+          "default": false,
+          "description": "The route alone, Link left where he stands: a sense, with neither\n`use` nor `warp`.",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "A placement of Link's map: its hash, or a name it places once.",
+          "type": "string"
+        },
+        "use": {
+          "default": false,
+          "description": "Then use it, once there.",
+          "type": "boolean"
+        },
+        "warp": {
+          "default": false,
+          "description": "With no route, warp beside it instead and say `warped`.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "read",
+    "description": "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken. Every name is checked before any is read.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "names": {
+          "description": "GameData names (`find` of kind flag gives them), or a placement's\nhash, which reads whether its check is taken.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "names"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "see",
     "description": "The game's picture: now, saved as the run's next frame, or an earlier frame of this run by its id. The only tool that shows a picture. Says the frame's evidence path once it is evidence.",
     "inputSchema": {
@@ -133,6 +251,92 @@
     "description": "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record.",
     "inputSchema": {
       "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "use",
+    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took and the flags and values that moved.",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "A placement of Link's map: its hash, or a name it places once.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "warp",
+    "description": "Move Link at once: to a map spot MAP/SPOT by teleport (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds.",
+    "inputSchema": {
+      "$defs": {
+        "Era": {
+          "enum": [
+            "child",
+            "adult"
+          ],
+          "type": "string"
+        },
+        "WarpSpot": {
+          "description": "A [`Spot`] by its word, as the app names it: `Spot` crosses to the app\nas this union (`Spot` there is the generator's).",
+          "enum": [
+            "auto",
+            "front",
+            "back",
+            "left",
+            "right",
+            "top",
+            "below"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "age": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Era"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The age to arrive as: a map spot switches first when its map is the\nother age's. His own when left out."
+        },
+        "hold": {
+          "default": [],
+          "description": "GameData values written before the warp and all through its load:\n`NAME=VALUE`, or a bare NAME for true.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WarpSpot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where by a thing Link lands. `auto` when left out: where he can use\nit, else the first spot in bounds."
+        },
+        "to": {
+          "description": "A map spot MAP/SPOT (`find` of kind place gives them), or a target\nof Link's map: a placement's hash, a point `x,y,z` or a name it\nplaces once.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to"
+      ],
       "type": "object"
     }
   }

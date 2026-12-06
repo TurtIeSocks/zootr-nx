@@ -217,6 +217,27 @@ impl World for Slot {
     }
 }
 
+/// The slot's game and the game files, as the library's verbs take them,
+/// for one call.
+pub struct Reached<'a> {
+    pub dev: &'a Dev,
+    /// Where Link stands is judged by it, and it holds the game files and
+    /// the dump's path.
+    pub reader: &'a bounds::Reader,
+    /// The game's GameData, with the names its maps and flows spell.
+    pub gd: &'a GameData,
+    pub input: &'a mut Native,
+    /// The call's, which the input's waits obey.
+    pub deadline: &'a Deadline,
+}
+
+/// A PNG of the game's picture through `input`, written to `to` by
+/// `deadline`.
+pub(crate) fn shoot(input: &mut Native, deadline: &Deadline, to: &Path) -> Result<()> {
+    part("shot", || input.shot(to))?;
+    part("landed", || crate::shots::landed(to, deadline))
+}
+
 /// The slot's game as the tools reach it, with the game files where Link
 /// stands is judged by and its names read by.
 struct Live {
@@ -270,8 +291,7 @@ impl Play for Live {
     }
 
     fn shot(&mut self, to: &Path) -> Result<()> {
-        part("shot", || self.input.shot(to))?;
-        part("landed", || crate::shots::landed(to, &self.deadline))
+        shoot(&mut self.input, &self.deadline, to)
     }
 
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
@@ -284,5 +304,15 @@ impl Play for Live {
 
     fn dismiss(&mut self) -> Result<Dismissed> {
         part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        Ok(Reached {
+            dev: &self.dev,
+            reader: &self.reader,
+            gd: &self.gd,
+            input: &mut self.input,
+            deadline: &self.deadline,
+        })
     }
 }

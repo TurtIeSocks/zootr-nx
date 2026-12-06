@@ -7,6 +7,11 @@ use serde::Serialize;
 use serde_json::Value;
 use zootr::world::Era;
 use zootr_live::nav::bounds::Where;
+use zootr_live::target;
+
+/// The largest whole number every client reads exactly: most read a JSON
+/// number as a double.
+const EXACT: u64 = 1 << 53;
 
 /// How a call ended. Each is an answer, never a protocol error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -135,16 +140,41 @@ impl Said {
         Self::new(Kind::Refused, outcome, why)
     }
 
-    /// The tool result: structured, its picture after, and never
-    /// `isError`.
+    /// The library's typed refusal `err` is, as an answer: the server
+    /// didn't try. `None` for any other error.
+    pub fn refusal(err: &anyhow::Error) -> Option<Self> {
+        let refused = err.downcast_ref::<target::Refused>()?;
+        let evidence = serde_json::to_value(refused).expect("a refusal is plain JSON");
+        let outcome = evidence["refused"].as_str().unwrap_or("refused").to_owned();
+        Some(Self {
+            evidence: Some(evidence),
+            ..Self::refused(&outcome, refused.to_string())
+        })
+    }
+
+    /// The tool result: structured, every number past [`EXACT`] as text,
+    /// its picture after, and never `isError`.
     pub fn result(&self) -> CallToolResult {
-        let value = serde_json::to_value(self).expect("a Said is plain JSON");
+        let mut value = serde_json::to_value(self).expect("a Said is plain JSON");
+        texted(&mut value);
         let mut result = CallToolResult::structured(value);
         if let Some(jpeg) = &self.picture {
             let image = ContentBlock::image(zootr::vision::base64(jpeg), "image/jpeg");
             result.content.push(image);
         }
         result
+    }
+}
+
+/// `value` with every whole number past [`EXACT`] as its digits.
+fn texted(value: &mut Value) {
+    match value {
+        Value::Number(n) if n.as_u64().is_some_and(|n| n > EXACT) => {
+            *value = Value::String(n.to_string());
+        }
+        Value::Array(items) => items.iter_mut().for_each(texted),
+        Value::Object(fields) => fields.values_mut().for_each(texted),
+        _ => {}
     }
 }
 
@@ -177,6 +207,46 @@ mod tests {
                 "why": "the game didn't answer within 10 s",
             }))
         );
+    }
+
+    #[test]
+    fn a_number_past_what_a_client_reads_exactly_goes_out_as_text_wherever_it_is() {
+        let big = EXACT + 1;
+        let said = Said {
+            evidence: Some(json!({ "hash": big, "things": [{ "hash": big }, { "hash": 7 }] })),
+            ..Said::done("FakeDone", "fake")
+        };
+        let evidence = &said.result().structured_content.unwrap()["evidence"];
+        let text = json!(big.to_string());
+        assert_eq!(evidence["hash"], text);
+        assert_eq!(evidence["things"][0]["hash"], text);
+        assert_eq!(evidence["things"][1]["hash"], 7);
+        let exact = Said {
+            evidence: Some(json!({ "seed": EXACT })),
+            ..Said::done("FakeDone", "fake")
+        };
+        let evidence = &exact.result().structured_content.unwrap()["evidence"];
+        assert_eq!(evidence["seed"], EXACT);
+    }
+
+    #[test]
+    fn a_typed_refusal_of_the_library_is_refused_with_its_list() {
+        let refused = target::Refused::Several {
+            target: "FakeDoor".into(),
+            map: "FakeHill_Child".into(),
+            matches: vec![],
+        };
+        let said = Said::refusal(&anyhow::Error::new(refused).context("fake")).unwrap();
+        assert_eq!(
+            (said.kind, said.outcome.as_str()),
+            (Kind::Refused, "several")
+        );
+        assert!(
+            said.why.starts_with("FakeDoor names 0 placements"),
+            "{said}"
+        );
+        assert_eq!(said.evidence.unwrap()["map"], "FakeHill_Child");
+        assert!(Said::refusal(&anyhow::anyhow!("fake")).is_none());
     }
 
     #[test]

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
     CallToolResult, Implementation, ProgressNotificationParam, ProgressToken, ServerCapabilities,
@@ -14,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
+use zootr_live::live::GRACE;
 use zootr_live::nav::bounds::{Verdict, Where};
 
 use crate::boxes::Role;
@@ -23,6 +25,7 @@ use crate::questions::Answer;
 use crate::run::Runner;
 use crate::said::{Kind, Link, Said};
 use crate::shots::Files;
+use crate::slot::Reached;
 use crate::stream::Ended;
 use crate::world::{Times, World};
 
@@ -39,16 +42,29 @@ struct Tool {
 
 /// The row of the tool whose function is `Server::$tool`, named as the
 /// tool macro names it: by the function, so the name is written once and
-/// a row with no function doesn't compile.
+/// a row with no function doesn't compile. A function whose name is a
+/// keyword's gives the tool's `as` its name.
 macro_rules! played {
-    ($tool:ident, $role:expr, $budget:expr) => {{
+    ($tool:ident, $role:expr, $budget:expr) => {
+        played!($tool as stringify!($tool), $role, $budget)
+    };
+    ($tool:ident as $name:expr, $role:expr, $budget:expr) => {{
         let _ = Server::$tool;
         Tool {
-            name: stringify!($tool),
+            name: $name,
             role: $role,
             budget: $budget,
         }
     }};
+}
+
+mod acts;
+mod senses;
+
+/// An act's budget: its verb's, and the grace its answer's reads and frame
+/// take after it.
+const fn graced(verb: Duration) -> Option<Duration> {
+    Some(verb.saturating_add(GRACE))
 }
 
 const STATE: Tool = played!(state, Role::Sense, None);
@@ -59,7 +75,19 @@ const ANSWER: Tool = played!(answer, Role::Neither, None);
 const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
 
 /// The tools on the run's game. `start` and `finish` run alone.
-const PLAYED: [Tool; 5] = [STATE, SEE, FRAME, ANSWER, DISMISS];
+const PLAYED: [Tool; 11] = [
+    STATE,
+    SEE,
+    FRAME,
+    ANSWER,
+    DISMISS,
+    senses::AROUND,
+    senses::READ,
+    senses::FIND,
+    acts::WARP,
+    acts::GO,
+    acts::USE,
+];
 
 /// The names of the tools whose role is one of `roles`, as a list.
 fn named(roles: &[Role]) -> String {
@@ -214,6 +242,26 @@ impl Server {
             .gated(tool, budget, cancelled, gate, verb)
             .await;
         self.said(tool, logged, said.unwrap_or_else(|said| *said))
+    }
+
+    /// [`Server::played`] for a verb that takes the game as the library's
+    /// verbs do.
+    async fn reaching<A: Serialize + Send + 'static, R: Send + 'static>(
+        &self,
+        tool: Tool,
+        args: A,
+        context: &RequestContext<RoleServer>,
+        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        verb: impl FnOnce(Reached<'_>, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
+    ) -> CallToolResult {
+        let verb =
+            |game: &mut dyn Play, runner: &Runner, ready| verb(game.reached()?, runner, ready);
+        self.played(tool, args, context, ready, verb).await
+    }
+
+    /// Every tool: the seven of the run, the senses and the acts.
+    fn tools() -> ToolRouter<Self> {
+        Self::tool_router() + Self::senses() + Self::acts()
     }
 
     /// Progress notes on what `start` does, every [`Times::note`], when
@@ -423,13 +471,33 @@ fn instructions() -> String {
     )
 }
 
-#[tool_handler]
+#[tool_handler(router = Self::tools())]
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         let tools = ServerCapabilities::builder().enable_tools().build();
         ServerConfig::new(tools)
             .with_server_info(Implementation::new("zootr", env!("CARGO_PKG_VERSION")))
             .with_instructions(instructions())
+    }
+}
+
+/// An argument as the library `read` it, or the refusal that it's a bad
+/// `what`: the game is never reached.
+fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
+    read.map_err(|e| Said::refused(&format!("bad {what}"), format!("{e:#}")).into())
+}
+
+/// The answer a verb's typed `result` gives, `done` or not, as `outcome`:
+/// its lines as the why, all of it as the evidence.
+fn told<T: Serialize + std::fmt::Display>(done: bool, outcome: &str, result: &T) -> Said {
+    let why = result.to_string().replace('\n', "; ");
+    let said = match done {
+        true => Said::done(outcome, why),
+        false => Said::gave_up(outcome, why),
+    };
+    Said {
+        evidence: Some(json!(result)),
+        ..said
     }
 }
 
@@ -514,7 +582,8 @@ mod tests {
         let tools = client.list_all_tools().await.unwrap();
         let names: Vec<_> = tools.iter().map(|t| &*t.name).collect();
         let all = [
-            "answer", "dismiss", "finish", "frame", "see", "start", "state",
+            "answer", "around", "dismiss", "find", "finish", "frame", "go", "read", "see", "start",
+            "state", "use", "warp",
         ];
         assert_eq!(names, all);
         let mut played: Vec<_> = PLAYED
@@ -694,9 +763,12 @@ mod tests {
             instructions.len()
         );
         assert!(instructions.ends_with(CARD));
-        assert!(instructions.contains("The senses (state, see, frame) and answer work"));
         assert!(
-            instructions.contains("The acts (dismiss) don't"),
+            instructions
+                .contains("The senses (state, see, frame, around, read, find) and answer work")
+        );
+        assert!(
+            instructions.contains("The acts (dismiss, warp, go, use) don't"),
             "{instructions}"
         );
         for row in [
@@ -711,7 +783,7 @@ mod tests {
     #[test]
     fn the_tool_list_matches_its_file() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(TOOLS);
-        let tools = Server::tool_router().list_all();
+        let tools = Server::tools().list_all();
         let now = serde_json::to_string_pretty(&tools).unwrap() + "\n";
         if std::env::var_os(REWRITE).is_some() {
             std::fs::write(&path, &now).unwrap();
