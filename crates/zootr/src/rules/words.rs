@@ -309,6 +309,12 @@ impl Words {
                     .filter(|p| self.ever(p, eras))
                     .filter_map(|p| self.prune(p, eras))
                     .collect();
+                let needs: Vec<Vec<Need>> = (open.iter())
+                    .map(|p| eras.iter().map(|e| self.need(p, *e)).collect())
+                    .collect();
+                let open: Vec<Expr> = (kept(&needs, eras).into_iter())
+                    .map(|i| open[i].clone())
+                    .collect();
                 match open.is_empty() {
                     true => Some(Expr::Word("never".into())),
                     false => group(open, false),
@@ -453,6 +459,23 @@ fn title(words: &str) -> String {
     .join(" ")
 }
 
+/// Which branches of an `or` stay, by index, given each branch's need at
+/// each of `eras`: a branch goes when another one asks no more of Link at
+/// every era. `longshot` goes beside `hookshot`, since the Longshot's line
+/// holds the Hookshot. Of two that ask the same, the first stays.
+fn kept(needs: &[Vec<Need>], eras: &[Era]) -> Vec<usize> {
+    let implies = |i: usize, j: usize| {
+        (eras.iter().enumerate()).all(|(k, &era)| {
+            let both = Need::Any(vec![needs[i][k].clone(), needs[j][k].clone()]);
+            both.in_era(era) == needs[j][k]
+        })
+    };
+    let n = needs.len();
+    (0..n)
+        .filter(|&i| !(0..n).any(|j| j != i && implies(i, j) && (j < i || !implies(j, i))))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -480,6 +503,25 @@ mod tests {
         assert!(take(&mut parts, &form, true));
         assert_eq!(parts, vec![items(&["FakeHammer"])]);
         assert!(!take(&mut vec![lens], &form, true));
+    }
+
+    #[test]
+    fn an_or_drops_a_branch_another_one_asks_less_than() {
+        let line = |count| Need::Items {
+            actors: vec!["FakeHook".into(), "FakeLongHook".into()],
+            count,
+        };
+        let eras = [Era::Adult];
+        let needs = vec![vec![line(1)], vec![line(2)], vec![items(&["FakeBow"])]];
+        assert_eq!(kept(&needs, &eras), [0, 2], "the second level goes");
+        let twice = vec![vec![line(1)], vec![line(1)]];
+        assert_eq!(kept(&twice, &eras), [0], "of two the same, the first stays");
+        let eras = [Era::Child, Era::Adult];
+        let only_adult = vec![
+            vec![Need::Never, line(1)],
+            vec![items(&["FakeBow"]), items(&["FakeBow"])],
+        ];
+        assert_eq!(kept(&only_adult, &eras), [0, 1], "neither covers the other");
     }
 
     #[test]

@@ -680,6 +680,18 @@ mod tests {
     }
 
     #[test]
+    fn an_or_reads_without_a_level_a_lower_one_covers() {
+        let on = [crate::settings::GRASS, crate::settings::SHUFFLE_LIFT];
+        let Some(s) = standing(&Settings::from(on.map(|k| (k.into(), true.into()))), &[]) else {
+            return;
+        };
+        // An adult Kokiri Forest grass tuft: `break-grass`.
+        let m = (s.details(4350448546553475237).needs.into_iter()).filter_map(|t| t.more);
+        let m = m.collect::<Vec<_>>().join(" ");
+        assert!(m.contains("Hookshot") && !m.contains("Longshot"), "{m}");
+    }
+
+    #[test]
     fn a_check_without_a_rule_reads_in_ability_words() {
         let keys = Settings::from([(crate::settings::KEYS.into(), "singles".into())]);
         let Some(s) = standing(&keys, &[]) else {
@@ -719,7 +731,7 @@ mod tests {
             .collect();
         assert!(texts.iter().all(|t| !t.contains('#')), "{texts:?}");
         assert!(
-            (chest.needs.iter()).any(|t| t.text.contains("Slingshot") && !t.items.is_empty()),
+            (chest.needs.iter()).any(|t| t.text.contains("Explosives") && !t.items.is_empty()),
             "the flag's own rule, its items listed: {chest:?}"
         );
         // A compiled need naming every room flag reads it the same way.
