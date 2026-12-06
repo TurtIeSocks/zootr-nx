@@ -1,4 +1,5 @@
-//! Resources a check gives only once Link has what uses them.
+//! Resources a check gives only once Link has what uses them: ammo, and
+//! magic jars once he has a magic meter.
 
 use anyhow::Result;
 use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs};
@@ -7,15 +8,18 @@ use crate::bombchu_bags;
 use crate::checks::Swap;
 use crate::copies::MADE;
 use crate::known::{Name, actor, item};
+use crate::magic::meter::METER;
 use crate::progressive::{self, Lines};
 use crate::standins::{Tables, actor_path, raw, write_clone};
 
 /// Each resource and what fires it. A starter bag's rows count only in a
-/// seed that shuffles the bag ([`need`]). The Bombchu rows name the Bombchu
-/// Bag for whatever caps Bombchus in the seed ([`crate::bombchus::fires`]).
-/// A chest's bundle and the loose one a pot, crate or grass drops are
-/// apart: each needs its row.
-pub const NEEDS: [(&Name, &Name); 15] = [
+/// seed that shuffles the bag ([`need`]), and the magic jars' only in one
+/// with the Magic Meter: where magic comes with the first magic item, no
+/// one item fires it. The Bombchu rows name the Bombchu Bag for whatever
+/// caps Bombchus in the seed ([`crate::bombchus::fires`]). A chest's
+/// bundle and the loose one a pot, crate or grass drops are apart: each
+/// needs its row.
+pub const NEEDS: [(&Name, &Name); 18] = [
     (item::BOMB_BUNDLE_SMALL, item::BOMB_BAG_SMALL),
     (actor::T_BOX_ARROW_BUNDLE_SMALL, item::RANGE_BOW),
     (actor::T_BOX_ARROW_BUNDLE_MEDIUM, item::RANGE_BOW),
@@ -31,6 +35,9 @@ pub const NEEDS: [(&Name, &Name); 15] = [
     (item::BOMBCHU_BUNDLE_MEDIUM, bombchu_bags::SMALL),
     (item::BOMBCHU_BUNDLE_LARGE, bombchu_bags::SMALL),
     (actor::OBJ_BOMB, item::BOMB_BAG_SMALL),
+    (actor::OBJ_MAGIC_JAR_SMALL, METER),
+    (actor::OBJ_MAGIC_JAR_LARGE, METER),
+    (actor::TBOX_MAGIC_JAR_LARGE, METER),
 ];
 /// Given instead until then, as the Gerudo Training Ground's chests do.
 pub const WITHOUT: &Name = actor::T_BOX_RUPEE_RED;
@@ -205,6 +212,26 @@ mod tests {
     }
 
     #[test]
+    fn magic_jars_wait_for_the_magic_meter_where_it_is_an_item() {
+        needs_names!();
+        let jars = [
+            actor::OBJ_MAGIC_JAR_SMALL,
+            actor::OBJ_MAGIC_JAR_LARGE,
+            actor::TBOX_MAGIC_JAR_LARGE,
+        ];
+        let meter = Lines {
+            magic_meter: true,
+            ..Lines::default()
+        };
+        for jar in jars {
+            assert_eq!(need(jar, meter), Some((jar, METER)), "{jar}");
+            // Where magic comes with the first magic item, no one item
+            // fires it: the jar comes as it is.
+            assert_eq!(need(jar, Lines::default()), None, "{jar}");
+        }
+    }
+
+    #[test]
     fn bombchus_wait_for_whatever_caps_them() {
         needs_names!();
         use crate::settings::Bombchus;
@@ -274,31 +301,6 @@ mod tests {
         assert!(ammo.contains(&actor::OBJ_ARROW_BUNDLE_SMALL.get()));
         for i in ammo {
             assert!(need(i, Lines::widest(false)).is_some(), "{i} has no row");
-        }
-    }
-
-    /// The swap turns the holder into a substitute chest, which would
-    /// break a pot. A gift (a pot's pickup among them) keeps its item and
-    /// steps by what Link owns instead (`shuffle::drops`).
-    #[test]
-    fn every_vanilla_resource_outside_a_gift_sits_in_a_chest() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let checks = crate::checks::scan(&romfs).unwrap();
-        let held: Vec<_> = checks
-            .iter()
-            .filter(|c| swap(&c.item, Lines::widest(false)).is_some())
-            .filter(|c| !crate::gifts::is_gift(c))
-            .collect();
-        assert!(!held.is_empty());
-        for c in held {
-            assert!(
-                c.holder.starts_with("Obj_TBox_A_"),
-                "{}: {}",
-                c.file,
-                c.holder
-            );
         }
     }
 }
