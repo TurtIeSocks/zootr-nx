@@ -41,8 +41,8 @@ mod tests {
     use crate::world::Era;
 
     /// Kaepora Gaebora on the trail's summit flies the child to Impa's roof
-    /// once Link holds Din's Fire (playtest 2026-12-02, a slot), unless his
-    /// rides are skipped.
+    /// once Link holds Din's Fire (playtest 2026-12-02, a slot), with his
+    /// rides skipped or not.
     #[test]
     fn the_summit_owl_flies_a_child_holding_dins_fire_to_kakariko() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -61,6 +61,6 @@ mod tests {
                 .any(|e| e.need.met(&din, Era::Child))
         };
         assert!(flies(&[]));
-        assert!(!flies(&["skip-owl", "skip-owl=on"]));
+        assert!(flies(&["skip-owl", "skip-owl=on"]));
     }
 }

@@ -861,7 +861,7 @@ fn cutscene_defs() -> Vec<SettingDef> {
             SKIP_OWL.into(),
             place::CUTSCENES,
             "Skip Kaepora Gaebora",
-            "The owl never stops Link to talk. His rides go too",
+            "The owl never stops Link to talk, and his flights are cut. His rides still take Link where he offers",
         ),
         cutscene(
             SKIP_GREAT_DEKU.into(),

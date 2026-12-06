@@ -9,7 +9,7 @@ pub use catalogue::{Catalogue, Cutscene, Tier};
 
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3, relink};
 
 use crate::events::{self, Flows};
@@ -80,9 +80,10 @@ const SARIA_FLAGS: [&Name; 1] = [scene::KOKIRI_0050_AFTER_NEAR_END];
 const SARIA_WAVE: &Name = scene::KOKIRI_0150;
 const SARIA_GIFT: &Name = scene::KOKIRI_0155;
 const BRIDGE: &Name = flow::GOTO_HYRULE_CASTLE;
-/// Every cutscene Kaepora Gaebora talks in, rides included. Songs he only
-/// shows up for are left out.
-const OWL: [&Name; 15] = [
+/// Every cutscene Kaepora Gaebora talks in that his skip steps over. Songs he
+/// only shows up for are left out, and so is the landing that carries Link
+/// ([`OWL_RIDES`]).
+const OWL: [&Name; 14] = [
     scene::DEATH_MT_TRAIL_0030,
     scene::DEATH_MT_TRAIL_0035,
     scene::HRL_CASTLE_0000,
@@ -92,15 +93,36 @@ const OWL: [&Name; 15] = [
     scene::HRL_FIELD_0050,
     scene::HRL_FIELD_0080,
     scene::LAKE_HRL_0010,
-    scene::LAKE_HRL_0011,
     scene::LOST_WOOD_0000,
     scene::LOST_WOOD_0010,
     scene::ZORA_RIVER_0000,
     scene::ZORA_RIVER_0005,
     scene::LAKE_HRL_0003,
 ];
+/// The owl's landing, which his skip keeps playing: its warps are what carry
+/// Link to the other end of a ride, and it releases the sound ducking his
+/// flow asks for. Stepped over, the ride left him where he was and every
+/// World SE stayed ducked for the rest of the run (#921).
+const OWL_RIDES: [&Name; 1] = [scene::LAKE_HRL_0011];
 /// Set with the owl's played flags: he waits for Link to talk otherwise.
 const OWL_FLAGS: [&Name; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
+/// Each owl's flow and the line he says after Link says yes, which his skip
+/// steps over: "Hoo-hooo! Off we go!" at the lake, "come near, and grab hold
+/// of my talons" on the summit. The offer carries the yes/no prompt itself,
+/// so the choice runs straight into the fade to black.
+fn owl_yes() -> [(&'static Name, String); 2] {
+    let line = |file: &Name, label: &Name| format!("{}/{file}:{label}", field::EVENT_FLOW_MSG);
+    [
+        (
+            flow::NPC_KAEPORA_LAKE_HYLIA,
+            line(scene::LAKE_HRL_0010, field::LAKE_HRL_0010_0006),
+        ),
+        (
+            flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL,
+            line(flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL, field::TALK_05),
+        ),
+    ]
+}
 /// Meeting the Great Deku Tree: his talk, then his mouth opening, which
 /// moves the forest quest on. An event spot in front of him starts both,
 /// until its own played flag is set. These are what the meeting leaves.
@@ -231,6 +253,7 @@ pub(crate) fn owned(name: &str) -> bool {
         &INTRO[..],
         &SARIA,
         &OWL,
+        &OWL_RIDES,
         &POSED,
         &FLAG_AT_END,
         &ZELDA,
@@ -426,6 +449,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
             .map(|(c, _)| played_set(&c.name)),
     );
     if skips.owl {
+        silent_yes(romfs, &mut out)?;
         flags.extend(OWL_FLAGS.iter().map(|f| format!("{f}=true")));
     }
     if skips.saria {
@@ -474,6 +498,32 @@ fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
         arrivals::swap(f, SARIA_WAVE, &played)
     })?;
     flows::edit(romfs, out, SARIA_GIFT, gifts::straight)
+}
+
+/// Each owl's flow, with the line he says after Link says yes stepped over:
+/// the offer carries the yes/no prompt, so the choice runs straight into the
+/// fade to black.
+fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
+    for (name, line) in owl_yes() {
+        flows::edit(romfs, out, name, |f| {
+            let said: Vec<u16> = (0u16..)
+                .zip(&f.events)
+                .filter(|(_, e)| match &e.kind {
+                    EventKind::Action { params, .. } => {
+                        flows::param(params, field::MESSAGE_ID) == Some(line.as_str())
+                    }
+                    _ => false,
+                })
+                .map(|(i, _)| i)
+                .collect();
+            ensure!(!said.is_empty(), "{name} never says {line}");
+            for at in said {
+                flows::step_over(f, at)?;
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
 }
 
 /// `data` with every transition to one of `names` stepped over.
@@ -598,6 +648,65 @@ mod tests {
             &crate::steps::at(flow::GET_STONE_OF_FOREST, field::GO_INSIDE),
         ] {
             assert!(flags.contains(&f.to_owned()), "{f} in {flags:?}");
+        }
+    }
+
+    #[test]
+    fn the_owls_landing_survives_his_skip_and_his_line_after_yes_is_stepped_over() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let skips = Skips {
+            owl: true,
+            ..Default::default()
+        };
+        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let parsed = |name: &Name| Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
+        // A scene the skip steps over keeps its transition event in the
+        // flow; nothing leads to it any more.
+        let runs = |f: &Flowchart, name: &Name| {
+            (0u16..).zip(&f.events).any(|(i, e)| {
+                transition(f, &e.kind) == Some(name.get()) && !f.links_to(i).is_empty()
+            })
+        };
+        // The flight goes; the landing stays. Its warps carry Link to the
+        // castle side, and it releases the ducking his flow asked for (#921).
+        let lake = parsed(flow::NPC_KAEPORA_LAKE_HYLIA);
+        assert!(!runs(&lake, scene::LAKE_HRL_0010));
+        assert!(runs(&lake, scene::LAKE_HRL_0011));
+        assert!(
+            !flags.iter().any(|f| f.contains(&**scene::LAKE_HRL_0011)),
+            "{flags:?}"
+        );
+        // The summit's ride moves Link through his flow's own map change,
+        // which the relink leaves reachable.
+        let summit = parsed(flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL);
+        let to_kakariko = flows::events(&summit, IMPA_BANC)
+            .into_iter()
+            .find(|(_, p)| {
+                flows::param(p, field::NEXT_BANC) == Some(map::KAKARIKO_VILLAGE_CHILD.get())
+            });
+        assert!(
+            to_kakariko.is_some_and(|(i, _)| !summit.links_to(i).is_empty()),
+            "the summit's owl no longer flies Link to Kakariko"
+        );
+        // Neither owl says a line after Link picks yes: nothing leads to it.
+        for (name, line) in owl_yes() {
+            let f = parsed(name);
+            let said: Vec<u16> = (0u16..)
+                .zip(&f.events)
+                .filter(|(_, e)| match &e.kind {
+                    EventKind::Action { params, .. } => {
+                        flows::param(params, field::MESSAGE_ID) == Some(line.as_str())
+                    }
+                    _ => false,
+                })
+                .map(|(i, _)| i)
+                .collect();
+            assert!(!said.is_empty(), "{name} never says {line}");
+            for at in said {
+                assert!(f.links_to(at).is_empty(), "{name} still runs event {at}");
+            }
         }
     }
 
