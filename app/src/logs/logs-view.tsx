@@ -1,16 +1,14 @@
+import { memo, useMemo } from "react";
 import type { Level } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { HiddenMenu } from "@/components/log-view/hidden-menu";
-import { type LineProps, PICKED } from "@/components/log-view/line";
+import { PICKED } from "@/components/log-view/line";
 import { LogPage } from "@/components/log-view/log-page";
-import {
-  CopyButton,
-  GrepInput,
-  OpenLogButton,
-} from "@/components/log-view/log-tools";
+import { LinesCopyButton, LogScope } from "@/components/log-view/log-scope";
+import { GrepInput, OpenLogButton } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLogLines } from "@/components/log-view/use-log-copy";
+import { useLine } from "@/components/log-view/use-selection";
 import { CutText, Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { useRequest } from "@/lib/request";
@@ -33,7 +31,11 @@ function useShown() {
   const [lines] = useAppLog.usePath("lines");
   const [grep] = useUi.usePath("logs.grep");
   const [hidden] = useUi.usePath("logs.hidden");
-  return visible(lines, grep, hidden, useDevTools());
+  const dev = useDevTools();
+  return useMemo(
+    () => visible(lines, grep, hidden, dev),
+    [lines, grep, hidden, dev],
+  );
 }
 
 /** Filters the log by what its lines say. */
@@ -90,14 +92,14 @@ function LogsError() {
   return <InlineError error={error ?? failed} className="px-4 pt-2" />;
 }
 
-/** Props for {@link LogRow}. */
-interface LogRowProps extends LineProps {
-  line: AppLog["lines"][number];
-}
-
 /** One line: when, how bad, and what. A cut-off line shows whole on
- * hover. */
-function LogRow({ line, selected, pointer }: LogRowProps) {
+ * hover. Memoized, and it reads its own pick. */
+const LogRow = memo(function LogRow({
+  line,
+}: {
+  line: AppLog["lines"][number];
+}) {
+  const { selected, pointer } = useLine(line.id);
   return (
     <div
       data-line
@@ -115,36 +117,43 @@ function LogRow({ line, selected, pointer }: LogRowProps) {
       <CutText text={line.text} />
     </div>
   );
+});
+
+/** The app's own log, live. It reads nothing itself: only
+ * {@link LogLines} follows the lines. */
+export function LogsView() {
+  return (
+    <LogScope>
+      <LogPage
+        note={<FileNote />}
+        tools={
+          <>
+            <LogsGrep />
+            <LevelsMenu />
+            <LinesCopyButton<AppLog["lines"][number]> textOf={textOf} />
+            <LogsFileButton />
+          </>
+        }
+      >
+        <LogsError />
+        <LogLines />
+      </LogPage>
+    </LogScope>
+  );
 }
 
-/** The app's own log, live. */
-export function LogsView() {
+/** The lines shown, in a box that follows new ones. */
+function LogLines() {
   const shown = useShown();
-  const { selection, copyButton } = useLogLines(shown, textOf);
-
   return (
-    <LogPage
-      note={<FileNote />}
-      tools={
-        <>
-          <LogsGrep />
-          <LevelsMenu />
-          <CopyButton {...copyButton} />
-          <LogsFileButton />
-        </>
-      }
+    <Tail
+      shown={shown}
+      next={() => useAppLog.getState().next}
+      empty="Nothing logged yet"
     >
-      <LogsError />
-      <Tail
-        shown={shown}
-        next={() => useAppLog.getState().next}
-        selection={selection}
-        empty="Nothing logged yet"
-      >
-        {shown.map((l) => (
-          <LogRow key={l.id} line={l} {...selection.line(l.id, shown)} />
-        ))}
-      </Tail>
-    </LogPage>
+      {shown.map((l) => (
+        <LogRow key={l.id} line={l} />
+      ))}
+    </Tail>
   );
 }

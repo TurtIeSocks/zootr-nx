@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Selection } from "@/components/log-view/use-selection";
+import { useLogStore } from "@/components/log-view/use-selection";
 import { Button } from "@/components/ui/button";
 
 /** Props for {@link Tail}. */
@@ -16,7 +16,6 @@ interface TailProps {
   shown: { id: number }[];
   /** The next line's id, read when following stops. */
   next: () => number;
-  selection: Selection;
   /** The scrolling box, for a caller that measures it. */
   box?: RefObject<HTMLDivElement | null>;
   /** What it says while no line is shown. */
@@ -24,22 +23,18 @@ interface TailProps {
   children: ReactNode;
 }
 
-/** A log's scrolling box, following new lines while scrolled to the
- * bottom. Over it, a button counts what arrived since and jumps back down.
+/** A log's scrolling box, inside a `LogScope`, following new lines while
+ * scrolled to the bottom. Over it, a button counts what arrived since and jumps back down.
  * A press off every line clears the selection. */
-export function Tail({
-  shown,
-  next,
-  selection,
-  box: given,
-  empty,
-  children,
-}: TailProps) {
+export function Tail({ shown, next, box: given, empty, children }: TailProps) {
   const own = useRef<HTMLDivElement>(null);
   const box = given ?? own;
   const [follow, setFollow] = useState(true);
   const [seen, setSeen] = useState(0);
   const waiting = follow ? 0 : shown.filter((r) => r.id >= seen).length;
+  const store = useLogStore();
+  // The lines a range or ⌘A picks from, as drawn.
+  useLayoutEffect(() => store.setState({ shown }), [store, shown]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scrolls again as rows arrive
   useLayoutEffect(() => {
@@ -62,7 +57,7 @@ export function Tail({
         onScroll={scrolled}
         onPointerDown={(e) => {
           if (!(e.target as Element).closest("[data-line], [data-header]"))
-            selection.clear();
+            store.getState().clear();
         }}
         className="h-full overflow-auto pb-1 font-mono text-xs leading-[18px]"
       >

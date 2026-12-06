@@ -1,4 +1,5 @@
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { createContext, type PointerEvent, use } from "react";
+import { createStore, type StoreApi, useStore } from "zustand";
 import type { LineProps } from "@/components/log-view/line";
 
 /** A line a log can pick: anything with an id. */
@@ -12,7 +13,7 @@ interface Picked {
   anchor?: number;
 }
 
-const NONE: Picked = { ids: new Set() };
+const NONE: Picked = { ids: new Set(), anchor: undefined };
 
 /** The ids of every line from `from` to `to` in `items`, either way round.
  * Just `to` when `from` is gone. */
@@ -44,53 +45,82 @@ export function pressed(
   return { ids: new Set([id]), anchor: id };
 }
 
-/** The log's selection: lines picked by click, shift-click, ⌘-click or a
- * drag. A drag ends on any pointer up. */
-export function useSelection() {
-  const [picked, setPicked] = useState<Picked>(NONE);
-  const dragging = useRef(false);
-  useEffect(() => {
-    const up = () => {
-      dragging.current = false;
-    };
-    window.addEventListener("pointerup", up);
-    return () => window.removeEventListener("pointerup", up);
-  }, []);
-
+/** A log's lines and its selection: lines picked by click, shift-click,
+ * ⌘-click or a drag. */
+interface LogLines {
+  /** The lines shown, as the log last drew them. */
+  shown: Line[];
+  /** The lines picked, by id. */
+  ids: Set<number>;
+  /** The line a range starts from. */
+  anchor?: number;
   /** A press on line `id`. Presses on a row's buttons or fields pass. */
-  const press = (e: PointerEvent, id: number, items: Line[]) => {
-    if (e.button !== 0 || (e.target as Element).closest("button, input"))
-      return;
-    const keys = { shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey };
-    dragging.current = !keys.shift && !keys.toggle;
-    setPicked((p) => pressed(p, id, items, keys));
-  };
-
+  press: (e: PointerEvent, id: number) => void;
   /** The pointer reaching line `id`, which a drag spans to. */
-  const enter = (id: number, items: Line[]) => {
-    if (!dragging.current) return;
-    setPicked((p) =>
-      p.anchor === undefined ? p : { ...p, ids: between(items, p.anchor, id) },
-    );
-  };
-
-  return {
-    ids: picked.ids,
-    press,
-    enter,
-    /** What line `id` carries: its fill and its pointer handlers. */
-    line: (id: number, items: Line[]): LineProps => ({
-      selected: picked.ids.has(id),
-      pointer: {
-        onPointerDown: (e) => press(e, id, items),
-        onPointerEnter: () => enter(id, items),
-      },
-    }),
-    clear: () => setPicked(NONE),
-    all: (items: Line[]) =>
-      setPicked({ ids: new Set(items.map((i) => i.id)), anchor: items[0]?.id }),
-  };
+  enter: (id: number) => void;
+  /** Ends a drag. */
+  release: () => void;
+  clear: () => void;
+  /** Picks every line shown. */
+  all: () => void;
 }
 
-/** What {@link useSelection} gives. */
-export type Selection = ReturnType<typeof useSelection>;
+/** A log's store: its lines and their selection. Each line reads only
+ * whether it's picked, so a pick redraws only the lines it changes. */
+export function createLog() {
+  let dragging = false;
+  return createStore<LogLines>()((set, get) => ({
+    shown: [],
+    ...NONE,
+    press: (e, id) => {
+      if (e.button !== 0 || (e.target as Element).closest("button, input"))
+        return;
+      const keys = { shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey };
+      dragging = !keys.shift && !keys.toggle;
+      set((p) => pressed(p, id, p.shown, keys));
+    },
+    enter: (id) => {
+      if (!dragging) return;
+      set((p) =>
+        p.anchor === undefined ? p : { ids: between(p.shown, p.anchor, id) },
+      );
+    },
+    release: () => {
+      dragging = false;
+    },
+    clear: () => set(NONE),
+    all: () => {
+      const { shown } = get();
+      set({ ids: new Set(shown.map((i) => i.id)), anchor: shown[0]?.id });
+    },
+  }));
+}
+
+/** The store of the log around the caller. */
+export const LogContext = createContext<StoreApi<LogLines> | null>(null);
+
+/** The store of the log around the caller, for its actions and
+ * `getState`. Reading it doesn't subscribe. */
+export function useLogStore() {
+  const store = use(LogContext);
+  if (!store) throw new Error("useLogStore has to be used within <LogScope>");
+  return store;
+}
+
+/** What `select` picks from the log around the caller, re-rendering only
+ * when that changes. */
+export const useLog = <T>(select: (s: LogLines) => T): T =>
+  useStore(useLogStore(), select);
+
+/** What line `id` carries: its fill and its pointer handlers. */
+export function useLine(id: number): LineProps {
+  const selected = useLog((s) => s.ids.has(id));
+  const { press, enter } = useLogStore().getState();
+  return {
+    selected,
+    pointer: {
+      onPointerDown: (e) => press(e, id),
+      onPointerEnter: () => enter(id),
+    },
+  };
+}
