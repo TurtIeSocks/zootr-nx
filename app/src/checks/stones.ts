@@ -5,6 +5,7 @@ import type {
   StoneRead,
   StoneReadEvent,
 } from "@/bindings";
+import { keep } from "@/lib/api";
 
 /** The key a stone takes where a check takes its hash: the map's picked
  * and hovered mark, and its pin's `data-pin`. */
@@ -29,21 +30,32 @@ export interface AreaHint {
   done: boolean;
 }
 
-/** The read stones' hints at the area named `area`, each once: stones
- * repeat hints. A hint is done once its spot is checked. */
-export function areaHints(stones: Stone[], rows: Row[], area: string) {
-  const checked = (hash: string) =>
-    rows.some((r) => r.checked && r.spot.hash === hash);
+/** The read stones' hints by area, each once: stones repeat hints. A
+ * hint is done once its spot is checked. An area whose hints read as they
+ * did in `last` keeps last's list, so nothing reading it redraws. */
+export function hintsByArea(
+  stones: Stone[],
+  rows: Row[],
+  last: Record<string, AreaHint[]> = {},
+) {
+  const checked = new Set(
+    rows.filter((r) => r.checked).map((r) => r.spot.hash),
+  );
   const seen = new Set<string>();
-  const out: AreaHint[] = [];
+  const out = new Map<string, AreaHint[]>();
   for (const { hint } of stones) {
-    if (!hint || hint.area !== area) continue;
-    const key = hint.hash ?? hint.item;
+    if (!hint) continue;
+    const key = `${hint.area} ${hint.hash ?? hint.item}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ item: hint.item, done: !!hint.hash && checked(hint.hash) });
+    const done = !!hint.hash && checked.has(hint.hash);
+    const hints = out.get(hint.area) ?? [];
+    hints.push({ item: hint.item, done });
+    out.set(hint.area, hints);
   }
-  return out;
+  return Object.fromEntries(
+    [...out].map(([area, hints]) => [area, keep(hints)(last[area] ?? [])]),
+  );
 }
 
 /** Elsewhere's rows in the order shown: those not found yet first. */

@@ -1,6 +1,5 @@
 import { Ellipsis } from "lucide-react";
 import { memo, useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { EntranceRows } from "@/checks/entrance-rows";
@@ -14,7 +13,7 @@ import {
   nameOf,
 } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
-import { areaHints } from "@/checks/stones";
+import type { AreaHint } from "@/checks/stones";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -298,19 +297,13 @@ const sameArea = ({ area: a }: AreaRowsProps, { area: b }: AreaRowsProps) =>
   a.rows.length === b.rows.length &&
   a.rows.every((r, i) => r === b.rows[i]);
 
-/** The read stones' hints at `area`, redrawn only when one of them
- * changes. */
+/** An area with no read hints at it. */
+const NO_HINTS: AreaHint[] = [];
+
+/** The read stones' hints at `area`. The store keeps an area's list while
+ * its hints read the same, so this redraws only when one changes. */
 function AreaHints({ area }: { area: string }) {
-  const items = useChecks(
-    useShallow((s) => areaHints(s.stones, s.rows, area).map((h) => h.item)),
-  );
-  const done = useChecks(
-    useShallow((s) => areaHints(s.stones, s.rows, area).map((h) => h.done)),
-  );
-  const hints = useMemo(
-    () => items.map((item, i) => ({ item, done: done[i] === true })),
-    [items, done],
-  );
+  const hints = useChecks((s) => s.areaHints[area] ?? NO_HINTS);
   return <AreaPills hints={hints} />;
 }
 

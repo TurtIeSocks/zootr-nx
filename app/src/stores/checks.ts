@@ -13,7 +13,7 @@ import {
   type Stone,
 } from "@/bindings";
 import { flip, isDone, rehint, restand, update } from "@/checks/rows";
-import { readInGame } from "@/checks/stones";
+import { type AreaHint, hintsByArea, readInGame } from "@/checks/stones";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
 import { useSeeds } from "@/stores/seeds";
@@ -41,6 +41,9 @@ interface Checks {
   done: number;
   /** How many rows there are, kept in step with `rows`. */
   total: number;
+  /** The read stones' hints by area, kept in step with `rows` and
+   * `stones`. An area's list stays the same while its hints do. */
+  areaHints: Record<string, AreaHint[]>;
   /** Why the last load failed. Rows already loaded stay on screen. */
   error?: string;
 }
@@ -59,6 +62,7 @@ export const useChecks = create<Checks>()(
       picked: null,
       done: 0,
       total: 0,
+      areaHints: {},
     }),
   ),
 );
@@ -67,6 +71,15 @@ useChecks.subscribePath("rows", (rows) => {
   useChecks.setPath("done", rows.filter(isDone).length);
   useChecks.setPath("total", rows.length);
 });
+
+/** Works the area hints out again from the rows and stones. */
+const rehintAreas = () =>
+  useChecks.setPath("areaHints", (last) => {
+    const { stones, rows } = useChecks.getState();
+    return hintsByArea(stones, rows, last);
+  });
+useChecks.subscribePath("rows", rehintAreas);
+useChecks.subscribePath("stones", rehintAreas);
 
 /** Ticks or unticks the check an event names. */
 const apply = (event: ChecksEvent) =>
