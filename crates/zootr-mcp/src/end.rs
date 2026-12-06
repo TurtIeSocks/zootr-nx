@@ -111,11 +111,6 @@ impl Runner {
         }
         // Set first: an end that panics part way never runs again.
         *ended = true;
-        self.frame.close(why.over());
-        // The caller on the line answers for itself.
-        if !holding {
-            self.frame.stop();
-        }
         {
             let mut record = self.record();
             record.stopping = true;
@@ -123,6 +118,12 @@ impl Runner {
             if let Some(seeding) = record.seeding.take() {
                 seeding.stop();
             }
+            // Last: a call refused for the end finds no step left to start.
+            self.frame.close(why.over());
+        }
+        // The caller on the line answers for itself.
+        if !holding {
+            self.frame.stop();
         }
         let leaving = self.leaving.lock().unwrap_or_else(|e| e.into_inner());
         if self.give_up() {
@@ -599,7 +600,8 @@ mod tests {
         });
         world.seen("seed").await;
         world.lose();
-        world.seen("lost").await;
+        // The queue's refusal reaches the run through the keeper: wait for the run's end.
+        refused_with(&client, "turn lost").await;
         world.release("seed");
         let said = starting.await.unwrap();
         assert_eq!(said["outcome"], "turn lost", "{said}");
@@ -621,23 +623,29 @@ mod tests {
     async fn held_at(
         step: &'static str,
         seen: &str,
-    ) -> (crate::Server, FakeWorld, tokio::task::JoinHandle<Value>) {
+    ) -> (
+        crate::Server,
+        FakeWorld,
+        tokio::task::JoinHandle<Value>,
+        Client,
+    ) {
         let (server, world) = served(SENSE, QUICK);
         world.grant();
         world.hold(step);
         let (client, ..) = client(server.clone(), pending()).await;
-        let starting =
-            tokio::spawn(
-                async move { call(&client, "start", json!({ "name": "fake-run" })).await },
-            );
+        let starting = tokio::spawn({
+            let client = client.clone();
+            async move { call(&client, "start", json!({ "name": "fake-run" })).await }
+        });
         world.seen(seen).await;
-        (server, world, starting)
+        (server, world, starting, client)
     }
 
     #[tokio::test]
     async fn an_end_waits_for_the_seed_to_stop_before_it_frees_the_turn() {
-        let (server, world, starting) = held_at("seed", "seed").await;
+        let (server, world, starting, client) = held_at("seed", "seed").await;
         let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        refused_with(&client, "stopped").await;
         tokio::time::sleep(QUICK.line * 2).await;
         assert!(!world.log().contains(&"free".into()), "{:?}", world.log());
         world.release("seed");
@@ -651,7 +659,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_hold_kept_once_an_end_is_under_way_stops_being_renewed() {
-        let (server, world, starting) = held_at("keep", "keep FakeSlot").await;
+        let (server, world, starting, _client) = held_at("keep", "keep FakeSlot").await;
         let ended = server.end(Ended::Closed).await.unwrap();
         assert!(ended.freed, "{ended}");
         world.release("keep");
@@ -666,8 +674,9 @@ mod tests {
 
     #[tokio::test]
     async fn an_end_during_the_bake_starts_no_boot() {
-        let (server, world, starting) = held_at("bake", "bake").await;
+        let (server, world, starting, client) = held_at("bake", "bake").await;
         let ending = tokio::spawn(async move { server.end(Ended::Closed).await });
+        refused_with(&client, "stopped").await;
         tokio::time::sleep(QUICK.line * 2).await;
         world.release("bake");
         assert!(ending.await.unwrap().unwrap().freed);
@@ -681,7 +690,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_boot_refused_before_its_launch_quits_nothing_and_frees_the_turn() {
-        let (_, world, starting) = held_at("boot", "boot").await;
+        let (_, world, starting, _client) = held_at("boot", "boot").await;
         world.up();
         world.release("boot");
         let said = starting.await.unwrap();
