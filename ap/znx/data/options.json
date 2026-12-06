@@ -999,11 +999,23 @@
     "step": 5
   },
   {
-    "default": false,
-    "description": "Enemies never show, so nothing grabs Link or knocks him back. Gold Skulltulas, scrubs, Big Poes, the Skull Kid and enemies that are checks stay. For the play harness's seeds",
-    "id": "quiet-enemies",
-    "kind": "toggle",
-    "label": "Quiet Enemies"
+    "default": "vanilla",
+    "description": "Which kind of enemy stands at each spot.",
+    "id": "enemies",
+    "kind": "choice",
+    "label": "Enemies",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla"
+      },
+      {
+        "forces": [],
+        "id": "none",
+        "label": "None"
+      }
+    ]
   },
   {
     "default": false,

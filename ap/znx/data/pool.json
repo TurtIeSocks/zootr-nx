@@ -445,6 +445,12 @@
     {
       "adds": [
         {
+          "count": 20,
+          "when": {
+            "setting": "maps-compasses=start"
+          }
+        },
+        {
           "count": 38,
           "when": {
             "setting": "fishsanity"
@@ -3005,12 +3011,6 @@
           "count": 31,
           "when": {
             "setting": "keys=rings"
-          }
-        },
-        {
-          "count": 20,
-          "when": {
-            "setting": "maps-compasses=start"
           }
         },
         {
