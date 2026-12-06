@@ -7,13 +7,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, anyhow, bail, ensure};
 use tokio::sync::mpsc;
+use zootr::config::TestSetup;
 use zootr::gamedata::GameData;
+use zootr::inventory::givable;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Goal, Place, State, Switches};
+use zootr_live::dev::{Goal, Halted, Place, State, Switches, slay};
 use zootr_live::gear;
 use zootr_live::live::Deadline;
 
@@ -25,23 +27,47 @@ use crate::slot::Reached;
 use crate::world::Known;
 
 /// The fake game's names: one Bool, `FakeFlag_Done`, one map spot,
-/// `FakeHill_Child/FakeSpot`, and one item, `FakeSling`. No game files.
+/// `FakeHill_Child/FakeSpot`, one item to give and wield, `FakeSling`, one enemy,
+/// `Enemy_FakeFoe`, and one event, `FakeFlow`. No game files: its map
+/// places one thing to land beside, `FakeSign`.
 pub fn known() -> Arc<Known> {
     let spot = Place::parse("FakeHill_Child/FakeSpot").expect("a map spot");
     Arc::new(Known {
-        gd: Arc::new(GameData::default().with_bool("FakeFlag_Done")),
+        gd: Arc::new(givable(
+            GameData::default().with_bool("FakeFlag_Done"),
+            &["FakeSling"],
+        )),
         places: [spot].into(),
         items: vec!["FakeSling".into()],
+        enemies: vec!["Enemy_FakeFoe".into()],
+        events: Arc::new(["FakeFlow".to_owned()].into()),
         files: None,
     })
 }
 
-/// A typed refusal of the library's.
+/// Where the fake map's `FakeSign` puts Link.
+pub const SIGN: [f32; 3] = [4.0, 5.0, 6.0];
+
+/// A typed refusal of the library's, or an apply it halted part way.
 #[derive(Clone)]
 pub enum Refusal {
     Target(target::Refused),
     Warp(arrive::Refused),
     Gear(gear::Refused),
+    Slay(slay::Refused),
+    Halted(Halted),
+}
+
+impl From<slay::Refused> for Refusal {
+    fn from(refused: slay::Refused) -> Self {
+        Self::Slay(refused)
+    }
+}
+
+impl From<Halted> for Refusal {
+    fn from(halted: Halted) -> Self {
+        Self::Halted(halted)
+    }
 }
 
 impl From<target::Refused> for Refusal {
@@ -285,6 +311,24 @@ impl Play for Fake {
         Ok(lines.iter().map(goal).collect())
     }
 
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let Some(near) = &setup.near else {
+            return Ok(None);
+        };
+        let map = match &setup.spawn {
+            Some(spawn) => Place::parse(spawn)?.map,
+            None => {
+                self.fakes.states.fetch_add(1, Ordering::SeqCst);
+                self.fakes.map.lock().unwrap().clone()
+            }
+        };
+        ensure!(
+            near == "FakeSign",
+            "{map} places no {near}. Nearest: FakeSign"
+        );
+        Ok(Some(SIGN))
+    }
+
     fn dismiss(&mut self) -> Result<Dismissed> {
         let fakes = &self.fakes;
         if !fakes.open.load(Ordering::SeqCst) {
@@ -312,6 +356,10 @@ impl Play for Fake {
             Some(Refusal::Target(refused)) => return Err(refused.into()),
             Some(Refusal::Warp(refused)) => return Err(refused.into()),
             Some(Refusal::Gear(refused)) => return Err(refused.into()),
+            Some(Refusal::Slay(refused)) => return Err(refused.into()),
+            Some(Refusal::Halted(halted)) => {
+                return Err(anyhow!("the fake grant was lost").context(halted));
+            }
             None => {}
         }
         bail!("the fake game has no parts a verb takes")

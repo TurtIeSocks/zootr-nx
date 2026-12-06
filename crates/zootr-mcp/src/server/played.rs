@@ -75,6 +75,40 @@ pub(super) fn reached(said: &Value) {
     assert!(why.contains("the fake game has no parts"), "{said}");
 }
 
+/// `calls` on a game with no parts, run three ways: on a quiet screen
+/// each reaches it, a frame each in turn; on a busy screen each is
+/// refused but one that goes through it; past the run's box each is
+/// refused.
+pub(super) async fn gated(calls: &[(&'static str, Value)]) {
+    use crate::fake_world::call;
+    let (client, world) = playing().await;
+    for (n, (tool, args)) in calls.iter().enumerate() {
+        let said = call(&client, tool, args.clone()).await;
+        reached(&said);
+        assert_eq!(said["frame"], format!("f{:03}", n + 1), "{said}");
+    }
+    world.fakes.opening(true);
+    let (tool, args) = &calls[0];
+    let busy = call(&client, tool, args.clone()).await;
+    assert_eq!(busy["open"], true, "{busy}");
+    for (tool, args) in calls {
+        let said = call(&client, tool, args.clone()).await;
+        let through = PLAYED
+            .iter()
+            .any(|t| t.name == *tool && t.role == Role::Clears);
+        match through {
+            true => reached(&said),
+            false => assert_eq!(said["outcome"], "screen busy", "{said}"),
+        }
+    }
+    world.pass(crate::fake_world::QUICK.minute * 20);
+    for (tool, args) in calls {
+        let said = call(&client, tool, args.clone()).await;
+        assert_eq!(said["outcome"], "box over", "{said}");
+    }
+    client.cancel().await.unwrap();
+}
+
 #[tokio::test]
 async fn start_says_the_open_question_and_the_card() {
     let (server, world) =

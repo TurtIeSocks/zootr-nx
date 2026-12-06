@@ -89,7 +89,7 @@ impl Server {
     }
 
     #[tool(
-        description = "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read and warp's hold take). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more."
+        description = "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more."
     )]
     async fn find(
         &self,
@@ -320,6 +320,7 @@ mod tests {
             ("around", json!({ "radius": 8.0 })),
             ("read", json!({ "names": ["FakeFlag_Done"] })),
             ("find", json!({ "text": "fake", "kind": "thing" })),
+            ("find", json!({ "text": "fake", "kind": "event" })),
         ] {
             let said = call(&client, tool, args).await;
             reached(&said);

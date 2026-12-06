@@ -1,7 +1,7 @@
 [
   {
     "name": "act",
-    "description": "Play one of Link's tricks: a backflip, a sidehop, a roll, a jump attack or a slash. Says how far and which way it took him, by clock hour, and whether that was the trick's way. A slash with TARGET walks up to it and swings, and says whether the evidence shows a hit: its Life, whether it went, the flags that moved.",
+    "description": "Play one of Link's tricks: a backflip, a sidehop, a roll, a jump attack or a slash. Says how far and which way it took him, by clock hour, and whether that was the trick's way; a slash swings where he stands and says the steps it pressed. A slash with TARGET walks up to it and swings, and says whether the evidence shows a hit on it: its Life, whether it went, the flags that moved.",
     "inputSchema": {
       "$defs": {
         "Move": {
@@ -95,7 +95,7 @@
   },
   {
     "name": "apply",
-    "description": "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it.",
+    "description": "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it; goals alone are read, not written. A write that fails part way says what it wrote, the job that failed and those it never reached.",
     "inputSchema": {
       "$defs": {
         "Side": {
@@ -121,7 +121,7 @@
         },
         "give": {
           "default": [],
-          "description": "Items to give, one each, by the names `find` of kind item gives.\nFor example `[\"ITEM\"]`.",
+          "description": "Items to give, one each, by the names `find` of kind item gives: a\nstart's word, an item's name, or a progressive line's. For example\n`[\"bombs\"]`.",
           "items": {
             "type": "string"
           },
@@ -129,7 +129,7 @@
         },
         "goals": {
           "default": [],
-          "description": "`NAME=VALUE` goals: read before anything is written, and those that\nalready hold are said. For example `[\"NAME=true\"]`.",
+          "description": "`NAME=VALUE` goals: read before anything is written, and those that\nalready hold are said. Alone, only read. For example\n`[\"NAME=true\"]`.",
           "items": {
             "type": "string"
           },
@@ -226,7 +226,7 @@
   },
   {
     "name": "find",
-    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read and warp's hold take). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
+    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
     "inputSchema": {
       "$defs": {
         "Kind": {
@@ -250,6 +250,11 @@
             {
               "const": "flag",
               "description": "GameData names, as read and warp's hold take them.",
+              "type": "string"
+            },
+            {
+              "const": "event",
+              "description": "Event names, as play takes them.",
               "type": "string"
             }
           ]
@@ -434,7 +439,7 @@
   },
   {
     "name": "play",
-    "description": "Play an event of the game by its flow's name, with Link as its starter. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it.",
+    "description": "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -547,7 +552,7 @@
   },
   {
     "name": "slay",
-    "description": "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. Says each enemy and what became of it: died, felled, never woke or out of time.",
+    "description": "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {

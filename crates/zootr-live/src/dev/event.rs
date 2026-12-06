@@ -1,7 +1,8 @@
-//! `play`: an event started by name, as a trigger starts it. The library
+//! `play`: an event started by name, as a trigger starts it. The dump
 //! can't know every name a seed's game has (a seed adds its own), so
-//! nothing is refused: an event that didn't start is offered the dump's
-//! events like it.
+//! [`Dev::play`] refuses nothing: an event that didn't start is offered
+//! the dump's events like it. The installed seed's own table
+//! ([`installed`]) holds them all.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -9,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_formats::{BymlDoc, Romfs};
 use serde::Serialize;
 
 use super::{Dev, PLAY_WAIT, Request, TICK};
@@ -57,6 +58,55 @@ pub fn events(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
     EVENTS.get(romfs, || {
         Ok(Arc::new(rsdb::events(romfs)?.into_keys().collect()))
     })
+}
+
+/// Every event the installed seed's game starts by name: the seed's event
+/// table, which it writes whole with the events it adds, else the dump's
+/// when the target holds none, as a game with no seed's reads it.
+pub fn installed(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
+    let rel = rsdb::path(rsdb::EVENTS);
+    let seed = crate::config::Config::load()
+        .and_then(|c| Ok(c.target()?.mod_dir.join("romfs").join(&rel)))
+        .and_then(|file| Ok(std::fs::read(file)?));
+    match seed {
+        Ok(raw) => {
+            let doc = BymlDoc::parse(&romfs.dicts().decompress(&rel, &raw)?)?;
+            Ok(Arc::new(rsdb::runs(&doc).into_keys().collect()))
+        }
+        Err(_) => events(romfs),
+    }
+}
+
+/// An event no row of the game's event table names.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Unknown {
+    pub event: String,
+    /// The table's events nearest it.
+    pub like: Vec<String>,
+}
+
+impl fmt::Display for Unknown {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{} is no event the game starts by name", self.event)?;
+        match self.like.as_slice() {
+            [] => Ok(()),
+            like => write!(f, ". Like it: {}", like.join(", ")),
+        }
+    }
+}
+
+impl std::error::Error for Unknown {}
+
+/// `event`, when `events` (the game's table, [`installed`]) has it;
+/// refused with those like it otherwise.
+pub fn known(event: &str, events: &BTreeSet<String>) -> Result<(), Unknown> {
+    match events.contains(event) {
+        true => Ok(()),
+        false => Err(Unknown {
+            event: event.into(),
+            like: like(event, events),
+        }),
+    }
 }
 
 /// The names in `events` nearest `event`, none when it is one of them.
@@ -158,6 +208,18 @@ mod tests {
             "the dump has it"
         );
         assert!(like("Zzz_FakeOther", &names()).is_empty(), "nothing near");
+    }
+
+    #[test]
+    fn an_event_the_table_lacks_is_refused_with_those_like_it() {
+        assert!(known("FakeEvent_0010", &names()).is_ok());
+        let unknown = known("FakeEvent_001", &names()).unwrap_err();
+        assert_eq!(unknown.like, ["FakeEvent_0010", "FakeEvent_0020"]);
+        assert_eq!(
+            unknown.to_string(),
+            "FakeEvent_001 is no event the game starts by name. Like it: FakeEvent_0010, \
+             FakeEvent_0020"
+        );
     }
 
     #[test]

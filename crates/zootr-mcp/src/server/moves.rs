@@ -6,7 +6,7 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use zootr_live::dev::fight::{self, Fought};
 use zootr_live::dev::moves::{self, Acted, Move};
 use zootr_live::nav::act::{self, Faced};
@@ -15,7 +15,7 @@ use zootr_live::nav::shove::{self, Contact, Moved};
 use zootr_live::nav::trace::{self, Step, Traced};
 use zootr_live::target::Target;
 
-use super::{Server, Tool, argued, first, graced, told};
+use super::{Server, Tool, argued, first, graced, targeted, told};
 use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::Said;
@@ -92,10 +92,9 @@ impl Server {
             Ok((hour, argued("secs", shove::held(moving.secs))?))
         };
         let verb = |game: Reached, _: &Runner, (hour, secs)| {
-            let (romfs, dump) = (game.reader.romfs(), game.reader.game());
-            Ok(moved(&shove::moved(
-                game.dev, game.input, romfs, dump, hour, secs,
-            )?))
+            let (romfs, dump) = game.reader.files();
+            let moved_by = shove::moved(game.dev, game.input, romfs, dump, hour, secs)?;
+            Ok(moved(&moved_by))
         };
         self.reaching(MOVE, moving, &context, ready, verb).await
     }
@@ -108,11 +107,9 @@ impl Server {
         Parameters(facing): Parameters<Facing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, _: &Known, facing: Facing| {
-            argued("target", facing.target.parse::<Target>())
-        };
+        let ready = |_: &Runner, _: &Known, facing: Facing| targeted("target", &facing.target);
         let verb = |game: Reached, _: &Runner, target: Target| {
-            let (romfs, dump) = (game.reader.romfs(), game.reader.game());
+            let (romfs, dump) = game.reader.files();
             let faced = act::faced(game.dev, game.input, romfs, dump, &target)?;
             Ok(face_said(&faced))
         };
@@ -120,7 +117,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Play one of Link's tricks: a backflip, a sidehop, a roll, a jump attack or a slash. Says how far and which way it took him, by clock hour, and whether that was the trick's way. A slash with TARGET walks up to it and swings, and says whether the evidence shows a hit: its Life, whether it went, the flags that moved."
+        description = "Play one of Link's tricks: a backflip, a sidehop, a roll, a jump attack or a slash. Says how far and which way it took him, by clock hour, and whether that was the trick's way; a slash swings where he stands and says the steps it pressed. A slash with TARGET walks up to it and swings, and says whether the evidence shows a hit on it: its Life, whether it went, the flags that moved."
     )]
     async fn act(
         &self,
@@ -132,7 +129,7 @@ impl Server {
             _ => ACT,
         };
         let ready = |_: &Runner, _: &Known, acting: Acting| match (acting.trick, acting.target) {
-            (Move::Slash, Some(target)) => Ok(Trick::Slash(argued("target", target.parse())?)),
+            (Move::Slash, Some(target)) => Ok(Trick::Slash(targeted("target", &target)?)),
             (_, Some(_)) => Err(Said::refused("bad target", "only a slash takes a target").into()),
             (trick, None) => Ok(Trick::Move(trick)),
         };
@@ -190,15 +187,24 @@ fn acted(game: Reached, _: &Runner, trick: Trick) -> anyhow::Result<Said> {
     match trick {
         Trick::Move(trick) => Ok(tricked(&moves::act(dev, input, trick)?)),
         Trick::Slash(target) => {
-            let files = (reader.romfs(), reader.game());
+            let files = reader.files();
             let hash = target.hash(dev, files.0)?;
             Ok(slashed(&fight::slash(dev, gd, input, files, hash)?))
         }
     }
 }
 
-/// A trick's answer: done as its word when it took Link its way.
+/// A trick's answer: done as its word when it took Link its way. A
+/// slash goes no way: done as swung, with the steps it pressed.
 fn tricked(acted: &Acted) -> Said {
+    if acted.hour.is_none() {
+        let steps = &acted.trace.steps;
+        let evidence = json!({ "move": acted.r#move, "steps": steps });
+        return Said {
+            evidence: Some(evidence),
+            ..Said::done("swung", format!("pressed {}", steps.join(", ")))
+        };
+    }
     let word = serde_json::to_value(acted.r#move).expect("a move is a word");
     let word = match acted.went_right {
         true => word.as_str().unwrap_or("moved").to_owned(),
@@ -223,19 +229,26 @@ fn slashed(fought: &Fought) -> Said {
 }
 
 /// `press`'s steps, each read by the control grammar: refused when there
-/// are none, one is a shot, or together they outlast the call.
+/// are none, one asks for a shot in any form, or together they outlast
+/// the call.
 fn stepped(texts: &[String]) -> Result<Vec<Step>, Box<Said>> {
     if texts.is_empty() {
         return Err(Said::refused("nothing to press", "give at least one step").into());
     }
-    let steps: Vec<Step> = argued("step", texts.iter().map(|t| Step::parse(t)).collect())?;
-    if steps.contains(&Step::Shot) {
-        let why = "a shot saves nothing here: every act saves a frame already, and `frame` \
-                   saves the picture now as evidence";
+    if texts.iter().any(|t| shot(t)) {
+        let why = "a shot takes no picture here: every act saves a frame; `frame` saves one now";
         return Err(Said::refused("bad step", why).into());
     }
+    let steps: Vec<Step> = argued("step", texts.iter().map(|t| Step::parse(t)).collect())?;
     argued("steps", trace::timed(&steps, trace::SETTLE))?;
     Ok(steps)
+}
+
+/// Whether a step's `text` asks for a shot, alone, held or with a button.
+fn shot(text: &str) -> bool {
+    let head = text.split('~').next().unwrap_or(text);
+    head.split('+')
+        .any(|part| part.trim().eq_ignore_ascii_case("shot"))
 }
 
 /// `press`'s answer: how far Link went, his rise and his fall.
@@ -263,25 +276,21 @@ mod tests {
     use zootr_live::nav::trace::Sample;
 
     use super::*;
-    use crate::fake_world::{Client, QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::fake_world::call;
+    use crate::server::played::{gated, playing, unread};
 
     /// A placement hash past what a client reads as a number exactly.
     const HASH: u64 = 0xfa4e_0000_0000_0001;
 
-    /// Each tool once on a game with no parts: all reach it.
-    async fn acted(client: &Client) -> Vec<Value> {
-        let mut said = vec![];
-        for (tool, args) in [
+    /// Each tool once, as a game with no parts takes it.
+    fn acts() -> Vec<(&'static str, Value)> {
+        vec![
             ("move", json!({ "hour": 12, "secs": 1.0 })),
             ("face", json!({ "target": "1,2,3" })),
             ("act", json!({ "move": "backflip" })),
             ("act", json!({ "move": "slash", "target": "FakeDoor" })),
             ("press", json!({ "steps": ["ZL~0.3", "ZL+LUp+X~0.3"] })),
-        ] {
-            said.push(call(client, tool, args).await);
-        }
-        said
+        ]
     }
 
     #[tokio::test]
@@ -310,48 +319,24 @@ mod tests {
         ] {
             unread(&client, &world, tool, args, outcome).await;
         }
-        let shot = json!({ "steps": ["A", "shot"] });
-        let said = unread(&client, &world, "press", shot, "bad step").await;
-        assert!(said["why"].as_str().unwrap().contains("`frame`"), "{said}");
-        let first = acted(&client).await;
-        assert_eq!(first[0]["frame"], "f001", "no refusal took a frame");
+        for steps in [json!(["A", "shot"]), json!(["Shot~0.1"]), json!(["A+shot"])] {
+            let shot = json!({ "steps": steps });
+            let said = unread(&client, &world, "press", shot, "bad step").await;
+            let why = said["why"].as_str().unwrap();
+            assert!(
+                why.contains("every act saves a frame; `frame` saves one now"),
+                "{said}"
+            );
+        }
+        let (tool, args) = acts().remove(0);
+        let first = call(&client, tool, args).await;
+        assert_eq!(first["frame"], "f001", "no refusal took a frame: {first}");
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
-    async fn each_act_reaches_the_game_and_its_answer_gives_its_frame() {
-        let (client, _world) = playing().await;
-        let said = acted(&client).await;
-        for (said, frame) in said.iter().zip(["f001", "f002", "f003", "f004", "f005"]) {
-            reached(said);
-            assert_eq!(said["frame"], frame, "{said}");
-        }
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn past_the_box_every_one_is_refused() {
-        let (client, world) = playing().await;
-        world.pass(QUICK.minute * 20);
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "box over", "{said}");
-        }
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn a_busy_screen_refuses_the_acts_and_lets_press_through() {
-        let (client, world) = playing().await;
-        world.fakes.opening(true);
-        let busy = call(&client, "face", json!({ "target": "1,2,3" })).await;
-        assert_eq!(busy["open"], true, "{busy}");
-        let said = acted(&client).await;
-        for said in &said[..4] {
-            assert_eq!(said["outcome"], "screen busy", "{said}");
-        }
-        reached(&said[4]);
-        assert!(said[4]["frame"].is_string(), "{}", said[4]);
-        client.cancel().await.unwrap();
+    async fn each_reaches_the_game_unless_the_box_is_over_or_the_screen_busy_but_press() {
+        gated(&acts()).await;
     }
 
     #[test]
@@ -462,7 +447,7 @@ mod tests {
         assert_eq!(evidence["end"], json!([3.0, 0.5, 4.0]));
         let trick = |went_right| Acted {
             r#move: Move::SidehopLeft,
-            hour: 9,
+            hour: Some(9),
             went_right,
             trace: traced(),
         };
@@ -481,12 +466,37 @@ mod tests {
     }
 
     #[test]
+    fn a_bare_slash_is_done_as_swung_with_its_steps_and_no_way() {
+        let slash = Acted {
+            r#move: Move::Slash,
+            hour: None,
+            went_right: true,
+            trace: Traced {
+                steps: vec!["ZL~0.3".into(), "ZL+Y~0.2".into()],
+                ..traced()
+            },
+        };
+        let said = tricked(&slash);
+        assert_eq!(
+            (said.kind, said.outcome.as_str(), said.why.as_str()),
+            (crate::Kind::Done, "swung", "pressed ZL~0.3, ZL+Y~0.2")
+        );
+        let evidence = said.evidence.unwrap();
+        assert_eq!(
+            evidence,
+            json!({ "move": "slash", "steps": ["ZL~0.3", "ZL+Y~0.2"] }),
+            "no way, no distance"
+        );
+    }
+
+    #[test]
     fn a_slash_is_done_on_the_evidence_of_a_hit_its_target_as_text() {
         let fought = |life| Fought {
             r#move: Move::Slash,
             target: HASH,
             off: 1.0,
             life,
+            live: true,
             there: true,
             hearts: (12, 12),
             flags: vec![],
@@ -507,6 +517,17 @@ mod tests {
         assert_eq!(
             (missed.kind, missed.outcome.as_str()),
             (crate::Kind::GaveUp, "no hit")
+        );
+        let never = Fought {
+            live: false,
+            there: false,
+            ..fought(None)
+        };
+        let never = slashed(&never);
+        assert_eq!(
+            (never.kind, never.outcome.as_str()),
+            (crate::Kind::GaveUp, "no hit"),
+            "a target never there wasn't hit: {never}"
         );
     }
 }

@@ -11,7 +11,7 @@ use zootr_live::dev::{self, Lines, Quarry, Slain};
 use zootr_live::nav::shove;
 use zootr_live::target::Target;
 
-use super::{Server, Tool, argued, first, graced, told};
+use super::{Server, Tool, argued, first, graced, targeted, told, typed};
 use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::Said;
@@ -65,9 +65,9 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, pushing: Pushing| {
-            let target = argued("target", pushing.target.parse::<Target>())?;
+            let target = targeted("target", &pushing.target)?;
             let toward = match (&pushing.to, pushing.dir) {
-                (Some(to), None) => Toward::Goal(argued("to", to.parse())?),
+                (Some(to), None) => Toward::Goal(targeted("to", to)?),
                 (None, Some(dir)) => Toward::Hour(argued("dir", shove::hour(dir))?),
                 _ => return Err(Said::refused("bad way", "give to or dir, one of them").into()),
             };
@@ -78,23 +78,26 @@ impl Server {
     }
 
     #[tool(
-        description = "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. Says each enemy and what became of it: died, felled, never woke or out of time."
+        description = "Beat enemies for real, so each runs its own death (its drop, its token, its defeat event): the one a placement's hash names, every one of a name, or every one near Link, within 30 m. A name no enemy of the game has is refused, and so is a call with no enemy in reach, before anything is written. Says each enemy and what became of it: died, felled, never woke or out of time."
     )]
     async fn slay(
         &self,
         Parameters(slaying): Parameters<Slaying>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, _: &Known, slaying: Slaying| {
+        let ready = |_: &Runner, known: &Known, slaying: Slaying| {
             let Some(text) = slaying.target else {
                 return Ok(None);
             };
-            let target = argued("target", text.parse::<Target>())?;
-            if target.point().is_some() {
+            if targeted("target", &text)?.point().is_some() {
                 let why = format!("{text} is a point: this takes a placement's hash or a name");
                 return Err(Said::refused("bad target", why).into());
             }
-            Ok(Some(Quarry::parse(&text)))
+            let quarry = Quarry::parse(&text);
+            if let Quarry::Name(name) = &quarry {
+                dev::hunted(name, &known.enemies).map_err(typed)?;
+            }
+            Ok(Some(quarry))
         };
         let verb = |game: Reached, _: &Runner, quarry: Option<Quarry>| {
             let (dev, romfs) = (game.dev, game.reader.romfs());
@@ -118,10 +121,10 @@ fn pushed(
     let Reached {
         dev, reader, input, ..
     } = game;
-    let romfs = reader.romfs();
+    let (romfs, dump) = reader.files();
     let hash = target.hash(dev, romfs)?;
     let toward = match toward {
-        Toward::Goal(goal) => push::Toward::Goal(goal.spot(dev, romfs, reader.game())?),
+        Toward::Goal(goal) => push::Toward::Goal(goal.spot(dev, romfs, dump)?),
         Toward::Hour(hour) => push::Toward::Hour(hour),
     };
     let pushed = push::push(dev, input, romfs, hash, toward, way, push::STEPS)?;
@@ -162,28 +165,27 @@ mod tests {
     use zootr_live::dev::push::Stepped;
     use zootr_live::target::Refused;
 
+    use zootr_live::dev::slay;
+
     use super::*;
-    use crate::fake_world::{Client, QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::fake_world::call;
+    use crate::server::played::{gated, playing, unread};
 
     /// A placement hash past what a client reads as a number exactly.
     const HASH: u64 = 0xfa4e_0000_0000_0001;
 
-    /// Each act once on a game with no parts: all reach it.
-    async fn acted(client: &Client) -> Vec<Value> {
-        let mut said = vec![];
-        for (tool, args) in [
+    /// Each act once, as a game with no parts takes it.
+    fn acts() -> Vec<(&'static str, Value)> {
+        vec![
             ("push", json!({ "target": "FakeBlock", "dir": 12 })),
             (
                 "push",
                 json!({ "target": "FakeBlock", "to": "1,2,3", "pull": true }),
             ),
-            ("slay", json!({ "target": "FakeEnemy" })),
+            ("slay", json!({ "target": "Enemy_FakeFoe" })),
+            ("slay", json!({ "target": HASH.to_string() })),
             ("slay", json!({})),
-        ] {
-            said.push(call(client, tool, args).await);
-        }
-        said
+        ]
     }
 
     #[tokio::test]
@@ -208,19 +210,42 @@ mod tests {
         ] {
             unread(&client, &world, tool, args, outcome).await;
         }
-        let first = acted(&client).await;
-        assert_eq!(first[0]["frame"], "f001", "no refusal took a frame");
+        let made_up = json!({ "target": "Enemy_FakeFoes" });
+        let said = unread(&client, &world, "slay", made_up, "unnamed").await;
+        assert_eq!(said["evidence"]["closest"], json!(["Enemy_FakeFoe"]));
+        assert!(
+            said["why"]
+                .as_str()
+                .unwrap()
+                .contains("`find` of kind thing"),
+            "{said}"
+        );
+        let (tool, args) = acts().remove(0);
+        let first = call(&client, tool, args).await;
+        assert_eq!(first["frame"], "f001", "no refusal took a frame: {first}");
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
-    async fn each_act_reaches_the_game_and_its_answer_gives_its_frame() {
-        let (client, _world) = playing().await;
-        let said = acted(&client).await;
-        for (said, frame) in said.iter().zip(["f001", "f002", "f003", "f004"]) {
-            reached(said);
-            assert_eq!(said["frame"], frame, "{said}");
-        }
+    async fn each_act_reaches_the_game_unless_the_box_is_over_or_the_screen_busy() {
+        gated(&acts()).await;
+    }
+
+    #[tokio::test]
+    async fn no_enemy_in_reach_is_refused_with_no_frame() {
+        let (client, world) = playing().await;
+        world.fakes.refusing(slay::Refused::Unreached {
+            quarry: format!("placement {HASH}"),
+            within: dev::WITHIN,
+            room: false,
+        });
+        let said = call(&client, "slay", json!({ "target": HASH.to_string() })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("unreached")),
+            "{said}"
+        );
+        assert!(said.get("frame").is_none(), "{said}");
         client.cancel().await.unwrap();
     }
 
@@ -237,22 +262,6 @@ mod tests {
             "{said}"
         );
         assert!(said.get("frame").is_none(), "{said}");
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn past_the_box_and_on_a_busy_screen_both_are_refused() {
-        let (client, world) = playing().await;
-        world.fakes.opening(true);
-        let busy = call(&client, "slay", json!({})).await;
-        assert_eq!(busy["open"], true, "{busy}");
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "screen busy", "{said}");
-        }
-        world.pass(QUICK.minute * 20);
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "box over", "{said}");
-        }
         client.cancel().await.unwrap();
     }
 

@@ -75,6 +75,11 @@ impl Move {
         }
     }
 
+    /// Whether it takes Link somewhere: a slash swings where he stands.
+    pub fn travels(self) -> bool {
+        self != Move::Slash
+    }
+
     /// The clock hour it should take Link toward, from his facing.
     pub fn hour(self) -> u8 {
         match self {
@@ -91,8 +96,9 @@ impl Move {
 pub struct Acted {
     pub r#move: Move,
     /// Which way he went, by clock hour from his facing before it, and
-    /// whether that's the trick's own.
-    pub hour: u8,
+    /// whether that's the trick's own. No hour for a move that doesn't
+    /// travel, which can't go the wrong way.
+    pub hour: Option<u8>,
     pub went_right: bool,
     #[serde(flatten)]
     pub trace: Traced,
@@ -101,14 +107,17 @@ pub struct Acted {
 impl fmt::Display for Acted {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let t = &self.trace;
+        let Some(hour) = self.hour else {
+            return write!(f, "{:?}: pressed {}", self.r#move, t.steps.join(", "));
+        };
         let way = match self.went_right {
             true => "",
             false => " (not the trick's way)",
         };
         writeln!(
             f,
-            "{:?}: {:.2} m toward {}:00{way}",
-            self.r#move, t.flat, self.hour
+            "{:?}: {:.2} m toward {hour}:00{way}",
+            self.r#move, t.flat
         )?;
         write!(
             f,
@@ -132,10 +141,13 @@ pub fn judged(m: Move, yaw: f32, start: [f32; 3], end: [f32; 3]) -> (u8, bool) {
 pub fn act<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, m: Move) -> Result<Acted> {
     let yaw = dev.yaw()?;
     let trace = trace::trace(dev, input, &m.steps(), SETTLE, None)?;
-    let (hour, went_right) = judged(m, yaw, trace.start, trace.end);
+    let (hour, went_right) = match m.travels() {
+        true => judged(m, yaw, trace.start, trace.end),
+        false => (0, true),
+    };
     Ok(Acted {
         r#move: m,
-        hour,
+        hour: m.travels().then_some(hour),
         went_right,
         trace,
     })

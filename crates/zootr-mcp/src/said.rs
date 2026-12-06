@@ -7,8 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 use zootr::gamedata::GameData;
 use zootr::world::Era;
-use zootr_live::dev::UnknownPlace;
-use zootr_live::dev::arrive;
+use zootr_live::dev::{Ungiven, UnknownPlace, arrive, event, slay};
 use zootr_live::gear;
 use zootr_live::nav::bounds::Where;
 use zootr_live::target;
@@ -159,6 +158,19 @@ impl Said {
             (plain(refused), refused.to_string())
         } else if let Some(refused) = err.downcast_ref::<gear::Refused>() {
             (plain(refused), unwielded(refused))
+        } else if let Some(refused) = err.downcast_ref::<slay::Refused>() {
+            (plain(refused), unslain(refused))
+        } else if let Some(ungiven) = err.downcast_ref::<Ungiven>() {
+            let mut evidence = plain(ungiven);
+            evidence["refused"] = "ungiven".into();
+            (evidence, ungave(ungiven))
+        } else if let Some(unknown) = err.downcast_ref::<event::Unknown>() {
+            let mut evidence = plain(unknown);
+            evidence["refused"] = "unknown event".into();
+            (
+                evidence,
+                format!("{unknown}. `find` of kind event lists them"),
+            )
         } else {
             let unknown = err.downcast_ref::<UnknownPlace>()?;
             let mut evidence = plain(unknown);
@@ -278,6 +290,31 @@ fn unwielded(refused: &gear::Refused) -> String {
             format!("{refused}. `find` of kind item lists the names it takes")
         }
         _ => refused.to_string(),
+    }
+}
+
+/// An enemy the library refuses, in a line that points to `find` where a
+/// name is wrong.
+fn unslain(refused: &slay::Refused) -> String {
+    match refused {
+        slay::Refused::Unnamed { .. } => format!(
+            "{refused}. `find` of kind thing lists the placements of Link's map, its enemies \
+             among them"
+        ),
+        _ => refused.to_string(),
+    }
+}
+
+/// What can't be given, in a line that points to `find`.
+fn ungave(ungiven: &Ungiven) -> String {
+    let item = &ungiven.item;
+    let find = "`find` of kind item lists the names it takes";
+    match ungiven.closest.is_empty() {
+        true => format!("{item} isn't an item Link can be given: {find}"),
+        false => format!(
+            "{item} isn't an item Link can be given. Closest: {}. {find}",
+            ungiven.closest.join(", ")
+        ),
     }
 }
 

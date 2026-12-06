@@ -1,7 +1,6 @@
 //! The acts that write to the game rather than play it: `apply` and
 //! `play`.
 
-use anyhow::{anyhow, bail};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
@@ -10,10 +9,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zootr::config::TestSetup;
 use zootr::warp::Side;
-use zootr_live::dev::{self, Applied, Place, Started, event};
+use zootr_live::dev::{self, Applied, Goal, Halted, Place, Started, event};
 
-use super::{Server, Tool, first, graced, told};
+use super::{Server, Tool, first, graced, told, typed};
 use crate::boxes::Role;
+use crate::frame::Play;
 use crate::run::Runner;
 use crate::said::Said;
 use crate::slot::Reached;
@@ -29,8 +29,9 @@ pub struct Applying {
     /// A map spot MAP/SPOT to teleport to last, as `find` of kind place
     /// gives it. For example `MAP/SPOT`.
     pub spawn: Option<String>,
-    /// Items to give, one each, by the names `find` of kind item gives.
-    /// For example `["ITEM"]`.
+    /// Items to give, one each, by the names `find` of kind item gives: a
+    /// start's word, an item's name, or a progressive line's. For example
+    /// `["bombs"]`.
     #[serde(default)]
     pub give: Vec<String>,
     /// GameData values to write, `NAME=VALUE`, each name as `find` of kind
@@ -51,7 +52,8 @@ pub struct Applying {
     /// The hour to set, 0 to 23. For example `21`.
     pub hour: Option<u32>,
     /// `NAME=VALUE` goals: read before anything is written, and those that
-    /// already hold are said. For example `["NAME=true"]`.
+    /// already hold are said. Alone, only read. For example
+    /// `["NAME=true"]`.
     #[serde(default)]
     pub goals: Vec<String>,
 }
@@ -80,10 +82,16 @@ pub struct Playing {
     pub event: String,
 }
 
+/// What `apply` was asked: a setup to write, or goals alone to read.
+enum Asked {
+    Setup(TestSetup),
+    Goals(Vec<String>),
+}
+
 #[tool_router(router = writes, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it."
+        description = "Write a start's setup to the game: values, items, quest steps, the hour, then a teleport to SPAWN and a warp beside NEAR. The one tool that writes. Every name and value is checked first, and a setup with one bad line writes nothing and is refused with every bad line. Says what it did, and which goals held before it; goals alone are read, not written. A write that fails part way says what it wrote, the job that failed and those it never reached."
     )]
     async fn apply(
         &self,
@@ -92,29 +100,38 @@ impl Server {
     ) -> CallToolResult {
         let ready = |_: &Runner, known: &Known, applying: Applying| {
             let setup = applying.setup();
-            if setup.is_empty() {
-                return Err(Said::refused("nothing to apply", "give at least one field").into());
+            let written = TestSetup {
+                goals: Vec::new(),
+                side: None,
+                ..setup.clone()
+            };
+            if written.is_empty() && setup.goals.is_empty() {
+                let why = "give at least one field to write, or goals to read";
+                return Err(Said::refused("nothing to apply", why).into());
             }
             match refusals(known, &setup) {
-                bad if bad.is_empty() => Ok(setup),
-                bad => Err(bad_setup(bad).into()),
+                bad if !bad.is_empty() => Err(bad_setup(bad).into()),
+                _ if written.is_empty() => Ok(Asked::Goals(setup.goals)),
+                _ => Ok(Asked::Setup(setup)),
             }
         };
-        self.reaching(APPLY, applying, &context, ready, applied)
-            .await
+        self.played(APPLY, applying, &context, ready, applied).await
     }
 
     #[tool(
-        description = "Play an event of the game by its flow's name, with Link as its starter. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it."
+        description = "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it."
     )]
     async fn play(
         &self,
         Parameters(playing): Parameters<Playing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, _: &Known, playing: Playing| match playing.event.trim() {
-            "" => Err(Said::refused("bad event", "give an event's name").into()),
-            _ => Ok(playing.event),
+        let ready = |_: &Runner, known: &Known, playing: Playing| {
+            if playing.event.trim().is_empty() {
+                return Err(Said::refused("bad event", "give an event's name").into());
+            }
+            event::known(&playing.event, &known.events).map_err(typed)?;
+            Ok(playing.event)
         };
         let verb = |game: Reached, _: &Runner, event: String| {
             Ok(started(&game.dev.play(game.reader.romfs(), &event)?))
@@ -124,27 +141,28 @@ impl Server {
 }
 
 /// The library's refusal of each bad line of `setup`, by the run's names
-/// and map spots, the game unread. A `near` with no spawn is looked for
-/// in the verb, as only the game says which map Link is on.
+/// and map spots, the game unread, each worded as its tool words it. A
+/// `near` with no spawn is looked for in the verb, as only the game says
+/// which map Link is on.
 fn refusals(known: &Known, setup: &TestSetup) -> Vec<String> {
     let checked = TestSetup {
         near: setup.near.clone().filter(|_| setup.spawn.is_some()),
         ..setup.clone()
     };
-    // A spawn no exit arrives at, worded as `warp` words it.
-    let spawn = |spawn: &str| {
-        let arrives = dev::known(&Place::parse(spawn)?, &known.places);
-        arrives.map_err(|e| Said::refusal(&e).map_or(e, |said| anyhow!(said.why)))
-    };
+    let spawn = |spawn: &str| dev::known(&Place::parse(spawn)?, &known.places);
     let near = |looked: &TestSetup| match (&known.files, &looked.near) {
         (Some(files), _) => {
-            let unread = || bail!("Link's map is read once the game is reached");
+            let unread = || anyhow::bail!("Link's map is read once the game is reached");
             dev::near(files.romfs(), looked, unread)
         }
         (None, None) => Ok(None),
-        (None, Some(near)) => bail!("the game's files aren't here to find a spot beside {near}"),
+        (None, Some(near)) => {
+            anyhow::bail!("the game's files aren't here to find a spot beside {near}")
+        }
     };
-    dev::refused(&known.gd, &checked, spawn, near)
+    let bad = dev::refused(&known.gd, &checked, spawn, near);
+    let worded = |e: &anyhow::Error| Said::refusal(e).map_or_else(|| format!("{e:#}"), |s| s.why);
+    bad.iter().map(worded).collect()
 }
 
 /// A setup refused with every bad line.
@@ -155,25 +173,23 @@ fn bad_setup(bad: Vec<String>) -> Said {
     }
 }
 
-/// `apply`'s verb: the spot beside a `near` found on Link's map when
-/// there is no spawn, the one read before anything is written, then the
-/// setup applied.
-fn applied(game: Reached, _: &Runner, setup: TestSetup) -> anyhow::Result<Said> {
-    let Reached {
-        dev, reader, gd, ..
-    } = game;
-    let map = match (&setup.near, &setup.spawn) {
-        (Some(_), None) => Some(dev.state()?.map),
-        _ => None,
+/// `apply`'s verb: goals alone read; else the spot beside a `near` found
+/// (on Link's map without a spawn, the one read before anything is
+/// written), then the setup applied.
+fn applied(game: &mut dyn Play, _: &Runner, asked: Asked) -> anyhow::Result<Said> {
+    let setup = match asked {
+        Asked::Goals(lines) => return Ok(goals_said(&game.goals(&lines)?)),
+        Asked::Setup(setup) => setup,
     };
-    let near = dev::near(reader.romfs(), &setup, || {
-        map.ok_or_else(|| anyhow!("no map was read"))
-    });
-    let near = match near {
+    let near = match game.beside(&setup) {
         Ok(near) => near,
         Err(e) => return Ok(bad_setup(vec![format!("{e:#}")])),
     };
-    Ok(apply_said(&dev.apply(gd, &setup, near)?))
+    let applied = (game.reached()).and_then(|Reached { dev, gd, .. }| dev.apply(gd, &setup, near));
+    match applied {
+        Ok(applied) => Ok(apply_said(&applied)),
+        Err(e) => halted(e),
+    }
 }
 
 /// `apply`'s answer: what it did, and the goals that held before.
@@ -184,6 +200,31 @@ fn apply_said(applied: &Applied) -> Said {
         why.push_str(&format!("; held before: {held}"));
     }
     told(true, "applied", why, applied)
+}
+
+/// A write that failed part way, given up with what it wrote, the job
+/// that failed and those it never reached. Any other failure fails.
+fn halted(e: anyhow::Error) -> anyhow::Result<Said> {
+    let Some(halted) = e.downcast_ref::<Halted>() else {
+        return Err(e);
+    };
+    Ok(told(false, "halted", format!("{e:#}"), halted))
+}
+
+/// Goals alone, as the game holds them: nothing written.
+fn goals_said(goals: &[Goal]) -> Said {
+    let names = |met: bool| {
+        let names: Vec<&str> = (goals.iter())
+            .filter(|g| g.met == met)
+            .map(|g| g.name.as_str())
+            .collect();
+        match names.is_empty() {
+            true => "none".to_owned(),
+            false => names.join(", "),
+        }
+    };
+    let why = format!("held: {}; not held: {}", names(true), names(false));
+    told(true, "goals read", why, &json!({ "goals": goals }))
 }
 
 /// `play`'s answer: done once the event started.
@@ -201,25 +242,30 @@ mod tests {
     use serde_json::Value;
 
     use super::*;
-    use crate::fake_world::{Client, QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::fake_world::{Client, FakeWorld, call};
+    use crate::server::played::{gated, playing, reached, unread};
 
     /// A setup the fake's names pass.
     fn good() -> Value {
         json!({
             "spawn": "FakeHill_Child/FakeSpot",
+            "give": ["FakeSling"],
             "defaults": ["FakeFlag_Done=true"],
             "goals": ["FakeFlag_Done=true"],
             "hour": 21,
         })
     }
 
-    /// Each act once on a game with no parts: both reach it.
-    async fn acted(client: &Client) -> Vec<Value> {
-        let mut said = vec![];
-        for (tool, args) in [("apply", good()), ("play", json!({ "event": "FakeFlow" }))] {
-            said.push(call(client, tool, args).await);
-        }
+    /// Each act once, as a game with no parts takes it.
+    fn acts() -> Vec<(&'static str, Value)> {
+        vec![("apply", good()), ("play", json!({ "event": "FakeFlow" }))]
+    }
+
+    /// `args`' refusal, `outcome`, and its line, which names no command.
+    async fn refused(client: &Client, world: &FakeWorld, args: Value, outcome: &str) -> Value {
+        let said = unread(client, world, "apply", args, outcome).await;
+        let why = said["why"].as_str().unwrap();
+        assert!(!why.contains("zootr") && !why.contains('\n'), "{said}");
         said
     }
 
@@ -228,12 +274,12 @@ mod tests {
         let (client, world) = playing().await;
         for (args, outcome) in [
             (json!({}), "nothing to apply"),
+            (json!({ "side": "back" }), "nothing to apply"),
             (
                 json!({ "spawn": "FakeHill_Child/FakeNowhere" }),
                 "bad setup",
             ),
             (json!({ "spawn": "FakeHill_Child" }), "bad setup"),
-            (json!({ "give": ["FakeThing"] }), "bad setup"),
             (json!({ "defaults": ["FakeFlag_Done"] }), "bad setup"),
             (json!({ "defaults": ["FakeFlag_Done=7"] }), "bad setup"),
             (json!({ "defaults": ["FakeFlag_Gone=true"] }), "bad setup"),
@@ -245,61 +291,147 @@ mod tests {
                 "bad setup",
             ),
         ] {
-            let said = unread(&client, &world, "apply", args, outcome).await;
-            let why = said["why"].as_str().unwrap();
-            assert!(!why.contains("zootr") && !why.contains('\n'), "{said}");
+            refused(&client, &world, args, outcome).await;
         }
         let mixed = json!({
             "defaults": ["FakeFlag_Done=true", "FakeFlag_Gone=true"],
             "give": ["FakeThing"],
             "hour": 30,
         });
-        let said = unread(&client, &world, "apply", mixed, "bad setup").await;
+        let said = refused(&client, &world, mixed, "bad setup").await;
         let refusals = said["evidence"]["refusals"].as_array().unwrap();
         assert_eq!(
             refusals.len(),
             3,
             "every bad line, the good one not: {said}"
         );
-        unread(
-            &client,
-            &world,
-            "play",
-            json!({ "event": " " }),
-            "bad event",
-        )
-        .await;
-        let said = call(&client, "apply", json!({ "near": "FakeSign" })).await;
-        reached(&said);
-        assert_eq!(said["frame"], "f001", "no refusal took a frame: {said}");
+        let spawn = json!({ "spawn": "FakeHill_Child/FakeNowhere", "hour": 25 });
+        let said = refused(&client, &world, spawn, "bad setup").await;
+        let refusals = said["evidence"]["refusals"].as_array().unwrap();
+        assert_eq!(refusals.len(), 2, "both bad lines: {said}");
+        assert!(
+            refusals[0]
+                .as_str()
+                .unwrap()
+                .contains("isn't an arrival point"),
+            "the spawn worded as warp words it: {said}"
+        );
+        let (tool, args) = acts().remove(0);
+        let first = call(&client, tool, args).await;
+        assert_eq!(first["frame"], "f001", "no refusal took a frame: {first}");
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
-    async fn each_act_reaches_the_game_and_its_answer_gives_its_frame() {
-        let (client, _world) = playing().await;
-        let said = acted(&client).await;
-        for (said, frame) in said.iter().zip(["f001", "f002"]) {
-            reached(said);
-            assert_eq!(said["frame"], frame, "{said}");
-        }
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn past_the_box_and_on_a_busy_screen_both_are_refused() {
+    async fn a_give_takes_a_name_find_lists_and_refuses_a_made_up_one_with_the_closest() {
         let (client, world) = playing().await;
-        world.fakes.opening(true);
-        let busy = call(&client, "play", json!({ "event": "FakeFlow" })).await;
-        assert_eq!(busy["open"], true, "{busy}");
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "screen busy", "{said}");
-        }
-        world.pass(QUICK.minute * 20);
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "box over", "{said}");
-        }
+        let made_up = json!({ "give": ["FakeSlingz"] });
+        let said = refused(&client, &world, made_up, "bad setup").await;
+        assert_eq!(
+            said["why"],
+            "FakeSlingz isn't an item Link can be given. Closest: FakeSling. `find` of kind item \
+             lists the names it takes"
+        );
+        reached(&call(&client, "apply", json!({ "give": ["FakeSling"] })).await);
         client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_near_the_map_doesnt_place_is_refused_after_one_read_with_nothing_written() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (client, world) = playing().await;
+        let said = call(&client, "apply", json!({ "near": "FakeSignpost" })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("refused"), &json!("bad setup")),
+            "{said}"
+        );
+        assert!(
+            said["why"]
+                .as_str()
+                .unwrap()
+                .contains("places no FakeSignpost"),
+            "{said}"
+        );
+        assert!(said.get("frame").is_none(), "{said}");
+        assert_eq!(world.fakes.reaches.load(SeqCst), 0, "nothing was written");
+        reached(&call(&client, "apply", json!({ "near": "FakeSign" })).await);
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn goals_alone_are_read_and_nothing_written() {
+        let (client, world) = playing().await;
+        let goals = json!({ "goals": ["FakeFlag_Done=true", "FakeFlag_Done=false"] });
+        let said = call(&client, "apply", goals).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"], &said["why"]),
+            (
+                &json!("done"),
+                &json!("goals read"),
+                &json!("held: FakeFlag_Done; not held: FakeFlag_Done")
+            ),
+            "{said}"
+        );
+        assert_eq!(said["evidence"]["goals"][0]["met"], true, "{said}");
+        let reaches = world
+            .fakes
+            .reaches
+            .load(std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(reaches, 0, "nothing was written");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_write_that_fails_part_way_says_what_it_wrote() {
+        let (client, world) = playing().await;
+        world.fakes.refusing(Halted {
+            done: vec!["set FakeFlag_Done=true".into()],
+            failed: "give FakeSling".into(),
+            unreached: vec![
+                "set the hour to 21".into(),
+                "go to FakeHill_Child/FakeSpot".into(),
+            ],
+        });
+        let said = call(&client, "apply", good()).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"]),
+            (&json!("gave up"), &json!("halted")),
+            "{said}"
+        );
+        assert_eq!(
+            said["why"],
+            "did 1 of 4, then give FakeSling failed: the fake grant was lost"
+        );
+        let evidence = &said["evidence"];
+        assert_eq!(evidence["done"], json!(["set FakeFlag_Done=true"]));
+        assert_eq!(evidence["failed"], "give FakeSling");
+        assert_eq!(evidence["unreached"].as_array().unwrap().len(), 2);
+        assert!(said["frame"].is_string(), "a write saves its frame: {said}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn play_refuses_an_event_the_game_has_none_of_before_it_is_read() {
+        let (client, world) = playing().await;
+        for (event, outcome) in [(" ", "bad event"), ("FakeFlows", "unknown event")] {
+            let args = json!({ "event": event });
+            unread(&client, &world, "play", args, outcome).await;
+        }
+        let args = json!({ "event": "FakeFlowz" });
+        let said = unread(&client, &world, "play", args, "unknown event").await;
+        assert_eq!(said["evidence"]["like"], json!(["FakeFlow"]), "{said}");
+        assert_eq!(
+            said["why"],
+            "FakeFlowz is no event the game starts by name. Like it: FakeFlow. `find` of kind \
+             event lists them"
+        );
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn each_act_reaches_the_game_unless_the_box_is_over_or_the_screen_busy() {
+        gated(&acts()).await;
     }
 
     #[test]

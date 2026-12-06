@@ -5,11 +5,12 @@ use rmcp::model::CallToolResult;
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
+use zootr_live::dev::aim::Aimed;
 use zootr_live::dev::ocarina::{self, Played, Song};
 use zootr_live::gear::{self, Wielded};
 use zootr_live::target::Target;
 
-use super::{Server, Tool, argued, first, graced, told};
+use super::{Server, Tool, first, graced, targeted, told, typed};
 use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::Said;
@@ -49,12 +50,9 @@ impl Server {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         let ready = |_: &Runner, known: &Known, wielding: Wielding| {
-            let at = wielding.at.as_deref().map(str::parse::<Target>);
-            let at = argued("at", at.transpose())?;
-            if let Err(refused) = gear::wieldable(&wielding.name, &known.items, at.is_some()) {
-                let said = Said::refusal(&refused.into()).expect("an item's refusal is typed");
-                return Err(said.into());
-            }
+            let at = wielding.at.as_deref().map(|at| targeted("at", at));
+            let at = at.transpose()?;
+            gear::wieldable(&wielding.name, &known.items, at.is_some()).map_err(typed)?;
             Ok((wielding.name, at))
         };
         let verb = |game: Reached, _: &Runner, (name, at): (String, Option<Target>)| {
@@ -65,7 +63,7 @@ impl Server {
                 input,
                 ..
             } = game;
-            let (romfs, dump) = (reader.romfs(), reader.game());
+            let (romfs, dump) = reader.files();
             let wielded = gear::item(dev, gd, input, romfs, dump, &name, at.as_ref())?;
             Ok(wield_said(&wielded))
         };
@@ -89,8 +87,8 @@ impl Server {
     }
 }
 
-/// `item`'s answer: with a target, done as a hit only on its evidence;
-/// without, done as what ZR came to hold.
+/// `item`'s answer: with a target, done as a hit only on its evidence,
+/// its line the shot's; without, done as what ZR came to hold.
 fn wield_said(wielded: &Wielded) -> Said {
     let (done, word) = match (wielded.hit, wielded.equipped) {
         (Some(true), _) => (true, "hit"),
@@ -98,7 +96,25 @@ fn wield_said(wielded: &Wielded) -> Said {
         (None, true) => (true, "equipped"),
         (None, false) => (true, "already on"),
     };
-    told(done, word, first(wielded), wielded)
+    let why = wielded.aimed.as_ref().map_or_else(|| first(wielded), shot);
+    told(done, word, why, wielded)
+}
+
+/// What a shot was fired at and came to, and how far off the look was.
+fn shot(aimed: &Aimed) -> String {
+    let [x, y, z] = aimed.target;
+    let fired = aimed.fired.map_or("fired".into(), |n| format!("fired {n}"));
+    let word = if aimed.hit() {
+        "hit"
+    } else {
+        "no sign of a hit"
+    };
+    let (pitch, yaw) = aimed.off;
+    format!(
+        "{fired} {:?} at {x:.1},{y:.1},{z:.1}: {word}, the look {pitch:.1} deg off in pitch \
+         and {yaw:.1} in yaw",
+        aimed.item
+    )
 }
 
 /// `ocarina`'s answer: done once the game heard the song.
@@ -116,19 +132,15 @@ mod tests {
     use zootr_live::dev::aim::{Aimed, Weapon};
 
     use super::*;
-    use crate::fake_world::{Client, QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::fake_world::call;
+    use crate::server::played::{gated, playing, unread};
 
-    /// Each act once on a game with no parts: both reach it.
-    async fn acted(client: &Client) -> Vec<Value> {
-        let mut said = vec![];
-        for (tool, args) in [
+    /// Each act once, as a game with no parts takes it.
+    fn acts() -> Vec<(&'static str, Value)> {
+        vec![
             ("item", json!({ "name": "deku-shield" })),
             ("ocarina", json!({ "song": "zeldas-lullaby" })),
-        ] {
-            said.push(call(client, tool, args).await);
-        }
-        said
+        ]
     }
 
     #[tokio::test]
@@ -160,20 +172,15 @@ mod tests {
                 .unwrap()
                 .contains("`find` of kind item")
         );
-        let first = acted(&client).await;
-        assert_eq!(first[0]["frame"], "f001", "no refusal took a frame");
+        let (tool, args) = acts().remove(0);
+        let first = call(&client, tool, args).await;
+        assert_eq!(first["frame"], "f001", "no refusal took a frame: {first}");
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
-    async fn each_act_reaches_the_game_and_its_answer_gives_its_frame() {
-        let (client, _world) = playing().await;
-        let said = acted(&client).await;
-        for (said, frame) in said.iter().zip(["f001", "f002"]) {
-            reached(said);
-            assert_eq!(said["frame"], frame, "{said}");
-        }
-        client.cancel().await.unwrap();
+    async fn each_act_reaches_the_game_unless_the_box_is_over_or_the_screen_busy() {
+        gated(&acts()).await;
     }
 
     #[tokio::test]
@@ -191,22 +198,6 @@ mod tests {
         );
         assert_eq!(said["evidence"]["held"], json!(["FakeSword"]));
         assert!(said.get("frame").is_none(), "{said}");
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn past_the_box_and_on_a_busy_screen_both_are_refused() {
-        let (client, world) = playing().await;
-        world.fakes.opening(true);
-        let busy = call(&client, "ocarina", json!({ "song": "suns-song" })).await;
-        assert_eq!(busy["open"], true, "{busy}");
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "screen busy", "{said}");
-        }
-        world.pass(QUICK.minute * 20);
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "box over", "{said}");
-        }
         client.cancel().await.unwrap();
     }
 
@@ -255,8 +246,13 @@ mod tests {
         assert!(!hit["why"].as_str().unwrap().contains('\n'), "{hit}");
         let missed = wield_said(&wielded(Some(aimed(vec![])), true));
         assert_eq!(
-            (missed.kind, missed.outcome.as_str()),
-            (crate::Kind::GaveUp, "no hit")
+            (missed.kind, missed.outcome.as_str(), missed.why.as_str()),
+            (
+                crate::Kind::GaveUp,
+                "no hit",
+                "fired 1 Slingshot at 1.5,2.0,3.0: no sign of a hit, the look 0.5 deg off in \
+                 pitch and 1.0 in yaw"
+            )
         );
         let on = wield_said(&wielded(None, false));
         assert_eq!(

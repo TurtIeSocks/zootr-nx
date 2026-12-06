@@ -4,7 +4,7 @@
 use std::fmt;
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -12,7 +12,7 @@ use super::{Dev, Place, Request};
 use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
-use crate::{gamedata, inventory, keys, nearest, starting, steps, warp};
+use crate::{inventory, keys, nearest, starting, steps, warp};
 
 /// How long an [`Dev::apply`] takes at most: each grant's and quest
 /// step's settle, the teleport's land, and the warp beside `near`.
@@ -41,39 +41,23 @@ impl<M: Memory> Dev<M> {
             setup,
             near,
             |challenge, step| steps::check(gd, challenge, step),
-            |actor| plan_give(gd, actor, 1),
+            |word| gift(gd, word, 1),
         )?;
         let held = (self.goals(gd, setup).into_iter())
             .filter(|g| g.met)
             .map(|g| g.name)
             .collect();
+        let lines: Vec<String> = jobs.iter().map(Job::to_string).collect();
         let mut done = Vec::new();
-        for job in jobs {
-            match job {
-                Job::Set { hash, value, line } => {
-                    live::set(&self.game, self.global, hash, &value)?;
-                    done.push(format!("set {line}"));
-                }
-                Job::Give(actor, given) => {
-                    self.grant(given, false)?;
-                    done.push(format!("gave {actor}"));
-                }
-                Job::Step(challenge, step) => {
-                    self.step(&challenge, &step)?;
-                    done.push(format!("ran quest step {challenge}={step}"));
-                }
-                Job::Hour(hour) => {
-                    self.ask(&Request::Time(hour))?;
-                    done.push(format!("set the hour to {hour}"));
-                }
-                Job::Go(place) => {
-                    let went = self.go(&place)?;
-                    self.land(&place.map)?;
-                    done.push(format!("{went} to {place}"));
-                }
-                Job::Near(actor, at) => {
-                    let warped = self.warp(at)?;
-                    done.push(format!("{warped} beside {actor}"));
+        for (n, job) in jobs.into_iter().enumerate() {
+            match self.run(job) {
+                Ok(line) => done.push(line),
+                Err(e) => {
+                    return Err(e.context(Halted {
+                        failed: lines[n].clone(),
+                        unreached: lines[n + 1..].to_vec(),
+                        done,
+                    }));
                 }
             }
         }
@@ -81,6 +65,37 @@ impl<M: Memory> Dev<M> {
             done,
             met_before: held,
         })
+    }
+
+    /// One of Apply's jobs, and the line that says what it did.
+    fn run(&self, job: Job) -> Result<String> {
+        match job {
+            Job::Set { hash, value, line } => {
+                live::set(&self.game, self.global, hash, &value)?;
+                Ok(format!("set {line}"))
+            }
+            Job::Give(actor, gift) => {
+                self.grant(gift.grants, gift.level)?;
+                Ok(format!("gave {actor}"))
+            }
+            Job::Step(challenge, step) => {
+                self.step(&challenge, &step)?;
+                Ok(format!("ran quest step {challenge}={step}"))
+            }
+            Job::Hour(hour) => {
+                self.ask(&Request::Time(hour))?;
+                Ok(format!("set the hour to {hour}"))
+            }
+            Job::Go(place) => {
+                let went = self.go(&place)?;
+                self.land(&place.map)?;
+                Ok(format!("{went} to {place}"))
+            }
+            Job::Near(actor, at) => {
+                let warped = self.warp(at)?;
+                Ok(format!("{warped} beside {actor}"))
+            }
+        }
     }
 
     /// A test setup's goals as the game holds them now.
@@ -99,6 +114,60 @@ pub(super) enum Grant {
     Stock(u32, i32),
 }
 
+/// What giving one item does: its grants, and whether each gives the
+/// level Link needs next, as a chest's progressive item does.
+#[derive(Debug, Default, PartialEq)]
+pub(super) struct Gift {
+    pub grants: Vec<Grant>,
+    pub level: bool,
+}
+
+/// How giving `count` of `word` runs, by any name `find` of kind item
+/// lists: a progressive line's id or word gives the levels Link needs
+/// next, a start word the item it stands for, any other name that item
+/// ([`plan_give`]).
+pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
+    let line = crate::progressive::by_id(word).or_else(|| crate::progressive::by_word(word));
+    if let Some(line) = line {
+        ensure!(count >= 1, "a count is 1 or more");
+        let grants = (0..count).flat_map(|_| grants(line.top())).collect();
+        return Ok(Gift {
+            grants,
+            level: true,
+        });
+    }
+    let start = starting::WORDS.iter().find(|(w, _)| *w == word);
+    let actor = start.map_or(word, |&(_, a)| starting::chest_item(a).get());
+    Ok(Gift {
+        grants: plan_give(gd, actor, count)?,
+        level: false,
+    })
+}
+
+/// A give of what isn't an item Link can be given. `closest` are the
+/// names nearest it of those `find` of kind item lists.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Ungiven {
+    pub item: String,
+    pub closest: Vec<String>,
+}
+
+impl fmt::Display for Ungiven {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let item = &self.item;
+        write!(
+            f,
+            "{item} isn't an item Link can be given. `zootr items` lists them"
+        )?;
+        match self.closest.as_slice() {
+            [] => Ok(()),
+            closest => write!(f, ". Nearest: {}", closest.join(", ")),
+        }
+    }
+}
+
+impl std::error::Error for Ungiven {}
+
 /// What giving `count` of `actor` does, in order: the game's grant of it and
 /// of what comes with it, then its stock if there's more than one. A grant
 /// adds one, so the stock is set after it.
@@ -113,10 +182,17 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
             .iter()
             .any(|(_, a)| starting::chest_item(a).get() == actor);
     if !item {
-        let items =
-            (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
-        let near = nearest::offer(actor, items);
-        bail!("{actor} isn't an item Link can be given{near}");
+        let items = crate::find::listed(gd);
+        let closest = crate::find::ranked(actor, items.iter().map(String::as_str));
+        return Err(Ungiven {
+            item: actor.into(),
+            closest: closest
+                .into_iter()
+                .take(CLOSEST)
+                .map(str::to_owned)
+                .collect(),
+        }
+        .into());
     }
     let mut jobs = grants(actor);
     if count > 1 {
@@ -159,6 +235,9 @@ pub(super) fn grants(actor: &str) -> Vec<Grant> {
         .collect()
 }
 
+/// How many of the names nearest a bad item a refusal offers.
+const CLOSEST: usize = 5;
+
 /// One thing Apply does.
 #[derive(Debug, PartialEq)]
 pub(super) enum Job {
@@ -168,12 +247,46 @@ pub(super) enum Job {
         /// The `NAME=VALUE` line, for the report.
         line: String,
     },
-    /// An item, and what giving one of it does.
-    Give(String, Vec<Grant>),
+    /// An item, as the setup names it, and what giving one of it does.
+    Give(String, Gift),
     Step(String, String),
     Hour(u32),
     Go(Place),
     Near(String, [f32; 3]),
+}
+
+impl fmt::Display for Job {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Job::Set { line, .. } => write!(f, "set {line}"),
+            Job::Give(actor, _) => write!(f, "give {actor}"),
+            Job::Step(challenge, step) => write!(f, "run quest step {challenge}={step}"),
+            Job::Hour(hour) => write!(f, "set the hour to {hour}"),
+            Job::Go(place) => write!(f, "go to {place}"),
+            Job::Near(actor, _) => write!(f, "warp beside {actor}"),
+        }
+    }
+}
+
+/// An apply that failed part way: what it did, the job that failed, and
+/// the jobs it never reached. The failure's cause is the error it marks.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Halted {
+    pub done: Vec<String>,
+    pub failed: String,
+    pub unreached: Vec<String>,
+}
+
+impl fmt::Display for Halted {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let all = self.done.len() + 1 + self.unreached.len();
+        write!(
+            f,
+            "did {} of {all}, then {} failed",
+            self.done.len(),
+            self.failed
+        )
+    }
 }
 
 /// Everything Apply does for `setup`, in order: values, items, quest steps,
@@ -184,11 +297,16 @@ pub(super) fn plan(
     setup: &TestSetup,
     near: Option<[f32; 3]>,
     known: impl Fn(&str, &str) -> Result<()>,
-    give: impl Fn(&str) -> Result<Vec<Grant>>,
+    give: impl Fn(&str) -> Result<Gift>,
 ) -> Result<Vec<Job>> {
     let (jobs, bad) = jobs(setup, near, known, give);
-    ensure!(bad.is_empty(), "{}", bad.join("\n"));
+    ensure!(bad.is_empty(), "{}", lines(&bad).join("\n"));
     Ok(jobs)
+}
+
+/// Each of `errors` as a line.
+fn lines(errors: &[anyhow::Error]) -> Vec<String> {
+    errors.iter().map(|e| format!("{e:#}")).collect()
 }
 
 /// [`plan`]'s jobs, and a refusal for each line that makes none.
@@ -196,12 +314,12 @@ fn jobs(
     setup: &TestSetup,
     near: Option<[f32; 3]>,
     known: impl Fn(&str, &str) -> Result<()>,
-    give: impl Fn(&str) -> Result<Vec<Grant>>,
-) -> (Vec<Job>, Vec<String>) {
+    give: impl Fn(&str) -> Result<Gift>,
+) -> (Vec<Job>, Vec<anyhow::Error>) {
     let (mut jobs, mut bad) = (Vec::new(), Vec::new());
     let mut take = |job: Result<Job>| match job {
         Ok(job) => jobs.push(job),
-        Err(e) => bad.push(format!("{e:#}")),
+        Err(e) => bad.push(e),
     };
     for line in &setup.defaults {
         take(name_value(line).and_then(|(name, value)| {
@@ -213,7 +331,7 @@ fn jobs(
         }));
     }
     for actor in &setup.give {
-        take(give(actor).map(|grants| Job::Give(actor.clone(), grants)));
+        take(give(actor).map(|gift| Job::Give(actor.clone(), gift)));
     }
     for line in &setup.progress {
         take(steps::parse(line).and_then(|(challenge, step)| {
@@ -252,29 +370,32 @@ pub fn refusals(
     map: impl FnOnce() -> Result<String>,
 ) -> Vec<String> {
     let spawn = |spawn: &str| arrives(romfs, spawn, teleport);
-    refused(gd, setup, spawn, |looked| near(romfs, looked, map))
+    lines(&refused(gd, setup, spawn, |looked| {
+        near(romfs, looked, map)
+    }))
 }
 
-/// [`refusals`], with the spawn checked by `spawn` and the spot beside the
-/// setup's `near` found by `near` (as [`near`] finds it): for a caller
-/// that holds the map spots a live teleport takes.
+/// [`refusals`] as the errors themselves, a typed one kept typed, with
+/// the spawn checked by `spawn` and the spot beside the setup's `near`
+/// found by `near` (as [`near`] finds it): for a caller that holds the
+/// map spots a live teleport takes.
 pub fn refused(
     gd: &GameData,
     setup: &TestSetup,
     spawn: impl FnOnce(&str) -> Result<()>,
     near: impl FnOnce(&TestSetup) -> Result<Option<[f32; 3]>>,
-) -> Vec<String> {
+) -> Vec<anyhow::Error> {
     let mut bad = Vec::new();
     let spawn = setup.spawn.as_deref().map(spawn);
     let spawn_ok = !matches!(spawn, Some(Err(_)));
-    bad.extend(spawn.and_then(Result::err).map(|e| format!("{e:#}")));
+    bad.extend(spawn.and_then(Result::err));
     // Beside a spawn that isn't one, no spot can be looked for.
     let looked = TestSetup {
         near: setup.near.clone().filter(|_| spawn_ok),
         ..setup.clone()
     };
     let near = near(&looked).unwrap_or_else(|e| {
-        bad.push(format!("{e:#}"));
+        bad.push(e);
         None
     });
     let checked = TestSetup {
@@ -283,19 +404,16 @@ pub fn refused(
         ..setup.clone()
     };
     let steps = |challenge: &str, step: &str| steps::check(gd, challenge, step);
-    bad.extend(jobs(&checked, near, steps, |actor| plan_give(gd, actor, 1)).1);
+    bad.extend(jobs(&checked, near, steps, |word| gift(gd, word, 1)).1);
     let named = |line: &String| -> Result<()> {
         let (name, value) = name_value(line)?;
         gd.info(name)?.check(name, value)
     };
-    let goals = setup
-        .goals
-        .iter()
-        .filter_map(|g| named(g).err().map(|e| format!("{e:#}")));
+    let goals = setup.goals.iter().filter_map(|g| named(g).err());
     // A value's line that doesn't read is refused above already.
     let values = (setup.defaults.iter())
         .filter(|line| name_value(line).is_ok())
-        .filter_map(|line| named(line).err().map(|e| format!("{e:#}")));
+        .filter_map(|line| named(line).err());
     bad.extend(values.chain(goals));
     bad
 }
@@ -636,8 +754,8 @@ mod tests {
     const SPOT: [f32; 3] = [1.0, 2.0, 3.0];
 
     /// A `give` for [`plan`] that takes every item and grants nothing.
-    fn any(_: &str) -> Result<Vec<Grant>> {
-        Ok(Vec::new())
+    fn any(_: &str) -> Result<Gift> {
+        Ok(Gift::default())
     }
 
     #[test]
@@ -734,7 +852,7 @@ mod tests {
             |_, _| Ok(()),
             |actor| {
                 ensure!(actor != item::TOKEN_GERUDO, "{actor} isn't an item");
-                Ok(Vec::new())
+                Ok(Gift::default())
             },
         );
         let err = ungiven.unwrap_err().to_string();
@@ -771,7 +889,7 @@ mod tests {
             );
             Ok(None)
         };
-        let lines = refused(&gd, &bad, spawned, unlooked);
+        let lines = lines(&refused(&gd, &bad, spawned, unlooked));
         assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines[0].contains("FakeNowhere isn't a spot"), "{lines:?}");
     }

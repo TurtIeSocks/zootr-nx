@@ -47,7 +47,8 @@ pub struct Fought {
     pub off: f32,
     /// The target's Life left before and after, when it has one.
     pub life: Option<(i32, i32)>,
-    /// Whether its live actor was there after.
+    /// Whether its live actor was there before the swing, and after.
+    pub live: bool,
     pub there: bool,
     /// Link's hearts, in quarters, before and after.
     pub hearts: (i32, i32),
@@ -56,11 +57,11 @@ pub struct Fought {
 }
 
 impl Fought {
-    /// Whether the target took the hit: its Life dropped, it went, or a
-    /// flag changed.
+    /// Whether the target took the hit: it was there to take one, and its
+    /// Life dropped, it went, or a flag changed.
     pub fn hit(&self) -> bool {
         let hurt = self.life.is_some_and(|(was, now)| now < was);
-        hurt || !self.there || !self.flags.is_empty()
+        self.live && (hurt || !self.there || !self.flags.is_empty())
     }
 }
 
@@ -80,8 +81,10 @@ impl fmt::Display for Fought {
             Some((was, now)) => write!(f, "\nLife {was} -> {now}")?,
             None => write!(f, "\nno Life to read")?,
         }
-        if !self.there {
-            write!(f, "\ntarget gone")?;
+        match (self.live, self.there) {
+            (false, _) => write!(f, "\nno target there to hit")?,
+            (true, false) => write!(f, "\ntarget gone")?,
+            (true, true) => {}
         }
         let (was, now) = self.hearts;
         write!(f, "\nLink's hearts {was} -> {now} quarters")?;
@@ -120,7 +123,7 @@ pub fn slash<M: Memory, I: Input>(
     drive.face(at)?;
     drive.close_in(at, REACH)?;
     let off = crate::checks::flat(dev.link()?, at);
-    let (_, was) = life(dev, hash)?;
+    let (live, was) = life(dev, hash)?;
     let hearts = dev.hearts()?;
     let mut watch = Watch::start(dev, gd)?;
     trace::trace(dev, input, &steps(), SETTLE, None)?;
@@ -136,6 +139,7 @@ pub fn slash<M: Memory, I: Input>(
         target: hash,
         off,
         life: was.zip(now.or(Some(0))),
+        live,
         there,
         hearts: (hearts, dev.hearts()?),
         flags: evidence::lines(&flags),
@@ -160,6 +164,7 @@ mod tests {
             target: 1,
             off: 1.0,
             life,
+            live: true,
             there,
             hearts: (12, 12),
             flags: vec![],
@@ -169,5 +174,10 @@ mod tests {
         assert!(!fought(Some((3, 3)), true).hit());
         assert!(fought(None, false).hit());
         assert!(!fought(None, true).hit());
+        let never = Fought {
+            live: false,
+            ..fought(None, false)
+        };
+        assert!(!never.hit(), "a target never there took no hit");
     }
 }

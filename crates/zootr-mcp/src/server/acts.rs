@@ -21,7 +21,7 @@ use zootr_live::nav::went::{Done, Went};
 use zootr_live::play::Native;
 use zootr_live::target::Target;
 
-use super::{Server, Tool, argued, first, graced, told};
+use super::{Server, Tool, argued, first, graced, targeted, told};
 use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::{Link, Said};
@@ -141,7 +141,7 @@ impl Server {
                 let why = "a plan moves nothing: it takes neither use nor warp";
                 return Err(Said::refused("bad plan", why).into());
             }
-            Ok((argued("target", going.target.parse::<Target>())?, going))
+            Ok((targeted("target", &going.target)?, going))
         };
         self.reaching(tool, going, &context, ready, gone).await
     }
@@ -155,8 +155,7 @@ impl Server {
         Parameters(using): Parameters<Using>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready =
-            |_: &Runner, _: &Known, using: Using| argued("target", using.target.parse::<Target>());
+        let ready = |_: &Runner, _: &Known, using: Using| targeted("target", &using.target);
         self.reaching(USE, using, &context, ready, used).await
     }
 }
@@ -172,7 +171,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         input,
         deadline,
     } = game;
-    let files = (reader.romfs(), reader.game());
+    let files = reader.files();
     let hash = target.hash(dev, files.0)?;
     if going.plan {
         return planned(route::read(dev, files.0, files.1, hash));
@@ -253,7 +252,7 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
         turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
         Ok(())
     };
-    let files = (reader.romfs(), reader.game());
+    let files = reader.files();
     let touched = touched::touched(dev, gd, input, files, &target, None, opened)?;
     Ok(Said {
         frame: turn.and_then(Result::ok),
@@ -320,22 +319,18 @@ mod tests {
 
     use super::*;
     use crate::fake_world::{QUICK, call};
-    use crate::server::played::{playing, reached, unread};
+    use crate::server::played::{gated, playing, reached, unread};
 
     /// A placement hash past what a client reads as a number exactly.
     const HASH: u64 = 0xfa4e_0000_0000_0001;
 
-    /// Each act once on a game with no parts: all three reach it.
-    async fn acted(client: &crate::fake_world::Client) -> Vec<Value> {
-        let mut said = vec![];
-        for (tool, args) in [
+    /// Each act once, as a game with no parts takes it.
+    fn acts() -> Vec<(&'static str, Value)> {
+        vec![
             ("warp", json!({ "to": "FakeHill_Child/FakeSpot" })),
             ("go", json!({ "target": "FakeDoor" })),
             ("use", json!({ "target": "1,2,3" })),
-        ] {
-            said.push(call(client, tool, args).await);
-        }
-        said
+        ]
     }
 
     #[tokio::test]
@@ -378,24 +373,15 @@ mod tests {
         ] {
             unread(&client, &world, tool, args, outcome).await;
         }
-        let first = acted(&client).await;
-        assert_eq!(
-            first[0]["frame"], "f001",
-            "no refusal took a frame: {}",
-            first[0]
-        );
+        let (tool, args) = acts().remove(0);
+        let first = call(&client, tool, args).await;
+        assert_eq!(first["frame"], "f001", "no refusal took a frame: {first}");
         client.cancel().await.unwrap();
     }
 
     #[tokio::test]
-    async fn each_act_reaches_the_game_and_its_answer_gives_its_frame() {
-        let (client, _world) = playing().await;
-        let said = acted(&client).await;
-        for (said, frame) in said.iter().zip(["f001", "f002", "f003"]) {
-            reached(said);
-            assert_eq!(said["frame"], frame, "{said}");
-        }
-        client.cancel().await.unwrap();
+    async fn each_act_reaches_the_game_unless_the_box_is_over_or_the_screen_busy() {
+        gated(&acts()).await;
     }
 
     #[tokio::test]
@@ -442,27 +428,14 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn past_the_box_acts_are_refused_and_a_plan_answers() {
-        let (client, world) = playing().await;
-        world.pass(QUICK.minute * 20);
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "box over", "{said}");
-        }
-        let plan = json!({ "target": "FakeDoor", "plan": true });
-        reached(&call(&client, "go", plan).await);
-        client.cancel().await.unwrap();
-    }
-
-    #[tokio::test]
-    async fn a_busy_screen_refuses_the_acts_and_lets_a_plan_through() {
+    async fn a_plan_answers_on_a_busy_screen_and_past_the_box() {
         let (client, world) = playing().await;
         world.fakes.opening(true);
         let busy = call(&client, "warp", json!({ "to": "FakeHill_Child/FakeSpot" })).await;
         assert_eq!(busy["open"], true, "{busy}");
-        for said in acted(&client).await {
-            assert_eq!(said["outcome"], "screen busy", "{said}");
-        }
         let plan = json!({ "target": "FakeDoor", "plan": true });
+        reached(&call(&client, "go", plan.clone()).await);
+        world.pass(QUICK.minute * 20);
         reached(&call(&client, "go", plan).await);
         client.cancel().await.unwrap();
     }

@@ -17,6 +17,7 @@ use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::GRACE;
 use zootr_live::nav::bounds::{Verdict, Where};
+use zootr_live::target::Target;
 
 use crate::boxes::Role;
 use crate::end::{End, Finished};
@@ -514,6 +515,18 @@ impl ServerHandler for Server {
 /// `what`: the game is never reached.
 fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
     read.map_err(|e| Said::refused(&format!("bad {what}"), format!("{e:#}")).into())
+}
+
+/// A target as the library reads it, or the refusal that it's a bad
+/// `what`.
+fn targeted(what: &str, text: &str) -> Result<Target, Box<Said>> {
+    argued(what, text.parse())
+}
+
+/// The library's typed refusal `refused`, as an answer.
+fn typed(refused: impl std::error::Error + Send + Sync + 'static) -> Box<Said> {
+    let said = Said::refusal(&refused.into());
+    Box::new(said.expect("a typed refusal is worded"))
 }
 
 /// The answer a verb's typed `result` gives, `done` or not, as `outcome`
