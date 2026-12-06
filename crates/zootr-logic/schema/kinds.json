@@ -2964,7 +2964,7 @@
                 "ocarina and item:song-of-storms",
                 "ocarina and item:song-of-time",
                 "child and (setting:shuffle-stick-bag=off or item:stick-bag)",
-                "kill-scrub-business or nuts or deku-shield",
+                "kill-scrub-business or nuts or shield",
                 "item:bronze-scale or setting:shuffle-swim=off",
                 "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)",
                 "adult and (setting:gerudo-fortress=freed or longshot or epona)",

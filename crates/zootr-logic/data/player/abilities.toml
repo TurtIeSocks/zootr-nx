@@ -259,9 +259,10 @@ sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
 
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
-# none, or its own nut sent back off a shield. The Bottle's swing lands
-# too, but nobody can stand close enough to hit one with it.
-stun-scrub = "kill-scrub-business or nuts or deku-shield"
+# none, or its own nut sent back off any shield the age holds. The
+# Bottle's swing lands too, but nobody can stand close enough to hit one
+# with it.
+stun-scrub = "kill-scrub-business or nuts or shield"
 
 # Link swims (stays in deep water) with the Bronze Scale or any scale
 # above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims
