@@ -647,6 +647,7 @@ pub const TAB_CATEGORY: &Name = &n!(0x163dd0c7bb227804);
 pub const TAG_LIST: &Name = &n!(0xb3d78f74c896e15b);
 pub const TALK: &Name = &n!(0x03c95cfb08fae04f);
 pub const TALK_0028_2: &Name = &n!(0x1c29776c3c2c6017);
+pub const TALK_0100: &Name = &n!(0xbf0377b0159a263b);
 pub const TALK_03: &Name = &n!(0x17fff77857c949a9);
 pub const TALK_05: &Name = &n!(0x17fff97857c94d0f);
 pub const TALK_06: &Name = &n!(0x17fffa7857c94ec2);

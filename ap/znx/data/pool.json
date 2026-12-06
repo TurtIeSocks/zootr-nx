@@ -1299,6 +1299,12 @@
               }
             ]
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-gifts"
+          }
         }
       ],
       "count": 4,

@@ -28265,6 +28265,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14830222772848806791",
+      "id": 1822,
+      "name": "KF Shopkeeper Gift",
+      "unprovable": false,
+      "when": {
+        "setting": "npc-gifts"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-adult",
           "rule": {
             "ref": 386

@@ -48,28 +48,31 @@ impl Gift {
     /// Granny's flow holds her trade too.
     fn own(&self) -> Option<&'static str> {
         (OWN.iter())
-            .find(|(flow, setting, _)| *flow == self.flow && self.setting == Some(*setting))
+            .find(|(flow, setting, _)| {
+                *flow == self.flow && setting.is_none_or(|s| self.setting == Some(s))
+            })
             .map(|(.., own)| *own)
     }
 }
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
-/// gift's flow, its setting, the Bool.
-const OWN: [(&Name, &str, &str); 4] = [
-    (MEDIGORON, MERCHANTS, MEDIGORON_SOLD),
-    (granny::GRANNY, MERCHANTS, granny::SOLD),
-    (flow::SAGE_OF_WATER, NPC_GIFTS, zora::GIVEN),
+/// gift's flow, the setting that adds it (none: every seed), the Bool.
+const OWN: [(&Name, Option<&str>, &str); 5] = [
+    (MEDIGORON, Some(MERCHANTS), MEDIGORON_SOLD),
+    (granny::GRANNY, Some(MERCHANTS), granny::SOLD),
+    (flow::SAGE_OF_WATER, Some(NPC_GIFTS), zora::GIVEN),
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
-        TRADE_CHAIN,
+        Some(TRADE_CHAIN),
         crate::trade_chain::TALON_GAVE,
     ),
+    (kokiri_shop::FLOW, None, kokiri_shop::GIVEN),
 ];
 
 /// The Bools the gifts' edits set, which a new game adds to its save data.
 pub fn flags(on: &BTreeSet<String>) -> Vec<String> {
     let own = (OWN.iter())
-        .filter(|(_, setting, _)| on.contains(*setting))
+        .filter(|(_, setting, _)| setting.is_none_or(|s| on.contains(s)))
         .map(|(.., flag)| (*flag).into());
     let added = GIFTS.iter().filter(|g| g.dealt(on)).filter_map(Gift::added);
     own.chain(added).chain(pedestal::flag(on)).collect()

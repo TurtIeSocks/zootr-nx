@@ -40,6 +40,7 @@ pub const ITEMS: &[(&str, &Name)] = &[
     ("cojiro", item::COJIRO_CUCCO),
     ("cucco", item::ALARM_CUCCO),
     ("deku-shield-chest", actor::T_BOX_SHIELD_DEKU),
+    ("deku-shield-pickup", actor::OBJ_SHIELD_DEKU),
     ("dins-fire", item::DIN_FIRE),
     ("eponas-song", item::MELODY_EPONA_SONG),
     ("double-magic", item::FAIRY_BLESS_MP_DOUBLE),

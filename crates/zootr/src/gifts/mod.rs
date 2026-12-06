@@ -1,10 +1,12 @@
 //! Checks an NPC hands over in an event flow rather than a chest.
 
+mod call;
 mod cucco;
 mod cutscene;
 pub(crate) mod egg;
 mod found;
 mod granny;
+mod kokiri_shop;
 mod later;
 pub(crate) mod levels;
 mod lines;
@@ -36,6 +38,8 @@ pub use lookup::*;
 pub use pocket::{pinned, pocket};
 pub use table::GIFTS;
 
+pub use call::Call;
+use call::*;
 use cutscene::{cut, stay};
 use later::{grant_after, silence_calls};
 use pocket::grant_before_save;
@@ -43,7 +47,6 @@ use rewrite::*;
 use sales::sell;
 
 use std::collections::{BTreeSet, HashMap};
-use std::fmt;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Params, Romfs, Value};
@@ -166,56 +169,7 @@ pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD;
 /// The flow every dungeon's boss warp leaves through.
 const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
-/// A call into an event flow, `Flowchart::Entry`, or `::Entry` for one in the
-/// same flow.
-#[derive(Clone, Copy)]
-pub struct Call(Option<&'static Name>, &'static Name);
-
-impl fmt::Display for Call {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self.0 {
-            Some(flow) => write!(f, "{flow}::{}", self.1),
-            None => write!(f, "::{}", self.1),
-        }
-    }
-}
-
-/// `calls` joined by `|`, as a message or a hash says them.
-fn said(calls: &[Call]) -> String {
-    let said: Vec<_> = calls.iter().map(Call::to_string).collect();
-    said.join("|")
-}
-
-const fn call(flow: &'static Name, entry: &'static Name) -> Call {
-    Call(Some(flow), entry)
-}
-
-const fn local(entry: &'static Name) -> Call {
-    Call(None, entry)
-}
-
-/// A call into the getting flow.
-const fn get(entry: &'static Name) -> Call {
-    call(scene::SY_GET_IN_EVENT, entry)
-}
-
-/// The getting sub-flows every NPC gift goes through.
-const GET: Call = get(flow::GET_IN_EVENT);
-
-const GET_QUIETLY: Call = get(flow::GET_IN_EVENT_NOT_TURN_NOT_NPC);
-
-const HAND_OVER: Call = call(
-    flow::NPC_COMMON,
-    flow::NPC_COMMON_HAND_OVER_NPC_TO_PLAYER_NO_DISPLAY,
-);
-
 const HEART: &Name = actor::OBJ_HEART_PIECE;
-
-/// The fishing pond's two prize paths, a plain win and a new record.
-const FISHING: [Call; 2] = [HAND_OVER, get(flow::GET_IN_EVENT_NOT_TURN)];
-
-/// How three Great Fairies hand over their gift.
-const FAIRY: Call = get(flow::GET_IN_EVENT_DEMO_NOT_LOOKAT_OBJECT_ENTRY);
 
 /// Biggoron, who hands over the sword three days after the claim check.
 const BIGGORON: &Name = actor::NPC_GORON_BIGGORON_ADULT;
@@ -234,12 +188,6 @@ const DIN_FIRE: &Name = flag::IS_GET_ITEM_DIN_FIRE;
 /// Stands for the played flag of the gift's own scene, `HavePlayedEvent.`
 /// then its flow, which the game's name tables don't list.
 const SCENE_PLAYED: &Name = flag::HAVE_PLAYED_EVENT;
-
-/// The plain grant with a get window, by item name.
-const POUCH_GRANT: Call = call(
-    flow::GET_POUCH_CONTENT,
-    flow::GET_POUCH_CONTENT_BY_ACTOR_NAME,
-);
 
 /// Rauru's scene, which the open Door of Time skips.
 const RAURU: &Name = scene::SAGE_ROOM_0005;
@@ -396,6 +344,7 @@ pub fn give_all(
     on: &BTreeSet<String>,
     merchants: Asking,
 ) -> Result<()> {
+    kokiri_shop::once(romfs, rewrites)?;
     let mut marks = found::Marks::default();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.

@@ -27,9 +27,10 @@ const SILVER_POUCH: &str = "silver-pouch";
 
 /// Gear the pool names apart from its grid cell, and that cell's actor.
 /// The rest are named by the start inventory's table (`grid_actor`).
-const GEAR: [(&Name, &Name); 5] = [
+const GEAR: [(&Name, &Name); 6] = [
     (actor::OBJ_ARMOR_GORON, actor::ARMOR_ADULT_GORON),
     (actor::OBJ_ARMOR_ZORA, actor::ARMOR_ADULT_ZORA),
+    (actor::OBJ_SHIELD_DEKU, actor::WEAPON_SHIELD_DEKU),
     (item::RANGE_BOW, actor::WEAPON_RANGE_BOW),
     (item::RANGE_SLING_SHOT, actor::WEAPON_RANGE_SLING_SHOT),
     (crate::starter_bags::WALLET, item::WALLET_SMALL),

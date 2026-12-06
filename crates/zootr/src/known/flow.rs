@@ -197,6 +197,7 @@ pub const NPC_KAEPORA_LAKE_HYLIA: &Name = &n!(0x9ac553a5b3a4a769);
 pub const OBJ_SMALL_KEY: &Name = &n!(0x24413f1128c89db5);
 pub const OPENING_EVENT: &Name = &n!(0xf87607ce40ecc835);
 pub const PAYMENT_MESSAGE_ID: &Name = &n!(0x9ae00d4939c05824);
+pub const PRESENT_DEKU_SHELD: &Name = &n!(0x6f93d924f5298ef0);
 pub const RELEASE: &Name = &n!(0x1cdeecda0baf365e);
 pub const REMAIN_NUMBER: &Name = &n!(0xe57aa85d21ce89d8);
 pub const REPLACE_EQUIPMENT_FOR_ERA_CHANGE: &Name = &n!(0x541c61b65314665e);

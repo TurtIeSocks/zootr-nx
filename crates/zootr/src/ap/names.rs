@@ -249,6 +249,7 @@ const SAME: &[(&Name, &Name)] = &[
     (actor::OBJ_RUPEE_PURPLE, actor::T_BOX_RUPEE_PURPLE),
     (actor::OBJ_RUPEE_GOLD, actor::T_BOX_RUPEE_GOLD),
     (actor::OBJ_HEART_IN_WATER, actor::OBJ_HEART),
+    (actor::OBJ_SHIELD_DEKU, actor::T_BOX_SHIELD_DEKU),
     (
         actor::OBJ_ARROW_BUNDLE_SMALL,
         actor::T_BOX_ARROW_BUNDLE_SMALL,
