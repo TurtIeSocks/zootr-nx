@@ -96,6 +96,9 @@ pub struct World {
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
     pub obstacles: BTreeMap<String, BTreeMap<String, usize>>,
+    /// What each priced check asks on this seed, by hash: the price its
+    /// wallet need was worked out from, for the rupee budget.
+    pub prices: HashMap<u64, i32>,
     /// Each exit into `GOAL`: its place and what it needs.
     goal: Vec<(usize, Need)>,
     /// Where the new file starts.
@@ -316,7 +319,7 @@ impl World {
         edges.extend(b.room_edges()?);
         edges.extend(b.start_edges(&maps)?);
         edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
-        let locations = b.locations(checks, tools)?;
+        let (locations, prices) = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
         let goal = goal::exits(book, ctx, scan, &at)?;
@@ -328,6 +331,7 @@ impl World {
             locations,
             sources,
             obstacles: scan.obstacles.clone(),
+            prices,
             goal,
             start,
         })

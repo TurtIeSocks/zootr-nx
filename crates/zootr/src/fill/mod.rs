@@ -17,6 +17,8 @@ use crate::rules::Have;
 use crate::settings::NewGame;
 use crate::shuffle::{Deal, Placement};
 
+mod budget;
+
 /// Deals tried before a seed gives up.
 pub const TRIES: u64 = 20;
 
@@ -99,6 +101,8 @@ pub struct Filled<'a> {
     pub play: Play,
     /// What every check holds, dealt or not.
     pub at: HashMap<u64, &'a str>,
+    /// Tries the rupee budget turned away before this one.
+    pub short: u64,
 }
 
 /// Deal `deal` with logic, trying up to `TRIES` shuffles. A stop lands
@@ -116,7 +120,8 @@ pub fn fill<'a>(
     let provable = provable(world, checks, &deal, &start);
     let mentioned = world.items();
     let important = |i: &str| mentioned.contains(i);
-    let mut last = None;
+    let budget = budget::Budget::new(new_game)?;
+    let (mut last, mut short) = (None, 0);
     for t in 0..TRIES {
         run.detail(format!("try {} of {TRIES}", t + 1));
         run.check()?;
@@ -132,6 +137,11 @@ pub fn fill<'a>(
             new_game.progressive,
         ) {
             Ok((dealt, at, play)) => {
+                // A seed Link can't afford is a failed try too.
+                if let Err(e) = budget.affords(world, checks, &play, &at, &start, &important) {
+                    (last, short) = (Some(e), short + 1);
+                    continue;
+                }
                 let mut placements = deal.placed.clone();
                 placements.extend(dealt);
                 let unprovable = deal.free.iter().filter(|c| !provable.contains(&c.hash));
@@ -140,6 +150,7 @@ pub fn fill<'a>(
                     unprovable: unprovable.copied().collect(),
                     play,
                     at,
+                    short,
                 });
             }
             Err(e) => last = Some(e),

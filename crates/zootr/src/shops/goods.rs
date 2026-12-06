@@ -104,6 +104,15 @@ impl Bundles {
         Ok(Self(out))
     }
 
+    /// How many green rupees `actor` is a bundle of, if it's one.
+    #[cfg(test)]
+    pub fn greens(&self, actor: &str) -> Option<i32> {
+        match self.0.get(actor)? {
+            Row::Bundle(of, n) if of == actor::OBJ_RUPEE_GREEN.get() => Some(*n),
+            _ => None,
+        }
+    }
+
     /// What `goods` bring to the pool, and whether the count was rounded.
     pub fn pool_item(&self, goods: &str) -> Result<(&'static str, bool)> {
         if let Some((_, brings)) = SINGLE.iter().find(|(g, _)| *g == goods) {

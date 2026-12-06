@@ -79,26 +79,36 @@ pub(super) fn keeper(book: &Book, ctx: &Ctx, slot: Option<&shops::Slot>) -> Resu
     )))
 }
 
-/// The wallet for what Link pays there: a Great Fairy's offering, or what
-/// a shop slot, a scrub or a merchant asks on this seed.
-pub(super) fn cost(
+/// What Link pays there on this seed: a Great Fairy's offering, or what a
+/// shop slot, a scrub or a merchant asks. The rupee budget pays the same.
+pub(super) fn price(
     ctx: &Ctx,
     check: &ItemCheck,
     slot: Option<&shops::Slot>,
-) -> Result<Option<Added>> {
+) -> Result<Option<i32>> {
     ensure!(
         slot.is_some() || !shops::is_shop(check),
         "shop check {} has no slot",
         check.hash
     );
     let asks = |prices, vanilla| Some(ctx.prices_on(prices).of(check.hash, vanilla));
-    let rupees = match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
-        (Some(slot), ..) => asks(ctx.prices.shops, slot.vanilla),
-        (_, Some(scrub), _) => asks(ctx.prices.scrubs, scrub.vanilla),
-        (.., Some(vanilla)) => asks(ctx.prices.merchants, vanilla),
-        _ => shops::offering(check.hash),
-    };
-    let Some(rupees) = rupees else {
+    Ok(
+        match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
+            (Some(slot), ..) => asks(ctx.prices.shops, slot.vanilla),
+            (_, Some(scrub), _) => asks(ctx.prices.scrubs, scrub.vanilla),
+            (.., Some(vanilla)) => asks(ctx.prices.merchants, vanilla),
+            _ => shops::offering(check.hash),
+        },
+    )
+}
+
+/// The wallet for its [`price`].
+pub(super) fn cost(
+    ctx: &Ctx,
+    check: &ItemCheck,
+    slot: Option<&shops::Slot>,
+) -> Result<Option<Added>> {
+    let Some(rupees) = price(ctx, check, slot)? else {
         return Ok(None);
     };
     Ok(Some(added!(

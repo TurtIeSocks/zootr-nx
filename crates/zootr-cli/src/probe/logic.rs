@@ -438,15 +438,15 @@ pub(super) fn seeds(
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
     let fixed = crate::shuffle::Fixed::new();
     let run = crate::progress::Run::silent();
-    let (mut beaten, mut last) = (0, None);
+    let (mut beaten, mut short, mut last) = (0, 0, None);
     for seed in 1..=seeds {
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
         match crate::fill::fill(&world, &checks, deal, seed, &new_game, &run) {
-            Ok(_) => beaten += 1,
+            Ok(filled) => (beaten, short) = (beaten + 1, short + filled.short),
             Err(e) => last = Some(format!("seed {seed}: {e:#}")),
         }
     }
-    println!("{beaten}/{seeds} seeds beatable");
+    println!("{beaten}/{seeds} seeds beatable, {short} tries short of rupees among them");
     if let Some(last) = last {
         println!("last failure: {last}");
     }

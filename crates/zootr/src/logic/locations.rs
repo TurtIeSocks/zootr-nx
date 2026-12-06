@@ -18,18 +18,20 @@ impl Build<'_> {
         (self.rooms.region(node, region)).map_or_else(|| self.regions.check(node, region), Ok)
     }
 
-    /// Every check at each of its places, with what it needs there. Fails
-    /// on a check with no place, and on a rule naming a check none has.
+    /// Every check at each of its places, with what it needs there, and
+    /// what each priced check asks. Fails on a check with no place, and on
+    /// a rule naming a check none has.
     pub(super) fn locations(
         &self,
         checks: &[ItemCheck],
         tools: &mut Tools,
-    ) -> Result<Vec<Location>> {
+    ) -> Result<(Vec<Location>, HashMap<u64, i32>)> {
         let ctx = self.ctx;
         let pocket = gifts::pocket(&ctx.on);
         // Each obstacle's need, resolved once.
         let mut by_tool = HashMap::new();
         let mut locations = Vec::new();
+        let mut prices = HashMap::new();
         let mut seen = HashSet::new();
         for check in checks {
             if !seen.insert((check.hash, check.file.as_str())) {
@@ -44,6 +46,8 @@ impl Build<'_> {
                 Some(keeper) => Need::All(vec![presence, keeper.need]),
                 None => presence,
             };
+            let price = added::price(ctx, check, slot)?;
+            prices.extend(price.map(|p| (check.hash, p)));
             let cost = added::cost(ctx, check, slot)?.map_or(Need::Always, |a| a.need);
             for place in self.places_of_check(check, rule, pocketed)? {
                 let need = self.need_at(check, rule, &place, tools, &mut by_tool)?;
@@ -67,7 +71,7 @@ impl Build<'_> {
                 "a rule names check {hash}, which no check has"
             );
         }
-        Ok(locations)
+        Ok((locations, prices))
     }
 
     /// Where `check` is: the start when `pocketed`, its room, the place

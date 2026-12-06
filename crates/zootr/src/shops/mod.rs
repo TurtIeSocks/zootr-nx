@@ -7,7 +7,7 @@ mod captions;
 mod counts;
 pub(crate) mod cursors;
 pub mod gate;
-mod goods;
+pub(crate) mod goods;
 mod price;
 pub mod rupees;
 mod signs;
