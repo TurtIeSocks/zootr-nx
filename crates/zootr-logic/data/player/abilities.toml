@@ -77,13 +77,6 @@ hammer = "adult and item:megaton-hammer"
 hookshot = "adult and item:hookshot"
 hover-boots = "adult and item:hover-boots"
 
-# What hurts an ordinary enemy: the attacks the damage tables of the
-# Wolfos, Dinolfos, Like Like and Skulltula take
-# (`actors/enemies.derived.toml`).
-# Their tables zero the Boomerang and the Hookshot, so it stays narrower
-# than `damage`.
-hurt = "melee or explosives or hammer or slingshot or bow or fire"
-
 hylian-shield = "adult and item:hylian-shield-chest"
 
 # Each boots use was audited for a child, for when the Both Ages toggles
