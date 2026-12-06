@@ -352,6 +352,11 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             let pushed = dev::push::push(&game, &mut input()?, romfs, hash, toward, way, max)?;
             said(&pushed, json)?
         }
+        DevCommand::Climb { target, way, json } => {
+            let hash = target.hash(&game, romfs)?;
+            let climbed = dev::climb::climb(&game, &mut input()?, romfs, game_path, hash, way)?;
+            said(&climbed, json)?
+        }
         DevCommand::Ocarina { song, json } => {
             let gd = recorder::gamedata(romfs)?;
             said(&dev::ocarina::play(&game, &gd, &mut input()?, song)?, json)?

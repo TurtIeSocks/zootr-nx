@@ -25,6 +25,7 @@ pub mod aim;
 pub mod arrive;
 pub mod body;
 pub mod checked;
+pub mod climb;
 pub mod clock;
 pub mod collect;
 pub mod event;

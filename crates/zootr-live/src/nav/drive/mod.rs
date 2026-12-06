@@ -20,8 +20,10 @@ use crate::play::Input;
 use crate::warp::Side;
 
 mod go;
+mod ride;
 
 pub use go::{How, Walk, go, go_using};
+pub use ride::Ride;
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -41,10 +43,10 @@ const AHEAD: f32 = DASH_SPEED * MAX_LEG;
 const REACHED: f32 = 0.5;
 /// How near in height the top or foot of a climb is to be reached, in m:
 /// its top stands almost over its foot, so flat it's reached at once.
-const CLIMBED: f32 = 1.0;
+pub const CLIMBED: f32 = 1.0;
 /// How fast Link climbs, in m a second: up held 2 s took him 2.8 m up the
 /// Kokiri Forest vines and over the top (Mac, 2026-11-18).
-const CLIMB_SPEED: f32 = 1.4;
+pub const CLIMB_SPEED: f32 = 1.4;
 /// How near the floor at its foot a climb down ends, in m: on the Well
 /// ladder's last rung Link stood 0.4 m up it (Mac, 2026-11-18).
 const OFF_CLIMB: f32 = 0.2;
@@ -133,6 +135,14 @@ impl<M: Memory> Sense for Dev<M> {
 /// turn clockwise of up.
 fn turned(yaw: f32, eighths: i32) -> f32 {
     yaw - eighths as f32 * std::f32::consts::FRAC_PI_4
+}
+
+/// Whether a leg down a climb from `before` to `after` sank under
+/// [`OFF_CLIMB`]: no "A Climb Down" there, as the Kokiri Forest vines run up
+/// beside their ledge, 3.2 m over the floor at their foot (Mac,
+/// 2026-11-18).
+fn unheld(before: [f32; 3], after: [f32; 3]) -> bool {
+    before[1] - after[1] < OFF_CLIMB
 }
 
 /// Whether a leg that meant to cover `expected` m was stopped: it moved
@@ -459,6 +469,18 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
         Ok(())
     }
 
+    /// One leg toward `target` for `secs`: down a climb, the stick down,
+    /// else steered at it, with `dash` held along with the stick.
+    fn leg(&mut self, target: [f32; 3], secs: f32, down: bool, dash: Option<&str>) -> Result<()> {
+        if down {
+            // On the climb, down climbs down: steered at the foot, Link
+            // hung on the Well ladder until the budget ran out (Mac,
+            // 2026-11-18).
+            return self.push("LDown", millis(secs));
+        }
+        self.steer_with(target, millis(secs), dash)
+    }
+
     /// No route to `goal`: within [`STRAIGHT`] of it, one push straight at
     /// it, else no route. Short of it after the push, he was blocked if he
     /// stopped, as by the chest he walks to.
@@ -570,18 +592,11 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             };
             let secs = lean_via(here, target, via);
             let down = held == Some(next) && below && missed != Some(next);
-            if down {
-                // On the climb, down climbs down: steered at the foot, Link
-                // hung on the Well ladder until the budget ran out (Mac,
-                // 2026-11-18).
-                self.push("LDown", millis(secs))?;
-            } else {
-                // On land X isn't a dash: held at a waterfall's lip, Link
-                // stood still there (Zora's River, Mac, 2026-11-18).
-                // Nor on a floor under water in the Iron Boots.
-                let dash = (self.wet && !self.sunk).then_some(DASH);
-                self.steer_with(target, millis(secs), dash)?;
-            }
+            // On land X isn't a dash: held at a waterfall's lip, Link
+            // stood still there (Zora's River, Mac, 2026-11-18).
+            // Nor on a floor under water in the Iron Boots.
+            let dash = (self.wet && !self.sunk).then_some(DASH);
+            self.leg(target, secs, down, dash)?;
             legs += 1;
             let now = self.sense.link()?;
             if super::shove::voided(here, now, secs * speed(via)) {
@@ -590,10 +605,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
             }
-            if down && here[1] - now[1] < OFF_CLIMB {
-                // No "A Climb Down" there: the Kokiri Forest vines run up
-                // beside their ledge, 3.2 m over the floor at their foot
-                // (Mac, 2026-11-18).
+            if down && unheld(here, now) {
                 missed = Some(next);
             }
             if !stuck(here, now, secs * speed(via)) {

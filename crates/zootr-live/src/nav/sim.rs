@@ -198,9 +198,14 @@ impl Input for Hands {
         world.pushes.push((direction.into(), ms));
         // A button held along with the stick (a dash) moves him no further.
         let direction = direction.split('+').next().unwrap_or(direction);
-        let eighths = CLOCKWISE.iter().position(|&d| d == direction).unwrap();
+        // On a climb the stick goes down it: he is neither turned nor walked.
+        let climbing = direction == "LDown";
+        let eighths = match climbing {
+            true => 0,
+            false => CLOCKWISE.iter().position(|&d| d == direction).unwrap(),
+        };
         world.yaw -= eighths as f32 * std::f32::consts::FRAC_PI_4;
-        if ms > TAP {
+        if ms > TAP && !climbing {
             let want = SPEED * ms as f32 / 1000.0;
             let (sin, cos) = world.yaw.sin_cos();
             let mut walked = 0.0;
