@@ -209,6 +209,11 @@ impl Whole {
         (self.stand_ins.get(&hash)).map_or_else(|| vec![hash], Vec::clone)
     }
 
+    /// Whether check `hash` is a shop slot, sold over a counter.
+    pub fn sold(&self, hash: u64) -> bool {
+        self.stand_ins.contains_key(&hash)
+    }
+
     /// The dump's, read the first time it's asked.
     pub fn of(romfs: &Romfs) -> Result<Arc<Self>> {
         static KEPT: PerDump<Arc<Whole>> = PerDump::new();
