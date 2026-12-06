@@ -15,6 +15,8 @@ pub(super) const GIVEN: &str = "Randomizer_KokiriShopGift";
 pub(super) const CALL: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
 
 /// Give the shopkeeper's gift once, whatever the seed dealt there.
+/// Runs before the gifts are dealt, which rename its grant and repoint
+/// its line.
 pub(super) fn once(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, FLOW, given_once)
 }
