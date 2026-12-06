@@ -4192,7 +4192,7 @@
                 "item:magic-bean",
                 "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin",
                 "item:mask-of-truth or (mask-shop and sarias-song)",
-                "setting:shuffle-masks=off and item:zeldas-letter and wallet",
+                "setting:shuffle-masks=off and kakariko-gate-open and wallet",
                 "adult and item:master-sword",
                 "adult-sword or kokiri-sword or sticks",
                 "adult and item:mirror-shield",

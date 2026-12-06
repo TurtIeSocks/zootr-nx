@@ -200,7 +200,7 @@ mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
 # Kakariko guard has seen the letter, and each mask after the first waits
 # on the last one paid for. The Mask of Truth comes after every mask is
 # sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
-mask-shop = "setting:shuffle-masks=off and item:zeldas-letter and wallet"
+mask-shop = "setting:shuffle-masks=off and kakariko-gate-open and wallet"
 
 # The Master Sword. With Master Sword shuffle off, the pedestal gives it
 # to every adult (a vanilla source at the Temple of Time).
