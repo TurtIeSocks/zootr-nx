@@ -15,7 +15,7 @@ use ounce_formats::EventKind;
 use ounce_formats::{ModBuilder, Romfs};
 
 use crate::flows::{self, GAME_DATA, Rewrites, param};
-use crate::known::{flag, flow, scene};
+use crate::known::{Name, actor, flag, flow, item, scene};
 use crate::standins::Tables;
 
 /// A pouch row's ability, and the value that raises the meter.
@@ -40,6 +40,36 @@ fn is_meter(row: &BymlMap) -> bool {
 
 fn raises_meter(row: &BymlMap) -> bool {
     text(row, ABILITY) == Some(RAISES_METER)
+}
+
+/// The items owning any of which means Link has a magic meter, as their
+/// `IsGet` names: with magic apart the Magic Meter and Doubled Magic. The
+/// Magic Meter is in every seed's GameData, so it stays in the list where
+/// the pool lacks it.
+const APART: [&Name; 2] = [meter::METER, item::FAIRY_BLESS_MP_DOUBLE];
+/// [`APART`] and every item whose pouch row raises the meter, where magic
+/// comes with the first magic item. The rows without an `IsGet` Bool are
+/// twins of one of these (a spell's `Pouch_` row, the Lens's age
+/// variants), and a bow-and-arrow row comes only with its arrow.
+const WITH_FIRST_ITEM: [&Name; 10] = [
+    meter::METER,
+    item::FAIRY_BLESS_MP_DOUBLE,
+    item::FAIRY_BLESS_MP,
+    item::DIN_FIRE,
+    item::FARORE_WIND,
+    item::NAYRU_LOVE,
+    actor::ARMOR_GLASS_TRUTH,
+    item::ARROW_FIRE,
+    item::ARROW_ICE,
+    item::ARROW_LIGHT,
+];
+
+/// The items that turn the meter on, by whether magic is `apart`.
+pub fn givers(apart: bool) -> &'static [&'static Name] {
+    match apart {
+        true => &APART,
+        false => &WITH_FIRST_ITEM,
+    }
 }
 
 /// With magic `apart`, take the meter off every pouch row but Doubled
@@ -173,6 +203,40 @@ mod tests {
         );
         assert!(raising.contains(&single), "{raising:?}");
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// Where magic comes with the first item, the givers are every row
+    /// that raises the meter with an `IsGet` Bool, less the bow-and-arrow
+    /// rows, which come with their arrow. A row the game adds fails here.
+    #[test]
+    fn the_givers_are_the_rows_that_raise_the_meter() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let combo = |n: &str| n.starts_with("Pouch_Range_BowAndArrow_");
+        let mut rows = Vec::new();
+        Tables::load(&romfs)
+            .unwrap()
+            .edit_pouch(|row| {
+                let name = text(row, crate::rsdb::ROW_ID).unwrap_or_default();
+                let get = format!("{}.{name}", crate::gamedata::IS_GET);
+                let readable = crate::gamedata::Op::read(&gd, &get).is_ok();
+                if raises_meter(row) && readable && !combo(name) {
+                    rows.push(name.to_owned());
+                }
+                false
+            })
+            .unwrap();
+        rows.sort();
+        let mut want: Vec<_> = (givers(false).iter())
+            .filter(|g| ***g != *meter::METER)
+            .map(|g| g.get().to_owned())
+            .collect();
+        want.sort();
+        assert_eq!(rows, want);
+        // With magic apart, only the meter's own items raise it.
+        assert!(givers(true).iter().all(|g| givers(false).contains(g)));
     }
 
     /// Each "is the meter empty?" switch, as rendered, in `name`.
