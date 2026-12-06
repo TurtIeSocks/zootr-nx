@@ -3,6 +3,7 @@ import {
   type FormEvent,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -12,14 +13,10 @@ import { Help } from "@/components/help";
 import { HiddenMenu } from "@/components/log-view/hidden-menu";
 import { typing } from "@/components/log-view/keys";
 import { LogPage } from "@/components/log-view/log-page";
-import {
-  CopyButton,
-  GrepInput,
-  OpenLogButton,
-} from "@/components/log-view/log-tools";
+import { LinesCopyButton, LogScope } from "@/components/log-view/log-scope";
+import { GrepInput, OpenLogButton } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLogLines } from "@/components/log-view/use-log-copy";
-import type { Selection } from "@/components/log-view/use-selection";
+import { useLogStore } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +35,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useRequest, useRequestState } from "@/lib/request";
 import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
-import { fold, type Item, isRow, kindsOf, textOf, visible } from "@/live/rows";
+import { fold, isRow, kindsOf, textOf, visible } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
 import { useFresh } from "@/live/use-fresh";
 import { LiveDot } from "@/shell/status-pill";
@@ -136,8 +133,10 @@ function useShown() {
   const [grep] = useUi.usePath("live.grep");
   const [folding] = useUi.usePath("live.fold");
   const [hidden] = useUi.usePath("live.hiddenKinds");
-  const shown = visible(items, quiet, grep, hidden);
-  return folding ? fold(shown) : shown;
+  return useMemo(() => {
+    const shown = visible(items, quiet, grep, hidden);
+    return folding ? fold(shown) : shown;
+  }, [items, quiet, grep, hidden, folding]);
 }
 
 /** Picks which kinds of value the log shows. */
@@ -297,11 +296,38 @@ function ColumnsBox({ children }: ColumnsBoxProps) {
   );
 }
 
-/** The watcher's log, live. */
+/** The watcher's log, live. It reads nothing itself: each tool reads
+ * its own setting, and only {@link Log} follows the rows, so a new value
+ * redraws the log and its new row, not the page. */
 export function LiveView() {
-  const shown = useShown();
-  const { selection, copyButton } = useLogLines(shown, textOf);
+  return (
+    <LogScope>
+      <LivePage />
+    </LogScope>
+  );
+}
 
+/** Clears every line, and the selection with them. */
+function ClearButton() {
+  const store = useLogStore();
+  return (
+    <Tip tip="Clear every line">
+      <ArmedButton
+        size="sm"
+        verb="clear"
+        onAct={() => {
+          clear();
+          store.getState().clear();
+        }}
+      >
+        Clear
+      </ArmedButton>
+    </Tip>
+  );
+}
+
+/** The page, its tools over the log. */
+function LivePage() {
   return (
     <LogPage
       note={<SourceNote />}
@@ -313,37 +339,22 @@ export function LiveView() {
           <FoldButton />
           <MutedCount />
           <MarkButton />
-          <Tip tip="Clear every line">
-            <ArmedButton
-              size="sm"
-              verb="clear"
-              onAct={() => {
-                clear();
-                selection.clear();
-              }}
-            >
-              Clear
-            </ArmedButton>
-          </Tip>
-          <CopyButton {...copyButton} />
+          <ClearButton />
+          <LinesCopyButton textOf={textOf} />
           <LiveLogButton />
         </>
       }
     >
       <LiveError />
-      <Log shown={shown} selection={selection} />
+      <Log />
     </LogPage>
   );
 }
 
-/** Props for {@link Log}. */
-interface LogProps {
-  shown: Item[];
-  selection: Selection;
-}
-
-/** The rows shown, in a box that follows new ones. */
-function Log({ shown, selection }: LogProps) {
+/** The rows shown, in a box that follows new ones. The one part that
+ * redraws as rows arrive; each row already drawn skips its redraw. */
+function Log() {
+  const shown = useShown();
   const [log] = useLive.usePath("session.log");
   const fresh = useFresh(log ?? null);
   const box = useRef<HTMLDivElement>(null);
@@ -352,7 +363,6 @@ function Log({ shown, selection }: LogProps) {
     <Tail
       shown={shown}
       next={() => useLive.getPath("next")}
-      selection={selection}
       box={box}
       empty={<Empty />}
     >
@@ -360,14 +370,13 @@ function Log({ shown, selection }: LogProps) {
         <ColumnsBox>
           <LiveHeader />
           <Dropped />
-          {shown.map((i) => {
-            const line = selection.line(i.id, shown);
-            return isRow(i) ? (
-              <LiveRow key={i.id} row={i} fresh={fresh(i.id)} {...line} />
+          {shown.map((i) =>
+            isRow(i) ? (
+              <LiveRow key={i.id} row={i} fresh={fresh(i.id)} />
             ) : (
-              <NoteRow key={i.id} note={i} {...line} />
-            );
-          })}
+              <NoteRow key={i.id} note={i} />
+            ),
+          )}
         </ColumnsBox>
       </Room.Provider>
     </Tail>
