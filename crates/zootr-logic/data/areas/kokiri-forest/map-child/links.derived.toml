@@ -292,11 +292,10 @@ guess = true
 
 [[link]]
 from = "g"
-to = "t"
+to = "k"
 needs = "always"
 via = "climb"
-why = "confirmed: from the boulder maze onto the Kokiri Sword chest's block, 3.1 m up: the data shows no way, and both references take the child there with nothing"
-guess = true
+why = "confirmed: the ladder at the boulder maze's south wall, from the maze floor up to its rim: the navmesh has no edge for it"
 
 [[link]]
 from = "k"

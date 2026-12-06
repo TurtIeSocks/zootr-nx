@@ -1,18 +1,16 @@
-# Settled by both references until a playtest.
-
-# The Kokiri Sword chest stands on a block 3.1 m over the boulder maze.
+# The Kokiri Sword chest stands on a block 3.1 m over the boulder maze,
+# with no way up from the maze floor. A ladder at the maze's south wall
+# climbs to the rim, and the child jumps from the rim onto the block
+# (derive's rim-to-block jump), so the chest needs a jump.
 [[link]]
-from = "-84.3,118.77,30.9"
-to = "-81.9,121.85,34.1"
+from = "-82.2,119.6,46.7"
+to = "-82.0,125.5,45.5"
 needs = "always"
 via = "climb"
-why = "from the boulder maze onto the Kokiri Sword chest's block, 3.1 m up: the data shows no way, and both references take the child there with nothing"
-guess = true
+why = "the ladder at the boulder maze's south wall, from the maze floor up to its rim: the navmesh has no edge for it"
 evidence = [
-    "logic explain: the block's top (faces from 121398, y 121.8) has only drops to the maze floor (y 118.7); no step, ramp, climb, crawl or user edge reaches it, and the only jump onto it starts on the maze's rim, which only out-of-bounds terrain reaches",
-    "game data: the block's piece (Rolling Rock Area A 11) has stair meshes on its top alone; the navmesh has no user edges",
-    "both references: Archipelago's Kokiri Sword chest is is_child in the forest; Ship's is IsChild and CanOpenLargeChest",
-    "game data: the crawl hole into the maze (Air Wall Crawl Hole 7824299565263004382, -69.0,118.6,8.4) has both ends at 118.6 m, and derive links it from the village to the maze for the child",
-    "game data: collision round the block is passage floor at 118.65 m on every side; its top (about x -87 to -77, z 29 to 39) stands at 121.9 m, and its stair meshes only bump its own top",
-    "playtests 2026-12-01, rounds 1 to 3: the crawl hole confirmed, the passages flat at 118.6 m, the block's top with only a drop out to the south, and no way up found",
+    "the maintainer, 2026-12-06: past the boulder, the ladder at the back of the maze climbs to a platform round the edge, and Link jumps from that ledge onto the chest's platform",
+    "guides/raw/ign/kokiri-forest.md:60-62: on the south side, a ladder leading up to a higher platform, then jump across to the central platform",
+    "logic explain: the maze floor ramps to 119.6 m against the south wall (about x -82, z 47) under the rim's walk floor at 125.5 m; derive reaches the rim only from out-of-bounds terrain",
+    "game data: the block's top (about x -87 to -77, z 29 to 39) at 121.9 m has only drops to the maze floor, which stands at 118.65 m on every side",
 ]
