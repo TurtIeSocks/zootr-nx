@@ -91,12 +91,10 @@ fn crossing(p: [f32; 3], q: [f32; 3], a: [f32; 3], b: [f32; 3]) -> Option<f32> {
     ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
 }
 
-/// The nearest placement within `NAMES` of `at` that lies the way
-/// `toward` points from it, and has a name to give.
-fn namer(placed: &[Placement], at: [f32; 3], toward: [f32; 2]) -> Option<&Placement> {
-    placed
-        .iter()
-        .filter(|p| kinds::label(&p.name).is_some())
+/// The nearest of `namers`, the placements with a name to give, within
+/// `NAMES` of `at` that lies the way `toward` points from it.
+fn namer<'a>(namers: &[&'a Placement], at: [f32; 3], toward: [f32; 2]) -> Option<&'a Placement> {
+    (namers.iter().copied())
         .filter(|p| flat(at, p.pose.at) <= NAMES)
         .filter(|p| {
             let ahead = (p.pose.at[0] - at[0]) * toward[0] + (p.pose.at[2] - at[2]) * toward[1];
@@ -116,6 +114,13 @@ pub fn scene(
 ) -> Scene {
     let mut walls = vec![];
     let mut borders: Vec<Entry> = vec![];
+    // A border is within `radius` and its namer within `NAMES` of it: the
+    // placements past both (a centimetre over, for rounding), or with no
+    // name to give, name nothing.
+    let namers: Vec<&Placement> = (placed.iter())
+        .filter(|p| flat(link, p.pose.at) <= radius + NAMES + 0.01)
+        .filter(|p| kinds::label(&p.name).is_some())
+        .collect();
     for b in mesh.borders(link, radius, FLOOR, LOOK) {
         let at = [
             link[0] + b.toward[0] * b.distance,
@@ -132,7 +137,7 @@ pub fn scene(
             let e = mesh.edges[b.edge];
             walls.push((mesh.vertices[e.a], mesh.vertices[e.b]));
         }
-        let named = namer(placed, at, b.toward);
+        let named = namer(&namers, at, b.toward);
         borders.push(Entry {
             hour: hour(clockwise(yaw, link, at)),
             what: border.word().into(),
@@ -284,6 +289,7 @@ impl fmt::Display for Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::Name;
     use crate::known::{actor, map};
     use crate::nav::fixture::{mesh, quad};
     use crate::warp::{self, Pose};
@@ -461,4 +467,87 @@ mod tests {
         assert!((door.distance - 2.8).abs() < 0.1, "{door:?}");
         assert!(s.entries.iter().any(|e| e.what == "wall"), "{s}");
     }
+
+    /// The three spots a slot run timed the survey at: Link's house and
+    /// Mido's in the forest, and the Lost Woods' first glade.
+    const SURVEYED: [(&Name, [f32; 3], f32); 3] = [
+        (map::KOKIRI_FOREST_CHILD, [-46.1, 118.4, 15.4], 12.0),
+        (map::KOKIRI_FOREST_CHILD, [-48.8, 112.6, -40.6], 12.0),
+        (map::LOST_WOOD_CHILD, [17.4, 100.0, -51.2], 8.0),
+    ];
+
+    /// `scene`'s entries, by hash where they name a placement.
+    fn lines(s: &Scene) -> String {
+        let line = |e: &Entry| {
+            let what = e.border.map_or("thing", BorderKind::word);
+            let (d, h, hash, behind) = (e.distance, e.height, e.hash, e.behind_wall);
+            format!("{:>2} {what} {d:.1} {h:.1} {hash:?} {behind}\n", e.hour)
+        };
+        let mut out = format!("{}\n", s.on_mesh);
+        out.extend(s.entries.iter().map(line));
+        out
+    }
+
+    #[test]
+    fn the_surveyed_spots_say_what_they_said() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new("../../dump/oot.nup");
+        let mut said = String::new();
+        for (map, link, radius) in SURVEYED {
+            let level = crate::nav::kept::floored_off(&romfs, game, map, true).unwrap();
+            said += &lines(&scene(map, &level.mesh, &level.placed, link, 0.0, radius));
+        }
+        assert_eq!(said, PINNED);
+    }
+
+    /// What [`SURVEYED`]'s spots said before the survey was made faster.
+    const PINNED: &str = "\
+true
+ 4 step 0.6 0.6 Some(4749382187051897293) false
+ 3 step 0.6 0.6 Some(4749382187051897293) false
+ 2 step 0.9 0.6 Some(12546094432565106380) false
+ 5 drop 1.0 -5.3 Some(16850179431221442802) false
+ 1 drop 1.1 -5.2 Some(12546094432565106380) false
+ 6 drop 1.4 -5.3 Some(2908815573356301652) false
+ 7 step 1.7 0.6 Some(2908815573356301652) false
+12 drop 1.9 -5.1 Some(15107288874802205657) false
+ 3 thing 2.0 0.2 Some(16850179431221442802) false
+11 drop 2.6 -5.3 Some(11966803732995932859) false
+ 8 drop 2.7 -5.5 Some(3992890405109757538) false
+ 7 thing 2.9 2.0 Some(15379716910356381798) false
+10 drop 3.3 -5.4 Some(190955254505934657) false
+ 9 drop 3.4 -5.5 Some(16583301487921007444) false
+ 8 thing 5.3 -0.0 Some(5691960718026108504) false
+false
+ 3 wall 0.1 0.0 Some(9725242744547055868) false
+ 4 wall 0.4 0.0 Some(9725242744547055868) false
+ 7 wall 0.6 0.0 Some(13830724708821674422) false
+ 4 thing 0.6 -0.3 Some(9725242744547055868) false
+ 6 wall 0.7 0.0 Some(9964779541064733809) false
+ 8 wall 0.9 0.0 None false
+10 wall 1.8 0.0 Some(8607019967965024103) false
+ 9 wall 2.0 0.0 None false
+11 wall 2.6 0.0 Some(8607019967965024103) false
+ 5 wall 2.6 0.0 Some(15758396769677646517) false
+12 wall 2.9 0.0 Some(5994350769704914214) false
+ 1 wall 4.2 0.0 Some(2189751409694425396) false
+ 3 thing 5.4 -0.3 Some(4555665598794293658) true
+ 2 wall 5.6 0.0 Some(3885228767540372945) false
+ 1 thing 7.2 -0.4 Some(5297260056723171008) true
+12 thing 10.4 -0.8 Some(4164292104786619976) true
+11 thing 10.5 -0.8 Some(16857565298886773615) true
+ 9 thing 11.1 3.4 Some(11271184709488608562) true
+true
+ 9 thing 1.8 -0.1 Some(15048088372638595204) false
+ 5 wall 2.8 0.0 None false
+ 6 wall 3.4 0.0 None false
+ 7 wall 3.7 0.0 None false
+ 4 wall 3.7 0.0 Some(4335656213162247230) false
+ 1 thing 4.3 9.4 Some(3892919518127814694) false
+ 8 wall 4.3 0.0 None false
+ 5 thing 6.0 5.9 Some(4335656213162247230) true
+ 3 thing 6.6 -0.2 Some(17796658857969527112) false
+";
 }

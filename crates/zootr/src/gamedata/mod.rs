@@ -224,6 +224,38 @@ impl GameData {
         self
     }
 
+    /// It with a Bool `name`, false by default, for a fake game.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn with_bool(mut self, name: &str) -> Self {
+        let hash = murmur3(name.as_bytes());
+        let default = [((&**field::DEFAULT_VALUE).into(), Byml::Bool(false))];
+        let entry = Byml::Map(default.into_iter().collect());
+        self.entries.insert(hash, ("Bool".into(), entry));
+        self.names.insert(hash, name.into());
+        self
+    }
+
+    /// It with a Struct `name` whose members, named `members`, are values
+    /// it has no entry for, for a fake game.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn with_struct(mut self, name: &str, members: &[&str]) -> Self {
+        let member = |m: &&str| {
+            let hash = Byml::U32(murmur3(m.as_bytes()));
+            let fields = [("Hash".into(), hash.clone()), ("Value".into(), hash)];
+            Byml::Map(fields.into_iter().collect())
+        };
+        for m in members {
+            self.names.insert(murmur3(m.as_bytes()), (*m).into());
+        }
+        let members = Byml::Array(members.iter().map(member).collect());
+        let default = [((&**field::DEFAULT_VALUE).into(), members)];
+        let entry = Byml::Map(default.into_iter().collect());
+        let hash = murmur3(name.as_bytes());
+        self.entries.insert(hash, ("Struct".into(), entry));
+        self.names.insert(hash, name.into());
+        self
+    }
+
     /// Remember `name` if it hashes to an entry or enum value.
     pub fn learn(&mut self, name: &str) {
         let h = murmur3(name.as_bytes());
@@ -255,6 +287,13 @@ impl GameData {
             .get(&hash)
             .cloned()
             .unwrap_or_else(|| format!("#{hash:08x}"))
+    }
+
+    /// Whether `name` starts as [`GameData::bare`] writes a hash: a value
+    /// the game doesn't name. A change's line starts with its name.
+    pub fn unnamed(name: &str) -> bool {
+        let hex = name.strip_prefix('#').and_then(|h| h.get(..8));
+        hex.is_some_and(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))
     }
 
     /// Our label for a value the game doesn't name.
@@ -526,6 +565,17 @@ mod tests {
             murmur3(b"IsGet.Item_Fake")
         );
         assert!(hash("#nothex").is_err());
+    }
+
+    #[test]
+    fn a_bare_hash_is_unnamed_whatever_follows_it() {
+        let gd = GameData::default().with_bool("FakeFlag_Done");
+        let bare = gd.bare(0x612320f9);
+        assert!(GameData::unnamed(&bare));
+        assert!(GameData::unnamed(&format!("{bare}[3] 0 -> 1")));
+        assert!(!GameData::unnamed(&gd.bare(murmur3(b"FakeFlag_Done"))));
+        assert!(!GameData::unnamed("#FakeLabel"));
+        assert!(!GameData::unnamed("FakeRupees 0 -> 20"));
     }
 
     #[test]

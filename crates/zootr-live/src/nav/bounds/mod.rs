@@ -41,7 +41,7 @@ const ABOVE: f32 = 0.5;
 const STILL: f32 = 0.05;
 const TICK: Duration = Duration::from_millis(100);
 /// How long a warp's fall or float may take before he's read anyway.
-const SETTLE: Duration = Duration::from_secs(3);
+pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 /// How far over his floor Link's feet may read once he's settled, in m:
 /// higher, he stands on something the map's floors don't hold (a wall's
 /// rim) or is still in the air.

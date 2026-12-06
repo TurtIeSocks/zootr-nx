@@ -206,7 +206,8 @@ impl Runner {
                 return Err(failed(error).into());
             }
         }
-        *line = Some(self.frame.run(self.world.reach().map_err(failed)?));
+        let (reach, known) = self.world.reach().map_err(failed)?;
+        *line = Some(self.frame.run(reach, known));
         self.next(Step::Setup);
         Ok(())
     }

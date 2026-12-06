@@ -15,6 +15,7 @@ use serde::Serialize;
 
 use crate::checks::flat;
 use crate::dev::Dev;
+use crate::dev::timing::timed;
 use crate::find::MOST;
 use crate::known::{actor, field, flag};
 use crate::live::Memory;
@@ -260,21 +261,24 @@ pub fn surveyed<M: Memory>(
     game: &Path,
     radius: f32,
 ) -> Result<Surveyed> {
-    let level = kept::floored(dev, romfs, game)?;
-    let (link, yaw) = (dev.link()?, dev.yaw()?);
-    let live = dev.nearby_from(link, true)?.0;
-    let scene = scene::scene(&level.map, &level.mesh, &level.placed, link, yaw, radius);
+    let level = timed("level", || kept::floored(dev, romfs, game))?;
+    let (link, yaw) = timed("link", || Ok::<_, anyhow::Error>((dev.link()?, dev.yaw()?)))?;
+    let live = timed("live actors", || dev.nearby_from(link, true))?.0;
+    let scene = timed("ground", || {
+        scene::scene(&level.map, &level.mesh, &level.placed, link, yaw, radius)
+    });
     let ground = (scene.entries.into_iter())
         .filter(|e| e.border.is_some())
         .collect();
     let placed = level.placed.clone();
+    let things = timed("things", || things(placed, live, link, yaw, radius, MOST));
     Ok(Surveyed {
         map: scene.map,
         link,
         yaw,
         on_mesh: scene.on_mesh,
         ground,
-        things: things(placed, live, link, yaw, radius, MOST),
+        things,
     })
 }
 

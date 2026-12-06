@@ -1,11 +1,16 @@
 //! What a run does outside the server: the queue, the seed, the boot, the
 //! setup and the game. Tests fill it with fakes.
 
+use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+use zootr::gamedata::GameData;
 use zootr::progress::Stopper;
 use zootr::turn::held::Kept;
+use zootr_live::dev::Place;
+use zootr_live::nav::bounds;
 use zootr_live::play::Input;
 use zootr_live::play::boot::Unbooted;
 
@@ -57,13 +62,26 @@ pub trait World: Send + Sync + 'static {
     /// applied live. What it did.
     fn setup(&self, checked: &Checked) -> Result<Vec<String>>;
 
-    /// How the tools reach the game.
-    fn reach(&self) -> Result<Reach>;
+    /// How the tools reach the game, and what they check their arguments
+    /// by before they do.
+    fn reach(&self) -> Result<(Reach, Arc<Known>)>;
 
     /// The time now, by which the run's minutes are counted.
     fn now(&self) -> Instant {
         Instant::now()
     }
+}
+
+/// What a run's calls check their arguments by before they reach its
+/// game, built once with its reach.
+pub struct Known {
+    /// The installed seed's GameData, with the names the game's maps and
+    /// flows spell.
+    pub gd: Arc<GameData>,
+    /// The map spots a warp arrives at.
+    pub places: BTreeSet<Place>,
+    /// The game files and the dump's path: none on a fake game.
+    pub files: Option<Arc<bounds::Reader>>,
 }
 
 /// A seed built and installed: its number, and what of it the run must

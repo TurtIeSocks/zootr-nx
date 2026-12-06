@@ -16,7 +16,7 @@ use zootr::turn::{self, Ask};
 use zootr::world::Era;
 use zootr_live::dev::collect::{self, Dismissed};
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Dev, Goal, State};
+use zootr_live::dev::{self, Dev, Goal, State};
 use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
@@ -27,7 +27,7 @@ use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::start::{Start, numbered};
 use crate::timings::part;
-use crate::world::{Seeded, World};
+use crate::world::{Known, Seeded, World};
 
 /// Which slots `start` waits for: any of the queue's.
 const SLOTS: &str = "other";
@@ -187,7 +187,7 @@ impl World for Slot {
         Ok(done)
     }
 
-    fn reach(&self) -> Result<Reach> {
+    fn reach(&self) -> Result<(Reach, Arc<Known>)> {
         let config = Config::load()?;
         let target = config.target()?;
         let socket =
@@ -199,9 +199,20 @@ impl World for Slot {
         let env = target.harness_env()?;
         let dump = config.dump();
         let romfs = game::prepare(&dump, None, &Run::silent())?;
-        let gd = Arc::new(GameData::named(&romfs)?);
+        // The installed seed's, with the names the game's maps and flows spell.
+        let mut gd = GameData::installed(&romfs)?;
+        GameData::named(&romfs)?
+            .names()
+            .for_each(|name| gd.learn(name));
+        let gd = Arc::new(gd);
+        let places = dev::places(&romfs)?;
         let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
-        Ok(Box::new(move |deadline: &Deadline| {
+        let known = Arc::new(Known {
+            gd: gd.clone(),
+            places,
+            files: Some(reader.clone()),
+        });
+        let reach: Reach = Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
             let dev = Dev::new(Game::over(bridge)?)?;
             let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
@@ -213,8 +224,31 @@ impl World for Slot {
                 input,
                 deadline: deadline.clone(),
             }) as Box<dyn Play>)
-        }))
+        });
+        Ok((reach, known))
     }
+}
+
+/// The slot's game and the game files, as the library's verbs take them,
+/// for one call.
+pub struct Reached<'a> {
+    pub dev: &'a Dev,
+    /// Where Link stands is judged by it, and it holds the game files and
+    /// the dump's path.
+    pub reader: &'a bounds::Reader,
+    /// The installed seed's GameData, with the names the game's maps and
+    /// flows spell: the run's [`Known`] one.
+    pub gd: &'a GameData,
+    pub input: &'a mut Native,
+    /// The call's, which the input's waits obey.
+    pub deadline: &'a Deadline,
+}
+
+/// A PNG of the game's picture through `input`, written to `to` by
+/// `deadline`.
+pub(crate) fn shoot(input: &mut Native, deadline: &Deadline, to: &Path) -> Result<()> {
+    part("shot", || input.shot(to))?;
+    part("landed", || crate::shots::landed(to, deadline))
 }
 
 /// The slot's game as the tools reach it, with the game files where Link
@@ -270,8 +304,7 @@ impl Play for Live {
     }
 
     fn shot(&mut self, to: &Path) -> Result<()> {
-        part("shot", || self.input.shot(to))?;
-        part("landed", || crate::shots::landed(to, &self.deadline))
+        shoot(&mut self.input, &self.deadline, to)
     }
 
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
@@ -284,5 +317,15 @@ impl Play for Live {
 
     fn dismiss(&mut self) -> Result<Dismissed> {
         part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
+    }
+
+    fn reached(&mut self) -> Result<Reached<'_>> {
+        Ok(Reached {
+            dev: &self.dev,
+            reader: &self.reader,
+            gd: &self.gd,
+            input: &mut self.input,
+            deadline: &self.deadline,
+        })
     }
 }

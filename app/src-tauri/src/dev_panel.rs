@@ -280,7 +280,7 @@ pub(crate) async fn dev_value(app: AppHandle, name: String) -> Res<dev::Value> {
         let config = Config::load()?;
         let gd = app.state::<Live>().gamedata(&config)?;
         let dev = dev_game().ok();
-        dev::value(&gd, name.trim(), dev.as_deref().map(Dev::game))
+        dev::value_shown(&gd, name.trim(), dev.as_deref().map(Dev::game))
     })
     .await
 }

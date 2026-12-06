@@ -7,6 +7,7 @@ use anyhow::{Context, Result, ensure};
 
 use super::Dev;
 use super::timing::timed;
+use crate::gamedata::GameData;
 use crate::live::{self, Memory};
 
 /// The GameData name and value an entry sets: `NAME=VALUE`, or a bare
@@ -31,6 +32,20 @@ pub fn check<M: Memory>(dev: &Dev<M>, entries: &[String]) -> Result<()> {
             }
         }
     }
+    ensure!(bad.is_empty(), "nothing held or sent: {}", bad.join("; "));
+    Ok(())
+}
+
+/// [`check`] by `gd` alone, before the game is reached: a name it has no
+/// entry for, or a value the entry doesn't take.
+pub fn named(gd: &GameData, entries: &[String]) -> Result<()> {
+    let bad: Vec<String> = (entries.iter())
+        .filter_map(|entry| {
+            let (name, value) = preset(entry);
+            let checked = gd.info(name).and_then(|info| info.check(name, value));
+            checked.err().map(|e| format!("{entry}: {e:#}"))
+        })
+        .collect();
     ensure!(bad.is_empty(), "nothing held or sent: {}", bad.join("; "));
     Ok(())
 }
@@ -124,6 +139,22 @@ mod tests {
         );
         assert!(err.contains(&format!("; {wrong}: ")), "{err}");
         assert_eq!((int(&dev, 0), int(&dev, 1)), (5, 7));
+    }
+
+    #[test]
+    fn a_name_or_value_gamedata_lacks_is_refused_without_the_game() {
+        let gd = GameData::default().with_bool("FakeFlag_Done");
+        named(&gd, &["FakeFlag_Done".into(), "FakeFlag_Done=false".into()]).unwrap();
+        let bad = ["FakeFlag_Gone".into(), "FakeFlag_Done=7".into()];
+        let err = named(&gd, &bad).unwrap_err().to_string();
+        assert!(
+            err.starts_with("nothing held or sent: FakeFlag_Gone: "),
+            "{err}"
+        );
+        assert!(
+            err.contains("; FakeFlag_Done=7: 7 isn't a value of FakeFlag_Done"),
+            "{err}"
+        );
     }
 
     /// A teleport's three looks before Link lands each write the values

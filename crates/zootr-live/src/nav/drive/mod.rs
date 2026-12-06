@@ -1,27 +1,27 @@
 //! The loop that walks a route through `Input`: each leg turns toward the
 //! next waypoint and pushes the stick, then judges what came of it.
 
-use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
 
-use super::act;
 use super::graph::{Graph, Via};
 use super::route::{Route, Waypoint, plan};
 use super::shove::{LEVEL, Shove, rise};
 use super::water::{DASH, DASH_SPEED};
-use super::went::{Done, Gone, Reason, Went};
-use super::{CLOCKWISE, Level, eighths, flat_dir, heading};
+use super::went::{Done, Reason, Went};
+use super::{CLOCKWISE, eighths, flat_dir, heading};
 use crate::around::clockwise;
 use crate::checks::flat;
 use crate::dev::{Dev, State};
-use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
 use crate::warp::Side;
+
+mod go;
+
+pub use go::{How, Walk, go, go_using};
 
 /// How fast Link walks with the stick all the way, in m/s. To tune live:
 /// every push is sized by it.
@@ -618,83 +618,6 @@ fn ended(reason: Option<Reason>) -> Done {
         None => Done::Arrived,
         Some(_) => Done::GaveUp,
     }
-}
-
-/// `went`, then a warp begun at `start` that left Link `left` m off.
-fn warped(went: Went, start: Instant, left: f32) -> Went {
-    Went {
-        result: Done::Warped,
-        secs: went.secs + start.elapsed().as_secs_f32(),
-        left: Some(left),
-        ..went
-    }
-}
-
-/// How `go` goes.
-pub struct How {
-    /// Then `use` the placement, once there.
-    pub then_use: bool,
-    /// Warp instead of giving up when there is no route.
-    pub warp: bool,
-    pub budget: Duration,
-}
-
-/// Walk Link to the placement with `hash` in his map, and then `use` it
-/// when asked.
-pub fn go<M: Memory, I: Input>(
-    dev: &Dev<M>,
-    input: &mut I,
-    romfs: &Romfs,
-    game: &Path,
-    hash: u64,
-    how: &How,
-) -> Result<Gone> {
-    let level = Level::read(dev, romfs, game)?;
-    let placement = level.placement(hash)?;
-    let graph = level.graph();
-    // To use it, the walk ends at the spot its kind needs, which for a door
-    // is on Link's side.
-    let goal = match how.then_use {
-        true => act::spot(&graph, placement, dev.link()?)?,
-        false => placement.pose.at,
-    };
-    // Under water, Link is warped to the surface over it and sinks there:
-    // the harness plays only the last metre to a holder, and the rest of
-    // the way is what logic vouches for.
-    let over = how.then_use.then(|| graph.above(goal)).flatten();
-    let mut drive = Drive::new(dev, input);
-    drive.budget = how.budget;
-    let mut went = match over {
-        Some(top) => {
-            let start = Instant::now();
-            dev.warp(top)?;
-            warped(Went::here(), start, flat(dev.link()?, top))
-        }
-        None => drive.walk(&graph, goal, ARRIVE)?,
-    };
-    if how.warp && went.reason == Some(Reason::NoRoute) {
-        let start = Instant::now();
-        crate::dev::stand::warp(dev, romfs, game, &hash.into(), Default::default())?;
-        went = warped(went, start, flat(dev.link()?, goal));
-    }
-    // A block can leave Link already in reach, which `use` judges itself.
-    let near =
-        matches!(went.result, Done::Arrived | Done::Warped) || went.reason == Some(Reason::Blocked);
-    // A warp into water no plane describes (Lake Hylia's) floats him up.
-    let under =
-        over.is_some() || (went.result == Done::Warped && super::sink::floated(dev.link()?, goal));
-    let shot = act::frame(hash)?;
-    let used = match (how.then_use && near, under) {
-        (false, _) => None,
-        (true, false) => Some(drive.touch(&graph, placement, shot)?),
-        (true, true) => {
-            let gd = GameData::load(romfs)?;
-            Some(super::sink::touch_under(
-                &mut drive, &gd, &graph, placement, shot,
-            )?)
-        }
-    };
-    Ok(Gone { went, used })
 }
 
 #[cfg(test)]

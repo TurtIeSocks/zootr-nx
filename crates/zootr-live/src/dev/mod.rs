@@ -51,9 +51,9 @@ mod warp;
 
 pub use event::Started;
 pub use hide::Near;
-pub use place::{Place, known, other_age, places, spots, twin};
+pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
-pub use setup::{Applied, Goal, Value, near, refusals, value};
+pub use setup::{Applied, Goal, Value, near, refusals, value, value_shown};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain};

@@ -20,17 +20,26 @@ use crate::{gamedata, nearest, progressive, recorder, starting};
 pub const MOST: usize = 20;
 
 /// Which names a find looks through.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ValueEnum, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
+#[schemars(description = "Which names to look through.")]
 pub enum Kind {
     /// What `give` and a start take.
+    #[schemars(description = "Item names, as a start gives them.")]
     Item,
     /// The map spots `teleport` takes, `MAP/SPOT`.
+    #[schemars(description = "Map spots MAP/SPOT, as warp takes them.")]
     Place,
     /// What a target names: the placements of Link's map, with their
     /// hashes, else every placed actor's name.
+    #[schemars(
+        description = "The placements of Link's map with their hashes and distances, as go, use and warp take them."
+    )]
     Thing,
     /// The GameData names `set` and `read` take.
+    #[schemars(description = "GameData names, as read and warp's hold take them.")]
     Flag,
 }
 
@@ -156,7 +165,7 @@ impl Here {
 /// then those holding it (case ignored, shortest first), then near misses.
 /// Things are Link's map's with `here`, else every map's names.
 pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Result<Found> {
-    ensure!(!text.trim().is_empty(), "find needs some text");
+    asked(text)?;
     let hits = match (kind, here) {
         (Kind::Thing, Some(here)) => things(text, here),
         (Kind::Item, _) => named(text, kind, &gathered(romfs)?.0),
@@ -165,6 +174,12 @@ pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Resul
         (Kind::Thing, None) => named(text, kind, &actors(romfs)?),
     };
     Ok(bounded(text, kind, hits, searched(kind, here)))
+}
+
+/// Refuses a find of `text` before anything is read: it needs some.
+pub fn asked(text: &str) -> Result<()> {
+    ensure!(!text.trim().is_empty(), "find needs some text");
+    Ok(())
 }
 
 /// Where a find of `kind` looked, for things.
@@ -178,21 +193,31 @@ fn searched(kind: Kind, here: Option<&Here>) -> Option<Searched> {
     }
 }
 
-/// The names of `known` matching `text`, best first, each once.
+/// The names of `known` matching `text`, best first, each once: the
+/// name itself whatever its case (as written first), then the names
+/// holding it, shortest first, then near misses.
 pub fn ranked<'a>(text: &str, known: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
     let lower = text.to_lowercase();
     let known: BTreeSet<&str> = known.into_iter().collect();
     let holds = |k: &str| k.to_lowercase().contains(&lower);
     let mut holding: Vec<&str> = (known.iter().copied())
-        .filter(|&k| k != text && holds(k))
+        .filter(|&k| !exactly(k, text) && holds(k))
         .collect();
     holding.sort_by_key(|k| k.len());
     let near = nearest::near(text, known.iter().copied());
-    let exact = known.get(text).copied();
+    let mut exact: Vec<&str> = (known.iter().copied())
+        .filter(|&k| exactly(k, text))
+        .collect();
+    exact.sort_by_key(|&k| k != text);
     (exact.into_iter())
         .chain(holding)
         .chain(near.into_iter().filter(|&k| !holds(k)))
         .collect()
+}
+
+/// Whether `name` is `text`, whatever the case of either.
+fn exactly(name: &str, text: &str) -> bool {
+    name.to_lowercase() == text.to_lowercase()
 }
 
 fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
@@ -206,24 +231,30 @@ fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
         .collect()
 }
 
-/// The placements of `here` whose actor's name matches `text`: the names
-/// best first, and a name's placements nearest Link first.
+/// The placements of `here` whose actor's name matches `text`, by how
+/// it matches (the exact name, then names holding it, then near misses),
+/// and within each nearest Link first.
 fn things(text: &str, here: &Here) -> Vec<Hit> {
     let hashed: Vec<&Placement> = here.placed.iter().filter(|p| p.hash.is_some()).collect();
     let names = ranked(text, hashed.iter().map(|p| p.name.as_str()));
+    let lower = text.to_lowercase();
+    let how = |name: &str| match name {
+        _ if exactly(name, text) => 0,
+        _ if name.to_lowercase().contains(&lower) => 1,
+        _ => 2,
+    };
     let away = |p: &Placement| distance(here.link, p.pose.at);
-    names
-        .into_iter()
-        .flat_map(|name| {
-            let mut of: Vec<&Placement> =
-                hashed.iter().copied().filter(|p| p.name == name).collect();
-            of.sort_by(|a, b| away(a).total_cmp(&away(b)));
-            of.into_iter().map(|p| Hit {
-                name: name.into(),
-                kind: Kind::Thing,
-                hash: p.hash,
-                distance: Some(away(p)),
-            })
+    let mut matched: Vec<(u8, f32, &Placement)> = (hashed.into_iter())
+        .filter(|p| names.contains(&p.name.as_str()))
+        .map(|p| (how(&p.name), away(p), p))
+        .collect();
+    matched.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    (matched.into_iter())
+        .map(|(_, distance, p)| Hit {
+            name: p.name.clone(),
+            kind: Kind::Thing,
+            hash: p.hash,
+            distance: Some(distance),
         })
         .collect()
 }
@@ -322,6 +353,12 @@ mod tests {
             names("hookshot", &known)[..2],
             ["FakeHookshot", "fakehookshot"]
         );
+        assert_eq!(
+            names("fakehookshot", &known)[..2],
+            ["fakehookshot", "FakeHookshot"],
+            "the exact name whatever its case, as written first"
+        );
+        assert_eq!(names("fakehookshottip", &known)[0], "FakeHookshotTip");
         assert_eq!(names("Swrod", &known), ["Sword"], "a near miss");
         assert!(names("Shield", &known).is_empty());
         assert_eq!(names("Sword", &["Sword", "Sword"]), ["Sword"], "each once");
@@ -388,6 +425,32 @@ mod tests {
             None,
             "only things are anywhere"
         );
+    }
+
+    #[test]
+    fn things_matched_alike_are_nearest_first_whatever_their_names() {
+        let here = Here {
+            placed: vec![
+                placed("Obj_FakeChestBig", Some(1), [9.0, 0.0, 0.0]),
+                placed("Obj_FakeChest", Some(2), [6.0, 0.0, 0.0]),
+                placed("Obj_FakeChestSmall", Some(3), [2.0, 0.0, 0.0]),
+                placed("Obj_FakeChest", Some(4), [4.0, 0.0, 0.0]),
+            ],
+            link: [0.0; 3],
+            map: "FakeHill_Child".into(),
+        };
+        let hashes: Vec<_> = (things("Obj_FakeChest", &here).iter())
+            .map(|h| h.hash.unwrap())
+            .collect();
+        assert_eq!(
+            hashes,
+            [4, 2, 3, 1],
+            "the exact name, then the rest by distance"
+        );
+        let first: Vec<_> = (things("obj_fakechest", &here).iter())
+            .map(|h| h.hash.unwrap())
+            .collect();
+        assert_eq!(first[..2], [4, 2], "exact whatever the case");
     }
 
     #[test]
