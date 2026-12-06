@@ -413,6 +413,16 @@ export type AddedLine = {
 /**  The one age that can get a check. */
 export type Age = "Child" | "Adult";
 
+/**  What meets each of a check's steps at one age. */
+export type AgeItems = {
+	age: Age,
+	/**
+	 *  By step, in order: the items that meet it, by name. `None` where
+	 *  nothing can at this age.
+	 */
+	items: (string | null)[],
+};
+
 /**  A status change or a log line, or the page's log started over. */
 export type ApEvent = {
 	status: ApStatus,
@@ -741,22 +751,15 @@ export type Config = {
 	no_randomizer_tab?: boolean,
 };
 
-/**
- *  What a check lacks: its rule's unmet parts where Link reaches it, or
- *  the ways in when he reaches none of its places.
- */
+/**  What a check takes. */
 export type Details = {
 	/**
-	 *  The check's rule in its rule file's words, each `and` part a term.
-	 *  Empty when the book has no rule for it.
+	 *  The steps of its best way there that need something, then its own
+	 *  rule. Empty when it takes nothing.
 	 */
-	needs: Term[],
-	/**
-	 *  What the rule lacks where Link reaches it. Empty when nothing's
-	 *  lacking or he reaches none of its places.
-	 */
-	missing: Term[],
-	ways_in: WayIn[],
+	steps: NeedStep[],
+	/**  Each age that could ever get it, with what meets each step there. */
+	ages: AgeItems[],
 };
 
 /**  One placement the panel's warp lists. */
@@ -1451,6 +1454,22 @@ export type Moment = {
 	/**  Unix seconds, when the app saw it. */
 	time: number | null,
 	what: What,
+};
+
+/**  One step on a check's way, or its own rule. */
+export type NeedStep = {
+	/**
+	 *  The places it leads from and to, by name. Both `None` for the
+	 *  check's own rule, `from` alone for a warp.
+	 */
+	from: string | null,
+	to: string | null,
+	/**  Its rule in its rule file's words. */
+	words: string,
+	/**  Whether Link meets it. */
+	met: boolean,
+	/**  The item actors its rule comes down to, for the spoilers' Where. */
+	items: string[],
 };
 
 /**
@@ -2366,17 +2385,6 @@ export type TargetStatus = {
 	foreign?: string | null,
 };
 
-/**  One part of a rule as a player reads it. */
-export type Term = {
-	/**  Its words, labelled. A compiled rule's fallback names item ids. */
-	text: string,
-	met: boolean,
-	/**  The item actors it comes down to. */
-	items: string[],
-	/**  An ability word's own rule, in words. */
-	more: string | null,
-};
-
 /**
  *  Where a new game starts and what it holds, for a playtest: what the CLI's
  *  `--spawn`, `--give` and `--default` do.
@@ -2513,13 +2521,6 @@ export type Waterfall = {
 	/**  Its hand rule, when that's what drives it. */
 	hand: RuleLine | null,
 	mark: MarkLine | null,
-};
-
-/**  A hand exit into an area, or (no `from`) what being inside it needs. */
-export type WayIn = {
-	from: string | null,
-	to: string,
-	needs: string,
 };
 
 /**  What a [`Moment`] was. */

@@ -109,7 +109,7 @@ vi.mock("@/bindings", async () => {
       checksDetails: () =>
         Promise.resolve({
           status: "ok",
-          data: { needs: [], missing: [], ways_in: [] },
+          data: { steps: [], ages: [] },
         }),
     },
     events: {},
@@ -217,19 +217,16 @@ test("a check the seed didn't deal is drawn hollow and its card says so", async 
   expect(within(card).getByText(/didn't deal this check/)).toBeTruthy();
 });
 
-test("in dev mode a card shows what its check holds and lacks, spoilers off", async () => {
+test("in dev mode a card shows what its check holds, spoilers off", async () => {
   await open(true);
   await field();
   fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
   let card = await screen.findByRole("dialog", { name: "Check detail" });
   expect(within(card).queryByText("Holds:")).toBeNull();
-  expect(within(card).queryByText("To find:")).toBeNull();
   act(() => useUi.setPath("mapDev", true));
   card = await screen.findByRole("dialog", { name: "Check detail" });
   await within(card).findByText("Holds:");
   expect(within(card).getByText("Item in Near")).toBeTruthy();
-  expect(within(card).getByText("To find:")).toBeTruthy();
-  expect(within(card).getByText("Lacks:")).toBeTruthy();
 });
 
 test("with no seed, dev mode shows every check with no status", async () => {
