@@ -20,8 +20,6 @@ export interface TipProps {
   /** Wraps the child in a span: a disabled control gets no pointer
    * events, so the tip couldn't say why it's disabled. */
   wrap?: boolean;
-  /** Room for a table: a wider tip. */
-  wide?: boolean;
   /** One element that takes a ref and spreads its props. */
   children: ReactElement;
 }
@@ -29,18 +27,14 @@ export interface TipProps {
 /** The app's one hover hint. It says what the element doesn't already
  * show (an icon's meaning, a cut-off text in full, a shortcut, why it's
  * disabled), never its own label again. */
-export function Tip({ tip, focusable, wrap, wide, children }: TipProps) {
+export function Tip({ tip, focusable, wrap, children }: TipProps) {
   if (tip == null || tip === false || tip === "") return children;
   return (
     <Tooltip delayDuration={TIP_MS}>
       <TooltipTrigger asChild tabIndex={focusable ? 0 : undefined}>
         {wrap ? <span className="inline-flex">{children}</span> : children}
       </TooltipTrigger>
-      <TooltipContent
-        className={cn("whitespace-pre-line", wide && "max-w-[440px]")}
-      >
-        {tip}
-      </TooltipContent>
+      <TooltipContent className="whitespace-pre-line">{tip}</TooltipContent>
     </Tooltip>
   );
 }

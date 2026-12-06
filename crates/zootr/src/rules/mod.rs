@@ -36,7 +36,7 @@ pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
-pub use words::{Term, Words};
+pub use words::Words;
 
 /// The need that costs nothing, as the language parses and prints it.
 pub const ALWAYS: &str = "always";

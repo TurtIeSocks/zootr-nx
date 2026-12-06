@@ -16,6 +16,7 @@ import type {
   DoorRow,
   DoorsEvent,
   Mark,
+  NeedStep,
   RoomHintsEvent,
   StandingEvent,
 } from "@/bindings";
@@ -573,19 +574,24 @@ test("the detail says when a check ticked", async () => {
 });
 
 /** The slingshot room's door: the scrub before it beaten, with the song. */
-const scrub = {
+const scrub: NeedStep = {
   from: "Scrub Before Slingshot",
   to: "Slingshot Room",
   words: "beat-deku-scrub",
   met: false,
   items: ["Item_FakeSong"],
+  ages: [
+    {
+      age: "Child",
+      met: false,
+      parts: ["Fairy Slingshot", "Song of Storms", "Explosives"],
+      any: true,
+    },
+  ],
 };
 
 /** A check behind the scrub, with nothing of its own. */
-const behindScrub: Details = {
-  steps: [scrub],
-  ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
-};
+const behindScrub: Details = { steps: [scrub], ages: ["Child"] };
 
 test("Report a bug opens a filled-in issue naming the check", async () => {
   backend.state.rows = [
@@ -650,37 +656,44 @@ test("the detail says what a check takes, and spoilers add what it holds", async
   );
 });
 
-test("hovering Needs shows the way there, and an age its items", async () => {
+test("opening Needs lists the way there, what Link has and what he lacks", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
   ];
-  backend.details = {
-    steps: [{ ...scrub, from: "Deku Tree", to: "Deku Tree", met: true }, scrub],
-    ages: [{ age: "Child", items: ["Kokiri Sword", "Fairy Slingshot"] }],
+  const held: NeedStep = {
+    ...scrub,
+    from: "Deku Tree",
+    to: "Deku Tree",
+    words: "climb",
+    met: true,
+    ages: [
+      { age: "Child", met: true, parts: ["Kokiri Sword"], any: false },
+      { age: "Adult", met: false, parts: ["Hookshot"], any: false },
+    ],
   };
+  backend.details = { steps: [held, scrub], ages: ["Child", "Adult"] };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
-  const needs = await within(detail).findByText("beat-deku-scrub");
-  needs.closest<HTMLElement>("[tabindex]")?.focus();
-  const way = (await screen.findByRole("tooltip")).textContent;
-  expect(way).toContain("Deku Treebeat-deku-scrub");
+  const needs = await within(detail).findByRole("button", { expanded: false });
+  expect(needs.textContent).toBe("Needs: climb and beat-deku-scrub");
+  expect(within(detail).queryByLabelText("The way there")).toBeNull();
+  fireEvent.click(needs);
+  const way = within(detail).getByLabelText("The way there").textContent;
   expect(way).toContain(
-    "Scrub Before Slingshot → Slingshot Room✗beat-deku-scrub",
+    "Deku Treeclimb✓child: has Kokiri Sword✗adult: Hookshot",
   );
-  within(detail).getByText("child").focus();
-  await waitFor(() =>
-    expect(screen.getByRole("tooltip").textContent).toBe(
-      "beat-deku-scrubKokiri Sword",
-    ),
+  expect(way).toContain(
+    "Scrub Before Slingshot → Slingshot Roombeat-deku-scrub✗one of: Fairy Slingshot, Song of Storms or Explosives",
   );
+  expect(detail.textContent).toContain("Age: child, adult");
 });
 
 test("a check that takes nothing says so", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", { status: "in_logic" }),
   ];
-  backend.details = { steps: [], ages: [{ age: "Adult", items: [] }] };
+  backend.details = { steps: [], ages: ["Adult"] };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
