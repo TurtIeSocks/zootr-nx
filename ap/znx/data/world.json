@@ -51988,12 +51988,22 @@
     {
       "from": "kokiri-forest-room-02g-child",
       "rule": true,
-      "to": "kokiri-forest-room-02t-child"
+      "to": "kokiri-forest-room-02k-child"
     },
     {
       "from": "kokiri-forest-room-02h-child",
       "rule": true,
       "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02k-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "kokiri-forest-room-02k-child",
+      "rule": true,
+      "to": "kokiri-forest-room-02t-child"
     },
     {
       "from": "kokiri-forest-room-02n-child",
@@ -57408,6 +57418,7 @@
     "kokiri-forest-room-02d-child",
     "kokiri-forest-room-02g-child",
     "kokiri-forest-room-02h-child",
+    "kokiri-forest-room-02k-child",
     "kokiri-forest-room-02n-child",
     "kokiri-forest-room-02p-child",
     "kokiri-forest-room-02q-child",
