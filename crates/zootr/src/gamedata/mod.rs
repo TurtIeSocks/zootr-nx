@@ -289,8 +289,8 @@ impl GameData {
             .unwrap_or_else(|| format!("#{hash:08x}"))
     }
 
-    /// Whether `name`, as [`GameData::bare`] or a change's line begins
-    /// with it, is a bare hash: a value the game doesn't name.
+    /// Whether `name` starts as [`GameData::bare`] writes a hash: a value
+    /// the game doesn't name. A change's line starts with its name.
     pub fn unnamed(name: &str) -> bool {
         let hex = name.strip_prefix('#').and_then(|h| h.get(..8));
         hex.is_some_and(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))
