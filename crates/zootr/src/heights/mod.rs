@@ -174,7 +174,8 @@ fn corners(actor: &BymlDoc, item: &str) -> Result<Vec<[f32; 3]>> {
 
 /// What a holder shows, as the stand-in build binds it: the model and
 /// archives of `item` where its pack names them, else `template`'s. A song
-/// shows the medallion the seed paints for it. On a shelf it plays the
+/// shows the medallion the seed paints for it, and a key copy measures as
+/// the key it paints ([`crate::key_tints::measured_as`]). On a shelf it plays the
 /// spin, then `pose`.
 pub fn shown(
     template: &ActorPack,
@@ -192,7 +193,10 @@ pub fn shown(
             let pack = if names(MODEL)? { item } else { template };
             let (project, model) = standins::model_file(pack)?
                 .with_context(|| format!("{} shows no model", pack.name))?;
-            format!("{project}.{model}")
+            match crate::key_tints::measured_as(&model) {
+                Some(key) => format!("{key}.{key}"),
+                None => format!("{project}.{model}"),
+            }
         }
     };
     let archives = match pose {
@@ -249,6 +253,16 @@ impl Hull {
         Hull { kind, points }
     }
 
+    /// It scaled evenly by `s` about its origin, as a placement's `Scale`
+    /// scales the model it places.
+    pub fn scaled(&self, s: f32) -> Hull {
+        let points = self.points.iter().map(|p| p.map(|c| c * s)).collect();
+        Hull {
+            kind: self.kind,
+            points,
+        }
+    }
+
     /// The lowest and highest points once `turn` has it.
     pub(crate) fn span(&self, turn: &Turn) -> (f32, f32) {
         self.along(turn[1])
@@ -298,6 +312,14 @@ impl Hull {
             })
     }
 
+    /// Its height on its own up and its width across the shelf's spin
+    /// about that up: twice the farthest any point reaches from the axis.
+    pub fn size(&self) -> (f32, f32) {
+        let (lo, hi) = self.along([0.0, 1.0, 0.0]);
+        let out = (self.points.iter()).fold(0.0f32, |w, p| w.max(p[0].hypot(p[2])));
+        (hi - lo, 2.0 * out)
+    }
+
     /// Whether it lies flat: thinner upright than half its narrower side
     /// across.
     pub(crate) fn flat(&self) -> bool {
@@ -344,27 +366,6 @@ pub fn euler([x, y, z]: [f32; 3]) -> Turn {
         [cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz],
         [-sy, cy * sx, cy * cx],
     ]
-}
-
-/// The Euler X, Y, Z of `turn`, as [`euler`] takes them.
-pub(crate) fn angles(turn: &Turn) -> [f32; 3] {
-    let sy = (-turn[2][0]).clamp(-1.0, 1.0);
-    let y = sy.asin();
-    if sy.abs() < 0.999_999 {
-        [
-            turn[2][1].atan2(turn[2][2]),
-            y,
-            turn[1][0].atan2(turn[0][0]),
-        ]
-    } else {
-        // Gimbal lock: only X − Z (or X + Z) is fixed, so Z takes 0.
-        [turn[0][1].atan2(turn[1][1]) * sy.signum(), y, 0.0]
-    }
-}
-
-/// The turn `b` then `a`: their product `a · b`.
-pub(crate) fn times(a: &Turn, b: &Turn) -> Turn {
-    [0, 1, 2].map(|r| [0, 1, 2].map(|c| (0..3).map(|k| a[r][k] * b[k][c]).sum()))
 }
 
 /// A bone's scale, Euler turn and translation as an affine map.
@@ -637,16 +638,11 @@ mod tests {
     }
 
     #[test]
-    fn angles_undo_euler() {
-        for a in [[0.3f32, 1.0, -0.2], [0.65, 1.012, 0.0], [-1.2, -0.4, 2.0]] {
-            let back = angles(&euler(a));
-            let (p, q) = (euler(a), euler(back));
-            for r in 0..3 {
-                for c in 0..3 {
-                    assert!((p[r][c] - q[r][c]).abs() < 1e-5, "{a:?} {back:?}");
-                }
-            }
-        }
+    fn a_scaled_hull_shrinks_about_its_origin() {
+        let h = hull(&cube([-0.1, -0.2, -0.1], [0.1, 0.6, 0.1]));
+        let half = h.scaled(0.5);
+        assert_eq!(half.span(&UPRIGHT), (-0.1, 0.3));
+        assert!(fits(&half, &UPRIGHT, 0.4) && !fits(&h, &UPRIGHT, 0.4));
     }
 
     #[test]

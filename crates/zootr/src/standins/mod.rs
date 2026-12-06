@@ -144,13 +144,15 @@ pub enum Stand {
 }
 
 /// What a holder writes on a stand-in's placement: how far it rises, and
-/// on a shelf the turn it leans by and its middle from its origin, where
-/// the shop cursor goes ([`crate::shops::cursors`]).
+/// on a shelf the turn it leans by, its middle from its origin, where the
+/// shop cursor goes ([`crate::shops::cursors`]), and the even scale it
+/// takes.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Placed {
     pub rise: f32,
     pub rotate: Option<[f32; 3]>,
     pub middle: Option<[f32; 3]>,
+    pub scale: Option<f32>,
 }
 
 impl Placed {
@@ -166,6 +168,10 @@ impl Placed {
         }
         if let Some(rotate) = self.rotate {
             out.extend((0..3).map(|i| format!("{hash}.{ROTATE}.{i}={}", rotate[i])));
+        }
+        if let Some(scale) = self.scale {
+            let path = crate::checks::SCALE;
+            out.extend((0..3).map(|i| format!("{hash}.{path}.{i}={scale}")));
         }
         out
     }
@@ -542,6 +548,7 @@ impl StandIn<'_> {
                     rise: fit.rise,
                     rotate: fit.rotate,
                     middle: Some(fit.middle),
+                    scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
                 spin = fit.spin;
                 fit.pose
@@ -935,6 +942,19 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{actor, field};
+
+    #[test]
+    fn a_shrunk_stand_in_scales_its_placement_evenly() {
+        let shrunk = Placed {
+            scale: Some(0.9),
+            ..Placed::default()
+        };
+        assert_eq!(
+            shrunk.fields(7),
+            ["7.Scale.0=0.9", "7.Scale.1=0.9", "7.Scale.2=0.9"]
+        );
+        assert!(Placed::default().fields(7).is_empty());
+    }
 
     #[test]
     fn every_pool_item_can_stand_in() {
