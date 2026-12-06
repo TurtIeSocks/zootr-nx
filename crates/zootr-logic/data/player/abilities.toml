@@ -100,6 +100,10 @@ jump = "item:rocs-feather or setting:shuffle-jump=off"
 # remake guides and Ship (actors/enemies.toml says where they agree):
 # derive writes them no kill word, since their tables rate nearly every
 # attack.
+# Anubis falls to fire alone (played by the maintainer, 2026-12-06): its
+# damage table also passes a lit Deku Stick, so derive writes it no word.
+kill-anubis = "fire"
+
 # Barinade: the Boomerang cuts its tentacles and stuns it, a blade hits.
 kill-barinade = "boomerang and melee"
 

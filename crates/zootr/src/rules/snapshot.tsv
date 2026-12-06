@@ -43,8 +43,7 @@ ability iron-boots	b087ccd98cb36700
 ability jump	55eb91a1bf8c6eb8
 ability kill-amos	ebd6884e3f1d52e2
 ability kill-amos-far	a453ad0c61b70139
-ability kill-anubis	c623fe7f9f041b7c
-ability kill-anubis-far	978c3fcd528fb778
+ability kill-anubis	978c3fcd528fb778
 ability kill-baby-dodongo	657e547fc97d285e
 ability kill-baby-dodongo-far	6e1d350a2d1cf45f
 ability kill-bari	fb857dfd928db26e
@@ -2081,7 +2080,7 @@ kind #7fbe5c30	60bfdb74aecb726d
 kind #7fe16bfc	a44a66f0c2d8aec5
 kind #801ca88b	4ae2196f97f009d6
 kind #81291661	c1131851e2317c40
-kind #8154cc9f	ffa4bb70840df8dd
+kind #8154cc9f	439eb97c79dea995
 kind #81733929	a1946a811307a0b7
 kind #81c74696	506f2c692a2f9fb5
 kind #81cb421f	fe64524ad6c14052
@@ -2573,7 +2572,7 @@ kind #ee781f29	c2b10e7e9fccf4e2
 kind #eea7cb61	714ee37877c620e5
 kind #eed74e29	bcf8a23ec2f1b5d7
 kind #ef47adf3	c7fd80cc05b8fbe2
-kind #ef62c9bb	51dd5a4e8c3e7f82
+kind #ef62c9bb	9d551410dd1d2b7d
 kind #efa51ba6	efcff0f8c071cee6
 kind #efb41195	2af2540f250211a1
 kind #efdec464	ba7363f0ded7354f
@@ -2641,7 +2640,7 @@ kind #fb2d92b6	700d646e17d68534
 kind #fb39d3e3	2a1a6f2ca243ff26
 kind #fb5d6002	8ccd57a7ef2e7ade
 kind #fb62d0d6	579c2ba36807a474
-kind #fbbb7b77	c7f145ec1b61a4df
+kind #fbbb7b77	7f75174cd1d5480a
 kind #fbbbe216	9821f69295be549d
 kind #fbeec797	6e268b0e9262220e
 kind #fc55947b	4e082e43e349a643
@@ -2902,7 +2901,7 @@ room shadow-temple 31	47e707e7af787045
 room spirit-temple 00	c88fd11e26e8c0b1
 room spirit-temple 01	d02ecb9246ecd9d7
 room spirit-temple 02	9ac75b3fa620ffea
-room spirit-temple 03	44fbc09d229de59c
+room spirit-temple 03	e59a84b86071e4b2
 room spirit-temple 04	1ec600c770abfb1d
 room spirit-temple 05	1e92a70efd41ce3d
 room spirit-temple 06	de8c387dc622181c
@@ -2920,7 +2919,7 @@ room spirit-temple 17	42638fe180ca173e
 room spirit-temple 18	3462ecb9a3220f7f
 room spirit-temple 19	f0b495b7fc43a310
 room spirit-temple 20	de5cda4ea406ef5e
-room spirit-temple 21	088f7617d35b0faa
+room spirit-temple 21	06857fa9588cb6e3
 room spirit-temple 22	fadc8dbb47465bba
 room spirit-temple 23	efee5bb82b24be84
 room spirit-temple 24	26a0241d9f4f7207

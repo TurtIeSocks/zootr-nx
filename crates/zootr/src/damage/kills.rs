@@ -110,10 +110,32 @@ const BOSSES: &[&str] = &[
     "Middle Boss Flare Dancer",
 ];
 
+/// The kinds play settled against the model, by words of their name: a
+/// hand row says what kills each, so derive writes them no kill word.
+/// Anubis falls to fire alone (played by the maintainer, 2026-12-06),
+/// where its table also passes a lit Deku Stick.
+const PLAYED: &[&str] = &["Anubis"];
+
+/// Whether `gyaml`'s name holds one of `names`, word for word.
+fn of(gyaml: &str, names: &[&str]) -> bool {
+    let words = format!(" {} ", crate::tools::words(gyaml));
+    names.iter().any(|b| words.contains(&format!(" {b} ")))
+}
+
 /// Whether `gyaml` is one of the [`BOSSES`].
 pub fn boss(gyaml: &str) -> bool {
-    let words = format!(" {} ", crate::tools::words(gyaml));
-    BOSSES.iter().any(|b| words.contains(&format!(" {b} ")))
+    of(gyaml, BOSSES)
+}
+
+/// Why a hand row, not derive, says what kills `gyaml`: one of the
+/// [`BOSSES`] or the [`PLAYED`] kinds.
+pub fn hand(gyaml: &str) -> Option<&'static str> {
+    if boss(gyaml) {
+        return Some(
+            "a boss, or a mini-boss that fights in phases: its hand row in enemies.toml says what beats it",
+        );
+    }
+    of(gyaml, PLAYED).then_some("settled by play: its hand row in enemies.toml says what kills it")
 }
 
 /// How `gyaml` fights that the model doesn't see, when it is one of the
@@ -317,6 +339,8 @@ mod tests {
         assert!(boss("Enemy_Middle_Boss_Poe_Meg_FakeDictionary"));
         // A plain mini-boss derives.
         assert!(!boss("Enemy_Middle_Boss_FakeLizalfos"));
+        assert!(hand("Enemy_Anubis_FakeDictionary").is_some());
+        assert!(hand("Enemy_FakeLizalfos").is_none());
     }
 
     #[test]

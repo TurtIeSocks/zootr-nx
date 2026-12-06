@@ -35,9 +35,9 @@ guess = true
 [[kind]]
 hash = 0xfbbb7b77
 name = "Enemy Anubis"
-needs = "kill-anubis"
+needs = "always"
 sets = "defeat"
-why = "damage table: Life 1; killed by Deku Stick, Bow, Din's Fire; a phase it can't be hurt in, which the model doesn't see"
+why = "settled by play: its hand row in enemies.toml says what kills it"
 guess = true
 
 [[kind]]
@@ -45,7 +45,7 @@ hash = 0xef62c9bb
 name = "Enemy Anubis Dictionary"
 needs = "always"
 sets = "defeat"
-why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
+why = "settled by play: its hand row in enemies.toml says what kills it"
 guess = true
 
 [[kind]]
@@ -53,7 +53,7 @@ hash = 0x8154cc9f
 name = "Enemy Anubis Dictionary Undefeated"
 needs = "always"
 sets = "defeat"
-why = "no damage table; a phase it can't be hurt in, which the model doesn't see"
+why = "settled by play: its hand row in enemies.toml says what kills it"
 guess = true
 
 [[kind]]

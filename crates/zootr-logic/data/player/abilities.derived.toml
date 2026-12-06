@@ -50,12 +50,6 @@ kill-amos = "hammer or explosives or slingshot or bow or fire or hookshot or lon
 # Enemy Amos, Enemy Amos Always Respawn, past a blade's reach (2 m).
 kill-amos-far = "slingshot or bow or fire or hookshot or longshot"
 
-# Enemy Anubis.
-kill-anubis = "sticks or fire"
-
-# Enemy Anubis, past a blade's reach (2 m).
-kill-anubis-far = "fire"
-
 # Enemy Baby Dodongo.
 kill-baby-dodongo = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
 

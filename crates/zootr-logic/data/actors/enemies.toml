@@ -53,6 +53,18 @@ evidence = [
     "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
 ]
 
+[[kind]]
+hash = 0xfbbb7b77
+name = "Enemy Anubis"
+needs = "kill-anubis"
+sets = "defeat"
+why = "only fire kills it: Din's Fire, or the trap its room lights"
+evidence = [
+    "playtest 2026-12-06, Spirit Temple, the maintainer: Anubis falls to fire alone",
+    "the enemies spec: Anubis reads fire only (its table, with Ship and the guides)",
+    "its damage table also passes a lit Deku Stick's swing (probe hurts): play overrules it",
+]
+
 # Bosses and the mini-bosses that fight in phases (the enemies spec's
 # fourth decision): from the four remake guides (research/guides/raw/)
 # and Ship (research/ship-boss-logic.md). guess = true where they
