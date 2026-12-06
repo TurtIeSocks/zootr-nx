@@ -6,8 +6,8 @@ use serde_json::Value;
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
     DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, GERUDO_FORTRESS, GerudoFortress,
-    HINTS, KEYS, MERCHANTS, MET_ZELDA, SCRUBS, Scrubs, Settings, StoneHints, TRIALS, Trials,
-    choice_id,
+    HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, SCRUBS, Scrubs, Settings,
+    StoneHints, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -126,7 +126,7 @@ pub const OLD_TOGGLES: [&str; 6] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 12] = [
+const OLD: [&str; 13] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -138,6 +138,7 @@ const OLD: [&str; 12] = [
     CLAIM_CHECK,
     SCRUBS,
     HINTS,
+    MAPS_COMPASSES,
     QUIET_ENEMIES,
 ];
 
@@ -170,6 +171,16 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
                 StoneHints::Always
             } else {
                 StoneHints::Off
+            }),
+        ),
+        // Maps and compasses pick where each copy lands now: on moved them to
+        // any check.
+        (MAPS_COMPASSES, on) => chose(
+            MAPS_COMPASSES,
+            choice_id(if on {
+                MapsCompasses::Anywhere
+            } else {
+                MapsCompasses::Vanilla
             }),
         ),
         (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
@@ -562,6 +573,19 @@ mod tests {
             "--setting door-of-time=closed"
         );
         assert_eq!(renamed(DOOR_UP).unwrap(), "--setting door-of-time=open");
+    }
+
+    /// On moved every map and compass to any check; off left each in its own
+    /// chest.
+    #[test]
+    fn the_maps_toggle_becomes_where_each_copy_lands() {
+        let maps = |v: &str| Settings::from([(MAPS_COMPASSES.into(), v.into())]);
+        assert_eq!(up(&[(MAPS_COMPASSES, true)]), maps("anywhere"));
+        assert_eq!(up(&[(MAPS_COMPASSES, false)]), maps("vanilla"));
+        let kept = maps("own-dungeon");
+        let mut current = kept.clone();
+        upgrade(&mut current, SettingsVersion::CURRENT);
+        assert_eq!(current, kept);
     }
 
     #[test]

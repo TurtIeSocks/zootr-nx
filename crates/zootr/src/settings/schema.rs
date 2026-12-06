@@ -572,11 +572,12 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Dungeon Rewards",
             "The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru",
         ),
-        toggle(
+        choice(
             MAPS_COMPASSES,
             place::DUNGEONS,
             "Maps and Compasses",
-            "Each dungeon's map and compass turn up at random checks anywhere, and mark their own dungeon wherever Link finds them. Keys stay where they are",
+            "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
+            MapsCompasses::label,
         ),
         choice(
             KEYS,

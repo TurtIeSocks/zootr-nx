@@ -282,6 +282,9 @@ const TRICKS: &str = "tricks";
 /// Roc's Feather's logic word, once every overworld area's jumps ask for
 /// it.
 const ROCS_FEATHER: &str = "Roc's Feather";
+/// Where a map or compass copy may land, which every check row's forbid list
+/// would have to carry per seed.
+const REGIONS: &str = "location item rules";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
@@ -379,6 +382,26 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
         KEYS,
+    ),
+    // Each limits where a map or compass copy may land, which a check row's
+    // forbid list can't say: a row is written by the first seed that holds it.
+    (
+        "maps-compasses",
+        "own-dungeon",
+        " With Own Dungeon each copy turns up at a check in its own dungeon.",
+        REGIONS,
+    ),
+    (
+        "maps-compasses",
+        "any-dungeon",
+        " With Any Dungeon each copy turns up at a check in any dungeon.",
+        REGIONS,
+    ),
+    (
+        "maps-compasses",
+        "overworld",
+        " With Overworld each copy turns up at a check outside every dungeon.",
+        REGIONS,
     ),
 ];
 

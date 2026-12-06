@@ -68,6 +68,62 @@ impl Keys {
     }
 }
 
+/// Where each dungeon's map and compass are: in the chest that held them,
+/// held from the start, or shuffled to the checks of their own dungeon, of
+/// any dungeon, outside every dungeon, or anywhere.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum MapsCompasses {
+    /// In the chest that held them, as in the game
+    #[default]
+    Vanilla,
+    /// Held from the start, so the chests that held them are checks
+    Start,
+    /// Each at a check in its own dungeon
+    OwnDungeon,
+    /// Each at a check in any dungeon
+    AnyDungeon,
+    /// Each at a check outside every dungeon
+    Overworld,
+    /// Each at any check
+    Anywhere,
+}
+
+impl MapsCompasses {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Vanilla => Keys::Vanilla.label(),
+            Self::Start => Keys::Start.label(),
+            Self::OwnDungeon => "Own Dungeon",
+            Self::AnyDungeon => "Any Dungeon",
+            Self::Overworld => "Overworld",
+            Self::Anywhere => "Anywhere",
+        }
+    }
+
+    /// Whether the chests that held the maps and compasses are checks.
+    pub fn moved(self) -> bool {
+        self != Self::Vanilla
+    }
+
+    /// Whether Link holds every map and compass from the start, so no copy
+    /// is dealt.
+    pub fn held(self) -> bool {
+        self == Self::Start
+    }
+
+    /// Whether the copies are dealt from the pool: the four shuffled picks.
+    /// Their actors, lines and flag sets are written only for these.
+    pub fn dealt(self) -> bool {
+        self.moved() && !self.held()
+    }
+
+    /// Whether the pick names a region each copy must land in. Those copies
+    /// can't wait behind the filler that may go anywhere.
+    pub fn pinned(self) -> bool {
+        matches!(self, Self::OwnDungeon | Self::AnyDungeon | Self::Overworld)
+    }
+}
+
 /// Where a dungeon's keys are: [`Keys`], or shuffled.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum DungeonKeys {

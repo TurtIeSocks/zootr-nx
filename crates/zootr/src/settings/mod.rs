@@ -17,6 +17,7 @@ use crate::starting;
 mod asked;
 mod choices;
 pub mod favorites;
+mod fit;
 mod layout;
 mod new_game;
 mod schema;
@@ -25,10 +26,11 @@ pub use asked::{Asked, favorite, list_names, option_names, read_options, setting
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, Enemies, EnemyOdds, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys,
-    Logic, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
 };
+pub use fit::{barred, fit_bottles, fit_start};
 pub use layout::{GROUPS, Place, group, place};
-pub use new_game::{NewGame, barred, fit_bottles, fit_start};
+pub use new_game::NewGame;
 pub(crate) use new_game::{is_on, value_word};
 pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
