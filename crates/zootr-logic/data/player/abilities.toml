@@ -57,7 +57,9 @@ explosives = "bombs or bombchus"
 # Boomerang.
 far-switch = "explosives or bow or hookshot or slingshot or boomerang"
 
-fire = "dins-fire or (magic and bow and item:fire-arrows)"
+fire = "dins-fire or fire-arrows"
+
+fire-arrows = "magic and bow and item:fire-arrows"
 
 # A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
 # blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
@@ -82,6 +84,8 @@ hylian-shield = "adult and item:hylian-shield-chest"
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
 # Cavern's eye targets open to him, the rest lie in adult places.
+ice-arrows = "magic and bow and item:ice-arrows"
+
 iron-boots = "adult and item:iron-boots"
 
 # Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
@@ -167,6 +171,8 @@ lift = "item:power-bracelet or setting:shuffle-lift=off"
 # switches, neither flag set), as in both references.
 light = "mirror-shield"
 
+light-arrows = "magic and bow and item:light-arrows"
+
 longshot = "adult and item:longshot"
 magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
 magic-beans = "item:magic-bean"
@@ -239,7 +245,7 @@ swim = "item:bronze-scale or setting:shuffle-swim=off"
 # Ganon's Castle's barrier is down: its six trials cleared (the coarse
 # list, with the Light Arrows for each barrier, and four trials' silver
 # rupees), or Ganon's Trials is Done.
-trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and magic and bow and (item:dins-fire or item:fire-arrows) and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and item:light-arrows)"
+trials-cleared = "setting:ganons-trials=done or (silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)"
 
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A

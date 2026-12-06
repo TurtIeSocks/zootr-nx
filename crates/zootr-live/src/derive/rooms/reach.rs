@@ -311,7 +311,10 @@ mod tests {
                 "longshot",
                 "dins-fire",
             ];
+            // A word like `fire-arrows` reads through its rule.
+            let own = crate::damage::breaks::abilities().get(&a.word);
             let word = (a.word.split(" and "))
+                .chain(own.into_iter().flat_map(|r| r.split(" and ")))
                 .find(|w| weapons.contains(w))
                 .unwrap_or_else(|| panic!("{} {}: no range word", a.item, a.kind));
             let within = limits().reaching(a.reach - 0.01);

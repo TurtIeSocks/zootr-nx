@@ -218,10 +218,17 @@ fn ors(rule: &str) -> Vec<String> {
     out
 }
 
+/// The hand ability words, each with its rule.
+pub fn abilities() -> &'static BTreeMap<String, String> {
+    static ALL: std::sync::LazyLock<BTreeMap<String, String>> = std::sync::LazyLock::new(|| {
+        let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
+        toml::from_str(text).expect("the ability words read")
+    });
+    &ALL
+}
+
 /// The hand words [`FOLDS`] names, each with its `or` parts.
-fn folds() -> Vec<(&'static str, Vec<String>)> {
-    let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
-    let all: BTreeMap<String, String> = toml::from_str(text).expect("the ability words read");
+fn folds(all: &BTreeMap<String, String>) -> Vec<(&'static str, Vec<String>)> {
     (FOLDS.iter())
         .map(|w| (*w, ors(all.get(*w).map_or("", String::as_str))))
         .collect()
@@ -230,8 +237,10 @@ fn folds() -> Vec<(&'static str, Vec<String>)> {
 /// `parts` joined with `or` as plainly as they go: `always` when one is,
 /// `never` with none, each [`FOLDS`] word whose parts are all there in
 /// their place, and a part dropped when another part is one of its own
-/// `and`s (`bow` meets `magic and bow and item:ice-arrows`).
+/// `and`s, a word's read through its rule (`bow` meets `ice-arrows`, which
+/// is `magic and bow and item:ice-arrows`).
 pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
+    let all = abilities();
     let mut out: Vec<String> = vec![];
     for p in parts.into_iter().filter(|p| *p != NEVER) {
         if p == ALWAYS {
@@ -241,7 +250,7 @@ pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
             out.push(p.to_owned());
         }
     }
-    for (word, of) in folds() {
+    for (word, of) in folds(all) {
         if of.len() < 2 || !of.iter().all(|o| out.contains(o)) {
             continue;
         }
@@ -251,8 +260,9 @@ pub fn rule<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
     }
     let lone: Vec<String> = out.iter().filter(|o| !o.contains(' ')).cloned().collect();
     out.retain(|o| {
-        !o.split(" and ")
-            .any(|atom| o.contains(' ') && lone.iter().any(|l| l == atom))
+        let own = all.get(o).filter(|_| !o.contains(' ')).unwrap_or(o);
+        !own.split(" and ")
+            .any(|atom| own.contains(' ') && lone.iter().any(|l| l == atom && l != o))
     });
     match out.is_empty() {
         true => NEVER.into(),
@@ -415,14 +425,9 @@ mod tests {
             "kokiri-sword",
         ];
         assert_eq!(rule(swords), "adult-sword or kokiri-sword");
-        let arrows = [
-            "bow",
-            "magic and bow and item:ice-arrows",
-            "bombs",
-            "bombchus",
-        ];
+        let arrows = ["bow", "ice-arrows", "bombs", "bombchus"];
         assert_eq!(rule(arrows), "bow or explosives");
-        let fire = ["bow", "magic and bow and item:fire-arrows", "dins-fire"];
+        let fire = ["bow", "fire-arrows", "dins-fire"];
         assert_eq!(rule(fire), "bow or fire");
         assert_eq!(rule(["bombs", "bombs"]), "bombs");
     }
