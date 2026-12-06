@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::entrances::Spawns;
 use crate::game::Release;
 use crate::names::{Names, pretty};
 use crate::shuffle::Placement;
@@ -247,6 +248,11 @@ pub struct Report {
     /// seeds from before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub return_to: Vec<(String, String)>,
+    /// Where each age starts, which the tracker's logic reads. Vanilla for
+    /// seeds from before spawns shuffled.
+    #[serde(default, skip_serializing_if = "Spawns::is_vanilla")]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub spawns: Spawns,
 }
 
 /// A gossip stone and the hint it reads.
@@ -372,12 +378,23 @@ impl Report {
         if let Some(notice) = release.notice() {
             out += &format!("{notice}\n");
         }
-        if !self.entrances.is_empty() {
-            let width = self.entrances.iter().map(|d| d.name().chars().count());
+        // Each shuffled exit, then each rolled start, as `(from, to)`.
+        let doors = (self.entrances.iter()).map(|d| (d.name(), d.dungeon_name.clone()));
+        let spawns = (!self.spawns.is_vanilla())
+            .then_some([
+                ("Child spawn", &self.spawns.child),
+                ("Adult spawn", &self.spawns.adult),
+            ])
+            .into_iter()
+            .flatten()
+            .map(|(from, to)| (from.to_owned(), to.name.clone()));
+        let rows: Vec<(String, String)> = doors.chain(spawns).collect();
+        if !rows.is_empty() {
+            let width = rows.iter().map(|(from, _)| from.chars().count());
             let width = width.max().unwrap_or(0);
             out += "\nEntrances\n";
-            for door in &self.entrances {
-                out += &format!("  {:<width$}  -> {}\n", door.name(), door.dungeon_name);
+            for (from, to) in &rows {
+                out += &format!("  {from:<width$}  -> {to}\n");
             }
         }
         if !self.return_to.is_empty() {
@@ -522,6 +539,7 @@ mod tests {
             key_rings: vec![],
             stones: vec![],
             return_to: vec![],
+            spawns: Default::default(),
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),

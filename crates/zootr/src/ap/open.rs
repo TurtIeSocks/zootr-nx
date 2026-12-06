@@ -668,6 +668,7 @@ mod tests {
                 crate::settings::OVERWORLD_ENTRANCES,
                 serde_json::Value::from(true),
             ),
+            (crate::settings::SPAWNS, serde_json::Value::from(true)),
         ] {
             let refused = refusal(&romfs, setting, value);
             assert!(refused.contains("can't shuffle entrances"), "{refused}");

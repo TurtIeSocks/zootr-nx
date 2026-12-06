@@ -498,6 +498,7 @@ pub(crate) const ICE_TRAP_NAMES: &str = "ice-trap-names";
 const ICE_TRAPS_OFF_PICK: &str = "off";
 pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
+pub const SPAWNS: &str = "shuffle-spawns";
 pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
 pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 /// Dungeon Entrances' pick that shuffles nothing.
@@ -777,6 +778,7 @@ mod tests {
             [
                 DUNGEON_ENTRANCES,
                 OVERWORLD_ENTRANCES,
+                SPAWNS,
                 MIXED_ENTRANCES,
                 DECOUPLED_ENTRANCES
             ]

@@ -7,7 +7,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Romfs, par_join, par_map};
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Table, reveal};
+use crate::entrances::{
+    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, SpawnPool, Spawns, Table, reveal,
+};
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -39,7 +41,22 @@ pub fn shuffle(
     let mut doors = Rng::new(seed.rotate_left(29));
     let table = Table::read(romfs)?;
     let shuffles = Shuffle::of(new_game);
-    let roll = |rng: &mut Rng| Entrances::roll(&table, shuffles, &new_game.door_pins, rng);
+    let starts = match shuffles.spawns {
+        true => Some(SpawnPool::read(romfs, &table, &Book::load()?)?),
+        false => None,
+    };
+    // Starts roll after the doors, from the same RNG, so a seed with them
+    // off rolls the doors it always did.
+    let spawned = |mut entrances: Entrances, rng: &mut Rng| -> Result<Entrances> {
+        if let Some(pool) = &starts {
+            entrances.spawns = pool.roll(rng)?;
+        }
+        Ok(entrances)
+    };
+    let roll = |rng: &mut Rng| {
+        let doors = Entrances::roll(&table, shuffles, &new_game.door_pins, rng)?;
+        spawned(doors, rng)
+    };
     let mut new_game = NewGame {
         seed,
         entrances: roll(&mut doors)?,
@@ -51,7 +68,7 @@ pub fn shuffle(
     let (mut placements, filled, started, kept, impossible) = match logic {
         true => {
             let book = Book::load()?;
-            let shuffles = shuffles.any();
+            let shuffles = shuffles.rolls();
             let start = fill::start(&new_game);
             let mut data = Data::read(romfs, &checks)?;
             let mut build = |new_game: &NewGame| {
@@ -129,7 +146,7 @@ pub fn shuffle(
                             beatable,
                         )?;
                         match placed {
-                            Some(placed) => placed,
+                            Some(placed) => spawned(placed, &mut doors)?,
                             None => roll(&mut doors)?,
                         }
                     }
@@ -238,7 +255,8 @@ pub fn shuffle(
         entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
         stones,
-        return_to: crate::return_start::spoiler(),
+        return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
+        spawns: new_game.entrances.spawns.clone(),
     })
 }
 
@@ -480,7 +498,7 @@ pub fn generate(
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }
     ensure!(
-        ap.is_none() || !Shuffle::of(&new_game).any(),
+        ap.is_none() || !Shuffle::of(&new_game).rolls(),
         "an Archipelago seed can't shuffle entrances yet"
     );
     ensure!(
@@ -525,33 +543,37 @@ pub fn generate(
 }
 
 /// The new game seed `seed` was made with, its doors as `known` says
-/// (door and dungeon ids), each other shuffled door leading nowhere.
+/// (door and dungeon ids), each other shuffled door leading nowhere, and
+/// its starts `spawns` (the report's): Warp (N64) names them in game.
 pub fn known_game(
     romfs: &Romfs,
     seed: u64,
     settings: &Settings,
     extras: &Extras,
     known: &[(&str, &str)],
+    spawns: &Spawns,
 ) -> Result<NewGame> {
     let mut new_game = NewGame {
         seed,
         ..new_game(settings, extras, seed)?
     };
     new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
+    new_game.entrances.spawns = spawns.clone();
     Ok(new_game)
 }
 
 /// The logic world seed `seed` was made with, its dungeon doors as the
-/// player knows them (door and dungeon ids): the Checks tab's logic. Each
-/// other door leads nowhere.
+/// player knows them (door and dungeon ids), and its starts `spawns`: the
+/// Checks tab's logic. Each other door leads nowhere.
 pub(crate) fn known_world(
     romfs: &Romfs,
     seed: u64,
     settings: &Settings,
     extras: &Extras,
     known: &[(&str, &str)],
+    spawns: &Spawns,
 ) -> Result<(World, crate::rules::Words)> {
-    let new_game = known_game(romfs, seed, settings, extras, known)?;
+    let new_game = known_game(romfs, seed, settings, extras, known, spawns)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::new(&new_game));
     let world = World::build(romfs, &book, &ctx, &checks)?;
@@ -626,6 +648,38 @@ mod tests {
             );
             assert_eq!(report.unwrap().entrances.len(), 11, "seed {seed}");
         }
+    }
+
+    /// Spawns roll each age's start, which the report keeps for the tracker
+    /// and the spoiler lists, and the warp names.
+    #[test]
+    fn spawns_roll_each_ages_start_into_the_report() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("spawns");
+        let settings = crate::settings::Settings::from([
+            (settings::SPAWNS.into(), true.into()),
+            ("open-forest".into(), true.into()),
+            ("kakariko-gate".into(), true.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        assert!(Shuffle::of(&new_game).rolls() && !Shuffle::of(&new_game).any());
+        let fixed = crate::shuffle::Fixed::new();
+        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
+        let spawns = &report.spawns;
+        assert!(!spawns.is_vanilla());
+        assert!(report.entrances.is_empty(), "no exit moved");
+        let spoiler = report.spoiler(&[]);
+        for (age, era) in [("Child", Era::Child), ("Adult", Era::Adult)] {
+            let name = &spawns.of(era).name;
+            assert!(spoiler.contains(&format!("{age} spawn")), "{spoiler}");
+            assert!(report.return_to.contains(&(age.into(), name.clone())));
+        }
+        // Off, the same seed starts where it always did.
+        let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+        let report = shuffle(&romfs, &dir, 1, &fixed, &off, &Run::silent()).unwrap();
+        assert!(report.spawns.is_vanilla());
     }
 
     /// Overworld entrances shuffle, and the spoiler lists every one: the

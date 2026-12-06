@@ -7,7 +7,7 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Table, pool};
+use super::{DUNGEONS, Dungeon, Kind, Spawns, Table, pool};
 use crate::rng::Rng;
 use crate::settings::{DungeonEntrances, NewGame};
 
@@ -20,6 +20,8 @@ pub struct Shuffle {
     pub mixed: bool,
     /// Each exit rolls on its own, instead of with its way back.
     pub decoupled: bool,
+    /// Each age's start rolls ([`super::spawns`]).
+    pub spawns: bool,
 }
 
 impl Shuffle {
@@ -29,6 +31,7 @@ impl Shuffle {
             overworld: new_game.overworld_entrances,
             mixed: new_game.mixed_entrances,
             decoupled: new_game.decoupled_entrances,
+            spawns: new_game.shuffle_spawns,
         }
     }
 
@@ -58,9 +61,15 @@ impl Shuffle {
         Ok(out)
     }
 
-    /// Whether anything moves.
+    /// Whether any exit moves.
     pub fn any(&self) -> bool {
         self.dungeons != DungeonEntrances::Off || self.overworld
+    }
+
+    /// Whether anything rolls: an exit or a start. A seed rolls again
+    /// until logic can beat what this rolls.
+    pub fn rolls(&self) -> bool {
+        self.any() || self.spawns
     }
 
     /// The pools exits trade targets in.
@@ -106,6 +115,8 @@ pub struct Entrances {
     targets: BTreeMap<String, String>,
     hidden: BTreeSet<String>,
     open: BTreeMap<String, BTreeSet<String>>,
+    /// Where each age starts.
+    pub spawns: Spawns,
 }
 
 /// Exits still to land, after the pins. Each of `from` lands beside one of

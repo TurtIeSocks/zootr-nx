@@ -565,6 +565,7 @@ pub(super) mod tests {
                 overworld: true,
                 mixed,
                 decoupled,
+                spawns: false,
             };
             for _ in 0..3 {
                 let rolled = Entrances::roll(&table, shuffle, &[], &mut rng).unwrap();

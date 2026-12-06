@@ -1,6 +1,7 @@
 //! Return to Start in logic: each age's start from anywhere in its era, a
 //! dungeon's entrance from any of its places, from the starts the seed
-//! writes ([`crate::return_start::starts`]). No item needed.
+//! writes ([`crate::return_start::starts`], with its spawns). No item
+//! needed.
 
 use std::collections::HashMap;
 
@@ -31,7 +32,7 @@ impl Build<'_> {
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
         let mut edges = Vec::new();
-        for start in crate::return_start::starts() {
+        for start in crate::return_start::starts(&self.ctx.spawns) {
             let Some(to) = start.to else { continue };
             match start.from {
                 From::Child | From::Adult => {
@@ -101,10 +102,61 @@ mod tests {
             if refused.iter().any(|m| in_map(node, m)) {
                 continue;
             }
-            let start = start_of(*era);
+            let start = start_of(&crate::entrances::Spawns::default(), *era);
             let at = world.places.iter().position(|p| *p == start).unwrap();
             let seen = world.seen_in(&[i], &|_| true, &Have::default());
             assert!(seen[at], "{node} {era} never gets back to {start:?}");
+        }
+    }
+
+    /// Every start a spawn can roll lands in a place of its own map, at its
+    /// age, as logic's start and as the warp's. Each world takes a child
+    /// start and an adult one.
+    #[test]
+    fn every_start_a_spawn_rolls_lands_in_logic() {
+        use crate::entrances::{Entrances, SpawnPool, Spawns, Table};
+        use crate::logic::{Data, World};
+        use crate::rules::{Book, Ctx};
+        use crate::settings::NewGame;
+        use crate::world::Era;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
+        let of = |era| -> Vec<_> {
+            (pool.starts().iter())
+                .filter(|(e, _)| *e == era)
+                .map(|(_, s)| s.clone())
+                .collect()
+        };
+        let (child, adult) = (of(Era::Child), of(Era::Adult));
+        let checks = crate::checks::dealt(&romfs, &NewGame::default()).unwrap();
+        let mut data = Data::read(&romfs, &checks).unwrap();
+        for i in 0..child.len().max(adult.len()) {
+            let spawns = Spawns {
+                child: child[i % child.len()].clone(),
+                adult: adult[i % adult.len()].clone(),
+            };
+            for age in Era::BOTH {
+                let mut new_game = NewGame {
+                    age,
+                    entrances: Entrances::default(),
+                    ..NewGame::default()
+                };
+                new_game.entrances.spawns = spawns.clone();
+                let ctx = Ctx::new(&new_game);
+                let start = spawns.of(age);
+                let world = World::from_data(&mut data, &book, &ctx, &checks)
+                    .unwrap_or_else(|e| panic!("{age} {}: {e:#}", start.spawn()));
+                let (node, era) = &world.places[world.start()];
+                assert_eq!(*era, age, "{}", start.spawn());
+                assert!(
+                    node.starts_with(&start.map),
+                    "{} lands in {node}",
+                    start.spawn()
+                );
+            }
         }
     }
 

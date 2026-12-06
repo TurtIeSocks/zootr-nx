@@ -150,6 +150,7 @@ impl Seed {
                 &entry.settings,
                 &entry.extras,
                 &known,
+                &self.report.spawns,
                 &gd,
             )
         })();

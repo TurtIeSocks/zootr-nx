@@ -217,6 +217,7 @@ mod tests {
             overworld: true,
             mixed: false,
             decoupled: false,
+            spawns: false,
         };
         let targets = shuffle.listed(&table).unwrap();
         let plan = plan(&table, &targets).unwrap();

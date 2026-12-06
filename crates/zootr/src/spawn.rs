@@ -17,9 +17,6 @@ use crate::starting::{self, OPENING};
 use crate::warp::ADULT;
 use crate::world;
 
-/// Where an adult start wakes: the Prelude of Light's arrival in the
-/// Temple of Time, as Ship's.
-pub const ADULT_START: (&Name, &Name) = (map::MARKET_ADULT, flag::LIGHT_PRELUDE);
 /// The map a new file boots into.
 const FIRST: &Name = map::KOKIRI_FOREST_CHILD;
 /// The swap's trade of each age's weapon and shield.
@@ -262,14 +259,14 @@ fn adult_map(flows: &Flows) -> Vec<String> {
     edits
 }
 
-/// `MAP/SPOT` of [`ADULT_START`].
-pub fn adult_start() -> String {
-    format!("{}/{}", ADULT_START.0, ADULT_START.1)
-}
-
 #[cfg(test)]
 mod tests {
     use ounce_formats::ainb::Graph;
+
+    /// `MAP/SPOT` of the vanilla adult start.
+    fn adult_start() -> String {
+        crate::entrances::Spawns::default().adult.spawn()
+    }
 
     use super::*;
     use crate::known::field;

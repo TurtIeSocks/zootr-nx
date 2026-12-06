@@ -439,6 +439,7 @@ mod tests {
             key_rings: vec![],
             stones: vec![],
             return_to: vec![],
+            spawns: Default::default(),
         };
         let put = Put {
             made: report,

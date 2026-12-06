@@ -59,6 +59,7 @@ pub(crate) fn seed(romfs: &Romfs) -> anyhow::Result<Seed> {
         &entry.settings,
         &entry.extras,
         &doors,
+        &report.spawns,
     )?;
     Ok(Seed {
         label: Some(SeedLabel {
