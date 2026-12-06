@@ -111,17 +111,14 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 }
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
-/// `template`: its lean pose ([`lean_pose`]), the bottle's for one of
-/// [`STRAIGHT`], a song its medallion's ([`medallions::pose`]), else the
-/// first other archive `item` plays there, else the token's. It lies as
-/// that pose leaves it, spinning about up: a tipped spin would tumble
-/// (the maintainer, 2026-11-28).
+/// `template`: its lean pose ([`lean_pose`]), a song its medallion's
+/// ([`medallions::pose`]), else the first other archive `item` plays
+/// there, else the token's. It lies as that pose leaves it,
+/// spinning about up: a tipped spin would tumble (the maintainer,
+/// 2026-11-28).
 pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
     if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
-    }
-    if model(actor, &item.name)?.is_some_and(|m| STRAIGHT.iter().any(|s| m == s.get())) {
-        return Ok(own_pose(item::BOTTLE));
     }
     // The song's own pack names no animations: its medallion's are lent
     // at write time, so the token's would lay it flat.
@@ -137,23 +134,23 @@ pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Res
 /// The long models that lean in Biggoron's Sword's pose, which tips the
 /// bone under the root, so the spin, which turns the root, stays about up
 /// and fits under the shelf above. The Master Sword has no poses and the
-/// bow's own stand it up. A lean in the placement's turn instead makes the
-/// spin tumble (the maintainer, 2026-11-28). The pose scales the model to
-/// 0.8 on its stand-in, as Biggoron's Sword always shows.
-const LEANERS: [&Name; 2] = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_RANGE_BOW];
+/// bow's own stand it up. The Kokiri Sword's own rolls it aslant on the
+/// ground, and standing straight up read wrong beside the Master Sword's
+/// lean (the maintainer, 2026-12-06, #912). A lean in the placement's turn
+/// instead makes the spin tumble (the maintainer, 2026-11-28). The pose
+/// scales the model to 0.8 on its stand-in, as Biggoron's Sword always
+/// shows.
+const LEANERS: [&Name; 3] = [
+    actor::WEAPON_SWORD_MASTER,
+    actor::WEAPON_RANGE_BOW,
+    actor::WEAPON_SWORD_KOKIRI,
+];
 
 /// The models that lean so on a shelf alone, where they'd otherwise stand
 /// still, tipped across the slot. Tipped so, about 83°, the Light Arrows
 /// took no cursor in the Kokiri Shop: moving onto them left it on the
 /// item before. Off the shelf they spin standing, as they always have.
 const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
-
-/// The models whose own pose leaves them aslant off the shelf, which
-/// stand straight up in the bottle's instead: its turns the root a plain
-/// −90° about X, standing a model that lies along its Z on end. The
-/// Kokiri Sword's own rolls it 40° besides, so it lay on the ground on
-/// its side (#912).
-const STRAIGHT: [&Name; 1] = [actor::WEAPON_SWORD_KOKIRI];
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
 /// on a `shelf` one of [`SHELF_LEANERS`].
@@ -311,22 +308,29 @@ mod tests {
     }
 
     #[test]
-    fn the_kokiri_sword_stands_straight_up_off_the_shelf() {
+    fn the_kokiri_sword_leans_off_the_shelf_as_the_master_sword_does() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let sword = ActorPack::load(&romfs, item::SWORD_KOKIRI).unwrap();
+        let lean = own_pose(actor::WEAPON_SWORD_BIGGORON);
+        let swords = [actor::WEAPON_SWORD_KOKIRI, actor::WEAPON_SWORD_MASTER]
+            .map(|s| ActorPack::load(&romfs, s).unwrap());
         for template in crate::pickups::TEMPLATES {
             let template = ActorPack::load(&romfs, template).unwrap();
-            let hull = |pose: &str| {
-                let shown = heights::shown(&template, &sword, Role::Rest, Some(pose)).unwrap();
-                shown.hull(&tables.actor, &sword.name).unwrap()
+            // Its height against its length in the token's pose, where it
+            // lies along its own Z.
+            let aslant = |sword: &ActorPack| {
+                let pose = rest_pose(&tables.actor, &template, sword).unwrap();
+                assert_eq!(pose, lean, "{} on {}", sword.name, template.name);
+                let hull = |pose: &str| {
+                    let shown = heights::shown(&template, sword, Role::Rest, Some(pose));
+                    shown.unwrap().hull(&tables.actor, &sword.name).unwrap()
+                };
+                hull(&pose).reach(1) / hull(TOKEN_POSE).reach(2)
             };
-            let pose = rest_pose(&tables.actor, &template, &sword).unwrap();
-            assert_eq!(pose, own_pose(item::BOTTLE), "on {}", template.name);
-            // Its height is its whole length, which lies along its own Z
-            // in the token's pose: its own pose rolled it 40° aslant.
-            let (height, length) = (hull(&pose).reach(1), hull(TOKEN_POSE).reach(2));
-            assert!((height - length).abs() < 0.01, "on {}", template.name);
+            // The bottle's pose stood it on end (1.0), its own rolled it
+            // aslant on the ground (#912).
+            let [kokiri, master] = swords.each_ref().map(aslant);
+            assert!((kokiri - master).abs() < 0.05, "on {}", template.name);
         }
     }
 
