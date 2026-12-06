@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { commands, type MapState } from "@/bindings";
+import { same } from "@/lib/api";
 import {
   ageOf,
   type Follow,
@@ -9,7 +10,7 @@ import {
   type Mode,
 } from "@/map/follow";
 import { atAge, known, type Level, WORLD, xz } from "@/map/levels";
-import { same, usePanelStore } from "@/map/panel-store";
+import { usePanelStore } from "@/map/panel-store";
 import { useUi } from "@/stores/ui";
 
 /** How often the map asks where Link is, in ms: one question to the hook,
