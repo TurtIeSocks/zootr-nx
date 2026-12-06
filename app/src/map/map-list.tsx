@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import type { Row } from "@/bindings";
 import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TAG_NAMES } from "@/map/check-query";
 import { useDevView } from "@/map/dev-view";
@@ -31,6 +33,14 @@ interface MapListProps {
 export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
   const dev = useDevView();
   const [query, setQuery] = useUi.usePath("map.query");
+  const search = useRef<HTMLInputElement>(null);
+  /** Adds `tag:` to the query, a space before it unless one is there. */
+  const addTag = (name: string) => {
+    setQuery(
+      `${query}${query === "" || query.endsWith(" ") ? "" : " "}${name}:`,
+    );
+    search.current?.focus();
+  };
   const entries = (rows: Row[]) =>
     rows.map((r) => (
       <li key={r.spot.hash}>
@@ -70,12 +80,29 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
             label="Filter checks"
             // Left, as the area's badge counts, of every check here.
             placeholder={`${here.filter((r) => !isDone(r)).length} of ${here.length} left`}
+            ref={search}
             value={query}
             onChange={setQuery}
             onKeyDown={(e) => e.key === "Escape" && setQuery("")}
             className="h-8 text-[13px]"
           />
         </Tip>
+        {dev.on && (
+          <ul aria-label="Tags" className="mt-1.5 flex flex-wrap gap-1">
+            {TAG_NAMES.map((name) => (
+              <li key={name}>
+                <Button
+                  size="sm"
+                  variant="soft"
+                  className="h-5 px-1.5 text-[11px]"
+                  onClick={() => addTag(name)}
+                >
+                  {name}:
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <Heading>On the map ({here.length})</Heading>
       <ul

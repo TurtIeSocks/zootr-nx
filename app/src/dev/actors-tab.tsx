@@ -244,6 +244,7 @@ function RowText({
   return (
     <ActorText
       actor={near.actor}
+      check={near.check}
       tag={tag}
       note={note ?? `${near.distance?.toFixed(1) ?? "?"} m`}
       struck={struck}
