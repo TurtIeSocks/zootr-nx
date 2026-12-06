@@ -32,9 +32,8 @@ export interface AreaHint {
 /** The read stones' hints at the area named `area`, each once: stones
  * repeat hints. A hint is done once its spot is checked. */
 export function areaHints(stones: Stone[], rows: Row[], area: string) {
-  const checked = new Set(
-    rows.filter((r) => r.checked).map((r) => r.spot.hash),
-  );
+  const checked = (hash: string) =>
+    rows.some((r) => r.checked && r.spot.hash === hash);
   const seen = new Set<string>();
   const out: AreaHint[] = [];
   for (const { hint } of stones) {
@@ -42,7 +41,7 @@ export function areaHints(stones: Stone[], rows: Row[], area: string) {
     const key = hint.hash ?? hint.item;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ item: hint.item, done: !!hint.hash && checked.has(hint.hash) });
+    out.push({ item: hint.item, done: !!hint.hash && checked(hint.hash) });
   }
   return out;
 }
