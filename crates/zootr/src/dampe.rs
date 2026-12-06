@@ -32,8 +32,8 @@ const SET_ENUM: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_ENUM,
 );
-/// What the race asks for the Hookshot: in the pouch, whose case 1 is held,
-/// and whether it was ever got, whose case 0 is.
+/// What the race asks for the Hookshot: in the pouch, and whether it was
+/// ever got. Each says "yes" with case 0, as the Bool that stands in does.
 const EVER_GOT: (&Name, &Name) = (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_CHECK_IS_GET);
 const GOT: &Name = flag::ACTOR_NAME;
 const HOOKSHOT: &Name = item::HOOKSHOT;
@@ -92,13 +92,12 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
         let is =
             |actor: &str, query: &str| asked.name == actor && asked.queries[*q as usize] == query;
         let held = |key| param(params, key).is_some_and(|v| v == HOOKSHOT);
-        // The flag, and whether the question's cases are the Bool's reversed.
-        let (flag, reversed) = if is(IN_POUCH.0, IN_POUCH.1) && held(ACTOR) {
-            (FIRST, false)
-        } else if is(EVER_GOT.0, EVER_GOT.1) && held(GOT) {
-            (FIRST, true)
+        let flag = if (is(IN_POUCH.0, IN_POUCH.1) && held(ACTOR))
+            || (is(EVER_GOT.0, EVER_GOT.1) && held(GOT))
+        {
+            FIRST
         } else if is(IS_BOOL.0, IS_BOOL.1) && param(params, GAME_DATA).is_some_and(|v| v == HEART) {
-            (SECOND, false)
+            SECOND
         } else {
             continue;
         };
@@ -112,15 +111,12 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
             actor: a,
             query: q,
             params: p,
-            cases,
+            ..
         } = &mut flow.events[i].kind
         else {
             unreachable!("matched as a switch above");
         };
         (*a, *q, *p) = (actor, query, params);
-        if reversed {
-            cases.iter_mut().for_each(|c| c.0 = 1 - c.0);
-        }
     }
     ensure!(
         hookshot > 0 && heart > 0,
@@ -243,11 +239,12 @@ mod tests {
             !strings.contains(&&**HOOKSHOT),
             "still asks for the Hookshot"
         );
-        // The pouch question keeps its cases, the ever-got one reverses
-        // them: it said "yes" with case 0.
+        // Every question keeps its cases: each says "yes" with case 0, as the
+        // Bool does. The ever-got one picks the race, the second (timed)
+        // one with case 0 (#690).
         let cases = |at: u16| held(FIRST).iter().find(|a| a.0 == at).unwrap().2.to_vec();
         assert_eq!(cases(39), [(0, 156), (1, 3)]);
-        assert_eq!(cases(90), [(1, 92), (0, 183)]);
+        assert_eq!(cases(90), [(0, 92), (1, 183)]);
         // Each chest's opening sets its Bool before the race goes on.
         for (opened, flag) in OPENED {
             let notes: Vec<_> = running(&flow, SET_ENUM)
