@@ -1,4 +1,3 @@
-import { createContext, use } from "react";
 import type {
   DevLogic,
   DoorRow,
@@ -29,12 +28,12 @@ export interface DevView {
   parts?: MapPart[];
 }
 
-const OFF: DevView = { on: false, undealt: new Set(), pinned: new Set() };
-
-export const DevContext = createContext<DevView>(OFF);
-
-/** Dev mode as the map around the caller has it. */
-export const useDevView = () => use(DevContext);
+/** Dev mode off. */
+export const OFF: DevView = {
+  on: false,
+  undealt: new Set(),
+  pinned: new Set(),
+};
 
 /** A row for a check the seed didn't deal: unchecked, unmarked, with no
  * status. */

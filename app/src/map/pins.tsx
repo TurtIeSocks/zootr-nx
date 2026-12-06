@@ -1,5 +1,5 @@
 import { Globe, Snowflake } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import type { Glyph, Got, Row, Stone } from "@/bindings";
 import { nameOf, type StatusKind, statusLabel } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
@@ -14,8 +14,8 @@ import { iconUrl } from "@/items/icons";
 import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
-import { useDevView } from "@/map/dev-view";
 import { statusOf, tally } from "@/map/levels";
+import { usePanel } from "@/map/panel-store";
 import { arc } from "@/map/pie";
 import { RULE_LOOKS, ruleOf } from "@/map/rule-looks";
 import { useItems } from "@/stores/items";
@@ -44,8 +44,9 @@ const ICON = 1.35;
 /** One check: its kind's icon on a disc in its status's colour, or once
  * done what Link found there. In dev mode the disc takes the colour of
  * where its rule comes from, and a check the seed didn't deal is a
- * hollow, dashed disc. */
-export function CheckPin({
+ * hollow, dashed disc. Memoized: the map redraws when any pin comes or
+ * goes, and only the pins whose own props changed redraw with it. */
+export const CheckPin = memo(function CheckPin({
   row,
   x,
   z,
@@ -61,11 +62,12 @@ export function CheckPin({
   const [showFound] = useUi.usePath("mapFound");
   const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
-  const dev = useDevView();
-  const undealt = dev.undealt.has(row.spot.hash);
+  const hash = row.spot.hash;
+  const undealt = usePanel((s) => s.dev.undealt.has(hash));
   const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
-  const rule =
-    dev.on && dev.logic ? ruleOf(dev.logic.rules, row.spot.hash) : null;
+  const rule = usePanel((s) =>
+    s.dev.on && s.dev.logic ? ruleOf(s.dev.logic.rules, hash) : null,
+  );
   // An undealt check's dashed ring still shows where its rule comes from.
   const colour = rule
     ? RULE_LOOKS[rule].className
@@ -122,7 +124,7 @@ export function CheckPin({
       )}
     </g>
   );
-}
+});
 
 /** Props for {@link Found}. */
 interface FoundProps {
@@ -217,8 +219,8 @@ interface StoneMarkProps {
 }
 
 /** A gossip stone: a speech bubble, grey with "?" until read, then in the
- * hint colour. */
-export function StoneMark({
+ * hint colour. Memoized, as a check's pin is. */
+export const StoneMark = memo(function StoneMark({
   stone,
   x,
   z,
@@ -270,7 +272,7 @@ export function StoneMark({
       )}
     </g>
   );
-}
+});
 
 /** Props for {@link LinkMark}. */
 interface LinkMarkProps {

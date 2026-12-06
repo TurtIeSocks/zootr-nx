@@ -2,9 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type DevLogic } from "@/bindings";
 import { row } from "@/checks/fixture";
-import { DevContext, type DevView } from "@/map/dev-view";
+import type { DevView } from "@/map/dev-view";
 import { LogicBanner } from "@/map/logic-banner";
 import { MapLayers } from "@/map/map-layers";
+import { createPanel, PanelContext } from "@/map/panel-store";
 import { CheckPin } from "@/map/pins";
 import { RULE_LOOKS } from "@/map/rule-looks";
 
@@ -30,7 +31,7 @@ const view = (on: boolean, more: Partial<DevView> = {}): DevView => ({
 
 const pin = (hash: string, on: boolean) =>
   render(
-    <DevContext value={view(on)}>
+    <PanelContext value={createPanel({ dev: view(on) })}>
       <svg>
         <title>pin</title>
         <CheckPin
@@ -42,7 +43,7 @@ const pin = (hash: string, on: boolean) =>
           onPick={() => {}}
         />
       </svg>
-    </DevContext>,
+    </PanelContext>,
   ).container.querySelector("[data-pin]") as SVGGElement;
 
 test("in dev mode a pin's colour is where its rule comes from", () => {
@@ -62,9 +63,9 @@ test("in dev mode a pin's colour is where its rule comes from", () => {
 test("the layers name each rule colour in dev mode alone", () => {
   const legend = (on: boolean) => {
     render(
-      <DevContext value={view(on)}>
+      <PanelContext value={createPanel({ dev: view(on) })}>
         <MapLayers />
-      </DevContext>,
+      </PanelContext>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Check layers" }));
   };
@@ -87,9 +88,11 @@ test("a file that doesn't load says where, and opens there", () => {
     message: "check 1: no word `fake`",
   };
   render(
-    <DevContext value={view(true, { logic: { ...logic, error } })}>
+    <PanelContext
+      value={createPanel({ dev: view(true, { logic: { ...logic, error } }) })}
+    >
       <LogicBanner />
-    </DevContext>,
+    </PanelContext>,
   );
   expect(screen.getByText(/doesn't load/)).toBeTruthy();
   expect(screen.getByText("check 1: no word `fake`")).toBeTruthy();

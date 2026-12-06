@@ -1,12 +1,12 @@
 import { Layers } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { CheckKind } from "@/bindings";
 import { CheckboxField } from "@/components/toggle-field";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/map/check-icons";
 import { KIND_ORDER, KINDS } from "@/map/check-kinds";
 import { CornerPopover } from "@/map/corner-popover";
-import { useDevView } from "@/map/dev-view";
+import { usePanel } from "@/map/panel-store";
 import { RULE_LOOKS, RULE_ORDER } from "@/map/rule-looks";
 import { AllNone } from "@/settings/checklist";
 import { setHiddenKinds, useUi } from "@/stores/ui";
@@ -59,7 +59,7 @@ export function MapLayers() {
 }
 
 function DevLegend() {
-  const dev = useDevView().on;
+  const dev = usePanel((s) => s.dev.on);
   if (!dev) return null;
 
   return (
@@ -83,7 +83,13 @@ function DevLegend() {
   );
 }
 
-function LayerCheckbox({ kind }: { kind: CheckKind }) {
+/** One kind's box. Memoized and reading its own kind's state, so a box
+ * ticked redraws only itself, not the other kinds beside it. */
+const LayerCheckbox = memo(function LayerCheckbox({
+  kind,
+}: {
+  kind: CheckKind;
+}) {
   const shown = useUi((s) => !s.mapHiddenKinds.includes(kind));
 
   return (
@@ -99,4 +105,4 @@ function LayerCheckbox({ kind }: { kind: CheckKind }) {
       }
     />
   );
-}
+});

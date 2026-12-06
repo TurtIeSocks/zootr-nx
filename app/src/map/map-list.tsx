@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import type { Row } from "@/bindings";
 import { isDone, nameOf } from "@/checks/rows";
 import { statusClass } from "@/checks/status-looks";
@@ -7,8 +7,9 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TAG_NAMES } from "@/map/check-query";
-import { useDevView } from "@/map/dev-view";
-import { statusOf } from "@/map/levels";
+import { offMap, rowsOn, statusOf } from "@/map/levels";
+import { usePanel, usePanelStore } from "@/map/panel-store";
+import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
 /** What dev mode's search reads, on hover. */
@@ -16,22 +17,36 @@ const TAGS_TIP = `Words search names. Tags search the rest:
 ${TAG_NAMES.map((t) => `${t}:`).join(" ")}
 "a phrase" keeps words together, - leaves out`;
 
-/** Props for {@link MapList}. */
-interface MapListProps {
+/** Picks a check, as the Checks tab does. */
+const pick = (r: Row) => useChecks.setPath("picked", r.spot.hash);
+
+/** Beside the map: the checks the map around it shows on its level, then
+ * those no map shows. */
+export function MapList() {
+  const state = usePanel((s) => s.state);
+  const level = usePanel((s) => s.level);
+  const rows = usePanel((s) => s.rows);
+  const hidden = usePanel((s) => s.hidden);
+  const here = useMemo(
+    () => rowsOn(state, level, rows, hidden),
+    [state, level, rows, hidden],
+  );
+  const off = useMemo(() => offMap(state, rows), [state, rows]);
+  return <ListedChecks here={here} off={off} />;
+}
+
+/** Props for {@link ListedChecks}. */
+interface ListedChecksProps {
   /** The checks the map shows now, the search kept. */
   here: Row[];
   /** The checks no map shows, the search kept. */
   off: Row[];
-  picked: string | null;
-  onPick: (row: Row) => void;
-  /** The pointer or focus came onto an entry, or left it. */
-  onHover: (row: Row | null) => void;
 }
 
-/** Beside the map: the checks it shows now, then those no map shows, and
- * the search, kept with the window's view, that narrows them and the map. */
-export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
-  const dev = useDevView();
+/** The checks the map shows now, then those no map shows, and the search,
+ * kept with the window's view, that narrows them and the map. */
+export function ListedChecks({ here, off }: ListedChecksProps) {
+  const dev = usePanel((s) => s.dev.on);
   const [query, setQuery] = useUi.usePath("map.query");
   const search = useRef<HTMLInputElement>(null);
   /** Adds `tag:` to the query, a space before it unless one is there. */
@@ -44,29 +59,7 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
   const entries = (rows: Row[]) =>
     rows.map((r) => (
       <li key={r.spot.hash}>
-        <button
-          type="button"
-          aria-pressed={picked === r.spot.hash}
-          data-pin={r.spot.hash}
-          onPointerEnter={() => onHover(r)}
-          onPointerLeave={() => onHover(null)}
-          onFocus={() => onHover(r)}
-          onBlur={() => onHover(null)}
-          className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-hover aria-pressed:bg-hover"
-          onClick={() => onPick(r)}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "size-2 shrink-0 rounded-full bg-current",
-              statusClass(statusOf(r)),
-              // The room hints at it: a ring like its pin's.
-              r.hint && "outline-[1.5px] outline-ap-ink outline-offset-1",
-            )}
-          />
-          <span className="truncate">{nameOf(r)}</span>
-          {r.hint && <span className="sr-only">(hinted)</span>}
-        </button>
+        <Entry row={r} />
       </li>
     ));
   return (
@@ -75,7 +68,7 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
       className="flex min-h-0 w-64 flex-col border-line border-l"
     >
       <div className="border-line border-b p-2">
-        <Tip tip={dev.on && TAGS_TIP}>
+        <Tip tip={dev && TAGS_TIP}>
           <SearchInput
             label="Filter checks"
             // Left, as the area's badge counts, of every check here.
@@ -87,7 +80,7 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
             className="h-8 text-[13px]"
           />
         </Tip>
-        {dev.on && (
+        {dev && (
           <ul aria-label="Tags" className="mt-1.5 flex flex-wrap gap-1">
             {TAG_NAMES.map((name) => (
               <li key={name}>
@@ -127,6 +120,39 @@ export function MapList({ here, off, picked, onPick, onHover }: MapListProps) {
     </section>
   );
 }
+
+/** One check in the list. Memoized, and it reads its own pick, so a pick
+ * or a search redraws only the entries it changes. */
+const Entry = memo(function Entry({ row: r }: { row: Row }) {
+  const hash = r.spot.hash;
+  const picked = useChecks((s) => s.picked === hash);
+  const { hoverRow } = usePanelStore().getState();
+  return (
+    <button
+      type="button"
+      aria-pressed={picked}
+      data-pin={hash}
+      onPointerEnter={() => hoverRow(r)}
+      onPointerLeave={() => hoverRow(null)}
+      onFocus={() => hoverRow(r)}
+      onBlur={() => hoverRow(null)}
+      className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-hover aria-pressed:bg-hover"
+      onClick={() => pick(r)}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-2 shrink-0 rounded-full bg-current",
+          statusClass(statusOf(r)),
+          // The room hints at it: a ring like its pin's.
+          r.hint && "outline-[1.5px] outline-ap-ink outline-offset-1",
+        )}
+      />
+      <span className="truncate">{nameOf(r)}</span>
+      {r.hint && <span className="sr-only">(hinted)</span>}
+    </button>
+  );
+});
 
 /** Props for {@link Heading}. */
 interface HeadingProps {

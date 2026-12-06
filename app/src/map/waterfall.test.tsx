@@ -14,7 +14,8 @@ import {
   type DevSets,
   type RuleLine,
 } from "@/bindings";
-import { DevContext, type DevView } from "@/map/dev-view";
+import type { DevView } from "@/map/dev-view";
+import { createPanel, PanelContext } from "@/map/panel-store";
 import { Waterfall } from "@/map/waterfall";
 
 afterEach(() => {
@@ -133,9 +134,9 @@ function draw(disk: boolean, reload = vi.fn()) {
     reload,
   };
   render(
-    <DevContext value={view}>
+    <PanelContext value={createPanel({ dev: view })}>
       <Waterfall hash="42" />
-    </DevContext>,
+    </PanelContext>,
   );
   return reload;
 }
@@ -219,11 +220,13 @@ test("a derived check offers an override into its leaf", async () => {
     .spyOn(commands, "devOverrideCheck")
     .mockImplementation(() => ok(null));
   render(
-    <DevContext
-      value={{ on: true, undealt: new Set(), pinned: new Set(), logic }}
+    <PanelContext
+      value={createPanel({
+        dev: { on: true, undealt: new Set(), pinned: new Set(), logic },
+      })}
     >
       <Waterfall hash="42" />
-    </DevContext>,
+    </PanelContext>,
   );
   fireEvent.click(
     await screen.findByRole("button", {
@@ -247,11 +250,13 @@ test("an installed seed's settings are what the code's pieces are read for", asy
   );
   sets();
   render(
-    <DevContext
-      value={{ on: true, undealt: new Set(), pinned: new Set(), logic }}
+    <PanelContext
+      value={createPanel({
+        dev: { on: true, undealt: new Set(), pinned: new Set(), logic },
+      })}
     >
       <Waterfall hash="42" />
-    </DevContext>,
+    </PanelContext>,
   );
   expect(await screen.findByText("As seed 12, Fake Run asks it.")).toBeTruthy();
 });
@@ -270,11 +275,13 @@ test("a check the seed doesn't deal reads every step of its logic", async () => 
     }),
   );
   render(
-    <DevContext
-      value={{ on: true, undealt: new Set(["42"]), pinned: new Set(), logic }}
+    <PanelContext
+      value={createPanel({
+        dev: { on: true, undealt: new Set(["42"]), pinned: new Set(), logic },
+      })}
     >
       <Waterfall hash="42" />
-    </DevContext>,
+    </PanelContext>,
   );
   expect(
     await screen.findByText("seed 12, Fake Run doesn't deal it: no sets."),

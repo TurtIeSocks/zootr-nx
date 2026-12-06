@@ -1,15 +1,15 @@
 import { FileWarning } from "lucide-react";
 import { Callout } from "@/components/callout";
 import { useRequestState } from "@/lib/request";
-import { useDevView } from "@/map/dev-view";
+import { usePanel } from "@/map/panel-store";
 import { OpenAt } from "@/map/rule-line";
 
 /** Dev mode's word that a logic file on disk doesn't load: where it
  * breaks and why, with the map on the last logic that loaded. */
 export function LogicBanner({ className }: { className?: string }) {
-  const { on, logic } = useDevView();
+  const error = usePanel((s) => (s.dev.on ? s.dev.logic?.error : null));
+  const disk = usePanel((s) => s.dev.logic?.disk ?? false);
   const acting = useRequestState();
-  const error = on ? logic?.error : null;
   if (!error) return null;
   return (
     <div className={className}>
@@ -20,7 +20,7 @@ export function LogicBanner({ className }: { className?: string }) {
         {error.path && (
           <OpenAt
             at={{ path: error.path, line: error.line ?? 1 }}
-            disk={logic?.disk ?? false}
+            disk={disk}
             acting={acting}
           />
         )}
