@@ -413,6 +413,16 @@ export type AddedLine = {
 /**  The one age that can get a check. */
 export type Age = "Child" | "Adult";
 
+/**  What meets each of a check's steps at one age. */
+export type AgeItems = {
+	age: Age,
+	/**
+	 *  By step, in order: the items that meet it, by name. `None` where
+	 *  nothing can at this age.
+	 */
+	items: (string | null)[],
+};
+
 /**  A status change or a log line, or the page's log started over. */
 export type ApEvent = {
 	status: ApStatus,
@@ -748,8 +758,8 @@ export type Details = {
 	 *  rule. Empty when it takes nothing.
 	 */
 	steps: NeedStep[],
-	/**  Each age that could ever get it. */
-	ages: Age[],
+	/**  Each age that could ever get it, with what meets each step there. */
+	ages: AgeItems[],
 };
 
 /**  One placement the panel's warp lists. */
@@ -1460,8 +1470,6 @@ export type NeedStep = {
 	met: boolean,
 	/**  The item actors its rule comes down to, for the spoilers' Where. */
 	items: string[],
-	/**  How it reads for Link at each age it's taken at. */
-	ages: StepRead[],
 };
 
 /**
@@ -2221,16 +2229,6 @@ export type StepEvent = { kind: "began"; step: Step } |
 { kind: "detail"; text: string } | 
 /**  A step ended, with its last detail. */
 { kind: "ended"; step: Step; detail: string; secs: number | null } | { kind: "end"; end: End; secs: number | null };
-
-/**  A step at one age: what Link holds that meets it, or what he lacks. */
-export type StepRead = {
-	age: Age,
-	met: boolean,
-	/**  The items, by game name: what he holds when met, else what he lacks. */
-	parts: string[],
-	/**  Whether `parts` are alternatives, any one enough. Else he needs all. */
-	any: boolean,
-};
 
 /**  One gossip stone of the installed seed. */
 export type Stone = {

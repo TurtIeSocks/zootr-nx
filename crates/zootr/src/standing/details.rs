@@ -14,8 +14,8 @@ pub struct Details {
     /// The steps of its best way there that need something, then its own
     /// rule. Empty when it takes nothing.
     pub steps: Vec<NeedStep>,
-    /// Each age that could ever get it.
-    pub ages: Vec<Age>,
+    /// Each age that could ever get it, with what meets each step there.
+    pub ages: Vec<AgeItems>,
 }
 
 /// One step on a check's way, or its own rule.
@@ -32,20 +32,16 @@ pub struct NeedStep {
     pub met: bool,
     /// The item actors its rule comes down to, for the spoilers' Where.
     pub items: Vec<String>,
-    /// How it reads for Link at each age it's taken at.
-    pub ages: Vec<StepRead>,
 }
 
-/// A step at one age: what Link holds that meets it, or what he lacks.
+/// What meets each of a check's steps at one age.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct StepRead {
+pub struct AgeItems {
     pub age: Age,
-    pub met: bool,
-    /// The items, by game name: what he holds when met, else what he lacks.
-    pub parts: Vec<String>,
-    /// Whether `parts` are alternatives, any one enough. Else he needs all.
-    pub any: bool,
+    /// By step, in order: the items that meet it, by name. `None` where
+    /// nothing can at this age.
+    pub items: Vec<Option<String>>,
 }
 
 impl Standing {
@@ -63,38 +59,22 @@ impl Standing {
         if eras.is_empty() {
             return Details::default();
         }
-        let read = |need: &Need, eras: &[Era]| -> Vec<StepRead> {
-            (eras.iter())
-                .filter_map(|&era| {
-                    let (met, parts, any) = words.reading(need, era, &self.have)?;
-                    Some(StepRead {
-                        age: Age::of(era),
-                        met,
-                        parts,
-                        any,
-                    })
-                })
-                .collect()
-        };
         let path = world.way(&self.have, hash);
-        let mut steps: Vec<NeedStep> = Vec::new();
+        let mut steps: Vec<(NeedStep, Option<&Need>)> = Vec::new();
         for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
             let edge = &world.edges[e];
             let era = world.places[edge.to].1;
             let Some(said) = words.said(edge.words.as_ref(), &edge.need, &[era]) else {
                 continue;
             };
-            // Met as its reading says: a flag Link could set reads as the
-            // rule that sets it, met once he holds its items.
-            let ages = read(&edge.need, &[era]);
-            steps.push(NeedStep {
+            let step = NeedStep {
                 from: edge.from.map(|f| words.place(&world.places[f].0)),
                 to: Some(words.place(&world.places[edge.to].0)),
                 words: said,
-                met: ages.iter().all(|r| r.met),
+                met: edge.need.met(&self.have, era),
                 items: words.actors(&edge.need, era),
-                ages,
-            });
+            };
+            steps.push((step, Some(&edge.need)));
         }
         // The check's own rule, read across every age that gets it.
         let rule = words.book().check(hash).map(|c| &c.needs);
@@ -102,26 +82,36 @@ impl Standing {
         if let Some(l) = first
             && let Some(said) = words.said(rule, &l.need, &eras)
         {
+            let met =
+                (eras.iter()).any(|&era| ever(era).is_some_and(|l| l.need.met(&self.have, era)));
             let mut items: Vec<String> = (eras.iter())
                 .filter_map(|&era| Some(words.actors(&ever(era)?.need, era)))
                 .flatten()
                 .collect();
             items.sort();
             items.dedup();
-            let ages: Vec<StepRead> = (eras.iter())
-                .filter_map(|&era| read(&ever(era)?.need, &[era]).pop())
-                .collect();
-            steps.push(NeedStep {
-                met: ages.iter().any(|r| r.met),
+            let step = NeedStep {
                 words: said,
+                met,
                 items,
-                ages,
                 ..NeedStep::default()
-            });
+            };
+            steps.push((step, None));
         }
+        let ages = (eras.iter())
+            .map(|&era| AgeItems {
+                age: Age::of(era),
+                items: (steps.iter())
+                    .map(|(_, need)| {
+                        let need = need.or_else(|| ever(era).map(|l| &l.need))?;
+                        words.items_at(need, era)
+                    })
+                    .collect(),
+            })
+            .collect();
         Details {
-            steps,
-            ages: eras.into_iter().map(Age::of).collect(),
+            steps: steps.into_iter().map(|(s, _)| s).collect(),
+            ages,
         }
     }
 }
@@ -160,28 +150,26 @@ mod tests {
             "the scrub's door, and nothing of its own: {chest:?}"
         );
         assert!(
-            step.to.as_deref().is_some_and(|t| t.contains("Slingshot")),
+            !step.met && step.to.as_deref().is_some_and(|t| t.contains("Slingshot")),
             "{step:?}"
         );
-        assert_eq!(chest.ages, [Age::Child], "only a child gets in");
-        let [read] = &step.ages[..] else {
-            panic!("{step:?}");
+        let [child] = &chest.ages[..] else {
+            panic!("only a child gets in: {chest:?}");
         };
-        // He starts with the Kokiri Sword and the Deku Shield: what meets it.
-        assert!(read.met && step.met, "{read:?}");
-        assert_eq!(
-            read.parts,
-            ["Deku Shield"],
-            "what he holds, not every way: {read:?}"
+        assert_eq!(child.age, Age::Child);
+        let items = child.items.last().cloned().flatten().unwrap_or_default();
+        assert!(
+            items.contains("Slingshot") && items.contains("Shield"),
+            "{items}"
         );
+        assert!(
+            !items.contains("Bigger"),
+            "one name for an upgrade line: {items}"
+        );
+        assert!(!items.contains('_'), "by name, not id: {items}");
         holding_all_but(&mut s, "");
         let chest = s.details(SLINGSHOT_CHEST);
         assert!(chest.steps.iter().all(|s| s.met), "{chest:?}");
-        let held = &chest.steps.last().unwrap().ages[0];
-        assert!(
-            held.met && !held.parts.is_empty(),
-            "what he holds that meets it: {held:?}"
-        );
     }
 
     #[test]
@@ -201,7 +189,7 @@ mod tests {
     }
 
     #[test]
-    fn a_check_both_ages_reach_reads_its_rule_at_each() {
+    fn a_check_both_ages_reach_lists_each_ages_items() {
         let on = Settings::from([
             (crate::settings::SKULLTULAS.into(), true.into()),
             (crate::presets::ADULT_DEKU_TREE.into(), true.into()),
@@ -211,20 +199,20 @@ mod tests {
         };
         s.update(&[sword()], &[], &BTreeSet::new());
         let gs = s.details(DEKU_BASEMENT_GS);
-        assert_eq!(gs.ages, [Age::Child, Age::Adult], "{gs:?}");
-        let own = gs.steps.last().unwrap();
-        let at = |age: Age| {
-            (own.ages.iter())
-                .find(|r| r.age == age)
-                .map(|r| r.parts.join(" "))
+        let ages: Vec<Age> = gs.ages.iter().map(|a| a.age).collect();
+        assert_eq!(ages, [Age::Child, Age::Adult], "{gs:?}");
+        let all = |age: usize| {
+            gs.ages[age]
+                .items
+                .iter()
+                .flatten()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" ")
         };
-        let (child, adult) = (
-            at(Age::Child).unwrap_or_default(),
-            at(Age::Adult).unwrap_or_default(),
-        );
         assert!(
-            child.contains("Slingshot") && adult.contains("Bow"),
-            "{own:?}"
+            all(0).contains("Slingshot") && all(1).contains("Bow"),
+            "{gs:?}"
         );
     }
 
@@ -237,11 +225,6 @@ mod tests {
         for hash in [WATER, ROCK_SCRUB, GROTTO] {
             let d = s.details(hash);
             assert!(d.steps.iter().any(|s| !s.met), "{hash}: {d:?}");
-            let lacking = (d.steps.iter()).flat_map(|s| &s.ages).filter(|r| !r.met);
-            assert!(lacking.clone().count() > 0, "{hash}: {d:?}");
-            for r in lacking {
-                assert!(!r.parts.is_empty(), "{hash}: what it lacks: {d:?}");
-            }
         }
     }
 
@@ -258,10 +241,15 @@ mod tests {
             words(&chest).iter().all(|w| !w.contains('_')),
             "in words, not ids: {chest:?}"
         );
-        // What he lacks drops what he holds: Lenses of Truth alone.
-        for read in lacks.iter().flat_map(|s| s.ages.iter().filter(|r| !r.met)) {
-            assert_eq!(read.parts, ["Lenses of Truth"], "{chest:?}");
-        }
+        let items = (chest.ages.iter())
+            .flat_map(|a| a.items.iter().flatten())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            items.contains("of Truth") && !items.contains("Melody"),
+            "{items}"
+        );
     }
 
     /// Whether `text` holds a `#` and hex digits the way a raw flag hash
@@ -300,15 +288,15 @@ mod tests {
         for hash in hashes {
             let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
             let d = s.details(hash);
-            let reads = (d.steps.iter())
-                .flat_map(|s| &s.ages)
-                .map(|r| r.parts.join(if r.any { " or " } else { " + " }));
             let texts = (d.steps.iter())
                 .flat_map(|s| [Some(&s.words), s.from.as_ref(), s.to.as_ref()])
-                .flatten()
-                .cloned()
-                .chain(reads);
-            for text in &texts.collect::<Vec<_>>() {
+                .chain(
+                    d.ages
+                        .iter()
+                        .flat_map(|a| a.items.iter().map(Option::as_ref)),
+                )
+                .flatten();
+            for text in texts {
                 if text.contains("flag:") || has_hash(text) || text.contains("Item_") || noisy(text)
                 {
                     out.push(format!("{name} [{hash}]: \"{text}\""));
