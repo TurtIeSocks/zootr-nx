@@ -12,7 +12,9 @@ use super::start::Y;
 use super::znx::{Text, line};
 use super::{func, hooked, shared};
 use crate::switches::{INT, UINT_ARRAY};
-use crate::ui::songs::{Book, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, Seen, Song, TAP};
+use crate::ui::songs::{
+    Book, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY, Seen, Song, TAP,
+};
 use crate::{ONE_TAP_SONGS, Table};
 
 /// The ocarina's songbook state: 0 shut, 1 open. Its input handler reads
@@ -20,10 +22,8 @@ use crate::{ONE_TAP_SONGS, Table};
 const BOOK: usize = 0x278;
 /// The ocarina's owned flags, one byte a song, by songbook index.
 const OWNED: usize = 0x264;
-/// GameData's Int of the song the songbook's cursor is on (13 for none),
-/// and UIntArray of the Scarecrow's melody (pitches, 0 past its end).
+/// GameData's Int of the song the songbook's cursor is on (13 for none).
 const HOVERED: u32 = 0x8566_048e;
-const SCARECROW: u32 = 0xcc53_5536;
 /// The ocarina UI's guide slots: their count and their list. The songbook
 /// fills the first two (the stick's and A's) and hides the rest, so the
 /// tap's goes in the third.
@@ -119,7 +119,7 @@ unsafe fn hovered(main: usize, table: &Table, ocarina: usize) -> Option<Notes> {
 /// # Safety
 /// `gd` is GameData.
 unsafe fn scarecrow(gd: usize) -> Option<Notes> {
-    let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW)? };
+    let at = unsafe { entry(gd, UINT_ARRAY, SCARECROW_MELODY)? };
     let len = unsafe { *(at as *const u64) } as usize;
     let values = unsafe { *((at + 8) as *const *const u32) };
     if values.is_null() {

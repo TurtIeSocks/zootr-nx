@@ -54,6 +54,10 @@ pub const TAP: Buttons = Buttons::Y;
 pub const GUIDE_FILE: &str = "LayoutMsg/Ocarina_00\0";
 pub const GUIDE: &str = "PlayMelody\0";
 
+/// GameData's UIntArray of the melody the Scarecrow learned: pitches
+/// ([`Note::from_pitch`]), 0 past its end, all 0 with none.
+pub const SCARECROW_MELODY: u32 = 0xcc53_5536;
+
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;
 
