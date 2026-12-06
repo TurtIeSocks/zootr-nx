@@ -731,7 +731,7 @@ mod tests {
             .collect();
         assert!(texts.iter().all(|t| !t.contains('#')), "{texts:?}");
         assert!(
-            (chest.needs.iter()).any(|t| t.text.contains("Explosives") && !t.items.is_empty()),
+            (chest.needs.iter()).any(|t| t.text.contains("Kill") && !t.items.is_empty()),
             "the flag's own rule, its items listed: {chest:?}"
         );
         // A compiled need naming every room flag reads it the same way.
