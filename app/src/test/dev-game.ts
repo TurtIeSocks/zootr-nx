@@ -39,7 +39,8 @@ const placed = (
   hash: string,
   label: string | null,
   x: number,
-) => ({ actor, hash, label, pos: [x, 0, 0] });
+  check: string | null = null,
+) => ({ actor, hash, label, check, pos: [x, 0, 0] });
 /** Placed along x: Npc_A farthest from Link at the origin, Obj_A #2
  * nearest. */
 export const devActors = vi.fn((_map: string) =>

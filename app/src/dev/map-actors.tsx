@@ -18,6 +18,8 @@ import { useUi } from "@/stores/ui";
 /** Props for {@link ActorText}. */
 interface ActorTextProps {
   actor: string;
+  /** The check it is, said first with the actor after it, muted. */
+  check?: string | null;
   /** What tells it from its actor's other placements. */
   tag?: string | null;
   /** Said at the row's end: how far away, or why it can't be used. */
@@ -27,10 +29,19 @@ interface ActorTextProps {
 }
 
 /** A row's actor, tag and note, after its leading mark. */
-export function ActorText({ actor, tag, note, struck }: ActorTextProps) {
+export function ActorText({ actor, check, tag, note, struck }: ActorTextProps) {
   return (
     <>
-      <span className={cn("truncate", struck && "line-through")}>{actor}</span>
+      <span className={cn("truncate", struck && "line-through")}>
+        {check ?? actor}
+      </span>
+      {check && (
+        <span
+          className={cn("truncate text-ink-faint", struck && "line-through")}
+        >
+          {actor}
+        </span>
+      )}
       {tag && (
         <span
           className={cn("truncate text-ink-faint", struck && "line-through")}
@@ -168,6 +179,7 @@ function ActorRowView({ row: { placed, tag, distance } }: { row: Shown }) {
       {on && <Star className="fill-gold text-gold" />}
       <ActorText
         actor={placed.actor}
+        check={placed.check}
         tag={tag}
         note={distance === undefined ? undefined : `${distance.toFixed(1)} m`}
       />

@@ -760,6 +760,8 @@ export type DevActor = {
 	hash: string,
 	/**  Its own `Name`, telling it from the actor's other placements. */
 	label: string | null,
+	/**  The check it is, by its hand-written name, when it's a named one. */
+	check: string | null,
 	/**  Where the map's files place it, for sorting by distance. */
 	pos: [(number | null), (number | null), (number | null)],
 };
@@ -802,6 +804,8 @@ export type DevNear = {
 	 *  a seed adds has none.
 	 */
 	label: string | null,
+	/**  The check it is, by its hand-written name, when it's a named one. */
+	check: string | null,
 	distance: number | null,
 	hidden: Hidden,
 };

@@ -114,6 +114,37 @@ test("a warp that works heads Recent, with no repeats, keeping more than it show
   expect(useUi.getPath("dev.recent.places")).toEqual(before);
 });
 
+test("Actors in Map says a placement's check first, the actor after it, and searches by it", async () => {
+  devActors.mockImplementationOnce((_map: string) =>
+    Promise.resolve({
+      status: "ok" as const,
+      data: [
+        {
+          actor: "Obj_FakeGrass",
+          hash: "4711",
+          label: null,
+          check: "FK Fake House Grass 3",
+          pos: [0, 0, 0],
+        },
+      ],
+    }),
+  );
+  await renderReady();
+  fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));
+  const list = await screen.findByRole("list", {
+    name: "Actors in FakeHill_Child",
+  });
+  const text = await vi.waitFor(() => {
+    const li = within(list).getByRole("listitem");
+    return [...li.querySelectorAll("span")].map((span) => span.textContent);
+  });
+  expect(text).toEqual(["FK Fake House Grass 3", "Obj_FakeGrass"]);
+  fireEvent.change(screen.getByRole("textbox", { name: "Search actors" }), {
+    target: { value: "471" },
+  });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+});
+
 test("Actors in Map lists the map's actors, and search narrows them", async () => {
   await renderReady();
   fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));

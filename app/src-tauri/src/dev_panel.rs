@@ -8,6 +8,7 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr::check_names;
 use zootr::config::{Config, Target};
 use zootr::warp;
 use zootr_live::dev::{self, Dev, Place};
@@ -121,8 +122,15 @@ pub(crate) struct DevActor {
     hash: String,
     /// Its own `Name`, telling it from the actor's other placements.
     label: Option<String>,
+    /// The check it is, by its hand-written name, when it's a named one.
+    check: Option<String>,
     /// Where the map's files place it, for sorting by distance.
     pos: [f32; 3],
+}
+
+/// The check `hash` places, by its hand-written name.
+fn check_name(hash: u64) -> Option<String> {
+    check_names::of(hash).map(str::to_owned)
 }
 
 /// Every placement `map` has, for the panel's warp.
@@ -134,6 +142,7 @@ pub(crate) async fn dev_actors(map: String) -> Res<Vec<DevActor>> {
         Ok(placed
             .into_iter()
             .map(|p| DevActor {
+                check: p.hash.and_then(check_name),
                 hash: p.hash.unwrap_or_default().to_string(),
                 actor: p.name,
                 label: p.label,
@@ -174,6 +183,8 @@ pub(crate) struct DevNear {
     /// The placement's own `Name`, when the map's files have it: an actor
     /// a seed adds has none.
     label: Option<String>,
+    /// The check it is, by its hand-written name, when it's a named one.
+    check: Option<String>,
     distance: f32,
     hidden: Hidden,
 }
@@ -196,6 +207,7 @@ pub(crate) async fn dev_nearby() -> Res<Vec<DevNear>> {
                 Some(DevNear {
                     hash: hash.to_string(),
                     label: labels.get(&hash).cloned(),
+                    check: check_name(hash),
                     actor: n.name,
                     distance: n.distance,
                     hidden: n.hidden,
@@ -353,4 +365,20 @@ pub(crate) async fn dev_goals(app: AppHandle) -> Res<BTreeMap<String, Vec<dev::G
             .collect())
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A named placement's row says its check; one that isn't a check
+    /// has none.
+    #[test]
+    fn a_named_placement_carries_its_check() {
+        assert_eq!(
+            check_name(1804603571840151022).as_deref(),
+            Some("LH South Islet Child Grass 3")
+        );
+        assert_eq!(check_name(1), None);
+    }
 }
