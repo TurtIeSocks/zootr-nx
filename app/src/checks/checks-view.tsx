@@ -1,5 +1,5 @@
 import { Ellipsis } from "lucide-react";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { EntranceRows } from "@/checks/entrance-rows";
@@ -13,7 +13,7 @@ import {
   nameOf,
 } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
-import { areaHints } from "@/checks/stones";
+import type { AreaHint } from "@/checks/stones";
 import { AreaHeading } from "@/checks/table";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -213,8 +213,9 @@ function Unseen({ row }: RowProps) {
 }
 
 /** A check's row, with its own request for marking it: one mark at a
- * time, and why one failed shown in the row. */
-function CheckRow({ row }: RowProps) {
+ * time, and why one failed shown in the row. Memoized: a store update
+ * keeps every row it doesn't touch, so only the changed rows redraw. */
+const CheckRow = memo(function CheckRow({ row }: RowProps) {
   const devTools = useDevTools();
   const done = isDone(row);
   const picked = useChecks((s) => s.picked === row.spot.hash);
@@ -279,18 +280,37 @@ function CheckRow({ row }: RowProps) {
       </tr>
     </RequestProvider>
   );
-}
+});
 
 /** Props for {@link AreaRows}. */
 interface AreaRowsProps {
   area: Area;
 }
 
+/** Whether two draws of an area read the same. Grouping makes each area
+ * afresh, but keeps the rows themselves. */
+const sameArea = ({ area: a }: AreaRowsProps, { area: b }: AreaRowsProps) =>
+  a.name === b.name &&
+  a.done === b.done &&
+  a.total === b.total &&
+  a.inLogic === b.inLogic &&
+  a.rows.length === b.rows.length &&
+  a.rows.every((r, i) => r === b.rows[i]);
+
+/** An area with no read hints at it. */
+const NO_HINTS: AreaHint[] = [];
+
+/** The read stones' hints at `area`. The store keeps an area's list while
+ * its hints read the same, so this redraws only when one changes. */
+function AreaHints({ area }: { area: string }) {
+  const hints = useChecks((s) => s.areaHints[area] ?? NO_HINTS);
+  return <AreaPills hints={hints} />;
+}
+
 /** An area's heading, with its count and the read stones' hints at it,
- * over its checks. */
-function AreaRows({ area }: AreaRowsProps) {
-  const [stones] = useChecks.usePath("stones");
-  const [rows] = useChecks.usePath("rows");
+ * over its checks. Memoized, so an area nothing changed in skips its
+ * redraw. */
+const AreaRows = memo(function AreaRows({ area }: AreaRowsProps) {
   return (
     <tbody className="group/area">
       <AreaHeading
@@ -300,14 +320,14 @@ function AreaRows({ area }: AreaRowsProps) {
         inLogic={area.inLogic}
         className="border-line-strong border-t group-first/area:border-t-0"
       >
-        <AreaPills hints={areaHints(stones, rows, area.name)} />
+        <AreaHints area={area.name} />
       </AreaHeading>
       {area.rows.map((r) => (
         <CheckRow key={r.spot.hash} row={r} />
       ))}
     </tbody>
   );
-}
+}, sameArea);
 
 /** Picks which rows show. */
 function FilterPicker() {
@@ -388,13 +408,17 @@ function Areas() {
   const [rows] = useChecks.usePath("rows");
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
+  const shown = useMemo(
+    () => areas(rows, query, filter),
+    [rows, query, filter],
+  );
   return (
     <table className={tableClass}>
       <Columns />
       <EntranceRows />
       <StoneRows />
       <ElsewhereRows />
-      {areas(rows, query, filter).map((a) => (
+      {shown.map((a) => (
         <AreaRows key={a.name} area={a} />
       ))}
     </table>

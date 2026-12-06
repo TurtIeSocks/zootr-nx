@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { commands, type MapState, type Unseen } from "@/bindings";
-import { same } from "@/map/panel-store";
+import { keep } from "@/lib/api";
 import { hiddenAreas } from "@/map/reveal";
 import { useUi } from "@/stores/ui";
 
@@ -26,7 +26,7 @@ export function useReveal(state: MapState | null, dev = false) {
       if (!live) return;
       const next = found.status === "ok" ? found.data : null;
       // An unchanged answer keeps the last, so nothing redraws.
-      setUnseen((last) => (same(last, next) ? last : next));
+      setUnseen(keep(next));
     };
     void ask();
     const timer = setInterval(ask, POLL);

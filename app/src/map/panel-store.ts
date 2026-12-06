@@ -154,8 +154,3 @@ export const usePanelStore = () => use(PanelContext) ?? NONE;
  * when that changes. Pick the narrowest value the caller draws. */
 export const usePanel = <T>(select: (s: Panel) => T): T =>
   useStore(usePanelStore(), select);
-
-/** Whether two plain values read the same: a poll's answer against the
- * last, so an unchanged one writes nothing. */
-export const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
