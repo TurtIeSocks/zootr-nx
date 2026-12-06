@@ -1089,9 +1089,13 @@ hash = 4525337806931267688
 name = "LH Water Temple Entrance Blue Rupee"
 
 # The main island, with its tree and the warp pad.
+# High in the tree: only the Longshot reaches it (the remake guides and
+# Archipelago).
 [[check]]
 hash = 789492162651991711
 name = "LH GS Tree"
+needs = "longshot"
+setting = "gold-skulltulas"
 
 [[check]]
 hash = 11068226974023171918
