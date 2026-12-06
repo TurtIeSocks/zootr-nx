@@ -26,6 +26,7 @@ impl Build<'_> {
                     from: Some(self.at(&from, era)?),
                     to: self.lands_at(&ride.to, start, era)?,
                     need: need.clone(),
+                    words: Some(ride.expr.clone()),
                 });
             }
         }

@@ -93,11 +93,16 @@ pub(super) fn edges(
             // ever get set, so such an exit is open from the start.
             _ => Need::Always,
         };
+        // The rule's words stand for the edge only when nothing else adds
+        // to its need.
+        let gated = need != Need::Always;
         if let Some(rule) = rule {
             need = Need::All(vec![need, book.need(&rule.expr, ctx)?]);
         }
+        let words = rule.filter(|_| !gated).map(|r| r.expr.clone());
         for target in targets {
             let mut need = need.clone();
+            let mut words = words.clone();
             let (to_node, to_start, inside, hidden) = match target {
                 Some((t, hidden)) => {
                     let t = table.exit(t);
@@ -117,9 +122,11 @@ pub(super) fn edges(
             };
             if let Some(inside) = inside {
                 need = Need::All(vec![need, inside]);
+                words = None;
             }
             if hidden {
                 need = Need::Never;
+                words = None;
             }
             // An exit behind a silver rupee door asks for the puzzle's rupees.
             let room = rooms.exit_room(&e.from, &e.to, &e.to_start);
@@ -127,6 +134,7 @@ pub(super) fn edges(
                 |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
             if let Some(rupees) = silver::need_behind(behind, ctx) {
                 need = Need::All(vec![need, rupees]);
+                words = None;
             }
             // A live dungeon is left from the exit's room and entered in its
             // spot's, unless a moved door leads in at the front. An overworld
@@ -158,12 +166,14 @@ pub(super) fn edges(
                     from: Some(from),
                     to: at(&alternative, e.era)?,
                     need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
+                    words: None,
                 });
             }
             edges.push(Edge {
                 from: Some(from),
                 to,
                 need,
+                words,
             });
         }
     }
@@ -179,8 +189,10 @@ pub(super) fn edges(
         }
         ensure!(rule.added, "no exit from {} to {}", rule.from, rule.to);
         let mut need = book.need(&rule.expr, ctx)?;
+        let mut words = Some(rule.expr.clone());
         if let Some(keys) = keys::boss_door_need(&rule.to, ctx) {
             need = Need::All(vec![need, keys]);
+            words = None;
         }
         let to_eras = eras_of(&scan.places, &rule.to);
         for era in eras_of(&scan.places, &rule.from) {
@@ -197,6 +209,7 @@ pub(super) fn edges(
                 )?),
                 to: at(&rule.to, to_era)?,
                 need: need.clone(),
+                words: words.clone(),
             });
         }
     }

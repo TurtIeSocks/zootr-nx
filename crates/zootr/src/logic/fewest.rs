@@ -360,6 +360,7 @@ mod tests {
                 from: Some(0),
                 to: 1,
                 need: cave,
+                words: None,
             }],
             locations,
             sources,
@@ -465,6 +466,7 @@ mod tests {
             from: None,
             to: 2,
             need: item(C),
+            words: None,
         });
         assert_eq!(count(&world, &Have::default(), &[])[&1], [B, C]);
     }

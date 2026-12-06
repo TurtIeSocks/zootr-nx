@@ -256,6 +256,7 @@ mod tests {
             from: Some(0),
             to,
             need,
+            words: None,
         };
         let at = |hash, place| Location {
             hash,
@@ -299,6 +300,7 @@ mod tests {
             from,
             to,
             need: Need::Always,
+            words: None,
         };
         World {
             places: vec![

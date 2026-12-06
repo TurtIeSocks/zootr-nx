@@ -182,6 +182,7 @@ impl<'a> RegionPlaces<'a> {
                         from: Some(at(&Self::place(node, region), *era)?),
                         to: at(&to, *era)?,
                         need: book.need(&link.expr, ctx)?,
+                        words: Some(link.expr.clone()),
                     });
                 }
             }
