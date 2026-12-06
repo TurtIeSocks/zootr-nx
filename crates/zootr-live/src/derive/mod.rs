@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
 use crate::checks::{GYAML, actors, bancs, hash_of, str_field};
-use crate::damage::breaks;
+use crate::damage::{breaks, kills};
 use crate::rules::kinds::{Group, Sets};
 use crate::rules::quote;
 // The rule words its rooms and kinds are written in, and the fold of
@@ -19,7 +19,7 @@ use crate::rules::quote;
 pub(crate) use crate::rules::{ALWAYS, HIT};
 pub(crate) use crate::tools::any_attack;
 pub(crate) use crate::tools::words;
-use crate::tools::{Tools, hurts, is_object};
+use crate::tools::{Tools, is_object};
 
 pub mod rooms;
 
@@ -142,18 +142,22 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
     let mut tools = Tools::new(romfs);
     let mut rows = Vec::new();
     let broken = breakables(romfs)?;
-    for (gyaml, dealt) in placed_kinds(romfs)? {
+    let placed = placed_kinds(romfs)?;
+    let killed = enemies(romfs, &placed)?;
+    for (gyaml, dealt) in placed {
         if gyaml.starts_with(ENEMY) {
-            let (needs, why) =
-                hurts(romfs, &gyaml)?.unwrap_or_else(|| (ALWAYS.into(), "no damage table".into()));
-            let why = format!("{why}; how it fights isn't traced");
+            // What kills it, as the damage model says, ships as fact.
+            let (needs, why, guess) = match killed.kinds.get(&gyaml) {
+                Some((o, need)) => (need.clone(), kills::why(o), false),
+                None => (ALWAYS.into(), "no damage table".into(), true),
+            };
             rows.push((
                 words(&gyaml),
                 murmur3(gyaml.as_bytes()),
                 needs,
                 Sets::Defeat,
                 why,
-                true,
+                guess,
                 group(&gyaml, Sets::Defeat, dealt)?,
             ));
             continue;
@@ -226,8 +230,21 @@ pub fn kinds_text(romfs: &Romfs) -> Result<KindsText> {
         files,
         kinds,
         guesses,
-        abilities: breaks::text(&broken),
+        abilities: {
+            let mut text = breaks::text(&broken);
+            breaks::entries(&killed, &mut text);
+            text
+        },
     })
+}
+
+/// The damage model's kill words for the placed enemies.
+pub fn enemies(romfs: &Romfs, placed: &BTreeMap<String, bool>) -> Result<breaks::Words> {
+    let enemies: Vec<&str> = (placed.keys())
+        .map(String::as_str)
+        .filter(|g| g.starts_with(ENEMY))
+        .collect();
+    kills::words(romfs, &enemies)
 }
 
 /// The damage model's words for the placed breakables, and for the

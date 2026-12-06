@@ -3,13 +3,11 @@
 [[flag]]
 hash = 0x900ea997
 name = "Shadow Temple Room B1 FD Cleared"
-needs = "melee or explosives or hammer or bow or fire"
-why = "Enemy Dead Hand sets it (1): melee or explosives or hammer or bow or fire"
-guess = true
+needs = "kill-dead-hand"
+why = "Enemy Dead Hand sets it (1): kill-dead-hand"
 
 [[flag]]
 hash = 0xdcb291f6
 name = "Shadow Temple Level Room B1 F D Defeat Dead Hand"
-needs = "melee or explosives or hammer or bow or fire"
-why = "Enemy Dead Hand sets it (1): melee or explosives or hammer or bow or fire"
-guess = true
+needs = "kill-dead-hand"
+why = "Enemy Dead Hand sets it (1): kill-dead-hand"

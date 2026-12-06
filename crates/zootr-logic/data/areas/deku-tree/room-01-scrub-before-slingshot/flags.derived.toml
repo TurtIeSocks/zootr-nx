@@ -3,6 +3,5 @@
 [[flag]]
 hash = 0x64edd2f3
 name = "Inside The Deku Tree Room B Cleared"
-needs = "damage"
-why = "Enemy Scrub Deku sets it (1): damage"
-guess = true
+needs = "kill-scrub-deku"
+why = "Enemy Scrub Deku sets it (1): kill-scrub-deku"

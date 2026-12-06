@@ -4,14 +4,12 @@
 hash = 0x0ad068f9
 name = "Gimmick Defeat Enemy Open Forest Temple 02"
 needs = "defeat"
-why = "Enemy Floormaster sets it (1): melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Floormaster sets it (1): kill-floormaster"
 defeats = [15292927570579238268]
-guess = true
 
 [[flag]]
 hash = 0xee0a514f
 name = "Forest Temple Room 18 Appear Treasure Chest"
 needs = "defeat"
-why = "Enemy Floormaster sets it (1): melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Floormaster sets it (1): kill-floormaster"
 defeats = [15292927570579238268]
-guess = true

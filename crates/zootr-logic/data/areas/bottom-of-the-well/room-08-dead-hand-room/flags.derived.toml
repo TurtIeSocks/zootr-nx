@@ -3,6 +3,5 @@
 [[flag]]
 hash = 0xf2a863c4
 name = "Bottom Of The Well Level Room 06 Boss Defeat"
-needs = "melee or explosives or hammer or bow or fire"
-why = "Enemy Dead Hand sets it (1): melee or explosives or hammer or bow or fire"
-guess = true
+needs = "kill-dead-hand"
+why = "Enemy Dead Hand sets it (1): kill-dead-hand"

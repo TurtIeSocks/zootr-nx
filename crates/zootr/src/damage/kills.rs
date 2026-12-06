@@ -1,0 +1,250 @@
+//! What kills each enemy, from the damage model: the attacks whose hits
+//! deal it damage after its exceptions, however many hits it takes (the
+//! enemies spec's first decision), as a `kill-` word for each damage
+//! table (`player/abilities.derived.toml`).
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use anyhow::{Result, ensure};
+use ounce_formats::Romfs;
+
+use super::attacks::{Landed, attacks, land};
+use super::breaks::{Breaker, NEVER, Outcome, Words, family};
+use super::{Table, table};
+use crate::rules::ALWAYS;
+
+/// What kills an enemy with table `t`, by `landed` (each of Link's
+/// attacks): each attack one of whose hits deals it damage. An enemy
+/// isn't lifted, and its Life never rules an attack out.
+fn killers(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
+    let counted = landed.iter().filter(|l| l.attack.word != NEVER);
+    let breakers = (counted.filter(|l| l.breaks(t)))
+        .map(|l| Breaker {
+            word: l.attack.word.clone(),
+            reach: l.attack.reach,
+            what: l.attack.item.clone(),
+            burns: l.attack.burns && t.burns,
+        })
+        .collect();
+    Outcome {
+        gyaml: gyaml.to_owned(),
+        life: t.life,
+        breakers,
+    }
+}
+
+/// Why: its table's life, and what kills it.
+pub fn why(o: &Outcome) -> String {
+    let Some(life) = o.life else {
+        return "damage table: no Life, so no attack kills it".into();
+    };
+    let mut why = format!("damage table: Life {life}");
+    let mut what: Vec<&str> = vec![];
+    for b in &o.breakers {
+        if !what.contains(&b.what.as_str()) {
+            what.push(&b.what);
+        }
+    }
+    match what.is_empty() {
+        true => why += "; no attack hurts it",
+        false => write!(why, "; killed by {}", what.join(", ")).unwrap(),
+    }
+    why
+}
+
+/// `kill-` and `gyaml`'s family's words without `Enemy`, lowercase:
+/// a Stalfos's `kill-stalfos`.
+pub fn name(gyaml: &str) -> String {
+    let words = crate::tools::words(family(gyaml));
+    let words = words.strip_prefix("Enemy ").unwrap_or(&words);
+    format!("kill-{}", words.to_lowercase().replace(' ', "-"))
+}
+
+/// The kill words for `enemies` with a table.
+pub fn words(romfs: &Romfs, enemies: &[&str]) -> Result<Words> {
+    let landed = land(romfs, &attacks().attack)?;
+    let mut outcomes = vec![];
+    for gyaml in enemies {
+        if let Some(t) = table(romfs, gyaml)? {
+            outcomes.push((t.file.clone(), killers(&t, &landed, gyaml)));
+        }
+    }
+    named(outcomes)
+}
+
+/// Each table's word, named after the first of its kinds by name, and its
+/// variants as a breakable's: `-high` past its shortest reach, `-far`
+/// past a blade, each written only where it differs from the word and is
+/// neither `always` nor `never`.
+fn named(outcomes: Vec<(String, Outcome)>) -> Result<Words> {
+    let mut by_file: BTreeMap<&str, Vec<&Outcome>> = BTreeMap::new();
+    for (file, o) in &outcomes {
+        by_file.entry(file).or_default().push(o);
+    }
+    let plain = |r: &str| r == ALWAYS || r == NEVER;
+    let mut words: Vec<(String, String, Vec<String>)> = vec![];
+    let mut needs: BTreeMap<String, String> = BTreeMap::new();
+    for all in by_file.values() {
+        let first = all.iter().map(|o| o.gyaml.as_str()).min().unwrap();
+        let o = all[0];
+        let (rule, high, far) = (o.rule(0.0), o.high(), o.far());
+        let kinds: Vec<String> = all.iter().map(|o| o.gyaml.clone()).collect();
+        let need = match plain(&rule) {
+            true => rule.clone(),
+            false => name(first),
+        };
+        let mut written = vec![];
+        if !plain(&rule) {
+            written.push(("", &rule));
+        }
+        if high != rule && high != far && !plain(&high) {
+            written.push(("-high", &high));
+        }
+        if far != rule && !plain(&far) {
+            written.push(("-far", &far));
+        }
+        if let Some(n) = words.iter().find(|(n, ..)| *n == name(first)) {
+            ensure!(written.is_empty(), "two tables are named {}", n.0);
+        }
+        for (suffix, r) in written {
+            words.push((format!("{}{suffix}", name(first)), r.clone(), kinds.clone()));
+        }
+        for k in &kinds {
+            needs.insert(k.clone(), need.clone());
+        }
+    }
+    let kinds = (outcomes.into_iter())
+        .map(|(_, o)| {
+            let need = needs[&o.gyaml].clone();
+            (o.gyaml.clone(), (o, need))
+        })
+        .collect();
+    Ok(Words { kinds, words })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn killer(word: &str, reach: f32) -> Breaker {
+        Breaker {
+            word: word.into(),
+            reach,
+            what: word.into(),
+            burns: false,
+        }
+    }
+
+    fn enemy(gyaml: &str, breakers: Vec<Breaker>) -> Outcome {
+        Outcome {
+            gyaml: gyaml.into(),
+            life: Some(4),
+            breakers,
+        }
+    }
+
+    fn h(name: &str) -> u32 {
+        ounce_formats::murmur3(name.as_bytes())
+    }
+
+    fn attack(word: &str, ty: &str) -> crate::damage::attacks::Attack {
+        let row = format!(
+            "item = \"{word}\"\nmove = \"m\"\npack = \"link\"\nattack = \"{ty}\"\n\
+             word = \"{word}\"\nreach = 2.0\n"
+        );
+        toml::from_str(&row).unwrap()
+    }
+
+    fn hit(ty: &str, power: i64) -> crate::damage::Hit {
+        crate::damage::Hit {
+            ty: h(ty),
+            attributes: vec![],
+            elements: vec![h("Fire")],
+            power: Some(power),
+            multiplier: 1.0,
+        }
+    }
+
+    /// What kills a fake enemy of Life `life` rating `rates`, among a
+    /// sword's slash, an arrow and a fire arrow.
+    fn kills(
+        life: i64,
+        rates: &[(&str, f32)],
+        exceptions: Vec<crate::damage::Exception>,
+    ) -> String {
+        let (sword, arrow) = (attack("melee", "SmallWeapon"), attack("bow", "Arrow"));
+        let landed = [
+            Landed {
+                attack: &sword,
+                hits: vec![(None, hit("SmallWeapon", 1))],
+            },
+            Landed {
+                attack: &arrow,
+                hits: vec![(None, hit("Arrow", 1))],
+            },
+        ];
+        let t = Table {
+            life: Some(life),
+            rates: rates.iter().map(|(n, r)| (h(n), *r)).collect(),
+            exceptions,
+            ..Default::default()
+        };
+        killers(&t, &landed, "Enemy_Fake").rule(0.0)
+    }
+
+    #[test]
+    fn a_type_the_table_is_immune_to_drops_out() {
+        let rates = [("SmallWeapon", 1.0), ("Arrow", 0.0)];
+        assert_eq!(kills(4, &rates, vec![]), "melee");
+    }
+
+    #[test]
+    fn an_exception_dealing_no_damage_drops_its_hits() {
+        let fire = crate::damage::Exception {
+            rule: 0x0c2b_0d79,
+            add: 0,
+            rate: 1.0,
+            text: String::new(),
+            conditions: vec![crate::damage::Condition {
+                types: vec![h("Arrow")],
+                ..Default::default()
+            }],
+        };
+        let rates = [("SmallWeapon", 1.0), ("Arrow", 1.0)];
+        assert_eq!(kills(4, &rates, vec![fire]), "melee");
+    }
+
+    #[test]
+    fn life_never_rules_an_attack_out() {
+        let rates = [("SmallWeapon", 1.0), ("Arrow", 1.0)];
+        assert_eq!(kills(10_000, &rates, vec![]), "melee or bow");
+    }
+
+    #[test]
+    fn an_enemys_word_is_its_family_without_enemy() {
+        assert_eq!(name("Enemy_FakeStalfos_A_01"), "kill-fake-stalfos");
+    }
+
+    #[test]
+    fn kinds_sharing_a_table_share_the_first_ones_word() {
+        let kit = || vec![killer("melee", 2.0), killer("bow", 17.0)];
+        let words = named(vec![
+            ("b.bgyml".into(), enemy("Enemy_FakeKeese_B", kit())),
+            ("b.bgyml".into(), enemy("Enemy_FakeKeese_A", kit())),
+            ("c.bgyml".into(), enemy("Enemy_FakeWolf", vec![])),
+        ])
+        .unwrap();
+        let names: Vec<(&str, &str)> = (words.words.iter())
+            .map(|(n, r, _)| (n.as_str(), r.as_str()))
+            .collect();
+        let near = ("kill-fake-keese", "melee or bow");
+        assert_eq!(names, [near, ("kill-fake-keese-far", "bow")]);
+        assert_eq!(words.kinds["Enemy_FakeKeese_B"].1, "kill-fake-keese");
+        assert_eq!(words.kinds["Enemy_FakeWolf"].1, NEVER);
+        assert_eq!(
+            words.at("Enemy_FakeKeese_A", 5.0).unwrap(),
+            "kill-fake-keese-far"
+        );
+    }
+}

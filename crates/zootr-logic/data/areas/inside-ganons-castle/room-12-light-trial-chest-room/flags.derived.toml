@@ -3,6 +3,5 @@
 [[flag]]
 hash = 0xce91ac58
 name = "Inside Ganon Castle Dungeon Room12 Defeat Enemy"
-needs = "(melee or explosives or hammer or slingshot or bow or fire) and (damage)"
-why = "Enemy Skulltula Truth sets it (4): melee or explosives or hammer or slingshot or bow or fire; Enemy Keese Truth sets it (4): damage"
-guess = true
+needs = "(kill-skulltula) and (kill-keese)"
+why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese"

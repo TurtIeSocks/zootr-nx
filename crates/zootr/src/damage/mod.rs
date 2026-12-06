@@ -14,6 +14,7 @@ use crate::known::field;
 
 pub mod attacks;
 pub mod breaks;
+pub mod kills;
 
 /// The file in `pack` under `folder`, its own when the folder holds a
 /// base file too.
@@ -177,6 +178,8 @@ pub struct Table {
     pub burns: bool,
     /// The `LiftGrade` Link lifts it at, by its hash: `None` when he can't.
     pub lift: Option<u32>,
+    /// Its damage parameters' file, which kinds sharing the table share.
+    pub file: String,
 }
 
 pub fn hash(v: &Byml) -> Option<u32> {
@@ -238,6 +241,7 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         return Ok(None);
     };
     let map = pack.resolve(&damage)?.unwrap_or_default();
+    let file = damage.clone();
     let ext = map.get("ExternalDamageParameters");
     let ext_field = |k: &str| ext.and_then(|e| e.as_map().ok()).and_then(|m| m.get(k));
     let rates = match ext_field("DamageRates") {
@@ -302,6 +306,7 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         impulse,
         burns,
         lift,
+        file,
     }))
 }
 

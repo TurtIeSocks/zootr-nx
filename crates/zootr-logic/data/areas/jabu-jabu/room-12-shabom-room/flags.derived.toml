@@ -3,13 +3,11 @@
 [[flag]]
 hash = 0x482f8dd4
 name = "Insidejabujabu Gimmick Room12 Treasure"
-needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
-why = "Enemy Shabom Always Respawn sets it (9): melee or explosives or hammer or bow or boomerang or hookshot or fire"
-guess = true
+needs = "kill-shabom"
+why = "Enemy Shabom Always Respawn sets it (9): kill-shabom"
 
 [[flag]]
 hash = 0x76f26ef4
 name = "Insidejabujabu Room12 Cleared"
-needs = "melee or explosives or hammer or bow or boomerang or hookshot or fire"
-why = "Enemy Shabom Always Respawn sets it (9): melee or explosives or hammer or bow or boomerang or hookshot or fire"
-guess = true
+needs = "kill-shabom"
+why = "Enemy Shabom Always Respawn sets it (9): kill-shabom"

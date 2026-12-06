@@ -4,6 +4,5 @@
 hash = 0x56d16068
 name = "Shadow Temple Level Room 16 Treasure Box Fall"
 needs = "defeat"
-why = "Enemy Gibdo sets it (2): melee or explosives or hammer or slingshot or bow or boomerang or fire"
+why = "Enemy Gibdo sets it (2): kill-gibdo"
 defeats = [11338747740861005588, 16290242624551451847]
-guess = true
