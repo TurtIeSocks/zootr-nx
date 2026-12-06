@@ -40,12 +40,11 @@ pub(crate) const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
 /// `turn` with `gap` up to the shelf above. It plays its own shop pose if
 /// a vanilla shop sells it in one, else the token's, and a model lying
-/// flat there stands up in the Deku Shield's. It leans instead in its lean
-/// pose ([`lean_pose`]) when only that one's spin passes the gap
-/// ([`heights::fits`]) at full size. Then it's scaled to [`SHELF_BOX`],
-/// and shrunk further if its spin still doesn't pass ([`shrink`]): every
-/// shelf item one size, in every shop (the maintainer, 2026-12-06). Its
-/// lowest point then sits on the slot's seat.
+/// flat there stands up in the Deku Shield's. A model with a lean pose
+/// ([`lean_pose`]) leans first, as on the ground. Then it's scaled to
+/// [`SHELF_BOX`], and shrunk further if its spin doesn't pass the gap
+/// ([`shrink`]): every shelf item one size, in every shop (the
+/// maintainer, 2026-12-06). Its lowest point then sits on the slot's seat.
 pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -59,15 +58,15 @@ pub fn fit(
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
-    let fits = |shown: &Hull| gap.is_none_or(|gap| heights::fits(shown, &place, gap));
-    let vanilla = vanilla_pose(&tables.actor, &item.name)?;
-    let mut pose = standing(tables, goods, item, vanilla)?;
-    if !fits(&hull(&pose)?)
-        && let Some(lean) = lean_pose(&tables.actor, &item.name, true)?
-        && fits(&hull(&lean)?)
-    {
-        pose = lean;
-    }
+    let pose = match lean_pose(&tables.actor, &item.name, true)? {
+        Some(lean) => lean,
+        None => standing(
+            tables,
+            goods,
+            item,
+            vanilla_pose(&tables.actor, &item.name)?,
+        )?,
+    };
     let shown = hull(&pose)?;
     let scale = shrink(&shown, &place, gap, normal(&shown, SHELF_BOX));
     let shown = shown.scaled(scale);
@@ -143,10 +142,10 @@ const LEANERS: [&Name; 3] = [
     actor::WEAPON_SWORD_KOKIRI,
 ];
 
-/// The models that lean so on a shelf alone, where they'd otherwise stand
-/// still, tipped across the slot. Tipped so, about 83°, the Light Arrows
-/// took no cursor in the Kokiri Shop: moving onto them left it on the
-/// item before. Off the shelf they spin standing, as they always have.
+/// The models that lean so on a shelf alone. Once they stood still there,
+/// tipped across the slot. Tipped so, about 83°, the Light Arrows took no
+/// cursor in the Kokiri Shop: moving onto them left it on the item
+/// before. Off the shelf they spin standing, as they always have.
 const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
@@ -396,7 +395,7 @@ mod tests {
     }
 
     #[test]
-    fn the_master_sword_and_the_bow_lean_in_biggorons_pose_and_spin() {
+    fn the_swords_and_the_bow_lean_in_biggorons_pose_and_spin() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
         let lean = |i: &Name| lean_pose(&tables.actor, i, false).unwrap();
@@ -404,19 +403,29 @@ mod tests {
         assert_eq!(lean(actor::WEAPON_SWORD_MASTER), biggoron);
         assert_eq!(lean(item::RANGE_BOW), biggoron);
         assert_eq!(lean(item::MEDAL_FIRE), None);
-        // Too tall to spin standing, each spins leaned on every shelf.
+        // Each spins leaned on every shelf, as on the ground: the Kokiri
+        // Sword too, short enough to stand and spin straight up, which
+        // read wrong (the maintainer, 2026-12-06).
         let slots = crate::shops::slots(&romfs).unwrap();
         let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        let swords = [
+            actor::WEAPON_SWORD_MASTER,
+            item::RANGE_BOW,
+            actor::WEAPON_SWORD_KOKIRI,
+        ];
         for slot in &slots {
             let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
-            for name in [actor::WEAPON_SWORD_MASTER, item::RANGE_BOW] {
+            for name in swords {
                 let pack = ActorPack::load(&romfs, name).unwrap();
                 let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
                 let plank = heights::plank(slot.hash());
                 let fit = fit(&tables, &goods, &pack, turn, gap.copied(), plank).unwrap();
                 assert_eq!(
                     (&fit.pose, fit.spin, fit.rotate),
-                    (biggoron.as_ref().unwrap(), true, None)
+                    (biggoron.as_ref().unwrap(), true, None),
+                    "{name} at {} {}",
+                    slot.shop,
+                    slot.number
                 );
             }
         }
