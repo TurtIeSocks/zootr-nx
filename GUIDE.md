@@ -337,6 +337,12 @@ pass `shuffle --overlay DIR` once for each, the first on top.
 Name each file as the game does, `.zs` and all: zootr reads it by that name
 and writes it into the seed the way the game stores it.
 
+A mod with its own code that changes the − menu's tabs (a co-op mod) can't
+share them with the Randomizer tab. Switch off App › Settings › In-Game
+Randomizer Tab (`shuffle --no-randomizer-tab`), and seeds leave the tab out
+of their code patch: the − menu keeps the game's own tabs. The next seed you
+install rebuilds a game that builds patches in, once.
+
 ### Swapping a model
 
 `zootr model import` writes a mod folder that puts your glTF's
