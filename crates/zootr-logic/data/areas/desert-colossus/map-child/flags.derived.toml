@@ -3,9 +3,9 @@
 [[flag]]
 hash = 0x3ebcaeb2
 name = "Desert Colossus Is Secret Hole Treasure Box Appear"
-needs = "(melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire) and (explosives or mirror-shield)"
-why = "Enemy Skullwalltula sets it (12): melee or explosives or hammer or slingshot or bow or boomerang or hookshot or fire; Enemy Beamos sets it (12): explosives or mirror-shield"
-guess = true
+needs = "defeat"
+why = "Enemy Skullwalltula sets it (12): kill-skullwalltula; Enemy Beamos sets it (12): explosives or mirror-shield"
+defeats = [4553146681015776635, 7244093041908752288, 7474321594910972926, 13278406691113966357, 14500303895353345100, 15220951526505157557]
 
 [[bean]]
 soil = 14429198438059673734

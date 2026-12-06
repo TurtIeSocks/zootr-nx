@@ -790,6 +790,7 @@ pub(super) mod tests {
             areas,
             [
                 "death-mountain-trail",
+                "desert-colossus",
                 "goron-city",
                 "hyrule-castle",
                 "kokiri-forest",
