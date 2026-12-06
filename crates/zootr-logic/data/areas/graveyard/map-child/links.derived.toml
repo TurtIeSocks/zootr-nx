@@ -122,9 +122,9 @@ why = "fall"
 [[link]]
 from = "d"
 to = "w"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: lift"
+why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
 
 [[link]]
 from = "d"
@@ -269,9 +269,9 @@ why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m)"
 [[link]]
 from = "h"
 to = "x"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 9366825990748670811: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
 
 [[link]]
 from = "i"
@@ -408,16 +408,16 @@ why = "gap 1.5 to 4.0 m, falling up to 4.6 m: within a running jump off the edge
 [[link]]
 from = "w"
 to = "d"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: lift"
+why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
 
 [[link]]
 from = "x"
 to = "h"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 9366825990748670811: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
 
 [[link]]
 from = "y"

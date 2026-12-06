@@ -57,20 +57,20 @@ part = "c"
 
 [[check]]
 hash = 229475726653285413
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "5.4 m from this part's floor: its token stays there, in each one's range"
 part = "f"
 
 [[check]]
 hash = 229475726653285413
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "3.6 m from its room's floor: its token stays there, in each one's range"
 part = "g"
 
 [[check]]
 hash = 7220582405369522243
-needs = "lift"
-why = "broken from the floor beside it; Lift Rock A 03 7220582405369522243 in front: lift"
+needs = "break-rock"
+why = "broken from the floor beside it; Lift Rock A 03 7220582405369522243 in front: break-rock"
 part = "g"
 
 [[check]]

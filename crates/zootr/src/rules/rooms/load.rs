@@ -792,6 +792,7 @@ pub(super) mod tests {
                 "death-mountain-trail",
                 "desert-colossus",
                 "goron-city",
+                "graveyard",
                 "hyrule-castle",
                 "kokiri-forest",
                 "lost-woods",

@@ -179,9 +179,9 @@ guess = true
 [[link]]
 from = "c"
 to = "ao"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 9366825990748670811: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
 
 [[link]]
 from = "f"
@@ -312,9 +312,9 @@ guess = true
 [[link]]
 from = "g"
 to = "ap"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 03 7220582405369522243: lift"
+why = "walk, 25 edges; Lift Rock A 03 7220582405369522243: break-rock"
 
 [[link]]
 from = "h"
@@ -677,16 +677,16 @@ guess = true
 [[link]]
 from = "ao"
 to = "c"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 9366825990748670811: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
 
 [[link]]
 from = "ap"
 to = "g"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 03 7220582405369522243: lift"
+why = "walk, 25 edges; Lift Rock A 03 7220582405369522243: break-rock"
 
 [[link]]
 from = "aq"

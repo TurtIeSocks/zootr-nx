@@ -1,5 +1,5 @@
 name = "Graveyard"
-derived = false
+derived = true
 
 [maps]
 map-adult = "graveyard-adult"
