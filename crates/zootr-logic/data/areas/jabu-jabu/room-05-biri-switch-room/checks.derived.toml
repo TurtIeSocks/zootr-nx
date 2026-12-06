@@ -2,5 +2,5 @@
 
 [[check]]
 hash = 15983944335296207002
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.1 m from its room's floor: its token stays there, in each one's range"

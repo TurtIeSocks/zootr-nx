@@ -4,7 +4,7 @@
 hash = 0x936fce7b
 name = "Gimmick Defeat Enemy Open Forest Temple 03"
 needs = "(slingshot or bow or boomerang or hookshot) and (defeat)"
-why = "Enemy Stalfos Weak sets it (3): melee or explosives or hammer or slingshot or bow or fire; Eye Switch A 02 sets it (3): slingshot or bow or boomerang or hookshot"
+why = "Enemy Stalfos Weak sets it (3): kill-stalfos; Eye Switch A 02 sets it (3): slingshot or bow or boomerang or hookshot"
 defeats = [6133634013688435946, 15631395890589961339]
 guess = true
 
@@ -12,6 +12,6 @@ guess = true
 hash = 0xde9e2dc2
 name = "Forest Temple After Appearance Treasure Chest"
 needs = "defeat"
-why = "Enemy Stalfos Weak sets it (2): melee or explosives or hammer or slingshot or bow or fire"
+why = "Enemy Stalfos Weak sets it (2): kill-stalfos"
 defeats = [6133634013688435946, 15631395890589961339]
 guess = true

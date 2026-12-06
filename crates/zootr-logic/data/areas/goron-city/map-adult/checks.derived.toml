@@ -82,7 +82,7 @@ why = "in reach from its room"
 
 [[check]]
 hash = 18139423190738716302
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "4.4 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]

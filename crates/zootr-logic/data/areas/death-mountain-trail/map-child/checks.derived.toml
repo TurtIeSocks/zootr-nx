@@ -56,7 +56,7 @@ part = "c"
 
 [[check]]
 hash = 17425319789138387506
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
 part = "g"
 
@@ -152,6 +152,6 @@ part = "al"
 
 [[check]]
 hash = 351345377871782696
-needs = "(explosives or hammer) and (boomerang or hookshot)"
+needs = "(explosives or hammer) and (kill-gold-skulltula-far)"
 why = "Wall Crack 1600448280623797586 in front: explosives or hammer; 3.6 m from its room's floor: its token stays there, in each one's range"
 part = "am"

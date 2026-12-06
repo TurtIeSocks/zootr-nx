@@ -3,13 +3,11 @@
 [[flag]]
 hash = 0xed5247fb
 name = "Insidejabujabu Room9 Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
-why = "Enemy Stinger sets it (4): melee or explosives or hammer or slingshot or bow or hookshot or fire"
-guess = true
+needs = "kill-stinger"
+why = "Enemy Stinger sets it (4): kill-stinger"
 
 [[flag]]
 hash = 0xfdec26af
 name = "Inside Jabu Jabu Belly Room09 Door"
-needs = "melee or explosives or hammer or slingshot or bow or hookshot or fire"
-why = "Enemy Stinger sets it (4): melee or explosives or hammer or slingshot or bow or hookshot or fire"
-guess = true
+needs = "kill-stinger"
+why = "Enemy Stinger sets it (4): kill-stinger"

@@ -19,5 +19,5 @@ guess = true
 
 [[check]]
 hash = 12751796212121957464
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.5 m from its room's floor, within a blade's reach (2 m)"

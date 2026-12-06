@@ -3,20 +3,20 @@
 [[flag]]
 hash = 0x2190ae8e
 name = "Shadow Temple Room B3 FB4 FL Defeat Floormaster Truth"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Floormaster Truth sets it (1): melee or explosives or hammer or slingshot or bow or fire"
+needs = "kill-floormaster"
+why = "Enemy Floormaster Truth sets it (1): kill-floormaster"
 guess = true
 
 [[flag]]
 hash = 0xa4f02c90
 name = "Shadow Temple Room B3 FB4 FL Cleared"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Floormaster Truth sets it (1): melee or explosives or hammer or slingshot or bow or fire"
+needs = "kill-floormaster"
+why = "Enemy Floormaster Truth sets it (1): kill-floormaster"
 guess = true
 
 [[flag]]
 hash = 0xe53a50c5
 name = "Shadow Temple Room B3 FB4 F Open Counter"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Floormaster Truth sets it (1): melee or explosives or hammer or slingshot or bow or fire"
+needs = "kill-floormaster"
+why = "Enemy Floormaster Truth sets it (1): kill-floormaster"
 guess = true

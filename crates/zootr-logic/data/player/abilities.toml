@@ -71,22 +71,11 @@ fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spiri
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 
-# Many Gold Skulltulas sit up a wall, and which ones isn't read yet, so
-# logic wants a way to reach every one.
-gold-skulltula = "boomerang or hookshot"
-
 goron-bracelet = "item:goron-bracelet"
 goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
 hammer = "adult and item:megaton-hammer"
 hookshot = "adult and item:hookshot"
 hover-boots = "adult and item:hover-boots"
-
-# What hurts an ordinary enemy: the attacks the damage tables of the
-# Wolfos, Dinolfos, Like Like and Skulltula take
-# (`actors/enemies.derived.toml`).
-# Their tables zero the Boomerang and the Hookshot, so it stays narrower
-# than `damage`.
-hurt = "melee or explosives or hammer or slingshot or bow or fire"
 
 hylian-shield = "adult and item:hylian-shield-chest"
 
@@ -99,6 +88,64 @@ iron-boots = "adult and item:iron-boots"
 # Feather. Jumping unshuffled, he jumps from the start. Running off a
 # ledge only drops him, so a drop needs no word.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
+
+# What beats each boss and each mini-boss that fights in phases, from the
+# remake guides and Ship (actors/enemies.toml says where they agree):
+# derive writes them no kill word, since their tables rate nearly every
+# attack.
+# Anubis falls to fire alone (played by the maintainer, 2026-12-06): its
+# damage table also passes a lit Deku Stick, so derive writes it no word.
+kill-anubis = "fire"
+
+# Barinade: the Boomerang cuts its tentacles and stuns it, a blade hits.
+kill-barinade = "boomerang and melee"
+
+# Big Octo: the Boomerang stops it, a blade hits the weak spot on its back.
+kill-big-octo = "boomerang and melee"
+
+# Bongo Bongo: arrows stun its hands and hit its eye, seen with the Lens,
+# then a sword.
+kill-bongo-bongo = "bow and lens and adult-sword"
+
+# Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
+# Sword, and the Master Sword ends it.
+kill-ganon = "magic and bow and item:light-arrows and master-sword and (hammer or (adult and item:biggorons-sword))"
+
+# Ganondorf: the Master Sword bats his energy back, a Light Arrow drops
+# him, the sword hits.
+kill-ganondorf = "magic and bow and item:light-arrows and master-sword"
+
+# Queen Gohma: the Slingshot or a Deku Nut stuns her, a blade hits.
+kill-gohma = "melee and (slingshot or nuts)"
+
+# King Dodongo: a bomb, or a carried bomb flower, swallowed as he inhales,
+# then a blade or the hammer.
+kill-king-dodongo = "(bombs or goron-bracelet) and (melee or hammer)"
+
+# Koume and Kotake: each is hurt only by the other's beam, turned back with
+# the Mirror Shield. Their tables also take a bottle, which stays out until
+# play shows it works (the maintainer, 2026-12-06).
+kill-koume-kotake = "mirror-shield"
+
+# Meg: an arrow finds the real one among her copies, a sword follows.
+kill-meg = "bow and adult-sword"
+
+# Morpha: the Longshot pulls its nucleus out of the water, a sword hits.
+kill-morpha = "longshot and adult-sword"
+
+# Nabooru's Iron Knuckle: a sword between its swings, or explosives.
+kill-nabooru = "adult-sword or explosives"
+
+# Phantom Ganon: arrows at the real rider, then a sword bats his energy
+# back and hits him.
+kill-phantom-ganon = "bow and adult-sword"
+
+# Twinrova: the Mirror Shield stores three blasts and fires them back, a
+# sword hits.
+kill-twinrova = "mirror-shield and adult-sword"
+
+# Volvagia: the Megaton Hammer on its head as it surfaces.
+kill-volvagia = "hammer"
 
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
 # gives the slingshot seed 0, and a bomb's blast falls short of them.
