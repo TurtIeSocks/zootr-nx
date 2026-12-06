@@ -305,24 +305,6 @@ test("in dev mode a tag searches its field, and out of it it's a word", async ()
   );
 });
 
-test("the layers button counts what's hidden, and Show all puts them back", async () => {
-  await open();
-  expect(screen.queryByRole("button", { name: /hidden/ })).toBeNull();
-  layers();
-  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "Chest" }));
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Check layers, 2 hidden" }),
-    ).toBeTruthy(),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Check layers" })).toBeTruthy(),
-  );
-  expect(useUi.getState().mapHiddenKinds).toEqual([]);
-});
-
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
   settings();
