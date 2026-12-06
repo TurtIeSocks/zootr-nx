@@ -227,7 +227,7 @@ pub(super) fn break_reach(
 /// How far from its room's floor Link takes a loose pickup by walking
 /// into it. Past this it may want a jump, the Boomerang or a hookshot,
 /// which derive doesn't trace, so its rule is a guess.
-const LOOSE_GRAB: f32 = 1.5;
+pub(super) const LOOSE_GRAB: f32 = 1.5;
 
 /// What takes a loose pickup lying in deep water: Link swims down to it,
 /// or walks the bottom in the Iron Boots.

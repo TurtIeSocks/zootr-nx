@@ -757,6 +757,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let by_hand = (!skulltula && walled.is_none())
                 .then(|| hand::holder(check))
                 .flatten();
+            let by = TakenBy {
+                graph: &graph,
+                room,
+                part: &labels.part,
+                crossings: &crossings,
+            };
             let taken = match (itself, by_hand) {
                 (Some((_, own)), _) => Taken {
                     guess: own.1.guess,
@@ -765,15 +771,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     needs: vec![],
                 },
                 (None, Some(kind)) => {
-                    let taken = TakenBy {
-                        graph: &graph,
-                        room,
-                        part: &labels.part,
-                        crossings: &crossings,
-                    };
                     // A ledge with no floor of its room in reach, where a
                     // bean plant stops, is taken from the plant's soil.
-                    match taken.hand(kind, r, at, &|p| main(r, p), &on) {
+                    match by.hand(kind, r, at, &|p| main(r, p), &on) {
                         Ok(taken) => taken,
                         Err(why) => match beans::stop_near(&stops, at) {
                             Some((s, d)) => {
@@ -792,21 +792,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         },
                     }
                 }
-                (None, None) => {
-                    let blocking = nearest
-                        .map(|f| on(at, graph.centers[f]))
-                        .unwrap_or_default();
-                    let why = match &blocking[..] {
-                        [] => "in reach from its room".to_owned(),
-                        _ => in_front(&blocking),
-                    };
-                    Taken {
-                        guess: blocking.iter().any(|(_, k)| k.guess),
-                        on: blocking,
-                        needs: vec![],
-                        why,
-                    }
-                }
+                // One standing in a part closed off pays what closes it; a
+                // gold skulltula is left to its token's reach.
+                (None, None) => (by.stands(r, at, &|p| main(r, p), &on))
+                    .filter(|_| !skulltula)
+                    .unwrap_or_else(|| by.straight(nearest, at, &on)),
             };
             let Taken {
                 on: blocking,
