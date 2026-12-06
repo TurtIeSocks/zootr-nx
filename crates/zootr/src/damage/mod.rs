@@ -13,6 +13,7 @@ use crate::items::show;
 use crate::known::field;
 
 pub mod attacks;
+pub mod breaks;
 
 /// The file in `pack` under `folder`, its own when the folder holds a
 /// base file too.
@@ -174,6 +175,8 @@ pub struct Table {
     /// Whether its actor burns to death: its material burns, and burning
     /// kills it.
     pub burns: bool,
+    /// The `LiftGrade` Link lifts it at, by its hash: `None` when he can't.
+    pub lift: Option<u32>,
 }
 
 pub fn hash(v: &Byml) -> Option<u32> {
@@ -258,9 +261,13 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
                 == Some(true)
         })
         .map(|i| int(i.get("IntensityWeakDamage")).unwrap_or(0));
-    let burns = match pack.actor_param()? {
-        Some(param) => crate::tools::burns(&pack, &param)?,
-        None => false,
+    let (burns, lift) = match pack.actor_param()? {
+        Some(param) => {
+            let lift = crate::items::follow(&pack, &param, field::LIFTABLE_REF)?;
+            let grade = lift.and_then(|l| l.get(&**field::LIFT_GRADE)?.as_int::<u32>().ok());
+            (crate::tools::burns(&pack, &param)?, grade)
+        }
+        None => (false, None),
     };
     let exceptions = ext_field("ExternalDamageExceptionDefines").and_then(|v| v.as_array().ok());
     let exceptions = (exceptions.into_iter().flatten())
@@ -294,6 +301,7 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         shockwave,
         impulse,
         burns,
+        lift,
     }))
 }
 

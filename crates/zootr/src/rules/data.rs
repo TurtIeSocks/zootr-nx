@@ -206,6 +206,7 @@ mod tests {
                 || p == "player/arsenal.toml"
                 // The damage model reads Link's attacks.
                 || p == crate::damage::attacks::FILE
+                || p == crate::damage::breaks::FILE
         };
         let stray: BTreeSet<&str> = (BUILT_IN.iter())
             .map(|(p, _)| *p)

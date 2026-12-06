@@ -50,7 +50,10 @@ include = ["crates/zootr-logic/data/non-checks.toml"]
 schema.path = "crates/zootr-logic/schema/non-checks.json"
 
 [[rule]]
-include = ["crates/zootr-logic/data/player/abilities.toml"]
+include = [
+    "crates/zootr-logic/data/player/abilities.toml",
+    "crates/zootr-logic/data/player/abilities.derived.toml",
+]
 schema.path = "crates/zootr-logic/schema/abilities.json"
 
 [[rule]]

@@ -6,6 +6,10 @@ ability boomerang	64d8892bc5a7ffb1
 ability bottle	1dc894c037543b2a
 ability bow	aced864a907523e1
 ability break-boulder	6a92830aa371c98b
+ability break-grass	fa13792c23cd5f50
+ability break-grass-far	e67333215a96bee0
+ability break-plant	8f48ba6e94ce1c0b
+ability break-plant-far	c9ffc84d35fe148d
 ability courtyard	abf0b9bc756a8a6e
 ability crater-gap	bc921e1c8ec4bb98
 ability damage	24d10893c01ca6ab
@@ -1311,7 +1315,7 @@ insides	61de20a157ad8964
 keeper #93064625	2c6a7a18784005f9
 keys	7571a5c5185e1fe2
 kind #000599b3	bfa49ae6ee1388e6
-kind #0007eb9c	f4da7ab4fd6d0835
+kind #0007eb9c	2ce7bec063438dd7
 kind #003559ad	fc700d0fc02a3550
 kind #00365e03	039f26745490c100
 kind #00687193	9bf1efd671d39420
@@ -1423,7 +1427,7 @@ kind #141a9212	9157aad2663c821b
 kind #145e32a0	d9bcb08d8ae01a13
 kind #14667191	f3c0341fd9e6d878
 kind #14a7ba5e	0ba2ae8f20a14d84
-kind #14d1b717	702c750be676f226
+kind #14d1b717	16c2ffa9a280b120
 kind #153e8558	47df048d4c5fdc14
 kind #156a5ba2	ece934e842eac4e1
 kind #159efe9b	e2ba22542372044f
@@ -1438,7 +1442,7 @@ kind #1660bbe1	20a797fb3874f0fc
 kind #166815f5	7af2e2c3ba0b23d9
 kind #166a0a2d	8230b1c5b3bf3130
 kind #16bc2d72	fb9ee44d1a41dece
-kind #16d203d3	334f5f40533cbbde
+kind #16d203d3	53cdafe40954e689
 kind #16e75e7a	74fb00bc2ca9b545
 kind #16fb3794	cf0aedd87f750831
 kind #170ab1dd	abac2497110eb035
@@ -1453,7 +1457,7 @@ kind #1887ba8d	cef3a41f3b78a9d2
 kind #1889304f	6074b66859962f77
 kind #18939330	9d342e3bb5a25a03
 kind #18971cbb	656d5deb9b64f487
-kind #189fabed	f561325751e3f64a
+kind #189fabed	bc79729da47a9e8a
 kind #18d56f6b	b3d9b3960385b53b
 kind #19967ea3	1df4973b72c4339c
 kind #19adb125	2a602c54e61ef370
@@ -1500,9 +1504,9 @@ kind #20a432f2	ca2fbe0d29bbae22
 kind #20a7a1cb	8a6900fd5ed88ac6
 kind #20d783d8	dbce8a304ed639af
 kind #2124815e	c87ea91973535388
-kind #217b626e	bc4f091ad3cbf6ae
+kind #217b626e	1ac266587c48a2d8
 kind #21f0fe2c	5a665996379646f2
-kind #22105357	301c22b00557c020
+kind #22105357	268693e9bd1bb535
 kind #22251f6e	e9cc4d55f082fe85
 kind #222deded	59c999680bcd56a0
 kind #22312b40	32855fb5fa7dda51
@@ -1547,7 +1551,7 @@ kind #2c7fe618	ab864b5da78b45aa
 kind #2cb9e91f	9afa8c8628df5748
 kind #2d03d028	ddd271e5e4982d4b
 kind #2d1d6eb5	b1b39774a831327f
-kind #2d642142	dd7ef101bdc038cd
+kind #2d642142	4215324d86fd2558
 kind #2d9391ef	f33cf7a269133f99
 kind #2e4a18bf	4d81517504f363cb
 kind #2e4fca4e	d79e39d8550ce395
@@ -1595,7 +1599,7 @@ kind #36d0213f	9e675b142f2deeef
 kind #36d407b7	ba5e377f2e66e7f4
 kind #3764041e	4604c298982da37f
 kind #379bf7b7	162fc6f35bfcabb5
-kind #37ded9af	7790927f7c7689c2
+kind #37ded9af	657add3768a3d04c
 kind #38098791	0143517a9e186303
 kind #3881f8c4	6c7a1ebab3348709
 kind #388c1505	ba709d77021f07a3
@@ -1720,7 +1724,7 @@ kind #51138417	7c727e14ac88cc8d
 kind #516590b8	2f701229d3a3bc24
 kind #518e7743	d0e3c18fbf262d1f
 kind #51999720	d84c030541866d71
-kind #51f82b1f	edb40a244ca56b3a
+kind #51f82b1f	35c6b8c88f7b24e0
 kind #53ae3901	109eaf16557a8fff
 kind #53e5dacf	7bb56796af11e249
 kind #5421fca6	b4c173935dd0e83f
@@ -1788,7 +1792,7 @@ kind #5ff5e339	28a15c209b6e1a46
 kind #5ffe262c	c843c55f0e70224d
 kind #6052895d	6fa8b55a2e2b66ce
 kind #6057c998	519043205a64b4db
-kind #6063970f	bc673b01d40fcd60
+kind #6063970f	1b91abe64353953b
 kind #60b37ec8	b538b704f1cdd2ab
 kind #60ba0b88	232be45c4646e1f2
 kind #60f58cfd	1f43deabc45808a2
@@ -1910,7 +1914,7 @@ kind #78a12b79	a281f09235cade8d
 kind #78afc8a0	4ca14b2b93c9eac6
 kind #7903b39d	2eba75d637db0ca8
 kind #7913494b	ec9aceb3fd64c7ad
-kind #794820d3	968c9b72b3f23616
+kind #794820d3	654ab25226dd4887
 kind #797eb0c6	9bd94dda7bda5c41
 kind #7997c332	8e8c31be833ab686
 kind #79c85aa9	cb71627b7e338cbd
@@ -2092,7 +2096,7 @@ kind #9f5f654e	b2cccd4149d242a9
 kind #9f61f9a1	cc0769990818bb9d
 kind #9faf5827	9a1af14596faf86a
 kind #9fb0d7e4	ce74e19a28817ca0
-kind #9fd8600d	a3b68051c217d5cf
+kind #9fd8600d	ae5fcc2b20c29da9
 kind #9feb6c77	6c2efe4308291371
 kind #9ffb000a	0a0655780c10613c
 kind #a029c35b	c71109c963396cc6
@@ -2184,7 +2188,7 @@ kind #b3dde1c6	ed5f63931b90a60b
 kind #b3fcfd66	95fae8e400c7e414
 kind #b443b717	414bda4d5455ac19
 kind #b44f3046	dec90c2f18f396de
-kind #b4dd812a	bacd689db5442d2f
+kind #b4dd812a	d633ccd97731c082
 kind #b5081527	aa84f40b87def439
 kind #b5a84145	54f6c7d371bd6d02
 kind #b5bbc9a8	6b811cec08c1492c
@@ -2203,10 +2207,10 @@ kind #b89d92ec	80029ba3348530db
 kind #b8bcc97e	dcc99a5ca0186bba
 kind #b961a943	6d55df06386ebf04
 kind #ba07a780	c660632193a80cef
-kind #ba4cc86a	013aa458cd4490c0
+kind #ba4cc86a	38110e529a39e120
 kind #ba60952b	6ce76f15c9c2a237
 kind #babc10c4	6609ef42a1b43628
-kind #bac6d097	760548e224e3b325
+kind #bac6d097	a9fe39be43ab0787
 kind #bb256028	e5c7007e388218dd
 kind #bb28270e	5da96ac64f285b57
 kind #bb5d0bdd	414a58fc915f34ee
@@ -2228,7 +2232,7 @@ kind #c010916a	49d0aee6671ba4e7
 kind #c0323523	cbab578fb8667e99
 kind #c0ac9cc7	f2aaf2be5b1868b1
 kind #c0e85f2a	919e37573d37c25c
-kind #c15d0949	e6d541ed9443f45d
+kind #c15d0949	2c4bef52b4d85614
 kind #c1a99483	2da0852e66481502
 kind #c1b098ed	90806d68f9bbb410
 kind #c1c87ac8	6a782a17a16e1970
@@ -2248,7 +2252,7 @@ kind #c4185576	85122d4f02b6cde2
 kind #c418fce4	b500794eaf405082
 kind #c4334b75	5b6cec43c20ac527
 kind #c4344516	0226c143e1080780
-kind #c4944374	13e93878cf397779
+kind #c4944374	eea2712157ddaf80
 kind #c496f2cf	a52322fb1d7a7327
 kind #c52f1cc6	97c5b3485b31ae44
 kind #c533c19d	778de6b943adc100
@@ -2260,7 +2264,7 @@ kind #c5ed8f8d	99b2c720042c39c7
 kind #c6603dd0	31e510b88c7f3c0e
 kind #c6719197	e3a5f2c047cd9e87
 kind #c7217536	46a117b746216269
-kind #c75fbeed	7858484af8cb0b53
+kind #c75fbeed	0fa61c4c875a1c74
 kind #c7d09a4d	3aa209afb28ab22c
 kind #c820d21b	d6db7741a74bc49f
 kind #c840e164	e0d483940ad30377
@@ -2310,7 +2314,7 @@ kind #d1f637e5	07944476acafdc49
 kind #d2385440	f5bc06c2d63e5538
 kind #d2c5d73b	61c645feeef8fca0
 kind #d2facd94	2a5e0e0380ee911b
-kind #d389a2c4	d2d7fbc648a4a5a3
+kind #d389a2c4	c8261915a4b9d2ef
 kind #d3ea2bf4	d06a35a4f14f1b03
 kind #d44706a3	248af48709cfc5e1
 kind #d45f343a	4b6509d1e6481dd6
@@ -2393,7 +2397,7 @@ kind #e69a060d	8e566d847d02a8b7
 kind #e6d2ef06	1a0f8bff39c78351
 kind #e6e2ceba	1d1320cfe49c7a16
 kind #e70cd34d	db118c17e5182965
-kind #e7282ac0	54e872a65f41ee4a
+kind #e7282ac0	9689fbb78e1f294b
 kind #e73ebf8f	5a9ca54affa5e16d
 kind #e75c3490	0d72250a1883d28a
 kind #e7d1db8d	dc8c3fe2202c726e
@@ -2415,11 +2419,11 @@ kind #ead2345f	a0dbac67b172b4f4
 kind #eadc1f72	f5b8a470c634c27b
 kind #eb19c270	ce49f0a101cf715e
 kind #eb3e5482	6d8bfb39c18d7368
-kind #eb5d2475	7fd672da98c5db3d
+kind #eb5d2475	d3d56abe5edb0d13
 kind #eb601424	f922b613a5129ad8
 kind #eb71f743	27e7b1f016b25fcf
 kind #eb906432	62e9c349eeb8b8f7
-kind #eb937611	b624ecc250ab1fc4
+kind #eb937611	afbf08eb2687e83d
 kind #ebbdb1e0	4c48f38663884fae
 kind #ebc1c8c2	71eb65cc71b7eeeb
 kind #ebfd177b	9a192d43bf60f564
@@ -2493,7 +2497,7 @@ kind #f7992217	1116b42a017ff977
 kind #f8283161	55bb45a2c3569759
 kind #f8341df5	1d1f2cb364e3805c
 kind #f875a1fe	63d89162865f5f9f
-kind #f8a19bc6	2b1974bcf607cf94
+kind #f8a19bc6	5fedfdfcc7fdad7b
 kind #f8a2e885	247dfe890c03720b
 kind #f8d66058	5dbfceb3970d33d7
 kind #f9641ce5	c7497712477ac27d
