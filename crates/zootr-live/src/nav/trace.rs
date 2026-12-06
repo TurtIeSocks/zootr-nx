@@ -4,7 +4,7 @@
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
@@ -18,6 +18,9 @@ pub const OFF: f32 = 0.3;
 /// How long to keep reading after the last step by default, in s: long
 /// enough for a fall to land.
 pub const SETTLE: f32 = 1.5;
+/// The longest a trace's steps and settle may last together, for a caller
+/// that keeps a deadline.
+pub const BUDGET: Duration = Duration::from_secs(60);
 /// What the trace is saved as in its folder.
 const FILE: &str = "trace.json";
 
@@ -246,6 +249,18 @@ fn end(steps: &[Step], settle: f32) -> Result<f32> {
     Ok(last.map_or(0.0, |(t, s)| t + s.secs()) + settle)
 }
 
+/// When `steps` and `settle` end, in s from the first step: refused past
+/// [`BUDGET`].
+pub fn timed(steps: &[Step], settle: f32) -> Result<f32> {
+    let end = end(steps, settle)?;
+    let most = BUDGET.as_secs_f32();
+    ensure!(
+        end <= most,
+        "the steps and their settle last {end:.1} s, longer than {most} s"
+    );
+    Ok(end)
+}
+
 /// Play `steps` and read Link's position every frame until `settle` s past
 /// the last, saving frames and the trace in `out` when given.
 pub fn trace<I: Input>(
@@ -419,5 +434,15 @@ mod tests {
         assert_eq!(t.level_flat, Some(4.5));
         assert!((t.rise - 0.1).abs() < 1e-4 && (t.fall - 2.0).abs() < 1e-4);
         assert_eq!((t.flat, t.farthest), (5.5, 5.5));
+    }
+
+    #[test]
+    fn steps_that_outlast_the_budget_are_refused() {
+        let steps = |secs| vec![Step::Hold("A".into(), secs), Step::Wait(1.0)];
+        assert_eq!(timed(&steps(2.0), SETTLE).unwrap(), 4.5);
+        let most = BUDGET.as_secs_f32();
+        let err = timed(&steps(most), SETTLE).unwrap_err();
+        assert!(err.to_string().contains("longer than"), "{err}");
+        assert!(timed(&steps(1.0), -1.0).is_err(), "no settle below 0");
     }
 }

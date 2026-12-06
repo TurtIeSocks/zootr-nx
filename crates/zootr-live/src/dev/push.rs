@@ -27,6 +27,11 @@ use crate::nav::drive::Drive;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 
+/// How many steps a push takes at most, unless told otherwise.
+pub const STEPS: usize = 12;
+/// How long a push of [`STEPS`] steps takes at most: each try's walk to
+/// the block, then each step's grab, push and settle.
+pub const BUDGET: Duration = Duration::from_secs(90);
 /// How many times a push that never grabbed is tried from the start:
 /// the grab is flaky, and A with the stick by hand moved blocks `dev
 /// push` had called `no grab` (2026-12-02).

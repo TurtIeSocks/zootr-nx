@@ -2,6 +2,7 @@
 //! makes, the goals it checks and the values and grants it reads.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
@@ -12,6 +13,10 @@ use crate::config::TestSetup;
 use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
 use crate::{gamedata, inventory, keys, nearest, starting, steps, warp};
+
+/// How long an [`Dev::apply`] takes at most: each grant's and quest
+/// step's settle, the teleport's land, and the warp beside `near`.
+pub const APPLY: Duration = Duration::from_secs(120);
 
 impl<M: Memory> Dev<M> {
     /// [`Dev::apply`] `setup` near its `near` actor, as `dev apply` does.
@@ -111,7 +116,7 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
         let items =
             (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
         let near = nearest::offer(actor, items);
-        bail!("{actor} isn't an item Link can be given. `zootr items` lists them{near}");
+        bail!("{actor} isn't an item Link can be given{near}");
     }
     let mut jobs = grants(actor);
     if count > 1 {
@@ -246,8 +251,21 @@ pub fn refusals(
     teleport: bool,
     map: impl FnOnce() -> Result<String>,
 ) -> Vec<String> {
+    let spawn = |spawn: &str| arrives(romfs, spawn, teleport);
+    refused(gd, setup, spawn, |looked| near(romfs, looked, map))
+}
+
+/// [`refusals`], with the spawn checked by `spawn` and the spot beside the
+/// setup's `near` found by `near` (as [`near`] finds it): for a caller
+/// that holds the map spots a live teleport takes.
+pub fn refused(
+    gd: &GameData,
+    setup: &TestSetup,
+    spawn: impl FnOnce(&str) -> Result<()>,
+    near: impl FnOnce(&TestSetup) -> Result<Option<[f32; 3]>>,
+) -> Vec<String> {
     let mut bad = Vec::new();
-    let spawn = (setup.spawn.as_deref()).map(|spawn| arrives(romfs, spawn, teleport));
+    let spawn = setup.spawn.as_deref().map(spawn);
     let spawn_ok = !matches!(spawn, Some(Err(_)));
     bad.extend(spawn.and_then(Result::err).map(|e| format!("{e:#}")));
     // Beside a spawn that isn't one, no spot can be looked for.
@@ -255,7 +273,7 @@ pub fn refusals(
         near: setup.near.clone().filter(|_| spawn_ok),
         ..setup.clone()
     };
-    let near = near(romfs, &looked, map).unwrap_or_else(|e| {
+    let near = near(&looked).unwrap_or_else(|e| {
         bad.push(format!("{e:#}"));
         None
     });
@@ -721,5 +739,40 @@ mod tests {
         );
         let err = ungiven.unwrap_err().to_string();
         assert!(err.contains("isn't an item"), "{err}");
+    }
+
+    #[test]
+    fn a_setup_is_checked_by_the_spawn_and_near_it_is_given() {
+        let gd = GameData::default().with_bool("FakeFlag_Done");
+        let setup = TestSetup {
+            spawn: Some("FakeHill_Child/FakeSpot".into()),
+            near: Some("FakeSign".into()),
+            defaults: vec!["FakeFlag_Done=true".into()],
+            goals: vec!["FakeFlag_Done=true".into()],
+            hour: Some(21),
+            ..Default::default()
+        };
+        let spawned = |spawn: &str| {
+            ensure!(spawn == "FakeHill_Child/FakeSpot", "{spawn} isn't a spot");
+            Ok(())
+        };
+        let beside = |looked: &TestSetup| Ok(looked.near.as_ref().map(|_| SPOT));
+        assert!(refused(&gd, &setup, spawned, beside).is_empty());
+        let bad = TestSetup {
+            spawn: Some("FakeHill_Child/FakeNowhere".into()),
+            defaults: vec!["FakeFlag_Done=7".into(), "FakeFlag_Gone=true".into()],
+            hour: Some(24),
+            ..setup
+        };
+        let unlooked = |looked: &TestSetup| {
+            assert!(
+                looked.near.is_none(),
+                "no spot beside a spawn that isn't one"
+            );
+            Ok(None)
+        };
+        let lines = refused(&gd, &bad, spawned, unlooked);
+        assert_eq!(lines.len(), 4, "{lines:?}");
+        assert!(lines[0].contains("FakeNowhere isn't a spot"), "{lines:?}");
     }
 }

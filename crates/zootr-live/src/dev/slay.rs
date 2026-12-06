@@ -40,6 +40,9 @@ const STIRRED: f32 = 0.1;
 const GRACE: Duration = Duration::from_secs(2);
 /// How long a whole `slay` call gets, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(30);
+/// How far from Link a `slay` looks for enemies, in m, unless told
+/// otherwise.
+pub const WITHIN: f32 = 30.0;
 /// How far from a dying enemy what it spawns or lets out may be: a Floormaster's
 /// hands jump out round it.
 const BROOD: f32 = 10.0;

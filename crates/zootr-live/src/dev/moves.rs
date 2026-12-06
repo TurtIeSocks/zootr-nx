@@ -11,6 +11,7 @@
 //! with ZL and the stick forward jumps him 3.3 m ahead.
 
 use std::fmt;
+use std::time::Duration;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -23,17 +24,25 @@ use crate::play::Input;
 
 /// How long to keep reading after the last step, in s: long enough to land.
 const SETTLE: f32 = 1.2;
+/// How long an [`act`] takes at most: its steps, a few tenths each, then
+/// [`SETTLE`].
+pub const BUDGET: Duration = Duration::from_secs(10);
 
 /// A movement trick.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
+)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(
+    description = "A movement trick: a backflip, a sidehop either way, a roll, a jump attack, or a sword slash."
+)]
 pub enum Move {
     Backflip,
     SidehopLeft,
     SidehopRight,
     Roll,
     JumpAttack,
-    /// A sword swing at a target ([`super::fight`]).
+    /// A sword swing, at a target when given one.
     Slash,
 }
 

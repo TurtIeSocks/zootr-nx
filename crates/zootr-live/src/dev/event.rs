@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -16,6 +16,9 @@ use super::{Dev, PLAY_WAIT, Request, TICK};
 use crate::live::Memory;
 use crate::per_dump::PerDump;
 use crate::{nearest, rsdb};
+
+/// How long a [`Dev::play`] takes at most: the wait for its event.
+pub const BUDGET: Duration = PLAY_WAIT;
 
 /// What playing an event did.
 #[derive(Clone, Debug, PartialEq, Serialize)]
