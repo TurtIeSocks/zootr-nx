@@ -1,5 +1,13 @@
 import { type LucideIcon, Search, X } from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Marked } from "@/components/palette/marked";
 import { words as wordsOf } from "@/lib/matching";
 import { cn } from "@/lib/utils";
@@ -113,20 +121,30 @@ export function Palette<T extends PaletteItem>({
 }: PaletteProps<T>) {
   // The highlight starts again with each query or scope.
   const key = `${scope?.id ?? ""}\n${query}`;
-  const [sel, setSel] = useState({ key, at: 0 });
+  // By id, so a hover's handler holds still while the results change under
+  // it, and the highlight follows its item.
+  const [sel, setSel] = useState<{ key: string; id?: string }>({ key });
   const shown = shownBy(
     scope ? [scope] : groups,
     scope ? items.filter((i) => i.group === scope.id) : items,
     cap,
   );
   const flat = shown.flatMap((s) => s.items);
-  const at = Math.min(sel.key === key ? sel.at : 0, flat.length - 1);
-  const setAt = (i: number) => setSel({ key, at: i });
+  /** Where `id` is among the results, or the top when it's gone. */
+  const indexOf = (id?: string) =>
+    Math.max(
+      0,
+      flat.findIndex((i) => i.id === id),
+    );
+  const at = sel.key === key ? indexOf(sel.id) : 0;
+  const hover = useCallback((item: T) => setSel({ key, id: item.id }), [key]);
+  const words = useMemo(() => wordsOf(query), [query]);
   // From the latest highlight, so presses faster than a render all count.
   const step = (by: number) =>
     setSel((s) => {
-      const from = s.key === key ? s.at : 0;
-      return { key, at: Math.max(0, Math.min(from + by, flat.length - 1)) };
+      const from = s.key === key ? indexOf(s.id) : 0;
+      const to = Math.max(0, Math.min(from + by, flat.length - 1));
+      return { key, id: flat[to]?.id };
     });
   const hit = flat[at];
 
@@ -192,9 +210,9 @@ export function Palette<T extends PaletteItem>({
               <Group
                 key={s.group.id}
                 shown={s}
-                words={wordsOf(query)}
+                words={words}
                 active={hit}
-                onHover={(item) => setAt(flat.indexOf(item))}
+                onHover={hover}
                 onRun={onRun}
                 onMore={onScope && (() => onScope(s.group))}
               />
@@ -238,9 +256,10 @@ function Group<T extends PaletteItem>({
             <Row
               item={item}
               words={words}
-              current={item === active}
-              onHover={() => onHover(item)}
-              onRun={() => onRun(item)}
+              current={item.id === active?.id}
+              // A row only ever hands back its own item, a T.
+              onHover={onHover as RowProps["onHover"]}
+              onRun={onRun as RowProps["onRun"]}
             />
           </li>
         ))}
@@ -270,12 +289,20 @@ interface RowProps {
   item: PaletteItem;
   words: string[];
   current: boolean;
-  onHover: () => void;
-  onRun: () => void;
+  /** Each called with this row's item. */
+  onHover: (item: PaletteItem) => void;
+  onRun: (item: PaletteItem) => void;
 }
 
-/** One result: its trail and title, and its line under them. */
-function Row({ item, words, current, onHover, onRun }: RowProps) {
+/** One result: its trail and title, and its line under them. Memoized: a
+ * hover or a change elsewhere redraws only the rows it changes. */
+const Row = memo(function Row({
+  item,
+  words,
+  current,
+  onHover,
+  onRun,
+}: RowProps) {
   const { icon: Icon, trail, title, body } = item;
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -289,8 +316,8 @@ function Row({ item, words, current, onHover, onRun }: RowProps) {
       tabIndex={-1}
       aria-current={current}
       onMouseDown={(e) => e.preventDefault()}
-      onMouseMove={current ? undefined : onHover}
-      onClick={onRun}
+      onMouseMove={current ? undefined : () => onHover(item)}
+      onClick={() => onRun(item)}
       className={cn(
         "mx-1 flex w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover",
         current && "bg-primary-soft hover:bg-primary-soft",
@@ -335,7 +362,7 @@ function Row({ item, words, current, onHover, onRun }: RowProps) {
       </span>
     </button>
   );
-}
+});
 
 /** What each key does. */
 function Keys({ keys, runLabel }: { keys: PaletteKey[]; runLabel: string }) {
