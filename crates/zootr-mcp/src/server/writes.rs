@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zootr::config::TestSetup;
 use zootr::warp::Side;
-use zootr_live::dev::{self, Applied, Goal, Halted, Place, Started, event};
+use zootr_live::dev::{self, Applied, Goal, Halted, NoSpot, Place, Started, event};
 
 use super::{Server, Tool, first, graced, told, typed};
 use crate::boxes::Role;
@@ -140,10 +140,8 @@ impl Server {
     }
 }
 
-/// The library's refusal of each bad line of `setup`, by the run's names
-/// and map spots, the game unread, each worded as its tool words it. A
-/// `near` with no spawn is looked for in the verb, as only the game says
-/// which map Link is on.
+/// Each bad line of `setup`, the game unread; a `near` with no spawn waits
+/// for the verb.
 fn refusals(known: &Known, setup: &TestSetup) -> Vec<String> {
     let checked = TestSetup {
         near: setup.near.clone().filter(|_| setup.spawn.is_some()),
@@ -173,17 +171,18 @@ fn bad_setup(bad: Vec<String>) -> Said {
     }
 }
 
-/// `apply`'s verb: goals alone read; else the spot beside a `near` found
-/// (on Link's map without a spawn, the one read before anything is
-/// written), then the setup applied.
+/// `apply`'s verb: goals alone read, or the near's spot found and then
+/// the setup applied.
 fn applied(game: &mut dyn Play, _: &Runner, asked: Asked) -> anyhow::Result<Said> {
     let setup = match asked {
         Asked::Goals(lines) => return Ok(goals_said(&game.goals(&lines)?)),
         Asked::Setup(setup) => setup,
     };
     let near = match game.beside(&setup) {
-        Ok(near) => near,
-        Err(e) => return Ok(bad_setup(vec![format!("{e:#}")])),
+        Err(e) if e.downcast_ref::<NoSpot>().is_some() => {
+            return Ok(bad_setup(vec![format!("{e:#}")]));
+        }
+        near => near?,
     };
     let applied = (game.reached()).and_then(|Reached { dev, gd, .. }| dev.apply(gd, &setup, near));
     match applied {
@@ -356,6 +355,17 @@ mod tests {
         assert!(said.get("frame").is_none(), "{said}");
         assert_eq!(world.fakes.reaches.load(SeqCst), 0, "nothing was written");
         reached(&call(&client, "apply", json!({ "near": "FakeSign" })).await);
+        world.fakes.losing_the_map();
+        let lost = call(&client, "apply", json!({ "near": "FakeSign" })).await;
+        assert_eq!(
+            (&lost["kind"], &lost["outcome"], &lost["why"]),
+            (
+                &json!("gave up"),
+                &json!("failed"),
+                &json!("the fake map was lost")
+            ),
+            "a lost read is that error: {lost}"
+        );
         client.cancel().await.unwrap();
     }
 

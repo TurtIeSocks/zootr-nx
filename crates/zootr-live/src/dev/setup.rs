@@ -122,10 +122,7 @@ pub(super) struct Gift {
     pub level: bool,
 }
 
-/// How giving `count` of `word` runs, by any name `find` of kind item
-/// lists: a progressive line's id or word gives the levels Link needs
-/// next, a start word the item it stands for, any other name that item
-/// ([`plan_give`]).
+/// How giving `count` of `word` runs, by any name `find` of kind item lists.
 pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
     let line = crate::progressive::by_id(word).or_else(|| crate::progressive::by_word(word));
     if let Some(line) = line {
@@ -136,6 +133,16 @@ pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
             level: true,
         });
     }
+    if let Some(instead) = starting::ungiven(word) {
+        let closest = Vec::new();
+        let (item, instead) = (word.into(), Some(instead));
+        return Err(Ungiven {
+            item,
+            closest,
+            instead,
+        }
+        .into());
+    }
     let start = starting::WORDS.iter().find(|(w, _)| *w == word);
     let actor = start.map_or(word, |&(_, a)| starting::chest_item(a).get());
     Ok(Gift {
@@ -144,17 +151,21 @@ pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
     })
 }
 
-/// A give of what isn't an item Link can be given. `closest` are the
-/// names nearest it of those `find` of kind item lists.
+/// A give of what isn't an item Link can be given, with the names
+/// nearest it, or what to pass instead.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Ungiven {
     pub item: String,
     pub closest: Vec<String>,
+    pub instead: Option<&'static str>,
 }
 
 impl fmt::Display for Ungiven {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let item = &self.item;
+        if let Some(instead) = self.instead {
+            return write!(f, "{item} is {instead}");
+        }
         write!(
             f,
             "{item} isn't an item Link can be given. `zootr items` lists them"
@@ -184,13 +195,11 @@ pub(super) fn plan_give(gd: &GameData, actor: &str, count: i32) -> Result<Vec<Gr
     if !item {
         let items = crate::find::listed(gd);
         let closest = crate::find::ranked(actor, items.iter().map(String::as_str));
+        let closest = closest.into_iter().filter(|&n| n != actor);
         return Err(Ungiven {
             item: actor.into(),
-            closest: closest
-                .into_iter()
-                .take(CLOSEST)
-                .map(str::to_owned)
-                .collect(),
+            closest: closest.take(CLOSEST).map(str::to_owned).collect(),
+            instead: None,
         }
         .into());
     }
@@ -375,10 +384,7 @@ pub fn refusals(
     }))
 }
 
-/// [`refusals`] as the errors themselves, a typed one kept typed, with
-/// the spawn checked by `spawn` and the spot beside the setup's `near`
-/// found by `near` (as [`near`] finds it): for a caller that holds the
-/// map spots a live teleport takes.
+/// [`refusals`] as typed errors, the spawn checked by `spawn` and the near found by `near`.
 pub fn refused(
     gd: &GameData,
     setup: &TestSetup,
@@ -438,9 +444,21 @@ pub fn near(
         .map_err(|e| {
             let placed = warp::placements_in(romfs, &map).unwrap_or_default();
             let near = nearest::offer(actor, placed.iter().map(|p| p.name.as_str()));
-            anyhow::anyhow!("{e}{near}")
+            NoSpot(format!("{e}{near}")).into()
         })
 }
+
+/// A `near` its map gives no spot beside, with the names nearest it.
+#[derive(Debug)]
+pub struct NoSpot(pub String);
+
+impl fmt::Display for NoSpot {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for NoSpot {}
 
 /// Fails unless `spawn` is a place Link can be sent: by `dev teleport`'s
 /// list when `teleport`, else by a new game's.
@@ -721,6 +739,40 @@ mod tests {
     }
 
     #[test]
+    fn a_start_word_gives_the_item_it_stands_for_and_a_line_its_next_level() {
+        let gd = inventory::givable(GameData::default(), &[]);
+        let (_, bombs) = starting::WORDS.iter().find(|(w, _)| *w == "bombs").unwrap();
+        let given = gift(&gd, "bombs", 1).unwrap();
+        assert!(!given.level && !given.grants.is_empty(), "{given:?}");
+        assert_eq!(given.grants, grants(starting::chest_item(bombs).get()));
+        let line = &crate::progressive::NAMED[0];
+        for name in [line.word(), line.id()] {
+            let given = gift(&gd, &name, 1).unwrap();
+            assert_eq!((given.grants, given.level), (grants(line.top()), true));
+        }
+    }
+
+    #[test]
+    fn a_listed_word_no_give_grants_says_what_to_pass_and_is_never_its_own_closest() {
+        let gd = inventory::givable(GameData::default(), &[]);
+        let listed = crate::find::listed(&gd);
+        for word in ["rupees", "heart-containers", "none", "arsenal"] {
+            assert!(listed.iter().any(|l| l == word), "find lists {word}");
+            let err = gift(&gd, word, 1).unwrap_err();
+            let ungiven = err.downcast_ref::<Ungiven>().unwrap();
+            assert!(
+                ungiven.instead.is_some() && ungiven.closest.is_empty(),
+                "{err}"
+            );
+            assert!(!err.to_string().contains("isn't an item"), "{err}");
+        }
+        let err = plan_give(&gd, "bomb-bag", 1).unwrap_err();
+        let ungiven = err.downcast_ref::<Ungiven>().unwrap();
+        assert!(!ungiven.closest.contains(&"bomb-bag".to_owned()), "{err}");
+        assert!(!ungiven.closest.is_empty(), "{err}");
+    }
+
+    #[test]
     fn gear_is_equipped_and_a_companion_comes_with_its_item() {
         let Some(gd) = gd() else { return };
         assert_eq!(
@@ -857,6 +909,24 @@ mod tests {
         );
         let err = ungiven.unwrap_err().to_string();
         assert!(err.contains("isn't an item"), "{err}");
+    }
+
+    #[test]
+    fn only_a_near_the_map_doesnt_place_is_no_spot_and_a_lost_read_stays_itself() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let looked = |spawn: Option<String>| TestSetup {
+            spawn,
+            near: Some("FakeSignpost".into()),
+            ..Default::default()
+        };
+        let spawn = Some(format!("{}/Outside", map::GERUDO_FORTRESS_ADULT));
+        let unplaced = near(&romfs, &looked(spawn), || unreachable!()).unwrap_err();
+        assert!(unplaced.downcast_ref::<NoSpot>().is_some(), "{unplaced:#}");
+        let lost = || Err(anyhow!("FakeConnection lost"));
+        let lost = near(&romfs, &looked(None), lost).unwrap_err();
+        assert!(lost.downcast_ref::<NoSpot>().is_none(), "{lost:#}");
     }
 
     #[test]

@@ -67,10 +67,10 @@ impl Fought {
 
 impl fmt::Display for Fought {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let word = if self.hit() {
-            "hit"
-        } else {
-            "no sign of a hit"
+        let word = match (self.live, self.hit()) {
+            (false, _) => "no live target before the swing",
+            (true, true) => "hit",
+            (true, false) => "no sign of a hit",
         };
         write!(
             f,
@@ -81,10 +81,8 @@ impl fmt::Display for Fought {
             Some((was, now)) => write!(f, "\nLife {was} -> {now}")?,
             None => write!(f, "\nno Life to read")?,
         }
-        match (self.live, self.there) {
-            (false, _) => write!(f, "\nno target there to hit")?,
-            (true, false) => write!(f, "\ntarget gone")?,
-            (true, true) => {}
+        if self.live && !self.there {
+            write!(f, "\ntarget gone")?;
         }
         let (was, now) = self.hearts;
         write!(f, "\nLink's hearts {was} -> {now} quarters")?;

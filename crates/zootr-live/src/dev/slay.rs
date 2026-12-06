@@ -16,7 +16,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::{ActorPack, BymlMap, Romfs};
 use serde::Serialize;
 
@@ -27,6 +27,7 @@ use crate::known::{Name, field, flow};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::per_dump::PerDump;
+use crate::target::Refused::Unplaced;
 use crate::warp;
 
 /// How long an enemy gets to die, and how often it's looked at. One that
@@ -320,9 +321,14 @@ impl<M: Memory> Dev<M> {
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
                 let map = self.state()?.map;
-                let placed = (warp::placements_in(romfs, &map)?.into_iter())
-                    .find(|p| p.hash == Some(*hash))
-                    .with_context(|| format!("{map} has no placement {hash}"))?;
+                let placed =
+                    (warp::placements_in(romfs, &map)?.into_iter()).find(|p| p.hash == Some(*hash));
+                let (target, nearest) = (hash.to_string(), Vec::new());
+                let placed = placed.ok_or(Unplaced {
+                    target,
+                    map,
+                    nearest,
+                })?;
                 // The kind the installed seed drew there, if it drew anew.
                 let name = (installed_draw(romfs)?.remove(hash)).unwrap_or(placed.name);
                 (name, Some(placed.pose.at))

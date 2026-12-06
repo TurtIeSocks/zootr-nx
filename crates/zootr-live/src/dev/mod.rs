@@ -54,7 +54,8 @@ pub use hide::Near;
 pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
-    APPLY, Applied, Goal, Halted, Ungiven, Value, near, refusals, refused, value, value_shown,
+    APPLY, Applied, Goal, Halted, NoSpot, Ungiven, Value, near, refusals, refused, value,
+    value_shown,
 };
 use setup::{Grant, KeyCounter, gift, grants, key_counter};
 pub(crate) use slay::distance;

@@ -75,10 +75,8 @@ pub(super) fn reached(said: &Value) {
     assert!(why.contains("the fake game has no parts"), "{said}");
 }
 
-/// `calls` on a game with no parts, run three ways: on a quiet screen
-/// each reaches it, a frame each in turn; on a busy screen each is
-/// refused but one that goes through it; past the run's box each is
-/// refused.
+/// `calls` reach a quiet game a frame each, and are refused on a busy
+/// screen (but those that clear it) and past the box.
 pub(super) async fn gated(calls: &[(&'static str, Value)]) {
     use crate::fake_world::call;
     let (client, world) = playing().await;

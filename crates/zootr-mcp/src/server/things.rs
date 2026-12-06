@@ -232,20 +232,34 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn no_enemy_in_reach_is_refused_with_no_frame() {
+    async fn no_enemy_in_reach_and_a_hash_no_placement_has_are_refused_with_no_frame() {
         let (client, world) = playing().await;
-        world.fakes.refusing(slay::Refused::Unreached {
+        let unreached = slay::Refused::Unreached {
             quarry: format!("placement {HASH}"),
             within: dev::WITHIN,
             room: false,
-        });
+        };
+        let unplaced = Refused::Unplaced {
+            target: HASH.to_string(),
+            map: "FakeHill_Child".into(),
+            nearest: vec![],
+        };
+        let refusals: [(crate::fake::Refusal, &str); 2] = [
+            (unreached.into(), "unreached"),
+            (unplaced.into(), "unplaced"),
+        ];
+        for (refusal, outcome) in refusals {
+            world.fakes.refusing(refusal);
+            let said = call(&client, "slay", json!({ "target": HASH.to_string() })).await;
+            assert_eq!(
+                (&said["kind"], &said["outcome"]),
+                (&json!("refused"), &json!(outcome)),
+                "{said}"
+            );
+            assert!(said.get("frame").is_none(), "{said}");
+        }
         let said = call(&client, "slay", json!({ "target": HASH.to_string() })).await;
-        assert_eq!(
-            (&said["kind"], &said["outcome"]),
-            (&json!("refused"), &json!("unreached")),
-            "{said}"
-        );
-        assert!(said.get("frame").is_none(), "{said}");
+        assert!(said["why"].as_str().unwrap().contains("`find`"), "{said}");
         client.cancel().await.unwrap();
     }
 

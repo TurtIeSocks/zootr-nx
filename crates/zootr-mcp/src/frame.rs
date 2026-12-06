@@ -51,9 +51,7 @@ pub trait Play: Send {
     /// `lines`, `NAME=VALUE` goals, as the game holds them now.
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>>;
 
-    /// The spot beside `setup`'s `near`, on its spawn's map or else the
-    /// map Link is on: none without a `near`. One the map doesn't place
-    /// is refused with the nearest it does.
+    /// The spot beside `setup`'s `near`, on its spawn's map or Link's.
     fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>>;
 
     /// Press A while the screen is busy, up to a dozen times.

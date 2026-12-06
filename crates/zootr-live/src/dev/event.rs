@@ -60,9 +60,7 @@ pub fn events(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
     })
 }
 
-/// Every event the installed seed's game starts by name: the seed's event
-/// table, which it writes whole with the events it adds, else the dump's
-/// when the target holds none, as a game with no seed's reads it.
+/// The events the installed seed's table names, else the dump's.
 pub fn installed(romfs: &Romfs) -> Result<Arc<BTreeSet<String>>> {
     let rel = rsdb::path(rsdb::EVENTS);
     let seed = crate::config::Config::load()

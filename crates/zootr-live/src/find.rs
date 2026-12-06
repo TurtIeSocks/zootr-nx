@@ -174,9 +174,9 @@ pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Resul
         (Kind::Thing, Some(here)) => things(text, here),
         (Kind::Item, _) => named(text, kind, &gathered(romfs)?.0),
         (Kind::Flag, _) => named(text, kind, &gathered(romfs)?.1),
-        (Kind::Place, _) => named(text, kind, &places(romfs)?),
-        (Kind::Thing, None) => named(text, kind, &actors(romfs)?),
-        (Kind::Event, _) => named(text, kind, &events(romfs)?),
+        (Kind::Place, _) => named(text, kind, places(romfs)?.iter()),
+        (Kind::Thing, None) => named(text, kind, actors(romfs)?.iter()),
+        (Kind::Event, _) => return events(text, &*crate::dev::event::installed(romfs)?),
     };
     Ok(bounded(text, kind, hits, searched(kind, here)))
 }
@@ -225,8 +225,8 @@ fn exactly(name: &str, text: &str) -> bool {
     name.to_lowercase() == text.to_lowercase()
 }
 
-fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
-    (ranked(text, known.iter().map(String::as_str)).into_iter())
+fn named<'a>(text: &str, kind: Kind, known: impl IntoIterator<Item = &'a String>) -> Vec<Hit> {
+    (ranked(text, known.into_iter().map(String::as_str)).into_iter())
         .map(|name| Hit {
             name: name.into(),
             kind,
@@ -314,13 +314,11 @@ fn places(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
     })
 }
 
-/// Every event the installed seed's game starts by name, as `play` takes
-/// them.
-fn events(romfs: &Romfs) -> Result<Vec<String>> {
-    Ok(crate::dev::event::installed(romfs)?
-        .iter()
-        .cloned()
-        .collect())
+/// A find of kind event among `known`, the events `play` takes.
+pub fn events(text: &str, known: &BTreeSet<String>) -> Result<Found> {
+    asked(text)?;
+    let hits = named(text, Kind::Event, known);
+    Ok(bounded(text, Kind::Event, hits, None))
 }
 
 /// Every placed actor's name, in any map, once per dump.
@@ -470,6 +468,18 @@ mod tests {
             .map(|h| h.hash.unwrap())
             .collect();
         assert_eq!(first[..2], [4, 2], "exact whatever the case");
+    }
+
+    #[test]
+    fn events_are_found_among_the_list_given() {
+        let known: BTreeSet<String> = ["FakeFlow", "FakeFlowTwo", "FakeOther"]
+            .map(Into::into)
+            .into();
+        let found = events("fakeflow", &known).unwrap();
+        let names: Vec<&str> = found.hits.iter().map(|h| h.name.as_str()).collect();
+        assert_eq!(names[..2], ["FakeFlow", "FakeFlowTwo"], "{found}");
+        assert!(found.hits.iter().all(|h| h.kind == Kind::Event));
+        assert!(events(" ", &known).is_err());
     }
 
     #[test]

@@ -309,6 +309,9 @@ fn unslain(refused: &slay::Refused) -> String {
 fn ungave(ungiven: &Ungiven) -> String {
     let item = &ungiven.item;
     let find = "`find` of kind item lists the names it takes";
+    if ungiven.instead.is_some() {
+        return ungiven.to_string();
+    }
     match ungiven.closest.is_empty() {
         true => format!("{item} isn't an item Link can be given: {find}"),
         false => format!(

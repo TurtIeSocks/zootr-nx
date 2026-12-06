@@ -14,10 +14,14 @@ use zootr_live::{around, dev, find};
 
 use super::{Server, Tool, argued, told};
 use crate::boxes::Role;
+use crate::frame::Play;
 use crate::run::Runner;
 use crate::said::Said;
 use crate::slot::Reached;
 use crate::world::Known;
+
+/// The events `play` takes, as the run keeps them.
+type Events = std::sync::Arc<std::collections::BTreeSet<String>>;
 
 pub(super) const AROUND: Tool = played!(around, Role::Sense, None);
 pub(super) const READ: Tool = played!(read, Role::Sense, None);
@@ -63,7 +67,7 @@ impl Server {
             argued("radius", shove::positive(surveying.radius))
         };
         let verb = |game: Reached, _: &Runner, radius| {
-            let (romfs, dump) = (game.reader.romfs(), game.reader.game());
+            let (romfs, dump) = game.reader.files();
             let surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
             Ok(told(
                 true,
@@ -96,10 +100,16 @@ impl Server {
         Parameters(finding): Parameters<Finding>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, _: &Known, finding: Finding| {
-            argued("text", find::asked(&finding.text)).map(|()| finding)
+        let ready = |_: &Runner, known: &Known, finding: Finding| {
+            argued("text", find::asked(&finding.text))?;
+            Ok((finding, known.events.clone()))
         };
-        let verb = |game: Reached, _: &Runner, Finding { text, kind }| {
+        let verb = |game: &mut dyn Play, _: &Runner, (finding, events): (Finding, Events)| {
+            let Finding { text, kind } = finding;
+            if kind == find::Kind::Event {
+                return Ok(found(&find::events(&text, &events)?));
+            }
+            let game = game.reached()?;
             let romfs = game.reader.romfs();
             // A game is up: where Link is is read, or the find gives up.
             let here = match kind {
@@ -108,7 +118,7 @@ impl Server {
             };
             Ok(found(&find::find(romfs, &text, kind, here.as_ref())?))
         };
-        self.reaching(FIND, finding, &context, ready, verb).await
+        self.played(FIND, finding, &context, ready, verb).await
     }
 }
 
@@ -320,12 +330,25 @@ mod tests {
             ("around", json!({ "radius": 8.0 })),
             ("read", json!({ "names": ["FakeFlag_Done"] })),
             ("find", json!({ "text": "fake", "kind": "thing" })),
-            ("find", json!({ "text": "fake", "kind": "event" })),
         ] {
             let said = call(&client, tool, args).await;
             reached(&said);
             assert!(said.get("frame").is_none(), "{said}");
         }
+        let reaches = || {
+            world
+                .fakes
+                .reaches
+                .load(std::sync::atomic::Ordering::SeqCst)
+        };
+        let before = reaches();
+        let events = call(&client, "find", json!({ "text": "flow", "kind": "event" })).await;
+        assert_eq!(
+            (&events["kind"], &events["evidence"]["hits"][0]["name"]),
+            (&json!("done"), &json!("FakeFlow")),
+            "the run's own list, past the box: {events}"
+        );
+        assert_eq!(reaches(), before, "no part of the game was asked for");
         client.cancel().await.unwrap();
     }
 

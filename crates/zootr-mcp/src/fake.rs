@@ -15,7 +15,7 @@ use zootr::inventory::givable;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Goal, Halted, Place, State, Switches, slay};
+use zootr_live::dev::{Goal, Halted, NoSpot, Place, State, Switches, slay};
 use zootr_live::gear;
 use zootr_live::live::Deadline;
 
@@ -127,6 +127,8 @@ pub struct Fakes {
     blind: Arc<AtomicBool>,
     /// The goals can't be read.
     unread: Arc<AtomicBool>,
+    /// The map Link is on can't be read.
+    lost: Arc<AtomicBool>,
     released: Arc<AtomicBool>,
     enters: mpsc::UnboundedSender<usize>,
     entered: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<usize>>>,
@@ -150,6 +152,7 @@ impl Fakes {
             sticky: Arc::default(),
             blind: Arc::default(),
             unread: Arc::default(),
+            lost: Arc::default(),
             released: Arc::default(),
             enters,
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
@@ -201,6 +204,11 @@ impl Fakes {
     /// The goals can't be read from now on.
     pub fn failing_goals(&self) {
         self.unread.store(true, Ordering::SeqCst);
+    }
+
+    /// The map Link is on can't be read from now on.
+    pub fn losing_the_map(&self) {
+        self.lost.store(true, Ordering::SeqCst);
     }
 
     /// A verb that asks for the game's parts is refused `refused` from now
@@ -319,14 +327,17 @@ impl Play for Fake {
             Some(spawn) => Place::parse(spawn)?.map,
             None => {
                 self.fakes.states.fetch_add(1, Ordering::SeqCst);
+                ensure!(
+                    !self.fakes.lost.load(Ordering::SeqCst),
+                    "the fake map was lost"
+                );
                 self.fakes.map.lock().unwrap().clone()
             }
         };
-        ensure!(
-            near == "FakeSign",
-            "{map} places no {near}. Nearest: FakeSign"
-        );
-        Ok(Some(SIGN))
+        match near == "FakeSign" {
+            true => Ok(Some(SIGN)),
+            false => Err(NoSpot(format!("{map} places no {near}. Nearest: FakeSign")).into()),
+        }
     }
 
     fn dismiss(&mut self) -> Result<Dismissed> {

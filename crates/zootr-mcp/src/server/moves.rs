@@ -244,11 +244,13 @@ fn stepped(texts: &[String]) -> Result<Vec<Step>, Box<Said>> {
     Ok(steps)
 }
 
-/// Whether a step's `text` asks for a shot, alone, held or with a button.
+/// Whether a step's `text` asks for a shot: alone, held, with a button
+/// or with a file after it.
 fn shot(text: &str) -> bool {
     let head = text.split('~').next().unwrap_or(text);
+    let word = |part: &str| part.split_whitespace().next().unwrap_or("").to_owned();
     head.split('+')
-        .any(|part| part.trim().eq_ignore_ascii_case("shot"))
+        .any(|part| word(part).eq_ignore_ascii_case("shot"))
 }
 
 /// `press`'s answer: how far Link went, his rise and his fall.
@@ -319,7 +321,12 @@ mod tests {
         ] {
             unread(&client, &world, tool, args, outcome).await;
         }
-        for steps in [json!(["A", "shot"]), json!(["Shot~0.1"]), json!(["A+shot"])] {
+        for steps in [
+            json!(["A", "shot"]),
+            json!(["Shot~0.1"]),
+            json!(["A+shot"]),
+            json!(["shot frame.png"]),
+        ] {
             let shot = json!({ "steps": steps });
             let said = unread(&client, &world, "press", shot, "bad step").await;
             let why = said["why"].as_str().unwrap();
@@ -528,6 +535,11 @@ mod tests {
             (never.kind, never.outcome.as_str()),
             (crate::Kind::GaveUp, "no hit"),
             "a target never there wasn't hit: {never}"
+        );
+        assert!(
+            never.why.contains("no live target before the swing"),
+            "{}",
+            never.why
         );
     }
 }
