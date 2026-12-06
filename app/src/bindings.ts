@@ -1460,7 +1460,7 @@ export type Moment = {
 export type NeedStep = {
 	/**
 	 *  The places it leads from and to, by name. Both `None` for the
-	 *  check's own rule, `from` alone for a warp.
+	 *  check's own rule, `to` alone for a warp.
 	 */
 	from: string | null,
 	to: string | null,
