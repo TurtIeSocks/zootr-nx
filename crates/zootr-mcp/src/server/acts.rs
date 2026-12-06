@@ -13,11 +13,13 @@ use zootr::world::Era;
 use zootr_live::dev::arrive::{self, Landing, To};
 use zootr_live::dev::stand::{Spot, WarpSpot};
 use zootr_live::dev::{self, Dev, hold};
+use zootr_live::nav::climb::GO_SAYS;
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::graph::Graph;
+use zootr_live::nav::kinds;
 use zootr_live::nav::route::{self, NoRoute};
 use zootr_live::nav::touched::{self, Touched, Way};
-use zootr_live::nav::went::{Done, Went};
+use zootr_live::nav::went::{Done, Reason, Went};
 use zootr_live::play::Native;
 use zootr_live::target::Target;
 
@@ -173,8 +175,21 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     } = game;
     let files = reader.files();
     let hash = target.hash(dev, files.0)?;
+    // Whether the target is a ladder or a climbable wall, which `go` points
+    // to `climb` for when it finds no route.
+    let climbs = || {
+        let placed = dev
+            .state()
+            .and_then(|s| zootr::warp::placements_in(files.0, &s.map));
+        placed.is_ok_and(|all| {
+            all.iter()
+                .any(|p| p.hash == Some(hash) && kinds::climbs(&p.name))
+        })
+    };
     if going.plan {
-        return planned(route::read(dev, files.0, files.1, hash));
+        let plan = route::read(dev, files.0, files.1, hash);
+        let climb = matches!(&plan, Err(e) if e.is::<NoRoute>()) && climbs();
+        return planned(plan, climb);
     }
     let how = drive::How {
         then_use: going.then_use,
@@ -216,10 +231,12 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         touched.unwrap_or_else(|| Err(anyhow!("the use under water never began")))
     };
     let walk = drive::go_using(dev, input, files, hash, &how, warp, using)?;
+    let climb = walk.went.reason == Some(Reason::NoRoute) && climbs();
     let walked = Walked {
         went: walk.went,
         warped: walk.warped,
         used: walk.used,
+        climb,
     };
     Ok(Said {
         frame: turn.and_then(Result::ok),
@@ -227,12 +244,20 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     })
 }
 
-/// `go` with `plan`'s answer: the route, else no route, given up. Any other
-/// failure fails.
-fn planned(plan: anyhow::Result<route::Plan>) -> anyhow::Result<Said> {
+/// `go` with `plan`'s answer: the route, else no route, given up, with the
+/// pointer to `climb` when the target is a `climb` one. Any other failure
+/// fails.
+fn planned(plan: anyhow::Result<route::Plan>, climb: bool) -> anyhow::Result<Said> {
     match plan {
         Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
-        Err(e) if e.is::<NoRoute>() => Ok(Said::gave_up("no route", format!("{e:#}"))),
+        Err(e) if e.is::<NoRoute>() => {
+            let pointer = if climb {
+                format!(", {GO_SAYS}")
+            } else {
+                String::new()
+            };
+            Ok(Said::gave_up("no route", format!("{e:#}{pointer}")))
+        }
         Err(e) => Err(e),
     }
 }
@@ -283,11 +308,17 @@ struct Walked {
     warped: Option<arrive::Arrived>,
     #[serde(skip_serializing_if = "Option::is_none")]
     used: Option<Touched>,
+    /// The target is a ladder or a climbable wall.
+    #[serde(skip)]
+    climb: bool,
 }
 
 impl fmt::Display for Walked {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went)?;
+        if self.climb && self.went.reason == Some(Reason::NoRoute) {
+            write!(f, ", {GO_SAYS}")?;
+        }
         match &self.used {
             Some(touched) => write!(f, ", then {}", first(touched)),
             None => Ok(()),
@@ -314,7 +345,7 @@ mod tests {
     use serde_json::{Value, json};
     use zootr_live::dev::collect::Collected;
     use zootr_live::nav::touched::Outcome;
-    use zootr_live::nav::went::{Reason, Went};
+    use zootr_live::nav::went::Went;
     use zootr_live::target::Refused;
 
     use super::*;
@@ -456,6 +487,7 @@ mod tests {
             went,
             warped: None,
             used,
+            climb: false,
         })
     }
 
@@ -502,12 +534,42 @@ mod tests {
 
     #[test]
     fn a_plan_with_no_route_says_no_route_and_any_other_failure_fails() {
-        let said = planned(Err(NoRoute(Some("FakeLedge")).into())).unwrap();
+        let said = planned(Err(NoRoute(Some("FakeLedge")).into()), false).unwrap();
         assert_eq!(
             (said.kind, said.outcome.as_str(), said.why.as_str()),
             (crate::Kind::GaveUp, "no route", "no route: FakeLedge")
         );
-        assert!(planned(Err(anyhow!("the fake game stopped"))).is_err());
+        assert!(planned(Err(anyhow!("the fake game stopped")), false).is_err());
+    }
+
+    #[test]
+    fn go_with_no_route_to_a_climb_points_to_the_tool_that_rides_it() {
+        let walked = |climb, went| Walked {
+            went,
+            warped: None,
+            used: None,
+            climb,
+        };
+        let stopped = went(Done::GaveUp, Some(Reason::NoRoute));
+        let said = walked_said(&walked(true, stopped));
+        assert_eq!(said.outcome, "no route");
+        assert!(said.why.ends_with(", a climb: `climb` rides it"), "{said}");
+        assert!(!said.why.contains('\n'), "{said}");
+        let json = said.result().structured_content.unwrap();
+        assert!(json["evidence"].get("climb").is_none(), "{json}");
+        // Not a climb, or stopped for another reason: no pointer.
+        for said in [
+            walked_said(&walked(false, stopped)),
+            walked_said(&walked(true, went(Done::GaveUp, Some(Reason::Blocked)))),
+            walked_said(&walked(true, went(Done::Arrived, None))),
+        ] {
+            assert!(!said.why.contains("`climb`"), "{said}");
+        }
+        let plan = planned(Err(NoRoute(Some("FakeLedge")).into()), true).unwrap();
+        assert_eq!(
+            plan.why, "no route: FakeLedge, a climb: `climb` rides it",
+            "{plan}"
+        );
     }
 
     /// A collect of a rupee that came to `outcome`, with one named value and

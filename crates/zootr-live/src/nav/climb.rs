@@ -26,6 +26,11 @@ const JOIN: f32 = 1.0;
 /// start, in m.
 const GAP: f32 = 0.5;
 
+/// What `use` adds when refusing a ladder or a climbable wall.
+pub const USE_SAYS: &str = "`climb` takes it";
+/// What `go` adds when it finds no route to one.
+pub const GO_SAYS: &str = "a climb: `climb` rides it";
+
 /// A placed climb, in the world.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Climb {
