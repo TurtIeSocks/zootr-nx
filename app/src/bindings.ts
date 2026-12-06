@@ -733,6 +733,12 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
+	/**
+	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
+	 *  for a game whose other mods hook the same − menu. Inverted so the
+	 *  derived `Default` keeps the tab.
+	 */
+	no_randomizer_tab?: boolean,
 };
 
 /**

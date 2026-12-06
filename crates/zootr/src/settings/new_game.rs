@@ -168,6 +168,8 @@ pub struct NewGame {
     pub audio: crate::audio::Audio,
     /// The mods laid over the seed, top first.
     pub overlays: Vec<std::path::PathBuf>,
+    /// The code patch leaves the − menu's Randomizer tab out.
+    pub no_randomizer_tab: bool,
 }
 
 impl NewGame {
@@ -358,6 +360,7 @@ impl NewGame {
             given_hints: None,
             colors: Default::default(),
             overlays: vec![],
+            no_randomizer_tab: false,
             audio: Default::default(),
         })
     }
@@ -655,6 +658,7 @@ mod tests {
                 given_hints: None,
                 colors: Default::default(),
                 overlays: vec![],
+                no_randomizer_tab: false,
                 audio: Default::default(),
                 logic: Logic::Glitchless,
                 on: toggles_on(&Settings::new()),

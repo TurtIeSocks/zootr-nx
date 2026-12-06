@@ -403,6 +403,7 @@ pub fn write_mod(
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(),
         dream: &crate::dream::table(&dealt),
+        no_randomizer_tab: new_game.no_randomizer_tab,
     };
     patch::install(mod_dir, release, &table)?;
     Ok(Written {

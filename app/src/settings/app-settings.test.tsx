@@ -85,6 +85,25 @@ test("the update check switch saves its inverse", async () => {
   );
 });
 
+test("the Randomizer tab switch starts on and saves its inverse", async () => {
+  const setConfig = vi
+    .spyOn(commands, "setConfig")
+    .mockResolvedValue({ status: "ok", data: [] });
+  const config = full({});
+  useConfig.setPath("config", config);
+  render(<AppSettings />);
+  const toggle = screen.getByRole("switch", { name: "In-Game Randomizer Tab" });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByText(/rebuilds the game/)).toBeTruthy();
+  fireEvent.click(toggle);
+  await vi.waitFor(() =>
+    expect(setConfig).toHaveBeenCalledWith({
+      ...config,
+      no_randomizer_tab: true,
+    }),
+  );
+});
+
 test("the editor command shows with developer tools and saves on Enter", async () => {
   const setConfig = vi
     .spyOn(commands, "setConfig")
