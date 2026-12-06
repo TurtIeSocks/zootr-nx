@@ -57,6 +57,7 @@ fn shows<'a>(token: &'a ActorPack, wallet: &'a str, is_pouch: bool) -> Result<Sh
             like: wallet,
             project: LOOK.name(1),
             fmdb: LOOK.name(1),
+            poses: None,
         }),
         false => Shows::actor(token),
     }
@@ -228,5 +229,19 @@ mod tests {
         let text = captions(SilverRupees::Shuffled).unwrap();
         assert_eq!(text.new.len(), 3 * super::super::PUZZLES.len());
         assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));
+    }
+
+    /// A rupee copy plays the silver rupee's poses, upright, where the
+    /// small key's it's copied from roll it 40° on the ground and in the
+    /// get window.
+    #[test]
+    fn a_rupee_copy_poses_as_the_silver_rupee() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let token = ActorPack::load(&romfs, actor::OBJ_RUPEE_TOKEN_SILVER).unwrap();
+        let copy = copy_pack(&romfs, &rupee(1)).unwrap().unwrap();
+        let archives = |pack: &ActorPack| crate::heights::archives(pack).unwrap();
+        assert_eq!(archives(&copy), archives(&token));
     }
 }

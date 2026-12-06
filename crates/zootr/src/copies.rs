@@ -9,8 +9,8 @@ use zootr_hook::Credit;
 
 use crate::known::{Name, field};
 use crate::standins::{
-    MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of, pouch_actor, raw,
-    renamed, resolved, with_ref, write_clone,
+    ANIMATION, MODEL, POUCH, POUCH_ACTOR, Tables, actor_path, clone_pack, doc, path_of,
+    pouch_actor, raw, renamed, resolved, with_ref, write_clone,
 };
 
 /// How every item actor the seed makes begins, the dump's prefix and ours.
@@ -33,10 +33,14 @@ pub(crate) fn own_pack_showing(
 
 /// The model a copy shows: a model project and fmdb, and the actor whose
 /// row's model facts (animations, bounds, heaps) the copy's row takes.
+/// With `poses`, the copy plays that actor's pose archives too, posing
+/// the model as its own actor does: the small key's would roll a silver
+/// rupee 40° (#912).
 pub(crate) struct Shows<'a> {
     pub like: &'a str,
     pub project: String,
     pub fmdb: String,
+    pub poses: Option<&'a ActorPack>,
 }
 
 impl<'a> Shows<'a> {
@@ -46,10 +50,12 @@ impl<'a> Shows<'a> {
             like: &template.name,
             project: model.into(),
             fmdb: model.into(),
+            poses: None,
         }
     }
 
-    /// The model `actor` shows, as its own ModelInfo names it.
+    /// The model `actor` shows, as its own ModelInfo names it, posed as
+    /// `actor` poses it.
     pub(crate) fn actor(actor: &'a ActorPack) -> Result<Self> {
         let info = BymlDoc::parse(&raw(actor, &path_of(actor, MODEL)?)?)?;
         let info = info.root.as_map()?;
@@ -63,6 +69,7 @@ impl<'a> Shows<'a> {
             like: &actor.name,
             project: named(field::MODEL_PROJECT_NAME)?,
             fmdb: named(field::FMDB_NAME)?,
+            poses: Some(actor),
         })
     }
 }
@@ -132,7 +139,7 @@ pub(crate) fn copy_showing(
 ) -> Result<()> {
     let files = match own {
         true => copied_showing(template, name, shows)?,
-        false => pointed_at(template, name, &shows.project, &shows.fmdb)?.into(),
+        false => pointed_showing(template, name, shows)?,
     };
     write_clone(builder, template, name, files)?;
     tables.copy_item(name, &template.name)?;
@@ -178,6 +185,35 @@ pub(crate) fn pointed_at(
     ])
 }
 
+/// [`pointed_at`] showing `shows`, and with its `poses`, an AnimationParam
+/// of the copy's own: `template`'s, playing their archives. The actor
+/// comes first.
+fn pointed_showing(
+    template: &ActorPack,
+    name: &str,
+    shows: &Shows,
+) -> Result<Vec<(String, BymlDoc, String)>> {
+    let [(actor_at, actor, actor_like), info] =
+        pointed_at(template, name, &shows.project, &shows.fmdb)?;
+    let Some(poses) = shows.poses else {
+        return Ok(vec![(actor_at, actor, actor_like), info]);
+    };
+    let anim_like = path_of(template, ANIMATION)?;
+    let anim_at = renamed(&anim_like, name);
+    let anim_doc = BymlDoc::parse(&raw(template, &anim_like)?)?;
+    let mut anim = resolved(template, &anim_like)?;
+    let theirs = resolved(poses, &path_of(poses, ANIMATION)?)?;
+    let archives = (theirs.get(field::ANIMATION_RESOURCES.get()))
+        .with_context(|| format!("{} plays no archives", poses.name))?;
+    anim.insert(field::ANIMATION_RESOURCES.get().into(), archives.clone());
+    let actor = doc(with_ref(actor.root.as_map()?, ANIMATION, &anim_at)?, &actor);
+    Ok(vec![
+        (actor_at, actor, actor_like),
+        info,
+        (anim_at, doc(anim, &anim_doc), anim_like),
+    ])
+}
+
 /// A copy's files: `template`'s actor showing `model`, as [`pointed`], and
 /// its own pouch content naming the copy. Left naming the template, the
 /// pouch would hand over the game's key from any holder that resolves it.
@@ -195,19 +231,16 @@ pub(crate) fn copied_showing(
     name: &str,
     shows: &Shows,
 ) -> Result<Vec<(String, BymlDoc, String)>> {
-    let [(actor_at, actor, actor_like), info] =
-        pointed_at(template, name, &shows.project, &shows.fmdb)?;
+    let mut files = pointed_showing(template, name, shows)?;
     let pouch_like = path_of(template, POUCH)?;
     let pouch_at = renamed(&pouch_like, name);
     let pouch_doc = BymlDoc::parse(&raw(template, &pouch_like)?)?;
     let mut pouch = resolved(template, &pouch_like)?;
     pouch.insert(POUCH_ACTOR.get().into(), pouch_actor(name));
-    let actor = doc(with_ref(actor.root.as_map()?, POUCH, &pouch_at)?, &actor);
-    Ok(vec![
-        (actor_at, actor, actor_like),
-        info,
-        (pouch_at, doc(pouch, &pouch_doc), pouch_like),
-    ])
+    let (_, actor, _) = &mut files[0];
+    *actor = doc(with_ref(actor.root.as_map()?, POUCH, &pouch_at)?, actor);
+    files.push((pouch_at, doc(pouch, &pouch_doc), pouch_like));
+    Ok(files)
 }
 
 /// The pause menu's table at `bytes` with a row for `name` beside

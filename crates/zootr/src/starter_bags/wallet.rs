@@ -85,6 +85,7 @@ fn shows() -> Shows<'static> {
         like: SHOWS.get(),
         project: SHOWS.get().into(),
         fmdb: SHOWS.get().into(),
+        poses: None,
     }
 }
 
