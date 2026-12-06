@@ -119,7 +119,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it."
+        description = "Play an event of the game by its flow's name, with Link as its starter. A name no event of the installed seed's game has is refused with the events like it: `find` of kind event lists them. Says whether it started; the game may hold one back (a door not opened, a quest step not reached), and then names the events like it. An event bound to a room can crash the game when started from outside it: warp into the room first."
     )]
     async fn play(
         &self,

@@ -87,7 +87,7 @@ pub struct Using {
 #[tool_router(router = acts, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds."
+        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: use stands right by itself."
     )]
     async fn warp(
         &self,
@@ -148,7 +148,7 @@ impl Server {
 
     #[tool(
         name = "use",
-        description = "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed."
+        description = "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it."
     )]
     async fn use_it(
         &self,
