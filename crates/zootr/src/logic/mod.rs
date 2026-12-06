@@ -471,11 +471,7 @@ impl Build<'_> {
                 name: s.name.clone(),
                 places,
                 item: s.item.clone(),
-                gives: if crate::rules::files::gives_flag(&s.item) {
-                    Gives::Flag
-                } else {
-                    Gives::Item
-                },
+                gives: if s.flag { Gives::Flag } else { Gives::Item },
                 need: match crate::carpenters::logic::source_need(book, ctx, &s.item)? {
                     Some(keys) => Need::All(vec![book.need(&s.expr, ctx)?, keys]),
                     None => book.need(&s.expr, ctx)?,
