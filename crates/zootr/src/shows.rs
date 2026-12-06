@@ -27,7 +27,9 @@ pub(crate) fn steps(
     progressive: progressive::Lines,
 ) -> Option<Vec<(&'static str, Vec<Op>)>> {
     if let Some((bundle, fires)) = ammo::need(item, progressive) {
-        let owns = any(ammo::pouches(fires).map(owned));
+        let owns = any(ammo::pouches(fires, progressive)
+            .iter()
+            .map(|p| owned(p.get())));
         return Some(vec![
             (ammo::WITHOUT.get(), not(owns.clone())),
             (bundle.get(), owns),
@@ -227,7 +229,8 @@ mod tests {
     fn read(program: &[Op]) -> String {
         let name = |h: u32| {
             let pouches = progressive::LINES.iter().flat_map(|l| l.iter());
-            (pouches.map(|(_, p)| p.get()))
+            let magic = crate::magic::givers(false).iter().map(|g| g.get());
+            (pouches.map(|(_, p)| p.get()).chain(magic))
                 .find(|p| murmur3(format!("{IS_GET}.{p}").as_bytes()) == h)
                 .unwrap_or("?")
                 .to_owned()
@@ -318,6 +321,23 @@ mod tests {
         }
     }
 
+    /// Any item that turns magic on shows the jar, the meter's own among
+    /// them where magic comes with the first item.
+    #[test]
+    fn a_magic_jar_shows_a_red_rupee_until_link_owns_any_magic() {
+        let Some(_) = crate::game::dev_dump() else {
+            return;
+        };
+        let jar = actor::OBJ_MAGIC_JAR_SMALL.get();
+        let shown = shown(jar, false);
+        let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
+        assert_eq!(steps, [ammo::WITHOUT.get(), jar]);
+        let made = |g: &&&crate::known::Name| !crate::known::is_ours(g.get());
+        for giver in crate::magic::givers(false).iter().filter(made) {
+            assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
+        }
+    }
+
     #[test]
     fn a_plain_item_or_a_level_without_progressive_items_has_no_steps() {
         let Some(_) = crate::game::dev_dump() else {
@@ -340,7 +360,10 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let lines = progressive::LINES.iter().flat_map(|l| l.iter());
-        let fired = ammo::NEEDS.iter().flat_map(|(_, f)| ammo::pouches(f));
+        let widest = progressive::Lines::widest(false);
+        let fired = (ammo::NEEDS.iter())
+            .flat_map(|(_, f)| ammo::pouches(f, widest))
+            .map(|p| p.get());
         let made = |p: &&str| !crate::known::is_ours(p);
         for pouch in lines.map(|(_, p)| p.get()).chain(fired).filter(made) {
             let name = format!("{IS_GET}.{pouch}");

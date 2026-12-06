@@ -5,10 +5,10 @@
 //! picking the archery quiver.
 
 use super::*;
+use crate::ammo;
 use crate::flows::Model;
 use crate::known::Name;
 use crate::progressive::Lines;
-use crate::{ammo, progressive};
 
 /// The pouch question every chain asks, as the archery flow asks it.
 pub(crate) fn model(flows: &Flows) -> Result<Model> {
@@ -69,8 +69,9 @@ fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static Name
     let Some((ammo, fires)) = ammo::need(item, lines) else {
         return lines.line(item).map(|l| (l.to_vec(), 1));
     };
-    let fired = progressive::line(fires).map_or(vec![(fires, fires)], <[_]>::to_vec);
-    let steps = fired.into_iter().map(|(_, pouch)| (ammo, pouch));
+    let steps = ammo::pouches(fires, lines)
+        .into_iter()
+        .map(|pouch| (ammo, pouch));
     Some((
         std::iter::once((ammo::WITHOUT, ammo::WITHOUT))
             .chain(steps)
@@ -310,6 +311,25 @@ mod tests {
     #[test]
     fn a_gift_of_each_kind_gives_the_hookshot_or_the_longshot_by_the_pouch() {
         asks_then_gives(item::HOOKSHOT, item::HOOKSHOT, item::LONGSHOT);
+    }
+
+    /// Owning any item that turns magic on gives the jar.
+    #[test]
+    fn a_gift_dealt_a_magic_jar_gives_it_once_link_owns_any_magic() {
+        needs_names!();
+        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        for apart in [false, true] {
+            let lines = Lines {
+                magic_apart: apart,
+                ..Lines::default()
+            };
+            let none = BTreeSet::new();
+            assert_eq!(owned_level(jar, &none, lines), ammo::WITHOUT.get());
+            for giver in crate::magic::givers(apart) {
+                let owned = BTreeSet::from([giver.get().to_owned()]);
+                assert_eq!(owned_level(jar, &owned, lines), jar.get(), "{giver}");
+            }
+        }
     }
 
     #[test]

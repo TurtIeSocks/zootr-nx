@@ -9,8 +9,12 @@ use crate::progressive::Lines;
 use crate::{ammo, gifts};
 
 /// What a chest holding `item` drops. The one place a drop is decided.
-/// Lines need nothing here: the hook upgrades them in the game.
+/// Lines need nothing here: the hook upgrades them in the game, as it does
+/// a magic jar's copy.
 pub fn drop(item: &str, lines: Lines) -> Drop {
+    if let Some(copy) = ammo::chest_copy(item, lines) {
+        return Drop::from(copy);
+    }
     match ammo::swap(item, lines) {
         Some(swap) => Drop {
             item: ammo::WITHOUT.to_string(),
@@ -85,22 +89,46 @@ mod tests {
     }
 
     /// A swap turns its holder into a substitute chest, which would break
-    /// a pot: a Boss Rush pot, which no gift takes, keeps its magic jar.
+    /// a pot: a Boss Rush pot, which no gift takes, keeps its ammo.
     #[test]
     fn only_a_chest_takes_a_swap() {
         needs_names!();
-        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        let arrows = crate::known::actor::T_BOX_ARROW_BUNDLE_SMALL;
         let pot = ItemCheck {
             holder: "Obj_Pot_FakeDream".into(),
-            ..chest(1, jar)
+            ..chest(1, arrows)
         };
         let lines = Lines::widest(false);
-        let placed = |check| [Placement { check, item: jar }];
+        let placed = |check| {
+            [Placement {
+                check,
+                item: arrows,
+            }]
+        };
         let d = drops(std::slice::from_ref(&pot), &placed(&pot), lines);
         assert_eq!(d.get(&pot.hash), None);
         let box_ = chest(2, "Item_A");
         let d = drops(std::slice::from_ref(&box_), &placed(&box_), lines);
         assert_eq!(d[&box_.hash].item, ammo::WITHOUT);
+        assert!(d[&box_.hash].swap.is_some());
+    }
+
+    /// The game's swap checks one item, and many turn magic on: a chest
+    /// holding a magic jar drops its copy, which the hook levels.
+    #[test]
+    fn a_chest_holding_a_magic_jar_drops_its_copy() {
+        needs_names!();
+        let jar = crate::known::actor::OBJ_MAGIC_JAR_SMALL;
+        let box_ = chest(1, "Item_A");
+        for lines in [Lines::default(), Lines::widest(false)] {
+            let placed = [Placement {
+                check: &box_,
+                item: jar,
+            }];
+            let d = drops(std::slice::from_ref(&box_), &placed, lines);
+            let want = Drop::from(ammo::copy(jar, lines).unwrap());
+            assert_eq!(d.get(&box_.hash), Some(&want));
+        }
     }
 
     /// A minigame's chest can't turn into a substitute one, so it drops

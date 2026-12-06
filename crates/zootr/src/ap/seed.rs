@@ -181,6 +181,7 @@ fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
         lines.bombchus = crate::settings::Bombchus::Bag;
     }
     lines.magic_meter |= open.contains(MAGIC_WITH_FIRST_ITEM);
+    lines.magic_apart &= !open.contains(MAGIC_WITH_FIRST_ITEM);
     lines
 }
 

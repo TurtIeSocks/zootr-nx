@@ -236,6 +236,9 @@ pub struct Lines {
     /// whatever caps them holds Bombchus back ([`crate::bombchus::fires`]).
     pub bombchus: Bombchus,
     pub magic_meter: bool,
+    /// Magic comes with a Magic Meter or Doubled Magic alone, not the
+    /// first magic item ([`crate::magic::givers`]).
+    pub magic_apart: bool,
     pub progressive: bool,
 }
 
@@ -260,6 +263,7 @@ impl Lines {
             bronze_scale: new_game.shuffle_swim,
             bombchus: new_game.bombchus,
             magic_meter: !new_game.magic_with_first_item || new_game.progressive,
+            magic_apart: !new_game.magic_with_first_item,
             progressive: new_game.progressive,
         }
     }
@@ -275,6 +279,8 @@ impl Lines {
             bronze_scale: true,
             bombchus: Bombchus::Bag,
             magic_meter: true,
+            // More items turn magic on with the first magic item.
+            magic_apart: false,
             progressive,
         }
     }

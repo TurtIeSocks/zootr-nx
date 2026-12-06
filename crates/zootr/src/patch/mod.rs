@@ -401,20 +401,23 @@ mod tests {
     fn the_fullest_table_fits() {
         use crate::copies::as_credits;
         use crate::settings::{DungeonKeys, SilverRupees};
-        // The longest ammo lines, one for each prize chest. Their names
-        // come from the dump.
-        let mut keyed: Vec<_> = match crate::game::dev_dump() {
+        // The longest ammo lines, one for each prize chest, and every
+        // magic jar's, which any chest drops. Their names come from the
+        // dump.
+        let widest = crate::progressive::Lines::widest(false);
+        let line = |a: &crate::known::Name| crate::ammo::line(a, widest).unwrap();
+        let (mut keyed, jars): (Vec<_>, Vec<_>) = match crate::game::dev_dump() {
             Some(_) => (crate::ammo::NEEDS.iter())
-                .map(|(a, _)| {
-                    crate::ammo::line(a, crate::progressive::Lines::widest(false)).unwrap()
-                })
-                .collect(),
-            None => Vec::new(),
+                .map(|(a, _)| (crate::ammo::chest_copy(a, widest).is_some(), line(a)))
+                .partition(|(jar, _)| !jar),
+            None => Default::default(),
         };
-        let size =
-            |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
+        let size = |l: &(bool, Vec<(String, String)>)| -> usize {
+            l.1.iter().map(|(a, b)| a.len() + b.len()).sum()
+        };
         keyed.sort_by_key(|l| std::cmp::Reverse(size(l)));
         keyed.truncate(crate::gifts::PRIZE_CHESTS.len());
+        let keyed: Vec<_> = keyed.into_iter().chain(jars).map(|(_, l)| l).collect();
         // An Archipelago seed's ice traps: a look sized by its shells.
         let ice_trap_look = LookSpec {
             sizes: zootr_hook::look::Sizes {

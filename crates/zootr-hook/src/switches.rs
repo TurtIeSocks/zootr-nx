@@ -113,6 +113,9 @@ const fn bag(value: u32, kind: u32, caps: [i32; 3]) -> Refill {
     }
 }
 
+/// `PlayerStatus.MPMax`, the magic meter's size: 0 until Link has one.
+pub const MP_MAX: u32 = 0x12d6_3a97;
+
 /// Every refill, by name hash.
 pub const REFILLS: [Refill; 9] = [
     // PlayerStatus.Life to PlayerStatus.MaxLife, in quarter hearts.
@@ -126,7 +129,7 @@ pub const REFILLS: [Refill; 9] = [
     Refill {
         switch: MAGIC,
         value: 0x76b1_8200,
-        cap: Cap::Int(0x12d6_3a97),
+        cap: Cap::Int(MP_MAX),
         // In the player itself, after the MP, MPMax and one more hash.
         meter: Some(Meter {
             via: None,
