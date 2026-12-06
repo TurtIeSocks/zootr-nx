@@ -145,6 +145,48 @@ fn unheld(before: [f32; 3], after: [f32; 3]) -> bool {
     before[1] - after[1] < OFF_CLIMB
 }
 
+/// Link's hold on the climb that waypoint `at` of a route is the far end
+/// of: whether he took hold at its top, and whether that missed, so he drops
+/// to its foot instead.
+#[derive(Clone, Copy, Debug)]
+struct Hold {
+    at: usize,
+    taken: bool,
+    missed: bool,
+}
+
+impl Hold {
+    fn new(at: usize) -> Self {
+        Self {
+            at,
+            taken: false,
+            missed: false,
+        }
+    }
+
+    /// This hold for waypoint `next`: a fresh one when it is another's.
+    fn of(self, next: usize) -> Self {
+        if self.at == next {
+            self
+        } else {
+            Self::new(next)
+        }
+    }
+
+    /// How near in height the climb's far end is reached.
+    fn on(self) -> f32 {
+        if self.taken { OFF_CLIMB } else { CLIMBED }
+    }
+}
+
+/// What one leg of a walk or a ride did.
+enum Leg {
+    /// Link took hold at the top of a climb down: no push yet.
+    Held,
+    /// A push of `secs` s, which left him at `now`.
+    Pushed { secs: f32, now: [f32; 3] },
+}
+
 /// Whether a leg that meant to cover `expected` m was stopped: it moved
 /// under half of it, and neither dropped nor climbed.
 fn stuck(before: [f32; 3], after: [f32; 3], expected: f32) -> bool {
@@ -469,16 +511,38 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
         Ok(())
     }
 
-    /// One leg toward `target` for `secs`: down a climb, the stick down,
-    /// else steered at it, with `dash` held along with the stick.
-    fn leg(&mut self, target: [f32; 3], secs: f32, down: bool, dash: Option<&str>) -> Result<()> {
+    /// One leg from `here` toward `target`, reached `via`: on a climb down
+    /// from above, first take hold, then push the stick down, else steer at
+    /// it, with `dash` held along with the stick. A leg down that sank under
+    /// [`OFF_CLIMB`] marks the `hold` missed. A route's legs and a ride's
+    /// both take it, so a tuning of one is the other's.
+    fn climb_leg(
+        &mut self,
+        here: [f32; 3],
+        target: [f32; 3],
+        via: Via,
+        hold: &mut Hold,
+        dash: Option<&str>,
+    ) -> Result<Leg> {
+        let below = here[1] - target[1] > hold.on();
+        if via.is_climb() && below && !hold.taken {
+            self.take_hold(target)?;
+            hold.taken = true;
+            return Ok(Leg::Held);
+        }
+        let secs = lean_via(here, target, via);
+        let down = hold.taken && below && !hold.missed;
         if down {
             // On the climb, down climbs down: steered at the foot, Link
             // hung on the Well ladder until the budget ran out (Mac,
             // 2026-11-18).
-            return self.push("LDown", millis(secs));
+            self.push("LDown", millis(secs))?;
+        } else {
+            self.steer_with(target, millis(secs), dash)?;
         }
-        self.steer_with(target, millis(secs), dash)
+        let now = self.sense.link()?;
+        hold.missed |= down && unheld(here, now);
+        Ok(Leg::Pushed { secs, now })
     }
 
     /// No route to `goal`: within [`STRAIGHT`] of it, one push straight at
@@ -530,9 +594,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             return self.straight(goal, arrive, 0);
         };
         let (mut next, mut legs, mut blocked) = (1, 0, None::<[f32; 3]>);
-        // The waypoint whose climb down Link last took hold of, and the one
-        // whose hold missed, so he drops to its foot instead.
-        let (mut held, mut missed) = (None, None);
+        let mut hold = Hold::new(1);
         loop {
             let state = self.sense.state()?;
             if state.loading || state.map != map {
@@ -553,14 +615,10 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if flat(here, goal) <= arrive {
                 return Ok((None, legs));
             }
+            hold = hold.of(next);
             let last = next + 1 == waypoints.len();
             let climb = |w: Option<&Waypoint>| w.is_some_and(|w| w.via.is_climb());
-            let on = if held == Some(next) {
-                OFF_CLIMB
-            } else {
-                CLIMBED
-            };
-            let level = !via.is_climb() || (here[1] - target[1]).abs() <= on;
+            let level = !via.is_climb() || (here[1] - target[1]).abs() <= hold.on();
             // Either end of a climb is reached within CLIMBED: Link stopped
             // 0.4 m short of the Well ladder's top, at its edge (Mac,
             // 2026-11-18).
@@ -578,35 +636,26 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             if start.elapsed() >= self.budget {
                 return Ok((Some(Reason::Budget), legs));
             }
-            let below = here[1] - target[1] > on;
-            if via.is_climb() && below && held != Some(next) {
-                self.take_hold(target)?;
-                held = Some(next);
-                continue;
-            }
             // In water, any leg swims: Link drifts off a walk into a river's
             // pool (Zora's River, Mac, 2026-11-18).
             let via = match via {
                 Via::Walk | Via::Drop | Via::Step if self.wet => Via::Swim(None),
                 via => via,
             };
-            let secs = lean_via(here, target, via);
-            let down = held == Some(next) && below && missed != Some(next);
             // On land X isn't a dash: held at a waterfall's lip, Link
             // stood still there (Zora's River, Mac, 2026-11-18).
             // Nor on a floor under water in the Iron Boots.
             let dash = (self.wet && !self.sunk).then_some(DASH);
-            self.leg(target, secs, down, dash)?;
+            let Leg::Pushed { secs, now } = self.climb_leg(here, target, via, &mut hold, dash)?
+            else {
+                continue;
+            };
             legs += 1;
-            let now = self.sense.link()?;
             if super::shove::voided(here, now, secs * speed(via)) {
                 let state = self.sense.state()?;
                 if !state.loading && state.map == map {
                     return Ok((Some(Reason::VoidedOut), legs));
                 }
-            }
-            if down && unheld(here, now) {
-                missed = Some(next);
             }
             if !stuck(here, now, secs * speed(via)) {
                 continue;
@@ -618,7 +667,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
             let Ok(again) = plan(graph, now, goal) else {
                 return self.straight(goal, arrive, legs);
             };
-            (route, next, held, missed) = (again, 1, None, None);
+            (route, next, hold) = (again, 1, Hold::new(1));
         }
     }
 }

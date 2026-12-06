@@ -5,7 +5,7 @@ use std::time::Instant;
 use anyhow::Result;
 use serde::Serialize;
 
-use super::{CLIMBED, Drive, OFF_CLIMB, SPEED, Sense, Via, lean_via, stuck, unheld};
+use super::{Drive, Hold, Leg, SPEED, Sense, Via, stuck};
 use crate::nav::shove::voided;
 use crate::nav::went::Reason;
 use crate::play::Input;
@@ -18,21 +18,24 @@ const STALLS: usize = 2;
 pub struct Ride {
     pub start: f32,
     pub end: f32,
-    /// His lowest height at any look.
+    /// His lowest and highest height at any look.
     pub lowest: f32,
+    pub highest: f32,
     pub legs: u32,
     pub secs: f32,
     /// A map load, an event, or a fall the game put him back from.
     pub stopped: Option<Reason>,
+    /// A leg down that never took hold: the game offered no way down.
+    pub missed: bool,
     /// The budget ran out.
     pub timed_out: bool,
 }
 
 impl<S: Sense, I: Input> Drive<'_, S, I> {
     /// Ride the climb whose other end is `to`, from where Link stands, until
-    /// he is within reach of that end's height, a leg that moved him
-    /// nowhere has come twice, or the budget is out. Up steers at `to`, and
-    /// down takes hold at the top first, as a route's climb does.
+    /// he is within reach of that end's height, a leg down misses its hold,
+    /// two legs in a row have moved him nowhere, or the budget is out. It
+    /// takes the legs a route's climb takes.
     pub fn ride(&mut self, to: [f32; 3]) -> Result<Ride> {
         let begun = Instant::now();
         let map = self.sense.state()?.map;
@@ -42,12 +45,14 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             start: first,
             end: first,
             lowest: first,
+            highest: first,
             legs: 0,
             secs: 0.0,
             stopped: None,
+            missed: false,
             timed_out: false,
         };
-        let (mut held, mut missed, mut stalls) = (false, false, 0);
+        let (mut hold, mut stalls) = (Hold::new(0), 0);
         loop {
             let state = self.sense.state()?;
             if state.loading || state.map != map {
@@ -58,33 +63,25 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
             let here = self.sense.link()?;
             ride.end = here[1];
             ride.lowest = ride.lowest.min(here[1]);
-            let on = if held { OFF_CLIMB } else { CLIMBED };
-            let reached = (here[1] - to[1]).abs() <= on || (up && here[1] > to[1]);
-            if ride.stopped.is_some() || reached || stalls >= STALLS {
+            ride.highest = ride.highest.max(here[1]);
+            let reached = (here[1] - to[1]).abs() <= hold.on() || (up && here[1] > to[1]);
+            if ride.stopped.is_some() || ride.missed || reached || stalls >= STALLS {
                 break;
             }
             if begun.elapsed() >= self.budget {
                 ride.timed_out = true;
                 break;
             }
-            let above = here[1] - to[1] > on;
-            if above && !held {
-                self.take_hold(to)?;
-                held = true;
+            let via = Via::Climb(None);
+            let Leg::Pushed { secs, now } = self.climb_leg(here, to, via, &mut hold, None)? else {
                 continue;
-            }
-            let secs = lean_via(here, to, Via::Climb(None));
-            let down = held && above && !missed;
-            self.leg(to, secs, down, None)?;
+            };
             ride.legs += 1;
-            let now = self.sense.link()?;
             let state = self.sense.state()?;
             if voided(here, now, secs * SPEED) && !state.loading && state.map == map {
                 ride.stopped = Some(Reason::VoidedOut);
             }
-            if down && unheld(here, now) {
-                missed = true;
-            }
+            ride.missed = hold.missed;
             stalls = if stuck(here, now, secs * SPEED) {
                 stalls + 1
             } else {
@@ -140,6 +137,20 @@ mod tests {
             "{:?}",
             world.presses
         );
+        assert_eq!(world.pushes.last().unwrap().0, "LDown");
+    }
+
+    #[test]
+    fn a_leg_down_that_sank_nowhere_ends_the_ride_with_no_hold_and_no_walk_off_the_ledge() {
+        let (eyes, mut hands) = foot();
+        eyes.0.borrow_mut().at[1] = 106.0;
+        let ride = sim::drive(&eyes, &mut hands)
+            .ride([0.0, 100.0, 0.5])
+            .unwrap();
+        assert_eq!((ride.legs, ride.missed, ride.end), (1, true, 106.0));
+        // Held at the top, one push down, and no steering toward the foot.
+        let world = eyes.0.borrow();
+        assert_eq!(world.pushes.iter().filter(|(d, _)| d == "LDown").count(), 1);
         assert_eq!(world.pushes.last().unwrap().0, "LDown");
     }
 
