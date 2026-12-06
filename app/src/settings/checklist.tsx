@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { Children, type ReactNode, useId } from "react";
 import { ChangedDot } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WhyButton } from "@/components/why-button";
@@ -6,9 +6,7 @@ import { cn } from "@/lib/utils";
 import { Fold } from "@/settings/fold";
 
 /** One on/off item of a checklist. */
-export interface ChecklistItem {
-  /** What the change patch keys it by. */
-  id: string;
+export interface ChecklistItemProps {
   /** The checkbox's id, which the search reveals. */
   control?: string;
   label: string;
@@ -22,6 +20,7 @@ export interface ChecklistItem {
   changed?: boolean;
   /** Forced on, and why. */
   locked?: boolean;
+  onChange: (on: boolean) => void;
 }
 
 /** Past this many items, a list takes two columns. */
@@ -38,46 +37,34 @@ export interface ChecklistProps {
   meta: string;
   /** Lines under the tools, such as why items are locked. */
   note?: ReactNode;
-  items: ChecklistItem[];
-  /** Takes the new values by item id. */
-  onChange: (changes: Record<string, boolean>) => void;
+  /** All and None over the items. */
+  allNone: Pick<AllNoneProps, "would" | "onPick">;
+  /** The items, each a {@link ChecklistItem}. */
+  children: ReactNode;
 }
 
-/** Many on/off items of one kind in a section of their own. */
+/** Many on/off items of one kind in a section of their own. Each item
+ * comes in drawn, so one can read its own state and redraw alone. */
 export function Checklist({
   id,
   title,
   description,
   meta,
   note,
-  items,
-  onChange,
+  allNone,
+  children,
 }: ChecklistProps) {
-  /** The items All (or None) would flip: free ones not there yet. */
-  const flips = (on: boolean) => items.filter((i) => !i.locked && i.on !== on);
   return (
     <Fold id={id} title={title} description={description} meta={meta}>
-      <AllNone
-        of={title}
-        would={(on) => flips(on).length > 0}
-        onPick={(on) =>
-          onChange(Object.fromEntries(flips(on).map((i) => [i.id, on])))
-        }
-      />
+      <AllNone of={title} {...allNone} />
       {note && <div className="pr-4 pb-2 pl-11 empty:hidden">{note}</div>}
       <div
         className={cn(
           "grid gap-x-2 px-2 pb-2",
-          items.length >= TWO_COLUMNS && "grid-cols-2",
+          Children.count(children) >= TWO_COLUMNS && "grid-cols-2",
         )}
       >
-        {items.map((i) => (
-          <Item
-            key={i.id}
-            item={i}
-            onChange={(on) => onChange({ [i.id]: on })}
-          />
-        ))}
+        {children}
       </div>
     </Fold>
   );
@@ -135,14 +122,8 @@ export function AllNone({
   );
 }
 
-/** Props for {@link Item}. */
-interface ItemProps {
-  item: ChecklistItem;
-  onChange: (on: boolean) => void;
-}
-
 /** One item: a checkbox that the whole row toggles. */
-function Item({ item, onChange }: ItemProps) {
+export function ChecklistItem({ onChange, ...item }: ChecklistItemProps) {
   const name = useId();
   return (
     // Clicking anywhere on the row toggles the checkbox it wraps.
