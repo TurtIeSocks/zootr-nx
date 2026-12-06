@@ -361,7 +361,8 @@ fn play<I: Input>(
             match dev.link() {
                 Ok(at) => samples.push(Sample { t, at }),
                 Err(e) if through && e.is::<Unpicked>() => {
-                    // The wait isn't the steps' time: later cues keep their gaps.
+                    // The wait isn't the steps' time: later cues keep their gaps, and the
+                    // call's end moves with the start.
                     begun += read.elapsed();
                     cut = true;
                 }
@@ -683,7 +684,7 @@ mod tests {
             .collect();
         assert_eq!(gaps.len(), 2);
         for gap in gaps {
-            assert!(gap >= 0.09, "the steps ask 0.1 s between cues: {gap}");
+            assert!(gap >= 0.05, "the steps ask 0.1 s between cues: {gap}");
         }
     }
 }

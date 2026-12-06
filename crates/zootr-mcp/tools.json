@@ -501,7 +501,7 @@
   },
   {
     "name": "press",
-    "description": "Press the game's buttons: steps in the control card's grammar, played back to back, a button held through steps that name it, while Link's position is read. Says how far he went, his rise and his fall. In a paused game or a menu the steps are still pressed: the call says Link's position wasn't read, and the frame shows the result. The fallback for what no other act does, and the one act besides dismiss a busy screen doesn't refuse.",
+    "description": "Press the game's buttons: steps in the control card's grammar, played back to back, a button held through steps that name it, while Link's position is read. Says how far he went, his rise and his fall. In a paused game or a menu the steps are still pressed: the call says Link's position wasn't read and leaves out where he stands, with his map, age, hearts and ZR, and the frame shows the result. The fallback for what no other act does, and the one act besides dismiss a busy screen doesn't refuse.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
