@@ -217,6 +217,11 @@ needs = "always"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 11528490284966062201
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 12239117590972833691
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
@@ -343,6 +348,11 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 16594423016797951568
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 16805024386575467769
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
@@ -463,15 +473,3 @@ hash = 16881481538337649070
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "i"
-
-[[check]]
-hash = 11528490284966062201
-needs = "always"
-why = "in reach from its room"
-part = "j"
-
-[[check]]
-hash = 16594423016797951568
-needs = "always"
-why = "in reach from its room"
-part = "j"
