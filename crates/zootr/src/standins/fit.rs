@@ -40,7 +40,8 @@ pub(crate) const HOVER: f32 = 0.07;
 /// tall as the seed and nut bundles, and no taller than the boss key grows
 /// at [`MAX_SCALE`], so both keys come out one size. Biggoron's Sword
 /// and the Hammer spin about one slot wide (`research/shops.md`, frames
-/// of 0.26, 0.32 and 0.40 m by 0.8 and 1.0 m, 2026-12-06).
+/// of 0.26, 0.32 and 0.40 m by 0.8 and 1.0 m, 2026-12-06). A long model
+/// ([`long`]) takes the width alone.
 pub(crate) const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
@@ -48,7 +49,7 @@ pub(crate) const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 /// a vanilla shop sells it in one, else the token's, and a model lying
 /// flat there stands up in the Deku Shield's. A model with a lean pose
 /// ([`lean_pose`]) leans first, as on the ground. Then it's scaled to
-/// [`SHELF_BOX`], and shrunk further if its spin doesn't pass the gap
+/// [`SHELF_BOX`], its width alone when it's [`long`], and shrunk further if its spin doesn't pass the gap
 /// ([`shrink`]): every shelf item one size, in every shop (the
 /// maintainer, 2026-12-06). Its lowest point then sits on the slot's
 /// seat, [`HOVER`] over it where that's a plank.
@@ -78,7 +79,13 @@ pub fn fit(
         )?,
     };
     let shown = hull(&pose)?;
-    let scale = shrink(&shown, &place, gap, normal(&shown, SHELF_BOX));
+    let [height, width] = SHELF_BOX;
+    let height = if long(&tables.actor, &item.name)? {
+        f32::INFINITY
+    } else {
+        height
+    };
+    let scale = shrink(&shown, &place, gap, normal(&shown, [height, width]));
     let shown = shown.scaled(scale);
     Ok(Fit {
         pose,
@@ -88,6 +95,17 @@ pub fn fit(
         middle: shown.middle(&place, true),
         scale,
     })
+}
+
+/// Whether `item` is a long model standing aslant on a shelf: one of
+/// [`LEANERS`] or [`SHELF_OWN`]. Its height there is its length aslant,
+/// so the box's height would size it by that: the Hammer, 0.72 m tall in
+/// its pose, came out comically small beside the Kakariko Bazaar's goods
+/// (the maintainer, 2026-12-06). Its width bounds it. [`SHELF_LEANERS`]
+/// aren't long: by width alone the Mirror Shield and the Light Arrows
+/// grew to about 0.58 m tall.
+fn long(actor: &BymlDoc, item: &str) -> Result<bool> {
+    Ok(lean_pose(actor, item, false)?.is_some() || shelf_own(actor, item)?)
 }
 
 /// The scale that brings `item` into `size` (height, then width across
@@ -217,6 +235,11 @@ pub fn stand_pose() -> String {
 /// maintainer, 2026-12-06).
 const SHELF_OWN: [&Name; 1] = [item::HAMMER];
 
+/// Whether `item`'s model is one of [`SHELF_OWN`].
+fn shelf_own(actor: &BymlDoc, item: &str) -> Result<bool> {
+    Ok(model(actor, item)?.is_some_and(|m| SHELF_OWN.iter().any(|o| m == o.get())))
+}
+
 /// The pose `item` plays before any flat model stands up: its own if a
 /// vanilla shop sells it in one or it's one of [`SHELF_OWN`], else the
 /// token's.
@@ -225,7 +248,7 @@ pub fn vanilla_pose(actor: &BymlDoc, item: &str) -> Result<String> {
         return Ok(TOKEN_POSE.to_string());
     };
     let own = own_pose(&model);
-    if SHELF_OWN.iter().any(|o| model == o.get()) {
+    if shelf_own(actor, item)? {
         return Ok(own);
     }
     for row in actor.root.as_array()? {
@@ -319,9 +342,9 @@ mod tests {
             .collect()
     }
 
-    /// Every pool item spins on every shelf slot inside the box, under the
-    /// shelf above, and never below the floor. A key copy measures as its
-    /// key (`key_tints`' tests).
+    /// Every pool item spins on every shelf slot inside the box (a
+    /// [`long`] one inside its width), under the shelf above, and never
+    /// below the floor. A key copy measures as its key (`key_tints`' tests).
     #[test]
     fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
         let Some(romfs) = dev_dump() else { return };
@@ -333,12 +356,14 @@ mod tests {
         let packs: Vec<ActorPack> = (items.iter())
             .map(|i| ActorPack::load(&romfs, i).unwrap())
             .collect();
+        let tables = Tables::load(&romfs).unwrap();
         let mut wrong = Vec::new();
         for (slot, turn, gap, fits) in at_every_slot(&romfs, &packs) {
             for (pack, (fit, hull)) in packs.iter().zip(fits) {
                 let shown = hull.scaled(fit.scale);
                 let (h, w) = shown.size();
-                let boxed = h <= SHELF_BOX[0] + 0.01 && w <= SHELF_BOX[1] + 0.01;
+                let tall = long(&tables.actor, &pack.name).unwrap() || h <= SHELF_BOX[0] + 0.01;
+                let boxed = tall && w <= SHELF_BOX[1] + 0.01;
                 let under = gap.is_none_or(|g| heights::fits(&shown, &turn, g));
                 if !(fit.spin && fit.rotate.is_none() && under && boxed && fit.scale >= MIN_SCALE) {
                     wrong.push(format!("{slot} {}: {h:.3}x{w:.3} {fit:?}", pack.name));
@@ -387,6 +412,21 @@ mod tests {
         for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
             for ((fit, _), name) in fits.iter().zip(items) {
                 assert!(fit.scale < 1.0, "{slot} {name}: {}", fit.scale);
+            }
+        }
+    }
+
+    /// The Hammer, sized by its height aslant, read comically small beside
+    /// the Kakariko Bazaar's goods (the maintainer, 2026-12-06). Its width
+    /// sizes it, about one slot wide on every shelf, as Biggoron's Sword.
+    #[test]
+    fn the_hammer_spins_as_wide_as_the_box() {
+        let Some(romfs) = dev_dump() else { return };
+        let items = [item::HAMMER, item::SWORD_BIGGORON];
+        for (slot, _, _, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+            for ((fit, hull), name) in fits.iter().zip(items) {
+                let width = hull.scaled(fit.scale).size().1;
+                assert!(width > SHELF_BOX[1] - 0.02, "{slot} {name}: {width}");
             }
         }
     }
