@@ -1,11 +1,11 @@
 The control card: what each button does in the game.
 
 - Left stick: walk. It follows the camera.
-- A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. While holding something: throw.
-- B: put away what's in hand, bombs too.
+- A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. Beside a pot, rock or bush: lift it (hold A about 1.5 s for a rock). While holding something: throw.
+- B: put away what's in hand, bombs too. It doesn't break or drop a pot.
 - X: hop. It fires nothing, aiming or not.
-- Y: sword. Held: spin attack.
-- ZL: lock on. With nothing to lock, the camera swings behind Link.
+- Y: sword. Held: spin attack. It breaks a pot in place.
+- ZL: lock on, and Link turns to an enemy in reach. With nothing to lock, the camera swings behind Link.
 - ZL, stick back, A: backflip.
 - ZL, stick left or right, A: side hop.
 - ZL, stick forward, A: jump slash.
@@ -14,7 +14,10 @@ The control card: what each button does in the game.
 - Plus: pause: Items, Equipment, Collection.
 - Minus: the second menu: Randomizer, Key Items, Threads of Time, Map.
 - D-pad Left: ocarina out. Up, Right, Down: nothing seen.
+- A box breaks only to a running roll. A beside it climbs it.
+- Rupees, hearts and magic are taken by walking over them. A stand-in for another item lies under "Take" until A.
+- A drop from cut grass vanishes in a few seconds.
 - RS click: camera behind Link, no lock.
 - LS click: nothing.
 
-Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not.
+Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not. The Megaton Hammer swings on a short ZR tap.
