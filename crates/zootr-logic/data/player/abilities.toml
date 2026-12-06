@@ -99,6 +99,11 @@ iron-boots = "adult and item:iron-boots"
 # ledge only drops him, so a drop needs no word.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
 
+# The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
+# gate. The game reads it as one flag: it opens the Death Mountain trail,
+# starts the lost dog's search in the Market and opens the Happy Mask Shop.
+kakariko-gate-open = "setting:kakariko-gate or item:zeldas-letter"
+
 # What beats each boss and each mini-boss that fights in phases, from the
 # remake guides and Ship (actors/enemies.toml says where they agree):
 # derive writes them no kill word, since their tables rate nearly every

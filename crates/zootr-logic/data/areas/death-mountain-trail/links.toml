@@ -23,4 +23,4 @@ needs = "smash"
 [[exit]]
 from = "kakariko-village-child"
 to = "death-mountain-trail-child"
-needs = "setting:kakariko-gate or item:zeldas-letter"
+needs = "kakariko-gate-open"
