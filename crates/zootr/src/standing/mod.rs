@@ -1,7 +1,7 @@
 //! Where each of the installed seed's checks stands in logic for what Link
 //! holds: the Checks tab's colours, age badges and what a check lacks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::Result;
 use serde::Serialize;
@@ -11,7 +11,6 @@ use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
-use crate::ledger::{WayIn, ways_by_node};
 use crate::logic::{Fewest, World};
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
@@ -65,7 +64,6 @@ pub struct Standing {
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
     keys: Vec<(String, u32)>,
-    ways: BTreeMap<String, Vec<WayIn>>,
     /// The save's last value for each of `keys`.
     values: HashMap<u32, u32>,
     /// What Link holds, with every event and flag he reaches by it.
@@ -110,15 +108,11 @@ impl Standing {
             all.items.insert(actor.to_owned(), 9);
         }
         let ever = world.seen(&world.play(&all, &HashMap::new()).have);
-        let ways = (ways_by_node(words.book()).into_iter())
-            .map(|(node, ways)| (node.to_owned(), ways))
-            .collect();
         Ok(Self {
             fewest: Fewest::new(&world),
             world,
             words,
             keys,
-            ways,
             values: HashMap::new(),
             have: Have::default(),
             reached: HashSet::new(),
@@ -264,8 +258,6 @@ mod tests {
     /// The Business Scrub in the Lost Woods' rock grotto: child Link walks
     /// up to the rock but needs something to blow it up.
     pub(super) const ROCK_SCRUB: u64 = 2214083465643671502;
-    /// Saria's gift in the Lost Woods, once the Deku Tree is beaten.
-    pub(super) const SARIA: u64 = 129299066248871900;
     /// Bottom of the Well's back left chest, behind a wall to blow up and
     /// fake walls the Lens of Truth shows. No rule names it: its need is
     /// what its room's obstacles compile to.

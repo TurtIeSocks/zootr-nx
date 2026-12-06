@@ -1,255 +1,176 @@
-//! What a check lacks, for the Checks tab's details: its rule's unmet
-//! parts where Link reaches it, or the ways in when he reaches none of its
-//! places.
-
-use std::collections::{BTreeSet, HashMap};
+//! What a check takes, for the check panel: the words on its best way
+//! there and in its own rule, and the items that meet each at each age.
 
 use serde::Serialize;
 
-use super::Standing;
-use crate::ledger::{WayIn, place_name};
-use crate::logic::Edge;
-use crate::rules::{Need, Term};
+use super::{Age, Standing};
+use crate::rules::Need;
 use crate::world::Era;
 
-/// What a check lacks: its rule's unmet parts where Link reaches it, or
-/// the ways in when he reaches none of its places.
+/// What a check takes.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Details {
-    /// The check's rule in its rule file's words, each `and` part a term.
-    /// Empty when the book has no rule for it.
-    pub needs: Vec<Term>,
-    /// What the rule lacks where Link reaches it. Empty when nothing's
-    /// lacking or he reaches none of its places.
-    pub missing: Vec<Term>,
-    pub ways_in: Vec<WayIn>,
+    /// The steps of its best way there that need something, then its own
+    /// rule. Empty when it takes nothing.
+    pub steps: Vec<NeedStep>,
+    /// Each age that could ever get it, with what meets each step there.
+    pub ages: Vec<AgeItems>,
+}
+
+/// One step on a check's way, or its own rule.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct NeedStep {
+    /// The places it leads from and to, by name. Both `None` for the
+    /// check's own rule, `to` alone for a warp.
+    pub from: Option<String>,
+    pub to: Option<String>,
+    /// Its rule in its rule file's words.
+    pub words: String,
+    /// Whether Link meets it.
+    pub met: bool,
+    /// The item actors its rule comes down to, for the spoilers' Where.
+    pub items: Vec<String>,
+}
+
+/// What meets each of a check's steps at one age.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct AgeItems {
+    pub age: Age,
+    /// By step, in order: the items that meet it, by name. `None` where
+    /// nothing can at this age.
+    pub items: Vec<Option<String>>,
 }
 
 impl Standing {
-    /// What the check `hash` lacks as of the last [`Standing::update`].
+    /// What the check `hash` takes as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
-        let seen = self.world.seen(&self.have);
-        let copies: Vec<(Era, usize)> = (self.world.locations.iter())
-            .filter(|l| l.hash == hash)
-            .map(|l| (self.world.places[l.place].1, l.place))
-            .collect();
-        // The rule reads at each age Link could ever get it at, the lack at
-        // each he reaches it at; failing those, its first copy's.
-        let eras = |keep: &dyn Fn(usize) -> bool| {
-            let mut eras: Vec<Era> = (copies.iter().filter(|(_, p)| keep(*p)))
-                .map(|(e, _)| *e)
-                .collect();
-            eras.sort();
-            eras.dedup();
-            if eras.is_empty() {
-                eras.extend(copies.first().map(|(e, _)| *e));
-            }
-            eras
+        let (world, words) = (&self.world, &self.words);
+        let ever = |era: Era| {
+            (world.locations.iter())
+                .find(|l| l.hash == hash && self.ever[l.place] && world.places[l.place].1 == era)
         };
-        let (ever, seen_eras) = (eras(&|p| self.ever[p]), eras(&|p| seen[p]));
-        if ever.is_empty() {
+        let eras: Vec<Era> = [Era::Child, Era::Adult]
+            .into_iter()
+            .filter(|e| ever(*e).is_some())
+            .collect();
+        if eras.is_empty() {
             return Details::default();
         }
-        let needs = (self.words.needs(hash, &self.have, &ever)).unwrap_or_default();
-        let unmet: Vec<(Need, Era)> = (self.world.locations.iter())
-            .filter(|l| l.hash == hash && seen[l.place])
-            .map(|l| {
-                let era = self.world.places[l.place].1;
-                (l.need.unmet(&self.have, era), era)
+        let path = world.way(&self.have, hash);
+        let mut steps: Vec<(NeedStep, Option<&Need>)> = Vec::new();
+        for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
+            let edge = &world.edges[e];
+            let era = world.places[edge.to].1;
+            let Some(said) = words.said(edge.words.as_ref(), &edge.need, &[era]) else {
+                continue;
+            };
+            let step = NeedStep {
+                from: edge.from.map(|f| words.place(&world.places[f].0)),
+                to: Some(words.place(&world.places[edge.to].0)),
+                words: said,
+                met: edge.need.met(&self.have, era),
+                items: words.actors(&edge.need, era),
+            };
+            steps.push((step, Some(&edge.need)));
+        }
+        // The check's own rule, read across every age that gets it.
+        let rule = words.book().check(hash).map(|c| &c.needs);
+        let first = path.map_or_else(|| ever(eras[0]), |(l, _)| Some(&world.locations[l]));
+        if let Some(l) = first
+            && let Some(said) = words.said(rule, &l.need, &eras)
+        {
+            let met =
+                (eras.iter()).any(|&era| ever(era).is_some_and(|l| l.need.met(&self.have, era)));
+            let mut items: Vec<String> = (eras.iter())
+                .filter_map(|&era| Some(words.actors(&ever(era)?.need, era)))
+                .flatten()
+                .collect();
+            items.sort();
+            items.dedup();
+            let step = NeedStep {
+                words: said,
+                met,
+                items,
+                ..NeedStep::default()
+            };
+            steps.push((step, None));
+        }
+        let ages = (eras.iter())
+            .map(|&era| AgeItems {
+                age: Age::of(era),
+                items: (steps.iter())
+                    .map(|(_, need)| {
+                        let need = need.or_else(|| ever(era).map(|l| &l.need))?;
+                        words.items_at(need, era)
+                    })
+                    .collect(),
             })
             .collect();
-        if unmet.is_empty() {
-            let ways = (self.ways.iter())
-                .map(|(n, w)| (n.as_str(), w.clone()))
-                .collect();
-            let mut ways_in = self.links_in(hash, &seen);
-            if ways_in.is_empty() {
-                ways_in = crate::ledger::ways_in(&self.world, &ways, hash);
-            }
-            return Details {
-                needs,
-                ways_in,
-                ..Details::default()
-            };
-        }
-        if unmet.iter().any(|(n, _)| *n == Need::Always) {
-            return Details {
-                needs,
-                ..Details::default()
-            };
-        }
-        let missing = (self.words.missing(hash, &self.have, &seen_eras))
-            .filter(|m| !m.is_empty())
-            .unwrap_or_else(|| {
-                let unmet: Vec<(&Need, Era)> = unmet.iter().map(|(n, e)| (n, *e)).collect();
-                let (text, items) = self.words.texts(&unmet);
-                vec![Term {
-                    text,
-                    items,
-                    ..Term::default()
-                }]
-            });
         Details {
-            needs,
-            missing,
-            ways_in: vec![],
+            steps: steps.into_iter().map(|(s, _)| s).collect(),
+            ages,
         }
-    }
-
-    /// The links in the check `hash`'s map that Link must open next on
-    /// his way to it: from a place he reaches into one that leads on to the
-    /// check, needing what he doesn't hold. A live area's part has no way
-    /// in in the rule files, only its map's links.
-    fn links_in(&self, hash: u64, seen: &[bool]) -> Vec<WayIn> {
-        let places = &self.world.places;
-        let map = |p: usize| places[p].0.split('#').next();
-        let mut behind: BTreeSet<usize> = (self.world.locations.iter())
-            .filter(|l| l.hash == hash)
-            .map(|l| l.place)
-            .collect();
-        let mut into: HashMap<usize, Vec<&Edge>> = HashMap::new();
-        for e in &self.world.edges {
-            into.entry(e.to).or_default().push(e);
-        }
-        let mut todo: Vec<usize> = behind.iter().copied().collect();
-        while let Some(p) = todo.pop() {
-            for f in (into.get(&p).into_iter().flatten()).filter_map(|e| e.from) {
-                if !seen[f] && map(f) == map(p) && behind.insert(f) {
-                    todo.push(f);
-                }
-            }
-        }
-        let mut out: Vec<WayIn> = Vec::new();
-        for &p in &behind {
-            for e in into.get(&p).into_iter().flatten() {
-                let Some(from) = e.from.filter(|f| seen[*f] && map(*f) == map(p)) else {
-                    continue;
-                };
-                let (to, era) = &places[p];
-                if e.need.met(&self.have, *era) {
-                    continue;
-                }
-                let way = WayIn {
-                    from: Some(place_name(&places[from].0)),
-                    to: place_name(to),
-                    needs: self.words.texts(&[(&e.need, *era)]).0,
-                };
-                if !out.contains(&way) {
-                    out.push(way);
-                }
-            }
-        }
-        out
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::super::tests::*;
     use super::*;
     use crate::settings::Settings;
 
-    #[test]
-    fn a_reached_check_says_what_it_lacks() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        holding_all_but(&mut s, "");
-        let held = s.details(GROTTO);
-        assert!(
-            held.missing.is_empty() && held.ways_in.is_empty(),
-            "{held:?}"
-        );
-        assert!(held.needs.iter().all(|t| t.met), "{held:?}");
-        s.load(|_| None);
-        s.update(&[], &[], &BTreeSet::new());
-        assert!(needs(&s, GROTTO).is_some(), "{:?}", s.status(GROTTO, false));
-        let lacks = s.details(GROTTO);
-        assert!(
-            (lacks.ways_in.iter()).any(|w| w.needs.contains("Explosives")),
-            "its part's link in, the cover unblown: {lacks:?}"
-        );
-        let saria = s.details(SARIA);
-        assert!(!saria.missing.is_empty(), "the Deku Tree beaten");
-        assert!(
-            (saria.needs.iter()).any(|t| !t.met),
-            "its rule in a live map, unmet: {saria:?}"
-        );
-        assert!(
-            (saria.missing.iter()).all(|t| !t.text.to_lowercase().contains("never")),
-            "a copy no item opens drops out: {saria:?}"
-        );
-    }
-
-    #[test]
-    fn a_rule_in_words_drops_the_age_and_opens_abilities_in_missing() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        holding_all_but(&mut s, "GlassTruth");
-        s.update(&[], &[], &BTreeSet::new());
-        let chest = s.details(BOTW_BOMBABLE);
-        let texts: Vec<&str> = chest.needs.iter().map(|t| t.text.as_str()).collect();
-        assert!(
-            !texts.contains(&"Child"),
-            "a child map settles the age: {texts:?}"
-        );
-        assert!((chest.needs.iter()).any(|t| !t.met), "{chest:?}");
-        let lens = crate::known::item::GLASS_TRUTH.as_ref();
-        assert!(
-            (chest.missing.iter()).any(|t| t.items == [lens] && t.more.is_none()),
-            "the lens word opens to its item: {chest:?}"
-        );
-        assert!(
-            (chest.missing.iter().chain(&chest.needs)).all(|t| !t.text.contains('_')),
-            "in words, not ids: {chest:?}"
-        );
-        holding_all_but(&mut s, "");
-        s.update(&[], &[], &BTreeSet::new());
-        let chest = s.details(BOTW_BOMBABLE);
-        assert!((chest.needs.iter()).all(|t| t.met), "{chest:?}");
-    }
-
-    #[test]
-    fn an_or_reads_without_a_level_a_lower_one_covers() {
-        let on = [crate::settings::GRASS, crate::settings::SHUFFLE_LIFT];
-        let Some(s) = standing(&Settings::from(on.map(|k| (k.into(), true.into()))), &[]) else {
-            return;
-        };
-        // An adult Kokiri Forest grass tuft: `break-grass`.
-        let m = (s.details(4350448546553475237).needs.into_iter()).filter_map(|t| t.more);
-        let m = m.collect::<Vec<_>>().join(" ");
-        assert!(m.contains("Hookshot") && !m.contains("Longshot"), "{m}");
-    }
-
-    #[test]
-    fn a_check_without_a_rule_reads_in_ability_words() {
-        let keys = Settings::from([(crate::settings::KEYS.into(), "singles".into())]);
-        let Some(s) = standing(&keys, &[]) else {
-            return;
-        };
-        let needs: Vec<(&Need, Era)> = (s.world.locations.iter())
-            .filter(|l| l.hash == BOTW_BOMBABLE)
-            .map(|l| (&l.need, s.world.places[l.place].1))
-            .collect();
-        let (text, items) = s.words.texts(&needs);
-        assert_eq!(text, "Lens", "{items:?}");
-        let lens = crate::known::item::GLASS_TRUTH.as_ref();
-        assert!(
-            items.iter().any(|i| i == lens),
-            "its items still link: {items:?}"
-        );
-        let missing = s.details(BOTW_BOMBABLE).missing;
-        assert!(
-            (missing.iter()).all(|t| !t.text.contains('_')),
-            "in words, not ids: {missing:?}"
-        );
-    }
+    /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
+    const SLINGSHOT_CHEST: u64 = 821372075822700622;
 
     /// Dodongo's Cavern's 2F Upper Lizalfos Chest: its rule the flag
     /// beating both Lizalfos sets.
     const LIZALFOS_CHEST: u64 = 850464708089653824;
+
+    fn words(d: &Details) -> Vec<&str> {
+        d.steps.iter().map(|s| s.words.as_str()).collect()
+    }
+
+    #[test]
+    fn the_slingshot_chest_takes_the_scrub_and_nothing_of_its_own() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let chest = s.details(SLINGSHOT_CHEST);
+        let [.., step] = &chest.steps[..] else {
+            panic!("{chest:?}");
+        };
+        assert_eq!(
+            step.words, "beat-deku-scrub",
+            "the scrub's door, and nothing of its own: {chest:?}"
+        );
+        assert!(
+            !step.met && step.to.as_deref().is_some_and(|t| t.contains("Slingshot")),
+            "{step:?}"
+        );
+        let [child] = &chest.ages[..] else {
+            panic!("only a child gets in: {chest:?}");
+        };
+        assert_eq!(child.age, Age::Child);
+        let items = child.items.last().cloned().flatten().unwrap_or_default();
+        assert!(
+            items.contains("Slingshot") && items.contains("Deku Shield"),
+            "{items}"
+        );
+        assert!(
+            !items.contains("Bigger"),
+            "one name for an upgrade line: {items}"
+        );
+        assert!(!items.contains('_'), "by name, not id: {items}");
+        holding_all_but(&mut s, "");
+        let chest = s.details(SLINGSHOT_CHEST);
+        assert!(chest.steps.iter().all(|s| s.met), "{chest:?}");
+    }
 
     #[test]
     fn a_flag_reads_as_its_own_rule_never_its_hash() {
@@ -258,109 +179,77 @@ mod tests {
         };
         s.update(&[], &[], &BTreeSet::new());
         let chest = s.details(LIZALFOS_CHEST);
-        let texts: Vec<&str> = (chest.needs.iter().chain(&chest.missing))
-            .map(|t| t.text.as_str())
-            .collect();
-        assert!(texts.iter().all(|t| !t.contains('#')), "{texts:?}");
+        assert!(!chest.steps.is_empty(), "{chest:?}");
         assert!(
-            (chest.needs.iter()).any(|t| t.text.contains("Kill") && !t.items.is_empty()),
-            "the flag's own rule, its items listed: {chest:?}"
+            words(&chest)
+                .iter()
+                .all(|w| !w.contains('#') && !w.contains("flag:")),
+            "{chest:?}"
         );
-        // A compiled need naming every room flag reads it the same way.
-        let flags: Vec<Need> = (s.words.book().rooms.iter())
-            .flat_map(|r| &r.file.flag)
-            .map(|f| Need::Flag(format!("#{:08x}", f.hash)))
-            .collect();
-        assert!(!flags.is_empty());
-        for flag in &flags {
-            let (text, _) = s.words.texts(&[(flag, Era::Child), (flag, Era::Adult)]);
-            assert!(
-                !text.contains('#') && !text.contains("flag:"),
-                "{flag}: {text}"
-            );
+    }
+
+    #[test]
+    fn a_check_both_ages_reach_lists_each_ages_items() {
+        let on = Settings::from([
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::presets::ADULT_DEKU_TREE.into(), true.into()),
+        ]);
+        let Some(mut s) = standing(&on, &[]) else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let gs = s.details(DEKU_BASEMENT_GS);
+        let ages: Vec<Age> = gs.ages.iter().map(|a| a.age).collect();
+        assert_eq!(ages, [Age::Child, Age::Adult], "{gs:?}");
+        let all = |age: usize| {
+            gs.ages[age]
+                .items
+                .iter()
+                .flatten()
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        assert!(
+            all(0).contains("Slingshot") && all(1).contains("Bow"),
+            "{gs:?}"
+        );
+    }
+
+    #[test]
+    fn an_unreached_check_names_the_steps_it_lacks() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        for hash in [WATER, ROCK_SCRUB, GROTTO] {
+            let d = s.details(hash);
+            assert!(d.steps.iter().any(|s| !s.met), "{hash}: {d:?}");
         }
     }
 
     #[test]
-    fn a_check_both_ages_reach_reads_both_ages_ways() {
-        let read = |adult_deku: bool| {
-            let on = Settings::from([
-                (crate::settings::SKULLTULAS.into(), true.into()),
-                (crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into()),
-            ]);
-            let mut s = standing(&on, &[])?;
-            s.update(&[sword()], &[], &BTreeSet::new());
-            let needs = s.details(DEKU_BASEMENT_GS).needs;
-            Some(needs.into_iter().map(|t| t.text).collect::<Vec<_>>())
-        };
-        let Some(both) = read(true) else {
+    fn a_check_without_a_rule_reads_its_compiled_need_in_words() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
             return;
         };
+        holding_all_but(&mut s, "GlassTruth");
+        let chest = s.details(BOTW_BOMBABLE);
+        let lacks: Vec<&NeedStep> = chest.steps.iter().filter(|s| !s.met).collect();
+        assert!(!lacks.is_empty(), "{chest:?}");
         assert!(
-            both.iter()
-                .any(|t| t.contains("Slingshot") && t.contains("Bow")),
-            "the child's slingshot and the adult's bow: {both:?}"
+            words(&chest).iter().all(|w| !w.contains('_')),
+            "in words, not ids: {chest:?}"
         );
-        let child = read(false).unwrap();
+        let items = (chest.ages.iter())
+            .flat_map(|a| a.items.iter().flatten())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
         assert!(
-            child.iter().all(|t| !t.contains("Bow")),
-            "no adult gets in without the setting: {child:?}"
+            items.contains("of Truth") && !items.contains("Melody"),
+            "{items}"
         );
-    }
-
-    /// Every check's text the Checks tab can print with Link holding
-    /// nothing: its rule, what it lacks and the ways in. Each one that
-    /// reads wrong is named by check, place and why.
-    fn needs_text_offenders(adult_deku: bool) -> Option<Vec<String>> {
-        let mut on = crate::impossible::every_kind();
-        on.insert(crate::presets::ADULT_DEKU_TREE.into(), adult_deku.into());
-        let mut s = standing(&on, &[])?;
-        s.update(&[], &[], &BTreeSet::new());
-        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
-        assert!(hashes.len() > 1000, "{} checks", hashes.len());
-        let items_of = |terms: &[Term]| -> BTreeSet<String> {
-            (terms.iter())
-                .flat_map(|t| t.items.iter().cloned())
-                .collect()
-        };
-        let mut out = Vec::new();
-        for hash in hashes {
-            let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
-            let place = (s.world.locations.iter())
-                .find(|l| l.hash == hash)
-                .map_or("", |l| s.world.places[l.place].0.as_str());
-            let who = format!("{name} [{hash}] in {place}");
-            let details = s.details(hash);
-            let texts = (details.needs.iter().chain(&details.missing))
-                .flat_map(|t| [Some(&t.text), t.more.as_ref()])
-                .flatten()
-                .chain(details.ways_in.iter().map(|w| &w.needs));
-            for text in texts {
-                if text.contains("flag:") || has_hash(text) {
-                    out.push(format!("{who}: raw flag in \"{text}\""));
-                }
-            }
-            // The eras Link could ever get the check at: its text reads
-            // each one's rule, not just the first copy's.
-            let mut eras: Vec<Era> = (s.world.locations.iter())
-                .filter(|l| l.hash == hash && s.ever[l.place])
-                .map(|l| s.world.places[l.place].1)
-                .collect();
-            eras.sort();
-            eras.dedup();
-            let shown = items_of(&details.needs);
-            for era in &eras {
-                let own = s.words.needs(hash, &s.have, &[*era]).unwrap_or_default();
-                let own = items_of(&own);
-                let lacks: Vec<&String> = own.difference(&shown).collect();
-                if eras.len() > 1 && !lacks.is_empty() {
-                    out.push(format!(
-                        "{who}: reachable at {eras:?}, its text leaves out {era:?}'s {lacks:?}"
-                    ));
-                }
-            }
-        }
-        Some(out)
     }
 
     /// Whether `text` holds a `#` and hex digits the way a raw flag hash
@@ -372,55 +261,49 @@ mod tests {
     }
 
     #[test]
-    fn no_needs_text_has_a_raw_hash_or_leaves_out_an_age() {
+    fn no_check_reads_a_raw_hash_or_id_or_leaves_out_an_age() {
         assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
-        let mut offenders = Vec::new();
-        for adult_deku in [false, true] {
-            let Some(found) = needs_text_offenders(adult_deku) else {
-                return;
-            };
-            offenders.extend(
-                found
-                    .into_iter()
-                    .map(|o| format!("adult Deku Tree {adult_deku}: {o}")),
-            );
+        let mut on = crate::impossible::every_kind();
+        on.insert(crate::presets::ADULT_DEKU_TREE.into(), true.into());
+        let Some(mut s) = standing(&on, &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        assert!(hashes.len() > 1000, "{} checks", hashes.len());
+        let mut out = Vec::new();
+        for hash in hashes {
+            let name = (s.words.book().check(hash)).map_or("(no rule)", |c| c.name.as_str());
+            let d = s.details(hash);
+            let texts = (d.steps.iter())
+                .flat_map(|s| [Some(&s.words), s.from.as_ref(), s.to.as_ref()])
+                .chain(
+                    d.ages
+                        .iter()
+                        .flat_map(|a| a.items.iter().map(Option::as_ref)),
+                )
+                .flatten();
+            for text in texts {
+                if text.contains("flag:") || has_hash(text) || text.contains("Item_") {
+                    out.push(format!("{name} [{hash}]: \"{text}\""));
+                }
+            }
+            let eras = (s.world.locations.iter())
+                .filter(|l| l.hash == hash && s.ever[l.place])
+                .map(|l| s.world.places[l.place].1)
+                .collect::<BTreeSet<_>>();
+            if eras.len() != d.ages.len() {
+                out.push(format!(
+                    "{name} [{hash}]: ages {:?}, reached at {eras:?}",
+                    d.ages
+                ));
+            }
         }
         assert!(
-            offenders.is_empty(),
-            "{} offending checks:\n{}",
-            offenders.len(),
-            offenders.join("\n")
-        );
-    }
-
-    #[test]
-    fn an_unreached_check_gives_its_ways_in() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        let lacks = s.details(WATER);
-        assert!(
-            lacks.missing.is_empty() && !lacks.ways_in.is_empty(),
-            "{lacks:?}"
-        );
-    }
-
-    #[test]
-    fn an_unreached_part_of_a_live_area_gives_the_link_it_lacks() {
-        let Some(mut s) = standing(&Settings::new(), &[]) else {
-            return;
-        };
-        s.update(&[], &[], &BTreeSet::new());
-        let lacks = s.details(ROCK_SCRUB);
-        let [way] = &lacks.ways_in[..] else {
-            panic!("one link, from beside the rock: {lacks:?}");
-        };
-        assert_eq!(way.needs, "Explosives", "{lacks:?}");
-        assert!(
-            way.from
-                .as_ref()
-                .is_some_and(|f| f.starts_with("lost-woods"))
+            out.is_empty(),
+            "{} offenders:\n{}",
+            out.len(),
+            out.join("\n")
         );
     }
 }
