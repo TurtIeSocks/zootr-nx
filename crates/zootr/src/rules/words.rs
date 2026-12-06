@@ -22,6 +22,19 @@ const SHORTHAND: [&str; 7] = [
     "smash",
 ];
 
+/// Item groups the panel's items name as one: each ability word, settled
+/// at an age, reads as its name wherever all its items stand together.
+/// Picked by hand: a group reads as one only where no item in it is worth
+/// telling apart. A group down to one item at an age reads as that item.
+const GROUPS: [(&str, &str); 6] = [
+    ("bottle", "Bottle"),
+    ("explosives", "Explosives"),
+    ("bombchus", "Bombchus"),
+    ("adult-sword", "Sword"),
+    ("shield", "Shield"),
+    ("fire", "Fire"),
+];
+
 /// How a word reads: by its label for the player, or as its rule file
 /// writes it.
 #[derive(Clone, Copy, PartialEq)]
@@ -66,6 +79,13 @@ impl Words {
         needs.iter().for_each(|n| n.items(&mut actors));
         // Events and boss defeats count as items too, but have no pack.
         actors.retain(|a| !a.starts_with("Beat_") && !a.starts_with("Event_"));
+        // A count of an upgrade line reads as its level: 2 × Hookshot is
+        // the Longshot.
+        actors.extend(
+            crate::progressive::LINES
+                .iter()
+                .flat_map(|l| l.iter().map(|(d, _)| d.get())),
+        );
         let names = crate::names::Names::load(romfs, actors.iter().copied())?;
         let labels = (actors.iter())
             .map(|a| match names.item(a) {
@@ -381,8 +401,14 @@ impl Words {
     /// `need` at `era` as the items that meet it, by their game names: an
     /// `and` reads `+`. None when nothing could ever meet it there.
     pub fn items_at(&self, need: &Need, era: Era) -> Option<String> {
-        let need = self.open_need(need, era, &mut vec![]).in_era(era);
-        (need != Need::Never).then(|| self.listed(&need).0)
+        let need = absorbed(self.open_need(need, era, &mut vec![]).in_era(era));
+        let mut groups: Vec<(Need, &str)> = (GROUPS.iter())
+            .map(|(w, name)| (absorbed(self.need(&Expr::Word((*w).into()), era)), *name))
+            // A group of one item at this age reads as that item.
+            .filter(|(n, _)| width(n) > 1)
+            .collect();
+        groups.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
+        (need != Need::Never).then(|| self.listed(&need, &groups).0)
     }
 
     /// The item actors `need` comes down to at `era`, each room flag
@@ -396,19 +422,42 @@ impl Words {
 
     /// [`Words::items_at`]'s text, and the operator joining its top
     /// level, if any: a part joined by another one is bracketed.
-    fn listed(&self, need: &Need) -> (String, Option<&'static str>) {
+    /// `groups` that stand whole in a part read as their names.
+    fn listed(&self, need: &Need, groups: &[(Need, &str)]) -> (String, Option<&'static str>) {
+        if let Some((_, name)) = groups.iter().find(|(g, _)| g == need) {
+            return ((*name).to_owned(), None);
+        }
         let group = |parts: &[Need], op: &'static str| {
-            let text = (parts.iter())
-                .map(|n| match self.listed(n) {
+            let mut rest = parts.to_vec();
+            let names: Vec<String> = (groups.iter())
+                .filter(|(g, _)| take(&mut rest, g, op == " + "))
+                .map(|(_, name)| (*name).to_owned())
+                .collect();
+            let texts: Vec<String> = (names.into_iter())
+                .chain(rest.iter().map(|n| match self.listed(n, groups) {
                     (t, Some(o)) if o != op => format!("({t})"),
                     (t, _) => t,
-                })
-                .collect::<Vec<_>>()
-                .join(op);
-            (text, (parts.len() > 1).then_some(op))
+                }))
+                .collect();
+            let op = (texts.len() > 1).then_some(op);
+            (texts.join(op.unwrap_or("")), op)
         };
         match need {
             Need::Always => ("nothing".to_owned(), None),
+            // A bare `or` of single items: a group may stand in it.
+            Need::Items { actors, count: 1 } if actors.len() > 1 => {
+                let rest = vec![need.clone()];
+                if groups
+                    .iter()
+                    .any(|(g, _)| take(&mut rest.clone(), g, false))
+                {
+                    return group(&rest, " or ");
+                }
+                match self.items_named(need, Say::Label) {
+                    (text, true) => (text, Some(" or ")),
+                    (text, false) => (text, None),
+                }
+            }
             Need::Items { .. } => match self.items_named(need, Say::Label) {
                 (text, true) => (text, Some(" or ")),
                 (text, false) => (text, None),
@@ -444,6 +493,15 @@ impl Words {
             if !names.contains(&name) {
                 names.push(name);
             }
+        }
+        // A count of one line is its level: the rule lists the seed's
+        // line in order, so 2 × Hookshot reads Longshot.
+        if lines.len() == 1
+            && names.len() == 1
+            && *count > 1
+            && let Some(level) = actors.get(*count as usize - 1)
+        {
+            return (self.label(level), false);
         }
         let one = names.len() == 1;
         let names = names.join(" or ");
@@ -591,6 +649,8 @@ fn unnamed(actor: &str) -> String {
 /// else an `or` group's, where they're all there. An `or` group's single
 /// items are one `Items` part, which gives up just the form's actors.
 /// Whether it took them.
+///
+/// Also used for [`Words::items_at`]'s groups.
 fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
     let wanted: &[Need] = match (form, all) {
         (Need::All(v), true) | (Need::Any(v), false) => v,
@@ -623,6 +683,39 @@ fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
 }
 
 /// How many words and items a need names, to fold the widest first.
+/// `need` with each `or` part another part already covers dropped:
+/// `Bow or (Bow and Fire Arrows)` is just `Bow`.
+fn absorbed(need: Need) -> Need {
+    match need {
+        Need::All(v) => Need::All(v.into_iter().map(absorbed).collect()),
+        Need::Any(v) => {
+            let v: Vec<Need> = v.into_iter().map(absorbed).collect();
+            // An item alone can sit among an `or`'s other single items.
+            let covers = |o: &Need, q: &Need| match (o, q) {
+                (
+                    Need::Items {
+                        actors: a,
+                        count: 1,
+                    },
+                    Need::Items {
+                        actors: b,
+                        count: 1,
+                    },
+                ) => b.iter().all(|x| a.contains(x)),
+                _ => o == q,
+            };
+            let covered = |p: &Need| match p {
+                Need::All(parts) => {
+                    (parts.iter()).any(|q| v.iter().any(|o| o != p && covers(o, q)))
+                }
+                _ => false,
+            };
+            Need::Any(v.iter().filter(|p| !covered(p)).cloned().collect())
+        }
+        other => other,
+    }
+}
+
 fn width(need: &Need) -> usize {
     match need {
         Need::Items { actors, .. } => actors.len(),

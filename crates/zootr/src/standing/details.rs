@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(child.age, Age::Child);
         let items = child.items.last().cloned().flatten().unwrap_or_default();
         assert!(
-            items.contains("Slingshot") && items.contains("Deku Shield"),
+            items.contains("Slingshot") && items.contains("Shield"),
             "{items}"
         );
         assert!(
@@ -260,8 +260,21 @@ mod tests {
             .any(|rest| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4)
     }
 
+    /// Whether `text` lists what a group or a level says in one name: a
+    /// Bombchu pack, a bottle's contents, a count of an upgrade line.
+    fn noisy(text: &str) -> bool {
+        [
+            "Five Bombchus",
+            "Empty Bottle or",
+            "× Hookshot",
+            "× Goron Bracelet",
+        ]
+        .iter()
+        .any(|n| text.contains(n))
+    }
+
     #[test]
-    fn no_check_reads_a_raw_hash_or_id_or_leaves_out_an_age() {
+    fn no_check_reads_a_raw_hash_id_or_item_group_or_leaves_out_an_age() {
         assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
         let mut on = crate::impossible::every_kind();
         on.insert(crate::presets::ADULT_DEKU_TREE.into(), true.into());
@@ -284,7 +297,8 @@ mod tests {
                 )
                 .flatten();
             for text in texts {
-                if text.contains("flag:") || has_hash(text) || text.contains("Item_") {
+                if text.contains("flag:") || has_hash(text) || text.contains("Item_") || noisy(text)
+                {
                     out.push(format!("{name} [{hash}]: \"{text}\""));
                 }
             }
