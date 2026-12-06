@@ -18,6 +18,7 @@ use zootr_live::nav::bounds::Where;
 
 use crate::said::{Link, Said};
 use crate::slot::Reached;
+use crate::world::Known;
 
 /// A sense's budget.
 pub const SENSE: Duration = Duration::from_secs(10);
@@ -125,17 +126,20 @@ pub(crate) fn best<T>(spent: &mut bool, read: impl FnOnce() -> Result<T>) -> Opt
 /// given.
 pub type Reach = Box<dyn FnMut(&Deadline) -> Result<Box<dyn Play>> + Send>;
 
-/// The run: how to reach its game, and the connection while one is open.
+/// The run: how to reach its game, what its calls check their arguments
+/// by, and the connection while one is open.
 pub struct Run {
     reach: Reach,
+    known: Arc<Known>,
     deadline: Deadline,
     game: Option<Box<dyn Play>>,
 }
 
 impl Run {
-    pub fn new(reach: Reach) -> Self {
+    pub fn new(reach: Reach, known: Arc<Known>) -> Self {
         Self {
             reach,
+            known,
             deadline: Deadline::default(),
             game: None,
         }
@@ -320,11 +324,12 @@ impl Frame {
         *self.line.lock().await = Some(run);
     }
 
-    /// A run reached by `reach`, reading by the line's deadline.
-    pub(crate) fn run(&self, reach: Reach) -> Run {
+    /// A run reached by `reach`, its calls checked by `known`, reading by
+    /// the line's deadline.
+    pub(crate) fn run(&self, reach: Reach, known: Arc<Known>) -> Run {
         Run {
             deadline: self.deadline.clone(),
-            ..Run::new(reach)
+            ..Run::new(reach, known)
         }
     }
 
@@ -388,7 +393,7 @@ impl Frame {
         tool: &'static str,
         budget: Duration,
         cancelled: impl Future<Output = ()>,
-        gate: impl FnOnce() -> Result<G, Box<Said>>,
+        gate: impl FnOnce(&Known) -> Result<G, Box<Said>>,
         verb: impl FnOnce(&mut dyn Play, G) -> Result<T> + Send + 'static,
     ) -> Result<T, Box<Said>> {
         let ended = self.ended(cancelled);
@@ -397,7 +402,7 @@ impl Frame {
         let Some(run) = turn.0.as_mut() else {
             return Err(no_run().into());
         };
-        let given = gate()?;
+        let given = gate(&run.known)?;
         let deadline = run.deadline.clone();
         deadline.within(budget);
         let answered = worker(tool, turn, move |line| {
@@ -542,7 +547,7 @@ mod tests {
                 "state",
                 budget,
                 std::future::pending(),
-                || Ok(()),
+                |_| Ok(()),
                 move |game, ()| verb(game),
             )
             .await
@@ -620,7 +625,7 @@ mod tests {
     #[tokio::test]
     async fn a_call_its_gate_refuses_never_reaches_the_game() {
         let (frame, fakes) = held([]).await;
-        let refused = || Err(Said::refused("FakeRefused", "fake").into());
+        let refused = |_: &_| Err(Said::refused("FakeRefused", "fake").into());
         let verb = |game: &mut dyn Play, ()| Ok(game.stated()?.state.child);
         let said = frame.gated("state", SHORT, std::future::pending(), refused, verb);
         assert_eq!(said.await.unwrap_err().outcome, "FakeRefused");
@@ -635,7 +640,7 @@ mod tests {
             "state",
             SHORT,
             std::future::pending(),
-            || Ok(()),
+            |_| Ok(()),
             move |game, ()| verb(game),
         );
         assert!(call.await.unwrap(), "the read failed");
@@ -654,7 +659,7 @@ mod tests {
             "state",
             SHORT,
             std::future::pending(),
-            || Ok(()),
+            |_| Ok(()),
             move |game, ()| verb(game),
         );
         let said = said.await.unwrap();
@@ -701,7 +706,7 @@ mod tests {
                     "state",
                     LONG,
                     cancelled,
-                    || Ok(()),
+                    |_| Ok(()),
                     move |game, ()| verb(game),
                 )
                 .await
@@ -747,7 +752,7 @@ mod tests {
                     "state",
                     LONG,
                     cancelled,
-                    || Ok(()),
+                    |_| Ok(()),
                     move |game, ()| verb(game)
                 )
                 .await
@@ -795,7 +800,7 @@ mod tests {
                 "state",
                 SHORT,
                 std::future::pending(),
-                || Ok(()),
+                |_| Ok(()),
                 move |game, ()| verb(game),
             )
             .await;

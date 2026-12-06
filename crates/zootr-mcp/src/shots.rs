@@ -363,6 +363,56 @@ mod tests {
         assert!(start.elapsed() < LANDING, "it waited past the deadline");
     }
 
+    /// A run's shots under scratch folder `name`, claimed.
+    fn claimed(name: &str) -> Shots {
+        let shots = Shots::new(Files {
+            plays: scratch::dir(name).to_path_buf(),
+            run: "FakeRun".into(),
+            session: "FakeSession".into(),
+            mirror: None,
+        });
+        shots.claim().unwrap();
+        shots
+    }
+
+    #[test]
+    fn a_frame_taken_by_its_act_uses_an_id_whether_or_not_it_lands() {
+        let shots = claimed("zootr-mcp-taken-by");
+        let failed = shots.taken_by(|_| bail!("FakeShot shows nothing"));
+        assert!(failed.is_err());
+        assert!(!shots.has("f001"), "a frame that never landed isn't one");
+        std::fs::write(shots.png("f002"), b"an older run's").unwrap();
+        let taken = shots.taken_by(|to| {
+            ensure!(!to.exists(), "the old file is gone before the shot");
+            std::fs::write(to, b"FakePicture")?;
+            Ok(())
+        });
+        assert_eq!(taken.unwrap(), "f002", "f001 stays used up");
+        assert!(shots.has("f002"));
+        assert_eq!(std::fs::read(shots.png("f002")).unwrap(), b"FakePicture");
+    }
+
+    #[test]
+    fn a_frame_the_act_saved_is_kept_and_no_second_is_taken() {
+        let shots = claimed("zootr-mcp-framed");
+        let (_, fakes) = crate::fake::Fakes::run([]);
+        let mut game = fakes.reach()(&Deadline::default()).unwrap();
+        let mut spent = false;
+        let saved = Said {
+            frame: Some("f007".into()),
+            ..Said::done("opened", "FakeChest opened")
+        };
+        let said = shots.framed(&mut *game, saved, &mut spent);
+        assert_eq!(said.frame.as_deref(), Some("f007"));
+        assert_eq!(said.unframed, None);
+        let said = shots.framed(&mut *game, Said::done("opened", "again"), &mut spent);
+        assert_eq!(
+            said.frame.as_deref(),
+            Some("f001"),
+            "the kept frame took no id"
+        );
+    }
+
     #[test]
     fn a_frame_becomes_a_jpeg_no_wider_than_900() {
         let image = image::RgbImage::from_pixel(1280, 720, image::Rgb([20, 120, 40]));

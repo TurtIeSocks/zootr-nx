@@ -349,6 +349,18 @@ pub fn inline(
     Ok(None)
 }
 
+/// Why [`read`] has no value to give: the game holds none for the hash.
+#[derive(Debug)]
+pub struct Unheld(pub u32);
+
+impl std::fmt::Display for Unheld {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{:#010x} isn't a value the game holds", self.0)
+    }
+}
+
+impl std::error::Error for Unheld {}
+
 /// The most array elements [`read`] spells out.
 const SHOWN: usize = 64;
 
@@ -370,7 +382,7 @@ pub fn read(mem: &impl Memory, gd: &GameData, global: u64, hash: u32) -> Result<
     let whole = |row: &Row, entry| Some((entry, row.2));
     let (mut got, _) = read_checked(mem, global, &[hash], whole, &[])?;
     let Some(((_, kind, _, shape), _, Some(entry))) = got.remove(0) else {
-        bail!("{hash:#010x} isn't a value the game holds");
+        return Err(Unheld(hash).into());
     };
     let items = items(mem, kind, &entry, *shape)?;
     Ok(match *kind {
@@ -607,6 +619,14 @@ mod tests {
         assert_eq!((kind, at, len), ("Int", 0x10000 + 0x28 + 0x1c, 4));
         assert_eq!(mem.u32(at).unwrap(), 7);
         assert!(locate(&mem, 0x1000, 0xdead).is_err());
+    }
+
+    #[test]
+    fn a_value_the_game_doesnt_hold_is_said_as_its_own_error() {
+        let mem = ints([5, 7]);
+        let err = read(&mem, &GameData::default(), 0x1000, 0xdead).unwrap_err();
+        assert_eq!(err.to_string(), "0x0000dead isn't a value the game holds");
+        assert!(err.is::<Unheld>());
     }
 
     #[test]

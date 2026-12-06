@@ -17,7 +17,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "frames": {
-          "description": "The ids of this run's frames the verdict rests on (`f003`): at\nleast one.",
+          "description": "The ids of this run's frames the verdict rests on: at least one. For\nexample `[\"f003\"]`.",
           "items": {
             "type": "string"
           },
@@ -25,17 +25,18 @@
         },
         "note": {
           "default": "",
-          "description": "What was seen, in a line or two.",
+          "description": "What was seen, in a line or two. For example `the door opened on the\nfirst press`.",
           "type": "string"
         },
         "question": {
-          "description": "The open question's number, from 1.",
+          "description": "The open question's number, from 1. For example `1`.",
           "format": "uint",
           "minimum": 0,
           "type": "integer"
         },
         "verdict": {
-          "$ref": "#/$defs/Verdict"
+          "$ref": "#/$defs/Verdict",
+          "description": "Yes, no or couldn't test. For example `yes`."
         }
       },
       "required": [
@@ -53,7 +54,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "radius": {
-          "description": "How far to look, in m, measured flat: above zero.",
+          "description": "How far to look around Link, in m, measured flat: above zero. For\nexample `12`.",
           "format": "float",
           "type": "number"
         }
@@ -74,30 +75,30 @@
   },
   {
     "name": "find",
-    "description": "The exact names the other tools take, from part of one, best first: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read takes).",
+    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read and warp's hold take). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
     "inputSchema": {
       "$defs": {
         "Kind": {
-          "description": "Which names a find looks through.",
+          "description": "Which names to look through.",
           "oneOf": [
             {
               "const": "item",
-              "description": "What `give` and a start take.",
+              "description": "Item names, as a start gives them.",
               "type": "string"
             },
             {
               "const": "place",
-              "description": "The map spots `teleport` takes, `MAP/SPOT`.",
+              "description": "Map spots MAP/SPOT, as warp takes them.",
               "type": "string"
             },
             {
               "const": "thing",
-              "description": "What a target names: the placements of Link's map, with their\nhashes, else every placed actor's name.",
+              "description": "The placements of Link's map with their hashes and distances, as go, use and warp take them.",
               "type": "string"
             },
             {
               "const": "flag",
-              "description": "The GameData names `set` and `read` take.",
+              "description": "GameData names, as read and warp's hold take them.",
               "type": "string"
             }
           ]
@@ -106,10 +107,11 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "kind": {
-          "$ref": "#/$defs/Kind"
+          "$ref": "#/$defs/Kind",
+          "description": "Which names to look through. For example `thing`."
         },
         "text": {
-          "description": "Part of a name, or a near miss of one.",
+          "description": "Part of a name, or a near miss of one. For example `chest`.",
           "type": "string"
         }
       },
@@ -128,7 +130,7 @@
       "properties": {
         "surprises": {
           "default": [],
-          "description": "What surprised you in the run, each a plain fact.",
+          "description": "What surprised you in the run, each a plain fact. For example\n`[\"the door opened before the switch was hit\"]`.",
           "items": {
             "type": "string"
           },
@@ -146,11 +148,11 @@
       "properties": {
         "caption": {
           "default": "",
-          "description": "What the frame shows.",
+          "description": "What the frame shows. For example `the chest open, its item held up`.",
           "type": "string"
         },
         "name": {
-          "description": "The evidence's name, one plain word: its file is NAME.jpg.",
+          "description": "The evidence's name, one plain word: its file is NAME.jpg. For\nexample `opened`.",
           "type": "string"
         }
       },
@@ -162,27 +164,27 @@
   },
   {
     "name": "go",
-    "description": "Walk Link to a placement of his map, then use it with USE, or warp beside it with WARP when there is no route. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With PLAN, only the route, and Link stays: a sense.",
+    "description": "Walk Link to a placement of his map, then use it with USE (as `use` does, its frame the same), or warp beside it with WARP when there is no route. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With PLAN, only the route, and Link stays: a sense.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "plan": {
           "default": false,
-          "description": "The route alone, Link left where he stands: a sense, with neither\n`use` nor `warp`.",
+          "description": "The route alone, Link left where he stands: a sense, with neither\n`use` nor `warp`. For example `true`.",
           "type": "boolean"
         },
         "target": {
-          "description": "A placement of Link's map: its hash, or a name it places once.",
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
           "type": "string"
         },
         "use": {
           "default": false,
-          "description": "Then use it, once there.",
+          "description": "Then use it, once there, as `use` does. For example `true`.",
           "type": "boolean"
         },
         "warp": {
           "default": false,
-          "description": "With no route, warp beside it instead and say `warped`.",
+          "description": "With no route, warp beside it instead and say `warped`. For example\n`true`.",
           "type": "boolean"
         }
       },
@@ -194,12 +196,12 @@
   },
   {
     "name": "read",
-    "description": "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken. Every name is checked before any is read.",
+    "description": "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken: true, false, or no `checked` where the check has no flag. Every name is checked before the game is read.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "names": {
-          "description": "GameData names (`find` of kind flag gives them), or a placement's\nhash, which reads whether its check is taken.",
+          "description": "What to read: GameData names, as `find` of kind flag gives them, or\nplacement hashes, each read as whether its check is taken. For\nexample `[\"12345678901234567890\"]`.",
           "items": {
             "type": "string"
           },
@@ -219,7 +221,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "frame": {
-          "description": "An earlier frame of this run by its id (`f003`). Now when left out.",
+          "description": "An earlier frame of this run by its id, now when left out. For\nexample `f003`.",
           "type": [
             "string",
             "null"
@@ -236,7 +238,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "name": {
-          "description": "The start to run: NAME, for NAME.toml in the server's starts folder.",
+          "description": "The start to run: NAME, for NAME.toml in the server's starts folder.\nFor example `door-opens`.",
           "type": "string"
         }
       },
@@ -256,12 +258,12 @@
   },
   {
     "name": "use",
-    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took and the flags and values that moved.",
+    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "target": {
-          "description": "A placement of Link's map: its hash, or a name it places once.",
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
           "type": "string"
         }
       },
@@ -273,7 +275,7 @@
   },
   {
     "name": "warp",
-    "description": "Move Link at once: to a map spot MAP/SPOT by teleport (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds.",
+    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds.",
     "inputSchema": {
       "$defs": {
         "Era": {
@@ -284,7 +286,7 @@
           "type": "string"
         },
         "WarpSpot": {
-          "description": "A [`Spot`] by its word, as the app names it: `Spot` crosses to the app\nas this union (`Spot` there is the generator's).",
+          "description": "Where by a thing Link lands: auto (where he can use it, else the first spot in bounds), on one of its sides as it faces, on top of it, or below it.",
           "enum": [
             "auto",
             "front",
@@ -308,11 +310,11 @@
               "type": "null"
             }
           ],
-          "description": "The age to arrive as: a map spot switches first when its map is the\nother age's. His own when left out."
+          "description": "The age to arrive as, his own when left out: a map spot switches\nfirst when its map is the other age's. For example `adult`."
         },
         "hold": {
           "default": [],
-          "description": "GameData values written before the warp and all through its load:\n`NAME=VALUE`, or a bare NAME for true.",
+          "description": "GameData values written before the warp and all through its load:\n`NAME=VALUE`, or a bare NAME for true, each name as `find` of kind\nflag gives it. For example `[\"NAME=3\"]`.",
           "items": {
             "type": "string"
           },
@@ -327,10 +329,10 @@
               "type": "null"
             }
           ],
-          "description": "Where by a thing Link lands. `auto` when left out: where he can use\nit, else the first spot in bounds."
+          "description": "Where by a thing Link lands, `auto` when left out. For example\n`front`."
         },
         "to": {
-          "description": "A map spot MAP/SPOT (`find` of kind place gives them), or a target\nof Link's map: a placement's hash, a point `x,y,z` or a name it\nplaces once.",
+          "description": "Where to: a map spot MAP/SPOT, as `find` of kind place gives it, or\na target of Link's map: a placement's hash, a point `x,y,z` or a\nname it places once. For example `-40,118,20`.",
           "type": "string"
         }
       },

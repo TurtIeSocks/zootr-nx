@@ -86,10 +86,7 @@ async fn start_says_the_open_question_and_the_card() {
     assert_eq!(evidence["open"]["question"], 1, "{said}");
     assert_eq!(evidence["open"]["ask"], "Does the fake door open?");
     assert_eq!(evidence["card"], CARD);
-    assert_eq!(
-        evidence["seed"], 7,
-        "a seed a client reads exactly stays a number"
-    );
+    assert_eq!(evidence["seed"], "7", "a seed is an id: text");
     client.cancel().await.unwrap();
 }
 
@@ -174,7 +171,7 @@ async fn after_a_busy_act_acts_are_refused_until_dismiss_reads_the_screen_quiet(
             Duration::from_secs(10),
             Nothing {},
             pending,
-            |_, _| Ok(()),
+            |_, _, _| Ok(()),
             verb,
         )
     };
@@ -214,7 +211,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
     let acting = server.clone();
     let first = tokio::spawn(async move {
         let act = Duration::from_secs(10);
-        let ready = |_: &Runner, _| Ok(());
+        let ready = |_: &Runner, _: &Known, _| Ok(());
         (acting.playing(
             "FakeAct",
             Role::Act,
@@ -240,7 +237,7 @@ async fn an_act_cancelled_mid_way_leaves_the_screen_busy_for_the_next_act() {
         Duration::from_secs(10),
         Nothing {},
         std::future::pending(),
-        |_, _| Ok(()),
+        |_, _, _| Ok(()),
         verb,
     );
     let next = next.await.structured_content.unwrap();

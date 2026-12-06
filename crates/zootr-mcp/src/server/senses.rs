@@ -8,6 +8,7 @@ use rmcp::{schemars, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use zootr::gamedata::GameData;
+use zootr_live::dev::checked::Checked;
 use zootr_live::nav::shove;
 use zootr_live::{around, dev, find};
 
@@ -16,6 +17,7 @@ use crate::boxes::Role;
 use crate::run::Runner;
 use crate::said::Said;
 use crate::slot::Reached;
+use crate::world::Known;
 
 pub(super) const AROUND: Tool = played!(around, Role::Sense, None);
 pub(super) const READ: Tool = played!(read, Role::Sense, None);
@@ -24,23 +26,26 @@ pub(super) const FIND: Tool = played!(find, Role::Sense, None);
 /// `around`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Surveying {
-    /// How far to look, in m, measured flat: above zero.
+    /// How far to look around Link, in m, measured flat: above zero. For
+    /// example `12`.
     pub radius: f32,
 }
 
 /// `read`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Reading {
-    /// GameData names (`find` of kind flag gives them), or a placement's
-    /// hash, which reads whether its check is taken.
+    /// What to read: GameData names, as `find` of kind flag gives them, or
+    /// placement hashes, each read as whether its check is taken. For
+    /// example `["12345678901234567890"]`.
     pub names: Vec<String>,
 }
 
 /// `find`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Finding {
-    /// Part of a name, or a near miss of one.
+    /// Part of a name, or a near miss of one. For example `chest`.
     pub text: String,
+    /// Which names to look through. For example `thing`.
     pub kind: find::Kind,
 }
 
@@ -54,47 +59,51 @@ impl Server {
         Parameters(surveying): Parameters<Surveying>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready =
-            |_: &Runner, surveying: Surveying| argued("radius", shove::positive(surveying.radius));
+        let ready = |_: &Runner, _: &Known, surveying: Surveying| {
+            argued("radius", shove::positive(surveying.radius))
+        };
         let verb = |game: Reached, _: &Runner, radius| {
             let (romfs, dump) = (game.reader.romfs(), game.reader.game());
             let surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
-            Ok(told(true, "surveyed", &surveyed))
+            Ok(told(
+                true,
+                "surveyed",
+                surveyed_line(&surveyed, radius),
+                &surveyed,
+            ))
         };
         self.reaching(AROUND, surveying, &context, ready, verb)
             .await
     }
 
     #[tool(
-        description = "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken. Every name is checked before any is read."
+        description = "Each value the game holds now, by its GameData name: its kind, what it takes, its default and what it holds. A placement's hash reads whether its check is taken: true, false, or no `checked` where the check has no flag. Every name is checked before the game is read."
     )]
     async fn read(
         &self,
         Parameters(reading): Parameters<Reading>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, reading: Reading| match reading.names.is_empty() {
-            true => Err(Said::refused("nothing to read", "give at least one name").into()),
-            false => Ok(reading.names),
-        };
+        let ready = |_: &Runner, known: &Known, reading: Reading| asked(&known.gd, reading.names);
         self.reaching(READ, reading, &context, ready, values).await
     }
 
     #[tool(
-        description = "The exact names the other tools take, from part of one, best first: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read takes)."
+        description = "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances) or flag (the GameData names read and warp's hold take). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more."
     )]
     async fn find(
         &self,
         Parameters(finding): Parameters<Finding>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |_: &Runner, finding: Finding| {
+        let ready = |_: &Runner, _: &Known, finding: Finding| {
             argued("text", find::asked(&finding.text)).map(|()| finding)
         };
         let verb = |game: Reached, _: &Runner, Finding { text, kind }| {
             let romfs = game.reader.romfs();
+            // A game is up: where Link is is read, or the find gives up.
             let here = match kind {
-                find::Kind::Thing => find::Here::read(game.dev, romfs).ok(),
+                find::Kind::Thing => Some(find::Here::read(game.dev, romfs)?),
                 _ => None,
             };
             Ok(found(&find::find(romfs, &text, kind, here.as_ref())?))
@@ -103,46 +112,164 @@ impl Server {
     }
 }
 
+/// `around`'s line: how much it saw, and where.
+fn surveyed_line(surveyed: &around::Surveyed, radius: f32) -> String {
+    let things = &surveyed.things;
+    let more = match things.left {
+        0 => String::new(),
+        n => format!(" and {n} more"),
+    };
+    format!(
+        "{} things{more} and {} ground lines within {radius} m of Link in {}",
+        things.things.len(),
+        surveyed.ground.len(),
+        surveyed.map
+    )
+}
+
 /// `find`'s answer: done with the names found, else given up.
 fn found(found: &find::Found) -> Said {
-    match found.hits.is_empty() {
-        true => told(false, "nothing found", found),
-        false => told(true, "found", found),
+    let find::Found {
+        text,
+        kind,
+        searched,
+        hits,
+        left,
+    } = found;
+    let place = searched.as_ref().map_or(String::new(), |s| format!(" {s}"));
+    match hits.is_empty() {
+        true => {
+            let why = format!("no {kind} is named like {text}{place}");
+            told(false, "nothing found", why, found)
+        }
+        false => {
+            let more = match left {
+                0 => String::new(),
+                n => format!(" and {n} more"),
+            };
+            let why = format!("{} {kind} names like {text}{more}{place}", hits.len());
+            told(true, "found", why, found)
+        }
     }
 }
 
-/// `read`'s verb: every name checked by the installed seed's GameData,
-/// then each read, a placement's hash as its check.
-fn values(game: Reached, _: &Runner, names: Vec<String>) -> anyhow::Result<Said> {
-    let romfs = game.reader.romfs();
-    let gd = GameData::installed(romfs)?;
-    let unknown: Vec<String> = (names.iter())
-        .filter(|name| name.parse::<u64>().is_err())
-        .filter_map(|name| gd.info(name).err())
-        .map(|e| format!("{e:#}"))
+/// One thing `read` reads: a placement's check by its hash, or a value by
+/// its GameData name.
+#[derive(Debug, PartialEq)]
+enum Asked {
+    Check(u64),
+    Value(String),
+}
+
+/// What `read` reads of `names`, each a hash or a name `gd` has: refused
+/// whole if any name isn't, before the game is reached.
+fn asked(gd: &GameData, names: Vec<String>) -> Result<Vec<Asked>, Box<Said>> {
+    if names.is_empty() {
+        return Err(Said::refused("nothing to read", "give at least one name").into());
+    }
+    let asked: Vec<Asked> = (names.into_iter())
+        .map(|name| match name.parse() {
+            Ok(hash) => Asked::Check(hash),
+            Err(_) => Asked::Value(name),
+        })
         .collect();
-    if !unknown.is_empty() {
-        return Ok(Said::refused("unknown name", unknown.join("; ")));
+    let unknown: Vec<String> = (asked.iter())
+        .filter_map(|asked| match asked {
+            Asked::Value(name) => gd.info(name).err().map(|e| format!("{e:#}")),
+            Asked::Check(_) => None,
+        })
+        .collect();
+    match unknown.is_empty() {
+        true => Ok(asked),
+        false => {
+            let said = Said {
+                evidence: Some(json!({ "unknown": unknown })),
+                ..Said::refused("unknown name", unknown.join("; "))
+            };
+            Err(said.into())
+        }
     }
-    let (mut lines, mut read) = (vec![], vec![]);
-    for name in &names {
-        let (line, value) = match name.parse::<u64>() {
-            Ok(hash) => {
-                let checked = game.dev.checked(romfs, hash)?.to_string();
-                (checked.clone(), json!({ "name": name, "checked": checked }))
-            }
-            Err(_) => {
-                let value = dev::value(&gd, name, Some(game.dev.game()))?;
-                let line = value.to_string().replace('\n', ", ");
-                (line, json!({ "name": name, "value": value }))
-            }
-        };
-        lines.push(format!("{name}: {line}"));
-        read.push(value);
+}
+
+/// One thing `read` read.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum Read {
+    /// A placement's check: `checked` whether it is taken, absent where it
+    /// has no flag, which `flag` says.
+    Check {
+        name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        checked: Option<bool>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        flag: Option<String>,
+    },
+    Value {
+        name: String,
+        value: dev::Value,
+    },
+}
+
+/// `read`'s verb: the hashes' checks read together, by the run's GameData,
+/// then each name's value.
+fn values(game: Reached, _: &Runner, asked: Vec<Asked>) -> anyhow::Result<Said> {
+    let Reached {
+        dev, reader, gd, ..
+    } = game;
+    let checks = |hashes: &[u64]| dev.checks(reader.romfs(), gd, hashes);
+    let value = |name: &str| dev::value(gd, name, Some(dev.game()));
+    read_out(asked, checks, value)
+}
+
+/// `read`'s answer to `asked`: `checks` reads every hash's check at once,
+/// `value` each name's value. Any read that fails fails the answer.
+fn read_out(
+    asked: Vec<Asked>,
+    checks: impl FnOnce(&[u64]) -> anyhow::Result<Vec<Checked>>,
+    mut value: impl FnMut(&str) -> anyhow::Result<dev::Value>,
+) -> anyhow::Result<Said> {
+    let hashes: Vec<u64> = (asked.iter())
+        .filter_map(|asked| match asked {
+            Asked::Check(hash) => Some(*hash),
+            Asked::Value(_) => None,
+        })
+        .collect();
+    let mut checked = match hashes.is_empty() {
+        true => vec![],
+        false => checks(&hashes)?,
     }
+    .into_iter();
+    let mut read = vec![];
+    for asked in asked {
+        read.push(match asked {
+            Asked::Check(hash) => {
+                let check = checked.next().expect("a check for each hash");
+                let (checked, flag) = match check {
+                    Checked::Is(set) => (Some(set), None),
+                    none => (None, Some(none.to_string())),
+                };
+                let name = hash.to_string();
+                Read::Check {
+                    name,
+                    checked,
+                    flag,
+                }
+            }
+            Asked::Value(name) => Read::Value {
+                value: value(&name)?,
+                name,
+            },
+        });
+    }
+    let names: Vec<&str> = (read.iter())
+        .map(|read| match read {
+            Read::Check { name, .. } | Read::Value { name, .. } => name.as_str(),
+        })
+        .collect();
+    let why = format!("{} read: {}", read.len(), names.join(", "));
     Ok(Said {
         evidence: Some(json!(read)),
-        ..Said::done("read", lines.join("; "))
+        ..Said::done("read", why)
     })
 }
 
@@ -167,6 +294,11 @@ mod tests {
             ("around", json!({ "radius": 0.0 }), "bad radius"),
             ("around", json!({ "radius": -3.0 }), "bad radius"),
             ("read", json!({ "names": [] }), "nothing to read"),
+            (
+                "read",
+                json!({ "names": ["FakeFlag_Done", "FakeFlag_Gone", "7"] }),
+                "unknown name",
+            ),
             ("find", json!({ "text": " ", "kind": "item" }), "bad text"),
         ] {
             unread(&client, &world, tool, args, outcome).await;
@@ -219,14 +351,18 @@ mod tests {
                 carried: 0,
             },
         };
-        let said = told(true, "surveyed", &surveyed).result();
+        let why = surveyed_line(&surveyed, 8.0);
+        let said = told(true, "surveyed", why, &surveyed).result();
         let said = said.structured_content.unwrap();
         assert_eq!(
             said["evidence"]["things"][0]["hash"],
             HASH.to_string(),
             "{said}"
         );
-        assert!(!said["why"].as_str().unwrap().contains('\n'), "{said}");
+        assert_eq!(
+            said["why"],
+            "1 things and 0 ground lines within 8 m of Link in FakeHill_Child"
+        );
     }
 
     #[test]
@@ -252,10 +388,57 @@ mod tests {
             "{said}"
         );
         assert_eq!(said["outcome"], "found", "{said}");
+        assert_eq!(said["why"], "1 thing names like fake", "{said}");
         let none: Value = json!(found(&made(vec![])));
         assert_eq!(
             (&none["kind"], &none["outcome"]),
             (&json!("gave up"), &json!("nothing found"))
         );
+    }
+
+    #[test]
+    fn read_checks_every_name_first_then_reads_the_hashes_together() {
+        let gd = GameData::default().with_bool("FakeFlag_Done");
+        let names = |names: &[&str]| names.iter().map(|n| n.to_string()).collect();
+        let refused = asked(&gd, names(&["FakeFlag_Done", "FakeFlag_Gone"])).unwrap_err();
+        assert_eq!(refused.outcome, "unknown name", "{refused}");
+        let unknown = &refused.evidence.unwrap()["unknown"];
+        let unknown = unknown.as_array().unwrap();
+        assert_eq!(unknown.len(), 1, "only the name it lacks: {unknown:?}");
+        let lacked = unknown[0].as_str().unwrap();
+        assert!(
+            lacked.ends_with(" no entry named or hashed FakeFlag_Gone. Nearest: FakeFlag_Done"),
+            "{lacked}"
+        );
+        let asked = asked(&gd, names(&["7", "FakeFlag_Done", "8", "9"])).unwrap();
+        assert_eq!(asked[1], Asked::Value("FakeFlag_Done".into()));
+        let checks = |hashes: &[u64]| {
+            assert_eq!(hashes, [7, 8, 9], "read together, once");
+            Ok(vec![Checked::Is(true), Checked::Is(false), Checked::NoFlag])
+        };
+        let value = |name: &str| {
+            Ok(dev::Value {
+                info: gd.info(name)?,
+                game: true,
+                live: Some("false".into()),
+                expr: None,
+            })
+        };
+        let said = read_out(asked, checks, value).unwrap();
+        assert_eq!(said.why, "4 read: 7, FakeFlag_Done, 8, 9");
+        let read = said.evidence.unwrap();
+        assert_eq!(read[0], json!({ "name": "7", "checked": true }));
+        assert_eq!(read[1]["value"]["live"], "false");
+        assert_eq!(read[2], json!({ "name": "8", "checked": false }));
+        assert_eq!(read[3], json!({ "name": "9", "flag": "no flag" }));
+    }
+
+    #[test]
+    fn a_read_that_fails_fails_the_answer() {
+        let asked = vec![Asked::Value("FakeFlag_Done".into())];
+        let checks = |_: &[u64]| unreachable!("no hash was asked");
+        let lost = |_: &str| anyhow::bail!("the fake game was lost");
+        let err = read_out(asked, checks, lost).unwrap_err();
+        assert_eq!(err.to_string(), "the fake game was lost");
     }
 }

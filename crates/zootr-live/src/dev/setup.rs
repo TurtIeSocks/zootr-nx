@@ -374,11 +374,15 @@ impl fmt::Display for Value {
 }
 
 /// What `name` is and what it holds in `game`, read from memory without
-/// the hook.
+/// the hook. A read that fails fails it: only a value the game says it
+/// doesn't hold is none.
 pub fn value(gd: &GameData, name: &str, game: Option<&Game>) -> Result<Value> {
     let info = gd.info(name)?;
     let hash = live::hash(name)?;
-    let live = game.and_then(|g| g.get(gd, hash).ok());
+    let live = match game.map(|g| g.get(gd, hash)).transpose() {
+        Err(e) if e.is::<live::Unheld>() => None,
+        read => read?,
+    };
     Ok(Value {
         info,
         game: game.is_some(),

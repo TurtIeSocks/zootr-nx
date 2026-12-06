@@ -51,7 +51,7 @@ mod warp;
 
 pub use event::Started;
 pub use hide::Near;
-pub use place::{Place, known, other_age, places, spots, twin};
+pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{Applied, Goal, Value, near, refusals, value};
 use setup::{Grant, KeyCounter, grants, key_counter, plan_give};

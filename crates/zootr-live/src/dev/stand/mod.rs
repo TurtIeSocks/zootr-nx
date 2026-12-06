@@ -113,6 +113,9 @@ impl Serialize for Spot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
+#[schemars(
+    description = "Where by a thing Link lands: auto (where he can use it, else the first spot in bounds), on one of its sides as it faces, on top of it, or below it."
+)]
 pub enum WarpSpot {
     Auto,
     Front,

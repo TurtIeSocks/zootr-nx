@@ -19,7 +19,7 @@ use crate::fake::Fakes;
 use crate::frame::Reach;
 use crate::shots::{Files, Shots};
 use crate::start::Start;
-use crate::world::{Seeded, Times, World};
+use crate::world::{Known, Seeded, Times, World};
 
 /// The slot the fake queue grants.
 pub const SLOT: &str = "FakeSlot";
@@ -432,8 +432,8 @@ minutes = 10
         Ok(vec!["switches: on: health".into()])
     }
 
-    fn reach(&self) -> Result<Reach> {
-        Ok(self.fakes.reach())
+    fn reach(&self) -> Result<(Reach, Arc<Known>)> {
+        Ok((self.fakes.reach(), crate::fake::known()))
     }
 
     fn now(&self) -> Instant {

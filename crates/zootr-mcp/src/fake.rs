@@ -9,9 +9,11 @@ use std::time::Duration;
 
 use anyhow::{Result, bail, ensure};
 use tokio::sync::mpsc;
+use zootr::gamedata::GameData;
+use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{Goal, State, Switches};
+use zootr_live::dev::{Goal, Place, State, Switches};
 use zootr_live::live::Deadline;
 
 use zootr_live::nav::bounds::{Under, Verdict, Where};
@@ -19,6 +21,37 @@ use zootr_live::target;
 
 use crate::frame::{Play, Reach, Run};
 use crate::slot::Reached;
+use crate::world::Known;
+
+/// The fake game's names: one Bool, `FakeFlag_Done`, and one map spot,
+/// `FakeHill_Child/FakeSpot`. No game files.
+pub fn known() -> Arc<Known> {
+    let spot = Place::parse("FakeHill_Child/FakeSpot").expect("a map spot");
+    Arc::new(Known {
+        gd: Arc::new(GameData::default().with_bool("FakeFlag_Done")),
+        places: [spot].into(),
+        files: None,
+    })
+}
+
+/// A typed refusal of the library's.
+#[derive(Clone)]
+pub enum Refusal {
+    Target(target::Refused),
+    Warp(arrive::Refused),
+}
+
+impl From<target::Refused> for Refusal {
+    fn from(refused: target::Refused) -> Self {
+        Self::Target(refused)
+    }
+}
+
+impl From<arrive::Refused> for Refusal {
+    fn from(refused: arrive::Refused) -> Self {
+        Self::Warp(refused)
+    }
+}
 
 /// What the fake game does on a call. Past its script, it answers.
 #[derive(Clone, Copy)]
@@ -45,7 +78,7 @@ pub struct Fakes {
     /// Times a verb asked for the game's parts, which a fake has none of.
     pub reaches: Arc<AtomicUsize>,
     /// What the library refuses a verb that asks for the game's parts.
-    refused: Arc<Mutex<Option<target::Refused>>>,
+    refused: Arc<Mutex<Option<Refusal>>>,
     /// The map Link is on.
     map: Arc<Mutex<String>>,
     /// The map Link's settle ends on, once.
@@ -86,7 +119,7 @@ impl Fakes {
             enters,
             entered: Arc::new(tokio::sync::Mutex::new(entered)),
         };
-        (Run::new(fakes.reach()), fakes)
+        (Run::new(fakes.reach(), known()), fakes)
     }
 
     /// How a run reaches these games.
@@ -136,9 +169,9 @@ impl Fakes {
     }
 
     /// A verb that asks for the game's parts is refused `refused` from now
-    /// on, as the library refuses a target.
-    pub fn refusing(&self, refused: target::Refused) {
-        *self.refused.lock().unwrap() = Some(refused);
+    /// on, as the library refuses a target or a warp.
+    pub fn refusing(&self, refused: impl Into<Refusal>) {
+        *self.refused.lock().unwrap() = Some(refused.into());
     }
 
     /// Let a call that [`Act::Waits`] answer.
@@ -266,8 +299,10 @@ impl Play for Fake {
 
     fn reached(&mut self) -> Result<Reached<'_>> {
         self.fakes.reaches.fetch_add(1, Ordering::SeqCst);
-        if let Some(refused) = self.fakes.refused.lock().unwrap().clone() {
-            return Err(refused.into());
+        match self.fakes.refused.lock().unwrap().clone() {
+            Some(Refusal::Target(refused)) => return Err(refused.into()),
+            Some(Refusal::Warp(refused)) => return Err(refused.into()),
+            None => {}
         }
         bail!("the fake game has no parts a verb takes")
     }

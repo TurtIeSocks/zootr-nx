@@ -24,15 +24,22 @@ pub const MOST: usize = 20;
     Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ValueEnum, schemars::JsonSchema,
 )]
 #[serde(rename_all = "lowercase")]
+#[schemars(description = "Which names to look through.")]
 pub enum Kind {
     /// What `give` and a start take.
+    #[schemars(description = "Item names, as a start gives them.")]
     Item,
     /// The map spots `teleport` takes, `MAP/SPOT`.
+    #[schemars(description = "Map spots MAP/SPOT, as warp takes them.")]
     Place,
     /// What a target names: the placements of Link's map, with their
     /// hashes, else every placed actor's name.
+    #[schemars(
+        description = "The placements of Link's map with their hashes and distances, as go, use and warp take them."
+    )]
     Thing,
     /// The GameData names `set` and `read` take.
+    #[schemars(description = "GameData names, as read and warp's hold take them.")]
     Flag,
 }
 
@@ -214,24 +221,30 @@ fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
         .collect()
 }
 
-/// The placements of `here` whose actor's name matches `text`: the names
-/// best first, and a name's placements nearest Link first.
+/// The placements of `here` whose actor's name matches `text`, by how
+/// it matches (the exact name, then names holding it, then near misses),
+/// and within each nearest Link first.
 fn things(text: &str, here: &Here) -> Vec<Hit> {
     let hashed: Vec<&Placement> = here.placed.iter().filter(|p| p.hash.is_some()).collect();
     let names = ranked(text, hashed.iter().map(|p| p.name.as_str()));
+    let lower = text.to_lowercase();
+    let how = |name: &str| match name {
+        _ if name == text => 0,
+        _ if name.to_lowercase().contains(&lower) => 1,
+        _ => 2,
+    };
     let away = |p: &Placement| distance(here.link, p.pose.at);
-    names
-        .into_iter()
-        .flat_map(|name| {
-            let mut of: Vec<&Placement> =
-                hashed.iter().copied().filter(|p| p.name == name).collect();
-            of.sort_by(|a, b| away(a).total_cmp(&away(b)));
-            of.into_iter().map(|p| Hit {
-                name: name.into(),
-                kind: Kind::Thing,
-                hash: p.hash,
-                distance: Some(away(p)),
-            })
+    let mut matched: Vec<(u8, f32, &Placement)> = (hashed.into_iter())
+        .filter(|p| names.contains(&p.name.as_str()))
+        .map(|p| (how(&p.name), away(p), p))
+        .collect();
+    matched.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    (matched.into_iter())
+        .map(|(_, distance, p)| Hit {
+            name: p.name.clone(),
+            kind: Kind::Thing,
+            hash: p.hash,
+            distance: Some(distance),
         })
         .collect()
 }
@@ -395,6 +408,28 @@ mod tests {
             searched(Kind::Item, Some(&here)),
             None,
             "only things are anywhere"
+        );
+    }
+
+    #[test]
+    fn things_matched_alike_are_nearest_first_whatever_their_names() {
+        let here = Here {
+            placed: vec![
+                placed("Obj_FakeChestBig", Some(1), [9.0, 0.0, 0.0]),
+                placed("Obj_FakeChest", Some(2), [6.0, 0.0, 0.0]),
+                placed("Obj_FakeChestSmall", Some(3), [2.0, 0.0, 0.0]),
+                placed("Obj_FakeChest", Some(4), [4.0, 0.0, 0.0]),
+            ],
+            link: [0.0; 3],
+            map: "FakeHill_Child".into(),
+        };
+        let hashes: Vec<_> = (things("Obj_FakeChest", &here).iter())
+            .map(|h| h.hash.unwrap())
+            .collect();
+        assert_eq!(
+            hashes,
+            [4, 2, 3, 1],
+            "the exact name, then the rest by distance"
         );
     }
 

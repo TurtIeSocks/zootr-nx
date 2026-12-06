@@ -38,13 +38,15 @@ impl fmt::Display for Verdict {
 /// `answer`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Answer {
-    /// The open question's number, from 1.
+    /// The open question's number, from 1. For example `1`.
     pub question: usize,
+    /// Yes, no or couldn't test. For example `yes`.
     pub verdict: Verdict,
-    /// The ids of this run's frames the verdict rests on (`f003`): at
-    /// least one.
+    /// The ids of this run's frames the verdict rests on: at least one. For
+    /// example `["f003"]`.
     pub frames: Vec<String>,
-    /// What was seen, in a line or two.
+    /// What was seen, in a line or two. For example `the door opened on the
+    /// first press`.
     #[serde(default)]
     pub note: String,
 }

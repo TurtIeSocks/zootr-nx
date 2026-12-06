@@ -27,7 +27,7 @@ use crate::said::{Kind, Link, Said};
 use crate::shots::Files;
 use crate::slot::Reached;
 use crate::stream::Ended;
-use crate::world::{Times, World};
+use crate::world::{Known, Times, World};
 
 /// The control card: what each button does, for a player.
 pub(crate) const CARD: &str = include_str!("../card.txt");
@@ -75,7 +75,7 @@ const ANSWER: Tool = played!(answer, Role::Neither, None);
 const DISMISS: Tool = played!(dismiss, Role::Clears, Some(Duration::from_secs(30)));
 
 /// The tools on the run's game. `start` and `finish` run alone.
-const PLAYED: [Tool; 11] = [
+const PLAYED: &[Tool] = &[
     STATE,
     SEE,
     FRAME,
@@ -109,19 +109,23 @@ pub struct Server {
     frame: Arc<Frame>,
     sense: Duration,
     runner: Arc<Runner>,
+    /// Built once: the handler routes every call and list by it.
+    tools: Arc<ToolRouter<Self>>,
 }
 
 /// `start`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Named {
     /// The start to run: NAME, for NAME.toml in the server's starts folder.
+    /// For example `door-opens`.
     pub name: String,
 }
 
 /// `finish`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Finishing {
-    /// What surprised you in the run, each a plain fact.
+    /// What surprised you in the run, each a plain fact. For example
+    /// `["the door opened before the switch was hit"]`.
     #[serde(default)]
     pub surprises: Vec<String>,
 }
@@ -129,16 +133,18 @@ pub struct Finishing {
 /// `see`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Seeing {
-    /// An earlier frame of this run by its id (`f003`). Now when left out.
+    /// An earlier frame of this run by its id, now when left out. For
+    /// example `f003`.
     pub frame: Option<String>,
 }
 
 /// `frame`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Framing {
-    /// The evidence's name, one plain word: its file is NAME.jpg.
+    /// The evidence's name, one plain word: its file is NAME.jpg. For
+    /// example `opened`.
     pub name: String,
-    /// What the frame shows.
+    /// What the frame shows. For example `the chest open, its item held up`.
     #[serde(default)]
     pub caption: String,
 }
@@ -153,6 +159,7 @@ impl Server {
             frame,
             sense,
             runner: Arc::new(runner),
+            tools: Arc::new(Self::tools()),
         }
     }
 
@@ -182,13 +189,13 @@ impl Server {
     }
 
     /// `verb` on the run's game as `tool`, with its role and budget,
-    /// handed what `ready` makes of `args`.
+    /// handed what `ready` makes of `args` by the run's [`Known`].
     async fn played<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
         tool: Tool,
         args: A,
         context: &RequestContext<RoleServer>,
-        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        ready: impl FnOnce(&Runner, &Known, A) -> Result<R, Box<Said>> + Send,
         verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
         let Tool {
@@ -201,10 +208,11 @@ impl Server {
 
     /// `verb` on the run's game as `tool`, a `role`, within `budget`,
     /// once the gate lets it and `ready` takes `args` from the run's
-    /// records alone: what it refuses never reaches the game. Then an
-    /// act's frame saved as it ends and the answer completed from the
-    /// game, all timed as the call. A verb that still refuses did
-    /// nothing: no frame, no reads, the latch as it was.
+    /// records and what it knows of the game alone: what it refuses never
+    /// reaches the game. Then an act's frame saved as it ends and the
+    /// answer completed from the game, all timed as the call, the verb a
+    /// part named as the tool. A verb that still refuses did nothing: no
+    /// frame, no reads, the latch as it was.
     #[allow(clippy::too_many_arguments)]
     async fn playing<A: Serialize + Send + 'static, R: Send + 'static>(
         &self,
@@ -213,14 +221,14 @@ impl Server {
         budget: Duration,
         args: A,
         cancelled: impl Future<Output = ()>,
-        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        ready: impl FnOnce(&Runner, &Known, A) -> Result<R, Box<Said>> + Send,
         verb: impl FnOnce(&mut dyn Play, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
         let logged = json!(args);
         let runner = self.runner.clone();
         let verb = move |game: &mut dyn Play, ready| {
             let was = runner.boxes.acting(role);
-            let said = answered(verb(game, &runner, ready))?;
+            let said = answered(crate::timings::part(tool, || verb(game, &runner, ready)))?;
             if said.kind == Kind::Refused {
                 runner.boxes.refused(was);
                 return Ok(said);
@@ -234,9 +242,9 @@ impl Server {
             runner.boxes.saw(role, said.open);
             Ok(said)
         };
-        let gate = || match self.runner.boxes.gate(role, self.runner.world.now()) {
+        let gate = |known: &Known| match self.runner.boxes.gate(role, self.runner.world.now()) {
             Some(refused) => Err(refused.into()),
-            None => ready(&self.runner, args),
+            None => ready(&self.runner, known, args),
         };
         let said = (self.frame)
             .gated(tool, budget, cancelled, gate, verb)
@@ -251,7 +259,7 @@ impl Server {
         tool: Tool,
         args: A,
         context: &RequestContext<RoleServer>,
-        ready: impl FnOnce(&Runner, A) -> Result<R, Box<Said>> + Send,
+        ready: impl FnOnce(&Runner, &Known, A) -> Result<R, Box<Said>> + Send,
         verb: impl FnOnce(Reached<'_>, &Runner, R) -> anyhow::Result<Said> + Send + 'static,
     ) -> CallToolResult {
         let verb =
@@ -343,7 +351,7 @@ impl Server {
         Parameters(answer): Parameters<Answer>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |runner: &Runner, answer| runner.answerable(answer);
+        let ready = |runner: &Runner, _: &Known, answer| runner.answerable(answer);
         let verb = |game: &mut dyn Play, runner: &Runner, ready| runner.answered(game, ready);
         self.played(ANSWER, answer, &context, ready, verb).await
     }
@@ -356,7 +364,7 @@ impl Server {
             let (stated, placed) = game.read()?;
             Ok(read(stated, placed))
         };
-        self.played(STATE, Nothing {}, &context, |_, _| Ok(()), verb)
+        self.played(STATE, Nothing {}, &context, |_, _, _| Ok(()), verb)
             .await
     }
 
@@ -368,7 +376,7 @@ impl Server {
         Parameters(seeing): Parameters<Seeing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |runner: &Runner, seeing: Seeing| {
+        let ready = |runner: &Runner, _: &Known, seeing: Seeing| {
             (seeing.frame.map(|cited| runner.shots.cited(&cited))).transpose()
         };
         let verb = |game: &mut dyn Play, runner: &Runner, cited: Option<String>| {
@@ -404,7 +412,7 @@ impl Server {
         Parameters(framing): Parameters<Framing>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        let ready = |runner: &Runner, framing: Framing| {
+        let ready = |runner: &Runner, _: &Known, framing: Framing| {
             let name = &framing.name;
             let id = name
                 .strip_prefix('f')
@@ -450,7 +458,7 @@ impl Server {
                 ..said
             })
         };
-        self.played(DISMISS, Nothing {}, &context, |_, _| Ok(()), verb)
+        self.played(DISMISS, Nothing {}, &context, |_, _, _| Ok(()), verb)
             .await
     }
 }
@@ -471,7 +479,7 @@ fn instructions() -> String {
     )
 }
 
-#[tool_handler(router = Self::tools())]
+#[tool_handler(router = self.tools)]
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         let tools = ServerCapabilities::builder().enable_tools().build();
@@ -487,10 +495,9 @@ fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
     read.map_err(|e| Said::refused(&format!("bad {what}"), format!("{e:#}")).into())
 }
 
-/// The answer a verb's typed `result` gives, `done` or not, as `outcome`:
-/// its lines as the why, all of it as the evidence.
-fn told<T: Serialize + std::fmt::Display>(done: bool, outcome: &str, result: &T) -> Said {
-    let why = result.to_string().replace('\n', "; ");
+/// The answer a verb's typed `result` gives, `done` or not, as `outcome`
+/// for the one line `why`: the result is the evidence.
+fn told(done: bool, outcome: &str, why: String, result: &impl Serialize) -> Said {
     let said = match done {
         true => Said::done(outcome, why),
         false => Said::gave_up(outcome, why),
@@ -499,6 +506,12 @@ fn told<T: Serialize + std::fmt::Display>(done: bool, outcome: &str, result: &T)
         evidence: Some(json!(result)),
         ..said
     }
+}
+
+/// The first line `result` says of itself.
+fn first(result: &impl std::fmt::Display) -> String {
+    let said = result.to_string();
+    said.lines().next().unwrap_or_default().to_owned()
 }
 
 /// `state`'s answer from the game's, with the verdict on where Link
@@ -581,18 +594,16 @@ mod tests {
         assert_eq!(info.instructions.as_deref(), Some(&*instructions()));
         let tools = client.list_all_tools().await.unwrap();
         let names: Vec<_> = tools.iter().map(|t| &*t.name).collect();
-        let all = [
-            "answer", "around", "dismiss", "find", "finish", "frame", "go", "read", "see", "start",
-            "state", "use", "warp",
-        ];
-        assert_eq!(names, all);
         let mut played: Vec<_> = PLAYED
             .iter()
             .map(|t| t.name)
             .chain(["start", "finish"])
             .collect();
         played.sort();
-        assert_eq!(played, all, "every tool on the game has its role");
+        assert_eq!(
+            names, played,
+            "every tool on the game has its row, every row its tool"
+        );
         let said = call(&client, "state").await;
         assert_eq!(said["kind"], "done");
         let link = json!({
@@ -763,14 +774,19 @@ mod tests {
             instructions.len()
         );
         assert!(instructions.ends_with(CARD));
-        assert!(
-            instructions
-                .contains("The senses (state, see, frame, around, read, find) and answer work")
-        );
-        assert!(
-            instructions.contains("The acts (dismiss, warp, go, use) don't"),
-            "{instructions}"
-        );
+        let listed = |from: &str| {
+            let rest = instructions.split(from).nth(1).unwrap();
+            rest[..rest.find(')').unwrap()]
+                .split(", ")
+                .collect::<Vec<_>>()
+        };
+        let mut said = listed("The senses (");
+        said.extend(listed("The acts ("));
+        said.push("answer");
+        said.sort();
+        let mut rows: Vec<_> = PLAYED.iter().map(|t| t.name).collect();
+        rows.sort();
+        assert_eq!(said, rows, "every tool on the game once: {instructions}");
         for row in [
             "- Left stick: walk",
             "- LS click: nothing.",

@@ -203,8 +203,24 @@ fn pull(
     out
 }
 
-/// The route from `from` to `to`. `Err` says `no route` and why when a
-/// spot is off the mesh or the graph has no way between them.
+/// Why there is no route, when it's known: a spot off the mesh. Else the
+/// graph has no way between them.
+#[derive(Debug)]
+pub struct NoRoute(pub Option<&'static str>);
+
+impl fmt::Display for NoRoute {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.0 {
+            Some(why) => write!(f, "no route: {why}"),
+            None => f.write_str("no route"),
+        }
+    }
+}
+
+impl std::error::Error for NoRoute {}
+
+/// The route from `from` to `to`. `Err` is [`NoRoute`] when a spot is off
+/// the mesh or the graph has no way between them.
 pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
     // A map with no mesh of its own (Hyrule Field's is in tiles) is walked
     // in a straight line.
@@ -225,12 +241,12 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
         None => graph
             .locate(from)
             .map(|start| (start, None))
-            .context("no route: no mesh within 1.5 m of Link")?,
+            .ok_or(NoRoute(Some("no mesh within 1.5 m of Link")))?,
     };
     let goal = graph
         .locate(to)
-        .context("no route: no mesh within 1.5 m of the goal")?;
-    let path = search(graph, start.face, goal.face).context("no route")?;
+        .ok_or(NoRoute(Some("no mesh within 1.5 m of the goal")))?;
+    let path = search(graph, start.face, goal.face).ok_or(NoRoute(None))?;
     let mut pulled = pull(graph, from, start.at, &path, goal.at);
     if let Some(via) = swim {
         pulled.insert(1, Waypoint { at: start.at, via });

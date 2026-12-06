@@ -18,8 +18,9 @@ use ounce_formats::Romfs;
 
 use super::Level;
 use crate::dev::Dev;
+use crate::dev::timing::timed;
 use crate::live::Memory;
-use crate::warp;
+use crate::warp::{self, Placement};
 
 /// The last `size` values made, by key, the one used last at the end.
 pub(crate) struct Kept<K, V> {
@@ -86,17 +87,21 @@ impl Key {
 /// A few maps' levels: a map and its neighbours, both ages.
 static LEVELS: Kept<Key, Level> = Kept::new(4);
 
+/// A few maps' placements, by the dump and the map: read from the map's
+/// files, which never change while the dump stays.
+static PLACED: Kept<(PathBuf, String), Vec<Placement>> = Kept::new(4);
+
 /// [`Level::read`] with its collision floors ([`Level::with_floors`]),
 /// built once per map, age and waters.
 pub fn floored<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Arc<Level>> {
     let state = dev.state()?;
-    let placed = warp::placements_in(romfs, &state.map)?;
-    let key = Key::of(
-        game,
-        &state.map,
-        state.child,
-        super::water_flags(dev, &placed),
-    );
+    let placed = timed("placements", || {
+        PLACED.get((game.into(), state.map.clone()), || {
+            warp::placements_in(romfs, &state.map)
+        })
+    })?;
+    let flags = timed("water flags", || super::water_flags(dev, &placed));
+    let key = Key::of(game, &state.map, state.child, flags);
     let (map, child, flags) = (key.map.clone(), key.child, key.flags.clone());
     LEVELS.get(key, || {
         Level::built(romfs, game, &map, child, &flags)?.with_floors(romfs, &[])

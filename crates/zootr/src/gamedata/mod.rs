@@ -224,6 +224,17 @@ impl GameData {
         self
     }
 
+    /// It with a Bool `name`, false by default, for a fake game.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn with_bool(mut self, name: &str) -> Self {
+        let hash = murmur3(name.as_bytes());
+        let default = [((&**field::DEFAULT_VALUE).into(), Byml::Bool(false))];
+        let entry = Byml::Map(default.into_iter().collect());
+        self.entries.insert(hash, ("Bool".into(), entry));
+        self.names.insert(hash, name.into());
+        self
+    }
+
     /// Remember `name` if it hashes to an entry or enum value.
     pub fn learn(&mut self, name: &str) {
         let h = murmur3(name.as_bytes());

@@ -6,7 +6,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::time::Duration;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use serde::Serialize;
 
 use super::stand::{self, Spot, Warped};
@@ -95,23 +95,56 @@ impl fmt::Display for Arrived {
     }
 }
 
+/// Why a warp is refused before anything is sent.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "refused", rename_all = "snake_case")]
+pub enum Refused {
+    /// A target of Link's map, asked beside a thing: that takes a map spot.
+    Near { target: String },
+    /// A target of Link's map, asked as the age he isn't.
+    #[serde(rename = "other age")]
+    OtherAge {
+        target: String,
+        age: Era,
+        asked: Era,
+    },
+}
+
+impl fmt::Display for Refused {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Near { target } => write!(
+                f,
+                "{target} is a target of Link's map: beside one goes with a MAP/SPOT"
+            ),
+            Self::OtherAge { target, age, asked } => write!(
+                f,
+                "Link is {age} and {target} is in his map: a warp as {asked} takes a MAP/SPOT"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for Refused {}
+
 /// Why a warp to `to` asked `near` and as `age` is refused, with Link a
 /// `child` or not (read only when an age is asked), before anything is
 /// sent.
-fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: Option<bool>) -> Option<String> {
+fn refused(to: &To, near: Option<&str>, age: Option<Era>, child: Option<bool>) -> Option<Refused> {
     let To::Target(target) = to else {
         return None;
     };
+    let target = target.to_string();
     if near.is_some() {
-        return Some(format!(
-            "{target} is a target of Link's map: beside one goes with a MAP/SPOT"
-        ));
+        return Some(Refused::Near { target });
     }
     let was = Era::from(child?);
     let asked = age.filter(|a| *a != was)?;
-    Some(format!(
-        "Link is {was} and {target} is in his map: a warp as {asked} takes a MAP/SPOT"
-    ))
+    Some(Refused::OtherAge {
+        target,
+        age: was,
+        asked,
+    })
 }
 
 /// Warp Link to `to` as `age` when given: a map spot teleports (the age
@@ -138,8 +171,8 @@ pub fn arrive<M: Memory>(
         }
         To::Target(target) => {
             let child = age.map(|_| dev.child()).transpose()?;
-            if let Some(why) = refused(to, near, age, child) {
-                bail!(why);
+            if let Some(refused) = refused(to, near, age, child) {
+                return Err(refused.into());
             }
             let resolved = stand::resolve(dev, romfs, game, target, side)?;
             hold::check(dev, hold)?;
@@ -299,9 +332,16 @@ mod tests {
         let target: To = "123".parse().unwrap();
         assert_eq!(refused(&target, None, None, None), None);
         assert_eq!(refused(&target, None, Some(Era::Child), Some(true)), None);
+        let other = refused(&target, None, Some(Era::Adult), Some(true)).unwrap();
         assert_eq!(
-            refused(&target, None, Some(Era::Adult), Some(true)).unwrap(),
+            other.to_string(),
             "Link is child and 123 is in his map: a warp as adult takes a MAP/SPOT"
+        );
+        let json = serde_json::to_value(&other).unwrap();
+        assert_eq!(json["refused"], "other age");
+        assert_eq!(
+            (&json["age"], &json["asked"]),
+            (&"child".into(), &"adult".into())
         );
         assert!(refused(&target, Some("Obj_FakeChest"), None, None).is_some());
         let place: To = "FakeTemple/FakeGate".parse().unwrap();
