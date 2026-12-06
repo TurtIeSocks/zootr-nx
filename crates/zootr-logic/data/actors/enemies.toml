@@ -177,10 +177,11 @@ name = "Enemy Dungeon Boss Koume"
 needs = "kill-koume-kotake"
 sets = "defeat"
 guess = true
-why = "hurt only by her sister's beam, turned back with the Mirror Shield, or a bottle: her table takes Beam and Bottle only"
+why = "hurt only by her sister's beam, turned back with the Mirror Shield: her table takes Beam and Bottle only, and the bottle stays out until play shows it works"
 evidence = [
     "every guide: reflect one sister's beam into the other with the Mirror Shield (thewayfinder spirit-temple.md:487, zeldadungeon spirit-temple.md:236)",
     "her damage table rates Beam and Bottle alone (probe hurts, 2026-12-05); no guide names the bottle",
+    "the maintainer, 2026-12-06: the bottle stays out until play shows it works",
 ]
 
 [[kind]]
@@ -189,10 +190,11 @@ name = "Enemy Dungeon Boss Kotake"
 needs = "kill-koume-kotake"
 sets = "defeat"
 guess = true
-why = "hurt only by her sister's beam, turned back with the Mirror Shield, or a bottle: her table takes Beam and Bottle only"
+why = "hurt only by her sister's beam, turned back with the Mirror Shield: her table takes Beam and Bottle only, and the bottle stays out until play shows it works"
 evidence = [
     "every guide: reflect one sister's beam into the other with the Mirror Shield (thewayfinder spirit-temple.md:487, zeldadungeon spirit-temple.md:236)",
     "her damage table rates Beam and Bottle alone (probe hurts, 2026-12-05); no guide names the bottle",
+    "the maintainer, 2026-12-06: the bottle stays out until play shows it works",
 ]
 
 [[kind]]

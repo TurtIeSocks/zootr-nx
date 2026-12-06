@@ -90,7 +90,7 @@ ability kill-keese-far	6e1d350a2d1cf45f
 ability kill-keese-ice	657e547fc97d285e
 ability kill-keese-ice-far	6e1d350a2d1cf45f
 ability kill-king-dodongo	d124ec0a4a1aff46
-ability kill-koume-kotake	b3eec7d35cc5cceb
+ability kill-koume-kotake	82511cce2b918d0e
 ability kill-leever-fixed	a546e7ba8a691a46
 ability kill-leever-fixed-far	e72f043fc0dfc083
 ability kill-like-like	a546e7ba8a691a46
@@ -2629,7 +2629,7 @@ kind #fa1341ed	06a541d312116aed
 kind #fa316555	3747f55533c8600e
 kind #fa46999c	854d3e3749756854
 kind #fa4feb17	6595492380f6951b
-kind #fa6437b1	874dc3f37ec79181
+kind #fa6437b1	bf030a8281b10739
 kind #fa7aa2f1	ab6a7c7902aa6099
 kind #fa900776	3c880d6370afd751
 kind #facd9fbe	ed7ce09b2688a413
@@ -2638,7 +2638,7 @@ kind #fb1ed61f	0e7d454a8df3a99e
 kind #fb2d92b6	700d646e17d68534
 kind #fb39d3e3	2a1a6f2ca243ff26
 kind #fb5d6002	8ccd57a7ef2e7ade
-kind #fb62d0d6	579c2ba36807a474
+kind #fb62d0d6	168f3876c472a3e1
 kind #fbbb7b77	7f75174cd1d5480a
 kind #fbbbe216	9821f69295be549d
 kind #fbeec797	6e268b0e9262220e
