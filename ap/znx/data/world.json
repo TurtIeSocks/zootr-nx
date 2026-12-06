@@ -22346,12 +22346,19 @@
       }
     },
     {
-      "at": [],
+      "at": [
+        {
+          "place": "market-child",
+          "rule": {
+            "ref": 167
+          }
+        }
+      ],
       "forbid": [],
       "hash": "11528490284966062201",
       "id": 259,
       "name": "Market Potion Shop Item 5",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "ref": 156
       }
@@ -31107,12 +31114,57 @@
       }
     },
     {
-      "at": [],
+      "at": [
+        {
+          "place": "market-child",
+          "rule": {
+            "any": [
+              {
+                "ref": 44
+              },
+              {
+                "all": [
+                  {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "setting": "shopsanity"
+                          },
+                          {
+                            "setting": "shop-price-fixed=40"
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "setting": "shopsanity"
+                          },
+                          {
+                            "ref": 188
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "ref": 167
+                  }
+                ]
+              },
+              {
+                "ref": 154
+              }
+            ]
+          }
+        }
+      ],
       "forbid": [],
       "hash": "16594423016797951568",
       "id": 251,
       "name": "Market Potion Shop Item 1",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "shopsanity"
       }
