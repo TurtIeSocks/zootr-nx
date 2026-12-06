@@ -9,6 +9,7 @@ use zootr::gamedata::GameData;
 use zootr::world::Era;
 use zootr_live::dev::UnknownPlace;
 use zootr_live::dev::arrive;
+use zootr_live::gear;
 use zootr_live::nav::bounds::Where;
 use zootr_live::target;
 
@@ -156,13 +157,16 @@ impl Said {
             (plain(refused), worded(refused))
         } else if let Some(refused) = err.downcast_ref::<arrive::Refused>() {
             (plain(refused), refused.to_string())
+        } else if let Some(refused) = err.downcast_ref::<gear::Refused>() {
+            (plain(refused), unwielded(refused))
         } else {
             let unknown = err.downcast_ref::<UnknownPlace>()?;
             let mut evidence = plain(unknown);
             evidence["refused"] = "unknown place".into();
             (evidence, unarrived(unknown))
         };
-        let outcome = evidence["refused"].as_str().unwrap_or("refused").to_owned();
+        let outcome = evidence["refused"].as_str().unwrap_or("refused");
+        let outcome = outcome.replace('_', " ");
         Some(Self {
             evidence: Some(evidence),
             ..Self::refused(&outcome, why)
@@ -201,10 +205,11 @@ fn texted(value: &mut Value) {
     }
 }
 
-/// `value`, an id or a list of them, each number as its digits.
+/// `value`, an id or a list of them, each whole number as its digits: a
+/// point under an id's key stays numbers.
 fn id(value: &mut Value) {
     match value {
-        Value::Number(n) => *value = Value::String(n.to_string()),
+        Value::Number(n) if !n.is_f64() => *value = Value::String(n.to_string()),
         Value::Array(items) => items.iter_mut().for_each(id),
         _ => texted(value),
     }
@@ -262,6 +267,17 @@ fn worded(refused: &target::Refused) -> String {
              matches, nearest Link first",
             matches.len()
         ),
+    }
+}
+
+/// An item the library refuses, in a line that points to `find` where a
+/// name is wrong.
+fn unwielded(refused: &gear::Refused) -> String {
+    match refused {
+        gear::Refused::Unnamed { .. } => {
+            format!("{refused}. `find` of kind item lists the names it takes")
+        }
+        _ => refused.to_string(),
     }
 }
 
@@ -333,6 +349,39 @@ mod tests {
         assert_eq!(evidence["near"][0]["model"], "13");
         assert_eq!(evidence["count"], big.to_string());
         assert_eq!(evidence["exact"], EXACT);
+        let point = Said {
+            evidence: Some(json!({ "target": [1.5, 2.0, 3.0] })),
+            ..Said::done("FakeDone", "fake")
+        };
+        let evidence = &point.result().structured_content.unwrap()["evidence"];
+        assert_eq!(
+            evidence["target"],
+            json!([1.5, 2.0, 3.0]),
+            "a point is no id"
+        );
+    }
+
+    #[test]
+    fn an_item_the_library_refuses_is_refused_in_words_and_points_to_find_for_a_name() {
+        let unnamed = gear::Refused::Unnamed {
+            item: "FakeSlingshot".into(),
+            closest: vec!["FakeSling".into()],
+        };
+        let said = Said::refusal(&anyhow::Error::new(unnamed)).unwrap();
+        assert_eq!(
+            (said.kind, said.outcome.as_str()),
+            (Kind::Refused, "unnamed")
+        );
+        assert!(
+            said.why
+                .ends_with("`find` of kind item lists the names it takes")
+        );
+        let off = gear::Refused::OffMenu {
+            item: "FakeBag".into(),
+        };
+        let said = Said::refusal(&anyhow::Error::new(off)).unwrap();
+        assert_eq!(said.outcome, "off menu", "{said}");
+        assert_eq!(said.evidence.unwrap()["refused"], "off_menu");
     }
 
     #[test]

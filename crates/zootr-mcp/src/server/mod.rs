@@ -59,7 +59,11 @@ macro_rules! played {
 }
 
 mod acts;
+mod moves;
 mod senses;
+mod things;
+mod wields;
+mod writes;
 
 /// An act's budget: its verb's, and the grace its answer's reads and frame
 /// take after it.
@@ -87,6 +91,16 @@ const PLAYED: &[Tool] = &[
     acts::WARP,
     acts::GO,
     acts::USE,
+    moves::MOVE,
+    moves::FACE,
+    moves::ACT,
+    moves::PRESS,
+    wields::ITEM,
+    wields::OCARINA,
+    things::PUSH,
+    things::SLAY,
+    writes::APPLY,
+    writes::PLAY,
 ];
 
 /// The names of the tools whose role is one of `roles`, as a list.
@@ -269,7 +283,13 @@ impl Server {
 
     /// Every tool: the seven of the run, the senses and the acts.
     fn tools() -> ToolRouter<Self> {
-        Self::tool_router() + Self::senses() + Self::acts()
+        Self::tool_router()
+            + Self::senses()
+            + Self::acts()
+            + Self::moves()
+            + Self::wields()
+            + Self::things()
+            + Self::writes()
     }
 
     /// Progress notes on what `start` does, every [`Times::note`], when
@@ -444,7 +464,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse."
+        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press."
     )]
     async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let verb = |game: &mut dyn Play, _: &Runner, _| {
@@ -474,7 +494,8 @@ fn instructions() -> String {
          answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
          begins with start and ends with finish. The senses ({senses}) and answer work past the \
          run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
-         the screen is busy after an act ({clears} closes it). Every act saves a frame; an \
+         the screen is busy after an act: {clears} go through a busy screen, and dismiss \
+         closes it. apply is the one act that writes to the game. Every act saves a frame; an \
          answer cites frames.\n\n{CARD}"
     )
 }

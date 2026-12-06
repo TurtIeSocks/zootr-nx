@@ -14,6 +14,7 @@ use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{Goal, Place, State, Switches};
+use zootr_live::gear;
 use zootr_live::live::Deadline;
 
 use zootr_live::nav::bounds::{Under, Verdict, Where};
@@ -23,13 +24,14 @@ use crate::frame::{Play, Reach, Run};
 use crate::slot::Reached;
 use crate::world::Known;
 
-/// The fake game's names: one Bool, `FakeFlag_Done`, and one map spot,
-/// `FakeHill_Child/FakeSpot`. No game files.
+/// The fake game's names: one Bool, `FakeFlag_Done`, one map spot,
+/// `FakeHill_Child/FakeSpot`, and one item, `FakeSling`. No game files.
 pub fn known() -> Arc<Known> {
     let spot = Place::parse("FakeHill_Child/FakeSpot").expect("a map spot");
     Arc::new(Known {
         gd: Arc::new(GameData::default().with_bool("FakeFlag_Done")),
         places: [spot].into(),
+        items: vec!["FakeSling".into()],
         files: None,
     })
 }
@@ -39,11 +41,18 @@ pub fn known() -> Arc<Known> {
 pub enum Refusal {
     Target(target::Refused),
     Warp(arrive::Refused),
+    Gear(gear::Refused),
 }
 
 impl From<target::Refused> for Refusal {
     fn from(refused: target::Refused) -> Self {
         Self::Target(refused)
+    }
+}
+
+impl From<gear::Refused> for Refusal {
+    fn from(refused: gear::Refused) -> Self {
+        Self::Gear(refused)
     }
 }
 
@@ -302,6 +311,7 @@ impl Play for Fake {
         match self.fakes.refused.lock().unwrap().clone() {
             Some(Refusal::Target(refused)) => return Err(refused.into()),
             Some(Refusal::Warp(refused)) => return Err(refused.into()),
+            Some(Refusal::Gear(refused)) => return Err(refused.into()),
             None => {}
         }
         bail!("the fake game has no parts a verb takes")

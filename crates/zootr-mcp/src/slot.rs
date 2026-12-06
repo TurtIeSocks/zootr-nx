@@ -206,10 +206,12 @@ impl World for Slot {
             .for_each(|name| gd.learn(name));
         let gd = Arc::new(gd);
         let places = dev::places(&romfs)?;
+        let items = zootr_live::find::items(&romfs)?;
         let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
         let known = Arc::new(Known {
             gd: gd.clone(),
             places,
+            items,
             files: Some(reader.clone()),
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
