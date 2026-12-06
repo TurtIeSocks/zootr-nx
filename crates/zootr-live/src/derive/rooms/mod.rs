@@ -871,7 +871,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 write!(why, "; {}", b.why).unwrap();
                 guess |= b.guess;
             }
-            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows));
+            let reach = skulltula.then(|| skulltula_reach(&graph, in_r, at, shows, &whole.kills));
             if let Some(reach) = &reach {
                 uses.push(&reach.needs);
                 why = match blocking.is_empty() {
@@ -908,7 +908,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // its map its weapons reach.
             let also = match &reach {
                 Some(reach) if area && blocking.is_empty() && walled.is_none() => {
-                    skulltula_parts(&graph, room, stands, r, at, &reach.needs)
+                    skulltula_parts(&graph, room, stands, r, at, &reach.needs, &whole.kills)
                 }
                 _ => vec![],
             };

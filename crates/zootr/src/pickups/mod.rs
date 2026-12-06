@@ -78,12 +78,13 @@ pub const FREESTANDING: Kind = Kind {
 
 /// The 100 Gold Skulltulas. A kill drops the placement's `Drop__DropActor`
 /// in place of the token, so the pool holds a token for each and the House
-/// of Skulltula's count still adds up.
+/// of Skulltula's count still adds up. One no room measures needs what
+/// takes it past a blade's reach.
 pub const SKULLTULAS: Kind = Kind {
     actors: &[actor::ENEMY_SKULLTULA_GOLD],
     item: Some(item::TOKEN_GOLD),
     field: DROP,
-    needs: Some("gold-skulltula"),
+    needs: Some("kill-gold-skulltula-far"),
     named: None,
 };
 

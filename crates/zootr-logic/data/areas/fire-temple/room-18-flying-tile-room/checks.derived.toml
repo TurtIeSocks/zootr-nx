@@ -7,5 +7,5 @@ why = "it stands in a part of its room closed off; Broken Rock A 02 108872944638
 
 [[check]]
 hash = 14706322686481615109
-needs = "(hammer) and (boomerang or hookshot)"
+needs = "(hammer) and (kill-gold-skulltula-far)"
 why = "Broken Rock A 02 10887294463827394248 in front: hammer; 2.4 m from its room's floor: its token stays there, in each one's range"

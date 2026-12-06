@@ -17,7 +17,6 @@ use crate::rules::quote;
 // The rule words its rooms and kinds are written in, and the fold of
 // every attack into one of them.
 pub(crate) use crate::rules::{ALWAYS, HIT};
-pub(crate) use crate::tools::any_attack;
 pub(crate) use crate::tools::words;
 use crate::tools::{Tools, is_object};
 

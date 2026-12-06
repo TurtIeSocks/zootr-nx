@@ -1887,7 +1887,7 @@ guess = true
 [[kind]]
 hash = 0x07b99dec
 name = "Enemy Skulltula Gold"
-needs = "kill-skulltula-gold"
+needs = "kill-gold-skulltula"
 sets = "defeat"
 why = "damage table: Life 1; killed by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
 

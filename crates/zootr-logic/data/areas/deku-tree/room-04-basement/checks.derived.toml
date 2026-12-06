@@ -17,10 +17,10 @@ why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); Insid
 
 [[check]]
 hash = 16101480770659370603
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "4.8 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 18075358844331090388
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.7 m from its room's floor: its token stays there, in each one's range"

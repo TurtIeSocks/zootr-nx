@@ -10,19 +10,35 @@ use anyhow::{Result, ensure};
 use ounce_formats::Romfs;
 
 use super::attacks::{Landed, attacks, land};
-use super::breaks::{Breaker, NEVER, Outcome, Words, family};
+use super::breaks::{BLADE, Breaker, NEVER, Outcome, Words, family};
 use super::{Table, table};
+use crate::known::actor;
 use crate::rules::ALWAYS;
+
+/// The attacks that bring a gold skulltula's token back: past a blade's
+/// reach its token stays where it hung, so only they take it there (the
+/// enemies spec's second decision).
+pub const FETCH: [&str; 3] = ["boomerang", "hookshot", "longshot"];
+
+/// Whether `gyaml` is of the gold skulltula's family.
+fn gold(gyaml: &str) -> bool {
+    family(gyaml) == family(actor::ENEMY_SKULLTULA_GOLD.get())
+}
 
 /// What kills an enemy with table `t`, by `landed` (each of Link's
 /// attacks): each attack one of whose hits deals it damage. An enemy
-/// isn't lifted, and its Life never rules an attack out.
+/// isn't lifted, and its Life never rules an attack out. A gold
+/// skulltula's token is taken past a blade's reach by [`FETCH`] alone.
 fn killers(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
     let counted = landed.iter().filter(|l| l.attack.word != NEVER);
+    let reach = |l: &Landed| match gold(gyaml) && !FETCH.contains(&l.attack.word.as_str()) {
+        true => l.attack.reach.min(BLADE),
+        false => l.attack.reach,
+    };
     let breakers = (counted.filter(|l| l.breaks(t)))
         .map(|l| Breaker {
             word: l.attack.word.clone(),
-            reach: l.attack.reach,
+            reach: reach(l),
             what: l.attack.item.clone(),
             burns: l.attack.burns && t.burns,
         })
@@ -91,8 +107,12 @@ pub fn mechanic(gyaml: &str) -> Option<&'static str> {
 }
 
 /// `kill-` and `gyaml`'s family's words without `Enemy`, lowercase:
-/// a Stalfos's `kill-stalfos`.
+/// a Stalfos's `kill-stalfos`. A gold skulltula's is
+/// `kill-gold-skulltula`, as the spec names it.
 pub fn name(gyaml: &str) -> String {
+    if gold(gyaml) {
+        return "kill-gold-skulltula".into();
+    }
     let words = crate::tools::words(family(gyaml));
     let words = words.strip_prefix("Enemy ").unwrap_or(&words);
     format!("kill-{}", words.to_lowercase().replace(' ', "-"))

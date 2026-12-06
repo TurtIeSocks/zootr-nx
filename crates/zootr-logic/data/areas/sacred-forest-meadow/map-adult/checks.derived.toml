@@ -27,7 +27,7 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "7.1 m from this part's floor: its token stays there, in each one's range"
 
 [[check]]
@@ -42,7 +42,7 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.2 m from its room's floor: its token stays there, in each one's range"
 part = "b"
 
@@ -54,7 +54,7 @@ part = "j"
 
 [[check]]
 hash = 14473218207379268379
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "4.7 m from this part's floor: its token stays there, in each one's range"
 part = "n"
 

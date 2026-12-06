@@ -351,10 +351,10 @@ kill-skulltula = "melee or hammer or explosives or slingshot or bow or fire"
 kill-skulltula-far = "slingshot or bow or fire"
 
 # Enemy Skulltula Gold.
-kill-skulltula-gold = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-gold-skulltula = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"
 
 # Enemy Skulltula Gold, past a blade's reach (2 m).
-kill-skulltula-gold-far = "boomerang or slingshot or bow or fire or hookshot or longshot"
+kill-gold-skulltula-far = "boomerang or hookshot or longshot"
 
 # Enemy Skullwalltula.
 kill-skullwalltula = "melee or hammer or explosives or boomerang or slingshot or bow or fire or hookshot or longshot"

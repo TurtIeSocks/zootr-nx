@@ -2,5 +2,5 @@
 
 [[check]]
 hash = 6789992996625105554
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.5 m from its room's floor, within a blade's reach (2 m)"

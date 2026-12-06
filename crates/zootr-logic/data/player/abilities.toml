@@ -71,10 +71,6 @@ fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spiri
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 
-# Many Gold Skulltulas sit up a wall, and which ones isn't read yet, so
-# logic wants a way to reach every one.
-gold-skulltula = "boomerang or hookshot"
-
 goron-bracelet = "item:goron-bracelet"
 goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
 hammer = "adult and item:megaton-hammer"

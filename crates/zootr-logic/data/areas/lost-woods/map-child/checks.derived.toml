@@ -26,7 +26,7 @@ part = "b"
 
 [[check]]
 hash = 9333354743976439033
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.2 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
@@ -50,7 +50,7 @@ part = "b"
 
 [[check]]
 hash = 17796658857969527112
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.7 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
@@ -122,6 +122,6 @@ part = "i"
 
 [[check]]
 hash = 4335656213162247230
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "m"

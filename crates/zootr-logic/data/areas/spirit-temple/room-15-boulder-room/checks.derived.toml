@@ -2,6 +2,6 @@
 
 [[check]]
 hash = 8120267919866495114
-needs = "(song-of-time) and (boomerang or hookshot)"
+needs = "(song-of-time) and (kill-gold-skulltula-far)"
 why = "Song Of Time Block A 01 12526051389673761730 in front: song-of-time; 3.3 m from its room's floor: its token stays there, in each one's range"
 guess = true

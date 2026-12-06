@@ -14,7 +14,7 @@ guess = true
 
 [[check]]
 hash = 11513774157335944149
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "2.3 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]

@@ -26,7 +26,7 @@ guess = true
 
 [[check]]
 hash = 16157272130665282352
-needs = "gold-skulltula"
+needs = "kill-gold-skulltula-far"
 why = "no floor of its room within 30 m"
 guess = true
 
