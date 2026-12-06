@@ -3,7 +3,7 @@
 [[check]]
 hash = 3889761319471426870
 name = "BotW B1 GS Like Like Cage"
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "its token stays where the skulltula hung, 4.8 m over the floor, so only a weapon that fetches it collects it"
 evidence = [
     "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 31.64, 104.80, -14.92, 4.8 m above the floor Link stands on (y 100)",

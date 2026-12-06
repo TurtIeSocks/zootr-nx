@@ -143,7 +143,14 @@ pub(super) fn skulltula_parts(
 ) -> Vec<(u32, f32)> {
     let named = (words.words.iter()).find(|(name, ..)| name == needs);
     let rule = named.map_or(needs, |(_, rule, _)| rule.as_str());
-    let fetch: Vec<&str> = rule.split(" or ").collect();
+    // A shorthand word (`fetch`) stands for its own or-parts.
+    let all = crate::damage::breaks::abilities();
+    let fetch: Vec<&str> = (rule.split(" or "))
+        .flat_map(|w| match (FETCH.contains(&w), all.get(w)) {
+            (false, Some(own)) => own.split(" or ").collect(),
+            _ => vec![w],
+        })
+        .collect();
     if !fetch.iter().all(|w| FETCH.contains(w)) {
         return vec![];
     }

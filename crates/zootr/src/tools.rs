@@ -320,7 +320,7 @@ fn any_of(types: &[&str]) -> Option<String> {
         .filter(|(t, _)| types.contains(t))
         .map(|d| d.1)
         .collect();
-    (!tools.is_empty()).then(|| tools.join(" or "))
+    (!tools.is_empty()).then(|| crate::damage::breaks::rule(tools))
 }
 
 /// Damage types the actor takes in full, from its damage table.
@@ -375,7 +375,7 @@ const ATTACKS: [&str; 8] = [
 pub fn any_attack(words: &[&str]) -> String {
     match ATTACKS.iter().all(|a| words.contains(a)) && words.len() == ATTACKS.len() {
         true => HIT.into(),
-        false => words.join(" or "),
+        false => crate::damage::breaks::rule(words.iter().copied()),
     }
 }
 
@@ -596,7 +596,7 @@ mod tests {
             .of_actor(actor::LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01)
             .unwrap();
         assert!(
-            bomb.is_some_and(|r| r.contains("explosives")),
+            bomb.is_some_and(|r| r.contains("explosives") || r.contains("smash")),
             "a bomb rock"
         );
     }
@@ -611,7 +611,7 @@ mod tests {
             actor::OBJ_GANON_CASTLE_BROKEN_RUBBLE_A_01,
         ] {
             let rule = tools.of(&named(wall)).unwrap();
-            assert_eq!(rule.as_deref(), Some("explosives or hammer"), "{wall}");
+            assert_eq!(rule.as_deref(), Some("smash"), "{wall}");
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
     }
@@ -622,20 +622,14 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let wall: &str = flag::WALL_CRACK;
         assert!(is_object(wall));
-        assert_eq!(
-            tools.of(&named(wall)).unwrap().as_deref(),
-            Some("explosives or hammer")
-        );
+        assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some("smash"));
     }
 
     #[test]
     fn an_enemy_is_hurt_by_what_its_table_doesnt_zero() {
         let Some(romfs) = dev_dump() else { return };
         let (rule, why) = hurts(&romfs, actor::ENEMY_SKULLTULA).unwrap().unwrap();
-        assert_eq!(
-            rule,
-            "melee or explosives or hammer or slingshot or bow or fire"
-        );
+        assert_eq!(rule, "melee or smash or shoot or fire");
         assert!(
             !why.contains("Boomerang") && !why.contains("Hookshot"),
             "{why}"
@@ -700,12 +694,9 @@ mod tests {
         let default = placed(&romfs, flag::FOREST_TEMPLE, 18179844149316132602);
         assert_eq!(
             tools.of(&no_hookshot).unwrap().as_deref(),
-            Some("slingshot or bow or boomerang")
+            Some("shoot or boomerang")
         );
-        assert_eq!(
-            tools.of(&default).unwrap().as_deref(),
-            Some("slingshot or bow or boomerang or hookshot")
-        );
+        assert_eq!(tools.of(&default).unwrap().as_deref(), Some("projectile"));
     }
 
     #[test]
@@ -748,21 +739,22 @@ mod tests {
         let mut shuffled = ATTACKS;
         shuffled.reverse();
         assert_eq!(any_attack(&shuffled), HIT);
-        assert_eq!(any_attack(&ATTACKS[..7]), ATTACKS[..7].join(" or "));
-        assert_eq!(
-            any_attack(&["explosives", "hammer"]),
-            "explosives or hammer"
-        );
+        assert_eq!(any_attack(&ATTACKS[..7]), "melee or smash or projectile");
+        assert_eq!(any_attack(&["explosives", "hammer"]), "smash");
         // The book names dungeons, which only the dump resolves.
         if crate::game::dev_dump().is_none() {
             return;
         }
         let book = crate::rules::Book::load().unwrap();
         let ctx = crate::rules::Ctx::new(&Default::default());
-        assert_eq!(
-            book.resolve(HIT, &ctx).unwrap(),
-            book.resolve(&ATTACKS.join(" or "), &ctx).unwrap(),
-            "abilities.toml's damage is every attack"
-        );
+        for era in [crate::world::Era::Child, crate::world::Era::Adult] {
+            assert_eq!(
+                book.resolve(HIT, &ctx).unwrap().in_era(era),
+                book.resolve(&ATTACKS.join(" or "), &ctx)
+                    .unwrap()
+                    .in_era(era),
+                "abilities.toml's damage is every attack"
+            );
+        }
     }
 }

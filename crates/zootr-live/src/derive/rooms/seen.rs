@@ -184,7 +184,7 @@ pub(super) fn link(
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));
-        if flower && k.needs.split(' ').any(|w| w == EXPLOSIVES) {
+        if flower && crate::damage::breaks::names(&k.needs, EXPLOSIVES) {
             let uses = match k.needs.contains(" and ") {
                 true => format!("({}) or goron-bracelet", k.needs),
                 false => format!("{} or goron-bracelet", k.needs),
@@ -344,7 +344,7 @@ mod tests {
     #[test]
     fn a_bomb_flower_on_the_near_side_blasts_a_crack() {
         let kind: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Crack\"\nneeds = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Crack\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let mut s = Seen::default();
@@ -355,10 +355,10 @@ mod tests {
             ..Traced::default()
         };
         let (near, why, guess) = link(rooms::Via::Walk, (1, 2), &s, &traced);
-        assert_eq!(near, "explosives or hammer or goron-bracelet");
+        assert_eq!(near, "smash or goron-bracelet");
         assert!(guess && why.contains("bomb flower"), "{why}");
         let (far, ..) = link(rooms::Via::Walk, (2, 1), &s, &traced);
-        assert_eq!(far, "explosives or hammer");
+        assert_eq!(far, "smash");
     }
 
     /// A rock a quest step takes away is paid for, or the step's word; one
@@ -368,7 +368,7 @@ mod tests {
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
         let kind: Kind = toml::from_str(
-            "hash = 1\nname = \"Fake Rock\"\nneeds = \"explosives or hammer\"\nsets = \"opens\"\nwhy = \"fake\"",
+            "hash = 1\nname = \"Fake Rock\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
         .unwrap();
         let mut s = Seen::default();
@@ -385,7 +385,7 @@ mod tests {
             ..Traced::default()
         };
         let (until, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(true));
-        assert_eq!(until, "(explosives or hammer) or beat:fake-boss");
+        assert_eq!(until, "(smash) or beat:fake-boss");
         assert!(why.contains("gone once beat:fake-boss"), "{why}");
         let (once, why, _) = link(rooms::Via::Walk, (1, 2), &s, &gated(false));
         assert_eq!(once, "always");

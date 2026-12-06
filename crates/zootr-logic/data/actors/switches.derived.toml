@@ -101,42 +101,42 @@ guess = true
 [[kind]]
 hash = 0x7edc387d
 name = "Eye Switch A 01"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x5a2d69bf
 name = "Eye Switch A 02"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x963e9ad8
 name = "Eye Switch A 03"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0xea589e84
 name = "Eye Switch A 05"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0x46c7f6a3
 name = "Eye Switch A 07"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 
 [[kind]]
 hash = 0xebc1c8c2
 name = "Eye Switch Glass Truth A 02"
-needs = "slingshot or bow or boomerang or hookshot"
+needs = "projectile"
 sets = "flag"
 why = "eye switch: hit by SlingshotBullet, Arrow, Boomerang, Hookshot; name `EyeSwitch`: flag"
 

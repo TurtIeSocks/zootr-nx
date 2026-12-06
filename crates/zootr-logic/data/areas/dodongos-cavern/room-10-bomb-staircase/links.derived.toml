@@ -14,23 +14,23 @@ why = "level gap 3.8 to 4.7 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 to = 11
-needs = "(jump) and (explosives or hammer or goron-bracelet)"
+needs = "(jump) and (smash or goron-bracelet)"
 via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: explosives or hammer or goron-bracelet, a bomb flower in reach"
+why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Wall Crack 8412887615091849594 on the way across the room: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: smash"
 
 [[link]]
 from = "b"
 to = 10
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 5 edges; Wall Crack 13980282214128670992: explosives or hammer"
+why = "walk, 5 edges; Wall Crack 13980282214128670992: smash"
 
 [[link]]
 from = "b"

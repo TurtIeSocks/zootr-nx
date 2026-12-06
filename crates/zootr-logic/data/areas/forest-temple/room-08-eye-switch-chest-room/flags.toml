@@ -3,7 +3,7 @@
 [[flag]]
 hash = 0x2662855d
 name = "Forest Temple Room08 Eye Switch Clear"
-needs = "slingshot or bow or boomerang"
+needs = "shoot or boomerang"
 why = "the eye over the chest's pad turns the Hookshot off (its placement's isHitHookShot is false), so only a missile or the Boomerang trips it"
 guess = true
 evidence = [

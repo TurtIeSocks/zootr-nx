@@ -36,7 +36,7 @@ evidence = [
 # its damage table.
 [[link]]
 to = 24
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
 why = "past the False Door in the alcove, which a bomb or the hammer destroys to uncover the real door to the upper Flare Dancer"
 guess = false
@@ -49,7 +49,7 @@ evidence = [
 
 [[link]]
 to = 24
-needs = "explosives or hammer"
+needs = "smash"
 via = "drop"
 why = "as the walk: the drop into the Flare Dancer's room is past the same False Door"
 guess = false

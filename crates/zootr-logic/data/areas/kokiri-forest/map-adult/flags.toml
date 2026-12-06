@@ -5,7 +5,7 @@
 [[flag]]
 hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
-needs = "slingshot or bow or boomerang or hookshot or hammer or fire or bombs or ((deku-shield or hylian-shield) and melee)"
+needs = "projectile or hammer or fire or bombs or (shield and melee)"
 why = "the brothers, beaten in order, as the Deku Tree's: out of the ground to a ranged hit or their nut sent back, then any weapon"
 guess = true
 evidence = [

@@ -2,7 +2,7 @@
 
 [[link]]
 to = 13
-needs = "slingshot or bow"
+needs = "shoot"
 via = "walk"
 why = "two walls of fire cross the bridge to the bomb bag ledge until both eye switches are shot; each relights after 10 s"
 evidence = [

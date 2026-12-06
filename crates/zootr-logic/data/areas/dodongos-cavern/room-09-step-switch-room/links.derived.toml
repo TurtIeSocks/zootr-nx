@@ -2,9 +2,9 @@
 
 [[link]]
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Wall Crack 5587238701582185492: explosives or hammer"
+why = "walk, 8 edges; Wall Crack 5587238701582185492: smash"
 
 [[link]]
 to = 1

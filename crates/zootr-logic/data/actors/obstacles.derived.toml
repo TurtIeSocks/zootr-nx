@@ -42,21 +42,21 @@ why = "lift grade Low"
 [[kind]]
 hash = 0x7a717a5d
 name = "Broken Rock A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x18939330
 name = "Broken Rock A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xe018e73a
 name = "Crumbling Ganon Castle Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -71,28 +71,28 @@ guess = true
 [[kind]]
 hash = 0xbc6305ce
 name = "Desert Colossus Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x90d9acda
 name = "Dodongo Cave Crack Floor A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x065432af
 name = "Dodongo Cave Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x3c97e433
 name = "Dodongo Cave Crack Wall A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -130,14 +130,14 @@ guess = true
 [[kind]]
 hash = 0x99da18c4
 name = "Fire Temple Crack Floor A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x702b64f7
 name = "Fire Temple Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -233,35 +233,35 @@ why = "no obstacle; name `SwitchShutter`: opens"
 [[kind]]
 hash = 0x2742931e
 name = "Ganon Castle Broken Rubble A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x4bfdf7c8
 name = "Ganon Castle Broken Rubble A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xb22a317f
 name = "Ganon Castle Broken Rubble A 03"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x15e58668
 name = "Ganon Castle Broken Rubble A 04"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xfe154f75
 name = "Ganon Castle Broken Rubble A 05"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -373,14 +373,14 @@ why = "no obstacle; name `SwitchShutter`: opens"
 [[kind]]
 hash = 0x16e75e7a
 name = "Gerudo Training Ground Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xc895acd4
 name = "Goron Broken Rock A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -627,21 +627,21 @@ why = "a grotto cover on the storm cover's base"
 [[kind]]
 hash = 0xcb4fc776
 name = "Land Hrl Field Hiding Hole Cover A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x632ed051
 name = "Land Hrl Field Hiding Hole Cover A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0xa7a6b1fa
 name = "Land Kakariko Hiding Hole Cover A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -655,14 +655,14 @@ why = "a grotto cover on the storm cover's base"
 [[kind]]
 hash = 0x6fc1e917
 name = "Land Sacred Forest Hiding Hole Cover A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x83835f40
 name = "Land Zora Hiding Hole Cover A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -791,14 +791,14 @@ why = "no obstacle; name `SwitchShutter`: opens"
 [[kind]]
 hash = 0x08254071
 name = "Shadow Temple Crack Wall A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x7741cb75
 name = "Shadow Temple Crack Wall A 03"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -1006,14 +1006,14 @@ guess = true
 [[kind]]
 hash = 0x0e56319f
 name = "Spirit Temple Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x548e0485
 name = "Spirit Temple Crack Wall A 02"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
@@ -1099,14 +1099,14 @@ why = "no obstacle; name `SwitchShutter`: opens"
 [[kind]]
 hash = 0x8c2b6061
 name = "Wall Crack"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 
 [[kind]]
 hash = 0x003559ad
 name = "Water Temple Crack Wall A 01"
-needs = "explosives or hammer"
+needs = "smash"
 sets = "opens"
 why = "full damage from Bomb, Hammer"
 

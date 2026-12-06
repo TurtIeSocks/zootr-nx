@@ -4,7 +4,7 @@
 [[check]]
 hash = 14691060592470890818
 name = "GC Pot Freestanding PoH"
-needs = "child and (explosives or goron-bracelet)"
+needs = "child and bomb-flower"
 setting = "freestanding"
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
@@ -27,7 +27,7 @@ hash = 13001102097072792655
 name = "GC Rolling Goron as Adult"
 place = "goron-city-adult"
 era = "adult"
-needs = "explosives or goron-bracelet"
+needs = "bomb-flower"
 
 # The rolling Goron as a child, stopped with a bomb.
 [[check]]
@@ -45,7 +45,7 @@ hash = 16722769607033707959
 name = "GC Medigoron"
 place = "goron-city-adult"
 era = "adult"
-needs = "wallet and (explosives or hammer)"
+needs = "wallet and smash"
 setting = "merchants"
 
 # Goron City's child map holds silver rocks in the boulder maze that the

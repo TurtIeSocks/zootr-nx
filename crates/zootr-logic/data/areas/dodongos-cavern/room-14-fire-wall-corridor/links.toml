@@ -2,7 +2,7 @@
 
 [[link]]
 to = 15
-needs = "slingshot or bow"
+needs = "shoot"
 via = "walk"
 why = "a wall of fire (Dodongo Cave Fire Wall A 01) fills the corridor's end until the eye switch past it is shot; it relights after 10 s"
 evidence = [
@@ -13,7 +13,7 @@ evidence = [
 
 [[link]]
 to = 15
-needs = "slingshot or bow"
+needs = "shoot"
 via = "jump"
 why = "the same fire wall stands across the jump"
 evidence = [

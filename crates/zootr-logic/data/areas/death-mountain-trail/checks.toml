@@ -46,7 +46,7 @@ region = "death-mountain-trail-summit"
 [[check]]
 hash = 6253945510651149508
 name = "DMT Cow Grotto Cow"
-needs = "eponas-song and (explosives or hammer)"
+needs = "eponas-song and smash"
 setting = "cows"
 
 [[check]]

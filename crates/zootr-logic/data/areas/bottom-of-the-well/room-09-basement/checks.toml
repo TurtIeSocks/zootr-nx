@@ -3,7 +3,7 @@
 [[check]]
 hash = 11505128767127996486
 name = "BotW B2 Basement Boulder 1"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -13,7 +13,7 @@ evidence = [
 [[check]]
 hash = 17529505535892353824
 name = "BotW B2 Basement Boulder 2"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -23,7 +23,7 @@ evidence = [
 [[check]]
 hash = 9341058477314100352
 name = "BotW B2 Basement Boulder 3"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -33,7 +33,7 @@ evidence = [
 [[check]]
 hash = 9157903178214713404
 name = "BotW B2 Basement Boulder 4"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -43,7 +43,7 @@ evidence = [
 [[check]]
 hash = 9022198436374961374
 name = "BotW B2 Basement Boulder 5"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -53,7 +53,7 @@ evidence = [
 [[check]]
 hash = 11141178457141260693
 name = "BotW B2 Basement Boulder 6"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -63,7 +63,7 @@ evidence = [
 [[check]]
 hash = 6527832079093591587
 name = "BotW B2 Basement Boulder 7"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
@@ -73,7 +73,7 @@ evidence = [
 [[check]]
 hash = 14603693818119288124
 name = "BotW B2 Basement Boulder 8"
-needs = "explosives or hammer"
+needs = "smash"
 why = "the boulder itself: breaking it is the check"
 evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",

@@ -34,7 +34,7 @@ evidence = [
 [[kind]]
 hash = 0x68f501c5
 name = "Enemy Wolfos White"
-needs = "melee or hammer or slingshot or bow or explosives or dins-fire"
+needs = "melee or smash or shoot or dins-fire"
 sets = "defeat"
 why = "falls to anything but the Boomerang and the Hookshot"
 evidence = [

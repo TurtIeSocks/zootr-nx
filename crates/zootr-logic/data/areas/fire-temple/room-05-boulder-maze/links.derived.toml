@@ -28,9 +28,9 @@ why = "level gap 0.7 m: within a running jump (2.7 m)"
 
 [[link]]
 to = "4b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: explosives or hammer"
+why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: smash"
 
 [[link]]
 to = "b"
