@@ -546,7 +546,6 @@ needs = "song-of-storms and kill-gibdo"
 [[check]]
 hash = 7014193622407727514
 name = "LH GS Bean Patch"
-gap = "Only the child gets it, in Hyrule Field, and its need asks for the Lake Hylia bean patch's planted-bean flag, which logic never sets."
 
 # Hyrule Field, with Lake Hylia (LH) and Lon Lon Ranch (LLR), which the
 # remake's field map also holds. OoTR's name wherever the remake keeps the

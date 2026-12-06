@@ -47,3 +47,12 @@ place = "hyrule-field-child"
 era = "child"
 item = "item:rutos-letter"
 needs = "silver-scale"
+
+# Bugs dropped from a bottle on Lake Hylia's soft soil pop its Gold
+# Skulltula, which waits on this flag.
+[[source]]
+name = "Gimmick Magic Bean Soil Lake Hylia"
+place = "hyrule-field-child"
+era = "child"
+item = "flag:#1294bb19"
+needs = "bottle"

@@ -56,7 +56,6 @@ needs = "smash and kill-dinolfos"
 [[check]]
 hash = 6397182598322965076
 name = "DMC GS Bean Patch"
-gap = "Only the child gets it, from the bean patch in Death Mountain Crater, and its need asks for the patch's planted-bean flag, which logic never sets."
 
 [[check]]
 hash = 5416806354710087510
