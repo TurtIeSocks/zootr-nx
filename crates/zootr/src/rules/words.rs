@@ -22,6 +22,27 @@ const SHORTHAND: [&str; 7] = [
     "smash",
 ];
 
+/// Item groups the panel's items name as one: each ability word, settled
+/// at an age, reads as its name wherever all its items stand together.
+/// Picked by hand: a group reads as one only where no item in it is worth
+/// telling apart. A group down to one item at an age reads as that item.
+const GROUPS: [(&str, &str); 6] = [
+    ("bottle", "Bottle"),
+    ("explosives", "Explosives"),
+    ("bombchus", "Bombchus"),
+    ("adult-sword", "Sword"),
+    ("shield", "Shield"),
+    ("fire", "Fire"),
+];
+
+/// How a word reads: by its label for the player, or as its rule file
+/// writes it.
+#[derive(Clone, Copy, PartialEq)]
+enum Say {
+    Label,
+    Word,
+}
+
 /// One part of a rule as a player reads it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -57,10 +78,20 @@ impl Words {
             .collect();
         needs.iter().for_each(|n| n.items(&mut actors));
         // Events and boss defeats count as items too, but have no pack.
-        actors.retain(|a| a.starts_with("Item_"));
+        actors.retain(|a| !a.starts_with("Beat_") && !a.starts_with("Event_"));
+        // A count of an upgrade line reads as its level: 2 × Hookshot is
+        // the Longshot.
+        actors.extend(
+            crate::progressive::LINES
+                .iter()
+                .flat_map(|l| l.iter().map(|(d, _)| d.get())),
+        );
         let names = crate::names::Names::load(romfs, actors.iter().copied())?;
         let labels = (actors.iter())
-            .map(|a| (a.to_string(), names.item(a)))
+            .map(|a| match names.item(a) {
+                name if name == crate::names::pretty(a) => (a.to_string(), unnamed(a)),
+                name => (a.to_string(), name),
+            })
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
         for f in book.rooms.iter().flat_map(|r| &r.file.flag) {
@@ -175,29 +206,40 @@ impl Words {
     /// it, so a player reads the items. A flag inside its own rule stays a
     /// word, `open` holding the flags being opened.
     fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
+        self.opened(expr, open, true)
+    }
+
+    /// [`Words::open`], opening the shorthand words too when `shorthand`.
+    fn opened(&self, expr: &Expr, open: &mut Vec<u32>, shorthand: bool) -> Expr {
         match expr {
-            Expr::Word(w) if SHORTHAND.contains(&w.as_str()) => {
-                self.open(&self.book.abilities[w], open)
+            Expr::Word(w) if shorthand && SHORTHAND.contains(&w.as_str()) => {
+                self.opened(&self.book.abilities[w], open, shorthand)
             }
             Expr::Word(w) => match self.flag(w) {
                 Some((hash, (_, rule))) if !open.contains(&hash) => {
                     open.push(hash);
-                    let rule = self.open(rule, open);
+                    let rule = self.opened(rule, open, shorthand);
                     open.pop();
                     rule
                 }
                 _ => expr.clone(),
             },
-            Expr::All(parts) => Expr::All(self.open_all(parts, open, true)),
-            Expr::Any(parts) => Expr::Any(self.open_all(parts, open, false)),
+            Expr::All(parts) => Expr::All(self.open_all(parts, open, true, shorthand)),
+            Expr::Any(parts) => Expr::Any(self.open_all(parts, open, false, shorthand)),
         }
     }
 
     /// `parts` opened, a group that opens into its own kind merged in.
-    fn open_all(&self, parts: &[Expr], open: &mut Vec<u32>, all: bool) -> Vec<Expr> {
+    fn open_all(
+        &self,
+        parts: &[Expr],
+        open: &mut Vec<u32>,
+        all: bool,
+        shorthand: bool,
+    ) -> Vec<Expr> {
         let mut out = vec![];
         for p in parts {
-            match (self.open(p, open), all) {
+            match (self.opened(p, open, shorthand), all) {
                 (Expr::All(inner), true) | (Expr::Any(inner), false) => out.extend(inner),
                 (one, _) => out.push(one),
             }
@@ -241,7 +283,7 @@ impl Words {
             .collect();
         for (need, era) in &settled {
             need.items(&mut items);
-            let text = self.read(need, &self.forms(*era));
+            let text = self.read(need, &self.forms(*era, Say::Label), Say::Label);
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -260,7 +302,7 @@ impl Words {
     /// `smash` is just `explosives`. A shorthand word is never a form, but
     /// still takes a word that only names it: `kill-tricky-door` reads as
     /// `smash`'s items.
-    fn forms(&self, era: Era) -> Vec<(Need, String)> {
+    fn forms(&self, era: Era, say: Say) -> Vec<(Need, String)> {
         let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
             .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
             .filter(|(_, n)| match n {
@@ -275,7 +317,7 @@ impl Words {
         };
         let mut forms: Vec<(Need, String)> = (settled.iter())
             .filter(|(w, n)| !SHORTHAND.contains(&w.as_str()) && !inner(w, n))
-            .map(|(w, n)| (n.clone(), self.label(w)))
+            .map(|(w, n)| (n.clone(), self.say(w, say)))
             .collect();
         forms.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
         forms
@@ -283,7 +325,7 @@ impl Words {
 
     /// `need` as text, each part matching a form read as its word, and
     /// whether it's a group a bigger one brackets.
-    fn read(&self, need: &Need, forms: &[(Need, String)]) -> (String, bool) {
+    fn read(&self, need: &Need, forms: &[(Need, String)], say: Say) -> (String, bool) {
         if let Some((_, label)) = forms.iter().find(|(f, _)| f == need) {
             return (label.clone(), false);
         }
@@ -291,6 +333,7 @@ impl Words {
             Need::All(parts) => (parts.clone(), true),
             Need::Any(parts) => (parts.clone(), false),
             Need::Items { count: 1, .. } => (vec![need.clone()], false),
+            Need::Items { .. } => return self.items_named(need, say),
             Need::Flag(f) => return (self.label(&format!("flag:{f}")), false),
             leaf => return (leaf.to_string(), false),
         };
@@ -299,12 +342,214 @@ impl Words {
             .map(|(_, label)| (label.clone(), false))
             .collect();
         if words.is_empty() && rest.len() == 1 && rest[0] == *need {
-            return (need.to_string(), false);
+            return self.items_named(need, say);
         }
         let parts = words
             .into_iter()
-            .chain(rest.iter().map(|p| self.read(p, forms)));
+            .chain(rest.iter().map(|p| self.read(p, forms, say)));
         join(parts.collect(), if all { " and " } else { " or " })
+    }
+
+    /// A place as the check panel names it: a dungeon room by its own
+    /// name (`Scrub Before Slingshot`), a hand region by its area's and
+    /// its own (`Goron City, Lower Ledge`), anything else by its area's.
+    pub fn place(&self, node: &str) -> String {
+        let (map, part) = node
+            .split_once('#')
+            .map_or((node, None), |(m, p)| (m, Some(p)));
+        let number = part.and_then(|p| p.get(..2)?.parse::<u32>().ok());
+        let room = number.and_then(|n| {
+            (self.book.rooms.iter())
+                .find(|r| r.node == map && r.file.room == n && !r.file.name.is_empty())
+        });
+        if let Some(room) = room {
+            return room.file.name.clone();
+        }
+        // A place no map lists reads by the ledger's id for it, its folder
+        // and an age: `hyrule-field-adult`.
+        let area = match super::rooms::place_of(&self.book.places, map) {
+            Some(place) => place.name.clone(),
+            None => {
+                let id = crate::ledger::place_name(map);
+                let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
+                (self.book.places.iter())
+                    .find(|p| p.folder == folder)
+                    .map_or(id.clone(), |p| p.name.clone())
+            }
+        };
+        match crate::logic::regions::split(node) {
+            Some((_, region)) => format!("{area}, {}", title(region)),
+            None => area,
+        }
+    }
+
+    /// A path step's or a check's rule as the check panel says it: in its
+    /// rule file's own words when it has them (`words`), else `need` read
+    /// back, each room flag read as the rule that sets it and the parts
+    /// always met at every one of `eras` dropped. None when nothing's left.
+    pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
+        if let Some(expr) = words {
+            let expr = self.opened(expr, &mut vec![], false);
+            return self.prune(&expr, eras).map(|e| self.spelled(&e));
+        }
+        let mut texts: Vec<(String, bool)> = Vec::new();
+        for &era in eras {
+            let need = self.open_need(need, era, &mut vec![]).in_era(era);
+            if matches!(need, Need::Always | Need::Never) {
+                continue;
+            }
+            let text = self.read(&need, &self.forms(era, Say::Word), Say::Word);
+            if !texts.contains(&text) {
+                texts.push(text);
+            }
+        }
+        (!texts.is_empty()).then(|| join(texts, " or ").0)
+    }
+
+    /// `need` at `era` as the items that meet it, by their game names: an
+    /// `and` reads `+`. None when nothing could ever meet it there.
+    pub fn items_at(&self, need: &Need, era: Era) -> Option<String> {
+        let need = absorbed(self.open_need(need, era, &mut vec![]).in_era(era));
+        let mut groups: Vec<(Need, &str)> = (GROUPS.iter())
+            .map(|(w, name)| (absorbed(self.need(&Expr::Word((*w).into()), era)), *name))
+            // A group of one item at this age reads as that item.
+            .filter(|(n, _)| width(n) > 1)
+            .collect();
+        groups.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
+        (need != Need::Never).then(|| self.listed(&need, &groups).0)
+    }
+
+    /// The item actors `need` comes down to at `era`, each room flag
+    /// opened into the rule that sets it.
+    pub fn actors(&self, need: &Need, era: Era) -> Vec<String> {
+        let need = self.open_need(need, era, &mut vec![]).in_era(era);
+        let mut items = BTreeSet::new();
+        need.items(&mut items);
+        items.into_iter().map(str::to_owned).collect()
+    }
+
+    /// [`Words::items_at`]'s text, and the operator joining its top
+    /// level, if any: a part joined by another one is bracketed.
+    /// `groups` that stand whole in a part read as their names.
+    fn listed(&self, need: &Need, groups: &[(Need, &str)]) -> (String, Option<&'static str>) {
+        if let Some((_, name)) = groups.iter().find(|(g, _)| g == need) {
+            return ((*name).to_owned(), None);
+        }
+        let group = |parts: &[Need], op: &'static str| {
+            let mut rest = parts.to_vec();
+            let names: Vec<String> = (groups.iter())
+                .filter(|(g, _)| take(&mut rest, g, op == " + "))
+                .map(|(_, name)| (*name).to_owned())
+                .collect();
+            let texts: Vec<String> = (names.into_iter())
+                .chain(rest.iter().map(|n| match self.listed(n, groups) {
+                    (t, Some(o)) if o != op => format!("({t})"),
+                    (t, _) => t,
+                }))
+                .collect();
+            let op = (texts.len() > 1).then_some(op);
+            (texts.join(op.unwrap_or("")), op)
+        };
+        match need {
+            Need::Always => ("nothing".to_owned(), None),
+            // A bare `or` of single items: a group may stand in it.
+            Need::Items { actors, count: 1 } if actors.len() > 1 => {
+                let rest = vec![need.clone()];
+                if groups
+                    .iter()
+                    .any(|(g, _)| take(&mut rest.clone(), g, false))
+                {
+                    return group(&rest, " or ");
+                }
+                match self.items_named(need, Say::Label) {
+                    (text, true) => (text, Some(" or ")),
+                    (text, false) => (text, None),
+                }
+            }
+            Need::Items { .. } => match self.items_named(need, Say::Label) {
+                (text, true) => (text, Some(" or ")),
+                (text, false) => (text, None),
+            },
+            Need::Flag(f) => (self.label(&format!("flag:{f}")), None),
+            Need::All(v) => group(v, " + "),
+            Need::Any(v) => group(v, " or "),
+            other => (self.label(&other.to_string()), None),
+        }
+    }
+
+    /// An `Items` need by its actors' names, or their words as the rule
+    /// files write them, and whether it's a group: `2 × Small Key`.
+    fn items_named(&self, need: &Need, say: Say) -> (String, bool) {
+        let Need::Items { actors, count } = need else {
+            return (need.to_string(), false);
+        };
+        // One name for each upgrade line: its first level named.
+        let mut lines = Vec::new();
+        let mut names: Vec<String> = Vec::new();
+        for a in actors {
+            if let Some(line) = crate::progressive::named(a.as_str()) {
+                if lines.contains(&line.label) {
+                    continue;
+                }
+                lines.push(line.label);
+            }
+            let word = (say == Say::Word)
+                .then(|| vocab::ITEMS.iter().find(|(_, n)| n.get() == a.as_str()))
+                .flatten()
+                .map(|(w, _)| (*w).to_owned());
+            let name = word.unwrap_or_else(|| self.label(a));
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        // A count of one line is its level: the rule lists the seed's
+        // line in order, so 2 × Hookshot reads Longshot.
+        if lines.len() == 1
+            && names.len() == 1
+            && *count > 1
+            && let Some(level) = actors.get(*count as usize - 1)
+        {
+            return (self.label(level), false);
+        }
+        let one = names.len() == 1;
+        let names = names.join(" or ");
+        match (count, one) {
+            (1, _) => (names, !one),
+            (n, true) => (format!("{n} × {names}"), false),
+            (n, false) => (format!("{n} × ({names})"), false),
+        }
+    }
+
+    /// `expr` in its rule file's own words, brackets where a group nests.
+    fn spelled(&self, expr: &Expr) -> String {
+        let join = |parts: &[Expr], op: &str| {
+            (parts.iter())
+                .map(|p| match p {
+                    Expr::Word(w) => self.say(w, Say::Word),
+                    _ => format!("({})", self.spelled(p)),
+                })
+                .collect::<Vec<_>>()
+                .join(op)
+        };
+        match expr {
+            Expr::Word(w) => self.say(w, Say::Word),
+            Expr::All(parts) => join(parts, " and "),
+            Expr::Any(parts) => join(parts, " or "),
+        }
+    }
+
+    /// A word for the player ([`Words::label`]), or as the rule files
+    /// write it, an item's without its `item:` and a room flag by name.
+    fn say(&self, word: &str, say: Say) -> String {
+        match say {
+            Say::Label => self.label(word),
+            Say::Word if word.starts_with("flag:") => self.label(word),
+            // An actor a rule names by its id reads by its name.
+            Say::Word => match word.strip_prefix("item:").unwrap_or(word) {
+                bare if bare.contains('_') => self.label(word),
+                bare => bare.to_owned(),
+            },
+        }
     }
 
     /// `expr` resolved and settled at `era`. A word the book can't resolve
@@ -393,16 +638,41 @@ impl Words {
             .find_map(|p| word.strip_prefix(p))
             .unwrap_or(word);
         match bare.contains('_') {
-            true => crate::names::pretty(bare),
+            true => unnamed(bare),
             false => title(&bare.replace([':', '='], " ")),
         }
     }
+}
+
+/// An actor the game's text doesn't name, like a song: by its rule word
+/// (`Serenade of Water`), else its id made readable.
+fn unnamed(actor: &str) -> String {
+    if let Some(dungeon) = keys_of(actor) {
+        return format!("{dungeon} Small Key");
+    }
+    match vocab::ITEMS.iter().find(|(_, n)| n.get() == actor) {
+        Some((word, _)) => title(word),
+        None => crate::names::pretty(actor),
+    }
+}
+
+/// The dungeon whose small key or key ring copy `actor` is, by name.
+fn keys_of(actor: &str) -> Option<&'static str> {
+    let n = (1..=crate::keys::DUNGEONS.len())
+        .find(|&n| actor == crate::key_tints::ring(n) || actor == crate::key_tints::chest_key(n))?;
+    let flag = crate::keys::dungeon(n).name;
+    let (_, name, _) = crate::inventory::DUNGEONS
+        .iter()
+        .find(|(f, ..)| *f == flag)?;
+    Some(name)
 }
 
 /// Takes `form`'s parts out of `parts`, an `and` group's when `all`,
 /// else an `or` group's, where they're all there. An `or` group's single
 /// items are one `Items` part, which gives up just the form's actors.
 /// Whether it took them.
+///
+/// Also used for [`Words::items_at`]'s groups.
 fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
     let wanted: &[Need] = match (form, all) {
         (Need::All(v), true) | (Need::Any(v), false) => v,
@@ -435,6 +705,39 @@ fn take(parts: &mut Vec<Need>, form: &Need, all: bool) -> bool {
 }
 
 /// How many words and items a need names, to fold the widest first.
+/// `need` with each `or` part another part already covers dropped:
+/// `Bow or (Bow and Fire Arrows)` is just `Bow`.
+fn absorbed(need: Need) -> Need {
+    match need {
+        Need::All(v) => Need::All(v.into_iter().map(absorbed).collect()),
+        Need::Any(v) => {
+            let v: Vec<Need> = v.into_iter().map(absorbed).collect();
+            // An item alone can sit among an `or`'s other single items.
+            let covers = |o: &Need, q: &Need| match (o, q) {
+                (
+                    Need::Items {
+                        actors: a,
+                        count: 1,
+                    },
+                    Need::Items {
+                        actors: b,
+                        count: 1,
+                    },
+                ) => b.iter().all(|x| a.contains(x)),
+                _ => o == q,
+            };
+            let covered = |p: &Need| match p {
+                Need::All(parts) => {
+                    (parts.iter()).any(|q| v.iter().any(|o| o != p && covers(o, q)))
+                }
+                _ => false,
+            };
+            Need::Any(v.iter().filter(|p| !covered(p)).cloned().collect())
+        }
+        other => other,
+    }
+}
+
 fn width(need: &Need) -> usize {
     match need {
         Need::Items { actors, .. } => actors.len(),

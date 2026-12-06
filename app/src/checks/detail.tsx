@@ -6,12 +6,11 @@ import {
   type Held,
   type Row,
   type Spot,
-  type Term,
 } from "@/bindings";
+import { AgesLine, NeedsLine } from "@/checks/needs";
 import { bugUrl, openIssue } from "@/checks/report";
-import { kindOf, nameOf, needsOf, statusLabel } from "@/checks/rows";
+import { kindOf, nameOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
-import { Terms } from "@/checks/terms";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
 import { tickedAt } from "@/lib/format";
@@ -51,113 +50,9 @@ function useDetails(row: Row | undefined) {
   return details;
 }
 
-/** Props for {@link Lacks}. */
-interface LacksProps {
-  row: Row;
-  details: Details | null;
-  spots: Spot[];
-  start: Held[];
-  /** The map's dev mode: shown whatever the check's status. */
-  dev?: boolean;
-}
-
-/** What Link still lacks for a check that needs items: what its rule
- * lacks where he stands, or the ways into a place he can't reach. */
-function Lacks({ row, details, spots, start, dev }: LacksProps) {
-  const needs = kindOf(row.status) === "needs";
-  if (!(needs || dev) || !details) return null;
-  // Lacking all it needs, Needs already says it.
-  if (details.missing.length > 0 && sameTerms(details.missing, details.needs))
-    return null;
-  if (details.missing.length > 0)
-    return (
-      <Terms
-        label="Missing"
-        terms={details.missing}
-        spots={spots}
-        start={start}
-      />
-    );
-  if (details.ways_in.length === 0 && !needs)
-    return (
-      <p className="mt-1 text-ink-muted">
-        <span className="text-ink-faint">Lacks: </span>nothing
-      </p>
-    );
-  if (details.ways_in.length === 0)
-    return <p className="mt-1 text-ink-muted">Link can't reach it yet</p>;
-  return (
-    <div className="mt-1 text-ink-muted">
-      <span className="text-ink-faint">Ways in: </span>
-      <ul className="inline">
-        {details.ways_in.map((w) => (
-          <li
-            key={`${w.from} ${w.to} ${w.needs}`}
-            className="after:content-['·'] after:px-1.5 last:after:content-none"
-          >
-            {w.from ? `from ${w.from}: ` : "inside: "}
-            <span className="font-medium text-ink">{w.needs}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Props for {@link ToFind}. */
-interface ToFindProps {
-  row: Row;
-  spots: Spot[];
-  start: Held[];
-  /** The map's dev mode: says so when there's nothing to find. */
-  dev?: boolean;
-}
-
-/** The items a check needs, in words, as many as its status counts. An
- * item needed twice reads once, with its count. */
-function ToFind({ row, spots, start, dev }: ToFindProps) {
-  const items = needsOf(row.status);
-  if (items.length === 0 && dev)
-    return (
-      <p className="mt-1 text-ink-muted">
-        <span className="text-ink-faint">To find: </span>nothing
-      </p>
-    );
-  if (items.length === 0) return null;
-  const counts = new Map<string, number>();
-  for (const id of items) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const name = (id: string) => {
-    const [p] = parts(id, [id], spots, start, false);
-    return p && "name" in p ? p.name : id;
-  };
-  return (
-    <div className="mt-1 text-ink-muted">
-      <span className="text-ink-faint">To find: </span>
-      <ul className="inline">
-        {[...counts].map(([id, n]) => (
-          <li
-            key={id}
-            className="inline after:px-1.5 after:content-['·'] last:after:content-none"
-          >
-            <span className="font-medium text-ink">
-              {name(id)}
-              {n > 1 && ` ×${n}`}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Whether `a` and `b` name the same terms, in the same order. */
-const sameTerms = (a: Term[], b: Term[]) =>
-  a.length === b.length && a.every((t, i) => t.text === b[i]?.text);
-
-/** Each item a term names, once, as a link to where it is. */
-function where(terms: Term[], spots: Spot[], start: Held[]): Part[] {
-  const ids = [...new Set(terms.flatMap((t) => t.items))];
-  return ids
+/** Each item `ids` names, once, as a link to where it is. */
+function where(ids: string[], spots: Spot[], start: Held[]): Part[] {
+  return [...new Set(ids)]
     .flatMap((id) => parts(id, [id], spots, start, true))
     .filter((p) => !("text" in p) && p.giver)
     .flatMap((p, i) => (i === 0 ? [p] : [{ text: " · " }, p]));
@@ -234,9 +129,10 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
         .join(", ")})`}
     </button>
   );
+  const lacking = details?.steps.filter((s) => !s.met).flatMap((s) => s.items);
   const found =
-    spoilers && (dev || kindOf(row.status) === "needs") && details
-      ? where(details.missing, spots, start)
+    spoilers && (dev || kindOf(row.status) === "needs") && lacking
+      ? where(lacking, spots, start)
       : [];
   return (
     <>
@@ -275,13 +171,11 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
         </>
       ) : (
         <>
-          {details && details.needs.length > 0 ? (
-            <Terms
-              label="Needs"
-              terms={details.needs}
-              spots={spots}
-              start={start}
-            />
+          {details && details.ages.length > 0 ? (
+            <>
+              <NeedsLine details={details} />
+              <AgesLine details={details} />
+            </>
           ) : (
             <Needs
               label="Needs"
@@ -290,14 +184,6 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
               giver={giver}
             />
           )}
-          <ToFind row={row} spots={spots} start={start} dev={dev} />
-          <Lacks
-            row={row}
-            details={details}
-            spots={spots}
-            start={start}
-            dev={dev}
-          />
           {found.length > 0 && (
             <Needs label="Where" parts={found} empty={null} giver={giver} />
           )}

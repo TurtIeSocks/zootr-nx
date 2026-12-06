@@ -338,6 +338,7 @@ mod tests {
                 from: Some(0),
                 to: 1,
                 need: cave,
+                words: None,
             }],
             locations,
             sources,
@@ -485,6 +486,7 @@ mod tests {
             from: None,
             to: 2,
             need: item(C),
+            words: None,
         });
         world.locations.push(at(1, 2, Need::Always));
         assert_eq!(sets(&world, &Have::default(), &[], 1), [vec![A], vec![C]]);

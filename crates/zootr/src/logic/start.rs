@@ -45,6 +45,7 @@ impl Build<'_> {
                         from: None,
                         to: self.lands(&to, era)?,
                         need: Need::Always,
+                        words: None,
                     });
                 }
                 From::Map(map) => {
@@ -57,6 +58,7 @@ impl Build<'_> {
                             from: Some(i),
                             to: lands,
                             need: Need::Always,
+                            words: None,
                         });
                     }
                 }

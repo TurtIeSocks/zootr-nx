@@ -63,7 +63,7 @@ const backend = {
     | ((e: { payload: RoomHintsEvent }) => void)
     | undefined,
   state: fresh(),
-  details: { needs: [], missing: [], ways_in: [] } as Details,
+  details: { steps: [], ages: [] } as Details,
   send(payload: ChecksEvent) {
     act(() => backend.listener?.({ payload }));
   },
@@ -139,23 +139,15 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-/** A missing song, as standing words it. */
 /** A check one item away: the song. */
 const oneAway = { needs: { items: ["Item_FakeSong"] } };
 /** A check two items away: the song and the boots. */
 const twoAway = { needs: { items: ["Item_FakeSong", "Item_FakeBoots"] } };
 
-const song = {
-  text: "Item_FakeSong",
-  met: false,
-  items: ["Item_FakeSong"],
-  more: null,
-};
-
 afterEach(() => {
   cleanup();
   backend.state = fresh();
-  backend.details = { needs: [], missing: [], ways_in: [] };
+  backend.details = { steps: [], ages: [] };
   useChecks.setPath("picked", null);
   useUi.setPath("checks.spoilers", false);
 });
@@ -458,7 +450,7 @@ test("each check reads Available or Needs N items, never Unavailable", async () 
   expect(screen.getByText("1 available")).toBeTruthy();
 });
 
-test("a Needs check's detail lists the items to find", async () => {
+test("a Needs check's detail counts the items it needs", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Locked", { status: twoAway }),
     row("2", "Kokiri Forest", "Stump", {
@@ -480,7 +472,7 @@ test("a Needs check's detail lists the items to find", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Locked" }));
   const detail = await screen.findByLabelText("Check detail");
   expect(detail.textContent).toContain("Needs 2 items");
-  expect(detail.textContent).toContain("To find: Song of StormsHover Boots");
+  expect(detail.textContent).not.toContain("To find");
   expect(detail.textContent).not.toMatch(/Unavailable|Never available/);
 });
 
@@ -580,11 +572,26 @@ test("the detail says when a check ticked", async () => {
   expect(detail.textContent).toContain(`Ticked ${tickedAt(at)}`);
 });
 
+/** The slingshot room's door: the scrub before it beaten, with the song. */
+const scrub = {
+  from: "Scrub Before Slingshot",
+  to: "Slingshot Room",
+  words: "beat-deku-scrub",
+  met: false,
+  items: ["Item_FakeSong"],
+};
+
+/** A check behind the scrub, with nothing of its own. */
+const behindScrub: Details = {
+  steps: [scrub],
+  ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
+};
+
 test("Report a bug opens a filled-in issue naming the check", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Front left", { status: oneAway }),
   ];
-  backend.details = { needs: [song], missing: [song], ways_in: [] };
+  backend.details = behindScrub;
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
   useUpdate.setState({ current: "1.2.3" });
@@ -599,27 +606,22 @@ test("Report a bug opens a filled-in issue naming the check", async () => {
   expect(body).toContain("Check: Front left");
   expect(body).toContain("Area: Kokiri Forest");
   expect(body).toContain("Hash: 1");
-  expect(body).toContain("Lacks: Item_FakeSong");
+  expect(body).toContain("Needs: beat-deku-scrub");
+  expect(body).toContain(
+    "Way: Scrub Before Slingshot → Slingshot Room: beat-deku-scrub (lacking)",
+  );
   expect(body).toContain("App version: 1.2.3");
   expect(body).toContain("What happened:");
   expect(body).not.toMatch(/\/Users|\\|Item_B/);
 });
 
-test("the detail says what a check lacks, and spoilers add what it holds", async () => {
+test("the detail says what a check takes, and spoilers add what it holds", async () => {
   const locked = row("1", "Kokiri Forest", "Grotto", {
     status: oneAway,
   });
   const giver = row("2", "Kokiri Forest", "Stump", { status: "in_logic" });
   backend.state.rows = [
-    {
-      ...locked,
-      spot: {
-        ...locked.spot,
-        item_name: "Hover Boots",
-        need: "Item_FakeSong",
-        need_items: ["Item_FakeSong"],
-      },
-    },
+    { ...locked, spot: { ...locked.spot, item_name: "Hover Boots" } },
     {
       ...giver,
       spot: {
@@ -630,99 +632,60 @@ test("the detail says what a check lacks, and spoilers add what it holds", async
       },
     },
   ];
-  backend.details = {
-    needs: [],
-    missing: [song],
-    ways_in: [],
-  };
+  backend.details = behindScrub;
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
   await waitFor(() =>
-    expect(detail.textContent).toContain("Missing: Song of Storms"),
+    expect(detail.textContent).toContain("Needs: beat-deku-scrub"),
   );
-  expect(detail.textContent).toContain("Needs: Song of Storms");
+  expect(detail.textContent).toContain("Age: child");
   expect(detail.textContent).toContain("Needs 1 item");
-  expect(detail.textContent).not.toContain("Unavailable");
   expect(detail.textContent).not.toContain("Holds");
-  expect(detail.textContent).not.toContain("round 3");
-  fireEvent.click(screen.getByLabelText("Spoilers"));
-  expect(detail.textContent).toContain("Holds: Hover Boots");
-  expect(detail.textContent).toContain(
-    "Song of Storms (round 3, Kokiri Forest · Stump)",
-  );
-});
-
-test("a rule in words marks what's met and says where what's missing is", async () => {
-  backend.state.rows = [
-    row("1", "Kokiri Forest", "Grotto", {
-      status: oneAway,
-      spot: {
-        ...row("1", "Kokiri Forest", "Grotto").spot,
-        need: "Item_FakeSong",
-      },
-    }),
-    {
-      ...row("2", "Kokiri Forest", "Stump"),
-      spot: {
-        ...row("2", "Kokiri Forest", "Stump").spot,
-        item: "Item_FakeSong",
-        item_name: "Song of Storms",
-        round: 3,
-      },
-    },
-  ];
-  backend.details = {
-    needs: [
-      { ...song, text: "Fake Song", more: "Ocarina and Item_FakeSong" },
-      { text: "Explosives", met: true, items: [], more: null },
-    ],
-    missing: [song],
-    ways_in: [],
-  };
-  await show();
-  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
-  const detail = await screen.findByLabelText("Check detail");
-  await waitFor(() =>
-    expect(detail.textContent).toContain("Needs: Fake SongExplosives"),
-  );
-  expect(within(detail).getAllByLabelText("met")).toHaveLength(1);
-  expect(detail.textContent).toContain("Missing: Song of Storms");
   expect(detail.textContent).not.toContain("Where");
   fireEvent.click(screen.getByLabelText("Spoilers"));
+  expect(detail.textContent).toContain("Holds: Hover Boots");
   expect(detail.textContent).toContain(
     "Where: Song of Storms (round 3, Kokiri Forest · Stump)",
   );
 });
 
-test("an unreached check names its ways in", async () => {
+test("hovering Needs shows the way there, and an age its items", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
   ];
   backend.details = {
-    needs: [],
-    missing: [],
-    ways_in: [{ from: "lost-woods", to: "sacred-meadow", needs: "slingshot" }],
+    steps: [{ ...scrub, from: "Deku Tree", to: "Deku Tree", met: true }, scrub],
+    ages: [{ age: "Child", items: ["Kokiri Sword", "Fairy Slingshot"] }],
   };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
+  const needs = await within(detail).findByText("beat-deku-scrub");
+  needs.closest<HTMLElement>("[tabindex]")?.focus();
+  const way = (await screen.findByRole("tooltip")).textContent;
+  expect(way).toContain("Deku Tree✓ beat-deku-scrub");
+  expect(way).toContain(
+    "Scrub Before Slingshot → Slingshot Room✗ beat-deku-scrub",
+  );
+  within(detail).getByText("child").focus();
   await waitFor(() =>
-    expect(detail.textContent).toContain("Ways in: from lost-woods: slingshot"),
+    expect(screen.getByRole("tooltip").textContent).toBe(
+      "beat-deku-scrubKokiri Sword",
+    ),
   );
 });
 
-test("Missing goes when it says just what Needs says", async () => {
+test("a check that takes nothing says so", async () => {
   backend.state.rows = [
-    row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
+    row("1", "Kokiri Forest", "Grotto", { status: "in_logic" }),
   ];
-  const term = { text: "Fake Song", met: false, items: [], more: null };
-  backend.details = { needs: [term], missing: [term], ways_in: [] };
+  backend.details = { steps: [], ages: [{ age: "Adult", items: [] }] };
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
   const detail = await screen.findByLabelText("Check detail");
-  await waitFor(() => expect(detail.textContent).toContain("Needs: Fake Song"));
-  expect(detail.textContent).not.toContain("Missing");
+  await waitFor(() => expect(detail.textContent).toContain("Needs: nothing"));
+  expect(detail.textContent).toContain("Age: adult");
 });
 
 test("a done check says what Link received from it, not its rule", async () => {

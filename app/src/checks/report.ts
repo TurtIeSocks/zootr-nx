@@ -1,6 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Details, Row } from "@/bindings";
 import { areaOf, nameOf, statusLabel } from "@/checks/rows";
+import { listed, placeOf } from "@/checks/way";
 import { buildLabel } from "@/stores/update";
 
 /** Where a bug report goes: a new issue on the app's repo. */
@@ -17,12 +18,10 @@ function ageText({ age, first }: Row) {
  * version. Nothing from the machine. */
 export function bugUrl(row: Row, details: Details | null, version: string) {
   const { spot } = row;
-  const terms = (ts: { text: string }[]) => ts.map((t) => t.text).join(", ");
-  const lacks = details?.missing.length
-    ? terms(details.missing)
-    : details?.ways_in
-        .map((w) => `${w.from ? `from ${w.from}` : "inside"}: ${w.needs}`)
-        .join("; ");
+  const steps = details?.steps ?? [];
+  const way = steps
+    .map((s) => `${placeOf(s)}: ${s.words}${s.met ? "" : " (lacking)"}`)
+    .join("; ");
   const lines = [
     `Check: ${nameOf(row)}`,
     `Area: ${areaOf(row)}`,
@@ -30,8 +29,10 @@ export function bugUrl(row: Row, details: Details | null, version: string) {
     `Hash: ${spot.hash}`,
     `Status: ${statusLabel(row.checked ? "done" : row.status) ?? "Unknown"}`,
     `Age: ${ageText(row)}`,
-    details?.needs.length ? `Needs: ${terms(details.needs)}` : null,
-    lacks ? `Lacks: ${lacks}` : null,
+    steps.length
+      ? `Needs: ${listed([...new Set(steps.map((s) => s.words))])}`
+      : null,
+    way ? `Way: ${way}` : null,
   ];
   const body = lines.filter((l) => l !== null);
   return issueUrl(`Check: ${nameOf(row)}`, body, version);

@@ -11,7 +11,7 @@ use ounce_formats::Romfs;
 use crate::checks::ItemCheck;
 use crate::entrances::{DUNGEONS, Spawns};
 use crate::known::{Name, actor, flag, item, map};
-use crate::rules::{Book, Ctx, Have, Need};
+use crate::rules::{Book, Ctx, Expr, Have, Need};
 use crate::tools::Tools;
 use crate::world::{self, Era};
 use crate::{cows, gates, gifts, shops};
@@ -30,6 +30,7 @@ mod scan;
 pub mod sets;
 use scan::{Scan, eras_of, places_of};
 mod start;
+mod way;
 
 pub type Place = (String, Era);
 
@@ -59,6 +60,10 @@ pub struct Edge {
     pub from: Option<usize>,
     pub to: usize,
     pub need: Need,
+    /// The rule as its rule file writes it, when `need` is that rule alone:
+    /// the check panel reads it. `None` where `need` is built up (a gate's
+    /// flag, a dungeon's inside, its keys).
+    pub words: Option<Expr>,
 }
 
 /// A check at one place. A dungeon check can be at both eras' copies.
@@ -410,6 +415,7 @@ impl Build<'_> {
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()
                 ))?,
+                words: None,
             });
         }
         Ok(edges)
@@ -428,6 +434,7 @@ impl Build<'_> {
                         from: Some(self.at(&from, era)?),
                         to: self.at(&to, era)?,
                         need: need.clone(),
+                        words: Some(link.expr.clone()),
                     });
                 }
             }
