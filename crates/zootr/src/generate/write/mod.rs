@@ -212,6 +212,10 @@ fn deals(
     if new_game.on.contains(TRADE_CHAIN) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
+    // First: the race swaps its own questions about the Hookshot for its
+    // Bools, and a chain by level the passes below put in its flow asks
+    // the pouch for the Hookshot too.
+    dampe::give(romfs, rewrites, drops)?;
     gifts::give_all(
         romfs,
         all,
@@ -229,7 +233,6 @@ fn deals(
         shops::rupees::write(romfs, rewrites)?;
         shops::bombs::write(romfs, rewrites)?;
     }
-    dampe::give(romfs, rewrites, drops)?;
     if new_game.freestanding {
         goron_pot::rename(romfs, rewrites, drops)?;
     }

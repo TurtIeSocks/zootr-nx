@@ -483,13 +483,20 @@ pub fn give_all(
         }
     }
     lines::retalk(romfs, rewrites, drops)?;
-    if !by_level.is_empty() {
+    let talks = lines::leveled(drops, lines);
+    if !by_level.is_empty() || !talks.is_empty() {
         let model = levels::model(flows)?;
         for (flow, item, only) in by_level {
             flows::edit(romfs, rewrites, flow, |f| {
                 levels::by_level(f, &model, item, only.as_deref(), lines)
             })
             .with_context(|| format!("{flow} giving {item} by level"))?;
+        }
+        for t in talks {
+            flows::edit(romfs, rewrites, t.flow, |f| {
+                levels::talks_by_level(f, &model, t.item, &t.says, t.after, lines)
+            })
+            .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
         }
     }
     pedestal::swords(romfs, rewrites, on)?;

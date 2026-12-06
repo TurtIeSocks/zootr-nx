@@ -130,6 +130,28 @@ pub(crate) fn by_level_at(
     chain(flow, model, &ladder, at, next, item)
 }
 
+/// Put a chain in front of each talk of `flow` saying `says`, a line's copy
+/// naming `item`, a check's that isn't a gift's. Said before Link gets it,
+/// it names the level a grant gives him. Said after (`after`), it names the
+/// highest he owns.
+pub(super) fn talks_by_level(
+    flow: &mut Flowchart,
+    model: &Model,
+    item: &str,
+    says: &str,
+    after: bool,
+    lines: Lines,
+) -> Result<()> {
+    let (ladder, next) = ladder(item, lines).with_context(|| format!("{item} gives by nothing"))?;
+    let talks = lines::saying(flow, says);
+    ensure!(!talks.is_empty(), "{} never says {says}", flow.name);
+    let past = if after { 0 } else { next.min(1) };
+    for at in talks {
+        chain(flow, model, &ladder, at, past, item)?;
+    }
+    Ok(())
+}
+
 /// The events of `flow` granting `item`, each with how many levels past
 /// the highest owned it gives: 1 for a grant, 0 for a window alone.
 fn events(flow: &Flowchart, item: &str) -> Vec<(u16, usize)> {
