@@ -138,9 +138,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before every check edit below: each silver rupee's check is a
         // copy at its spot, which the fields give what's dealt there.
         let silvered = crate::silver::place(root, new_game.silver_rupees)?;
-        // Before the door rewrite, which points the copied exit where the
-        // front exit leads.
-        let escape = crate::silver::escape::place(&rel, root)?;
+        // Before the door rewrite, which points each copied exit where the
+        // exit it copies leads.
+        let escape = crate::escape::place(&rel, root)?;
         // First, so a check placed in its twin's map takes its drop below.
         let twinned = twins::place(&rel, root, &parts.twins)? > 0;
         // Before the fields, so each twin keeps its holder's vanilla drop.

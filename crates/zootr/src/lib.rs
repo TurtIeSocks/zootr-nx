@@ -50,6 +50,7 @@ mod door;
 mod dream;
 pub mod enemies;
 pub mod entrances;
+pub(crate) mod escape;
 pub mod events;
 pub mod fill;
 pub mod fish;
