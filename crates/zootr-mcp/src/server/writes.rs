@@ -201,9 +201,8 @@ fn apply_said(applied: &Applied) -> Said {
     told(true, "applied", why, applied)
 }
 
-/// A write that failed part way, given up with what it wrote, the job
-/// that failed and those it never reached. One an event stopped says what
-/// to call. Any other failure fails.
+/// A write that failed part way, given up with what it did and didn't. One
+/// an event stopped says what to call; any other failure fails.
 fn halted(e: anyhow::Error) -> anyhow::Result<Said> {
     let Some(halted) = e.downcast_ref::<Halted>() else {
         return Err(e);

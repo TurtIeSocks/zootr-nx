@@ -115,10 +115,23 @@ pub enum Given<'a> {
     Line(&'static crate::progressive::Line),
     /// A start's word: the pouch actor it stands for.
     Pouch(&'static Name),
-    /// A word that is no item: what to pass instead ([`ungiven`]).
-    Instead(&'static str),
+    /// A word that is no item.
+    Instead(NotAnItem<'a>),
     /// Any other name, an actor's as it is.
     Actor(&'a str),
+}
+
+/// A give word that is no item, and what to pass instead ([`ungiven`]):
+/// the one wording of that refusal.
+pub struct NotAnItem<'a> {
+    pub word: &'a str,
+    pub instead: &'static str,
+}
+
+impl std::fmt::Display for NotAnItem<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} is {}", self.word, self.instead)
+    }
 }
 
 /// What `word` names as a give.
@@ -128,7 +141,7 @@ pub fn given(word: &str) -> Given<'_> {
         return Given::Line(line);
     }
     if let Some(instead) = ungiven(word) {
-        return Given::Instead(instead);
+        return Given::Instead(NotAnItem { word, instead });
     }
     match WORDS.iter().find(|(w, _)| *w == word) {
         Some((_, actor)) => Given::Pouch(actor),
@@ -137,14 +150,13 @@ pub fn given(word: &str) -> Given<'_> {
 }
 
 /// A new game's give for each of `words`: the pouch actors the seed takes,
-/// each line's id levelled by how often it repeats. Fails on a word that is
-/// no item.
+/// a line's id levelled by its repeats. Fails on a word that is no item.
 pub fn seed_gives(words: &[String]) -> Result<Vec<String>> {
     let actors = (words.iter())
         .map(|word| match given(word) {
             Given::Line(line) => Ok(line.id()),
             Given::Pouch(actor) => Ok(actor.get().to_owned()),
-            Given::Instead(instead) => bail!("{word} is {instead}"),
+            Given::Instead(miss) => bail!("{miss}"),
             Given::Actor(actor) => Ok(actor.to_owned()),
         })
         .collect::<Result<Vec<_>>>()?;

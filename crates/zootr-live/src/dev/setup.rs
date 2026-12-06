@@ -133,9 +133,9 @@ pub(super) fn gift(gd: &GameData, word: &str, count: i32) -> Result<Gift> {
                 level: true,
             });
         }
-        starting::Given::Instead(instead) => {
+        starting::Given::Instead(miss) => {
+            let (item, instead) = (word.into(), Some(miss.instead));
             let closest = Vec::new();
-            let (item, instead) = (word.into(), Some(instead));
             return Err(Ungiven {
                 item,
                 closest,
@@ -165,7 +165,14 @@ impl fmt::Display for Ungiven {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let item = &self.item;
         if let Some(instead) = self.instead {
-            return write!(f, "{item} is {instead}");
+            return write!(
+                f,
+                "{}",
+                starting::NotAnItem {
+                    word: item,
+                    instead
+                }
+            );
         }
         write!(
             f,

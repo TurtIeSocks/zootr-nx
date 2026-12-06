@@ -253,7 +253,9 @@ yes = ["{goal}=0"]
         assert_eq!(checked.extras.give, [item::MELODY_ZELDA_LULLABY.get()]);
         let said = refused(&give("zeldas-lulaby"));
         assert_eq!(said.len(), 1, "{said:#?}");
-        assert!(said[0].contains("zeldas-lulaby"), "{said:#?}");
+        let (miss, nearest) = said[0].split_once(". Nearest: ").expect("names offered");
+        assert!(miss.contains("zeldas-lulaby"), "{said:#?}");
+        assert!(!nearest.trim().is_empty(), "{said:#?}");
         for word in ["rupees", "heart-containers", "none", "arsenal"] {
             let said = refused(&give(word));
             assert_eq!(said.len(), 1, "{word}: {said:#?}");

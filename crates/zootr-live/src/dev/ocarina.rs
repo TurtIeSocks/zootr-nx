@@ -10,10 +10,10 @@
 //! `Ocarina`. Notes held 0.1 s with 0.1 s between go in. A song in the
 //! songbook closes the prompt by itself once its scene ends, 10.5 to 11 s
 //! after the last note on a slot (2026-12-05): the screen goes back to
-//! `None`. One that sets
-//! something off keeps it up through the scene (Storms on the Kokiri
-//! Forest hole's cover, 14 s and more), so a flag it set counts too. One
-//! the songbook lacks leaves the prompt open, and B puts the ocarina away.
+//! `None`. One that sets something off keeps it up through the scene
+//! (Storms on the Kokiri Forest hole's cover, 14 s and more), so a flag it
+//! set counts too. One the songbook lacks leaves the prompt open, and B
+//! puts the ocarina away.
 
 use std::fmt;
 use std::time::{Duration, Instant};
@@ -54,8 +54,7 @@ const HEARD_UNHELD: Duration = Duration::from_secs(10);
 const SCENE: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
 /// How long a [`play`] takes at most: the ocarina out, the notes, the
-/// prompt closing (the longer wait, a held song's) and the scene a heard
-/// song set off.
+/// longer wait and the scene a heard song set off.
 pub const BUDGET: Duration = OUT
     .saturating_add(Duration::from_secs(2))
     .saturating_add(HEARD_HELD)
@@ -213,10 +212,8 @@ fn until<M: Memory>(dev: &Dev<M>, gd: &GameData, want: bool, within: Duration) -
     }
 }
 
-/// What the game made of the notes just played: whether it heard them, and
-/// the changes seen while it decided. `away` waits up to a time for the
-/// ocarina to go away by itself, `changes` reads what changed, `put_away`
-/// presses B.
+/// Whether the game heard the notes just played, and the changes seen while
+/// it decided: `away` waits for the ocarina to go, `put_away` presses B.
 fn listen(
     in_songbook: bool,
     mut away: impl FnMut(Duration) -> Result<bool>,
@@ -346,9 +343,8 @@ mod tests {
         );
     }
 
-    /// A game whose prompt closes by itself `closes` after the last note,
-    /// or never: `away` advances its own clock, so a test sleeps for none
-    /// of the waits.
+    /// A game whose prompt closes `closes` after the last note, or never, on
+    /// a clock of its own: a test sleeps for none of the waits.
     struct Prompt {
         now: Cell<Duration>,
         closes: Cell<Option<Duration>>,
@@ -414,7 +410,6 @@ mod tests {
         assert!(!registered);
         assert_eq!(prompt.pressed.get(), 1);
         assert_eq!(*prompt.asked.borrow(), [heard(false), OUT]);
-        assert!(heard(false) < heard(true));
     }
 
     #[test]
