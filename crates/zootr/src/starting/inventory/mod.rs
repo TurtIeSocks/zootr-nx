@@ -36,7 +36,7 @@ pub const ARSENAL: &str = "arsenal";
 const KIT: &[(&str, i32)] = &[
     ("kokiri-sword", 1), ("master-sword", 1), ("biggorons-sword", 1),
     ("deku-shield", 1), ("hylian-shield", 1), ("mirror-shield", 1),
-    ("goron-tunic", 1), ("zora-tunic", 1), ("iron-boots", 1), ("hover-boots", 1),
+    ("goron-tunic", 1), ("zora-tunic", 1), ("iron-boots", 1), ("hover-boots", 1), ("rocs-feather", 1),
     ("golden-gauntlets", 1), ("golden-scale", 1),
     ("bow", 1), ("biggest-quiver", 1), ("arrows", 50),
     ("fire-arrows", 1), ("ice-arrows", 1), ("light-arrows", 1),
@@ -552,6 +552,24 @@ mod tests {
             assert!(s.holds(w), "{w}");
         }
         assert_eq!(parse(ARSENAL).unwrap(), (ARSENAL.into(), 1));
+    }
+
+    /// Every start word is in the arsenal, itself or as a tier below one,
+    /// but the tunic every game has, the words that aren't items and the
+    /// progressive lines, which name tiers it holds. Roc's Feather was once
+    /// left out, so the start's All button never added it.
+    #[test]
+    fn the_arsenal_leaves_out_no_gear() {
+        needs_names!();
+        let mut s = Start::default();
+        s.add(ARSENAL, 1).unwrap();
+        let lines: Vec<_> = crate::progressive::NAMED.iter().map(|l| l.word()).collect();
+        let kept =
+            |w: &String| ["kokiri-tunic", NONE, ARSENAL].contains(&w.as_str()) || lines.contains(w);
+        let missing: Vec<String> = (words::word_list().into_iter())
+            .filter(|w| !kept(w) && !s.holds(w))
+            .collect();
+        assert_eq!(missing, Vec::<String>::new());
     }
 
     #[test]
