@@ -29,6 +29,9 @@ pub const GYAML: &str = "Gyaml";
 pub const DYNAMIC: &str = "Dynamic";
 /// Where a placement stands, `[x, y, z]`.
 pub const TRANSLATE: &str = "Translate";
+/// How much a placement scales its model on each axis, `[x, y, z]`: none
+/// where it's missing.
+pub const SCALE: &str = "Scale";
 /// The only chest whose params declare `CHECK_ACTOR` and `SUBSTITUTE`. Every
 /// other chest ignores them. It's small: there's no big one.
 const SUBSTITUTE_CHEST: &Name = actor::OBJ_T_BOX_A_06;
@@ -542,7 +545,8 @@ pub fn parse_field(arg: &str) -> Result<FieldEdit<'_>> {
     })
 }
 
-/// Set each of `fields` on the actor it names, making any map on its path.
+/// Set each of `fields` on the actor it names, making any map on its path,
+/// or a missing [`SCALE`] as none, `[1, 1, 1]`.
 /// A number in an array goes by its index (`Translate.1` is the height).
 /// `HASH.PATH+=AMOUNT` raises a number already there instead. Returns the
 /// hashes changed in this document.
@@ -571,10 +575,10 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
             let (last, maps) = path.split_last().context("no field")?;
             let mut at = &mut *actor;
             for key in maps {
-                at = at
-                    .as_mut_map()?
-                    .entry((*key).into())
-                    .or_insert_with(|| Byml::Map(Default::default()));
+                at = (at.as_mut_map()?.entry((*key).into())).or_insert_with(|| match *key {
+                    SCALE => Byml::Array(vec![1.0f32.into(); 3]),
+                    _ => Byml::Map(Default::default()),
+                });
             }
             match at {
                 Byml::Array(items) => {
@@ -718,6 +722,13 @@ mod tests {
         assert_eq!(
             vec3(&actors_mut(&mut root).unwrap()[0], TRANSLATE),
             Some([-4.5, 2.25, 3.0])
+        );
+        // A missing scale starts as none, [1, 1, 1].
+        let shrink = ["1.Scale.1=0.5".to_owned()];
+        assert_eq!(set_fields(&mut root, &shrink).unwrap(), [1]);
+        assert_eq!(
+            vec3(&actors_mut(&mut root).unwrap()[0], SCALE),
+            Some([1.0, 0.5, 1.0])
         );
         assert_eq!(
             gyamls(&root),

@@ -158,6 +158,17 @@ fn ring_model(n: usize, mode: KeyMode) -> String {
     }
 }
 
+/// The model a copy's model `model` measures as: the key it paints, whose
+/// shape it keeps, or for a ring the small key, as tall as the ring and
+/// centred where it is ([`rings::model`]). `None` for any other model.
+pub(crate) fn measured_as(model: &str) -> Option<&'static Name> {
+    let numbered = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
+    [&SMALL_LOOK, &BOSS_LOOK, &RING_LOOK]
+        .into_iter()
+        .find(|l| model.strip_prefix(l.copy).is_some_and(numbered))
+        .map(|l| l.host)
+}
+
 /// Dungeon `n`'s boss key copy.
 pub fn boss(n: usize) -> String {
     BOSS_LOOK.name(n)
@@ -837,6 +848,39 @@ mod tests {
             }
             let hookshot = copy_pack(&romfs, item::HOOKSHOT, &keys).unwrap();
             assert!(hookshot.is_none());
+            std::fs::remove_dir_all(&dir).ok();
+        }
+    }
+
+    #[test]
+    fn a_shelved_copy_measures_as_the_key_it_copies() {
+        use crate::heights::{self, Role, UPRIGHT};
+        let Some(romfs) = dev_dump() else { return };
+        let goods = crate::shops::slots(&romfs).unwrap()[0].goods.clone();
+        let goods = ActorPack::load(&romfs, &goods).unwrap();
+        let pose = crate::standins::TOKEN_POSE.to_string();
+        let forest = (1..=DUNGEONS.len()).find(|&n| has_boss(n)).unwrap();
+        let hosts = [
+            (ring(forest), SMALL_LOOK.host),
+            (fortress(), SMALL_LOOK.host),
+            (boss(forest), BOSS_LOOK.host),
+        ];
+        for keys in [DungeonKeys::Singles, DungeonKeys::Rings].map(KeyModes::fixed) {
+            let dir = scratch::dir(&format!("zootr-key-tints-hulls-{keys:?}"));
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            let mut tables = Tables::load(&romfs).unwrap();
+            write(&romfs, &mut builder, &mut tables, true, &keys, true).unwrap();
+            let hull = |pack: &ActorPack| {
+                let shown = heights::shown(&goods, pack, Role::Shelf, Some(&pose)).unwrap();
+                shown.hull(&tables.actor, &pack.name).unwrap()
+            };
+            for (copy, host) in hosts.iter() {
+                let made = copy_pack(&romfs, copy, &keys).unwrap().unwrap();
+                let host = ActorPack::load(&romfs, host).unwrap();
+                let (copied, own) = (hull(&made), hull(&host));
+                let spans = (copied.span(&UPRIGHT), own.span(&UPRIGHT));
+                assert_eq!(copied, own, "{copy} {keys:?}: {spans:?}");
+            }
             std::fs::remove_dir_all(&dir).ok();
         }
     }

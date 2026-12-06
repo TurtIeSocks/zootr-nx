@@ -512,13 +512,15 @@ pub(super) fn shelves(
             // takes: a spin's off-axis sweep shows as their difference.
             let still = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose))?
                 .hull(&tables.actor, &pack.name)?
+                .scaled(fit.scale)
                 .middle(&heights::euler(turn), false);
             println!(
-                "    {item}: pose {}{}  rise {:+.4}  turn {}  middle {:+.3?}  box {:+.3?}",
+                "    {item}: pose {}{}  rise {:+.4}  turn {}  scale {:.2}  middle {:+.3?}  box {:+.3?}",
                 fit.pose,
                 if fit.spin { "" } else { " (still)" },
                 fit.rise,
                 fit.rotate.map_or("none".into(), |r| format!("{r:.4?}")),
+                fit.scale,
                 fit.middle,
                 still,
             );

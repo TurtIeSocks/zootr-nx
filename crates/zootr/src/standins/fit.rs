@@ -1,10 +1,8 @@
 //! How a stand-in stands where it replaces something: on a shop's shelf,
-//! tipped to fit under the one above, or where a placed actor stood.
+//! shrunk to fit under the one above, or where a placed actor stood.
 
 use anyhow::Result;
 use ounce_formats::{ActorPack, Byml, BymlDoc};
-
-use std::f32::consts::FRAC_PI_2;
 
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
@@ -12,8 +10,9 @@ use crate::known::{Name, actor, item};
 use crate::medallions;
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
-/// spins, how far it rises, the turn its placement takes, and its middle
-/// from its origin once placed ([`Hull::middle`]).
+/// spins, how far it rises, the turn its placement takes, its middle from
+/// its origin once placed ([`Hull::middle`]), and the even scale its
+/// placement takes (1 unless it shrinks to fit).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fit {
     pub pose: String,
@@ -21,17 +20,21 @@ pub struct Fit {
     pub rise: f32,
     pub rotate: Option<[f32; 3]>,
     pub middle: [f32; 3],
+    pub scale: f32,
 }
+
+/// The least a shelf item shrinks to. Nothing is expected to need it: a
+/// test names any item that does.
+pub(crate) const MIN_SCALE: f32 = 0.3;
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
 /// `turn` with `gap` up to the shelf above. It plays its own shop pose if
 /// a vanilla shop sells it in one, else the token's, and a model lying
 /// flat there stands up in the Deku Shield's. When standing, its spin's
 /// sweep passes the gap ([`heights::fits`]), it spins in its lean pose
-/// ([`lean_pose`]) if that fits. Else it holds still, tipped across the
-/// slot facing the customer till it fits ([`diagonal`]): a spin about a
-/// tipped placement tumbles (the maintainer, 2026-11-28). Its lowest
-/// point then sits on the slot's seat.
+/// ([`lean_pose`]) if that fits. Else it spins standing, shrunk till it
+/// fits ([`shrink`]): tall items shrink rather than tip (the maintainer,
+/// 2026-12-06). Its lowest point then sits on the slot's seat.
 pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -56,6 +59,7 @@ pub fn fit(
             spin: true,
             rotate: None,
             middle: shown.middle(&place, true),
+            scale: 1.0,
         }))
     };
     if let Some(fit) = spinning(upright.clone())? {
@@ -67,39 +71,28 @@ pub fn fit(
         return Ok(fit);
     }
     let gap = gap.expect("with no gap, the upright pose fits");
-    // A flat model stands up on its own long side, its face to the
-    // customer, rather than in the stand pose's lean back.
-    let (pose, base) = match upright == vanilla {
-        true => (upright, UPRIGHT),
-        false => (vanilla, heights::euler([-FRAC_PI_2, 0.0, 0.0])),
-    };
-    let shown = hull(&pose)?;
-    let tipped = diagonal(&shown, &place, &base, gap);
+    let shown = hull(&upright)?;
+    let scale = shrink(&shown, &place, gap);
+    let shown = shown.scaled(scale);
     Ok(Fit {
-        pose,
-        spin: false,
-        rise: anchor - shown.lo(&tipped),
-        rotate: (tipped != place).then(|| heights::angles(&tipped)),
-        middle: shown.middle(&tipped, false),
+        pose: upright,
+        spin: true,
+        rise: anchor - shown.lo(&place),
+        rotate: None,
+        middle: shown.middle(&place, true),
+        scale,
     })
 }
 
-/// `place` after `base`, tipped about the slot's facing axis (its +Z,
-/// toward the customer) by the least whole degree that brings `item`,
-/// held still, under `gap`. Lying along the shelf when nothing less does.
-fn diagonal(item: &Hull, place: &Turn, base: &Turn, gap: f32) -> Turn {
-    let tip = |deg: u16| {
-        let roll = heights::euler([0.0, 0.0, f32::from(deg).to_radians()]);
-        heights::times(place, &heights::times(&roll, base))
-    };
-    let height = |turn: &Turn| {
-        let (lo, hi) = item.span(turn);
-        hi - lo
-    };
-    (0..=90)
-        .map(tip)
-        .find(|turn| height(turn) <= gap)
-        .unwrap_or_else(|| tip(90))
+/// The largest whole hundredth under 1 that `item`'s spin, scaled by it at
+/// `place`, passes `gap` at, down to [`MIN_SCALE`].
+fn shrink(item: &Hull, place: &Turn, gap: f32) -> f32 {
+    let floor = (MIN_SCALE * 100.0) as u8;
+    (floor..100)
+        .rev()
+        .map(|h| f32::from(h) / 100.0)
+        .find(|&s| heights::fits(&item.scaled(s), place, gap))
+        .unwrap_or(MIN_SCALE)
 }
 
 /// `pose`, or the Deku Shield's when `pose` is the token's and `item`
@@ -236,25 +229,84 @@ mod tests {
     use crate::standins::OWN_POSE;
 
     #[test]
-    fn a_tall_item_tips_across_its_slot_by_the_least_that_fits() {
+    fn a_tall_item_shrinks_by_the_least_hundredth_that_fits() {
         let post = Hull::posed(
             heights::Kind::Mesh,
             &[[0.0; 3], [0.0, 1.0, 0.0]],
             &[heights::IDENTITY],
         );
-        let height = |turn: &Turn| {
-            let (lo, hi) = post.span(turn);
-            hi - lo
+        // A 1 m post under 0.8 m shrinks to 0.8, no further.
+        assert_eq!(shrink(&post, &UPRIGHT, 0.8), 0.8);
+        assert_eq!(shrink(&post, &UPRIGHT, 0.795), 0.79);
+        // Under too little it stops at the floor.
+        assert_eq!(shrink(&post, &UPRIGHT, 0.1), MIN_SCALE);
+    }
+
+    /// Every pool item spins on every shelf slot, shrunk no further than
+    /// fits and never below the floor. A key copy measures as its key
+    /// (`key_tints`' tests).
+    #[test]
+    fn every_shelf_item_spins_upright_shrunk_at_most_to_fit() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let mut items: Vec<String> = (crate::checks::all(&romfs).unwrap().into_iter())
+            .map(|c| c.item)
+            .collect();
+        items.sort();
+        items.dedup();
+        let packs: Vec<ActorPack> = (items.iter())
+            .map(|i| ActorPack::load(&romfs, i).unwrap())
+            .collect();
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        let mut wrong = Vec::new();
+        for slot in &slots {
+            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
+            let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
+            let plank = heights::plank(slot.hash());
+            for pack in &packs {
+                let fit = fit(&tables, &goods, pack, turn, gap.copied(), plank).unwrap();
+                let shown = heights::shown(&goods, pack, Role::Shelf, Some(&fit.pose)).unwrap();
+                let hull = shown.hull(&tables.actor, &pack.name).unwrap();
+                let fits = gap.is_none_or(|g| {
+                    heights::fits(&hull.scaled(fit.scale), &heights::euler(turn), *g)
+                });
+                if !(fit.spin && fit.rotate.is_none() && fits) {
+                    wrong.push(format!(
+                        "{} {} {}: {fit:?}",
+                        slot.shop, slot.number, pack.name
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn the_heart_container_shrinks_on_the_kokiri_shelves_and_nuts_and_big_items_do_not() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        let slots = crate::shops::slots(&romfs).unwrap();
+        let gaps = crate::shops::gaps(&romfs, &tables, &slots).unwrap();
+        let kokiri = slots.iter().filter(|s| s.shop == "Kokiri Shop");
+        let scale = |slot: &crate::shops::Slot, item: &Name| {
+            let goods = ActorPack::load(&romfs, &slot.goods).unwrap();
+            let pack = ActorPack::load(&romfs, item).unwrap();
+            let (turn, gap) = (slot.rotate.unwrap_or_default(), gaps.get(&slot.hash()));
+            let plank = heights::plank(slot.hash());
+            fit(&tables, &goods, &pack, turn, gap.copied(), plank)
+                .unwrap()
+                .scale
         };
-        // Short enough, it stays upright.
-        assert_eq!(diagonal(&post, &UPRIGHT, &UPRIGHT, 1.0), UPRIGHT);
-        // A 1 m post under 0.8 m tips about the facing axis alone, to
-        // about 37°, a degree past which would already fit.
-        let tipped = diagonal(&post, &UPRIGHT, &UPRIGHT, 0.8);
-        assert!(height(&tipped) <= 0.8 && height(&tipped) > 0.78);
-        assert_eq!(tipped[2], [0.0, 0.0, 1.0]);
-        // Under nothing it lies along the shelf.
-        assert!(height(&diagonal(&post, &UPRIGHT, &UPRIGHT, 0.0)) < 1e-6);
+        for slot in kokiri {
+            let heart = scale(slot, actor::OBJ_HEART_CONTAINER);
+            assert!(heart < 1.0, "{}: {heart}", slot.number);
+            // Biggoron's Sword and the Megaton Hammer already spin there
+            // at full size (the maintainer asked after both, 2026-12-06).
+            for item in [item::DEKU_NUT, item::SWORD_BIGGORON, item::HAMMER] {
+                assert_eq!(scale(slot, item), 1.0, "{} {item}", slot.number);
+            }
+        }
     }
 
     #[test]
