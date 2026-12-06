@@ -45,10 +45,19 @@ const HEARD: Duration = Duration::from_secs(10);
 /// How long the scene a heard song set off gets to end.
 const SCENE: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
+/// How long a [`play`] takes at most: the ocarina out, the notes, the
+/// prompt closing and the scene a heard song set off.
+pub const BUDGET: Duration = OUT
+    .saturating_add(Duration::from_secs(2))
+    .saturating_add(HEARD)
+    .saturating_add(SCENE);
 
 /// A song, as `--start` names it, in the songbook's order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
+)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(description = "One of the twelve songs, in the songbook's order.")]
 pub enum Song {
     ZeldasLullaby,
     EponasSong,

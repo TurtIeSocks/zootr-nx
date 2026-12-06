@@ -148,8 +148,8 @@ pub(super) enum DevCommand {
         /// right. The stick has eight directions, so some hours share one.
         #[arg(value_parser = hour)]
         hour: u8,
-        /// How long to push. Link covers about 5 m a second.
-        #[arg(value_parser = positive)]
+        /// How long to push, at most 20 s. Link covers about 5 m a second.
+        #[arg(value_parser = held)]
         secs: f32,
         /// One JSON object instead of lines.
         #[arg(long)]
@@ -595,6 +595,11 @@ fn positive(arg: &str) -> Result<f32> {
     crate::nav::shove::positive(arg.parse()?)
 }
 
+/// How long a `move` holds the stick: above zero, at most the longest.
+fn held(arg: &str) -> Result<f32> {
+    crate::nav::shove::held(arg.parse()?)
+}
+
 /// A clock hour from Link's facing, 1 to 12.
 fn hour(arg: &str) -> Result<u8> {
     crate::nav::shove::hour(arg.parse()?)
@@ -668,6 +673,14 @@ mod tests {
         ] {
             assert!(parses(&format!("zootr dev {line}")), "{line}");
         }
+    }
+
+    #[test]
+    fn a_move_longer_than_a_push_holds_is_refused_before_it_connects() {
+        assert!(parses("zootr dev move 12 1.5"));
+        assert!(parses("zootr dev move 12 20"));
+        assert!(!parses("zootr dev move 12 20.5"));
+        assert!(!parses("zootr dev move 12 0"));
     }
 
     #[test]

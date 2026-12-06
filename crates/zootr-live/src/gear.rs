@@ -19,6 +19,10 @@ use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;
 
+/// How long an [`item`] call takes at most: the menu's walk to put it on,
+/// then an aim's turns and its shot's flight.
+pub const BUDGET: Duration = Duration::from_secs(60);
+
 /// The tunic Link wears, by its armor's name (a String64).
 const TUNIC: &str = "#008d7f0c";
 
@@ -417,6 +421,17 @@ fn aimable(typed: &str, names: &[String]) -> Result<Weapon, Refused> {
     })
 }
 
+/// The menu's names `name` may mean, as [`item`] reads it from `items`
+/// (what `find` lists) before the game is read: refused as it refuses
+/// them, and when `aimed` unless one is a weapon.
+pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String>, Refused> {
+    let names = names_of(name, items)?;
+    if aimed {
+        aimable(name, &names)?;
+    }
+    Ok(names)
+}
+
 /// What an item call came to.
 #[derive(Debug, Serialize)]
 pub struct Wielded {
@@ -458,10 +473,7 @@ pub fn item<M: Memory, I: Input>(
     name: &str,
     at: Option<&Target>,
 ) -> Result<Wielded> {
-    let names = names_of(name, &crate::find::items(romfs)?)?;
-    if at.is_some() {
-        aimable(name, &names)?;
-    }
+    let names = wieldable(name, &crate::find::items(romfs)?, at.is_some())?;
     let ring = match weapons(&names).next() {
         Some(_) => Weapon::on_ring(&on_zr(dev, gd)?),
         None => None,

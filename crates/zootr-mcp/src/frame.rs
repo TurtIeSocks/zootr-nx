@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
+use zootr::config::TestSetup;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{Goal, State};
@@ -49,6 +50,9 @@ pub trait Play: Send {
 
     /// `lines`, `NAME=VALUE` goals, as the game holds them now.
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>>;
+
+    /// The spot beside `setup`'s `near`, on its spawn's map or Link's.
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>>;
 
     /// Press A while the screen is busy, up to a dozen times.
     fn dismiss(&mut self) -> Result<Dismissed>;
@@ -247,6 +251,11 @@ impl Play for Watched<'_> {
 
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>> {
         let read = self.game.goals(lines);
+        self.watch(read)
+    }
+
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let read = self.game.beside(setup);
         self.watch(read)
     }
 

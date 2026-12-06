@@ -3,6 +3,7 @@
 
 use std::fmt;
 use std::path::Path;
+use std::time::Duration;
 
 use anyhow::{Result, ensure};
 use ounce_formats::Romfs;
@@ -29,6 +30,10 @@ const CORNER: u8 = 3;
 const CLOSE: f32 = 1.0;
 /// How far around Link to look for what a push met, in m.
 const LOOK: f32 = 3.0;
+/// The longest push `move` holds the stick, in s.
+pub const LONGEST: f32 = 20.0;
+/// How long a `move` takes at most: the map's mesh read, then the push.
+pub const BUDGET: Duration = Duration::from_secs(40);
 
 /// What a push did, judged from where Link stood before and after.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -214,6 +219,15 @@ pub fn positive(n: f32) -> Result<f32> {
     Ok(n)
 }
 
+/// `secs` when it's a push `move` holds: above zero, at most [`LONGEST`].
+pub fn held(secs: f32) -> Result<f32> {
+    ensure!(
+        positive(secs)? <= LONGEST,
+        "{secs} s is longer than a push holds, {LONGEST} s"
+    );
+    Ok(secs)
+}
+
 /// `move`: one push toward `hour` in the running game for `secs`, judged.
 pub fn moved<M: Memory, I: Input>(
     dev: &Dev<M>,
@@ -223,7 +237,7 @@ pub fn moved<M: Memory, I: Input>(
     hour: u8,
     secs: f32,
 ) -> Result<Moved> {
-    let (hour, secs) = (self::hour(hour)?, positive(secs)?);
+    let (hour, secs) = (self::hour(hour)?, held(secs)?);
     let level = Level::read(dev, romfs, game)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
@@ -394,6 +408,15 @@ mod tests {
         assert_eq!(positive(0.5).unwrap(), 0.5);
         for bad in [0.0, -1.0, f32::NAN] {
             assert!(positive(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_push_is_held_above_zero_and_no_longer_than_the_longest() {
+        assert_eq!(held(1.5).unwrap(), 1.5);
+        assert_eq!(held(LONGEST).unwrap(), LONGEST);
+        for bad in [0.0, LONGEST + 0.1, f32::INFINITY, f32::NAN] {
+            assert!(held(bad).is_err(), "{bad}");
         }
     }
 }

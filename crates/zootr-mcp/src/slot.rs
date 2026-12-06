@@ -206,10 +206,16 @@ impl World for Slot {
             .for_each(|name| gd.learn(name));
         let gd = Arc::new(gd);
         let places = dev::places(&romfs)?;
+        let items = zootr_live::find::items(&romfs)?;
+        let enemies = dev::enemies(&romfs)?;
+        let events = dev::event::installed(&romfs)?;
         let reader = Arc::new(bounds::Reader::new(romfs, &dump)?);
         let known = Arc::new(Known {
             gd: gd.clone(),
             places,
+            items,
+            enemies,
+            events,
             files: Some(reader.clone()),
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
@@ -317,6 +323,13 @@ impl Play for Live {
 
     fn dismiss(&mut self) -> Result<Dismissed> {
         part("dismiss", || collect::dismiss(&self.dev, &mut self.input))
+    }
+
+    fn beside(&mut self, setup: &TestSetup) -> Result<Option<[f32; 3]>> {
+        let romfs = self.reader.romfs();
+        part("near", || {
+            dev::near(romfs, setup, || Ok(self.dev.state()?.map))
+        })
     }
 
     fn reached(&mut self) -> Result<Reached<'_>> {

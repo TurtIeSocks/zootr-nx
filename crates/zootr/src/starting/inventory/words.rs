@@ -97,6 +97,18 @@ pub fn word_list() -> Vec<String> {
     all.chain(lines).collect()
 }
 
+/// What to pass instead of `word`, a start's word for a count or a
+/// whole start that no give grants.
+pub fn ungiven(word: &str) -> Option<&'static str> {
+    match word {
+        HEARTS => Some("a heart count, not an item: write Link's life in `defaults`"),
+        RUPEE_WORD => Some("a count, not an item: write the rupees in `defaults`"),
+        NONE => Some("a start of nothing, not an item: leave it out"),
+        ARSENAL => Some("a start's whole kit, not an item: give its items by name"),
+        _ => None,
+    }
+}
+
 /// [`word_list`] as one line.
 pub fn words() -> String {
     word_list().join(", ")

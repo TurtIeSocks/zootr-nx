@@ -80,6 +80,12 @@ pub struct Known {
     pub gd: Arc<GameData>,
     /// The map spots a warp arrives at.
     pub places: BTreeSet<Place>,
+    /// The item names `item` takes, as `find` lists them.
+    pub items: Vec<String>,
+    /// The enemies `slay` takes by name: every one the game has.
+    pub enemies: Vec<String>,
+    /// The events `play` takes: the installed seed's game's.
+    pub events: Arc<BTreeSet<String>>,
     /// The game files and the dump's path: none on a fake game.
     pub files: Option<Arc<bounds::Reader>>,
 }

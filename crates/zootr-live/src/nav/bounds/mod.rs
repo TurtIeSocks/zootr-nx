@@ -550,6 +550,12 @@ impl Reader {
         &self.game
     }
 
+    /// The game files and the dump's path, as the library's verbs take
+    /// them.
+    pub fn files(&self) -> (&Romfs, &Path) {
+        (&self.romfs, &self.game)
+    }
+
     /// [`read`], with what it read before.
     pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
         let at = settled(dev)?;

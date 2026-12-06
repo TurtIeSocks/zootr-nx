@@ -40,7 +40,7 @@ pub mod quest;
 mod redirect;
 mod rescue;
 mod setup;
-mod slay;
+pub mod slay;
 pub mod stand;
 pub mod status;
 mod switch;
@@ -53,10 +53,13 @@ pub use event::Started;
 pub use hide::Near;
 pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
-pub use setup::{Applied, Goal, Value, near, refusals, value, value_shown};
-use setup::{Grant, KeyCounter, grants, key_counter, plan_give};
+pub use setup::{
+    APPLY, Applied, Goal, Halted, NoSpot, Ungiven, Value, near, refusals, refused, value,
+    value_shown,
+};
+use setup::{Grant, KeyCounter, gift, grants, key_counter};
 pub(crate) use slay::distance;
-pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain};
+pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain, WITHIN, enemies, hunted};
 pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the
@@ -495,23 +498,20 @@ impl<M: Memory> Dev<M> {
     /// grant once, then the count written over its stock.
     /// A dungeon key given in its dungeon is also counted there, as a
     /// chest's would be ([`setup::key_counter`]). A line's id
-    /// (`Rando_Progressive_Hookshot`) gives `count` levels, each the one Link
-    /// needs next.
+    /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
+    /// one Link needs next, and a start word the item it stands for.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
-        if let Some(line) = crate::progressive::by_id(actor) {
+        let gift = gift(gd, actor, count)?;
+        if gift.level {
             // A line gives the level Link needs next, as a chest does.
-            for _ in 0..count {
-                self.give_level(line.top())?;
-            }
-            return Ok(());
+            return self.grant(gift.grants, true).map(drop);
         }
-        let jobs = plan_give(gd, actor, count)?;
         let counter = key_counter(&self.state()?.map, actor);
         let before = match &counter {
             Some(KeyCounter::Small(name)) => self.int(name)?,
             _ => 0,
         };
-        self.grant(jobs, false)?;
+        self.grant(gift.grants, false)?;
         let (name, value) = match counter {
             None => return Ok(()),
             Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),

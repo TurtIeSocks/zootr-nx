@@ -11,6 +11,7 @@ use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::dev::{Dev, distance};
+use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::per_dump::PerDump;
 use crate::warp::{self, Placement};
@@ -41,6 +42,9 @@ pub enum Kind {
     /// The GameData names `set` and `read` take.
     #[schemars(description = "GameData names, as read and warp's hold take them.")]
     Flag,
+    /// The events `dev play` starts by name: the installed seed's.
+    #[schemars(description = "Event names, as play takes them.")]
+    Event,
 }
 
 impl FromStr for Kind {
@@ -170,8 +174,9 @@ pub fn find(romfs: &Romfs, text: &str, kind: Kind, here: Option<&Here>) -> Resul
         (Kind::Thing, Some(here)) => things(text, here),
         (Kind::Item, _) => named(text, kind, &gathered(romfs)?.0),
         (Kind::Flag, _) => named(text, kind, &gathered(romfs)?.1),
-        (Kind::Place, _) => named(text, kind, &places(romfs)?),
-        (Kind::Thing, None) => named(text, kind, &actors(romfs)?),
+        (Kind::Place, _) => named(text, kind, places(romfs)?.iter()),
+        (Kind::Thing, None) => named(text, kind, actors(romfs)?.iter()),
+        (Kind::Event, _) => return events(text, &*crate::dev::event::installed(romfs)?),
     };
     Ok(bounded(text, kind, hits, searched(kind, here)))
 }
@@ -220,8 +225,8 @@ fn exactly(name: &str, text: &str) -> bool {
     name.to_lowercase() == text.to_lowercase()
 }
 
-fn named(text: &str, kind: Kind, known: &[String]) -> Vec<Hit> {
-    (ranked(text, known.iter().map(String::as_str)).into_iter())
+fn named<'a>(text: &str, kind: Kind, known: impl IntoIterator<Item = &'a String>) -> Vec<Hit> {
+    (ranked(text, known.into_iter().map(String::as_str)).into_iter())
         .map(|name| Hit {
             name: name.into(),
             kind,
@@ -276,17 +281,22 @@ fn gathered(romfs: &Romfs) -> Result<Arc<(Vec<String>, Vec<String>)>> {
     static GATHERED: PerDump<Arc<(Vec<String>, Vec<String>)>> = PerDump::new();
     GATHERED.get(romfs, || {
         let gd = recorder::gamedata(romfs)?;
-        let given =
-            (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
-        let items = (given.map(str::to_owned))
-            .chain(starting::word_list())
-            .chain(progressive::ids())
-            .collect::<BTreeSet<_>>();
         Ok(Arc::new((
-            items.into_iter().collect(),
+            listed(&gd),
             gd.names().map(str::to_owned).collect(),
         )))
     })
+}
+
+/// The item names of `gd` a find of items looks through, sorted: the
+/// names `give` takes, the `--start` words and the progressive ids.
+pub fn listed(gd: &GameData) -> Vec<String> {
+    let given = (gd.names()).filter_map(|n| n.strip_prefix(gamedata::IS_GET)?.strip_prefix('.'));
+    let items = (given.map(str::to_owned))
+        .chain(starting::word_list())
+        .chain(progressive::ids())
+        .collect::<BTreeSet<_>>();
+    items.into_iter().collect()
 }
 
 /// The item names a find of items looks through, once per dump: the
@@ -302,6 +312,13 @@ fn places(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
         let places = crate::dev::places(romfs)?;
         Ok(Arc::new(places.iter().map(ToString::to_string).collect()))
     })
+}
+
+/// A find of kind event among `known`, the events `play` takes.
+pub fn events(text: &str, known: &BTreeSet<String>) -> Result<Found> {
+    asked(text)?;
+    let hits = named(text, Kind::Event, known);
+    Ok(bounded(text, Kind::Event, hits, None))
 }
 
 /// Every placed actor's name, in any map, once per dump.
@@ -454,8 +471,26 @@ mod tests {
     }
 
     #[test]
+    fn events_are_found_among_the_list_given() {
+        let known: BTreeSet<String> = ["FakeFlow", "FakeFlowTwo", "FakeOther"]
+            .map(Into::into)
+            .into();
+        let found = events("fakeflow", &known).unwrap();
+        let names: Vec<&str> = found.hits.iter().map(|h| h.name.as_str()).collect();
+        assert_eq!(names[..2], ["FakeFlow", "FakeFlowTwo"], "{found}");
+        assert!(found.hits.iter().all(|h| h.kind == Kind::Event));
+        assert!(events(" ", &known).is_err());
+    }
+
+    #[test]
     fn a_kind_reads_as_its_word() {
-        for kind in [Kind::Item, Kind::Place, Kind::Thing, Kind::Flag] {
+        for kind in [
+            Kind::Item,
+            Kind::Place,
+            Kind::Thing,
+            Kind::Flag,
+            Kind::Event,
+        ] {
             assert_eq!(kind.to_string().parse::<Kind>().unwrap(), kind);
             let json = serde_json::to_string(&kind).unwrap();
             assert_eq!(json, format!("\"{kind}\""));
@@ -480,5 +515,16 @@ mod tests {
         let place = found(flag::KOKIRI_FOREST.get(), Kind::Place);
         assert!(place.hits.iter().all(|h| h.name.contains('/')), "{place}");
         assert!(!place.hits.is_empty());
+    }
+
+    #[test]
+    fn the_events_found_are_those_play_takes() {
+        let Some(romfs) = dev_dump() else { return };
+        let all = crate::dev::event::installed(&romfs).unwrap();
+        let event = all.iter().next().expect("the game has events");
+        let found = find(&romfs, event, Kind::Event, None).unwrap();
+        assert_eq!(&found.hits[0].name, event, "{found}");
+        assert!(found.hits.iter().all(|h| all.contains(&h.name)), "{found}");
+        assert!(found.hits.len() <= MOST);
     }
 }

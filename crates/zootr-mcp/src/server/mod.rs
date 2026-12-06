@@ -17,6 +17,7 @@ use zootr_live::dev::State;
 use zootr_live::dev::status::Stated;
 use zootr_live::live::GRACE;
 use zootr_live::nav::bounds::{Verdict, Where};
+use zootr_live::target::Target;
 
 use crate::boxes::Role;
 use crate::end::{End, Finished};
@@ -59,7 +60,11 @@ macro_rules! played {
 }
 
 mod acts;
+mod moves;
 mod senses;
+mod things;
+mod wields;
+mod writes;
 
 /// An act's budget: its verb's, and the grace its answer's reads and frame
 /// take after it.
@@ -87,6 +92,16 @@ const PLAYED: &[Tool] = &[
     acts::WARP,
     acts::GO,
     acts::USE,
+    moves::MOVE,
+    moves::FACE,
+    moves::ACT,
+    moves::PRESS,
+    wields::ITEM,
+    wields::OCARINA,
+    things::PUSH,
+    things::SLAY,
+    writes::APPLY,
+    writes::PLAY,
 ];
 
 /// The names of the tools whose role is one of `roles`, as a list.
@@ -269,7 +284,13 @@ impl Server {
 
     /// Every tool: the seven of the run, the senses and the acts.
     fn tools() -> ToolRouter<Self> {
-        Self::tool_router() + Self::senses() + Self::acts()
+        Self::tool_router()
+            + Self::senses()
+            + Self::acts()
+            + Self::moves()
+            + Self::wields()
+            + Self::things()
+            + Self::writes()
     }
 
     /// Progress notes on what `start` does, every [`Times::note`], when
@@ -444,7 +465,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. The one act a busy screen doesn't refuse."
+        description = "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press."
     )]
     async fn dismiss(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let verb = |game: &mut dyn Play, _: &Runner, _| {
@@ -474,7 +495,8 @@ fn instructions() -> String {
          answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
          begins with start and ends with finish. The senses ({senses}) and answer work past the \
          run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
-         the screen is busy after an act ({clears} closes it). Every act saves a frame; an \
+         the screen is busy after an act: {clears} go through a busy screen, and dismiss \
+         closes it. apply is the one act that writes to the game. Every act saves a frame; an \
          answer cites frames.\n\n{CARD}"
     )
 }
@@ -493,6 +515,18 @@ impl ServerHandler for Server {
 /// `what`: the game is never reached.
 fn argued<T>(what: &str, read: anyhow::Result<T>) -> Result<T, Box<Said>> {
     read.map_err(|e| Said::refused(&format!("bad {what}"), format!("{e:#}")).into())
+}
+
+/// A target as the library reads it, or the refusal that it's a bad
+/// `what`.
+fn targeted(what: &str, text: &str) -> Result<Target, Box<Said>> {
+    argued(what, text.parse())
+}
+
+/// The library's typed refusal `refused`, as an answer.
+fn typed(refused: impl std::error::Error + Send + Sync + 'static) -> Box<Said> {
+    let said = Said::refusal(&refused.into());
+    Box::new(said.expect("a typed refusal is worded"))
 }
 
 /// The answer a verb's typed `result` gives, `done` or not, as `outcome`

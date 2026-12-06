@@ -366,6 +366,14 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
         .is_some()
 }
 
+/// `gd` with a pouch of no stocks and an `IsGet` flag for each of
+/// `items`, so a give takes each, for a fake game.
+#[cfg(any(test, feature = "fixture"))]
+pub fn givable(gd: GameData, items: &[&str]) -> GameData {
+    let pouched = gd.with_struct(POUCH, &[]);
+    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&format!("IsGet.{item}")))
+}
+
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;

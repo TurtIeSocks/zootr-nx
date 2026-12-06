@@ -40,7 +40,7 @@ pub fn events(romfs: &Romfs) -> Result<BTreeMap<String, Runs>> {
 }
 
 /// What each event in setting table `doc` runs.
-fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
+pub fn runs(doc: &BymlDoc) -> BTreeMap<String, Runs> {
     let field = |r: &Byml, key: &str| -> Option<String> {
         let s = r.as_map().ok()?.get(key)?.as_string().ok()?;
         (!s.is_empty()).then(|| s.to_string())

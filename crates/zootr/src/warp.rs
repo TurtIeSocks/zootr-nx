@@ -18,9 +18,22 @@ pub const AHEAD: f32 = 2.0;
 const LIFT: f32 = 0.5;
 
 /// Which side of the actor Link lands on, by its facing.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, ValueEnum)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    Serialize,
+    Deserialize,
+    ValueEnum,
+    schemars::JsonSchema,
+)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "lowercase")]
+#[schemars(description = "Which side of the actor Link lands on, as it faces.")]
 pub enum Side {
     #[default]
     Front,
