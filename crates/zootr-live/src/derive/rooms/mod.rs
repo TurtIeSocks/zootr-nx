@@ -687,7 +687,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let stands = |f: usize| {
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
-        // Every part a link leads into or out of.
         let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
@@ -704,8 +703,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let own = (placed == check.hash).then_some(check.room).flatten();
             let named_room = own.or_else(|| rooms_of.get(&placed).copied());
             let unnamed = named_room.is_none();
-            // A shop's goods may stand over a scrap of floor no link
-            // reaches (a counter): Link buys them from the room's main part.
+            // A shop slot over floor no link reaches (a counter) is bought from its main part.
             let in_game = named_room.map(|r| match confirmed::in_part(r, floor_at(holder)) {
                 n if whole.sold(check.hash) && !linked.contains(&n) => r,
                 n => n,
