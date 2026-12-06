@@ -15,7 +15,7 @@ guess = true
 [[check]]
 hash = 7934783801419233385
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.3 m from its room's floor: what breaks it from there"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.1 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]

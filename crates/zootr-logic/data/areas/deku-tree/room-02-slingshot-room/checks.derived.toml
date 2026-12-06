@@ -3,7 +3,7 @@
 [[check]]
 hash = 317932415623775006
 needs = "break-grass"
-why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 821372075822700622

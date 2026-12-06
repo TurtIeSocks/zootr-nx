@@ -3,12 +3,12 @@
 [[check]]
 hash = 4622654469035644255
 needs = "break-grass"
-why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6421784517512490450
 needs = "break-grass"
-why = "in reach from its room; 0.6 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17501688996789643983

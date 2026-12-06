@@ -8,7 +8,7 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 [[check]]
 hash = 2794401671936016215
 needs = "break-grass"
-why = "in reach from its room; 0.4 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 4629107463458964273
@@ -23,12 +23,12 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 [[check]]
 hash = 13412951694392781478
 needs = "break-grass"
-why = "in reach from its room; 0.4 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 15513822668871942093
 needs = "break-grass"
-why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16322427109872094443
@@ -43,4 +43,4 @@ why = "in reach from its room"
 [[check]]
 hash = 18176645256741116364
 needs = "break-grass"
-why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"

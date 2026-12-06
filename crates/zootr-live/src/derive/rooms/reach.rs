@@ -172,10 +172,15 @@ pub(super) fn switch_reach(
     })
 }
 
+/// How far over a holder's root the navmesh under it may float: a pot or
+/// grass stands a few cm under the face over the ground it stands on.
+const ROOT_UNDER: f32 = 0.25;
+
 /// What breaks the holder `gyaml` at `at` from the nearest floor `stands`
-/// keeps within `max` m: the attacks of the damage model that break it
-/// and reach that far (`player/attacks.toml`). Without such a floor,
-/// whatever breaks it, as a guess. `None` for a holder it doesn't derive.
+/// keeps within `max` m, or the floor floating just over its root: the
+/// attacks of the damage model that break it and reach that far
+/// (`player/attacks.toml`). Without such a floor, whatever breaks it, as
+/// a guess. `None` for a holder it doesn't derive.
 pub(super) fn break_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
@@ -184,7 +189,11 @@ pub(super) fn break_reach(
     words: &Words,
     gyaml: &str,
 ) -> Option<Reach> {
-    let Some(floor) = graph.nearest_floor(at, max, &stands) else {
+    let over = graph.floor_under([at[0], at[1] + ROOT_UNDER, at[2]], ROOT_UNDER, &stands);
+    let near = graph.nearest_floor(at, max, &stands);
+    let floor =
+        (over.into_iter().chain(near)).min_by(|a, b| dist(a.at, at).total_cmp(&dist(b.at, at)));
+    let Some(floor) = floor else {
         return Some(Reach {
             needs: words.at(gyaml, 0.0)?,
             why: format!("no floor of its room within {max} m: whatever breaks it"),
@@ -284,6 +293,12 @@ mod tests {
         assert_eq!(
             at(1.5, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
             "break-grass-high"
+        );
+        // Grass rooted just under the face it grows through, 2 m from its
+        // edges: broken from that face.
+        assert_eq!(
+            at(-0.05, REACH_MAX, "Obj_FakeGrass").unwrap().needs,
+            "break-grass"
         );
         assert!(at(0.2, REACH_MAX, "Obj_FakeRock").is_none());
         // Past `max` of any floor: whatever breaks it, as a guess.

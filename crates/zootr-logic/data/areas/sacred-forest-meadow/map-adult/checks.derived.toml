@@ -8,17 +8,17 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 [[check]]
 hash = 3897504282010392499
 needs = "break-grass"
-why = "in reach from its room; 0.7 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5148317565845368467
 needs = "break-grass"
-why = "in reach from its room; 0.6 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9129764610893735958
 needs = "break-grass"
-why = "in reach from its room; 0.8 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9741567715578520992

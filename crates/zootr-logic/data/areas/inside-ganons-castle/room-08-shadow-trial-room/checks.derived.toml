@@ -8,14 +8,14 @@ guess = true
 
 [[check]]
 hash = 3176226373531822041
-needs = "break-pot-high"
-why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.7 m from its room's floor: what breaks it from there"
+needs = "always"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 11807736569286227819
 needs = "always"
-why = "no floor of its room within a pot's reach (1.04 m); no floor of its room within 1.04 m: whatever breaks it"
+why = "no floor of its room within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]

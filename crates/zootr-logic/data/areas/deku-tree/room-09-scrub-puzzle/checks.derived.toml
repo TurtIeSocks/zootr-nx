@@ -25,7 +25,7 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 [[check]]
 hash = 13873141578313882881
 needs = "break-grass"
-why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16597323285320397604

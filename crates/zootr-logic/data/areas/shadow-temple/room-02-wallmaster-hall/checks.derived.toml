@@ -3,17 +3,17 @@
 [[check]]
 hash = 637997711414805291
 needs = "lens"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.2 m from its room's floor: what breaks it from there"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 4523454191033743159
 needs = "lens"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.1 m from its room's floor: what breaks it from there"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6866982547773490759
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.4 m from its room's floor: what breaks it from there"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 8173592441786734389
@@ -23,12 +23,12 @@ why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from it
 [[check]]
 hash = 10043160893858466207
 needs = "lens"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.1 m from its room's floor: what breaks it from there"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10301361589593592700
 needs = "lens"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.1 m from its room's floor: what breaks it from there"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Glass Truth A 03 8399607056669868731 in front: lens; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 10334432357157409143
@@ -38,9 +38,9 @@ why = "in reach from its room"
 [[check]]
 hash = 10356635971059791941
 needs = "always"
-why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.4 m from its room's floor: what breaks it from there"
+why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 17854956688468606247
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
