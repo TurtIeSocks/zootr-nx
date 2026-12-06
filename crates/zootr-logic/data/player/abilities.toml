@@ -154,10 +154,6 @@ nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
 
 ocarina = "item:fairy-ocarina"
 
-# A pot: lifted, or broken by a blow (a slash broke one without the
-# bracelet, live), a blast or the hammer.
-pot = "lift or melee or explosives or hammer"
-
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
 push = "lift"
