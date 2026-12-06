@@ -10,13 +10,13 @@ era = "child"
 needs = "setting:open-forest or beat:gohma"
 
 # A Kokiri kid's Blue Rupee, once Link has broken the eight rocks around
-# him. A child lifts them or blasts them.
+# him, with what the damage model says breaks a small rock.
 [[check]]
 hash = 11131560251710515452
 name = "KF Rock Circle Reward"
 place = "kokiri-forest-child"
 era = "child"
-needs = "small-rock"
+needs = "break-rock"
 setting = "npc-gifts"
 
 # Another Kokiri kid's Blue Rupee, for clearing his yard's grass. It can

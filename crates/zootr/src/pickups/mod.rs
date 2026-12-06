@@ -143,7 +143,7 @@ pub const ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03],
     item: None,
     field: DROP,
-    needs: Some("small-rock"),
+    needs: None,
     named: None,
 };
 

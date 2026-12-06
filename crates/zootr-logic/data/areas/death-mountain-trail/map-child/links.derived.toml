@@ -25,16 +25,16 @@ why = "walk, 20 edges; Wall Crack 9992988226173974680: explosives or hammer"
 [[link]]
 from = "b"
 to = "af"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18073597818631342065: lift"
+why = "walk, 25 edges; Lift Rock A 01 18073597818631342065: break-rock"
 
 [[link]]
 from = "b"
 to = "ah"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 13595148908038154752: lift"
+why = "walk, 23 edges; Lift Rock A 01 13595148908038154752: break-rock"
 
 [[link]]
 from = "c"
@@ -105,37 +105,37 @@ guess = true
 [[link]]
 from = "c"
 to = "y"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18346525865052973000: lift"
+why = "walk, 25 edges; Lift Rock A 01 18346525865052973000: break-rock"
 
 [[link]]
 from = "c"
 to = "z"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 14939062091580693841: lift"
+why = "walk, 28 edges; Lift Rock A 03 14939062091580693841: break-rock"
 
 [[link]]
 from = "c"
 to = "aa"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 2851507096200394201: lift"
+why = "walk, 21 edges; Lift Rock A 01 2851507096200394201: break-rock"
 
 [[link]]
 from = "c"
 to = "ac"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 11840734680907699074: lift"
+why = "walk, 24 edges; Lift Rock A 01 11840734680907699074: break-rock"
 
 [[link]]
 from = "c"
 to = "ai"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 13787606981173272160: lift"
+why = "walk, 23 edges; Lift Rock A 01 13787606981173272160: break-rock"
 
 [[link]]
 from = "c"
@@ -147,23 +147,23 @@ why = "walk, 28 edges; Bomb Flower Grass For Break Obj Death Mt Trail Broken Roc
 [[link]]
 from = "c"
 to = "al"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11074416093858939225: lift; Lift Rock A 01 11138816988756551783: lift"
+why = "walk, 14 edges; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock"
 
 [[link]]
 from = "c"
 to = "al"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11074416093858939225: lift; Lift Rock A 01 11138816988756551783: lift"
+why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock"
 
 [[link]]
 from = "c"
 to = "an"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11138816988756551783: lift; on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -392,23 +392,23 @@ why = "walk, 36 edges; Bomb Flower A 03 10808178283362222983: goron-bracelet"
 [[link]]
 from = "y"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18346525865052973000: lift"
+why = "walk, 25 edges; Lift Rock A 01 18346525865052973000: break-rock"
 
 [[link]]
 from = "z"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 14939062091580693841: lift"
+why = "walk, 28 edges; Lift Rock A 03 14939062091580693841: break-rock"
 
 [[link]]
 from = "aa"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 2851507096200394201: lift"
+why = "walk, 21 edges; Lift Rock A 01 2851507096200394201: break-rock"
 
 [[link]]
 from = "ab"
@@ -427,9 +427,9 @@ why = "level gap 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 16757086
 [[link]]
 from = "ac"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 11840734680907699074: lift"
+why = "walk, 24 edges; Lift Rock A 01 11840734680907699074: break-rock"
 
 [[link]]
 from = "ad"
@@ -455,9 +455,9 @@ why = "walk, 11 edges; Wall Crack 9992988226173974680: explosives or hammer"
 [[link]]
 from = "af"
 to = "b"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 18073597818631342065: lift"
+why = "walk, 25 edges; Lift Rock A 01 18073597818631342065: break-rock"
 
 [[link]]
 from = "ag"
@@ -469,16 +469,16 @@ why = "walk, 22 edges; Bomb Flower A 03 7567381991973129860: goron-bracelet"
 [[link]]
 from = "ah"
 to = "b"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 13595148908038154752: lift"
+why = "walk, 23 edges; Lift Rock A 01 13595148908038154752: break-rock"
 
 [[link]]
 from = "ai"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 13787606981173272160: lift"
+why = "walk, 23 edges; Lift Rock A 01 13787606981173272160: break-rock"
 
 [[link]]
 from = "aj"
@@ -504,32 +504,32 @@ why = "fall; Broken Rock A 01 8580335210618464267: explosives or hammer"
 [[link]]
 from = "al"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11074416093858939225: lift; Lift Rock A 01 11138816988756551783: lift"
+why = "walk, 14 edges; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock"
 
 [[link]]
 from = "al"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "drop"
-why = "drop 1.0 m; Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 11074416093858939225: lift; Lift Rock A 01 6087670250388905572 on the way across the room: lift; Lift Rock A 01 11138816988756551783 on the way across the room: lift; on terrain floor no live run has walked"
+why = "drop 1.0 m; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 6087670250388905572 on the way across the room: break-rock; Lift Rock A 01 11138816988756551783 on the way across the room: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "al"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "gap 1.0 m, falling up to 0.8 m: within a running jump off the edge (3.1 m for that fall); Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11074416093858939225: lift; Lift Rock A 01 11138816988756551783: lift; on terrain floor no live run has walked"
+why = "gap 1.0 m, falling up to 0.8 m: within a running jump off the edge (3.1 m for that fall); Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "al"
 to = "an"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 11074416093858939225: lift"
+why = "walk, 2 edges; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 11074416093858939225: break-rock"
 
 [[link]]
 from = "am"
@@ -541,14 +541,14 @@ why = "walk, 17 edges; Wall Crack 1600448280623797586: explosives or hammer"
 [[link]]
 from = "an"
 to = "c"
-needs = "lift"
+needs = "break-rock"
 via = "jump"
-why = "gap 0.8 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 6087670250388905572: lift; Lift Rock A 01 11138816988756551783: lift; on terrain floor no live run has walked"
+why = "gap 0.8 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "an"
 to = "al"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 3302088556978088009: lift; Lift Rock A 01 11074416093858939225: lift"
+why = "walk, 2 edges; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 11074416093858939225: break-rock"

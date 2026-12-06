@@ -109,13 +109,12 @@ pub(super) fn cost(
     )))
 }
 
-/// Its kind's word: a scrub's `stun-scrub`, a small rock's, a beehive's,
-/// or what breaks a pot, a crate or grass (its kind row, from the damage
+/// Its kind's word: a scrub's `stun-scrub`, a beehive's, or what breaks
+/// a pot, a crate, a small rock or grass (its kind row, from the damage
 /// model). A room rule measured what breaks those from where Link stands
 /// and what hits a gold skulltula, which the kind's blanket word would
-/// only narrow. It measures reaching a boulder, a small rock or a
-/// beehive, not breaking, lifting or knocking it down, so their words
-/// stand.
+/// only narrow. It measures reaching a boulder or a beehive, not
+/// lifting or knocking it down, so their words stand.
 pub(super) fn kind(
     book: &Book,
     ctx: &Ctx,
