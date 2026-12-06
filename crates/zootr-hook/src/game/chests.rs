@@ -3,9 +3,11 @@
 
 use core::ffi::CStr;
 
+use super::refill::get_int;
 use super::{ACTOR, Hash, MAX, at, dev, dream, func, name, shared};
+use crate::switches::MP_MAX;
 use crate::traps::COMPONENTS;
-use crate::{CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
+use crate::{ANY_MAGIC, CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
 
 /// The pouch count of a name.
 pub(super) type Count = unsafe extern "C" fn(usize, *const *const u8, u32, u32) -> i32;
@@ -219,7 +221,8 @@ pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) ->
 }
 
 /// A stand-in can set a level's ownership flag and capacity without adding
-/// stock under the original pouch name.
+/// stock under the original pouch name. [`ANY_MAGIC`] is owned once the
+/// magic meter is above 0.
 ///
 /// # Safety
 /// The offsets are this build's.
@@ -229,6 +232,9 @@ pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl 
     // In the Hall of Fallen Foes, Link's own pouch is in its stash.
     let stash = unsafe { dream::stash(main, o) };
     Some(move |pouch: &[u8]| match stash {
+        _ if pouch == ANY_MAGIC.as_bytes() => gd
+            .and_then(|gd| unsafe { get_int(gd, MP_MAX) })
+            .is_some_and(|mp| mp > 0),
         Some(stash) => unsafe { dream::stashed(stash, pouch) },
         None => count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) }),
     })

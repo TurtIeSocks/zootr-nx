@@ -208,6 +208,10 @@ const SAME: u8 = 0;
 /// then the ammo once Link owns what fires it.
 pub const KEYED: u8 = 0x80;
 
+/// The pouch name a magic jar's keyed line waits on, which no item has:
+/// the hook owns it once Link has a magic meter, whatever item gave it.
+pub const ANY_MAGIC: &str = "Rando_AnyMagic";
+
 /// What finding an item sets in GameData, by name hash. In the table: a
 /// kind byte, the hash, then the value, little endian.
 #[derive(Clone, Copy, Debug, PartialEq)]
