@@ -510,7 +510,7 @@ fn bags(items: &[Grant]) -> Vec<&str> {
 mod panel;
 mod words;
 pub use panel::{click, items, onto};
-pub use words::{BARRED, WORDS, parse, ungiven, word_list};
+pub use words::{BARRED, Given, WORDS, given, parse, seed_gives, ungiven, word_list};
 use words::{actor_of, barred, word_of};
 
 #[cfg(test)]

@@ -109,6 +109,48 @@ pub fn ungiven(word: &str) -> Option<&'static str> {
     }
 }
 
+/// What a give's word names, by any name `find` of kind item lists.
+pub enum Given<'a> {
+    /// A progressive line, by its id or word.
+    Line(&'static crate::progressive::Line),
+    /// A start's word: the pouch actor it stands for.
+    Pouch(&'static Name),
+    /// A word that is no item: what to pass instead ([`ungiven`]).
+    Instead(&'static str),
+    /// Any other name, an actor's as it is.
+    Actor(&'a str),
+}
+
+/// What `word` names as a give.
+pub fn given(word: &str) -> Given<'_> {
+    let line = crate::progressive::by_id(word).or_else(|| crate::progressive::by_word(word));
+    if let Some(line) = line {
+        return Given::Line(line);
+    }
+    if let Some(instead) = ungiven(word) {
+        return Given::Instead(instead);
+    }
+    match WORDS.iter().find(|(w, _)| *w == word) {
+        Some((_, actor)) => Given::Pouch(actor),
+        None => Given::Actor(word),
+    }
+}
+
+/// A new game's give for each of `words`: the pouch actors the seed takes,
+/// each line's id levelled by how often it repeats. Fails on a word that is
+/// no item.
+pub fn seed_gives(words: &[String]) -> Result<Vec<String>> {
+    let actors = (words.iter())
+        .map(|word| match given(word) {
+            Given::Line(line) => Ok(line.id()),
+            Given::Pouch(actor) => Ok(actor.get().to_owned()),
+            Given::Instead(instead) => bail!("{word} is {instead}"),
+            Given::Actor(actor) => Ok(actor.to_owned()),
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok(crate::progressive::leveled(&actors))
+}
+
 /// [`word_list`] as one line.
 pub fn words() -> String {
     word_list().join(", ")
