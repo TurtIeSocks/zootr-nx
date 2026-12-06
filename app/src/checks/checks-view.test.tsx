@@ -664,9 +664,9 @@ test("hovering Needs shows the way there, and an age its items", async () => {
   const needs = await within(detail).findByText("beat-deku-scrub");
   needs.closest<HTMLElement>("[tabindex]")?.focus();
   const way = (await screen.findByRole("tooltip")).textContent;
-  expect(way).toContain("Deku Treebeat-deku-scrub");
+  expect(way).toContain("Deku Tree✓ beat-deku-scrub");
   expect(way).toContain(
-    "Scrub Before Slingshot → Slingshot Room✗beat-deku-scrub",
+    "Scrub Before Slingshot → Slingshot Room✗ beat-deku-scrub",
   );
   within(detail).getByText("child").focus();
   await waitFor(() =>

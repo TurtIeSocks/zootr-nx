@@ -35,20 +35,20 @@ export function NeedsLine({ details }: NeedsLineProps) {
     );
   const words = wordsOf(steps);
   const way = (
-    <table className="border-separate border-spacing-x-1.5">
-      <tbody>
-        {steps.map((s, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder
-          <tr key={i}>
-            <td>{placeOf(s)}</td>
-            <td aria-label={s.met ? "met" : "not met yet"}>
-              {s.met ? "" : "✗"}
-            </td>
-            <td className="whitespace-nowrap font-medium">{s.words}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ol className="space-y-1.5">
+      {steps.map((s, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the steps never reorder
+        <li key={i}>
+          <p className="font-semibold">{placeOf(s)}</p>
+          <p className={cn(s.met && "opacity-60")}>
+            <span role="img" aria-label={s.met ? "met" : "not met yet"}>
+              {s.met ? "✓" : "✗"}
+            </span>{" "}
+            {s.words}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
   return (
     <p className="mt-1 text-ink-muted">
@@ -89,16 +89,14 @@ export function AgesLine({ details }: AgesLineProps) {
     });
     if (rows.size === 0) return "Nothing to find";
     return (
-      <table className="border-separate border-spacing-x-1.5">
-        <tbody>
-          {[...rows].map(([w, items]) => (
-            <tr key={w}>
-              <td className="whitespace-nowrap align-top font-medium">{w}</td>
-              <td>{items}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ol className="space-y-1.5">
+        {[...rows].map(([w, items]) => (
+          <li key={w}>
+            <p className="font-semibold">{w}</p>
+            <p>{items}</p>
+          </li>
+        ))}
+      </ol>
     );
   };
   return (
