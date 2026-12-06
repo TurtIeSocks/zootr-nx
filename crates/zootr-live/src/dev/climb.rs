@@ -20,7 +20,7 @@ use crate::live::Memory;
 use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::drive::{ARRIVE, CLIMB_SPEED, CLIMBED, Drive, Ride};
-use crate::nav::graph::{Graph, NoClimb, dist};
+use crate::nav::graph::{CLIMB_REACH, Graph, NoClimb, dist};
 use crate::nav::kinds;
 use crate::nav::went::{Done, Reason, Went};
 use crate::play::Input;
@@ -215,13 +215,17 @@ pub fn way_from(link: f32, foot: f32, top: f32) -> Way {
 }
 
 /// Whether Link at `link` already stands at the end `way` rides to, `foot`
-/// and `top` being the floors there: within [`CLIMBED`] of it.
+/// and `top` being the floors there: as high as it within [`CLIMBED`] and
+/// within [`CLIMB_REACH`] of it flat. Never for a climb under [`CLIMBED`]
+/// tall.
 pub fn at_end(way: Way, link: [f32; 3], foot: [f32; 3], top: [f32; 3]) -> bool {
     let end = match way {
         Way::Up => top,
         Way::Down => foot,
     };
-    dist(link, end) <= CLIMBED
+    (top[1] - foot[1]).abs() >= CLIMBED
+        && (link[1] - end[1]).abs() <= CLIMBED
+        && flat(link, end) <= CLIMB_REACH
 }
 
 /// Whether Link at `link` mounts a climb whose own foot is `foot` from
@@ -643,6 +647,20 @@ mod tests {
         assert!(!at_end(Way::Up, [0.5, 100.2, 0.0], foot, top));
         // Level with the top but across the room is not at it.
         assert!(!at_end(Way::Up, [9.0, 106.0, 1.0], foot, top));
+    }
+
+    #[test]
+    fn a_link_on_the_floor_by_the_top_a_couple_of_metres_off_is_at_it() {
+        // Live: Link at 0,106,32, the top's floor point 2 m away.
+        let (foot, top) = ([0.0, 100.0, 31.0], [0.0, 106.0, 34.0]);
+        assert!(at_end(Way::Up, [0.0, 106.0, 32.0], foot, top));
+        assert!(!at_end(Way::Down, [0.0, 106.0, 32.0], foot, top));
+        // A far ledge at the top's height is not the top.
+        let far = [0.0, 106.0, 40.0];
+        assert!(!at_end(Way::Up, [0.0, 106.0, 32.0], foot, far));
+        // A climb under a metre tall is never refused this way.
+        let step = ([0.0, 105.5, 34.0], [0.0, 106.0, 34.0]);
+        assert!(!at_end(Way::Up, [0.0, 106.0, 32.0], step.0, step.1));
     }
 
     #[test]

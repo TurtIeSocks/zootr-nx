@@ -384,6 +384,28 @@ mod tests {
         client.cancel().await.unwrap();
     }
 
+    #[tokio::test]
+    async fn a_way_to_the_end_link_is_at_is_refused_with_no_frame() {
+        let (client, world) = playing().await;
+        world.fakes.refusing(climb::Refused::AlreadyAtEnd {
+            name: "Obj_FakeLadder".into(),
+            hash: HASH,
+            way: climb::Way::Up,
+        });
+        let said = call(&client, "climb", json!({ "target": HASH.to_string() })).await;
+        assert_eq!(
+            (&said["kind"], &said["outcome"], &said["why"]),
+            (
+                &json!("refused"),
+                &json!("already at end"),
+                &json!("Obj_FakeLadder: Link is already at its top")
+            ),
+            "{said}"
+        );
+        assert!(said.get("frame").is_none(), "{said}");
+        client.cancel().await.unwrap();
+    }
+
     fn ridden(ended: climb::Ended) -> Climbed {
         Climbed {
             hash: HASH,

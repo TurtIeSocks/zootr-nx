@@ -45,7 +45,7 @@ const DOOR_REACH: f32 = 2.5;
 /// How far from a climb's foot or top the floor there may be. The mesh
 /// keeps off the wall a climb stands on, and a vine can hang down past the
 /// ledge it starts from (Kokiri Forest's, 2.9 m).
-const CLIMB_REACH: f32 = 3.5;
+pub const CLIMB_REACH: f32 = 3.5;
 /// How far from a crawl's anchor the floor at its end may be, in m: the
 /// navmesh stops short of the hole.
 const CRAWL_REACH: f32 = 2.0;
