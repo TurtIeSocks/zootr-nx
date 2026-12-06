@@ -492,6 +492,43 @@ mod tests {
         assert!(!seen(false));
     }
 
+    /// The Kokiri Sword chest stands on a block in the boulder maze, which
+    /// only a jump from the maze's rim reaches (#908): with jumping
+    /// shuffled, the child gets it only with Roc's Feather.
+    #[test]
+    fn the_kokiri_sword_chest_waits_on_a_jump() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let new_game = crate::settings::NewGame {
+            on: [format!("{}=on", crate::settings::SHUFFLE_JUMP)].into(),
+            shuffle_jump: true,
+            ..Default::default()
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let feather = crate::rocs_feather::FEATHER.get();
+        let got = |with_feather: bool| {
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            match with_feather {
+                true => all.add(feather),
+                false => drop(all.items.remove(feather)),
+            }
+            let sources = |s: &super::super::Source| with_feather || s.item != feather;
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            (world.locations.iter())
+                .filter(|l| l.hash == 16757992849254467386 && seen[l.place])
+                .any(|l| l.need.met(&play.have, world.places[l.place].1))
+        };
+        assert!(got(true));
+        assert!(!got(false));
+    }
+
     /// The Training Ground's Statue Room and Lava Room are scorching in the
     /// game's data: their checks wait on the Goron Tunic, or the trick
     /// that goes without it (GTG heat spec).
