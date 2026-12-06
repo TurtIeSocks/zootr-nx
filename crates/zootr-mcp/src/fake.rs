@@ -15,7 +15,7 @@ use zootr::inventory::givable;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;
-use zootr_live::dev::{EventPlaying, Goal, Halted, NoSpot, Place, State, Switches, slay};
+use zootr_live::dev::{EventPlaying, Goal, Halted, NoSpot, Place, State, Switches, climb, slay};
 use zootr_live::gear;
 use zootr_live::live::Deadline;
 
@@ -55,6 +55,7 @@ pub enum Refusal {
     Warp(arrive::Refused),
     Gear(gear::Refused),
     Slay(slay::Refused),
+    Climb(climb::Refused),
     Halted(Halted),
     /// An apply halted because an event is playing.
     Playing(Halted),
@@ -63,6 +64,12 @@ pub enum Refusal {
 impl From<slay::Refused> for Refusal {
     fn from(refused: slay::Refused) -> Self {
         Self::Slay(refused)
+    }
+}
+
+impl From<climb::Refused> for Refusal {
+    fn from(refused: climb::Refused) -> Self {
+        Self::Climb(refused)
     }
 }
 
@@ -370,6 +377,7 @@ impl Play for Fake {
             Some(Refusal::Warp(refused)) => return Err(refused.into()),
             Some(Refusal::Gear(refused)) => return Err(refused.into()),
             Some(Refusal::Slay(refused)) => return Err(refused.into()),
+            Some(Refusal::Climb(refused)) => return Err(refused.into()),
             Some(Refusal::Halted(halted)) => {
                 return Err(anyhow!("the fake grant was lost").context(halted));
             }

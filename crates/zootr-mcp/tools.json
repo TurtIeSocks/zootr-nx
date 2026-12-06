@@ -200,6 +200,51 @@
     }
   },
   {
+    "name": "climb",
+    "description": "Ride a ladder or a climbable wall of Link's map, up or down: walk to the end he starts from (unless he stands on a block under it), then mount and climb. Says climbed, how far and how long, or gives up as no hold (with how far the bottom rung hangs over the floor), fell, no route, out of time or stuck. A placement that is no climb is refused with the nearest climbs before anything is pressed.",
+    "inputSchema": {
+      "$defs": {
+        "Way": {
+          "description": "Which way to ride.",
+          "oneOf": [
+            {
+              "const": "up",
+              "description": "From the floor at its foot to the floor at its top.",
+              "type": "string"
+            },
+            {
+              "const": "down",
+              "description": "From the floor at its top to the floor at its foot.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "target": {
+          "description": "The ladder or climbable wall: a placement's hash, as `around` or\n`find` gives it, or a name Link's map places once. For example\n`\"12345678901234567890\"`.",
+          "type": "string"
+        },
+        "way": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Way"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Up or down. Away from the end Link is nearer to when left out. For\nexample `up`."
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "dismiss",
     "description": "Close what keeps the screen busy (text, a get, an event): press A until the screen is quiet, up to 12 times. Says whether it went quiet. One of the two acts a busy screen doesn't refuse, with press.",
     "inputSchema": {

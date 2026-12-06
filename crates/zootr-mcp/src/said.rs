@@ -7,7 +7,7 @@ use serde::Serialize;
 use serde_json::Value;
 use zootr::gamedata::GameData;
 use zootr::world::Era;
-use zootr_live::dev::{Ungiven, UnknownPlace, arrive, event, slay};
+use zootr_live::dev::{Ungiven, UnknownPlace, arrive, climb, event, slay};
 use zootr_live::gear;
 use zootr_live::nav::bounds::Where;
 use zootr_live::target;
@@ -160,6 +160,8 @@ impl Said {
             (plain(refused), unwielded(refused))
         } else if let Some(refused) = err.downcast_ref::<slay::Refused>() {
             (plain(refused), unslain(refused))
+        } else if let Some(refused) = err.downcast_ref::<climb::Refused>() {
+            (plain(refused), refused.to_string())
         } else if let Some(ungiven) = err.downcast_ref::<Ungiven>() {
             let mut evidence = plain(ungiven);
             evidence["refused"] = "ungiven".into();

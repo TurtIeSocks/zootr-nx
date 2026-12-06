@@ -99,6 +99,7 @@ const PLAYED: &[Tool] = &[
     wields::ITEM,
     wields::OCARINA,
     things::PUSH,
+    things::CLIMB,
     things::SLAY,
     writes::APPLY,
     writes::PLAY,
