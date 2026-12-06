@@ -341,7 +341,7 @@ fn play<I: Input>(
         std::fs::create_dir_all(dir).with_context(|| format!("making {}", dir.display()))?;
     }
     let (mut samples, mut shots, mut next, mut cut) = (Vec::new(), Vec::new(), 0, false);
-    let begun = Instant::now();
+    let mut begun = Instant::now();
     loop {
         let t = begun.elapsed().as_secs_f32();
         while let Some((at, cue)) = cues.get(next).filter(|(at, _)| *at <= t) {
@@ -357,9 +357,14 @@ fn play<I: Input>(
             next += 1;
         }
         if !cut {
+            let read = Instant::now();
             match dev.link() {
                 Ok(at) => samples.push(Sample { t, at }),
-                Err(e) if through && e.is::<Unpicked>() => cut = true,
+                Err(e) if through && e.is::<Unpicked>() => {
+                    // The wait isn't the steps' time: later cues keep their gaps.
+                    begun += read.elapsed();
+                    cut = true;
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -522,6 +527,8 @@ mod tests {
         answers: u32,
         reads: std::cell::Cell<u32>,
         error: fn() -> anyhow::Error,
+        /// How long a read that fails takes to.
+        slow: Duration,
     }
 
     impl Menu {
@@ -530,6 +537,7 @@ mod tests {
                 answers,
                 reads: Default::default(),
                 error: || Unpicked.into(),
+                slow: Duration::ZERO,
             }
         }
     }
@@ -539,7 +547,10 @@ mod tests {
             self.reads.set(self.reads.get() + 1);
             match self.reads.get() <= self.answers {
                 true => Ok([self.reads.get() as f32, 0.0, 0.0]),
-                false => Err((self.error)()),
+                false => {
+                    std::thread::sleep(self.slow);
+                    Err((self.error)())
+                }
             }
         }
 
@@ -619,5 +630,60 @@ mod tests {
         let (_, mut hands) = sim::start([0.0; 3], 0.0);
         let err = trace(&Menu::after(0), &mut hands, &menu_steps(), 0.0, None).unwrap_err();
         assert!(err.is::<Unpicked>(), "{err}");
+    }
+
+    /// An input that notes when each control line was queued.
+    struct Stamped(Vec<Instant>);
+
+    impl Input for Stamped {
+        fn running(&self) -> bool {
+            true
+        }
+
+        fn launch(&mut self, _: Option<&Path>) -> Result<()> {
+            Ok(())
+        }
+
+        fn keys(&self) -> Result<()> {
+            Ok(())
+        }
+
+        fn hold(&mut self, _: &str, _: u64) -> Result<()> {
+            unreachable!()
+        }
+
+        fn stick(&mut self, _: &str, _: u64) -> Result<()> {
+            unreachable!()
+        }
+
+        fn shot(&mut self, _: &Path) -> Result<()> {
+            unreachable!()
+        }
+
+        fn queue(&mut self, _: &str) -> Result<()> {
+            self.0.push(Instant::now());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_read_that_fails_slowly_doesnt_bunch_the_later_steps() {
+        let steps = ["A~0.05", "wait~0.05", "A~0.05", "wait~0.05", "A~0.05"]
+            .map(|s| Step::parse(s).unwrap());
+        let menu = Menu {
+            slow: Duration::from_millis(300),
+            ..Menu::after(0)
+        };
+        let mut input = Stamped(vec![]);
+        pressed(&menu, &mut input, &steps, 0.0).unwrap();
+        let gaps: Vec<_> = input
+            .0
+            .windows(2)
+            .map(|w| (w[1] - w[0]).as_secs_f32())
+            .collect();
+        assert_eq!(gaps.len(), 2);
+        for gap in gaps {
+            assert!(gap >= 0.09, "the steps ask 0.1 s between cues: {gap}");
+        }
     }
 }
