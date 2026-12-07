@@ -81,6 +81,12 @@ fn taken(lies: bool, item: &str) -> bool {
 /// pot, made by the city's logic module (issue #458).
 pub const NO_TWIN: [u64; 1] = [16954699510563627060];
 
+/// How far, in metres, a flying pot's drop may lie from where it stood
+/// ([`Spot::far`]). It flies at Link and breaks where it hits him: in the
+/// Spirit Temple's lobby that's up to 20 m from its stand, by the door,
+/// and further when it misses him and flies on to the wall.
+const FLYING_REACH: u16 = 32;
+
 /// The kinds whose holders stand until picked.
 const KINDS: [&Kind; 8] = [
     &POTS,
@@ -102,6 +108,8 @@ pub struct Holder {
     /// Whether its twin waits for the next map load after the take, as
     /// it has no key to copy onto the twin ([`hold`]).
     pub held: bool,
+    /// How far its drop may lie from it, in metres ([`Spot::far`]).
+    pub far: u16,
 }
 
 /// What stands in a holder's place once it's picked.
@@ -196,7 +204,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         _ if NO_TWIN.contains(&c.hash) => After::Alone,
         _ => After::Twin(crate::known::hash(&placed_flag(c.hash))),
     };
-    let found: BTreeMap<u64, (After, crate::marks::Look)> = pieces
+    let found: BTreeMap<u64, (After, crate::marks::Look, u16)> = pieces
         .iter()
         .filter(|c| KINDS.iter().any(|k| k.holds(c)) || seats::holds(c) || lying(c))
         .filter(|c| {
@@ -205,14 +213,20 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         })
         .map(|c| {
             let look = crate::marks::look(crate::gifts::item_at(drops, c.hash, &c.item));
-            (c.hash, (after(c), look))
+            let far = if FLYING_POTS.holds(c) {
+                FLYING_REACH
+            } else {
+                0
+            };
+            (c.hash, (after(c), look, far))
         })
         .collect();
-    let holders = found.into_iter().map(|(hash, (after, look))| Holder {
+    let holders = found.into_iter().map(|(hash, (after, look, far))| Holder {
         hash,
         after,
         look,
         held: false,
+        far,
     });
     holders.collect()
 }
@@ -425,6 +439,7 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
             hash,
             after,
             held: is_held,
+            far,
             ..
         }) = holder(placed)
         else {
@@ -452,6 +467,7 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
                 true => murmur3(held(*hash).as_bytes()),
                 false => 0,
             },
+            far: *far,
         });
     }
     Ok(out)
@@ -881,6 +897,23 @@ mod tests {
     }
 
     #[test]
+    fn a_flying_pot_reaches_further_than_a_pot_beside_it() {
+        let Some(_) = dev_dump() else { return };
+        let (romfs, pieces) = pool();
+        let holders = holders(&pieces, &moved(&pieces));
+        let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
+        let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
+        place(&mut doc.root, &holders).unwrap();
+        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let far = |hash| spots.iter().find(|s| s.placed == hash).unwrap().far;
+        assert_eq!(far(flying.hash), FLYING_REACH);
+        let pot = (pieces.iter())
+            .find(|c| POTS.holds(c) && c.file == flying.file)
+            .unwrap();
+        assert_eq!(far(pot.hash), 0);
+    }
+
+    #[test]
     fn each_spot_is_five_entries_the_hook_reads_back_by_index() {
         let spot = |flag| Spot {
             flag,
@@ -889,6 +922,7 @@ mod tests {
             placed: u64::MAX - u64::from(flag),
             twin: u64::from(flag) << 40,
             held: flag * 3,
+            far: flag as u16 * 5,
         };
         let spots = [spot(1), spot(2)];
         let entries = entries(&spots);

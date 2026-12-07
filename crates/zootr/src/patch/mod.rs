@@ -356,6 +356,7 @@ mod tests {
         placed: 6,
         twin: 7,
         held: 8,
+        far: 9,
     };
     /// The 1.1.1 hook, which most tests check: the 1.0.0 one is the same
     /// code against other offsets.
