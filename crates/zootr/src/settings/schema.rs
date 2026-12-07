@@ -700,7 +700,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             MIDO,
             place::HINTS,
             "Mido's Kokiri Sword Hint",
-            "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. Off, he blocks as in the game",
+            "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game",
         ),
         toggle(
             BIGGORON,
