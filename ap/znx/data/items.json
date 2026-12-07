@@ -110,7 +110,7 @@
     "name": "Bottom of the Well Compass"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 161,
     "name": "Bottom of the Well Key Ring"
   },
@@ -120,17 +120,17 @@
     "name": "Bottom of the Well Map"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 162,
     "name": "Bottom of the Well Silver Rupee (Basement)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 163,
     "name": "Bottom of the Well Silver Rupee Pouch (Basement)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 164,
     "name": "Bottom of the Well Small Key"
   },
@@ -550,22 +550,22 @@
     "name": "Ice Cavern Map"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 193,
     "name": "Ice Cavern Silver Rupee (Block Puzzle)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 194,
     "name": "Ice Cavern Silver Rupee (Spinning Blade Room)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 195,
     "name": "Ice Cavern Silver Rupee Pouch (Block Puzzle)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 196,
     "name": "Ice Cavern Silver Rupee Pouch (Spinning Blade Room)"
   },
