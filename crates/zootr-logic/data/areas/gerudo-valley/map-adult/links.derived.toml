@@ -14,6 +14,12 @@ why = "confirmed: Link jumps off the field side's edge north of the bridge into 
 guess = true
 
 [[link]]
+to = "e"
+needs = "always"
+via = "walk"
+why = "confirmed: rock steps lead from the road's edge south of the bridge down to the pillar's ledge, and Link walks them both ways"
+
+[[link]]
 to = "s"
 needs = "smash"
 via = "walk"
@@ -154,14 +160,6 @@ why = "walk, 4 edges; Broken Rock A 02 13220487356418123141: hammer"
 
 [[link]]
 from = "c"
-to = "e"
-needs = "bean:10857724324414230743"
-via = "ride"
-why = "ride moving floor 4300442340330768010 along its rail: a guess until a playtest; bean plant 4300442340330768010 grows from soil 10857724324414230743"
-guess = true
-
-[[link]]
-from = "c"
 to = "q"
 needs = "always"
 via = "walk"
@@ -173,8 +171,14 @@ from = "c"
 to = "q"
 needs = "bean:10857724324414230743"
 via = "ride"
-why = "ride moving floor 4300442340330768010 along its rail: a guess until a playtest; bean plant 4300442340330768010 grows from soil 10857724324414230743"
-guess = true
+why = "the leaf (moving floor 4300442340330768010) slows to 0.1 m/s at its stop near 4.8, 57.4, -70.0; Link steps off; bean plant 4300442340330768010 grows from soil 10857724324414230743"
+
+[[link]]
+from = "e"
+to = 1
+needs = "always"
+via = "walk"
+why = "confirmed: back up the same rock steps to the road"
 
 [[link]]
 from = "e"

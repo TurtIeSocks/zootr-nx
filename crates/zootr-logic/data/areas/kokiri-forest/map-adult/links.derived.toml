@@ -77,8 +77,7 @@ from = "c"
 to = "j"
 needs = "bean:6092667454768667954"
 via = "ride"
-why = "ride moving floor 9056685805267501527 along its rail: a guess until a playtest; bean plant 9056685805267501527 grows from soil 6092667454768667954"
-guess = true
+why = "the leaf (moving floor 9056685805267501527) slows to 0.1 m/s at its stop near 17.3, 117.6, -10.4; Link steps off; bean plant 9056685805267501527 grows from soil 6092667454768667954"
 
 [[link]]
 from = "c"

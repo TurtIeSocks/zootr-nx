@@ -32,11 +32,11 @@ pub fn step_up() -> f32 {
 }
 /// A drop is a border with mesh past it at least `DROP_MIN` below, and at
 /// most the drop limit in `player/limits.toml`.
-pub(super) const DROP_MIN: f32 = 0.5;
+pub(crate) const DROP_MIN: f32 = 0.5;
 /// A step up starts at this height.
 pub(super) const STEP_MIN: f32 = 0.5;
 /// How far past a border to look for the mesh across it.
-pub(super) const LOOK: f32 = 0.5;
+pub(crate) const LOOK: f32 = 0.5;
 /// How far apart the spots a jump's landing is looked for past a border
 /// are.
 const STEP: f32 = LOOK / 2.0;
@@ -515,6 +515,25 @@ impl<'a> Graph<'a> {
         let under = self.floor_under(p, reach, &keep);
         let edge = self.nearest(p, reach, |f, _| keep(f));
         (under.into_iter().chain(edge)).min_by(|a, b| dist(a.at, p).total_cmp(&dist(b.at, p)))
+    }
+
+    /// Each face within `reach` of `p`, measured flat, at its spot nearest
+    /// `p`: straight under or over it where the face spans it, or else on
+    /// its edge.
+    pub fn floors_near(&self, p: [f32; 3], reach: f32) -> Vec<Snap> {
+        let mesh = self.mesh;
+        let flat = |q: [f32; 3]| (q[0] - p[0]).hypot(q[2] - p[2]);
+        (self.faces_near(p[0], p[2], reach).into_iter())
+            .filter_map(|face| {
+                let at = match mesh.height_on(face, p[0], p[2]) {
+                    Some(h) => [p[0], h, p[2]],
+                    None => (mesh.ring(face).iter())
+                        .map(|e| closest(mesh.vertices[e.a], mesh.vertices[e.b], p))
+                        .min_by(|a, b| dist(*a, p).total_cmp(&dist(*b, p)))?,
+                };
+                (flat(at) <= reach).then_some(Snap { face, at })
+            })
+            .collect()
     }
 
     /// Where `p` stands on the mesh, or the nearest face within 1.5 m of

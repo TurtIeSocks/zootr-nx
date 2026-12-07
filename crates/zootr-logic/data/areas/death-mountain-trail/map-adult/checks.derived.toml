@@ -55,6 +55,12 @@ why = "broken from the floor beside it; Lift Rock A 01 15028130154350955098 in f
 part = "c"
 
 [[check]]
+hash = 17669199296215821346
+needs = "bean:18350441421271687772 and kill-gold-skulltula-far"
+why = "5.4 m from bean plant 14786437737796557996's leaf where it slows, which grows from soil 18350441421271687772: its token stays there, in each one's range"
+part = "c"
+
+[[check]]
 hash = 18165494116056569063
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 18165494116056569063 in front: hammer"

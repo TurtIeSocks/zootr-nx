@@ -174,8 +174,7 @@ guess = true
 to = "al"
 needs = "bean:6833516270248855649"
 via = "ride"
-why = "ride moving floor 1002272875333363456 along its rail: a guess until a playtest; bean plant 1002272875333363456 grows from soil 6833516270248855649"
-guess = true
+why = "the leaf (moving floor 1002272875333363456) slows to 0.1 m/s at its stop near -177.1, 149.0, 417.3; Link steps off; bean plant 1002272875333363456 grows from soil 6833516270248855649"
 
 [[link]]
 to = "am"

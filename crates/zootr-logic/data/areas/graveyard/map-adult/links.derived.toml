@@ -240,10 +240,9 @@ guess = true
 [[link]]
 from = "g"
 to = "aa"
-needs = "bean:17500344509500247365"
+needs = "(jump) and (bean:17500344509500247365)"
 via = "ride"
-why = "ride moving floor 15942608435809377510 along its rail: a guess until a playtest; bean plant 15942608435809377510 grows from soil 17500344509500247365"
-guess = true
+why = "the leaf (moving floor 15942608435809377510) slows to 0.1 m/s at its stop near -12.1, 103.3, -12.2; a level jump of 1.1 m; bean plant 15942608435809377510 grows from soil 17500344509500247365"
 
 [[link]]
 from = "g"

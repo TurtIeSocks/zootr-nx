@@ -1,15 +1,20 @@
 //! Moving floors on rails: each carries Link between the floors beside
-//! its rail's points. The spec leaves them guesses until a playtest.
+//! its rail's points. The spec leaves them guesses until a playtest. A
+//! bean leaf links the stops it slows at: Link gets off it there, by the
+//! limits the graph links floors with.
 
 use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
 
+use crate::beans::rides;
 use crate::nav::Level;
-use crate::nav::graph::Graph;
+use crate::nav::graph::{DROP_MIN, Graph, LOOK, dist};
+use crate::nav::limits::limits;
 use crate::nav::shape::Solid;
 use crate::rails::{Rail, Rider};
+use crate::rules::rooms::Via;
 use crate::warp::Placement;
 
 /// The logic node that drives a lift, and its input that starts it: Link
@@ -38,6 +43,8 @@ const DECK: f32 = 4.0;
 /// How much room Link needs over a deck, in m: an elevator's roof stands
 /// 4.3 m over its floor.
 const HEAD: f32 = 2.0;
+/// How far apart along its rail a leaf's deck is looked from, in m.
+const SAMPLE: f32 = 0.5;
 
 /// One ride: from the floor beside one of a rail's points to the floor
 /// beside another, on the moving floor `by`.
@@ -62,18 +69,49 @@ pub(super) fn in_level(
     let riders: Vec<_> = (riders.iter().filter(|r| platform(&r.name)))
         .map(|r| {
             let p = level.placed.iter().find(|p| p.hash == Some(r.hash));
-            Ok((r, p.map(|p| deck(romfs, p)).transpose()?.unwrap_or(0.0)))
+            let deck = p.map(|p| deck(romfs, p)).transpose()?;
+            Ok((r, deck.map_or(0.0, |d| d.height)))
         })
         .collect::<Result<_>>()?;
     Ok(rides(graph, &rails, &riders))
 }
 
-/// How far a moving floor's deck stands over its origin, which rides the
-/// rail: the lowest top of a short collision part with room over it, or
-/// the origin when it has none.
-fn deck(romfs: &Romfs, p: &Placement) -> Result<f32> {
+/// A moving floor's deck: how far it stands over its origin, which rides
+/// the rail, and how far from the origin Link stands on it, flat.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Deck {
+    pub height: f32,
+    pub edge: f32,
+}
+
+/// `p`'s deck: the lowest top of a short collision part with room over
+/// it, or the origin when it has none. Link stands as far out as that
+/// part's rim comes nearest the origin, whichever way it turns.
+pub(super) fn deck(romfs: &Romfs, p: &Placement) -> Result<Deck> {
     let parts = crate::nav::shape::parts_of(romfs, p)?;
-    Ok(deck_of(&parts).map_or(0.0, |top| top - p.pose.at[1]))
+    let at = p.pose.at;
+    let Some(top) = deck_of(&parts) else {
+        return Ok(Deck {
+            height: 0.0,
+            edge: 0.0,
+        });
+    };
+    let part = (parts.iter()).find(|s| s.high == top && s.holds([at[0], at[2]]));
+    Ok(Deck {
+        height: top - at[1],
+        edge: part.map_or(0.0, |s| rim(&s.ring, [at[0], at[2]])),
+    })
+}
+
+/// How near the rim of `ring` comes to `p`, flat.
+fn rim(ring: &[[f32; 2]], p: [f32; 2]) -> f32 {
+    let lift = |q: [f32; 2]| [q[0], 0.0, q[1]];
+    (0..ring.len())
+        .map(|i| {
+            let (a, b) = (lift(ring[i]), lift(ring[(i + 1) % ring.len()]));
+            dist(ounce_formats::closest(a, b, lift(p)), lift(p))
+        })
+        .fold(f32::MAX, f32::min)
 }
 
 fn deck_of(parts: &[Solid]) -> Option<f32> {
@@ -125,11 +163,176 @@ pub(super) fn rides(
     found
 }
 
+/// How Link gets off a deck onto floor, by the limits the graph links
+/// floors with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Off {
+    /// A step up or down onto floor at the deck's edge.
+    Step,
+    /// A level jump across a gap, in m.
+    Jump(f32),
+    /// A running jump off the deck's edge across a gap, falling the second,
+    /// in m.
+    Leap(f32, f32),
+    /// The Hover Boots' float across a level gap, in m.
+    Hover(f32),
+}
+
+impl Off {
+    /// The ability word it takes.
+    pub fn tool(self) -> Option<&'static str> {
+        match self {
+            Off::Step => None,
+            Off::Jump(_) | Off::Leap(..) => Via::Jump.tool(),
+            Off::Hover(_) => Via::Hover.tool(),
+        }
+    }
+
+    /// The way off that asks less first, then the shorter.
+    fn rank(self) -> (u8, f32) {
+        match self {
+            Off::Step => (0, 0.0),
+            Off::Jump(w) => (1, w),
+            Off::Leap(w, _) => (2, w),
+            Off::Hover(w) => (3, w),
+        }
+    }
+
+    /// Whether it asks less than `other`.
+    pub fn easier(self, other: Off) -> bool {
+        let (a, b) = (self.rank(), other.rank());
+        a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
+    }
+
+    /// It in words.
+    pub fn words(self) -> String {
+        match self {
+            Off::Step => "Link steps off".into(),
+            Off::Jump(w) => format!("a level jump of {w:.1} m"),
+            Off::Leap(w, h) => format!("a running jump of {w:.1} m, falling {h:.1} m"),
+            Off::Hover(w) => format!("the Hover Boots float {w:.1} m"),
+        }
+    }
+}
+
+/// A bean leaf on its rail: the stops it slows at (the rail point Link
+/// boards from among them), within `slow` m of each to `speed` m/s, and
+/// the deck it carries Link on.
+#[derive(Clone, Debug)]
+pub(super) struct Leaf<'a> {
+    pub rail: &'a Rail,
+    pub deck: Deck,
+    pub stops: Vec<[f32; 3]>,
+    pub slow: f32,
+    pub speed: f32,
+}
+
+impl<'a> Leaf<'a> {
+    /// The leaf of `ride` with `deck`: its stops each anchor's position
+    /// and each area's centre, after the deck where Link boards. `None`
+    /// when its placement says nothing of slowing, or it links no stop.
+    pub fn of(ride: &'a rides::Ride, deck: Deck) -> Option<Self> {
+        let slow = ride.slow?;
+        let board = ride.path.points.first()?;
+        let mut stops = vec![[board[0], board[1] + deck.height, board[2]]];
+        stops.extend(ride.stops.iter().map(|s| s.anchor.at));
+        (stops.len() > 1).then_some(Leaf {
+            rail: &ride.path,
+            deck,
+            stops,
+            slow: slow.distance,
+            speed: slow.speed,
+        })
+    }
+}
+
+/// Where Link gets off a leaf: at its stop near `stop`, slowed to
+/// `speed`, from `leave` on its deck to `land` on face `face`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Landing {
+    pub face: usize,
+    pub stop: [f32; 3],
+    pub speed: f32,
+    pub leave: [f32; 3],
+    pub land: [f32; 3],
+    pub off: Off,
+}
+
+/// The deck wherever `leaf` runs within its slowing distance of a stop,
+/// every [`SAMPLE`] m along its rail.
+pub(super) fn decks(leaf: &Leaf) -> Vec<[f32; 3]> {
+    (leaf.rail.curve(SAMPLE).into_iter())
+        .map(|p| [p[0], p[1] + leaf.deck.height, p[2]])
+        .filter(|d| leaf.stops.iter().any(|s| dist(*d, *s) <= leaf.slow))
+        .collect()
+}
+
+/// Each face Link gets off `leaf` onto, the easiest way: from its deck
+/// wherever it runs within its slowing distance of a stop, sampled every
+/// [`SAMPLE`] m along the rail as the game draws it.
+pub(super) fn landings(graph: &Graph, leaf: &Leaf) -> Vec<Landing> {
+    let l = limits();
+    let far = l.level_jump().max(l.hover()).max(l.leap(l.drop()));
+    let deck = leaf.deck;
+    let decks = decks(leaf);
+    let mut best: std::collections::BTreeMap<usize, Landing> = Default::default();
+    for &stop in &leaf.stops {
+        for &on in decks.iter().filter(|d| dist(**d, stop) <= leaf.slow) {
+            for floor in graph.floors_near(on, deck.edge + far) {
+                let Some((leave, off)) = off(graph, on, deck.edge, floor.at) else {
+                    continue;
+                };
+                let landing = Landing {
+                    face: floor.face,
+                    stop,
+                    speed: leaf.speed,
+                    leave,
+                    land: floor.at,
+                    off,
+                };
+                let kept = best.entry(floor.face).or_insert(landing);
+                if off.easier(kept.off) {
+                    *kept = landing;
+                }
+            }
+        }
+    }
+    best.into_values().collect()
+}
+
+/// How Link gets from the deck at `on`, standing up to `edge` from it, to
+/// the floor at `land`, and where he leaves the deck: `None` past every
+/// limit, or through a wall.
+fn off(graph: &Graph, on: [f32; 3], edge: f32, land: [f32; 3]) -> Option<([f32; 3], Off)> {
+    let l = limits();
+    let (dx, dz) = (land[0] - on[0], land[2] - on[2]);
+    let flat = dx.hypot(dz);
+    let out = edge.min(flat) / flat.max(1e-6);
+    let leave = [on[0] + dx * out, on[1], on[2] + dz * out];
+    let gap = (flat - edge).max(0.0);
+    let (fall, up) = (on[1] - land[1], l.step_up());
+    let level = fall.abs() <= up;
+    let way = if gap <= LOOK && -fall <= up && fall <= l.drop() {
+        Off::Step
+    } else if level && gap <= l.level_jump() {
+        Off::Jump(gap)
+    } else if fall >= DROP_MIN && fall <= l.drop() && gap <= l.leap(fall) {
+        Off::Leap(gap, fall)
+    } else if level && gap <= l.hover() {
+        Off::Hover(gap)
+    } else {
+        return None;
+    };
+    (!graph.leap_walled(leave, land)).then_some((leave, way))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::beans::rides;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
+    use crate::nav::limits::limits;
 
     fn part(side: f32, low: f32, high: f32) -> Solid {
         let h = side / 2.0;
@@ -178,6 +381,7 @@ mod tests {
             Rail {
                 closed: false,
                 points,
+                controls: vec![],
             },
         )]);
         let lift = Rider {
@@ -206,6 +410,7 @@ mod tests {
             Rail {
                 closed: false,
                 points,
+                controls: vec![],
             },
         )]);
         let lift = Rider {
@@ -217,5 +422,199 @@ mod tests {
             .map(|r| (r.from, r.to))
             .collect();
         assert_eq!(ends, [(0, 1), (1, 0)]);
+    }
+
+    const FLOOR: f32 = 1.0;
+
+    /// A leaf whose deck rides 1 m over `rail`, Link standing up to 1 m
+    /// from its middle, slowing within 6 m of each of `stops`.
+    fn leaf<'a>(rail: &'a Rail, stops: &[[f32; 3]]) -> Leaf<'a> {
+        Leaf {
+            rail,
+            deck: Deck {
+                height: 1.0,
+                edge: 1.0,
+            },
+            stops: stops.to_vec(),
+            slow: 6.0,
+            speed: 0.1,
+        }
+    }
+
+    fn line() -> Rail {
+        Rail {
+            closed: false,
+            points: vec![[0.0, 0.0, 0.0], [40.0, 0.0, 0.0]],
+            controls: vec![],
+        }
+    }
+
+    /// Each face Link gets off onto, and how.
+    fn offs(graph: &Graph, leaf: &Leaf) -> Vec<(usize, Off)> {
+        landings(graph, leaf)
+            .iter()
+            .map(|l| (l.face, l.off))
+            .collect()
+    }
+
+    /// A straight rail with a stop halfway: Link steps off onto the ledge
+    /// beside the stop, and not onto one the leaf passes at full speed.
+    #[test]
+    fn a_stop_on_a_straight_rail_lets_link_off_within_its_span() {
+        let m = mesh(&[
+            quad(29.0, 1.5, 31.0, 4.0, FLOOR),
+            quad(15.0, 1.5, 17.0, 4.0, FLOOR),
+        ]);
+        let g = Graph::build(&m, &[], graph::step_up());
+        let rail = line();
+        let ride = landings(&g, &leaf(&rail, &[[30.0, 1.0, 0.0]]));
+        assert_eq!(
+            ride.iter().map(|l| l.face).collect::<Vec<_>>(),
+            [0],
+            "{ride:?}"
+        );
+        assert!(
+            ride.iter()
+                .all(|l| l.off == Off::Step && l.stop == [30.0, 1.0, 0.0])
+        );
+        assert!(ride.iter().all(|l| (24.0..=36.0).contains(&l.leave[0])));
+    }
+
+    /// A quarter turn of radius 20 m drawn along its controls: the stop
+    /// halfway round lies on the curve, 5.9 m off the straight line
+    /// between its ends, and the floor beside it is reached.
+    #[test]
+    fn a_stop_on_a_curved_rail_spans_the_curve() {
+        let k = 20.0 * 0.5523;
+        let rail = Rail {
+            closed: false,
+            points: vec![[0.0, 0.0, 0.0], [20.0, 0.0, 20.0]],
+            controls: vec![
+                [None, Some([k, 0.0, 0.0])],
+                [Some([20.0, 0.0, 20.0 - k]), None],
+            ],
+        };
+        let m = mesh(&[quad(15.0, 4.0, 16.0, 5.2, FLOOR)]);
+        let g = Graph::build(&m, &[], graph::step_up());
+        let ride = landings(&g, &leaf(&rail, &[[14.14, 1.0, 5.86]]));
+        assert!(!ride.is_empty());
+        assert!(ride.iter().all(|l| l.off == Off::Step), "{ride:?}");
+    }
+
+    /// The leaf's stops are its anchors and its areas' centres, and the
+    /// rail point it leaves from.
+    #[test]
+    fn an_area_stop_lets_link_off_at_its_centre() {
+        needs_names!();
+        let rail = line();
+        let area = rides::Stop {
+            anchor: rides::Placed {
+                map: "FakeMap_Adult".into(),
+                hash: 3,
+                actor: crate::known::actor::AREA.get().to_owned(),
+                at: [20.0, 1.0, 0.0],
+            },
+            along: 20.0,
+        };
+        let ride = rides::Ride {
+            rail: 1,
+            length: 40.0,
+            path: rail.clone(),
+            stops: vec![area],
+            others: vec![],
+            slow: Some(rides::Slow {
+                distance: 6.0,
+                speed: 0.1,
+            }),
+        };
+        let deck = Deck {
+            height: 1.0,
+            edge: 1.0,
+        };
+        let leaf = Leaf::of(&ride, deck).unwrap();
+        assert_eq!(leaf.stops, [[0.0, 1.0, 0.0], [20.0, 1.0, 0.0]]);
+        let m = mesh(&[quad(19.0, 1.5, 21.0, 4.0, FLOOR)]);
+        let g = Graph::build(&m, &[], graph::step_up());
+        assert_eq!(offs(&g, &leaf), [(0, Off::Step)]);
+        let still = rides::Ride { slow: None, ..ride };
+        assert!(Leaf::of(&still, deck).is_none());
+    }
+
+    /// A ledge level with the deck a gap short of a level jump is jumped
+    /// to. One a gap past it takes the Hover Boots, and one past their
+    /// float is out of reach.
+    #[test]
+    fn a_gap_past_a_level_jump_takes_the_hover_boots() {
+        let (jump, hover) = (limits().level_jump(), limits().hover());
+        assert!(hover > jump + 0.5);
+        let ledge = |gap: f32| {
+            let z = 1.0 + gap;
+            quad(19.0, z, 21.0, z + 2.0, FLOOR)
+        };
+        let rail = line();
+        let stop = [[20.0, 1.0, 0.0]];
+        let off = |gap: f32| {
+            let m = mesh(&[ledge(gap)]);
+            let g = Graph::build(&m, &[], graph::step_up());
+            offs(&g, &leaf(&rail, &stop)).first().map(|o| o.1)
+        };
+        let Some(Off::Jump(w)) = off(jump - 0.2) else {
+            panic!("{:?}", off(jump - 0.2));
+        };
+        assert!((w - (jump - 0.2)).abs() < 0.05, "{w}");
+        let Some(Off::Hover(w)) = off(jump + 0.2) else {
+            panic!("{:?}", off(jump + 0.2));
+        };
+        assert!((w - (jump + 0.2)).abs() < 0.05, "{w}");
+        assert_eq!(Off::Hover(w).tool(), Some("hover-boots"));
+        assert_eq!(Off::Step.tool(), None);
+        assert_eq!(off(hover + 0.2), None);
+    }
+
+    /// A floor under the deck's edge, further down than a step: a running
+    /// jump off it, out as far as a leap carries Link for that fall.
+    #[test]
+    fn a_floor_below_the_deck_is_leapt_to() {
+        let fall = 2.0;
+        let far = limits().leap(fall);
+        let rail = line();
+        let stop = [[20.0, 1.0, 0.0]];
+        let off = |gap: f32| {
+            let z = 1.0 + gap;
+            let m = mesh(&[quad(19.0, z, 21.0, z + 2.0, FLOOR - fall)]);
+            let g = Graph::build(&m, &[], graph::step_up());
+            offs(&g, &leaf(&rail, &stop)).first().map(|o| o.1)
+        };
+        assert_eq!(off(0.2), Some(Off::Step));
+        let Some(Off::Leap(w, h)) = off(far - 0.2) else {
+            panic!("{:?}", off(far - 0.2));
+        };
+        assert!((w - (far - 0.2)).abs() < 0.05 && (h - fall).abs() < 0.01);
+        assert_eq!(off(far + 0.5), None);
+    }
+
+    /// The maintainer's ride on the Colossus leaf (2026-12-07): from the
+    /// soil it stops at the rock ledge (part e), beside the sand fall
+    /// Skulltula (part u) and at the arch (part v), and Link steps off at
+    /// each. Derive's own rides, from the data alone, land there and
+    /// nowhere else.
+    #[test]
+    fn the_colossus_leaf_lets_link_off_where_he_got_off_in_play() {
+        needs_names!();
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let book = crate::rules::Book::load().unwrap();
+        let Some(flagmap) = crate::flagmap::Graph::dev() else {
+            return;
+        };
+        let scope = super::super::Scope::of(&romfs, "desert-colossus").unwrap();
+        let derived = super::super::derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
+        let mut landed: Vec<&str> = (derived.bean_rides.iter())
+            .map(|(_, to)| to.as_str())
+            .collect();
+        landed.sort_unstable();
+        assert_eq!(landed, ["e", "u", "v"], "{:?}", derived.bean_rides);
     }
 }

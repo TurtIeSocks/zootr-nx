@@ -83,35 +83,43 @@ pub(super) fn skulltula_reach(
             format!("it pops out and drops {d:.1} m to its room's floor, within a blade's reach");
         return drop;
     }
+    skulltula_from(d, "its room's floor", shows, words)
+}
+
+/// What takes a gold skulltula `d` m from where Link stands (`from`, in
+/// words), as [`skulltula_reach`] reads it from floor.
+pub(super) fn skulltula_from(d: f32, from: &str, shows: Shows, words: &Words) -> Reach {
+    let near = words.at(gold(), 0.0).unwrap_or_else(|| NEVER.into());
+    let far = |why: String| Reach {
+        needs: format!("{near}-far"),
+        why,
+        guess: true,
+    };
     if d <= BLADE {
         return Reach {
             needs: near,
-            why: format!("{d:.1} m from its room's floor, within a blade's reach ({BLADE} m)"),
+            why: format!("{d:.1} m from {from}, within a blade's reach ({BLADE} m)"),
             guess: false,
         };
     }
     if shows == Shows::OnClimb {
         let reaching = limits().reaching(d);
         if reaching.is_empty() {
-            return far(format!("{d:.1} m from its room's floor, past every weapon"));
+            return far(format!("{d:.1} m from {from}, past every weapon"));
         }
         return Reach {
             needs: reaching.join(" or "),
-            why: format!("{d:.1} m from its room's floor, on a climb Link takes its token from"),
+            why: format!("{d:.1} m from {from}, on a climb Link takes its token from"),
             guess: false,
         };
     }
     match words.at(gold(), d) {
         Some(here) if here != NEVER => Reach {
             needs: here,
-            why: format!(
-                "{d:.1} m from its room's floor: its token stays there, in each one's range"
-            ),
+            why: format!("{d:.1} m from {from}: its token stays there, in each one's range"),
             guess: false,
         },
-        _ => far(format!(
-            "{d:.1} m from its room's floor, past every fetching weapon"
-        )),
+        _ => far(format!("{d:.1} m from {from}, past every fetching weapon")),
     }
 }
 

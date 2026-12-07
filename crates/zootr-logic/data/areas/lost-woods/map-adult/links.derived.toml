@@ -90,10 +90,9 @@ why = "walk, 31 edges; Broken Rock A 01 5207698098030997501: smash"
 [[link]]
 from = "b"
 to = "m"
-needs = "bean:176409868210268833"
+needs = "(jump) and (bean:176409868210268833)"
 via = "ride"
-why = "ride moving floor 13782027303849793342 along its rail: a guess until a playtest; bean plant 13782027303849793342 grows from soil 176409868210268833"
-guess = true
+why = "the leaf (moving floor 13782027303849793342) slows to 0.1 m/s at its stop near 13.6, 106.2, -52.1; a level jump of 0.7 m; bean plant 13782027303849793342 grows from soil 176409868210268833"
 
 [[link]]
 from = "b"

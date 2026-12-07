@@ -31,6 +31,10 @@ pub struct Derived {
     pub quest_gates: usize,
     /// The bean rides derive linked, one per landing in another part.
     pub bean_links: usize,
+    /// Each bean ride derive linked, from its soil's part to the part
+    /// Link gets off in, by their keys: derive's own, before a confirmed
+    /// link stands in for it.
+    pub bean_rides: Vec<(String, String)>,
 }
 
 /// A jump or hover link at its narrowest gap.

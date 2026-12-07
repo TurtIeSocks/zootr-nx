@@ -112,7 +112,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         ),
         false => (vec![], vec![]),
     };
-    let mut bean_links = 0;
+    let mut bean_rides = vec![];
     traced.gates = quests::gates(&gated);
     let mut gates_paid = BTreeSet::new();
     let mut roomless = vec![];
@@ -561,35 +561,34 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 traced.beans.entry(n).or_default().insert(soil);
             }
         }
-        // A bean ride from the soil's part to each landing's.
+        // A bean ride from the soil's part to each floor Link gets off its
+        // leaf onto.
         let mut stops = vec![];
-        for ride in beans::rides(romfs, game, &soils, map)? {
+        for ride in beans::rides(&soils, map) {
             traced.plants.insert(ride.plant, ride.soil);
-            let Some(a) = on_floor(ride.from) else {
+            let Some((a, ra)) = on_floor(ride.from).and_then(|a| Some((a, room[a.face]?))) else {
                 continue;
             };
-            for l in &ride.lands {
-                let Some(land) = l.floor else { continue };
-                stops.extend(room[a.face].map(|from| beans::Stop {
-                    from,
-                    plant: ride.plant,
-                    soil: ride.soil,
-                    at: l.stop.anchor.at,
-                }));
-                let Some(b) = on_floor(land) else { continue };
-                let (Some(ra), Some(rb)) = (room[a.face], room[b.face]) else {
+            let (offs, decks) = beans::offs(romfs, level, &graph, &ride)?;
+            stops.extend(decks.into_iter().map(|at| beans::Stop {
+                from: ra,
+                plant: ride.plant,
+                soil: ride.soil,
+                at,
+            }));
+            for (b, path, landing) in offs {
+                let Some(rb) = room[b].filter(|&rb| rb != ra) else {
                     continue;
                 };
-                if ra == rb {
-                    continue;
-                }
-                entries.insert((rb, labels.part[b.face]));
-                (sources.entry((rb, labels.part[b.face])).or_default()).insert(Some(ra));
+                entries.insert((rb, labels.part[b]));
+                (sources.entry((rb, labels.part[b])).or_default()).insert(Some(ra));
                 let s = traced.seen.entry((ra, rb, rooms::Via::Ride)).or_default();
+                if s.count == 0 {
+                    bean_rides.push((ra, rb));
+                }
                 s.parts.insert(labels.part[a.face]);
-                let rise = (land[1] - ride.from[1]).abs();
-                s.add(rise, Some(ride.plant), (ride.from, land), false);
-                bean_links += 1;
+                s.add((path.0[1] - path.1[1]).abs(), Some(ride.plant), path, false);
+                s.land(landing);
             }
         }
         // The confirmed links, where the arcs they replace were.
@@ -786,21 +785,13 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 },
                 (None, Some(kind)) => {
                     // A ledge with no floor of its room in reach, where a
-                    // bean plant stops, is taken from the plant's soil.
+                    // bean plant's leaf slows, is taken from the plant's soil.
                     match by.hand(kind, r, at, &|p| main(r, p), &on) {
                         Ok(taken) => taken,
-                        Err(why) => match beans::stop_near(&stops, at) {
-                            Some((s, d)) => {
-                                r = s.from;
-                                Taken {
-                                    on: vec![],
-                                    needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
-                                    why: format!(
-                                        "{why}; {d:.1} m from a stop of bean plant {}, which grows from soil {}",
-                                        s.plant, s.soil
-                                    ),
-                                    guess: true,
-                                }
+                        Err(why) => match beans::taken(&stops, at, kind, &why) {
+                            Some((from, taken)) => {
+                                r = from;
+                                taken
                             }
                             None => Taken::guess(why),
                         },
@@ -890,7 +881,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let high = loose
                 .then(|| loose_reach(&graph, |f| room[f] == Some(r) && stands(f), at))
                 .flatten();
-            if let Some(high) = high {
+            if let Some(high) = &high {
                 why = format!("{why}; {high}");
                 guess = true;
             }
@@ -930,15 +921,26 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 }
             }
             let here = traced.checks.entry(r).or_default();
-            if here.iter().any(|c| c.hash == check.hash) {
-                continue;
+            if !here.iter().any(|c| c.hash == check.hash) {
+                here.push(CheckOut {
+                    hash: check.hash,
+                    needs: all_of(&uses),
+                    why,
+                    guess,
+                });
             }
-            here.push(CheckOut {
-                hash: check.hash,
-                needs: all_of(&uses),
-                why,
-                guess,
-            });
+            // A bean leaf's deck where it slows that reaches it takes it
+            // from the ride too: logic takes whichever way is open.
+            let deck = (skulltula || loose)
+                .then(|| beans::from_deck(&stops, at, skulltula, &whole.kills))
+                .flatten();
+            if let Some((part, needs, why)) = deck {
+                beans::take(
+                    traced.checks.entry(part).or_default(),
+                    check.hash,
+                    (needs, why),
+                );
+            }
         }
     }
     confirmed.finish()?;
@@ -968,6 +970,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         jumps,
         warnings,
         quest_gates: gates_paid.len(),
-        bean_links,
+        bean_links: bean_rides.len(),
+        bean_rides: (bean_rides.into_iter())
+            .map(|(a, b)| (confirmed::split(a).1, confirmed::split(b).1))
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect(),
     })
 }
