@@ -61,6 +61,14 @@ why = "walk, 53 edges; Broken Rock A 02 1260877297084261540: hammer"
 
 [[link]]
 from = "b"
+to = "r"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: from the near side of the gorge the Longshot pulls Link 18.6 m across to the ledge with the chest"
+guess = true
+
+[[link]]
+from = "b"
 to = "t"
 needs = "always"
 via = "drop"
@@ -253,6 +261,14 @@ to = "w"
 needs = "always"
 via = "drop"
 why = "drop 4.0 to 5.0 m"
+
+[[link]]
+from = "u"
+to = "al"
+needs = "iron-boots"
+via = "sink"
+why = "confirmed: from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
+guess = true
 
 [[link]]
 from = "v"

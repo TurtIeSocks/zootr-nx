@@ -8,6 +8,13 @@ why = "confirmed: Link jumps off the field side's edge north of the bridge into 
 guess = true
 
 [[link]]
+to = "p"
+needs = "always"
+via = "jump"
+why = "confirmed: the Cucco by the bridge (Animal Cucco Gerudo Valley at 18.9, 97.7, 10.9) glides Link 7.6 m down across the gorge onto the ledge with the chest"
+guess = true
+
+[[link]]
 to = "y"
 needs = "break-rock"
 via = "walk"
@@ -132,6 +139,14 @@ to = "c"
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 1.0 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall)"
+
+[[link]]
+from = "q"
+to = "ae"
+needs = "iron-boots"
+via = "sink"
+why = "confirmed: from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
+guess = true
 
 [[link]]
 from = "t"
