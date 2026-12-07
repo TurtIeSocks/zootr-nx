@@ -3,6 +3,112 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.29.0] - 2026-12-07
+
+### Added
+
+- A check's Needs opens in place to the way, what Link has and lacks
+- Hyrule Castle goes live
+- The Desert Colossus goes live
+- The Graveyard goes live
+- Gerudo Valley goes live
+- Zora's Domain goes live
+- Death Mountain Crater goes live
+- Kakariko Village goes live
+- Zora's Fountain goes live
+- Zora's River goes live on derived rooms
+- The Temple of Time legend names where each medallion is
+- The Temple of Time reveal names the arrows and the ocarina
+- Mido and Biggoron name where their swords went
+- Carry an AP game on across an update under the same contract
+- Words for reading Hyrule Field's notes 7 and 11
+- Hyrule Field goes live
+- A word for getting past the Gerudo Fortress's guards
+- The Gerudo Card keeps its locks once the fortress is live
+- Gerudo Fortress goes live
+- The Haunted Wasteland goes live
+- Take Outside Ganon's Castle live
+- The Dream World's rest room chests, by their rush
+- The Both Ages toggles join logic
+- Both Ages moves to Logic & Access
+- A bean ride lets Link off where its leaf slows
+- A check a bean leaf reaches at a stop is reached from the ride
+- Link's marker and the map and tracker backgrounds take an opacity
+- Let any session read the game the maintainer plays
+- Let any session read the game the maintainer keeps
+- Open the pop outs again at launch
+- Explain lists the gap hops a part joins by
+- Write each grotto under its mouth into its map's spots
+- Say which grotto holds each check and stone
+- Draw a grotto's checks and stones at its mouth
+
+### Fixed
+
+- A moved door lands at its target's spot in a live area
+- Pass the map consts as they are in the valley landing tests
+- A placement's hash finds that placement
+- A warp onto a point watches for the game's throw-back
+- Item takes the boots by a player's words and says which pair Link wears
+- The ocarina plays the Scarecrow's Song, the melody the save recorded
+- Face finds which way Link faces before turning him in water
+- Give nothing before a file loads or while an arrival waits (#1090)
+- A request waits out an arrival's black (#1090)
+- A hook's shot is a hit only when it pulls Link
+- A hook's pull counts height too
+- Each step's cue waits its gap from the cue before it
+- A hint names its place the way the game's English does
+- A hint keeps the voice its line opens with
+- The Ocarina of Time hint follows its progressive line
+- The Temple of Time reveal's hints read as whole sentences
+- Ganondorf's hint fits the one page a subtitle shows
+- Mido's and Biggoron's hints read as whole sentences
+- Check the contract's game-named parts with the dump
+- The child climbs down the drained well
+- The adult climbs the burned village's windmill ladder
+- The adult potion shop's shelves sell from the counter
+- The adult hops the floes to the Ice Cavern's ledge
+- The child fountain's hidden cave pots are impossible
+- The valley's crate ledge and Octorok grotto chests
+- Name Dampe's race flags for the graveyard's repeat chests
+- Dampe's lines name the ammo his chest's Red Rupee copy gives
+- A live room's check takes over from its source
+- The Lake's islet, crawlspace and lab crate once the field is live
+- A shelf holding the beans' pack takes the bean's caption
+- Give a ride the settles around each of its legs
+- Game Over's Try Again keeps progress since the last save (#551)
+- Try Again brings Link back where he last entered the map (#551)
+- Attacks name the Biggoron's Sword by its word
+- Every give of the Scarecrow's Song records its melody
+- A start with the Scarecrow's Song gives it again in play
+- An adult start holds the sword it was given
+- An ocarina a holder drops tilts in its own pose
+- A flying pot's take reaches where it broke on Link
+- A holder's own stand-in finds it at any distance
+- A new game unticks the last save's checks
+- A child reaches Kakariko's back yard with a cucco
+- Rock steps take Link down to the Gerudo Valley grotto ledge
+- Link drops off the Nocturne pad's ledge into the graveyard
+- An idle Randomizer page sets no text, so it stops blinking
+- Lend into the files a mod points Link at
+- The Nocturne pad is open ground, not a fenced ledge
+- The plain bow row names the Bow, not Ice Arrow
+- Zora's Fountain's scarecrow chest takes the Hookshot to Pierre
+- A gravestone takes the Power Bracelet to pull
+- Every painted copy measures as its host's mesh
+- Measure the Bombchu Bags and Magic Meter as the build shows them
+- A lying step drop becomes the next step where it lies
+- The back yard rule goes on the Odd Medicine building's pots
+- Build floating pop outs unfocused
+- Charge a step's actor for the drop it gained
+- Wall the Goron City maze's south pocket shut
+- Ganondorf's room asks for the Longshot, for the collapse
+- The collapse also takes walls down, so the goal asks for smash
+- Pose a skinned model by every bone its clip moves
+- Compensate a parent's scale as Maya's joint does
+- Dodongo's Cavern's switch ledge waits on the torch room's door
+- Refill Link before Ganondorf when his scene is skipped
+- Wall the graveyard's graves off from Dampe's race tunnel
+
 ## [0.28.0] - 2026-12-06
 
 ### Added
