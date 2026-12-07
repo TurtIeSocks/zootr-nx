@@ -482,6 +482,14 @@ guess = true
 [[link]]
 from = "w"
 to = "g"
+needs = "always"
+via = "drop"
+why = "confirmed: from the ledge's west end Link walks down off its edge onto the graveyard's sloped floor 4 m below; derive reads the 1 m or more out from the edge as a gap only a jump crosses"
+guess = true
+
+[[link]]
+from = "w"
+to = "g"
 needs = "jump"
 via = "jump"
 why = "gap 1.5 to 3.0 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"

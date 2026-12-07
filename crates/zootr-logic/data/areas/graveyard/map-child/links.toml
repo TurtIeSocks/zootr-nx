@@ -1,0 +1,14 @@
+# Hand links over derive's for the child's graveyard.
+
+# Off the Nocturne pad's ledge into the graveyard. The warp and the Shadow
+# Temple's way out land on the ledge, and derive leaves it only by a jump.
+[[link]]
+from = "58.5,108.74,1.0"
+to = "57.0,104.76,-0.2"
+needs = "always"
+via = "drop"
+why = "from the ledge's west end Link walks down off its edge onto the graveyard's sloped floor 4 m below; derive reads the 1 m or more out from the edge as a gap only a jump crosses"
+evidence = [
+    "playtest 2026-12-07, a seed with jumping shuffled: the child started at the Colossus's pad, took only a Progressive Ocarina and the Nocturne of Shadow (no Roc's Feather), warped to the graveyard, then walked into Kakariko and took its near-windmill crate",
+    "logic explain: the ledge (part 9302) ends west at 57.8 to 58.5, y 108.5 to 108.7; the graveyard's floor (part 3675, walk floor 12921) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from the ledge but the jump",
+]
