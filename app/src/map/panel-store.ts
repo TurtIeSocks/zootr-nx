@@ -85,6 +85,7 @@ const EMPTY: MapState = {
   areas: [],
   floors: {},
   doors: [],
+  grottos: [],
   links: [],
   pins: [],
   stones: [],

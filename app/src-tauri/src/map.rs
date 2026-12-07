@@ -15,6 +15,7 @@ use zootr::config::Config;
 use zootr::generate::plando::{self, PlandoPins};
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
+use zootr::map::grottos::{self, GrottoPin};
 use zootr::map::links::Link;
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
@@ -51,6 +52,8 @@ pub(crate) struct MapState {
     /// Each dungeon's floors that have pictures, by its picture name.
     floors: BTreeMap<String, Vec<Floor>>,
     doors: Vec<FrontDoor>,
+    /// Each grotto at its mouth, where its checks and stones draw.
+    grottos: Vec<GrottoPin>,
     /// The ways from each map into another.
     links: Vec<Link>,
     pins: Vec<Pin>,
@@ -106,6 +109,7 @@ impl Maps {
             areas: dump.areas.clone(),
             floors: dump.floors.clone(),
             doors: dump.doors.clone(),
+            grottos: grottos::grottos()?.pins.clone(),
             links: dump.links.clone(),
             pins,
             stones,
