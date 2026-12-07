@@ -12,32 +12,18 @@ deku-tree	278772661473487189	child	fire	0	open
 deku-tree	278772661473487189	adult	fire	0	open		
 deku-tree	9217804728253310381	child	fire	9	open		
 deku-tree	9217804728253310381	adult	fire	9	open		
-dodongos-cavern	1823997448213534774	child	smash	18,1b	open		
-dodongos-cavern	1823997448213534774	adult	smash	18,1b	open		
-dodongos-cavern	3133131671431381109	adult	flag:#cf5e43e4	1	open		
-dodongos-cavern	3892030450363597117	child	flag:#03061f09	12	open		
-dodongos-cavern	3892030450363597117	adult	flag:#03061f09	12	open		
-dodongos-cavern	5116964458081546297	child	flag:#03061f09	12	open		
-dodongos-cavern	5116964458081546297	adult	flag:#03061f09	12	open		
-dodongos-cavern	5587238701582185492	child	smash	9	open		
-dodongos-cavern	5587238701582185492	adult	smash	9	open		
+dodongos-cavern	1823997448213534774	child	smash	18,1b	ok	the crack's links lead from the upper Dodongo room back down into the main hall, which Link enters from the lobby: it keeps nothing behind it from him	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the links citing the crack that logic takes lead from room 18 into room 1's hall floor
+dodongos-cavern	1823997448213534774	adult	smash	18,1b	ok	the crack's links lead from the upper Dodongo room back down into the main hall, which Link enters from the lobby: it keeps nothing behind it from him	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the links citing the crack that logic takes lead from room 18 into room 1's hall floor
+dodongos-cavern	5587238701582185492	child	smash	9	ok	the crack's link leads from the step switch room back into the main hall, which Link enters from the lobby: it keeps nothing behind it from him	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the link citing the crack that logic takes leads from room 9 into room 1's hall floor
+dodongos-cavern	5587238701582185492	adult	smash	9	ok	the crack's link leads from the step switch room back into the main hall, which Link enters from the lobby: it keeps nothing behind it from him	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the link citing the crack that logic takes leads from room 9 into room 1's hall floor
 dodongos-cavern	9415944883117694992	child	flag:#dba3c3ef	5	open		
 dodongos-cavern	9415944883117694992	adult	flag:#dba3c3ef	5	open		
-dodongos-cavern	9691562485383977530	adult	flag:#cf5e43e4	1	open		
-dodongos-cavern	9853854296544990579	child	flag:#03061f09	12	open		
-dodongos-cavern	9853854296544990579	adult	flag:#03061f09	12	open		
 dodongos-cavern	11566139597169739812	child	flag:#dba3c3ef	5	open		
 dodongos-cavern	11566139597169739812	adult	flag:#dba3c3ef	5	open		
-dodongos-cavern	12320693207838952747	child	flag:#03061f09	12	open		
-dodongos-cavern	12320693207838952747	adult	flag:#03061f09	12	open		
-dodongos-cavern	13980282214128670992	child	smash	10b	open		
-dodongos-cavern	13980282214128670992	adult	smash	10b	open		
-dodongos-cavern	15168842578462879268	child	flag:#03061f09	12	open		
-dodongos-cavern	15168842578462879268	adult	flag:#03061f09	12	open		
-dodongos-cavern	17234807852443998469	child	flag:#03061f09	12	open		
-dodongos-cavern	17234807852443998469	adult	flag:#03061f09	12	open		
-dodongos-cavern	17959350160153264456	child	smash	1b	open		
-dodongos-cavern	17959350160153264456	adult	smash	1b	open		
+dodongos-cavern	13980282214128670992	child	smash	10b	ok	the crack's link leads from the stair's top down to the staircase room's floor, which Link enters from the main hall once the lobby switch opens its door: it keeps nothing behind it from him, and the closet's chest behind it keeps its own rule	guides (raw/ign/dodongos-cavern.md:113, raw/ign/dodongos-cavern.md:136): the staircase room is entered by the door the switch unlocks, and the cracked wall atop the ladder at the stair's top hides a chest; game data: the link citing the crack that logic takes leads from room 10's top to its floor, and the Top of Stairs Chest needs smash in room 10's checks
+dodongos-cavern	13980282214128670992	adult	smash	10b	ok	the crack's link leads from the stair's top down to the staircase room's floor, which Link enters from the main hall once the lobby switch opens its door: it keeps nothing behind it from him, and the closet's chest behind it keeps its own rule	guides (raw/ign/dodongos-cavern.md:113, raw/ign/dodongos-cavern.md:136): the staircase room is entered by the door the switch unlocks, and the cracked wall atop the ladder at the stair's top hides a chest; game data: the link citing the crack that logic takes leads from room 10's top to its floor, and the Top of Stairs Chest needs smash in room 10's checks
+dodongos-cavern	17959350160153264456	child	smash	1b	ok	the crack's link leads from the upper walkway down into the main hall, which Link enters from the lobby: it keeps nothing behind it from him, and the chest behind it keeps its own rule	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the link citing the crack that logic takes leads from room 1's walkway to its hall floor, and the End of Bridge Chest behind it needs smash in room 1's checks
+dodongos-cavern	17959350160153264456	adult	smash	1b	ok	the crack's link leads from the upper walkway down into the main hall, which Link enters from the lobby: it keeps nothing behind it from him, and the chest behind it keeps its own rule	guides (raw/ign/dodongos-cavern.md:17, raw/game8/dodongos-cavern.md:51-53): the lobby's cracked wall, blown with the Bomb Flower beside it, opens the main hall; game data: the link citing the crack that logic takes leads from room 1's walkway to its hall floor, and the End of Bridge Chest behind it needs smash in room 1's checks
 fire-temple	3821680550391843340	adult	small-key	10,11	open		
 fire-temple	3911543763743438890	adult	small-key	5,6	open		
 fire-temple	5854007370953330285	adult	hammer	25	open		
