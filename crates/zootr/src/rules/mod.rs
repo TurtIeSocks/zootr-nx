@@ -463,6 +463,42 @@ mod tests {
         assert!(needs.met(&have(&bow), Era::Adult));
     }
 
+    /// Dodongo's Cavern's step switch stands on a ledge (room 9) that only
+    /// the torch room's door opens onto, once its torches burn (#646). With
+    /// the stick bag and jumping shuffled, a child without fire finds no
+    /// way into the room, whatever else he holds.
+    #[test]
+    fn the_dodongo_switch_ledge_waits_on_the_torch_rooms_fire() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &["shuffle-stick-bag=on", "shuffle-jump=on"]);
+        let rooms = || (book.rooms.iter()).filter(|r| r.node == map::DODONGO_CAVERN.get());
+        let ways: Vec<_> = (rooms().flat_map(|r| &r.file.link))
+            .filter(|l| l.to == 9)
+            .map(|l| book.need(&l.expr, &c).unwrap())
+            .collect();
+        let torches = (rooms().flat_map(|r| &r.file.flag))
+            .find(|f| f.hash == 0x67b834a5)
+            .unwrap();
+        let torches = book.need(&torches.expr, &c).unwrap();
+        let kit = [
+            item::BOMB_BAG_SMALL,
+            item::RANGE_SLING_SHOT,
+            item::BOOMERANG,
+            item::GAUNTLET_GORON,
+            item::SWORD_KOKIRI,
+            crate::rocs_feather::FEATHER,
+        ];
+        let mut held = have(&kit.map(|i| i.get()));
+        let open = |held: &Have| ways.iter().any(|w| w.met(held, Era::Child));
+        assert!(!torches.met(&held, Era::Child));
+        assert!(!open(&held), "no fire, no way in");
+        held.add(item::STICK_BAG_SMALL);
+        assert!(torches.met(&held, Era::Child));
+        held.set("#67b834a5");
+        assert!(open(&held), "the lit torches open the door");
+    }
+
     #[test]
     fn sheik_in_the_crater_is_past_the_gap_and_the_heat() {
         needs_names!();

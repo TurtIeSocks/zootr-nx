@@ -114,3 +114,14 @@ needs = "never"
 via = "hover"
 why = "as the walk: the hover starts on the same scraps"
 evidence = ["game data: as the walk link"]
+
+[[link]]
+to = 9
+needs = "never"
+via = "walk"
+why = "the walk starts on one-face scraps inside the torch room's cracked wall, no hall floor, and lands on room 9's floor west of the switch's ledge, which reaches the ledge only through the torch room"
+evidence = [
+    "game data: faces 5100 (22.1, 99.91, -36.6) and 11828 (21.8, 99.97, -35.5) are room 1's own one-face walk floors in the footprint of Wall Crack 5587238701582185492 (23.0, 99.8, -36.5), beside the torch room's Chamber A 01 (24.0, 99.5, -36.5); no walk from the hall floor reaches them, even through the cracks",
+    "game data: the room 9 floor they cross to (x 13.2 to 21.7, y 99.8 to 101.2) joins the step switch's ledge only through the torch room's floor (room 8, 17.7, 100.0, -39.3 on); the ledge's own floor is entered on foot only from the torch room (room 2's links say more)",
+    "both references: the Lobby reaches Lobby Switch only through the Torch Room with fire (Ship's child; Archipelago's Sticks or Din's Fire); Ship's other way is an adult's climb from the Lobby floor",
+]
