@@ -20,15 +20,12 @@ use super::rt::memcpy;
 use super::start::go;
 use super::{at, shared};
 use crate::rescue::{
-    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE,
-    STARTS, Seen, Stage, TOLD, Target, decide, target,
+    ARRIVAL, Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING,
+    RESERVED as CHANGE, STARTS, Seen, Stage, TOLD, Target, decide, target,
 };
 use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
 
-/// Where the event manager keeps a pointer to the reserved arrival event's
-/// name, empty once it starts.
-const RESERVED: usize = 0xc0;
 /// Times a rescue's request may go unanswered before it stops.
 const ATTEMPTS: u16 = 30;
 
@@ -66,7 +63,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
     let state = &shared(main).rescue;
     unsafe {
         keep(gd);
-        let name = at(events, RESERVED).map(|p| p as *mut u8);
+        let name = at(events, ARRIVAL).map(|p| p as *mut u8);
         let seen = Seen {
             reserved: name.is_some_and(|p| *p != 0),
             loading: get_bool(main, o, gd, LOADING) == Some(true),
