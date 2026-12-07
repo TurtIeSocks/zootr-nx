@@ -295,9 +295,17 @@ impl Queue {
     /// `session` only read a game: [`Self::renew`]'s answer, with each
     /// lease left to run out. A hold kept up by reads alone, such as a
     /// loop of `dev state`, lapses like an idle one (maintainer,
-    /// 2026-11-17).
+    /// 2026-11-17). A session holding nothing may still look at the game
+    /// the maintainer plays (`here`): reads are always open on her game,
+    /// writes never (maintainer, 2026-12-07).
     pub fn look(&mut self, session: &str, here: &str) -> Result<String> {
-        self.holding(session, here, None)
+        let held = self.holding(session, here, None);
+        match held {
+            Err(_) if self.games.iter().any(|g| g.maintainer && g.name == here) => {
+                Ok(here.into())
+            }
+            held => held,
+        }
     }
 
     /// The game `session` holds, renewing each of its leases to `now`.
@@ -662,6 +670,19 @@ mod tests {
         granted(&mut q, LEASE);
         assert!(q.held("a").is_none(), "looks never renewed it");
         assert!(q.look("a", "").is_err());
+    }
+
+    #[test]
+    fn any_session_may_look_at_the_game_the_maintainer_plays() {
+        let mut q = queue();
+        q.take("near", 0).unwrap();
+        assert_eq!(q.look("x", "near").unwrap(), "near");
+        assert!(q.renew("x", "near", 1).is_err(), "never a write");
+        assert!(q.look("x", "").is_err(), "no game named");
+        assert!(q.look("x", "far").is_err(), "a free game");
+        q.join("a", "", false, false, None, 2).unwrap();
+        assert_eq!(granted(&mut q, 2), [pair("a", "far")]);
+        assert!(q.look("x", "far").is_err(), "another session's game");
     }
 
     #[test]
