@@ -225,6 +225,12 @@ nuts = "setting:shuffle-nut-bag=off or item:nut-bag"
 
 ocarina = "item:fairy-ocarina"
 
+# Past the Gerudo Fortress's patrol guards: the Gerudo Card makes Link a
+# member, or an arrow or the Hookshot stuns a guard before she sees him.
+# Sneaking past with nothing isn't logic: a failed sneak without the
+# Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
+pass-gerudo-guards = "item:gerudo-card or bow or hookshot"
+
 # Anything thrown or fired that hits from afar.
 projectile = "shoot or boomerang or hookshot"
 
