@@ -87,7 +87,7 @@ pub struct Using {
 #[tool_router(router = acts, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens."
+        description = "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), onto a point x,y,z, or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds; gives up as thrown back when the game puts him back off the spot (a point under a floor or inside a wall), saying where he stands instead. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens."
     )]
     async fn warp(
         &self,
@@ -109,16 +109,7 @@ impl Server {
             let side = warping.side.map(Into::into).unwrap_or_default();
             let (age, hold) = (warping.age, &warping.hold);
             let arrived = arrive::arrive(game.dev, game.reader, &to, None, side, age, hold)?;
-            let went = arrived.went.or(arrived.beside.as_ref().map(|b| b.done));
-            let (link, verdict) = match &arrived.landed {
-                Landing::Read(at) => (Some(Link::placed(at)), at.verdict.to_string()),
-                Landing::Unread(verdict) => (None, verdict.to_string()),
-            };
-            let why = format!("{}; {verdict}", first(&arrived));
-            Ok(Said {
-                link,
-                ..told(true, went.unwrap_or("arrived"), why, &arrived)
-            })
+            Ok(warped_said(&arrived))
         };
         self.reaching(WARP, warping, &context, ready, verb).await
     }
@@ -157,6 +148,23 @@ impl Server {
     ) -> CallToolResult {
         let ready = |_: &Runner, _: &Known, using: Using| targeted("target", &using.target);
         self.reaching(USE, using, &context, ready, used).await
+    }
+}
+
+/// `warp`'s answer: done as the warp's word, given up as thrown back when
+/// the game undid it, with where Link stands and its verdict.
+fn warped_said(arrived: &arrive::Arrived) -> Said {
+    let beside = arrived.beside.as_ref();
+    let went = arrived.went.or(beside.map(|b| b.done));
+    let thrown = beside.is_some_and(|b| b.thrown.is_some());
+    let (link, verdict) = match &arrived.landed {
+        Landing::Read(at) => (Some(Link::placed(at)), at.verdict.to_string()),
+        Landing::Unread(verdict) => (None, verdict.to_string()),
+    };
+    let why = format!("{}; {verdict}", first(arrived));
+    Said {
+        link,
+        ..told(!thrown, went.unwrap_or("arrived"), why, arrived)
     }
 }
 
@@ -442,6 +450,52 @@ mod tests {
         world.pass(QUICK.minute * 20);
         reached(&call(&client, "go", plan).await);
         client.cancel().await.unwrap();
+    }
+
+    #[test]
+    fn a_warp_the_game_threw_back_gives_up_saying_where_link_stands() {
+        use zootr_live::dev::stand::{Thrown, Warped};
+        use zootr_live::nav::bounds::Verdict;
+        let arrived = |thrown: Option<Thrown>| arrive::Arrived {
+            to: "-38,96,100".into(),
+            went: None,
+            beside: Some(Warped {
+                done: if thrown.is_some() {
+                    "thrown back"
+                } else {
+                    "warped"
+                },
+                target: "-38,96,100".into(),
+                placed: None,
+                yaw: None,
+                thrown,
+            }),
+            held: vec![],
+            landed: Landing::Unread(Verdict::Unknown("where: no game".into())),
+        };
+        let back = warped_said(&arrived(Some(Thrown {
+            at: [-38.0, 104.8, 100.0],
+            off: 0.0,
+        })));
+        let back = serde_json::to_value(&back).unwrap();
+        assert_eq!(
+            (&back["kind"], &back["outcome"]),
+            (&json!("gave up"), &json!("thrown back")),
+            "{back}"
+        );
+        assert!(
+            back["why"]
+                .as_str()
+                .unwrap()
+                .contains("to -38.0,104.8,100.0"),
+            "{back}"
+        );
+        let held = serde_json::to_value(warped_said(&arrived(None))).unwrap();
+        assert_eq!(
+            (&held["kind"], &held["outcome"]),
+            (&json!("done"), &json!("warped")),
+            "{held}"
+        );
     }
 
     fn went(result: Done, reason: Option<Reason>) -> Went {

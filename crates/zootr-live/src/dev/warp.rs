@@ -1,6 +1,6 @@
 //! A warp: Link moved to a spot, and again until he stays there, turned
-//! to a yaw when the warp has one. A warp beside a thing then watches him
-//! for the game throwing him back.
+//! to a yaw when the warp has one. A warp beside a thing or onto a point
+//! then watches him for the game throwing him back.
 
 use std::time::{Duration, Instant};
 

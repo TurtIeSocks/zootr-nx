@@ -271,7 +271,7 @@
   },
   {
     "name": "find",
-    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
+    "description": "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances; a placement's hash finds that one placement), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more.",
     "inputSchema": {
       "$defs": {
         "Kind": {
@@ -289,7 +289,7 @@
             },
             {
               "const": "thing",
-              "description": "The placements of Link's map with their hashes and distances, as go, use and warp take them.",
+              "description": "The placements of Link's map with their hashes and distances, as go, use and warp take them. A placement's hash finds that one placement.",
               "type": "string"
             },
             {
@@ -656,7 +656,7 @@
   },
   {
     "name": "warp",
-    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens.",
+    "description": "Move Link at once: to a map spot MAP/SPOT (switching age first when the place is the other age's), onto a point x,y,z, or beside a target of his map at SIDE. HOLD's values are written before and all through the load. Says where he landed and whether that is in bounds; gives up as thrown back when the game puts him back off the spot (a point under a floor or inside a wall), saying where he stands instead. A big chest opens from its back, so SIDE front leaves Link behind it: leave SIDE out and auto lands where it opens.",
     "inputSchema": {
       "$defs": {
         "Era": {
