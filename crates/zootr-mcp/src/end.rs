@@ -260,12 +260,26 @@ mod tests {
         FakeWorld,
         tokio::task::JoinHandle<anyhow::Result<Ended>>,
     ) {
+        let (said, client, world, serving) = started(times, signal).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        (client, world, serving)
+    }
+
+    /// A run on a fake world, served until `signal`, with start's answer.
+    async fn started(
+        times: Times,
+        signal: impl Future<Output = Ended> + Send + 'static,
+    ) -> (
+        Value,
+        Client,
+        FakeWorld,
+        tokio::task::JoinHandle<anyhow::Result<Ended>>,
+    ) {
         let (server, world) = served(SENSE, times);
         world.grant();
         let (client, _, serving) = client(server, signal).await;
         let said = call(&client, "start", json!({ "name": "fake-run" })).await;
-        assert_eq!(said["kind"], "done", "{said}");
-        (client, world, serving)
+        (said, client, world, serving)
     }
 
     fn count(world: &FakeWorld, what: &str) -> usize {
@@ -441,7 +455,13 @@ mod tests {
             past: Duration::ZERO,
             ..QUICK
         };
-        let (client, world, serving) = playing(times, pending()).await;
+        // A box of no time is over as soon as Link is in play: the hard stop
+        // may end the run before start's answer leaves, and start says so.
+        let (said, client, world, serving) = started(times, pending()).await;
+        assert!(
+            said["kind"] == "done" || said["outcome"] == "past the box",
+            "{said}"
+        );
         client.cancel().await.unwrap();
         serving.await.unwrap().unwrap();
         world.seen("free").await;
