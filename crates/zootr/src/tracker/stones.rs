@@ -153,9 +153,9 @@ mod tests {
         let mut t = watching();
         t.load(in_save(&save));
         // A title screen: nothing set yet.
-        assert!(t.add(|_| false).stones.is_empty());
+        assert!(t.attach(|_| false, false).stones.is_empty());
         let second = Flag::Bool(read_bool("FakeStone_02"));
-        assert_eq!(t.add(|f| f == second).stones, ["FakeStone_02"]);
+        assert_eq!(t.attach(|f| f == second, false).stones, ["FakeStone_02"]);
         assert_eq!(t.read_in_game().len(), 2);
     }
 

@@ -21,6 +21,10 @@ pub struct Poll<M> {
     keys: BTreeSet<u64>,
     noise: Noise,
     muted: HashSet<u32>,
+    /// The map name's hash, the value that says a save is in play.
+    map: u32,
+    /// The last look came as a save came into play: see [`Poll::entered`].
+    entered: bool,
 }
 
 impl Poll<Game> {
@@ -40,6 +44,8 @@ impl<M: Memory> Poll<M> {
             global,
             noise: Noise::default(),
             muted: HashSet::new(),
+            map: murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes()),
+            entered: false,
         })
     }
 
@@ -69,8 +75,18 @@ impl<M: Memory> Poll<M> {
         };
         let mut out = changes(gd, &self.was, &now, keep);
         out.extend(savefile::keyed(&self.keys, &keys));
+        self.entered = played(&now, self.map) && !played(&self.was, self.map);
         (self.was, self.keys) = (now, keys);
         Ok((out, muted))
+    }
+
+    /// Whether a save came into play at the last look: a new game or a
+    /// loaded save left the title screen, or Link arrived in a map, whose
+    /// load passes through no map. From then on the game holds that save's
+    /// values, which no change reports when they match the title screen's
+    /// defaults, as a new game's do.
+    pub fn entered(&self) -> bool {
+        self.entered
     }
 
     /// What the game held at the last look: before any change, the values
@@ -80,11 +96,10 @@ impl<M: Memory> Poll<M> {
             .filter(|v| matches!(v.kind, "Bool" | "Int" | "UInt" | "Enum" | "Float"))
             .filter_map(|v| Some((v.hash, word(v.items.first()?)?)))
             .collect();
-        let map = murmur3(flag::SEQUENCE_CURRENT_BANC.as_bytes());
         Baseline {
             words,
             keys: self.keys.clone(),
-            in_play: played(&self.was, map),
+            in_play: played(&self.was, self.map),
         }
     }
 }
@@ -153,7 +168,7 @@ mod tests {
     use ounce_formats::KEYED;
 
     use super::super::keys;
-    use super::super::tests::{Flip, hash, ints, keyed};
+    use super::super::tests::{Flip, entry, game, hash, ints, keyed};
     use super::*;
 
     #[test]
@@ -215,6 +230,25 @@ mod tests {
         // The title screen: no map yet, the save's values are defaults.
         assert!(!played(&[map(b"\0\0\0\0")], 7));
         assert!(!played(&[map(b"FakeHill_Child\0")], 8));
+    }
+
+    #[test]
+    fn a_poll_says_each_time_a_save_comes_into_play() {
+        let named = |name: &[u8]| game(&[(16, vec![entry(16, &[(0x74, name)])])], &[]);
+        let flip = Flip(vec![named(b""), named(b"FakeHill_Child")], 0.into());
+        let mut poll = Poll::over(flip, 0x1000).unwrap();
+        poll.map = hash(16, 0);
+        let gd = GameData::default();
+        let entered: Vec<bool> = (0..4)
+            .map(|_| {
+                poll.next(&gd, true, |_| true).unwrap();
+                poll.entered()
+            })
+            .collect();
+        // Attached in play; then the title screen, a new game, the title
+        // screen again and a loaded save.
+        assert_eq!(entered, [false, true, false, true]);
+        assert!(poll.baseline().in_play);
     }
 
     #[test]

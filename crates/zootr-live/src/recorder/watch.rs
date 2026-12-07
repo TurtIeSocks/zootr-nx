@@ -142,16 +142,7 @@ impl Watch {
                             if let Pick::Live(poll) = &pick {
                                 hub.attached(&poll.baseline());
                             }
-                            let (send, asks) = (hub.sender(), hub.asks());
-                            rec = Some(Recorder::run(
-                                pick,
-                                reason,
-                                &t,
-                                gd.clone(),
-                                &logs,
-                                send,
-                                asks,
-                            ));
+                            rec = Some(Recorder::run(pick, reason, &t, gd.clone(), &logs, &hub));
                         }
                         if let Some(status) = phase.status() {
                             hub.send(Event::Status { status });
