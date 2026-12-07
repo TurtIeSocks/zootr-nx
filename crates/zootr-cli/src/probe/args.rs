@@ -28,6 +28,14 @@ pub enum Probe {
         #[arg(long)]
         member: bool,
     },
+    /// What each `ResetGameData` type clears: every GameData entry whose
+    /// `ResetTypeValue` holds its bit, counted by table, with the named
+    /// ones. `--bit` lists all the named entries of one type, and its
+    /// placement keys by placement hash.
+    Resets {
+        #[arg(long)]
+        bit: Option<u32>,
+    },
     /// A placement's own key (GameData's Bool64bitKey entry), by its
     /// placement hash in decimal.
     Key { hash: u64 },
