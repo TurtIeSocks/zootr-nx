@@ -1,11 +1,13 @@
-# Settled by game data.
+# Settled by game data and the guides.
 
 [[flag]]
 hash = 0xcf4f16d6
 name = "Inside Ganon Castle Dungeon Room16 Silver Rupee"
-needs = "hookshot"
-why = "one of the five silver rupees floats high, under a Hookshot target"
+needs = "hookshot and kill-amos"
+why = "one of the five silver rupees floats high, under a Hookshot target, and an Armos wakes in the corner by another"
 evidence = [
     "game data: Rupee Token Silver 14789842768175616537 at -22.3, 106.9, 18.7, 3.0 m over the 103.9 floor, under Hook Shot Target A 12 15807087930812391182 (-22.3, 109.1, 18.8)",
     "both references: the Spirit Trial's second room on the Hookshot (Archipelago: Second Room Front on can_use(Hookshot); Ship: AIRBORNE_SPIRIT_SILVER on CanUse(RG_HOOKSHOT))",
+    "game data: Enemy Amos 7214668742136349898 at -22.0, 103.9, 26.3 (room 16), 2.4 m from Rupee Token Silver 1147072597743544245 (-21.3, 104.5, 28.6); probe hurts: Life 1, hurt by arrows, bombs, fire, the Hammer, the Hookshot and seeds, not by a sword",
+    "guides: the corner statue is an Armos, broken with the Hammer or a bomb (raw/ign/ganons-castle.md:59; raw/zeldadungeon/ganons-castle.md:106; raw/polygon/ganons-castle.md:101; raw/ootguide/ganons-castle.md:70); the Hookshot hurts it too, so it asks nothing past the Hookshot",
 ]
