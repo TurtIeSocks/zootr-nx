@@ -11,7 +11,8 @@ use anyhow::{Context, Result, ensure};
 
 use super::names::{find_magic, name_at};
 use super::shape::shapes_of;
-use super::{attribute, attributes, bones};
+use super::{attribute, attributes, bones, raw_of};
+use crate::fska::Base;
 use crate::reader::Reader;
 
 /// The skeleton header: its flags (the rotation mode in `ROTATION_MODE`),
@@ -27,6 +28,10 @@ const SMOOTH_COUNT: usize = 0x3a;
 const RIGID_COUNT: usize = 0x3c;
 const ROTATION_MODE: u32 = 0x7000;
 const EULER_XYZ: u32 = 0x1000;
+const SCALE_MODE: u32 = 0x300;
+/// Maya's scaling: a bone flagged [`COMPENSATES`] doesn't take its
+/// parent's scale.
+const SCALE_MAYA: u32 = 0x200;
 /// A bone: its name (a pool string pointer), its parent (u16, none at 0xffff), then its scale (3 floats),
 /// rotation (4: a quaternion, or Euler XYZ angles and a 1) and
 /// translation (3).
@@ -35,6 +40,8 @@ const BONE_NAME: usize = 0x00;
 const BONE_PARENT: usize = 0x22;
 /// Its smooth matrix (u16, none at `NO_MATRIX`).
 const BONE_SMOOTH: usize = 0x24;
+const BONE_FLAGS: usize = 0x2c;
+const COMPENSATES: u32 = 1 << 23;
 const NO_MATRIX: u16 = 0xffff;
 const BONE_SCALE: usize = 0x30;
 const BONE_ROTATION: usize = 0x3c;
@@ -67,12 +74,68 @@ pub struct Skeleton {
     /// Each smooth matrix's inverse bind: its bone's place in the bind pose,
     /// undone.
     pub inverse_binds: Vec<Affine>,
+    /// Each bone's place under its parent, in parts.
+    pub parts: Vec<Parts>,
+    /// Whether each bone undoes its parent's scale (segment scale
+    /// compensation): it takes the parent's place but not its size.
+    pub compensates: Vec<bool>,
+}
+
+/// A bone's place under its parent: scaled, then turned, then moved.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Parts {
+    pub scale: [f32; 3],
+    pub turn: [[f32; 3]; 3],
+    pub translate: [f32; 3],
+}
+
+impl Parts {
+    fn affine(&self) -> Affine {
+        std::array::from_fn(|row| {
+            let mut out = [0.0; 4];
+            for (col, value) in out.iter_mut().take(3).enumerate() {
+                *value = self.turn[row][col] * self.scale[col];
+            }
+            out[3] = self.translate[row];
+            out
+        })
+    }
 }
 
 impl Skeleton {
     /// The bone named `name`.
     pub fn bone(&self, name: &str) -> Option<usize> {
         self.names.iter().position(|n| n == name)
+    }
+
+    /// Each bone's place in the model with a clip's first frame on it:
+    /// `moved` gives what the clip sets of a bone, by name, and a part it
+    /// leaves alone keeps the bind's.
+    pub fn posed(&self, moved: impl Fn(&str) -> Option<Base>) -> Vec<Affine> {
+        let mut world: Vec<Affine> = Vec::with_capacity(self.parts.len());
+        let mut scales: Vec<[f32; 3]> = Vec::with_capacity(self.parts.len());
+        for (i, rest) in self.parts.iter().enumerate() {
+            let base = moved(&self.names[i]).unwrap_or_default();
+            let parts = Parts {
+                scale: base.scale.unwrap_or(rest.scale),
+                turn: base
+                    .rotate
+                    .map_or(rest.turn, |[x, y, z, _]| euler_xyz([x, y, z])),
+                translate: base.translate.unwrap_or(rest.translate),
+            };
+            let local = parts.affine();
+            scales.push(parts.scale);
+            world.push(match self.parents[i] {
+                Some(p) if self.compensates[i] => {
+                    let [x, y, z] = scales[p].map(|c| 1.0 / c);
+                    let undo = [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, z, 0.0]];
+                    multiply(&multiply(&world[p], &undo), &local)
+                }
+                Some(p) => multiply(&world[p], &local),
+                None => local,
+            });
+        }
+        world
     }
 }
 
@@ -83,10 +146,13 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
     let at = found.next().context("no skeleton")?;
     ensure!(found.next().is_none(), "more than one skeleton");
     let euler = r.u32(at + FLAGS)? & ROTATION_MODE == EULER_XYZ;
+    let maya = r.u32(at + FLAGS)? & SCALE_MODE == SCALE_MAYA;
     let first = r.ptr(at + BONES)?;
     let mut bones: Vec<Affine> = Vec::new();
     let mut names = Vec::new();
     let mut parents = Vec::new();
+    let mut parts = Vec::new();
+    let mut compensates = Vec::new();
     for i in 0..r.u16(at + BONE_COUNT)? as usize {
         let b = first + BONE_SIZE * i;
         names.push(
@@ -100,17 +166,17 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
             floats(b + BONE_ROTATION, 4)?,
             floats(b + BONE_TRANSLATION, 3)?,
         );
-        let rotation = match euler {
-            true => euler_xyz([q[0], q[1], q[2]]),
-            false => quaternion([q[0], q[1], q[2], q[3]]),
+        let part = Parts {
+            scale: [s[0], s[1], s[2]],
+            turn: match euler {
+                true => euler_xyz([q[0], q[1], q[2]]),
+                false => quaternion([q[0], q[1], q[2], q[3]]),
+            },
+            translate: [t[0], t[1], t[2]],
         };
-        let mut local = IDENTITY;
-        for (row, out) in local.iter_mut().enumerate() {
-            for (col, value) in out.iter_mut().take(3).enumerate() {
-                *value = rotation[row][col] * s[col];
-            }
-            out[3] = t[row];
-        }
+        let local = part.affine();
+        parts.push(part);
+        compensates.push(maya && r.u32(b + BONE_FLAGS)? & COMPENSATES != 0);
         let parent = r.u16(b + BONE_PARENT)?;
         parents.push((parent != NO_PARENT).then_some(parent as usize));
         bones.push(match parent {
@@ -152,6 +218,8 @@ pub fn skeleton(data: &[u8]) -> Result<Skeleton> {
         matrices,
         smooth,
         inverse_binds,
+        parts,
+        compensates,
     })
 }
 
@@ -193,8 +261,9 @@ fn index_mask(data: &[u8], shape: &str) -> Result<u32> {
         .find(|a| a.name == "_i0")
         .with_context(|| format!("{shape}: no _i0"))?
         .format;
+    // One, two or four bytes, or one 16-bit index.
     match format >> 8 {
-        0x02 => Ok(0xff),
+        0x02 | 0x09 | 0x0b => Ok(0xff),
         0x0a => Ok(0xffff),
         _ => anyhow::bail!("{shape}: _i0 in format {format:#x}"),
     }
@@ -207,42 +276,123 @@ pub fn model_vertices(
     skeleton: &Skeleton,
     shape: &str,
 ) -> Result<Vec<([f32; 3], [f32; 3])>> {
+    let positions = attribute(data, shape, "_p0")?;
+    let normals = attribute(data, shape, "_n0")?;
+    let each = carriers(data, skeleton, shape, None)?;
+    Ok((positions.iter().zip(&normals).zip(each))
+        .map(|((p, n), bone)| {
+            let (p, n) = ([p[0], p[1], p[2]], [n[0], n[1], n[2]]);
+            match bone {
+                Some(m) => (apply(&m, p, 1.0), apply(&m, n, 0.0)),
+                None => (p, n),
+            }
+        })
+        .collect())
+}
+
+/// Each vertex of the shape named `shape`, in the model's space, with
+/// the skeleton placed as `pose` places it (each bone's place in the
+/// model, as [`Skeleton::posed`] gives it): a smooth vertex follows its
+/// bones by its weights.
+pub fn posed_vertices(
+    data: &[u8],
+    skeleton: &Skeleton,
+    shape: &str,
+    pose: &[Affine],
+) -> Result<Vec<[f32; 3]>> {
+    let positions = attribute(data, shape, "_p0")?;
+    let each = carriers(data, skeleton, shape, Some(pose))?;
+    Ok((positions.iter().zip(each))
+        .map(|(p, m)| {
+            let p = [p[0], p[1], p[2]];
+            m.map_or(p, |m| apply(&m, p, 1.0))
+        })
+        .collect())
+}
+
+/// What carries each vertex of `shape` into the model's space: its
+/// bone's place, under `pose` or else the bind. A smooth vertex's blends
+/// its bones' moves from the bind by its weights, and is `None` in the
+/// bind, where its position is the model's already.
+fn carriers(
+    data: &[u8],
+    skeleton: &Skeleton,
+    shape: &str,
+    pose: Option<&[Affine]>,
+) -> Result<Vec<Option<Affine>>> {
     let info = shapes_of(data)?
         .into_iter()
         .find(|s| s.name == shape)
         .with_context(|| format!("no shape {shape}"))?;
-    let positions = attribute(data, shape, "_p0")?;
-    let normals = attribute(data, shape, "_n0")?;
-    let bone_of = |m: usize| -> Result<&Affine> {
+    let count = attribute(data, shape, "_p0")?.len();
+    let places = pose.unwrap_or(&skeleton.bones);
+    let bone_of = |m: usize| -> Result<Affine> {
         let bone = *skeleton.matrices.get(m).context("a matrix past the list")?;
-        skeleton.bones.get(bone).context("a bone past the skeleton")
+        places
+            .get(bone)
+            .copied()
+            .context("a bone past the skeleton")
     };
-    let each: Vec<Option<&Affine>> = match info.skin {
+    match info.skin {
         0 => {
-            let bone = skeleton
-                .bones
-                .get(info.bone)
-                .context("a bone past the skeleton")?;
-            vec![Some(bone); positions.len()]
+            let bone = places.get(info.bone).context("a bone past the skeleton")?;
+            Ok(vec![Some(*bone); count])
         }
         // The first index names each vertex's matrix.
         1 => {
             let mask = index_mask(data, shape)?;
             (bones(data, shape)?.into_iter())
                 .map(|m| bone_of((m & mask) as usize).map(Some))
-                .collect::<Result<_>>()?
+                .collect()
         }
-        _ => vec![None; positions.len()],
-    };
-    Ok((positions.iter().zip(&normals).zip(each))
-        .map(|((p, n), bone)| {
-            let (p, n) = ([p[0], p[1], p[2]], [n[0], n[1], n[2]]);
-            match bone {
-                Some(m) => (apply(m, p, 1.0), apply(m, n, 0.0)),
-                None => (p, n),
-            }
-        })
-        .collect())
+        _ if pose.is_none() => Ok(vec![None; count]),
+        _ => {
+            ensure!(
+                index_mask(data, shape)? == 0xff,
+                "{shape}: wide smooth indices"
+            );
+            let moves = (0..skeleton.smooth)
+                .map(|m| {
+                    let bind = skeleton
+                        .inverse_binds
+                        .get(m)
+                        .context("a matrix with no bind")?;
+                    Ok(multiply(&bone_of(m)?, bind))
+                })
+                .collect::<Result<Vec<Affine>>>()?;
+            // Each vertex's first `skin` bones and weights, four to an
+            // attribute: `_i0` and `_w0`, then `_i1` and `_w1`. Bytes past
+            // `skin` are padding.
+            let skin = usize::from(info.skin);
+            let sets = skin.div_ceil(4);
+            let read = |name: &str| -> Result<Vec<Vec<[u8; 4]>>> {
+                (0..sets)
+                    .map(|k| raw_of(data, shape, &format!("{name}{k}")))
+                    .collect()
+            };
+            let (indices, weighed) = (read("_i")?, read("_w")?);
+            (0..count)
+                .map(|v| {
+                    let mut out = [[0.0; 4]; 3];
+                    for k in 0..skin {
+                        let (set, byte) = (k / 4, k % 4);
+                        let w = f32::from(weighed[set][v][byte]) / 255.0;
+                        if w == 0.0 {
+                            continue;
+                        }
+                        let m = indices[set][v][byte] as usize;
+                        let moved = moves.get(m).context("a smooth matrix past the list")?;
+                        for (o, row) in out.iter_mut().zip(moved) {
+                            for (c, x) in o.iter_mut().zip(row) {
+                                *c += x * w;
+                            }
+                        }
+                    }
+                    Ok(Some(out))
+                })
+                .collect()
+        }
+    }
 }
 
 /// `m` applied to `v`, moved by its translation when `w` is 1.
