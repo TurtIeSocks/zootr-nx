@@ -1,0 +1,26 @@
+# Settled by game data, the guides and both references.
+
+# Room 9 is the step switch's ledge, but derive also gives it floor round
+# the torch room's door that joins the ledge only across the torch room's
+# own floor. The corridor's links land on that floor, so as one node they
+# would reach the switch without the torches.
+[[link]]
+to = 9
+needs = "never"
+via = "walk"
+why = "the corridor walks onto room 9's floor east of the torch room's door, not onto the switch's ledge, which that floor reaches only through the torch room"
+evidence = [
+    "game data: the walk climbs out of the corridor at 40.0, 98.6, -13.1 onto room 9's faces at 47.2, 99.8, -15.2, then runs north to 49.4, 100.0, -32.4 and into the torch room's floor (room 8, 50.3, 100.0, -33.8); the step switch's ledge (Step Switch A 01 at 25.0, 103.0, -23.0) is its own floor of 103 faces, y 101.0 to 103.7, x 22.1 to 33.3, that no other room 9 face walks onto: its only walks in are from the torch room's faces 4073 (34.2, 101.25, -29.6) and 4115 (32.7, 100.67, -30.1)",
+    "guides (raw/thewayfinder/dodongos-cavern.md:127-133, raw/ign/dodongos-cavern.md:109-111, raw/game8/dodongos-cavern.md:87-93, raw/zeldadungeon/dodongos-cavern.md:91-92): the lit torches open the torch room's door onto the ledge with the switch; none names another way up",
+    "both references: Ship enters Lobby Switch from the Torch Room with a fire source and a torch (the Lobby's own way is an adult's climb or a trick), and Archipelago opens the Staircase Room at the Torch Room with Sticks or Din's Fire; neither joins the corridor (Lower Right Side, SE Corridor) to the ledge",
+    "issue #646: a seed with the stick bag shuffled and no fire found 2F unreachable past the torch room in play",
+]
+
+[[link]]
+to = 9
+needs = "never"
+via = "jump"
+why = "as the walk: the jump lands on room 9's floor off the switch's ledge"
+evidence = [
+    "game data: room 2's nearest face to the ledge's floor (28.9, 99.77, -13.3 to 27.8, 103.17, -20.8) is 7.6 m away, past a running jump (2.7 m); every other room 9 face reaches the ledge only through the torch room, as the walk link says",
+]
