@@ -412,31 +412,34 @@ pub struct Warped {
 impl fmt::Display for Warped {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let Self { done, target, .. } = self;
-        match &self.placed {
-            None => write!(f, "{done} beside {target}"),
-            Some(Placed { spot, live, auto }) => {
+        let by = match &self.placed {
+            None => format!("beside {target}"),
+            Some(Placed { spot, live, .. }) => {
                 let from = if *live { "live" } else { "placed" };
-                let words = spot.words();
-                let by = format!("{words} {target} (where it stands {from})");
-                match self.thrown {
-                    Some(Thrown { at: [x, y, z], off }) => write!(
-                        f,
-                        "thrown back by the game to {x:.1},{y:.1},{z:.1}, {off:.1} m off the warp {by}"
-                    )?,
-                    None => write!(f, "{done} {by}")?,
-                }
-                if self.yaw.is_some() {
-                    write!(f, ", facing it")?;
-                }
-                if let Some(Chosen { tried, passed, .. }) = auto {
-                    write!(f, ", auto's first to pass: {tried}")?;
-                    for failed in passed {
-                        write!(f, "\n  {failed}")?;
-                    }
-                }
-                Ok(())
+                format!("{} {target} (where it stands {from})", spot.words())
+            }
+        };
+        match self.thrown {
+            Some(Thrown { at: [x, y, z], off }) => write!(
+                f,
+                "thrown back by the game to {x:.1},{y:.1},{z:.1}, {off:.1} m off the warp {by}"
+            )?,
+            None => write!(f, "{done} {by}")?,
+        }
+        if self.yaw.is_some() {
+            write!(f, ", facing it")?;
+        }
+        if let Some(Placed {
+            auto: Some(Chosen { tried, passed, .. }),
+            ..
+        }) = &self.placed
+        {
+            write!(f, ", auto's first to pass: {tried}")?;
+            for failed in passed {
+                write!(f, "\n  {failed}")?;
             }
         }
+        Ok(())
     }
 }
 
@@ -575,6 +578,21 @@ mod tests {
             warped.to_string(),
             "thrown back by the game to -45.9,118.4,15.5, 93.0 m off the warp \
              front of FakeChest (where it stands live), facing it"
+        );
+        // A point under the floor, put back up on it.
+        let onto_point = Warped {
+            done: "thrown back",
+            target: "-38,96,100".into(),
+            placed: None,
+            yaw: None,
+            thrown: Some(Thrown {
+                at: [-38.0, 104.8, 100.0],
+                off: 0.0,
+            }),
+        };
+        assert_eq!(
+            onto_point.to_string(),
+            "thrown back by the game to -38.0,104.8,100.0, 0.0 m off the warp beside -38,96,100"
         );
     }
 

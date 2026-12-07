@@ -125,19 +125,31 @@ impl Planned {
             yaw,
             placed,
         } = self;
-        let done = timed("warp", || dev.warp_facing(at, yaw))?;
-        let thrown = timed("watch", || dev.thrown_back(at))?.map(|here| Thrown {
-            at: here,
-            off: flat(here, at),
-        });
-        Ok(Warped {
-            done: thrown.map_or(done, |_| "thrown back"),
-            target,
-            placed: Some(placed),
-            yaw,
-            thrown,
-        })
+        watched(dev, target, at, yaw, Some(placed))
     }
+}
+
+/// Warp Link to `at` for `target`, turned to `yaw`, and watch whether the
+/// game throws him back off it.
+fn watched<M: Memory>(
+    dev: &Dev<M>,
+    target: String,
+    at: [f32; 3],
+    yaw: Option<f32>,
+    placed: Option<Placed>,
+) -> Result<Warped> {
+    let done = timed("warp", || dev.warp_facing(at, yaw))?;
+    let thrown = timed("watch", || dev.thrown_back(at))?.map(|here| Thrown {
+        at: here,
+        off: flat(here, at),
+    });
+    Ok(Warped {
+        done: thrown.map_or(done, |_| "thrown back"),
+        target,
+        placed,
+        yaw,
+        thrown,
+    })
 }
 
 /// A warp to a target, decided before anything is sent: onto a point, or
@@ -165,16 +177,12 @@ pub fn resolve<M: Memory>(
 }
 
 impl Resolved {
-    /// Warp Link there.
+    /// Warp Link there, and watch whether the game throws him back: a
+    /// point under a floor or inside a wall is undone like a spot beside a
+    /// thing.
     pub fn land<M: Memory>(self, dev: &Dev<M>) -> Result<Warped> {
         match self {
-            Resolved::Point(target, at) => Ok(Warped {
-                done: dev.warp(at)?,
-                target,
-                placed: None,
-                yaw: None,
-                thrown: None,
-            }),
+            Resolved::Point(target, at) => watched(dev, target, at, None, None),
             Resolved::Aimed(planned) => planned.go(dev),
         }
     }
