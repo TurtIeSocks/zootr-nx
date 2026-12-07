@@ -12,6 +12,7 @@ use super::Segment;
 use super::all_of;
 use super::locks::Lock;
 use super::render::Traced;
+use super::ride::Landing;
 use crate::derive::ALWAYS;
 
 /// The ability word a bomb flower stands in for.
@@ -45,6 +46,8 @@ pub(super) struct Seen<'k> {
     /// What stands between where Link enters its room and the part it
     /// leaves from: obstacles, a crawl or a pull, confirmed links' needs.
     pub inside: Inside<'k>,
+    /// The easiest way off a bean leaf at a stop, when it rides one.
+    pub landed: Option<Landing>,
 }
 
 /// The way across a room to the part a link leaves from.
@@ -70,6 +73,14 @@ impl<'k> Seen<'k> {
         self.least = self.least.min(metric);
         self.most = self.most.max(metric);
         self.by.extend(by);
+    }
+
+    /// A ride's way off at `landing`, kept when it's the easiest yet.
+    pub fn land(&mut self, landing: Option<Landing>) {
+        let Some(l) = landing else { return };
+        if self.landed.is_none_or(|k| l.off.easier(k.off)) {
+            self.landed = Some(l);
+        }
     }
 
     /// The obstacles on one edge it was seen on.
@@ -165,16 +176,28 @@ pub(super) fn link(
                 _ => limits().range.longshot.value,
             }
         ),
-        rooms::Via::Ride => format!(
-            "ride moving floor {} along its rail: a guess until a playtest",
-            by()
-        ),
+        rooms::Via::Ride => match s.landed {
+            Some(l) => format!(
+                "the leaf (moving floor {}) slows to {} m/s at its stop near {:.1}, {:.1}, {:.1}; {}",
+                by(),
+                l.speed,
+                l.stop[0],
+                l.stop[1],
+                l.stop[2],
+                l.off.words()
+            ),
+            None => format!(
+                "ride moving floor {} along its rail: a guess until a playtest",
+                by()
+            ),
+        },
         _ if s.by.is_empty() => via.word().to_owned(),
         _ => format!("{} {}", via.word(), by()),
     };
-    let mut guess = blind || via == rooms::Via::Ride;
+    let mut guess = blind || (via == rooms::Via::Ride && s.landed.is_none());
     let mut needs: Vec<String> = vec![];
     needs.extend(tool(via, !s.on.is_empty()).map(str::to_owned));
+    needs.extend(s.landed.and_then(|l| l.off.tool()).map(str::to_owned));
     needs.extend(
         into_water
             .then(|| rooms::Via::Swim.tool())
@@ -338,6 +361,7 @@ fn any_of(ways: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::derive::rooms::ride::Off;
 
     /// A cracked wall takes the Goron Bracelet too from a room with a bomb
     /// flower in reach of it, and only from there.
@@ -517,6 +541,44 @@ mod tests {
         );
         let (free, ..) = link(rooms::Via::Ride, (1, 2), &s, &Traced::default());
         assert_eq!(free, "always");
+    }
+
+    /// A ride off a bean leaf at one of its stops is no guess: its why
+    /// names the stop and the way off, and its needs the bean and the
+    /// way's word. A lift, with no stops, stays a guess.
+    #[test]
+    fn a_ride_off_a_leaf_at_its_stop_is_no_guess() {
+        let path = ([0.0; 3], [3.0, 0.0, 0.0]);
+        let mut lift = Seen::default();
+        lift.add(0.0, Some(7), path, false);
+        let (_, why, guess) = link(rooms::Via::Ride, (1, 2), &lift, &Traced::default());
+        assert!(guess && why.contains("a guess until a playtest"), "{why}");
+        let landing = |off| Landing {
+            face: 0,
+            stop: [-91.8, 105.4, 44.8],
+            speed: 0.1,
+            leave: path.0,
+            land: path.1,
+            off,
+        };
+        let mut leaf = Seen::default();
+        leaf.add(0.0, Some(7), path, false);
+        leaf.land(Some(landing(Off::Hover(4.0))));
+        leaf.land(Some(landing(Off::Jump(1.9))));
+        leaf.land(Some(landing(Off::Hover(3.0))));
+        let traced = Traced {
+            plants: HashMap::from([(7, 8)]),
+            ..Traced::default()
+        };
+        let (needs, why, guess) = link(rooms::Via::Ride, (1, 2), &leaf, &traced);
+        assert!(!guess, "{why}");
+        assert_eq!(needs, "(jump) and (bean:8)");
+        assert!(
+            why.starts_with(
+                "the leaf (moving floor 7) slows to 0.1 m/s at its stop near -91.8, 105.4, 44.8; a level jump of 1.9 m"
+            ),
+            "{why}"
+        );
     }
 
     #[test]

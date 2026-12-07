@@ -2,13 +2,23 @@
 //! child plants in a soil in his map, and in the adult's the plant there
 //! carries Link from the soil to each stop's landing.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
 
+use super::Segment;
+use super::hand::Taken;
+use super::reach::{LOOSE_GRAB, REACH_MAX, Shows, skulltula_from};
+use super::ride;
 use crate::beans::rides::{self, NEAR, Soil, near};
-use crate::nav::graph::dist;
+use crate::damage::breaks::Words;
+use crate::nav::Level;
+use crate::nav::graph::{Graph, dist};
+use crate::nav::limits::{Holder, limits};
+use crate::rails::Rider;
+use crate::rules::rooms;
 
 /// How far out from a stop Link steps off onto a floor, flat, in m.
 const STEP_OFF: f32 = 3.0;
@@ -67,17 +77,53 @@ pub fn landings(
 }
 
 /// A plant's ride in the adult's map.
-pub(super) struct Ride {
+pub(super) struct Ride<'s> {
     pub plant: u64,
     pub soil: u64,
     /// Where it leaves from: the soil.
     pub from: [f32; 3],
-    /// Each stop it slows at that has a floor beside it.
-    pub lands: Vec<Landing>,
+    pub ride: &'s rides::Ride,
 }
 
-/// A stop a plant carries the adult to: the part of its map its soil
-/// stands in, the plant and soil, and where it slows.
+/// Where Link gets off a plant's leaf onto floor: the face, the way from
+/// the deck to it, and the stop he gets off at. `None` for a leaf that
+/// links no stop, read as a lift: a guess.
+pub(super) type Off = (usize, Segment, Option<ride::Landing>);
+
+/// Each floor Link gets off `ride`'s leaf onto, and the deck where it
+/// slows at each stop: at its stops ([`ride::landings`]), or, for a leaf
+/// with none, beside each of its rail's points as a lift.
+pub(super) fn offs(
+    romfs: &Romfs,
+    level: &Level,
+    graph: &Graph,
+    ride: &Ride,
+) -> Result<(Vec<Off>, Vec<[f32; 3]>)> {
+    let leaf = level.placed.iter().find(|p| p.hash == Some(ride.plant));
+    let Some(leaf) = leaf else {
+        return Ok((vec![], vec![]));
+    };
+    let deck = ride::deck(romfs, leaf)?;
+    if let Some(stops) = ride::Leaf::of(ride.ride, deck) {
+        let offs = (ride::landings(graph, &stops).into_iter())
+            .map(|l| (l.face, (l.leave, l.land), Some(l)))
+            .collect();
+        return Ok((offs, ride::decks(&stops)));
+    }
+    let rails = HashMap::from([(ride.ride.rail, ride.ride.path.clone())]);
+    let rider = Rider {
+        hash: ride.plant,
+        name: leaf.name.clone(),
+        rails: vec![ride.ride.rail],
+    };
+    let offs = (ride::rides(graph, &rails, &[(&rider, deck.height)]).into_iter())
+        .map(|r| (r.to, (r.leave, r.land), None))
+        .collect();
+    Ok((offs, vec![]))
+}
+
+/// Where a plant's leaf slows, as checks read it: the part of its map
+/// its soil stands in, the plant and soil, and a spot of its deck there.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Stop {
     pub from: u32,
@@ -86,14 +132,78 @@ pub(super) struct Stop {
     pub at: [f32; 3],
 }
 
-/// The stop nearest `at` within a stop's reach ([`NEAR`]), and how far it
-/// is: a check on a ledge the navmesh leaves out is taken from the plant
-/// that stops beside it.
-pub(super) fn stop_near(stops: &[Stop], at: [f32; 3]) -> Option<(Stop, f32)> {
+/// The spot of a leaf's deck nearest `at` within `reach`, and how far it
+/// is.
+pub(super) fn stop_near(stops: &[Stop], at: [f32; 3], reach: f32) -> Option<(Stop, f32)> {
     (stops.iter())
         .map(|s| (*s, dist(s.at, at)))
-        .filter(|(_, d)| *d <= NEAR)
+        .filter(|(_, d)| *d <= reach)
         .min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+/// A holder of `kind` at `at` with no floor of its room in reach (`why`),
+/// taken from a bean leaf's deck where it slows within the holder's
+/// reach, and the part its soil stands in. Past that, within a stop's
+/// reach ([`NEAR`]) of the deck, it stays a guess: a ledge the navmesh
+/// leaves out, which Link may step onto.
+pub(super) fn taken<'k>(
+    stops: &[Stop],
+    at: [f32; 3],
+    kind: Holder,
+    why: &str,
+) -> Option<(u32, Taken<'k>)> {
+    let word = kind.word();
+    let reach = limits().hand(true, kind);
+    let within = reach.and_then(|r| stop_near(stops, at, r));
+    let (s, d) = within.or_else(|| stop_near(stops, at, NEAR))?;
+    let leaf = format!(
+        "{d:.1} m from bean plant {}'s leaf where it slows, which grows from soil {}",
+        s.plant, s.soil
+    );
+    let why = match within {
+        Some(_) => format!("{why}; {leaf}, within a {word}'s reach"),
+        None => format!("{why}; {leaf}, past a {word}'s reach"),
+    };
+    let taken = Taken {
+        on: vec![],
+        needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
+        why,
+        guess: within.is_none(),
+    };
+    Some((s.from, taken))
+}
+
+/// What takes a gold skulltula or a loose pickup at `at` from a bean
+/// leaf's deck where it slows, when that's nearer than the floor `stands`
+/// keeps: the part its soil stands in, what it needs, and why.
+/// A skulltula by the weapons whose reach gets there, a pickup within a
+/// walk's grab.
+pub(super) fn from_deck(
+    graph: &Graph,
+    stands: impl Fn(usize) -> bool,
+    stops: &[Stop],
+    at: [f32; 3],
+    skulltula: bool,
+    words: &Words,
+) -> Option<(u32, String, String)> {
+    let (s, d) = stop_near(stops, at, REACH_MAX)?;
+    let floor = graph.nearest_floor(at, REACH_MAX, stands);
+    if floor.is_some_and(|f| dist(f.at, at) <= d) {
+        return None;
+    }
+    let bean = format!("{}{}", rooms::BEAN, s.soil);
+    let leaf = format!(
+        "bean plant {}'s leaf where it slows, which grows from soil {}",
+        s.plant, s.soil
+    );
+    if skulltula {
+        let reach = skulltula_from(d, &leaf, Shows::Hangs, words);
+        return (!reach.guess).then(|| (s.from, format!("{bean} and {}", reach.needs), reach.why));
+    }
+    (d <= LOOSE_GRAB).then(|| {
+        let why = format!("{d:.1} m from {leaf}, within a walk's grab ({LOOSE_GRAB} m)");
+        (s.from, bean, why)
+    })
 }
 
 /// The soils the child plants in `map`, with where each stands. A soil
@@ -108,43 +218,58 @@ pub(super) fn planted<'s>(
         .map(|s| (s.child.hash, s.child.at))
 }
 
-/// The rides that leave from `map`'s soils, each stop with a floor beside
-/// it.
-pub(super) fn rides(romfs: &Romfs, game: &Path, soils: &[Soil], map: &str) -> Result<Vec<Ride>> {
-    let mut out = vec![];
-    for s in soils.iter().filter(|s| s.adult.map == map) {
-        let Some(ride) = &s.ride else { continue };
-        let lands = (landings(romfs, game, map, ride, &[])?.into_iter())
-            .filter(|l| l.floor.is_some())
-            .collect();
-        out.push(Ride {
-            plant: s.plant.hash,
-            soil: s.adult.hash,
-            from: s.adult.at,
-            lands,
-        });
-    }
-    Ok(out)
+/// The rides that leave from `map`'s soils.
+pub(super) fn rides<'s>(soils: &'s [Soil], map: &'s str) -> impl Iterator<Item = Ride<'s>> + 's {
+    (soils.iter())
+        .filter(move |s| s.adult.map == map)
+        .filter_map(|s| {
+            Some(Ride {
+                plant: s.plant.hash,
+                soil: s.adult.hash,
+                from: s.adult.at,
+                ride: s.ride.as_ref()?,
+            })
+        })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// A ledge chest 3 m from the stop the plant pauses at, 9 m from
-    /// another plant's: the nearer one carries Link to it.
-    #[test]
-    fn a_check_is_taken_from_the_nearest_stop_within_reach() {
-        let stop = |from, at| Stop {
+    fn stop(from: u32, at: [f32; 3]) -> Stop {
+        Stop {
             from,
             plant: 7,
             soil: 8,
             at,
-        };
+        }
+    }
+
+    /// A ledge chest 3 m from one leaf's deck, 9 m from another's: the
+    /// nearer one carries Link to it.
+    #[test]
+    fn a_check_is_taken_from_the_nearest_deck_within_reach() {
         let stops = [stop(1, [9.0, 0.0, 0.0]), stop(2, [3.0, 0.0, 0.0])];
-        let (s, d) = stop_near(&stops, [0.0, 0.0, 0.0]).unwrap();
+        let (s, d) = stop_near(&stops, [0.0, 0.0, 0.0], NEAR).unwrap();
         assert_eq!((s.from, d), (2, 3.0));
-        assert_eq!(stop_near(&stops[..1], [0.0, 0.0, 0.0]), None);
+        assert_eq!(stop_near(&stops[..1], [0.0, 0.0, 0.0], NEAR), None);
+    }
+
+    /// A chest within a small chest's reach of the deck is taken from the
+    /// ride. One further, still near the stop, stays a guess.
+    #[test]
+    fn a_chest_beside_the_deck_is_taken_from_the_ride() {
+        let reach = limits().hand(true, Holder::SmallChest).unwrap();
+        let stops = [stop(2, [0.0, 0.0, 0.0])];
+        let at = |d: f32| [d, 0.0, 0.0];
+        let (from, near) = taken(&stops, at(reach - 0.1), Holder::SmallChest, "x").unwrap();
+        assert_eq!(
+            (from, near.needs, near.guess),
+            (2, vec!["bean:8".into()], false)
+        );
+        let (_, far) = taken(&stops, at(reach + 1.0), Holder::SmallChest, "x").unwrap();
+        assert!(far.guess);
+        assert!(taken(&stops, at(NEAR + 1.0), Holder::SmallChest, "x").is_none());
     }
 
     #[test]

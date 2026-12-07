@@ -2,7 +2,8 @@
 //! age maps as one placement. The child plants in it; the plant beside it
 //! (the bean hole) appears for the adult once its soil's member of the
 //! planted Struct is set, and the leaf it holds carries Link along its
-//! rail, slowing at each destination anchor it links: the stops.
+//! rail, slowing near each destination anchor and area it links: the
+//! stops.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -54,14 +55,25 @@ pub struct Ride {
     pub path: Rail,
     /// Its length in m, back to the start if it loops.
     pub length: f32,
-    /// The anchors it slows at, in order along the path.
+    /// The anchors and areas it slows at, in order along the path.
     pub stops: Vec<Stop>,
-    /// What else the plant links: areas, by now.
+    /// What else the plant links.
     pub others: Vec<Placed>,
+    /// How it slows at its stops, when its placement says.
+    pub slow: Option<Slow>,
+}
+
+/// How a leaf slows at its stops: within `distance` m of one, to `speed`
+/// m/s.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Slow {
+    pub distance: f32,
+    pub speed: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
+    /// The anchor, or the area whose centre stands for the stop.
     pub anchor: Placed,
     /// How far along the path it lies, in m.
     pub along: f32,
@@ -165,7 +177,8 @@ fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Res
                     .get(dst)
                     .with_context(|| format!("no {dst} in {rel}"))?;
                 let to = placed(map, to)?;
-                match field::DESTINATION_ANCHOR.get() == to.actor {
+                let stop = [field::DESTINATION_ANCHOR, actor::AREA];
+                match stop.iter().any(|s| s.get() == to.actor) {
                     true => stops.push(Stop {
                         along: along(path, to.at),
                         anchor: to,
@@ -180,11 +193,22 @@ fn plant(rel: &str, root: &Byml, a: &Byml, by_hash: &HashMap<u64, &Byml>) -> Res
                 path: path.clone(),
                 stops,
                 others,
+                slow: slow(a),
             })
         }
         more => anyhow::bail!("plant {} rides {} rails", me.hash, more.len()),
     };
     Ok((me, soil, presence_of(a), ride))
+}
+
+/// How the leaf `a` slows at its stops, from its `Dynamic`.
+fn slow(a: &Byml) -> Option<Slow> {
+    let dynamic = a.as_map().ok()?.get(field::DYNAMIC.get())?.as_map().ok()?;
+    let f = |key: &str| dynamic.get(key)?.as_float().ok();
+    Some(Slow {
+        distance: f(field::SLOW_DISTANCE.get())?,
+        speed: f(field::SLOW_ROUTE_SPEED.get())?,
+    })
 }
 
 /// `a`'s links in list `key` (`Links`, `Rails`): each one's name and the
@@ -314,6 +338,7 @@ mod tests {
         Rail {
             closed,
             points: points.to_vec(),
+            controls: vec![],
         }
     }
 
@@ -380,7 +405,20 @@ mod tests {
                 negated: true,
             };
             assert_eq!(s.presence.as_ref(), Some(&adult));
+            let slow = Slow {
+                distance: 6.0,
+                speed: 0.1,
+            };
+            assert_eq!(ride.slow, Some(slow), "{} {}", s.area, s.adult.hash);
         }
+        // The Colossus leaf slows at seven anchors and two areas: the rock
+        // ledge's and the sand fall Skulltula's.
+        let [colossus] = &by_area(&soils, "DesertColossus")[..] else {
+            panic!("one Colossus soil");
+        };
+        let stops = &colossus.ride.as_ref().unwrap().stops;
+        let areas = stops.iter().filter(|s| actor::AREA.get() == s.anchor.actor);
+        assert_eq!((stops.len(), areas.count()), (9, 2));
 
         let every = every_check(&romfs).unwrap();
         let reaches = |area: &str, check: &str| {
