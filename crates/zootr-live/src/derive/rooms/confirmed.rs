@@ -547,6 +547,7 @@ mod tests {
             file,
             live: false,
             spots,
+            overruled: vec![],
         }
     }
 

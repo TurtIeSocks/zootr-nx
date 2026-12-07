@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::layer::{Found, lay_leaf};
 use super::tree::{self, Place, Tree};
-use super::{BEAN, Entry, Expr, MAIN, Room, RoomFile, Spots, areas, folder, part_of};
+use super::{BEAN, Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
 use crate::rules::{defeat, parse, vocab};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
@@ -238,10 +238,12 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     // Each flag an entry of yours names, to check something sets it.
     let mut named: Vec<(String, String, u32)> = vec![];
     let mut found = Found::default();
+    let mut overruled: BTreeMap<(String, u32), Vec<Overruled>> = BTreeMap::new();
     for &(leaf, number) in &numbered {
-        let (base, spots) =
-            (rooms.get_mut(&(leaf.node.clone(), number))).context("a leaf's room")?;
-        lay_leaf(&tree, leaf, base, spots, &mut named, &mut found)?;
+        let key = (leaf.node.clone(), number);
+        let (base, spots) = rooms.get_mut(&key).context("a leaf's room")?;
+        let here = overruled.entry(key).or_default();
+        lay_leaf(&tree, leaf, base, spots, &mut named, &mut found, here)?;
     }
     found.check()?;
     // Each check by its players' name, else a holder's by its label.
@@ -283,6 +285,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             };
             Room {
                 live: place.derived,
+                overruled: overruled.remove(&(node.clone(), n)).unwrap_or_default(),
                 leaf: leaf.to_owned(),
                 node,
                 folder,

@@ -1,0 +1,538 @@
+//! The derive benchmark (derive benchmark spec): each hand link, check and
+//! flag in a room folder set against the derived entry it replaced, with
+//! logic's evaluator. Both needs are resolved like the always list's
+//! ([`super::nothing`]: the Randomizer favorite, every ability shuffle on)
+//! and compared by the item sets that meet them, at each age the room's
+//! map has. Entries at a place's top folder (exits, events, the goal) and
+//! links between spots on the floor, which derive reads, are left out.
+//!
+//! [`FILE`] keeps each row's verdict and cause. The dump-backed test fails
+//! when a row the file says matches no longer does; `ZOOTR_BENCHMARK=update`
+//! rewrites it, so a derive change that adds matches shows them in its PR.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use anyhow::{Context, Result, bail};
+use ounce_formats::Romfs;
+
+use super::nothing::{self, Set};
+use crate::rules::rooms::{Overruled, place_of};
+use crate::rules::{Book, Ctx, Have, Need, parse};
+use crate::settings::NewGame;
+use crate::world::Era;
+
+pub mod held_out;
+mod words;
+pub use words::{Cause, Label};
+
+/// The baseline, in the logic data folder.
+pub const FILE: &str = "benchmark.tsv";
+const HEADER: &str = "place\tkey\tverdict\tcause";
+
+/// The most ways one need is taken apart into before the benchmark gives
+/// up on it.
+const MOST_WAYS: usize = 4096;
+
+/// How derive's need stands to the hand's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Verdict {
+    /// The same item sets meet both.
+    Match,
+    /// Derive reaches it in sets the hand refuses: a leak. A need looser
+    /// one way and stricter another counts here.
+    Looser,
+    /// The hand reaches it in sets derive refuses: a missed route.
+    Stricter,
+}
+
+impl Verdict {
+    pub const ALL: [Verdict; 3] = [Verdict::Match, Verdict::Looser, Verdict::Stricter];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Verdict::Match => "match",
+            Verdict::Looser => "looser",
+            Verdict::Stricter => "stricter",
+        }
+    }
+}
+
+/// One hand entry at one leaf, against the derived entry it replaced.
+#[derive(Debug)]
+pub struct Row {
+    /// Its place's folder under `areas/`.
+    pub place: String,
+    /// Its leaf's folder and its key there.
+    pub key: String,
+    pub verdict: Verdict,
+    /// What derive lacks, for a non-match.
+    pub cause: Option<Cause>,
+    pub label: Label,
+    pub hand: String,
+    pub derived: String,
+}
+
+/// The ctx the benchmark resolves needs with: the always list's settings,
+/// with the kinds the draw leaves standing for `defeat`.
+pub fn ctx(romfs: &Romfs) -> Result<Ctx> {
+    let ctx = Ctx::new(&NewGame::from_settings(&nothing::settings(), &[])?);
+    Ok(ctx.with_defeats(romfs)?.unwrap_or(ctx))
+}
+
+/// Every row, by place, then key; only `place`'s when it names one.
+pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
+    let mut by_key: BTreeMap<(String, String), Row> = BTreeMap::new();
+    for room in &book.rooms {
+        let folder = (place_of(&book.places, &room.node))
+            .with_context(|| format!("{} is in no place", room.leaf))?;
+        if place.is_some_and(|p| p != folder.folder) {
+            continue;
+        }
+        let leaf = room.leaf.rsplit('/').next().unwrap_or(&room.leaf);
+        let eras = eras(&room.node);
+        // Place-level entries are left out.
+        let top = format!("{}/", folder.path());
+        let rooms = (room.overruled.iter()).filter(|o| {
+            let dir = o.origin.path.rsplit_once('/').map_or("", |(d, _)| d);
+            format!("{dir}/") != top
+        });
+        for o in rooms {
+            let row =
+                row(book, ctx, &eras, o).with_context(|| format!("{}: {}", o.origin, o.key))?;
+            let row = Row {
+                place: folder.folder.clone(),
+                key: format!("{leaf}: {}", o.key),
+                ..row
+            };
+            // A check in two parts is one row: the worse of the two.
+            let slot = (row.place.clone(), row.key.clone());
+            match by_key.get(&slot) {
+                Some(had) if worse(had.verdict) >= worse(row.verdict) => {}
+                _ => {
+                    by_key.insert(slot, row);
+                }
+            }
+        }
+    }
+    if let Some(p) = place
+        && by_key.is_empty()
+        && !book.places.iter().any(|q| q.folder == p)
+    {
+        bail!("no place `{p}` under areas/");
+    }
+    Ok(by_key.into_values().collect())
+}
+
+/// How bad a verdict is, for one row standing for two.
+fn worse(v: Verdict) -> u8 {
+    match v {
+        Verdict::Match => 0,
+        Verdict::Stricter => 1,
+        Verdict::Looser => 2,
+    }
+}
+
+/// The ages a room's map comes in: one for an age's copy, else both.
+fn eras(node: &str) -> Vec<Era> {
+    let map = node.strip_suffix("_Alternative").unwrap_or(node);
+    match crate::warp::era(map) {
+        Some(true) => vec![Era::Child],
+        Some(false) => vec![Era::Adult],
+        None => Era::BOTH.to_vec(),
+    }
+}
+
+fn row(book: &Book, ctx: &Ctx, eras: &[Era], o: &Overruled) -> Result<Row> {
+    let hand = book.need(&o.expr, ctx)?;
+    let derived = book.need(&o.derived.1, ctx)?;
+    let verdict = verdict(&hand, &derived, eras)?;
+    // Causes read the words as written: `event:` and `beat:`, not the
+    // names they stand for.
+    let (hand_words, derived_words) = (parse(&o.needs)?, parse(&o.derived.0)?);
+    let cause = match verdict {
+        Verdict::Match => None,
+        Verdict::Looser => Some(Cause::of(&hand_words, &derived_words)),
+        Verdict::Stricter => Some(Cause::of(&derived_words, &hand_words)),
+    };
+    Ok(Row {
+        place: String::new(),
+        key: String::new(),
+        verdict,
+        cause,
+        label: Label::of(&o.evidence),
+        hand: o.needs.clone(),
+        derived: o.derived.0.clone(),
+    })
+}
+
+/// How `derived` stands to `hand` at `eras`.
+pub fn verdict(hand: &Need, derived: &Need, eras: &[Era]) -> Result<Verdict> {
+    let (mut looser, mut stricter) = (false, false);
+    for &era in eras {
+        looser |= !implies(derived, hand, era)?;
+        stricter |= !implies(hand, derived, era)?;
+    }
+    Ok(match (looser, stricter) {
+        (true, _) => Verdict::Looser,
+        (false, true) => Verdict::Stricter,
+        (false, false) => Verdict::Match,
+    })
+}
+
+/// Whether every set that meets `a` at `era` meets `b`. Needs only grow
+/// with what Link holds, so `a`'s smallest sets settle it. The parts both
+/// share are taken apart first, so a long need both ask (the trials)
+/// isn't spelled out set by set.
+fn implies(a: &Need, b: &Need, era: Era) -> Result<bool> {
+    if a == b || b.met(&Have::default(), era) {
+        return Ok(true);
+    }
+    match (a, b) {
+        (_, Need::All(bs)) => {
+            for b in bs {
+                if !implies(a, b, era)? {
+                    return Ok(false);
+                }
+            }
+            return Ok(true);
+        }
+        (Need::Any(as_), _) => {
+            for a in as_ {
+                if !implies(a, b, era)? {
+                    return Ok(false);
+                }
+            }
+            return Ok(true);
+        }
+        (Need::All(as_), _) if as_.iter().any(|a| a == b) => return Ok(true),
+        (_, Need::Any(bs)) if bs.iter().any(|b| b == a) => return Ok(true),
+        _ => {}
+    }
+    Ok(ways(a, era)?.iter().all(|set| {
+        let mut have = Have::default();
+        set.add_to(&mut have);
+        b.met(&have, era)
+    }))
+}
+
+/// The smallest sets that meet `need` at `era`, none holding another.
+fn ways(need: &Need, era: Era) -> Result<Vec<Set>> {
+    let out = match need {
+        Need::Always => vec![Set::default()],
+        Need::Never | Need::Setting(_) => vec![],
+        Need::Era(e) => match *e == era {
+            true => vec![Set::default()],
+            false => vec![],
+        },
+        Need::Flag(f) => vec![Set {
+            flags: BTreeSet::from([f.clone()]),
+            ..Set::default()
+        }],
+        Need::Items { actors, count } => {
+            let actors: BTreeSet<&String> = actors.iter().collect();
+            let actors: Vec<&String> = actors.into_iter().collect();
+            let mut out = vec![];
+            split(&actors, *count, &mut BTreeMap::new(), &mut out)?;
+            out
+        }
+        Need::All(needs) => {
+            let mut out = vec![Set::default()];
+            for n in needs {
+                let more = ways(n, era)?;
+                let joined =
+                    (out.iter()).flat_map(|a| more.iter().map(move |b| a.clone().and(b.clone())));
+                out = minimal(joined.collect());
+                if out.len() > MOST_WAYS {
+                    bail!("more than {MOST_WAYS} ways to meet it");
+                }
+            }
+            out
+        }
+        Need::Any(needs) => {
+            let mut out = vec![];
+            for n in needs {
+                out.extend(ways(n, era)?);
+            }
+            minimal(out)
+        }
+    };
+    Ok(out)
+}
+
+/// Each way to hold `count` of `actors` between them, into `out`.
+fn split(
+    actors: &[&String],
+    count: u32,
+    held: &mut BTreeMap<String, u32>,
+    out: &mut Vec<Set>,
+) -> Result<()> {
+    let Some((first, rest)) = actors.split_first() else {
+        if count == 0 {
+            out.push(Set {
+                items: held.clone(),
+                ..Set::default()
+            });
+        }
+        return Ok(());
+    };
+    if rest.is_empty() {
+        return split(rest, 0, &mut with(held, first, count), out);
+    }
+    for n in (0..=count).rev() {
+        split(rest, count - n, &mut with(held, first, n), out)?;
+        if out.len() > MOST_WAYS {
+            bail!("more than {MOST_WAYS} ways to hold {count} of {actors:?}");
+        }
+    }
+    Ok(())
+}
+
+/// `held` with `n` of `actor` added, none left out as a zero.
+fn with(held: &BTreeMap<String, u32>, actor: &str, n: u32) -> BTreeMap<String, u32> {
+    let mut out = held.clone();
+    if n > 0 {
+        out.insert(actor.to_owned(), n);
+    }
+    out
+}
+
+/// `sets` without repeats or any set that holds another.
+fn minimal(mut sets: Vec<Set>) -> Vec<Set> {
+    sets.sort_by_key(|s| s.items.values().sum::<u32>() + s.flags.len() as u32);
+    let mut out: Vec<Set> = vec![];
+    for s in sets {
+        if !out.iter().any(|o| within(o, &s)) {
+            out.push(s);
+        }
+    }
+    out
+}
+
+/// Whether `b` holds all `a` does.
+fn within(a: &Set, b: &Set) -> bool {
+    let items = (a.items.iter()).all(|(x, n)| b.items.get(x).is_some_and(|m| m >= n));
+    items && a.flags.is_subset(&b.flags)
+}
+
+/// `rows` as [`FILE`] holds them: a header, then place, key, verdict and
+/// cause, tab apart.
+pub fn text(rows: &[Row]) -> String {
+    let mut out = format!("{HEADER}\n");
+    for r in rows {
+        let cause = r.cause.map_or("-", Cause::word);
+        let line = [r.place.as_str(), &r.key, r.verdict.word(), cause].join("\t");
+        out.push_str(&line);
+        out.push('\n');
+    }
+    out
+}
+
+/// `rows` for people: their verdicts by place, the non-matches by cause
+/// and every verdict by the hand entries' evidence, then each non-match.
+pub fn report(rows: &[Row]) -> String {
+    let mut out = String::new();
+    let verdicts: Vec<&str> = Verdict::ALL.iter().map(|v| v.word()).collect();
+    let count = |of: &dyn Fn(&Row) -> bool| -> Vec<String> {
+        (Verdict::ALL.iter())
+            .map(|v| rows.iter().filter(|r| r.verdict == *v && of(r)).count())
+            .map(|n| n.to_string())
+            .collect()
+    };
+    out.push_str(&format!("place\t{}\n", verdicts.join("\t")));
+    let places: BTreeSet<&str> = rows.iter().map(|r| r.place.as_str()).collect();
+    for p in places {
+        out.push_str(&format!("{p}\t{}\n", count(&|r| r.place == p).join("\t")));
+    }
+    out.push_str(&format!("total\t{}\n", count(&|_| true).join("\t")));
+    out.push_str(&format!("\ncause\t{}\n", verdicts.join("\t")));
+    for c in Cause::ALL {
+        out.push_str(&format!(
+            "{}\t{}\n",
+            c.word(),
+            count(&|r| r.cause == Some(c)).join("\t")
+        ));
+    }
+    out.push_str(&format!("\nevidence\t{}\n", verdicts.join("\t")));
+    for l in Label::ALL {
+        out.push_str(&format!(
+            "{}\t{}\n",
+            l.word(),
+            count(&|r| r.label == l).join("\t")
+        ));
+    }
+    out.push('\n');
+    for r in rows.iter().filter(|r| r.verdict != Verdict::Match) {
+        out.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\thand: {}\tderived: {}\n",
+            r.verdict.word(),
+            r.cause.map_or("-", Cause::word),
+            r.label.word(),
+            r.place,
+            r.key,
+            r.hand.split_whitespace().collect::<Vec<_>>().join(" "),
+            r.derived.split_whitespace().collect::<Vec<_>>().join(" "),
+        ));
+    }
+    out
+}
+
+/// Each row `baseline` says matches that `rows` has as a non-match.
+pub fn lost<'a>(baseline: &str, rows: &'a [Row]) -> Vec<&'a Row> {
+    let matched: BTreeSet<(&str, &str)> = (baseline.lines().skip(1))
+        .filter_map(|l| {
+            let mut cols = l.split('\t');
+            let (place, key, verdict) = (cols.next()?, cols.next()?, cols.next()?);
+            (verdict == Verdict::Match.word()).then_some((place, key))
+        })
+        .collect();
+    (rows.iter())
+        .filter(|r| r.verdict != Verdict::Match)
+        .filter(|r| matched.contains(&(r.place.as_str(), r.key.as_str())))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    fn items(actors: &[&str], count: u32) -> Need {
+        Need::Items {
+            actors: actors.iter().map(|a| (*a).to_owned()).collect(),
+            count,
+        }
+    }
+
+    fn hook() -> Need {
+        items(&["Item_FakeHook"], 1)
+    }
+
+    #[test]
+    fn the_same_sets_match_however_written() {
+        let both = Need::All(vec![hook(), Need::Flag("#0000002a".into())]);
+        let spread = Need::Any(vec![
+            Need::All(vec![Need::Flag("#0000002a".into()), hook()]),
+            Need::All(vec![
+                hook(),
+                Need::Flag("#0000002a".into()),
+                items(&["Item_FakeBow"], 1),
+            ]),
+        ]);
+        assert_eq!(verdict(&both, &spread, &Era::BOTH).unwrap(), Verdict::Match);
+    }
+
+    #[test]
+    fn derive_reaching_in_sets_the_hand_refuses_is_looser() {
+        let both = Era::BOTH;
+        assert_eq!(
+            verdict(&hook(), &Need::Always, &both).unwrap(),
+            Verdict::Looser
+        );
+        assert_eq!(
+            verdict(&Need::Always, &hook(), &both).unwrap(),
+            Verdict::Stricter
+        );
+        assert_eq!(
+            verdict(&Need::Never, &Need::Always, &both).unwrap(),
+            Verdict::Looser
+        );
+        // A need looser one way and stricter another is a leak.
+        let bow = items(&["Item_FakeBow"], 1);
+        assert_eq!(verdict(&hook(), &bow, &both).unwrap(), Verdict::Looser);
+    }
+
+    #[test]
+    fn a_need_is_compared_at_each_age_its_map_has() {
+        let child = Need::All(vec![Need::Era(Era::Child), hook()]);
+        assert_eq!(
+            verdict(&child, &hook(), &[Era::Child]).unwrap(),
+            Verdict::Match
+        );
+        assert_eq!(
+            verdict(&child, &hook(), &Era::BOTH).unwrap(),
+            Verdict::Looser,
+            "the adult can't, by the hand"
+        );
+        assert_eq!(eras("FakeVale_Child"), [Era::Child]);
+        assert_eq!(eras("FakeVale_Adult_Alternative"), [Era::Adult]);
+        assert_eq!(eras("FakeTemple"), Era::BOTH);
+    }
+
+    #[test]
+    fn copies_between_actors_count_each_way_to_hold_them() {
+        let two = items(&["Item_FakeA", "Item_FakeB"], 2);
+        assert_eq!(ways(&two, Era::Child).unwrap().len(), 3);
+        let a_two = items(&["Item_FakeA"], 2);
+        assert_eq!(
+            verdict(&a_two, &two, &[Era::Child]).unwrap(),
+            Verdict::Looser,
+            "one of each meets derive's alone"
+        );
+    }
+
+    fn fake(key: &str, verdict: Verdict) -> Row {
+        Row {
+            place: "fake-temple".into(),
+            key: key.into(),
+            verdict,
+            cause: (verdict != Verdict::Match).then_some(Cause::Reach),
+            label: Label::Play,
+            hand: "hookshot".into(),
+            derived: "always".into(),
+        }
+    }
+
+    #[test]
+    fn a_match_the_baseline_has_lost_is_reported() {
+        let was = [
+            fake("room-01-fake: check 1", Verdict::Match),
+            fake("room-01-fake: check 2", Verdict::Looser),
+        ];
+        let baseline = text(&was);
+        assert_eq!(
+            baseline,
+            "place\tkey\tverdict\tcause\n\
+             fake-temple\troom-01-fake: check 1\tmatch\t-\n\
+             fake-temple\troom-01-fake: check 2\tlooser\treach\n"
+        );
+        let now = [
+            fake("room-01-fake: check 1", Verdict::Looser),
+            fake("room-01-fake: check 2", Verdict::Match),
+        ];
+        let lost: Vec<&str> = lost(&baseline, &now)
+            .iter()
+            .map(|r| r.key.as_str())
+            .collect();
+        assert_eq!(lost, ["room-01-fake: check 1"]);
+        assert!(super::lost(&baseline, &was).is_empty());
+    }
+
+    /// Fails when a hand entry derive matched in the committed baseline no
+    /// longer matches. Rewrite the baseline, after a change that adds
+    /// matches too, with `ZOOTR_BENCHMARK=update`.
+    #[test]
+    fn no_match_in_the_baseline_turns_into_a_non_match() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let rows = rows(&book, &ctx(&romfs).unwrap(), None).unwrap();
+        let path = Path::new(crate::rules::LOGIC_DIR).join(FILE);
+        if std::env::var("ZOOTR_BENCHMARK").as_deref() == Ok("update") {
+            std::fs::write(&path, text(&rows)).unwrap();
+        }
+        let baseline = std::fs::read_to_string(&path).unwrap_or_default();
+        let lost: Vec<String> = (lost(&baseline, &rows).iter())
+            .map(|r| format!("{}\t{}\t{}", r.place, r.key, r.verdict.word()))
+            .collect();
+        assert!(
+            lost.is_empty(),
+            "{} hand entries derive matched no longer match:\n{}\n\
+             Rewrite the baseline once that's meant: \
+             ZOOTR_BENCHMARK=update cargo test -p zootr --lib -- logic::benchmark",
+            lost.len(),
+            lost.join("\n")
+        );
+    }
+}

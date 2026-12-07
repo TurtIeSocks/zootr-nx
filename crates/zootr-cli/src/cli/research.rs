@@ -401,6 +401,17 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             let counts: Vec<String> = count.iter().map(|(k, n)| format!("{n} {k}")).collect();
             println!("{} gate-ages: {}", found.len(), counts.join(", "));
         }
+        LogicCommand::Benchmark { place, held_out } => {
+            let book = crate::rules::Book::load()?;
+            let ctx = logic::benchmark::ctx(romfs)?;
+            let rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
+            print!("{}", logic::benchmark::report(&rows));
+            if let Some(dir) = held_out {
+                let held = logic::benchmark::held_out::rows(&dir, &book, &ctx, place.as_deref())?;
+                println!("\nHeld out ({}), apart from the baseline:", dir.display());
+                print!("{}", logic::benchmark::report(&held));
+            }
+        }
         LogicCommand::Sample { .. } => {
             unreachable!("`zootr logic` runs `sample` with its settings")
         }
