@@ -720,6 +720,20 @@ mod tests {
     }
 
     #[test]
+    fn a_bare_copy_keeps_its_kind_and_none_of_its_children() {
+        let game = game();
+        let mut f = game.clone();
+        let bare = f.copy_bare(&game, 0).unwrap();
+        assert_eq!(f.nodes[bare].kind(), SIMULTANEOUS);
+        assert!(plug(&f, bare, CHILD).is_empty());
+        f.add_child(bare, "", 3).unwrap();
+        f.add_child(bare, "", 6).unwrap();
+        let children = plug(&f, bare, CHILD).into_iter().map(|p| p.0);
+        assert_eq!(children.collect::<Vec<_>>(), [3, 6]);
+        assert_eq!(plug(&f, 0, CHILD).len(), 1, "the original keeps its own");
+    }
+
+    #[test]
     fn a_repointed_child_runs_the_other_node() {
         let mut f = game();
         f.repoint_child(4, 3, 7).unwrap();

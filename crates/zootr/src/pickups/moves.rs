@@ -12,6 +12,7 @@ use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, seats, stale, steps};
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
 use crate::settings::NewGame;
+use crate::standins::chain::Then;
 use crate::standins::{Placed, Stand, StandIn, Tables, item_pack, placed_rise};
 use crate::{ammo, gifts};
 
@@ -139,6 +140,18 @@ pub fn stand_ins(
     built.map(|m| (m.of, m.actor)).collect()
 }
 
+/// The actor `m` drops as it expires: its holder's next step, when `m` is
+/// a breakable's step stand-in and not the top step. A lying step drops
+/// nothing, since its next step is a placement of its own.
+fn next_step<'a>(moved: &'a [Moved], m: &Moved) -> Option<&'a str> {
+    let k = m.step.as_ref()?.k;
+    let dropped = m.field == DROP && !m.hovering && m.actor.starts_with(stale::STEP);
+    let next = |n: &&Moved| n.of == m.of && n.step.as_ref().is_some_and(|s| s.k == k + 1);
+    dropped
+        .then(|| moved.iter().find(next))?
+        .map(|n| n.actor.as_str())
+}
+
 /// Build a pickup for each holder whose item changed, and return the
 /// placement fields, as `HASH.PATH=VALUE`, that place it.
 pub fn write(
@@ -152,12 +165,16 @@ pub fn write(
     let lines = crate::progressive::Lines::of(new_game);
     let mut fields = Vec::new();
     let moved = moved(checks, drops, lines);
+    let nexts: Vec<_> = moved.iter().map(|m| next_step(&moved, m)).collect();
+    let pot = (nexts.iter().any(Option::is_some))
+        .then(|| ActorPack::load(romfs, actor::OBJ_POT_A_01.get()))
+        .transpose()?;
     let drop_ai = moved
         .iter()
         .any(|m| m.hovering)
         .then(|| ActorPack::load(romfs, super::drops::DROPPED))
         .transpose()?;
-    for m in moved {
+    for (m, next) in moved.iter().zip(nexts) {
         // A placed item reaches down to where the actor placed there did.
         // A falling or hovering one moves its body instead.
         let goods = (m.field == GYAML)
@@ -172,7 +189,14 @@ pub fn write(
                 stand: goods.map_or(Stand::Body, Stand::Placed),
             };
             pickup
-                .build_with_drop_ai(builder, tables, drop_ai.as_ref().filter(|_| m.hovering))
+                .build_with_drop_ai(
+                    builder,
+                    tables,
+                    drop_ai.as_ref().filter(|_| m.hovering),
+                    next.zip(pot.as_ref())
+                        .map(|(next, like)| Then { next, like })
+                        .as_ref(),
+                )
                 .with_context(|| format!("{} becoming {}", m.hash, m.item))?
         } else {
             match goods {
@@ -228,7 +252,8 @@ mod tests {
 
     use super::super::drops::LANDS;
     use super::super::{
-        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, RUTOS_LETTER, SILVER, SKULLTULAS,
+        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS, RUTOS_LETTER, SILVER,
+        SKULLTULAS,
     };
     use super::*;
     use crate::checks::GYAML;
@@ -428,6 +453,30 @@ mod tests {
             .expect("the spot moves");
         assert_eq!(m.item, spot.item);
         assert!(m.built(), "{} isn't a stand-in", m.actor);
+    }
+
+    /// A rock dealt the Bomb Bag drops each step but the top as it
+    /// expires, the next step of its own. A freestanding item's steps are
+    /// placements of their own, so none drops a next one.
+    #[test]
+    fn a_breakables_step_drops_its_next_step_and_a_lying_one_none() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut checks = ROCKS.checks(&romfs).unwrap();
+        let lying = FREESTANDING.checks(&romfs).unwrap();
+        checks.extend(lying.into_iter().take(1));
+        let (rock, lies) = (checks[0].hash, checks.last().unwrap().hash);
+        let bag = || Drop::from(item::BOMB_BAG_SMALL.to_string());
+        let drops = HashMap::from([(rock, bag()), (lies, bag())]);
+        let moved = moved(&checks, &drops, crate::progressive::Lines::widest(true));
+        let of = |hash| moved.iter().filter(move |m| m.of == hash);
+        let next = |m| next_step(&moved, m);
+        let rock: Vec<_> = of(rock).collect();
+        assert!(rock.len() >= 3, "a step for each bag at least");
+        for pair in rock.windows(2) {
+            assert_eq!(next(pair[0]), Some(pair[1].actor.as_str()));
+        }
+        assert_eq!(next(rock[rock.len() - 1]), None, "the top drops nothing");
+        assert!(of(lies).count() > 1 && of(lies).all(|m| next(m).is_none()));
     }
 
     #[test]

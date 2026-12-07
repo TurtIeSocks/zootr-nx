@@ -42,6 +42,22 @@ pub fn follow(entries: &mut [u8], from: u64, to: u64) -> bool {
     entries.get_mut(to).map(|t| *t = v).is_some()
 }
 
+/// Sets each of `placed`'s keys to the most broken of them, so they break
+/// and reset together. A key with no entry is skipped. None broken,
+/// nothing changes.
+pub fn together(entries: &mut [u8], placed: impl Iterator<Item = u64> + Clone) {
+    let broken = placed.clone().filter_map(|p| value(entries, p)).max();
+    let Some(broken @ 1..) = broken else {
+        return;
+    };
+    for p in placed {
+        // No indexing: a bounds panic would need relocating in the hook.
+        if let Some(v) = offset(entries, p).and_then(|at| entries.get_mut(at)) {
+            *v = broken;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

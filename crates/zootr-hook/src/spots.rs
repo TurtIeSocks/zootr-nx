@@ -51,8 +51,9 @@ pub const SPOT_KEY: u32 = 0xa5b7_e07e;
 /// ([`crate::keys`]) the take keeps alike, the Bool that holds a
 /// keyless holder's twin back until the next map load (0 for none), and
 /// how far its drop may lie, in whole metres (0 for [`REACH`], or
-/// [`ANYWHERE`]). The seed
-/// writes each as unsaved UInt64s in GameData, at [`Spot::key`].
+/// [`ANYWHERE`]), and whether it's a step copy of the holder before it
+/// ([`break_together`]). The seed writes each as unsaved UInt64s in
+/// GameData, at [`Spot::key`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub flag: u32,
@@ -64,6 +65,8 @@ pub struct Spot {
     /// A flying pot breaks where it hits Link, often further off than a
     /// thrown pot lands.
     pub far: u16,
+    /// A step copy of the same holder as the spot before it.
+    pub follows: bool,
 }
 
 impl Spot {
@@ -89,6 +92,7 @@ impl Spot {
         Self {
             flag: who as u32,
             name: (who >> 32) as u16,
+            follows: who >> FOLLOWS & 1 != 0,
             at: unpack(at),
             placed,
             twin,
@@ -97,11 +101,12 @@ impl Spot {
         }
     }
 
-    /// Its GameData words: the flag and name, where it stands, its
-    /// placement, its twin's, then its twin's hold.
+    /// Its GameData words: the flag, name and whether it follows, where it
+    /// stands, its placement, its twin's, then its twin's hold.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
-        let who = u64::from(self.flag) | u64::from(self.name) << 32;
+        let who =
+            u64::from(self.flag) | u64::from(self.name) << 32 | u64::from(self.follows) << FOLLOWS;
         let at = pack(self.at) | u64::from(self.far) << 48;
         [who, at, self.placed, self.twin, self.held.into()]
     }
@@ -121,6 +126,33 @@ impl Spot {
             .map(|(a, s)| a - f32::from(s))
             .map(|d| d * d)
             .sum()
+    }
+}
+
+/// The bit of a spot's first word that says it [`Spot::follows`].
+const FOLLOWS: u32 = 48;
+
+/// Breaks every step copy of a holder once one of them broke: each run
+/// of the `count` spots ([`Spot::follows`]) gets its most broken key,
+/// among the GameData `entries`. A level-up stands the next copy up, and
+/// it has to stand as broken as the one it replaces, its drop already
+/// lying there (`pickups::stale`). They all reset with the area, as the
+/// one holder did. A run with no key broken, or no key, stays.
+pub fn break_together(count: u32, spot: impl Fn(u32) -> Option<Spot>, entries: &mut [u8]) {
+    let mut start = 0;
+    for i in 0..=count {
+        let next = (i < count).then(|| spot(i)).flatten();
+        if next.is_some_and(|s| s.follows) {
+            continue;
+        }
+        if i > start + 1 {
+            let run = (start..i).filter_map(&spot).map(|s| s.placed);
+            crate::keys::together(entries, run);
+        }
+        if next.is_none() {
+            return;
+        }
+        start = i;
     }
 }
 
@@ -164,6 +196,7 @@ pub(crate) mod tests {
             twin: flag as u64 + 200,
             held: 0,
             far: 0,
+            follows: false,
         }
     }
 
@@ -276,11 +309,52 @@ pub(crate) mod tests {
         let mut far = spot(u32::MAX, "Obj_FakeGreen", [-32768, -1, 32767]);
         far.held = u32::MAX;
         far.far = u16::MAX;
+        far.follows = true;
         assert_eq!(Spot::from_words(far.words()), far);
+        assert_eq!(Spot::from_words(far.words()).name, far.name);
         assert_eq!(
             (Spot::key(0, 0), Spot::key(0, 4), Spot::key(1, 0)),
             (SPOT_KEY, SPOT_KEY + 4, SPOT_KEY + 5)
         );
+    }
+
+    #[test]
+    fn a_holders_copies_break_together_and_no_other_runs() {
+        use crate::keys::{KEY_STRIDE, KEY_VALUE, value};
+        // Holder 1's three copies, holder 2's two, holder 3 alone.
+        let runs = [
+            (1, false),
+            (1, true),
+            (1, true),
+            (2, false),
+            (2, true),
+            (3, false),
+        ];
+        let spots: Vec<Spot> = (runs.iter().zip(0u64..))
+            .map(|(&(flag, follows), n)| Spot {
+                placed: 10 + n,
+                follows,
+                ..spot(flag, "Obj_FakeGreen", [0; 3])
+            })
+            .collect();
+        // Sorted keys: holder 1's middle copy broke, holder 3 broke.
+        let broken = [11, 15];
+        let mut entries: Vec<u8> = (10..16)
+            .flat_map(|key: u64| {
+                let mut e = [0; KEY_STRIDE];
+                e[..8].copy_from_slice(&key.to_le_bytes());
+                e[KEY_VALUE] = u8::from(broken.contains(&key));
+                e
+            })
+            .collect();
+        let count = spots.len() as u32;
+        let words = |i: u32| spots.get(i as usize).map(|s| Spot::from_words(s.words()));
+        break_together(count, words, &mut entries);
+        let values: Vec<_> = (10..16).map(|k| value(&entries, k).unwrap()).collect();
+        assert_eq!(values, [1, 1, 1, 0, 0, 1]);
+        // A table that ends early stops there.
+        break_together(count + 3, words, &mut entries);
+        assert_eq!(value(&entries, 13), Some(0));
     }
 
     #[test]
