@@ -264,6 +264,18 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
         self.moved(before, yaw)
     }
 
+    /// Before a turn where Link stands: whether he swims in `graph`'s
+    /// water, and if he does, a stroke to find which way he faces, as the
+    /// game's heading is no good there ([`Self::yaw`]). Four `face` calls
+    /// in a row gave up on it in Zora's Fountain (a slot, 2026-12-06).
+    pub fn afloat(&mut self, graph: &Graph) -> Result<bool> {
+        self.wet = graph.in_water(self.sense.link()?);
+        if self.wet && !self.sunk {
+            self.find()?;
+        }
+        Ok(self.wet)
+    }
+
     /// Note where a push from `before` left Link facing: the way he went,
     /// or `turned`, the way the stick turned him, when he barely moved.
     fn moved(&mut self, before: [f32; 3], turned: f32) -> Result<()> {
@@ -680,6 +692,46 @@ mod tests {
         let world = eyes.0.borrow();
         let off = clockwise(world.yaw, world.at, behind);
         assert!(off.abs() <= FACING.to_radians(), "{off} off");
+    }
+
+    /// A pond 20 m square over a floor 10 m down, its surface at 0.
+    fn pond() -> crate::nav::Level {
+        let floor = mesh(&[quad(-10.0, -10.0, 10.0, 10.0, -10.0)]);
+        let mut level = crate::nav::Level::new("Test", floor, vec![]);
+        level.waters = vec![crate::nav::water::Water {
+            name: "Obj_FakeWaterPlane".into(),
+            hash: Some(7),
+            corners: [[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]],
+            surface: 0.0,
+            depth: 10.0,
+            presence: None,
+        }];
+        level
+    }
+
+    /// Swimming, the game's heading is stale: four `face` calls in a row
+    /// gave up "not facing" in Zora's Fountain's water (a slot, 2026-12-06).
+    /// A stroke first says which way Link faces, and the turn follows it.
+    #[test]
+    fn afloat_a_stroke_finds_which_way_link_faces_before_a_turn() {
+        let level = pond();
+        let behind = [0.0, 0.0, -3.0];
+        let (eyes, mut hands) = sim::start(ORIGIN, 0.0);
+        eyes.0.borrow_mut().stale = Some(std::f32::consts::PI);
+        let mut drive = sim::drive(&eyes, &mut hands);
+        assert!(drive.afloat(&level.graph()).unwrap());
+        assert!(drive.face(behind).unwrap());
+        let world = eyes.0.borrow();
+        let off = clockwise(world.yaw, world.at, behind);
+        assert!(off.abs() <= FACING.to_radians(), "{off} off");
+        // Out of the water, no stroke: the game's heading is good there.
+        let (eyes, mut hands) = sim::start([15.0, 0.0, 0.0], 0.0);
+        assert!(
+            !sim::drive(&eyes, &mut hands)
+                .afloat(&level.graph())
+                .unwrap()
+        );
+        assert!(eyes.0.borrow().pushes.is_empty());
     }
 
     /// A 20 by 4 m room, and Link at (1, 2) facing +X.

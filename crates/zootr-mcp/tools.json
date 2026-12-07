@@ -254,7 +254,7 @@
   },
   {
     "name": "face",
-    "description": "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Says whether he faces it and how far off it he stands.",
+    "description": "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Swimming at the surface, a short stroke forward first finds which way he faces, as the game's heading is stale in water. Says whether he faces it, how far off it he stands, and whether he swam.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {

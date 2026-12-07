@@ -101,7 +101,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Says whether he faces it and how far off it he stands."
+        description = "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Swimming at the surface, a short stroke forward first finds which way he faces, as the game's heading is stale in water. Says whether he faces it, how far off it he stands, and whether he swam."
     )]
     async fn face(
         &self,
@@ -427,6 +427,7 @@ mod tests {
             target: HASH.to_string(),
             facing,
             off: 2.5,
+            swimming: false,
         };
         let facing = face_said(&faced(true)).result().structured_content.unwrap();
         assert_eq!(

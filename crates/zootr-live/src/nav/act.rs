@@ -395,17 +395,25 @@ pub struct Faced {
     pub facing: bool,
     /// Flat distance to it, in m.
     pub off: f32,
+    /// Link swam at the surface: a stroke found which way he faced first.
+    pub swimming: bool,
 }
 
 impl fmt::Display for Faced {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let word = if self.facing { "facing" } else { "not facing" };
-        write!(f, "{word} {}, {:.1} m off", self.target, self.off)
+        write!(f, "{word} {}, {:.1} m off", self.target, self.off)?;
+        match self.swimming {
+            true => write!(f, ", swimming"),
+            false => Ok(()),
+        }
     }
 }
 
 /// [`aim`] at `target`: whether Link faces it, and how far off it is,
-/// flat.
+/// flat. Swimming at the surface (not sunk in the Iron Boots, where the
+/// game's heading held), a stroke finds which way he faces first
+/// ([`Drive::afloat`]).
 pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -414,11 +422,15 @@ pub fn faced<M: Memory, I: Input>(
     target: &Target,
 ) -> Result<Faced> {
     let at = target.spot(dev, romfs, game)?;
-    let facing = aim(&mut Drive::new(dev, input), at)?;
+    let level = Level::read(dev, romfs, game)?;
+    let mut drive = Drive::new(dev, input);
+    let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
+    let facing = aim(&mut drive, at)?;
     Ok(Faced {
         target: target.to_string(),
         facing,
         off: crate::checks::flat(dev.link()?, at),
+        swimming,
     })
 }
 
@@ -878,8 +890,14 @@ mod tests {
             target: "FakeBlock".into(),
             facing,
             off: 2.26,
+            swimming: false,
         };
         assert_eq!(faced(true).to_string(), "facing FakeBlock, 2.3 m off");
         assert_eq!(faced(false).to_string(), "not facing FakeBlock, 2.3 m off");
+        let swam = Faced {
+            swimming: true,
+            ..faced(true)
+        };
+        assert_eq!(swam.to_string(), "facing FakeBlock, 2.3 m off, swimming");
     }
 }
