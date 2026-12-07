@@ -6,3 +6,27 @@
 [[alternative]]
 place = "kakariko-village-adult"
 needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+
+# The windmill's ladder, as in the village before it burned: from the
+# windmill's floor up to the gallery under the high chest. The navmesh
+# bakes no arc along it.
+[[link]]
+from = "-4.7,104.64,43.6"
+to = "-4.7,120.98,42.2"
+needs = "always"
+via = "climb"
+why = "the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+guess = true
+evidence = [
+    "game data: the burned village keeps the windmill ladder (placement 5561268801915069863 at -5.4, 117.9, 42.7); logic explain finds the windmill's floor (village floor, part 3803) at -5.0, 104.64, 43.8 and the gallery (part 6116) at -4.1, 121.13, 42.3, as in the healthy map",
+    "the healthy map's same ladder link (map-healthy/links.toml)",
+]
+
+[[link]]
+from = "-4.7,120.98,42.2"
+to = "-4.7,104.64,43.6"
+needs = "always"
+via = "climb"
+why = "back down the windmill's ladder"
+guess = true
+evidence = ["the same ladder"]
