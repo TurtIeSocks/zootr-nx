@@ -136,10 +136,10 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
 /// `template`: its lean pose ([`lean_pose`]), a song its medallion's
-/// ([`medallions::pose`]), else the first other archive `item` plays
-/// there, else the token's. It lies as that pose leaves it,
-/// spinning about up: a tipped spin would tumble (the maintainer,
-/// 2026-11-28).
+/// ([`medallions::pose`]), an ocarina its own ([`crate::held::pose`]),
+/// else the first other archive `item` plays there, else the token's. It
+/// lies as that pose leaves it, spinning about up: a tipped spin would
+/// tumble (the maintainer, 2026-11-28).
 pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
     if let Some(lean) = lean_pose(actor, &item.name, false)? {
         return Ok(lean);
@@ -148,6 +148,9 @@ pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Res
     // at write time, so the token's would lay it flat.
     if medallions::medallion(&item.name).is_some() {
         return Ok(medallions::pose());
+    }
+    if let Some(own) = crate::held::pose(actor, &item.name)? {
+        return Ok(own);
     }
     let played = heights::shown(template, item, Role::Rest, None)?.archives;
     Ok((played.into_iter())
@@ -495,6 +498,24 @@ mod tests {
             let template = ActorPack::load(&romfs, template).unwrap();
             let pose = rest_pose(&tables.actor, &template, &song).unwrap();
             assert_eq!(pose, medallions::pose(), "on {}", template.name);
+        }
+    }
+
+    /// An ocarina a holder drops tilts in its own pose, as in a chest's
+    /// get: its pack names no animations, so it played the template's,
+    /// and lay flat on the ground and in its get (#912).
+    #[test]
+    fn an_ocarina_off_the_shelf_tilts_in_its_own_pose() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        for name in [item::OCARINA_FAIRY, item::OCARINA_TIME] {
+            let ocarina = ActorPack::load(&romfs, name).unwrap();
+            let own = own_pose(&model(&tables.actor, name).unwrap().unwrap());
+            for template in crate::pickups::TEMPLATES {
+                let template = ActorPack::load(&romfs, template).unwrap();
+                let pose = rest_pose(&tables.actor, &template, &ocarina).unwrap();
+                assert_eq!(pose, own, "{name} on {}", template.name);
+            }
         }
     }
 

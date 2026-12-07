@@ -83,6 +83,18 @@ pub fn chest_drop(item: &str) -> &str {
     }
 }
 
+/// The pose `item` plays beside the spin when it's one of [`UNBOUND`]: its
+/// own, as its actor plays it here. Its pack names no animations, so a
+/// copy a holder drops played its template's and lay flat, on the ground
+/// and in its get ([`standins::rest_pose`], #912).
+pub fn pose(actor: &BymlDoc, item: &str) -> Result<Option<String>> {
+    if !UNBOUND.iter().any(|u| **u == *item) {
+        return Ok(None);
+    }
+    let model = standins::model(actor, item)?.with_context(|| format!("{item} shows no model"))?;
+    Ok(Some(standins::own_pose(&model)))
+}
+
 /// Write each item the game leaves out of Link's hands as the lender's
 /// actor with its own parts but `LENT`, carrying the lender's files.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
@@ -147,13 +159,10 @@ fn animations(
     let at = standins::renamed(&like, name);
     let old = standins::raw(lender, &like)?;
     let mut doc = BymlDoc::parse(&old)?;
-    let model = |item: &str| -> Result<String> {
-        standins::model(&tables.actor, item)?.with_context(|| format!("{item} shows no model"))
-    };
-    let (theirs, own) = (
-        standins::own_pose(&model(LENDER)?),
-        standins::own_pose(&model(name)?),
-    );
+    let theirs = standins::model(&tables.actor, LENDER)?
+        .with_context(|| format!("{LENDER} shows no model"))?;
+    let theirs = standins::own_pose(&theirs);
+    let own = pose(&tables.actor, name)?.with_context(|| format!("{name} isn't unbound"))?;
     let swapped = swap_strings(doc.root.as_mut_map()?, &theirs, &own);
     ensure!(swapped == 1, "{LENDER} names {theirs} {swapped} times");
     let new = doc.to_binary();
