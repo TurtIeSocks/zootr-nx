@@ -194,7 +194,7 @@ hash = 12902291359202819102
 name = "Kak Open Grotto Chest" # guess: the open grotto between the potion shop and Granny
 # The grotto's hole is in the child's back yard (see the pots below).
 needs = "lift and jump"
-why = "the child's back yard behind the potion shop is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
 evidence = [
     "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
 ]
@@ -207,25 +207,14 @@ name = "Kak Windmill Adult Chest"
 hash = 13080955777249750889
 name = "Kak Windmill Burned Chest"
 
-# Pots by the potion shop door: OoTR has three, the remake two. The
-# child's stand in the fenced back yard, with the open grotto.
+# Pots by the potion shop door: OoTR has three, the remake two.
 [[check]]
 hash = 3252450751793784313
 name = "Kak Near Potion Shop Child Pot 1"
-needs = "lift and jump"
-why = "the child's back yard behind the potion shop is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
 
 [[check]]
 hash = 6195808453148783180
 name = "Kak Near Potion Shop Child Pot 2"
-needs = "lift and jump"
-why = "the child's back yard behind the potion shop is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
 
 [[check]]
 hash = 4262639976510329423
@@ -243,14 +232,25 @@ name = "Kak Near Potion Shop Burned Pot 1"
 hash = 1155385119688866072
 name = "Kak Near Potion Shop Burned Pot 2"
 
-# Pots by Granny's Odd Medicine building, two as in OoTR
+# Pots by Granny's Odd Medicine building, two as in OoTR. The child's
+# stand in the fenced back yard, with the open grotto.
 [[check]]
 hash = 10165937155993394562
 name = "Kak Near Odd Medicine Building Child Pot 1"
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
 
 [[check]]
 hash = 35339038829944767
 name = "Kak Near Odd Medicine Building Child Pot 2"
+needs = "lift and jump"
+why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+]
 
 [[check]]
 hash = 6663933541925368008
