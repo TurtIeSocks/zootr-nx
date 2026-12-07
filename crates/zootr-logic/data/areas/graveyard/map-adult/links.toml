@@ -13,3 +13,16 @@ evidence = [
     "the child's map: the same drop, settled by a playtest without Roc's Feather (map-child/links.toml)",
     "logic explain: the raised ground (part 4663) ends west at 58.2, 108.6, 1.3; the graveyard's floor (part 1780, walk floor 6857) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from it but the jump",
 ]
+
+# The race's end room meets the open graveyard nowhere: its door past the
+# shutter is the way out to the windmill, which leaves the map.
+[[link]]
+from = "au"
+to = "c"
+needs = "never"
+via = "walk"
+why = "past the race end's shutter the walk leaves the map into the windmill: the navmesh's 11 edges run on through a load zone"
+evidence = [
+    "playtest 2026-12-07 (graveyard-race-end): from the windmill-side ledge Link drops 5.1 m into the race's end room, and walking on through the shutter at 8.5, 81, 77.6 leaves the graveyard into Kakariko Village's windmill; no way out into the open graveyard (frames f018, f020)",
+    "guides (raw/zeldacentral/kakariko-and-the-hookshot.md:73, raw/game8/kakariko-village.md:51): the race's tunnel opens onto the windmill's upper floor",
+]
