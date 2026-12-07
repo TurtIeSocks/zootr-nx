@@ -1,0 +1,10 @@
+# The Gold Skulltula on Impa's House's south wall, over the cow pen.
+[[check]]
+hash = 3310819903461047792
+part = "z"
+needs = "kill-gold-skulltula-far"
+why = "the Skulltula clings 5.7 m over the cow pen behind Impa's House; from the pen the Hookshot kills it and brings its token back"
+evidence = [
+    "play (playtest 2026-12-06, a slot): from the pen at -41.0, 107.5, 114.9 a Hookshot hit the Skulltula (at -38.7, 114.5, 115.5) and the token count went from 0 to 1",
+    "Archipelago: Kak GS Above Impas House in Kak Impas Rooftop, can_use(Hookshot) and at_night; Ship the same",
+]

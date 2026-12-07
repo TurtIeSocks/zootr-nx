@@ -78,6 +78,14 @@ guess = true
 
 [[link]]
 from = "b"
+to = "q"
+needs = "always"
+via = "climb"
+why = "confirmed: the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+guess = true
+
+[[link]]
+from = "b"
 to = "v"
 needs = "jump"
 via = "jump"
@@ -93,10 +101,18 @@ why = "climb 4994701066556422173"
 
 [[link]]
 from = "b"
+to = "z"
+needs = "hookshot"
+via = "hookshot"
+why = "confirmed: the Hookshot takes Link up the vines beside Impa's House to her roof, and across the rooftops to the ledge behind it, which opens into the cow pen"
+guess = true
+
+[[link]]
+from = "b"
 to = "ab"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "c"
@@ -186,6 +202,14 @@ to = 1
 needs = "jump"
 via = "jump"
 why = "gap 1.2 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "q"
+to = "b"
+needs = "always"
+via = "climb"
+why = "confirmed: back down the windmill's ladder"
 guess = true
 
 [[link]]
@@ -306,13 +330,13 @@ why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' floa
 [[link]]
 from = "ab"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "ab"
 to = "k"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"

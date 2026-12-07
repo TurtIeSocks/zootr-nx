@@ -1,0 +1,14 @@
+# The windmill's heart piece sits in an alcove high on the wall. The child
+# fetches it from the stairs.
+[[check]]
+hash = 13389209437182306002
+part = "q"
+needs = "fetch"
+why = "the heart piece's alcove sits 5 m over the windmill's stairs, where the child throws the Boomerang to bring it back"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/kakariko-village.md:363): as a child, throw the Boomerang at it from the stairs",
+    "guide (raw/thewayfinder/kakariko-shadow.md:145): ride the rotating platform, hop onto a stone block, and throw the Boomerang at the piece in the alcove high on the wall",
+    "Archipelago: can_use(Boomerang) for the child",
+    "game data: the heart piece at 1.5, 108.9, 37.5; the stairs' part q at 15.3, 103.8, 46.2",
+]

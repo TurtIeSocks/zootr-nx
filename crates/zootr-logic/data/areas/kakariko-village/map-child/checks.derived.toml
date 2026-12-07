@@ -3,60 +3,60 @@
 [[check]]
 hash = 35339038829944767
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 610633925189690236
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 3252450751793784313
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 4733558664880481899
-needs = "always"
-why = "in reach from its room"
+needs = "break-grass"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 6195808453148783180
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 7677963516305772491
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "it pops out and drops 7.2 m to its room's floor, within a blade's reach"
 part = "b"
 
 [[check]]
 hash = 8015913209367877534
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 10165937155993394562
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 11629189455828560791
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "1.0 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 14107117960174262321
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.9 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
@@ -68,14 +68,14 @@ part = "b"
 
 [[check]]
 hash = 15314554401574296838
-needs = "melee or explosives or hammer or slingshot or bow or boomerang or hookshot or dins-fire"
+needs = "kill-gold-skulltula"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
 hash = 17991454493447452409
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
@@ -135,25 +135,25 @@ part = "x"
 [[check]]
 hash = 700577879275312973
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "y"
 
 [[check]]
 hash = 3252807497395580785
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "y"
 
 [[check]]
 hash = 14122332566338914320
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "y"
 
 [[check]]
 hash = 18078110404684471865
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "y"
 
 [[check]]

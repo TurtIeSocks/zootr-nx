@@ -87,9 +87,9 @@ why = "climb 3794574262151245375"
 [[link]]
 from = "b"
 to = "ab"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "c"
@@ -299,13 +299,13 @@ why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' floa
 [[link]]
 from = "ab"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "ab"
 to = "l"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
