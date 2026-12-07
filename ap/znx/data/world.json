@@ -10694,17 +10694,7 @@
         {
           "place": "ganons-castle-adult",
           "rule": {
-            "all": [
-              {
-                "count": 1,
-                "items": [
-                  "Golden Gauntlets"
-                ]
-              },
-              {
-                "ref": 29
-              }
-            ]
+            "ref": 29
           }
         }
       ],
@@ -46839,6 +46829,16 @@
     },
     {
       "from": "ganons-castle-adult",
+      "rule": {
+        "count": 1,
+        "items": [
+          "Hover Boots"
+        ]
+      },
+      "to": "ganons-castle-room-01c-adult"
+    },
+    {
+      "from": "ganons-castle-adult",
       "rule": true,
       "to": "inside-ganons-castle-adult"
     },
@@ -46846,6 +46846,21 @@
       "from": "ganons-castle-adult",
       "rule": true,
       "to": "market-adult"
+    },
+    {
+      "from": "ganons-castle-room-01c-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "ganons-castle-room-01c-adult",
+      "rule": {
+        "count": 1,
+        "items": [
+          "Hover Boots"
+        ]
+      },
+      "to": "ganons-castle-adult"
     },
     {
       "from": "gerudo-fortress-adult",
@@ -65477,6 +65492,7 @@
     "forest-temple-room-26-adult",
     "forest-temple-room-27-adult",
     "forest-temple-room-29-adult",
+    "ganons-castle-room-01c-adult",
     "gerudo-fortress-room-01d-adult",
     "gerudo-fortress-room-01e-adult",
     "gerudo-fortress-room-01g-adult",
