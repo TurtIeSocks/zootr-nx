@@ -20,3 +20,24 @@ evidence = [
     "both references: Ship enters Lobby Switch from the Torch Room only with a fire source and a torch; Archipelago asks Sticks or Din's Fire there",
     "issue #646: with the stick bag shuffled and no fire, a player found no way past the torch room",
 ]
+
+# The way back across the lavafall's rock is walled too.
+[[link]]
+to = 5
+needs = "never"
+via = "walk"
+why = "the lavafall's rock walls this room off from the Lizalfos room"
+evidence = [
+    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
+    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
+]
+
+[[link]]
+to = 5
+needs = "never"
+via = "jump"
+why = "the 0.8 m gap is at the same rock wall as the walk"
+evidence = [
+    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
+    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
+]

@@ -1,0 +1,23 @@
+# Settled by play.
+
+# The torch room meets this room only across the lavafall's rock: the
+# navmesh's 5 edges run through it. Link leaves west by the shutters.
+[[link]]
+to = 8
+needs = "never"
+via = "walk"
+why = "the lavafall's rock walls the torch room off from this room; the way west is the shutters the Lizalfos fight opens"
+evidence = [
+    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
+    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
+]
+
+[[link]]
+to = 8
+needs = "never"
+via = "jump"
+why = "the 0.8 m gap is at the same rock wall as the walk"
+evidence = [
+    "playtest 2026-12-07 (dc-lizalfos-shutters): with the Lizalfos alive, a rock wall stops Link at the lavafall (66.7, 99, -47.5), and the low floor (61, 97, -45) ends in a pocket behind the lavafall rock with walls and a 32 m drop; neither leads into the torch room (frames f025, lowfloor)",
+    "guides (raw/nintendolife/dodongos-cavern.md:87, raw/zeldadungeon/dodongos-cavern.md:117): the room is a Lizalfos fight that opens the west door",
+]

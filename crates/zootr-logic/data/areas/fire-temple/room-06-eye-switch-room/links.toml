@@ -8,3 +8,17 @@ why = "rooms 6 and 16 meet only at the shuttered doorway: the jump runs through 
 evidence = [
     "game data: the jump's arc runs along the passage at z 1.1, 0.25 m past the end of Switch Shutter A 02 6545418845981059466 and Fire Temple Switch Shutter A 01 14097512838582689444, in the doorway's slot; derive clips arcs against a shutter's footprint with no sideways margin, so it missed them",
 ]
+
+# The south door, unlocked, leads into the fire wall room. Derive labels
+# the floor on both sides of it room 16's, so its walk from room 6 went
+# by the eye switch's shutters instead.
+[[link]]
+to = 16
+needs = "always"
+via = "walk"
+why = "the passage's south door opens onto the fire wall room with no key or switch; the eye switch's shutters keep only the compass's enclosure"
+evidence = [
+    "game data: Fire Temple Door A 01 11098823977820063202 at 42.7, 147.0, 8.8 has no lock or shutter; the floor on both sides (faces 695 at 42.0, 147.0, 7.0 and 3465 at 41.4, 147.0, 10.9) is labelled room 16's",
+    "guides (raw/ign/fire-temple.md:148-153, raw/game8/fire-temple.md:91-93, raw/zeldadungeon/fire-temple.md:90): the passage has a door to the south and the eye switch's sealed door to the west; behind the sealed door is the compass's chest, and the south door leads into the lava room",
+    "both references: Ship's Narrow Path Room reaches the Fire Wall Cage on the eye target and the Fire Wall Chase by its door",
+]

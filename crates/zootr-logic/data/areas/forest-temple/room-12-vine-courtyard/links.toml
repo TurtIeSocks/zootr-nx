@@ -41,6 +41,22 @@ evidence = [
     "game data: the ledge's walk floor 1285 lies at y 107, the courtyard's floor at y 99.1",
 ]
 
+# The block room's door is on the upper ledge, between two shutters. The
+# doorway's floor is a part of its own that no spot names, so derive's walk
+# through it left from the courtyard floor's part. The ledge's own way in
+# is left out: the ledge is reached only past the block room, so nothing
+# is lost.
+[[link]]
+to = 6
+needs = "never"
+via = "walk"
+why = "the courtyard's floor reaches the block room only through the upper ledge's door, 7.9 m above it"
+evidence = [
+    "game data: the only arcs between rooms 12 and 6 cross the ledge's door: the ledge's face 1413 (-48.8, 107.0, -13.5) to the doorway's 2931 (-48.3, 107.0, -12.9) through Switch Shutter A 02 12119757978883278710, then on to room 6's 1384 (-48.5, 107.0, -12.2) through it and Forest Temple Switch Shutter A 03 9521508169413026823; 2931 is a part of its own that no spot names",
+    "guides (raw/ign/forest-temple.md:215, raw/ign/forest-temple.md:239, raw/zeldadungeon/forest-temple.md:169-172): Link comes out on the ledge from the floors above and takes its southern door back into the block room",
+    "both references: Ship joins the Block Push Room's courtyard alcove to the NW Courtyard Upper alone, and Archipelago's NW Outdoors has no way into the Block Push Room",
+]
+
 # The drain switch's ledge: a hookshot target hangs over it, but the
 # ledge's own slab hides it from the courtyard floor within the Longshot's
 # reach.
