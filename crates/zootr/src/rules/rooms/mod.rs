@@ -495,6 +495,10 @@ pub(super) trait Entry {
     {
         None
     }
+    /// Its rule, as written and parsed, where it has one.
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        None
+    }
     /// A confirmed entry with no evidence: a guess where it can be one.
     fn unproven(&mut self) -> Result<()> {
         bail!(
@@ -516,6 +520,9 @@ impl Entry for Link {
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())
+    }
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
     }
     fn key(&self) -> String {
         let to = room_part(self.to, self.to_part);
@@ -545,6 +552,9 @@ impl Entry for Check {
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())
+    }
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
     }
     fn key(&self) -> String {
         format!("check {}", self.hash)
@@ -579,6 +589,9 @@ impl Entry for Flag {
     fn unproven(&mut self) -> Result<()> {
         self.guess = true;
         Ok(())
+    }
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
     }
     fn key(&self) -> String {
         format!("flag {}", self.word())
@@ -645,6 +658,21 @@ impl Entry for Knowledge {
     }
 }
 
+/// A derived link, check or flag rule one of yours replaced at a leaf:
+/// what the derive benchmark sets against yours.
+#[derive(Debug)]
+pub struct Overruled {
+    /// Its key at the leaf.
+    pub key: String,
+    /// Yours, as written and parsed.
+    pub needs: String,
+    pub expr: Expr,
+    pub evidence: Vec<String>,
+    pub origin: Origin,
+    /// The derived rule it replaced, as written and parsed.
+    pub derived: (String, Expr),
+}
+
 /// One room, your entries laid over its derived ones.
 #[derive(Debug)]
 pub struct Room {
@@ -662,6 +690,8 @@ pub struct Room {
     pub live: bool,
     /// Its entries of yours that name a spot, for derive.
     pub spots: Spots,
+    /// Each derived rule one of yours replaced here.
+    pub overruled: Vec<Overruled>,
 }
 
 /// A dungeon's folder name: its map's name in kebab case.

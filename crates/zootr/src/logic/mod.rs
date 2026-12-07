@@ -18,6 +18,7 @@ use crate::{cows, gates, gifts, shops};
 
 pub mod added;
 pub mod always;
+pub mod benchmark;
 pub mod bypass;
 mod exits;
 mod fewest;

@@ -221,6 +221,7 @@ mod tests {
             file,
             live: true,
             spots: Default::default(),
+            overruled: vec![],
         }
     }
 

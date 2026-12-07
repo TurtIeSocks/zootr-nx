@@ -134,6 +134,20 @@ pub(super) enum LogicCommand {
         /// `graveyard`).
         area: Option<String>,
     },
+    /// Each hand link, check and flag in a room folder against the derived
+    /// entry it replaced, by the item sets that meet each: match, derive
+    /// looser (a leak) or stricter (a missed route), with what derive
+    /// lacks and how strong the hand entry's evidence is. A summary by
+    /// place, cause and evidence, then the rows.
+    Benchmark {
+        /// One place, by its folder under `areas/` (`dodongos-cavern`).
+        place: Option<String>,
+        /// Another checkout (or its logic data folder): its room folders'
+        /// hand entries that differ from this one's, judged against this
+        /// build's derived entries and scored apart. Only read.
+        #[arg(long, value_name = "DIR")]
+        held_out: Option<std::path::PathBuf>,
+    },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,

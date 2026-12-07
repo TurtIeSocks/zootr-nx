@@ -1,0 +1,204 @@
+//! What the benchmark reads off a hand entry's words (derive benchmark
+//! spec): how strong its label is, from its evidence, and the cause of a
+//! non-match, from what the stricter need has that the other lacks.
+
+use std::collections::BTreeSet;
+
+use crate::rules::Expr;
+
+/// How strong a hand entry is as a label, from its evidence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Label {
+    /// A line is a playtest or play.
+    Play,
+    /// No play, and a line is game data.
+    Data,
+    /// No play or data: Archipelago or Ship, with or without a guide.
+    Refs,
+    /// None of those: a guide alone, a call, or no evidence.
+    Other,
+}
+
+impl Label {
+    pub const ALL: [Label; 4] = [Label::Play, Label::Data, Label::Refs, Label::Other];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Label::Play => "play",
+            Label::Data => "data",
+            Label::Refs => "refs",
+            Label::Other => "other",
+        }
+    }
+
+    /// The strongest kind among `evidence`'s lines.
+    pub fn of(evidence: &[String]) -> Label {
+        let lines: Vec<String> = evidence.iter().map(|l| l.trim().to_lowercase()).collect();
+        let any = |f: fn(&str) -> bool| lines.iter().any(|l| f(l));
+        if any(play) {
+            Label::Play
+        } else if any(data) {
+            Label::Data
+        } else if any(refs) {
+            Label::Refs
+        } else {
+            Label::Other
+        }
+    }
+}
+
+/// A line from play: `playtest 2026-11-29, ...`, `play (2026-12-07, ...)`,
+/// `Played ...`, a live run, or a dated playtest cited inside the line.
+fn play(line: &str) -> bool {
+    line.starts_with("play")
+        || line.starts_with("live 20")
+        || line.contains("playtest 20")
+        || line.contains("playtest (20")
+}
+
+/// A line from the game's data, read directly or through a tool on it.
+fn data(line: &str) -> bool {
+    ["game data", "data:", "flagmap", "logic explain"]
+        .iter()
+        .any(|p| line.starts_with(p))
+}
+
+/// A line from the references.
+fn refs(line: &str) -> bool {
+    ["archipelago", "ship", "both references"]
+        .iter()
+        .any(|p| line.starts_with(p))
+}
+
+/// What derive would have to model to match, by the words a need adds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Cause {
+    Songs,
+    Enemies,
+    Flags,
+    Reach,
+    Hazards,
+    Blocks,
+    Events,
+    Geometry,
+    /// Words none of the above names, or the same words joined otherwise.
+    Other,
+}
+
+impl Cause {
+    pub const ALL: [Cause; 9] = [
+        Cause::Songs,
+        Cause::Enemies,
+        Cause::Flags,
+        Cause::Reach,
+        Cause::Hazards,
+        Cause::Blocks,
+        Cause::Events,
+        Cause::Geometry,
+        Cause::Other,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Cause::Songs => "songs",
+            Cause::Enemies => "enemies",
+            Cause::Flags => "flags",
+            Cause::Reach => "reach",
+            Cause::Hazards => "hazards",
+            Cause::Blocks => "blocks",
+            Cause::Events => "events",
+            Cause::Geometry => "geometry",
+            Cause::Other => "other",
+        }
+    }
+
+    /// The cause of a non-match: `never` in the stricter need `more` is
+    /// geometry (a doorway or a gap). Else the first cause, in the
+    /// spec's order, among the words `more` has that `less` lacks, or
+    /// among all of `more`'s when it adds none.
+    pub fn of(more: &Expr, less: &Expr) -> Cause {
+        let (mut m, mut l) = (BTreeSet::new(), BTreeSet::new());
+        words(more, &mut m);
+        words(less, &mut l);
+        if m.contains("never") {
+            return Cause::Geometry;
+        }
+        let added: BTreeSet<&str> = m.difference(&l).copied().collect();
+        let from = if added.is_empty() { &m } else { &added };
+        (from.iter().filter_map(|w| word(w)).min()).unwrap_or(Cause::Other)
+    }
+}
+
+fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
+    match expr {
+        Expr::Word(w) => {
+            out.insert(w);
+        }
+        Expr::All(es) | Expr::Any(es) => es.iter().for_each(|e| words(e, out)),
+    }
+}
+
+/// The cause a word stands for, if any.
+fn word(word: &str) -> Option<Cause> {
+    let head = word.split_once(':').map_or(word, |(h, _)| h);
+    Some(match head {
+        "zeldas-lullaby" | "song-of-time" | "scarecrow" | "sarias-song" | "song-of-storms"
+        | "eponas-song" => Cause::Songs,
+        "boomerang" | "slingshot" | "bow" | "shoot" | "projectile" | "defeat" | "melee"
+        | "flare-dancer" | "stun-scrub" | "beat-deku-scrub" | "knock-down" => Cause::Enemies,
+        w if w.starts_with("kill-") => Cause::Enemies,
+        "flag" | "far-switch" => Cause::Flags,
+        "hookshot" | "longshot" | "hover-boots" => Cause::Reach,
+        "zora-tunic" | "iron-boots" | "blue-fire" | "lens" | "goron-tunic" | "mask-of-truth" => {
+            Cause::Hazards
+        }
+        "push" | "smash" | "explosives" | "hammer" | "bombs" | "bombchus" | "lift"
+        | "silver-gauntlets" | "gold-gauntlets" | "goron-bracelet" | "bomb-flower" => Cause::Blocks,
+        "pass-gerudo-guards" | "event" | "beat" | "kakariko-gate-open" | "trials-cleared"
+        | "courtyard" | "fortress-side" | "mask-shop" => Cause::Events,
+        "jump" | "swim" | "dive" | "silver-scale" | "crater-gap" | "valley-crossing" | "child"
+        | "adult" => Cause::Geometry,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rules::parse;
+
+    fn lines(ls: &[&str]) -> Vec<String> {
+        ls.iter().map(|l| (*l).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_label_is_the_strongest_kind_of_evidence() {
+        let ref_line = "Ship: the room's exit needs the hookshot";
+        let data_line = "game data: a fire wall at 1.0, 2.0, 3.0";
+        assert_eq!(Label::of(&lines(&[ref_line])), Label::Refs);
+        assert_eq!(Label::of(&lines(&[ref_line, data_line])), Label::Data);
+        let play_line = "playtest 2026-11-29, a slot: the wall held";
+        assert_eq!(
+            Label::of(&lines(&[ref_line, data_line, play_line])),
+            Label::Play
+        );
+        let cited = "as Pot 1: playtest 2026-11-30 (a round) and both references";
+        assert_eq!(Label::of(&lines(&[cited])), Label::Play);
+        let guide = "guide (raw/fake/fake-temple.md:12): take the left door";
+        assert_eq!(Label::of(&lines(&[guide])), Label::Other);
+        assert_eq!(Label::of(&[]), Label::Other);
+    }
+
+    #[test]
+    fn a_cause_is_read_off_the_words_the_stricter_need_adds() {
+        let of = |more: &str, less: &str| Cause::of(&parse(more).unwrap(), &parse(less).unwrap());
+        assert_eq!(of("hookshot and zeldas-lullaby", "hookshot"), Cause::Songs);
+        assert_eq!(of("flag:#0000002a or bow", "always"), Cause::Enemies);
+        assert_eq!(of("flag:#0000002a", "always"), Cause::Flags);
+        assert_eq!(of("kill-fake", "always"), Cause::Enemies);
+        assert_eq!(of("never", "always"), Cause::Geometry);
+        assert_eq!(of("push and lens", "lens or push"), Cause::Hazards);
+        assert_eq!(of("event:fake-note", "always"), Cause::Events);
+        assert_eq!(of("fake-word", "always"), Cause::Other);
+    }
+}

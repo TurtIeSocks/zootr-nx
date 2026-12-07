@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::load::{flags_named, parse_rules, unique};
 use super::tree::{self, Leaf, Tree};
-use super::{Entry, Expr, Flag, Knowledge, RoomFile, Spots};
+use super::{Entry, Expr, Flag, Knowledge, Overruled, RoomFile, Spots};
 use crate::rules::data::Origin;
 use crate::rules::defeat;
 
@@ -34,10 +34,14 @@ impl Found {
     }
 }
 
+/// The derived rules entries of yours replaced in one list, by slot.
+type Swapped = Vec<(usize, String, Expr)>;
+
 /// Your files from `leaf` up to its place laid over its derived room
 /// `base`, shallowest first, so the deepest is laid last and wins. What
 /// names a spot goes to `spots`, for derive. Each flag an entry names
-/// goes in `named`, and each entry's match in `found`.
+/// goes in `named`, each entry's match in `found`, and each derived rule
+/// one of yours replaced in `overruled`.
 pub(super) fn lay_leaf(
     tree: &Tree,
     leaf: &Leaf,
@@ -45,7 +49,9 @@ pub(super) fn lay_leaf(
     spots: &mut Spots,
     named: &mut Vec<(String, String, u32)>,
     found: &mut Found,
+    overruled: &mut Vec<Overruled>,
 ) -> Result<()> {
+    let (mut by_link, mut by_check, mut by_flag) = (Swapped::new(), Swapped::new(), Swapped::new());
     // Shallowest first, so the deepest is laid last and wins.
     for layer in tree.yours(leaf).into_iter().rev() {
         let Some(&(path, ..)) = layer.first() else {
@@ -131,8 +137,12 @@ pub(super) fn lay_leaf(
                 base.pushable.push(p);
             }
             file.check.iter_mut().for_each(|c| c.confirmed = true);
-            let mut out = lay_over(&mut base.link, std::mem::take(&mut file.link))?;
-            out.extend(lay_over(&mut base.check, std::mem::take(&mut file.check))?);
+            let mut out = lay_over(&mut base.link, std::mem::take(&mut file.link), &mut by_link)?;
+            out.extend(lay_over(
+                &mut base.check,
+                std::mem::take(&mut file.check),
+                &mut by_check,
+            )?);
             for f in &flags {
                 let drawn = (base.flag.iter()).any(|b| b.hash == f.hash && !b.defeats.is_empty());
                 ensure!(
@@ -142,13 +152,23 @@ pub(super) fn lay_leaf(
                     f.key()
                 );
             }
-            out.extend(lay_over(&mut base.flag, flags)?);
-            out.extend(lay_over(&mut base.bean, std::mem::take(&mut file.bean))?);
+            out.extend(lay_over(&mut base.flag, flags, &mut by_flag)?);
+            let mut none = Swapped::new();
+            out.extend(lay_over(
+                &mut base.bean,
+                std::mem::take(&mut file.bean),
+                &mut none,
+            )?);
             add(&mut base.knowledge, std::mem::take(&mut file.knowledge))?;
-            out.extend(lay_over(&mut base.exit, std::mem::take(&mut file.exit))?);
+            out.extend(lay_over(
+                &mut base.exit,
+                std::mem::take(&mut file.exit),
+                &mut none,
+            )?);
             out.extend(lay_over(
                 &mut base.arrival,
                 std::mem::take(&mut file.arrival),
+                &mut none,
             )?);
             Ok(out)
         };
@@ -156,15 +176,39 @@ pub(super) fn lay_leaf(
             found.note(origin, key, hit);
         }
     }
+    overruled.extend(pair(&base.link, by_link));
+    overruled.extend(pair(&base.check, by_check));
+    overruled.extend(pair(&base.flag, by_flag));
     Ok(())
+}
+
+/// Each entry of yours in `laid` beside the derived rule it replaced.
+fn pair<T: Entry>(laid: &[T], swapped: Swapped) -> impl Iterator<Item = Overruled> + '_ {
+    swapped.into_iter().filter_map(|(i, needs, expr)| {
+        let hand = &laid[i];
+        let (hand_needs, hand_expr) = hand.rule()?;
+        Some(Overruled {
+            key: hand.key(),
+            needs: hand_needs.to_owned(),
+            expr: hand_expr.clone(),
+            evidence: hand.evidence().to_vec(),
+            origin: hand.origin().clone(),
+            derived: (needs, expr),
+        })
+    })
 }
 
 /// Each of your entries in place of the derived entry with its key, or
 /// of every derived entry its key names loosely: a room link of yours
 /// that names no part stands for the room's every link to that room by
 /// that way, whatever part each leaves from (room parts spec: yours
-/// names parts by spot). Says of each whether it found one.
-fn lay_over<T: Entry>(base: &mut [T], yours: Vec<T>) -> Result<Vec<(Origin, String, bool)>> {
+/// names parts by spot). Says of each whether it found one, and puts
+/// each derived rule it replaces in `swapped`.
+fn lay_over<T: Entry>(
+    base: &mut [T],
+    yours: Vec<T>,
+    swapped: &mut Swapped,
+) -> Result<Vec<(Origin, String, bool)>> {
     unique(&yours)?;
     let mut out = vec![];
     for mut c in yours {
@@ -186,6 +230,12 @@ fn lay_over<T: Entry>(base: &mut [T], yours: Vec<T>) -> Result<Vec<(Origin, Stri
             continue;
         };
         out.push((c.origin().clone(), key, true));
+        for &i in &slots {
+            let derived = base[i].origin().path.ends_with(tree::DERIVED);
+            if let Some((needs, expr)) = base[i].rule().filter(|_| derived) {
+                swapped.push((i, needs.to_owned(), expr.clone()));
+            }
+        }
         for &i in rest {
             let mut copy = c
                 .copy()
@@ -201,7 +251,7 @@ fn lay_over<T: Entry>(base: &mut [T], yours: Vec<T>) -> Result<Vec<(Origin, Stri
 
 /// [`lay_over`], where each confirmed entry has to find a baseline one.
 pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> Result<()> {
-    for (origin, key, found) in lay_over(base, confirmed)? {
+    for (origin, key, found) in lay_over(base, confirmed, &mut Swapped::new())? {
         ensure!(found, "{origin}: confirmed {key} has no baseline entry");
     }
     Ok(())
@@ -296,6 +346,33 @@ mod tests {
             "the child's map keeps the place's"
         );
         assert_eq!(got[1][0], (1, "hammer".into()), "the adult's own wins");
+    }
+
+    /// The derive benchmark's pairs: under a deeper entry of yours too,
+    /// what each leaf keeps is the derived rule.
+    #[test]
+    fn each_leaf_keeps_the_derived_rule_one_of_yours_replaced() {
+        needs_names!();
+        let files = forest(&[
+            ("", &check(1, "bombs")),
+            ("map-adult/", &check(1, "hammer")),
+        ]);
+        let (mut rooms, _) = load(&pairs(&files)).unwrap();
+        rooms.sort_by_key(|r| std::cmp::Reverse(r.file.room));
+        let got: Vec<Vec<(&str, &str, &str)>> = (rooms.iter())
+            .map(|r| {
+                (r.overruled.iter())
+                    .map(|o| (o.key.as_str(), o.needs.as_str(), o.derived.0.as_str()))
+                    .collect()
+            })
+            .collect();
+        assert_eq!(
+            got,
+            [
+                [("check 1", "bombs", "slingshot")],
+                [("check 1", "hammer", "slingshot")],
+            ]
+        );
     }
 
     #[test]
