@@ -1,2 +1,5 @@
 name = "Dream World"
+# Not derived: the game ships no navmesh for the Boss Rush's rest room
+# (the boss stages each have one), so derive finds no floor to put its
+# chests on. Its checks.toml and links.toml are the whole logic.
 derived = false
