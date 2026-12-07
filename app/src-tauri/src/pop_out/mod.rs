@@ -7,10 +7,11 @@
 //! ([`watch`]). On the Mac a floating one is a non-activating panel
 //! ([`panel`]), and the menu bar has an Overlays menu ([`menu`]). The
 //! minimap overlay shows a check's card in a drawer beside it
-//! ([`drawer`]).
+//! ([`drawer`]). The ones open at quit open again at launch ([`kept`]).
 
 mod dock;
 pub(crate) mod drawer;
+mod kept;
 mod menu;
 mod overlay;
 mod pad;
@@ -27,6 +28,7 @@ use zootr_live::game_window::Frame;
 
 pub(crate) use dock::DockSide;
 pub(crate) use drawer::{Drawer, DrawerCard};
+pub(crate) use kept::{Kept, reopen as reopen_kept};
 pub(crate) use menu::{install as install_menu, picked as menu_picked};
 pub(crate) use overlay::{OnGame, OverlayShape};
 pub(crate) use pad::PadPressed;
@@ -108,8 +110,8 @@ pub(crate) fn window_config<'a>(app: &'a AppHandle, label: &str) -> Res<&'a Wind
 /// Closes every pop out once the main window is gone, so the app quits
 /// with it: an overlay hidden while there's no game is still a window,
 /// and kept the app running with nothing to show and no main window for
-/// the Dock icon to bring back. Pop outs aren't reopened at launch, so
-/// none outlives the app. Each closes as a window (its CloseRequested).
+/// the Dock icon to bring back. Each closes as a window (its
+/// CloseRequested), and stays listed to open again at launch ([`kept`]).
 pub(crate) fn close_with_main(app: &AppHandle) {
     let Some(main) = app.get_webview_window("main") else {
         return;
@@ -117,6 +119,7 @@ pub(crate) fn close_with_main(app: &AppHandle) {
     let app = app.clone();
     main.on_window_event(move |event| {
         if let WindowEvent::Destroyed = event {
+            app.state::<Kept>().quit();
             for (label, window) in app.webview_windows() {
                 if label != "main"
                     && let Err(e) = window.close()
@@ -137,6 +140,7 @@ pub(crate) fn open(app: &AppHandle, label: &str) -> Res<()> {
         return window.set_focus().map_err(|e| e.to_string());
     }
     let window = build(app, label, saved_mode(label) != PopMode::Window)?;
+    app.state::<Kept>().opened(app, label);
     menu::refresh(app, None);
     let (app, label) = (app.clone(), label.to_string());
     window.on_window_event(move |event| {
@@ -183,6 +187,7 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
             {
                 log::warn!("{label} closes as a panel: {e}");
             }
+            app.state::<Kept>().closed(&app, &label);
         }
         WindowEvent::Destroyed => panel::forget(&app, &label),
         _ => {}
