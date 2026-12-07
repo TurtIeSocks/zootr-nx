@@ -261,6 +261,24 @@ key = "ba"
 at = "-1.6637369,101.52832,13.432292"
 why = "derived: a walk of 1 faces"
 
+[[grotto]]
+mouth = "21.394,103.00225,23.154"
+parts = ["h", "ag"]
+checks = [9622128545943056087]
+stones = []
+
+[[grotto]]
+mouth = "21.47,102.93114,11.2"
+parts = ["n"]
+checks = [16912540161937823130]
+stones = []
+
+[[grotto]]
+mouth = "4,101.44205,5.75"
+parts = ["l"]
+checks = []
+stones = []
+
 [[arrival]]
 hash = 0xc027ed11
 name = "Graveyard Child Entrance Pos"

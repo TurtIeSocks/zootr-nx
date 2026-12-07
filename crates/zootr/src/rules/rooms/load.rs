@@ -39,7 +39,10 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
                     .iter()
                     .chain(&file.arrival)
                     .map(|s| (s.key(), s.part)),
-            );
+            )
+            .chain((file.grotto.iter()).flat_map(|g| {
+                (g.parts.iter()).map(|&p| (format!("grotto at {}", g.mouth), Some(p)))
+            }));
         for (key, part) in named {
             let p = part_of(part);
             ensure!(

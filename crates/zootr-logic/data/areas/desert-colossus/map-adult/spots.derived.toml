@@ -186,6 +186,12 @@ key = "al"
 at = "-48.640137,100.42562,-32.503742"
 why = "derived: a walk of 32 faces"
 
+[[grotto]]
+mouth = "-115.50042,94.00233,-26.73294"
+parts = ["k"]
+checks = [1186167733408299582]
+stones = []
+
 [[exit]]
 hash = 0x3caaf2fb
 name = "Hounted Wasteland Adult Hounted Wasteland From Desert Colossus"

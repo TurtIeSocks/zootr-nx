@@ -171,6 +171,12 @@ key = "ai"
 at = "-1.6580404,113.1875,30.500814"
 why = "derived: a walk of 15 faces"
 
+[[grotto]]
+mouth = "-51.93417,121.575,-62.82253"
+parts = ["h"]
+checks = [14818888396401495482]
+stones = []
+
 [[exit]]
 hash = 0x34d7634c
 name = "Hyrule Field Child Hyrule Field Front Of Lost Wood Bridge"

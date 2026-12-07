@@ -386,6 +386,12 @@ key = "bz"
 at = "8.157552,109.927086,-89.85547"
 why = "derived: a walk of 6 faces"
 
+[[grotto]]
+mouth = "33.15358,112.614,-67.79717"
+parts = ["ax"]
+checks = [1503765887478653725, 10448629319757216336, 12401477347800941236, 13384456307225149229, 16619432200060282313]
+stones = []
+
 [[exit]]
 hash = 0x361ffc5c
 name = "Gerudo Training Ground Gerudo Training Ground From Gerudo Fortress"

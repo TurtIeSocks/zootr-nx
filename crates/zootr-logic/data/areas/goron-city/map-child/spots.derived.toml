@@ -272,6 +272,12 @@ key = "bc"
 at = "-40.0601,113.85758,-6.422689"
 why = "derived: a walk of 2 faces"
 
+[[grotto]]
+mouth = "-42.203,112.692055,29.29"
+parts = ["g"]
+checks = [9159710900681116662, 10944569637726152230]
+stones = []
+
 [[exit]]
 hash = 0xb0cd4191
 name = "Death Mountain Trail Child Mountain Trail Goron City Side"

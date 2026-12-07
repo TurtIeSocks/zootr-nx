@@ -156,6 +156,18 @@ key = "af"
 at = "49.015625,95.171875,6.455729"
 why = "derived: a walk of 8 faces"
 
+[[grotto]]
+mouth = "11.452438,90.52052,36.45343"
+parts = ["q", "ae"]
+checks = [6463521162691873710]
+stones = []
+
+[[grotto]]
+mouth = "-45.273407,101.14693,-29.028608"
+parts = ["g", "ac"]
+checks = [946934829814115422, 6205043616869463865, 9231973890535833762, 13179280208744162657, 14928885472468269852, 17750686910716887133]
+stones = []
+
 [[exit]]
 hash = 0x89f04cf2
 name = "Hyrule Field Child Hyrule Field Front Of Gerudo Valley"

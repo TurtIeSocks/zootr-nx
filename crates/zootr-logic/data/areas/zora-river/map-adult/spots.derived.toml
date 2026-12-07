@@ -201,6 +201,24 @@ key = "ao"
 at = "7.3284507,114.18978,-16.326822"
 why = "derived: a walk of 4 faces"
 
+[[grotto]]
+mouth = "-15.744541,115.204,14.834365"
+parts = ["y"]
+checks = [6791647991070983026, 8838426083116998768]
+stones = [18404980426650552005]
+
+[[grotto]]
+mouth = "-78.05296,99.14897,-16.790943"
+parts = ["w"]
+checks = [4776081376285256939, 8953658065056150046, 10869334366827386783, 12253865241549498327]
+stones = [16659056596685258269]
+
+[[grotto]]
+mouth = "5.1760917,114.22454,-16.274473"
+parts = ["ae"]
+checks = []
+stones = []
+
 [[exit]]
 hash = 0xdbd56575
 name = "Hyrule Field Adult Hyrule Field Front Of Zora River Under Water"

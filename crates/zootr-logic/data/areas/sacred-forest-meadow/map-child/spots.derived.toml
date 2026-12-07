@@ -106,6 +106,18 @@ key = "v"
 at = "3.4328125,82.248436,68.625"
 why = "derived: a walk of 140 faces"
 
+[[grotto]]
+mouth = "-1.6318251,100,51.164536"
+parts = ["v"]
+checks = [7995233962349162969]
+stones = []
+
+[[grotto]]
+mouth = "1.333706,114.389,-85.46911"
+parts = ["d", "u"]
+checks = [1764383515296652106]
+stones = [8170997341683606477]
+
 [[exit]]
 hash = 0x715f3e8b
 name = "Forest Temple Forest Temple"

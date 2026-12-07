@@ -410,7 +410,9 @@ mod tests {
         assert_eq!(keys("flags"), ["bean", "flag", "keeper", "source"]);
         assert_eq!(
             keys("spots"),
-            ["arrival", "exit", "floor", "hot", "part", "room", "wall"]
+            [
+                "arrival", "exit", "floor", "grotto", "hot", "part", "room", "wall"
+            ]
         );
         assert_eq!(keys("actors"), ["knowledge", "pushable"]);
         // A check is the room layer's or a hand rule's, never a mix.

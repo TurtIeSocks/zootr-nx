@@ -126,6 +126,24 @@ key = "z"
 at = "5.231771,96.4423,-79.69824"
 why = "derived: a walk of 105 faces"
 
+[[grotto]]
+mouth = "-1.6318251,100,51.164536"
+parts = ["u"]
+checks = [7995233962349162969]
+stones = []
+
+[[grotto]]
+mouth = "-4.1511016,100.04277,1.9202919"
+parts = ["v"]
+checks = []
+stones = []
+
+[[grotto]]
+mouth = "1.333706,114.389,-85.46911"
+parts = ["c", "j", "y", "z"]
+checks = [1764383515296652106]
+stones = [8170997341683606477]
+
 [[exit]]
 hash = 0x61d7b4f7
 name = "Lost Wood Adult Lost Wood Front Of Sacred Forest Meadow"

@@ -27,6 +27,46 @@
       ],
       "type": "object"
     },
+    "Grotto": {
+      "additionalProperties": false,
+      "description": "A grotto under a hole in an area's map (grotto pins spec): the\nentrance marker in its mouth, the parts under it (the one Link lands\nin first), and the checks and named gossip stones in it, each stone by\nits name's [`crate::known::hash`]. Derive writes it; a wrong one is a\nderive fix.",
+      "properties": {
+        "checks": {
+          "default": [],
+          "items": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "mouth": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "pattern": "^[a-z]+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "stones": {
+          "default": [],
+          "items": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "mouth",
+        "parts"
+      ],
+      "type": "object"
+    },
     "Part": {
       "additionalProperties": false,
       "description": "One part of a room past its main one (room parts spec, parts by\nhand): the floor Link walks both ways from `at`. A confirmed file\nnames it; derive writes it into the baseline.",
@@ -154,6 +194,12 @@
     "floor": {
       "items": {
         "$ref": "#/definitions/FloorClaim"
+      },
+      "type": "array"
+    },
+    "grotto": {
+      "items": {
+        "$ref": "#/definitions/Grotto"
       },
       "type": "array"
     },
