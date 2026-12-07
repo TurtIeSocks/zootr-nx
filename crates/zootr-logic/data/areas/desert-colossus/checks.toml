@@ -161,16 +161,20 @@ evidence = [
     "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): from the planted soil at -157.6, 96.1, 17.3 the leaf rose and flew east; on its way back west it passed -135.3, 97.1, 9.4 and rose to the arch (-141.1, 101.6, 10.4), where Link stepped off with no jump to -137.0, 103.6, 10.1 and took the heart piece; a second ride did the same",
 ]
 
-# On the far platform the ride from the colossus's soil passes.
+# On the northwest ledge where the Guays circle, which the bean plant's
+# ride doesn't pass: the Hookshot pulls its token down from the sand, and
+# so does the Boomerang where the adult can use it (Both Ages).
 [[check]]
 hash = 15057756765324812936
-# The adult's two Skulltulas: one on the northwest ledge the bean plant
-# passes, where the Guays circle, one on the cliff by the sand fall east
-# of the temple. Neither has OoTR's tree beside it.
+# The adult's two Skulltulas: one on the northwest ledge, one on the
+# cliff by the sand fall east of the temple. Neither has OoTR's tree
+# beside it.
 name = "Colossus GS Hill" # guess: the ledge reached by bean plant or Longshot, as OoTR's Hill one is
-needs = "magic-beans"
+needs = "hookshot or boomerang"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed): the bean plant's ride never passes this ledge; from the sand the Hookshot gets the token, and the Boomerang does too where the adult can use it",
+]
 
 # The seven rocks on the Colossus's raised ledge, in each age's map. Only
 # the ride from the colossus's soil reaches the ledge (maintainer,
