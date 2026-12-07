@@ -314,7 +314,8 @@ mod tests {
         world.pass(QUICK.minute * 3);
         let args = json!({ "question": 1, "verdict": "no", "frames": [frame], "note": "the fake door stayed shut" });
         call(&client, "answer", args).await;
-        let surprises = json!({ "surprises": ["the fake door has no handle"] });
+        let surprises =
+            json!({ "start": "fake-run", "surprises": ["the fake door has no handle"] });
         let said = call(&client, "finish", surprises).await;
         let report = &said["evidence"]["report"];
         assert!(
@@ -371,7 +372,12 @@ mod tests {
         let (client, ..) = client(server, pending()).await;
         let started = call(&client, "start", json!({ "name": "fake-other" })).await;
         assert_eq!(started["kind"], "done", "{started}");
-        let said = call(&client, "finish", json!({ "surprises": [] })).await;
+        let said = call(
+            &client,
+            "finish",
+            json!({ "start": "fake-other", "surprises": [] }),
+        )
+        .await;
         let path = said["evidence"]["report"]["path"].as_str().unwrap();
         let md = std::fs::read_to_string(path).unwrap();
         let line = "- Build: fake-branch at abc1234, 3 files changed since\n";

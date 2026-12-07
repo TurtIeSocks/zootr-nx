@@ -22,3 +22,5 @@ The control card: what each button does in the game.
 - LS click: nothing.
 
 Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not. The Megaton Hammer swings on a short ZR tap.
+
+Ending: call finish with start set to the NAME you gave start (finish start=NAME). A different name is refused and leaves that run going. A refused start means your run never began: don't call finish, stop and report the refusal.

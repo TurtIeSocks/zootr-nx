@@ -163,7 +163,11 @@ impl Runner {
         if let Some(checked) = checked
             && checked.name != name
         {
-            let why = format!("this run is {}'s: one server runs one start", checked.name);
+            let why = format!(
+                "this run is {}'s: one server runs one start; your run never began: don't call \
+                 finish; stop and report this refusal",
+                checked.name
+            );
             return Said::refused("another start", why);
         }
         loop {
@@ -408,7 +412,7 @@ mod tests {
     async fn finish_and_state_before_any_start_say_the_same() {
         let (server, _) = served(SENSE, QUICK);
         let (client, ..) = client(server, pending()).await;
-        let finish = call(&client, "finish", json!({})).await;
+        let finish = call(&client, "finish", json!({ "start": "fake-run" })).await;
         let state = call(&client, "state", json!({})).await;
         assert_eq!(finish["outcome"], "no run", "{finish}");
         assert_eq!(

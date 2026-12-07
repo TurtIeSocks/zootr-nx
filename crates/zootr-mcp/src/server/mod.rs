@@ -140,6 +140,10 @@ pub struct Named {
 /// `finish`'s argument.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Finishing {
+    /// The start this run began with: the NAME you gave `start`. A
+    /// different name is refused and the run goes on. For example
+    /// `door-opens`.
+    pub start: String,
     /// What surprised you in the run, each a plain fact. For example
     /// `["the door opened before the switch was hit"]`.
     #[serde(default)]
@@ -340,7 +344,7 @@ impl Server {
     }
 
     #[tool(
-        description = "End the run: quit the game it booted, give the slot back, and write the run's report with your surprises. Answers with the report's path and its summary. Nothing works after it."
+        description = "End the run you began: quit the game it booted, give the slot back, and write the run's report with your surprises. Takes the start's NAME you gave start, and ends the run only when it is the running start's: any other name is refused and the run goes on. Never call it when your start was refused. Answers with the report's path and its summary. Nothing works after it."
     )]
     async fn finish(
         &self,
@@ -350,7 +354,9 @@ impl Server {
         let args = json!(finishing);
         let runner = self.runner.clone();
         let work = move |line: &mut Option<Run>| {
-            crate::timings::call("finish", || runner.finish(line, finishing.surprises))
+            crate::timings::call("finish", || {
+                runner.finish(line, &finishing.start, finishing.surprises)
+            })
         };
         let left = || Said::gave_up("cancelled", "the finish goes on to its end");
         let said = (self.frame)
@@ -494,8 +500,8 @@ fn instructions() -> String {
     format!(
         "Plays the game for one player: each tool reads or acts on the run's game, and every \
          answer has one shape (kind, outcome, why, evidence, link, open, frame, clock). A run \
-         begins with start and ends with finish. The senses ({senses}) and answer work past the \
-         run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
+         begins with start NAME and ends with finish, giving the same NAME as its start. The \
+         senses ({senses}) and answer work past the run's box. The acts ({acts}) don't, nor past the open question's minutes, nor while \
          the screen is busy after an act: {clears} go through a busy screen, and dismiss \
          closes it. apply is the one act that writes to the game. Every act saves a frame; an \
          answer cites frames.\n\n{CARD}"
