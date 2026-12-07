@@ -204,6 +204,29 @@ impl GameData {
         })
     }
 
+    /// Each entry's table and `ResetTypeValue`: a mask of the
+    /// `ResetGameData` types that clear it (bit `n` for type `n`).
+    /// Placements' own flags are [`GameData::key_resets`].
+    pub fn resets(&self) -> impl Iterator<Item = (u32, &str, i64)> {
+        self.entries.iter().map(|(&h, (table, e))| {
+            let reset = e
+                .as_map()
+                .ok()
+                .and_then(|m| m.get(&**field::RESET_TYPE_VALUE));
+            (
+                h,
+                table.as_str(),
+                reset.and_then(|r| int(r).ok()).unwrap_or(0),
+            )
+        })
+    }
+
+    /// Each per-placement flag's (Bool64bitKey's) placement hash and
+    /// `ResetTypeValue`.
+    pub fn key_resets(&self) -> impl Iterator<Item = (u64, i64)> + '_ {
+        self.keys.iter().map(|(&h, &r)| (h, r))
+    }
+
     /// Whether placement `hash` has a per-placement flag that never resets.
     /// A pot's resets with its area, and it sets on the break, not when
     /// Link picks up the drop, so it can't say the check is done.

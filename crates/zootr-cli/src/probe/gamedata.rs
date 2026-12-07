@@ -1,4 +1,7 @@
-//! `probe key` and `probe data`: what GameData holds for a key or name.
+//! `probe key`, `probe data` and `probe resets`: what GameData holds for a
+//! key or name, and what each reset type clears.
+
+use std::collections::BTreeMap;
 
 use anyhow::{Result, ensure};
 use ounce_formats::{Romfs, murmur3};
@@ -76,6 +79,58 @@ pub(super) fn data(
     if gd.kind(hash) == Some("Struct") {
         for (member, value) in gd.members(hash)? {
             println!("  {} -> {}", gd.name(member), gd.name(value));
+        }
+    }
+    Ok(())
+}
+
+/// Named entries shown per type when no `--bit` is given.
+const SHOWN: usize = 12;
+
+pub(super) fn resets(romfs: &Romfs, only: Option<u32>) -> Result<()> {
+    let gd = GameData::named(romfs)?;
+    let all: Vec<_> = gd.resets().collect();
+    if only.is_none() {
+        let mut masks = BTreeMap::<i64, (usize, usize)>::new();
+        all.iter()
+            .for_each(|e| masks.entry(e.2).or_default().0 += 1);
+        gd.key_resets()
+            .for_each(|(_, r)| masks.entry(r).or_default().1 += 1);
+        for (mask, (entries, keys)) in masks {
+            println!("mask {mask}: {entries} entries, {keys} placement keys");
+        }
+    }
+    let bits = (0..16).filter(|b| only.is_none_or(|o| o == *b));
+    for bit in bits {
+        let has = |r: i64| r >> bit & 1 == 1;
+        let mut tables = BTreeMap::new();
+        let mut named = Vec::new();
+        for &(h, table, _) in all.iter().filter(|e| has(e.2)) {
+            *tables.entry(table).or_insert(0) += 1;
+            if !GameData::unnamed(&gd.bare(h)) {
+                named.push(format!("{} {table}", gd.bare(h)));
+            }
+        }
+        let keys: Vec<_> = gd.key_resets().filter(|&(_, r)| has(r)).collect();
+        if tables.is_empty() && keys.is_empty() {
+            continue;
+        }
+        named.sort();
+        let counts: Vec<_> = tables.iter().map(|(t, n)| format!("{n} {t}")).collect();
+        println!(
+            "type {bit} (mask {}): {}, {} placement keys",
+            1 << bit,
+            counts.join(", "),
+            keys.len()
+        );
+        let shown = if only.is_some() { named.len() } else { SHOWN };
+        named.iter().take(shown).for_each(|n| println!("  {n}"));
+        if only.is_some() {
+            keys.iter()
+                .for_each(|(h, r)| println!("  key {h} mask {r}"));
+        }
+        if named.len() > shown {
+            println!("  ... {} more named", named.len() - shown);
         }
     }
     Ok(())

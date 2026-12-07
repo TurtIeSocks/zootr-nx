@@ -66,6 +66,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             member,
         } => gamedata::data(romfs, &key, holders, exps, member),
         Probe::Key { hash } => gamedata::key(romfs, hash),
+        Probe::Resets { bit } => gamedata::resets(romfs, bit),
         Probe::Tables { table } => crate::gamedata::print_tables(romfs, table.as_deref()),
         Probe::Arsenal { grep } => arsenal::arsenal(romfs, grep.as_deref()),
         Probe::Hurts {
