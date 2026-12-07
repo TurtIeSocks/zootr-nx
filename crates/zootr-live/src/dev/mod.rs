@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
+use zootr_hook::rescue::ARRIVAL;
 use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, traps};
 
 use crate::ammo;
@@ -356,8 +357,8 @@ impl<M: Memory> Dev<M> {
         })
     }
 
-    /// Loading or in an event, so not in play: [`Dev::state`]'s two flags
-    /// without the rest, for a look made often.
+    /// Loading, in an event or arriving, so not in play: [`Dev::state`]'s
+    /// two flags and the arrival, without the rest, for a look made often.
     /// The loading flag and the event slot are read in one pass.
     pub fn busy(&self) -> Result<bool> {
         let slot = [(self.events_slot(), 8)];
@@ -376,10 +377,17 @@ impl<M: Memory> Dev<M> {
         self.event_under(self.game.u64(self.events_slot())?)
     }
 
-    /// [`Dev::event`], given the word the events slot holds.
+    /// [`Dev::event`], given the word the events slot holds. An arrival
+    /// still waiting to start counts: its black outlives the map load, by
+    /// ~130 ms on a fast drive and seconds on a slow one, and a request
+    /// sent in it reaches the event manager before the arrival does (#1090).
     fn event_under(&self, slot: u64) -> Result<bool> {
         let events = self.game.u64(slot)?;
-        Ok(events == 0 || self.game.u64(events + PLAYING)? != 0)
+        if events == 0 || self.game.u64(events + PLAYING)? != 0 {
+            return Ok(true);
+        }
+        let arrival = self.game.u64(events + ARRIVAL as u64)?;
+        Ok(arrival != 0 && self.game.read(arrival, 1)?[0] != 0)
     }
 
     /// Spring an ice trap on Link: he freezes once he's free to. How many

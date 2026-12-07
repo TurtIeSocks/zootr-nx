@@ -98,9 +98,11 @@ const GOAL_DONE: &str = "Complete";
 impl Game for Live {
     /// In play and nothing playing. Try Again's reload wipes the save and
     /// loads it back before the map load starts, so `busy` misses it: a
-    /// give there lands in the wiped save and is lost.
+    /// give there lands in the wiped save and is lost. The screen reads
+    /// play before the title too, with no file loaded yet: no map then
+    /// (#1090).
     fn ready(&mut self) -> Result<bool> {
-        Ok(self.screen_is(SCREEN_PLAY)? && !self.dev.busy()?)
+        Ok(self.screen_is(SCREEN_PLAY)? && !self.dev.map()?.is_empty() && !self.dev.busy()?)
     }
 
     /// One read for every Bool, and the per-placement flags only when a
