@@ -29,7 +29,7 @@ const PREVIEW: &str = "Pouch_Rando_BronzeScale";
 pub(crate) const LIKE: &Name = item::SCALE_SILVER;
 
 /// The copy's model: the Silver Scale's, named as long.
-static LOOK: Look = Look {
+pub(crate) static LOOK: Look = Look {
     host: LIKE,
     material: None,
     kinds: &["Alb", "AO", "Emc", "Nrm", "Rgh", "2_Emc"],

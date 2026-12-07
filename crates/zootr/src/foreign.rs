@@ -17,7 +17,7 @@ use crate::copies::{self, MADE, POUCH_TEXT, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
-use crate::known::{actor, field};
+use crate::known::{Name, actor, field, item};
 use crate::medallions::Color;
 use crate::standins::{
     POUCH, POUCH_ACTOR, Tables, actor_path, doc, made_pack, path_of, pouch_actor, raw, renamed,
@@ -55,6 +55,10 @@ pub enum Owner {
         trick: ice_traps::Trick,
     },
 }
+
+/// The item another game's item is a copy of, showing its class's model:
+/// one Link gets once, so it reads as a get of its own.
+pub const STAND_IN: &Name = item::TOKEN_GERUDO;
 
 /// The model another game's item shows: a Poe's spirit, a flame Link
 /// never gets loose, its body tinted and its glow colored by the item's

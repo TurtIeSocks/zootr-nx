@@ -222,3 +222,77 @@ fn texture(
     let (w, h) = (t.width, t.height);
     redraw(data, &t.rgba, |x, y| !whole && !rings::painted(w, h, x, y))
 }
+
+/// Every look whose copies keep their host's mesh, with the one copy it
+/// paints where another look shares its prefix (`None`: any number). A
+/// copy's model has no heights row of its own, so it measures as its host
+/// ([`measured_as`]): on the ActorInfo box the copy's row carries, a key
+/// sank a quarter metre into its plank and the Bronze Scale into the
+/// ground. Roc's Feather and the Small Bombchu Bag carry meshes of their
+/// own, which `probe heights` measures as the seed writes them.
+static PAINTED: [(&Look, Option<usize>); 10] = [
+    (&super::SMALL_LOOK, None),
+    (&super::BOSS_LOOK, None),
+    // A ring measures as the small key, as tall as the ring and centred
+    // where it is ([`super::rings::model`]).
+    (&super::RING_LOOK, None),
+    (&crate::bronze_scale::LOOK, None),
+    (&crate::power_bracelet::LOOK, None),
+    (&crate::magic::meter::LOOK, None),
+    (&crate::silver::items::LOOK, None),
+    (&crate::foreign::CLASS_LOOK, None),
+    (&crate::bombchu_bags::LOOKS[1], Some(2)),
+    (&crate::bombchu_bags::LOOKS[2], Some(3)),
+];
+
+/// The model a copy's model `model` measures as: the host it paints,
+/// whose mesh it keeps. `None` for any other model.
+pub(crate) fn measured_as(model: &str) -> Option<&'static Name> {
+    let numbered = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
+    (PAINTED.iter())
+        .find(|(look, only)| match only {
+            Some(n) => look.name(*n) == model,
+            None => model.strip_prefix(look.copy).is_some_and(numbered),
+        })
+        .map(|(look, _)| look.host)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::heights::{self, Kind, Role, Shown};
+
+    /// Each painted copy measures as a host the heights table read from
+    /// its mesh.
+    #[test]
+    fn every_painted_copy_measures_as_its_hosts_mesh() {
+        let Some(_romfs) = dev_dump() else { return };
+        for (look, only) in &PAINTED {
+            let copy = look.name(only.unwrap_or(1));
+            let host = measured_as(&copy).unwrap_or_else(|| panic!("{copy} measures as itself"));
+            assert_eq!(host, look.host, "{copy}");
+            let shown = Shown {
+                model: format!("{host}.{host}"),
+                archives: Vec::new(),
+                role: Role::Rest,
+            };
+            let kind = heights::rows(&shown).0;
+            assert!(
+                matches!(kind, Some(Kind::Mesh | Kind::Skinned)),
+                "{copy} as {host}: {kind:?}"
+            );
+        }
+    }
+
+    /// The bags share a prefix, and the Small's bomb is a Bombchu, a mesh
+    /// of its own: only the Medium and Large measure as their bomb bags.
+    #[test]
+    fn only_the_bags_that_keep_their_mesh_measure_as_it() {
+        let Some(_romfs) = dev_dump() else { return };
+        let bags = &crate::bombchu_bags::LOOKS;
+        assert_eq!(measured_as(&bags[0].name(1)), None);
+        assert_eq!(measured_as(&bags[1].name(2)), Some(bags[1].host));
+        assert_eq!(measured_as(&bags[2].name(3)), Some(bags[2].host));
+    }
+}

@@ -67,7 +67,7 @@ const ICONS: [&str; 3] = [
 /// Each bag's look: its bomb bag's model and textures, the albedo in the
 /// Bombchu's colors ([`colors`]). A copy's name is as long as its host's (`paint::Look`), so the
 /// Medium's prefix is a letter longer.
-static LOOKS: [Look; 3] = [
+pub(crate) static LOOKS: [Look; 3] = [
     look(BOMB_BAGS[0], "Item_RandoChuBag"),
     look(BOMB_BAGS[1], "Item_Rando_ChuBag"),
     look(BOMB_BAGS[2], "Item_RandoChuBag"),
@@ -185,6 +185,15 @@ pub(super) fn paint(romfs: &Romfs, builder: &mut ModBuilder, at: usize) -> Resul
         builder.add(&textures(OURS, kind), &copy, &like)?;
     }
     Ok(name)
+}
+
+/// The Small bag's model name and mesh, as [`paint`] writes it: its bomb
+/// a Bombchu, a mesh no dump holds, so `probe heights` measures it. The
+/// other bags keep their bomb bag's mesh and measure as it
+/// ([`crate::key_tints::paint::measured_as`]).
+pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+    let host = Host::read(romfs, &LOOKS[0])?;
+    Ok((model(0), chus(romfs, &host.model)?))
 }
 
 /// The Small bag's bomb and its cap, each drawn as a part of the Bombchu.
