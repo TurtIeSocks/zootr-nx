@@ -139,6 +139,7 @@ pub const EVENTS: &[(&str, &Name)] = &[
     ("field-note-11", flag::HAVE_READ_HRL_FIELD_NOTE11),
     ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
     ("moat-scene", scene::MELODY_GET_TIME),
+    ("prelude-scene", flag::MARKET_ADULT_GET_LIGHT_PRELUDE),
 ];
 
 /// What a word promises about a quest: once Link has the word, the quest
@@ -158,6 +159,7 @@ pub const IMPLIES: &[(&str, &Name, &str)] = &[
 pub const PLACES: &[(&str, &Name)] = &[
     ("barinade-room", map::BARINADE_STAGE),
     ("bongo-bongo-room", map::BONGO_BONGO_STAGE),
+    ("boss-rush-rest-room", map::BOSS_RUSH_INTERVAL_ROOM),
     ("bottom-of-the-well", map::BOTTOM_OF_THE_WELL),
     (
         "death-mountain-crater-adult",

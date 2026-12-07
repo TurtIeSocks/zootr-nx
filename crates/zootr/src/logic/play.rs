@@ -446,4 +446,76 @@ mod tests {
         have.add(&card);
         assert_eq!(opens(&have), (true, true, true));
     }
+
+    /// The Boss Rush's rest room chests: shut until Zelda is met and Sheik
+    /// has taught the Prelude, then each opens with its rush's monument,
+    /// the Spiritual Stones' after Barinade and the Five Sages' after the
+    /// five adult bosses. The Hero of Time's two never do.
+    #[test]
+    fn each_boss_rush_chest_opens_with_its_rush() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let world = super::super::tests::world(&romfs, &[crate::settings::BOSS_RUSH_CHESTS]);
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let id = |w: &str| crate::rules::vocab::id(w).unwrap();
+        let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let chests: [u64; 10] = [
+            7589985979641292928,
+            7234638808238324101,
+            15858708076894317041,
+            4529748032854378492,
+            566103236844767323,
+            3522439980243161940,
+            7346745174625046398,
+            7458365564915336038,
+            2854211238375368215,
+            9947351236862205040,
+        ];
+        let words = ["event:prelude-scene", "beat:barinade", "beat:phantom-ganon"];
+        let words = words.iter().chain(&["beat:volvagia", "beat:morpha"]);
+        let words: Vec<String> = (words.chain(&["beat:bongo-bongo", "beat:twinrova"]))
+            .map(|w| id(w))
+            .collect();
+        // Which chests Link gets holding everything but `words`, plus `with`.
+        let open = |with: &[&str]| {
+            let mut have = held.clone();
+            have.items.retain(|i, _| !words.contains(i));
+            with.iter().for_each(|w| have.add(&id(w)));
+            let kept = |s: &Source| !words.contains(&s.item);
+            let from = [world.start()];
+            let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+            let seen = world.seen(&play.have);
+            (1..=chests.len())
+                .filter(|&n| {
+                    (world.locations.iter()).any(|l| {
+                        let era = world.places[l.place].1;
+                        l.hash == chests[n - 1] && seen[l.place] && l.need.met(&play.have, era)
+                    })
+                })
+                .collect::<Vec<_>>()
+        };
+        let sages = [
+            "beat:phantom-ganon",
+            "beat:volvagia",
+            "beat:morpha",
+            "beat:bongo-bongo",
+            "beat:twinrova",
+        ];
+        let every: Vec<&str> = sages.iter().copied().chain(["beat:barinade"]).collect();
+        assert_eq!(open(&every), Vec::<usize>::new(), "before the Prelude");
+        assert_eq!(open(&["event:prelude-scene"]), Vec::<usize>::new());
+        let stones = ["event:prelude-scene", "beat:barinade"];
+        assert_eq!(open(&stones), [1, 2, 3]);
+        let five: Vec<&str> = sages
+            .iter()
+            .copied()
+            .chain(["event:prelude-scene"])
+            .collect();
+        assert_eq!(open(&five), [4, 5, 6, 7, 8]);
+        let all: Vec<&str> = every.into_iter().chain(["event:prelude-scene"]).collect();
+        assert_eq!(open(&all), [1, 2, 3, 4, 5, 6, 7, 8]);
+    }
 }

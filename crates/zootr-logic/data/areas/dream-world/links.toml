@@ -1,0 +1,71 @@
+# Into the Hall of Fallen Foes: sleeping in a bed that runs LinkSleepInBed
+# offers it once the scene meeting Zelda has played and Sheik has taught
+# the Prelude (the bed flow's events 13, 85 and 161), at either age. The
+# flag Kaepora's Hyrule Field scene sets is written but never read. The
+# beds are in the child Market, Goron City, Gerudo Valley, Kakariko and
+# Hyrule Field; Link's own bed also waits on the Kokiri Sword, so it's
+# left out. The Hall's rushes start in the rest room, where the checks
+# are, so each bed's ride leads there, from the floor Link wakes on after (its
+# map's ReturnFromDreamWorld). The rush's rounds are each chest's rule.
+[[ride]]
+from = "market-child"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "goron-city-child"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "goron-city-adult"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "gerudo-valley-child"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "gerudo-valley-adult"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "kakariko-village-child"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "kakariko-village-adult"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "hyrule-field-child"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
+
+[[ride]]
+from = "hyrule-field-adult"
+leaves = "return-from-dream-world"
+to = "boss-rush-rest-room"
+lands = "boss-rush"
+needs = "(setting:met-zelda or event:met-zelda) and event:prelude-scene"
