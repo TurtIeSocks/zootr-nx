@@ -139,7 +139,11 @@ const nav = () => within(screen.getByRole("complementary"));
 const item = (name: RegExp) => nav().getByRole("button", { name });
 
 test("the Live item carries a dot while recording or waiting", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   useLive.setPath("status.state", "Waiting");
   sidebar();
   expect(screen.getByLabelText("waiting")).toBeTruthy();
@@ -157,7 +161,11 @@ const runItems = (heading: string) =>
     .map((b) => b.textContent);
 
 test("Play sits alone above the run group, which holds the seed's views", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   sidebar();
   const list = screen.getByRole("navigation");
   expect(list.querySelector("button")?.textContent).toBe("Play");
@@ -172,7 +180,11 @@ test("Play sits alone above the run group, which holds the seed's views", () => 
 });
 
 test("the run group is the current run whether or not the game runs", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   sidebar();
   expect(runItems("Installed Seed")).toHaveLength(6);
   act(() => useSeeds.setPath("running", true));
@@ -191,12 +203,22 @@ test("the run group is hidden with no seed installed", () => {
     /^Spoiler Log/,
   ])
     expect(screen.queryByRole("button", { name })).toBeNull();
-  act(() => useSeeds.setPath("history", { installed: seed, entries: [seed] }));
+  act(() =>
+    useSeeds.setPath("history", {
+      installed: seed,
+      entries: [seed],
+      ap_refresh: false,
+    }),
+  );
   expect(runItems("Installed Seed")).toHaveLength(6);
 });
 
 test("the Timeline item opens the installed seed's, not the one History opened", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   useShell.setPath("timeline", 3);
   sidebar();
   fireEvent.click(item(/^Timeline/));
@@ -205,7 +227,11 @@ test("the Timeline item opens the installed seed's, not the one History opened",
 });
 
 test("the Spoiler Log item opens the Spoiler tab", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   sidebar();
   fireEvent.click(item(/^Spoiler Log/));
   expect(useUi.getState().tab).toBe("Spoiler");
@@ -266,7 +292,11 @@ test("the Spoiler tab says so with no seed installed", async () => {
 });
 
 test("each schema group is an item, marked when it holds changes", () => {
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   useChecks.setState((c) => ({ ...c, id: 7, done: 41, total: 112 }));
   useConfig.setPath("config.dev_tools", true);
   useConfig.setPath("config.test.spawn", "Map/Spot");
@@ -342,6 +372,12 @@ test("Play shows Get started with no seed installed, ticking what's done", async
 test("Get started stays gone once a seed was made, even uninstalled", async () => {
   render(<App />);
   await screen.findByText("Get Started");
-  act(() => useSeeds.setPath("history", { installed: null, entries: [seed] }));
+  act(() =>
+    useSeeds.setPath("history", {
+      installed: null,
+      entries: [seed],
+      ap_refresh: false,
+    }),
+  );
   expect(screen.queryByText("Get Started")).toBeNull();
 });

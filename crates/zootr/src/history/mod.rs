@@ -36,6 +36,10 @@ pub struct History {
     /// none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     installed_at: Option<u32>,
+    /// The version of zootr-nx that installed it last. Histories from
+    /// before it was kept have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    installed_by: Option<String>,
     /// The slots' installed seeds, by game: a machine with several games
     /// installs a seed in each.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -103,12 +107,15 @@ impl From<&Report> for Brief {
     }
 }
 
-/// A game's installed seed and when it went in, as [`History`] keeps them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// A game's installed seed, when it went in and which version of zootr-nx
+/// installed it last, as [`History`] keeps them.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Installed {
     pub id: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -294,8 +301,9 @@ impl History {
             None => Installed {
                 id: self.installed,
                 at: self.installed_at,
+                by: self.installed_by.clone(),
             },
-            Some(g) => self.slots.get(g).copied().unwrap_or_default(),
+            Some(g) => self.slots.get(g).cloned().unwrap_or_default(),
         }
     }
 
@@ -321,9 +329,9 @@ impl History {
         self.report(self.installed_id()?)
     }
 
-    /// Makes `id` the installed seed, or none for vanilla. Installing the
-    /// seed already in keeps its time, so the saves played on it still
-    /// count.
+    /// Makes `id` the installed seed, or none for vanilla, installed by
+    /// this version. Installing the seed already in keeps its time, so the
+    /// saves played on it still count.
     pub fn install(&mut self, id: Option<u32>) {
         let was = self.installed();
         let at = if id == was.id {
@@ -331,13 +339,14 @@ impl History {
         } else {
             id.map(|_| now())
         };
+        let by = id.map(|_| env!("CARGO_PKG_VERSION").to_owned());
         match self.game.clone() {
-            None => (self.installed, self.installed_at) = (id, at),
+            None => (self.installed, self.installed_at, self.installed_by) = (id, at, by),
             Some(g) if id.is_none() => {
                 self.slots.remove(&g);
             }
             Some(g) => {
-                self.slots.insert(g, Installed { id, at });
+                self.slots.insert(g, Installed { id, at, by });
             }
         }
     }
@@ -549,7 +558,8 @@ pub mod tests {
             old.installed(),
             Installed {
                 id: Some(3),
-                at: Some(5)
+                at: Some(5),
+                by: None,
             }
         );
         let slot = History {
@@ -557,6 +567,25 @@ pub mod tests {
             ..old
         };
         assert_eq!(slot.installed(), Installed::default());
+    }
+
+    #[test]
+    fn an_install_records_this_version_for_the_machine_and_each_slot() {
+        let this = Some(env!("CARGO_PKG_VERSION").to_owned());
+        let mut history = History {
+            installed_by: Some("0.4.0".into()),
+            ..History::default()
+        };
+        history.install(Some(1));
+        assert_eq!(history.installed().by, this);
+        let mut slot = History {
+            game: Some("FakeHost-2".into()),
+            ..History::default()
+        };
+        slot.install(Some(1));
+        assert_eq!(slot.installed().by, this);
+        slot.install(None);
+        assert_eq!(slot.installed().by, None);
     }
 
     #[test]
@@ -572,6 +601,7 @@ pub mod tests {
         assert!(history.installed_at.unwrap() > earlier);
         history.install(None);
         assert_eq!((history.installed, history.installed_at), (None, None));
+        assert_eq!(history.installed_by, None);
         // A history from before the time was kept reads with none.
         let old: History = serde_json::from_str(r#"{"installed": 3, "entries": []}"#).unwrap();
         assert_eq!(old.installed_at, None);

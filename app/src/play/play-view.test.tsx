@@ -51,9 +51,10 @@ function backend(history: { installed: Summary | null; entries: Summary[] }) {
     status: "ok",
     data: { game: true, targets: [] },
   });
-  return vi
-    .spyOn(commands, "history")
-    .mockResolvedValue({ status: "ok", data: history });
+  return vi.spyOn(commands, "history").mockResolvedValue({
+    status: "ok",
+    data: { ...history, ap_refresh: false },
+  });
 }
 
 function show(
@@ -70,6 +71,7 @@ function show(
   );
   useSeeds.setPath("status", { game: true, targets: [] });
   useSeeds.setPath("history", {
+    ap_refresh: false,
     installed,
     entries: [...(installed ? [installed] : []), ...older],
   });
@@ -531,6 +533,7 @@ test("a history poll doesn't clobber a label being typed", async () => {
   const name = (await screen.findByLabelText("Name")) as HTMLInputElement;
   fireEvent.change(name, { target: { value: "New name" } });
   useSeeds.setPath("history", {
+    ap_refresh: false,
     installed: { ...seed, label: { name: "Old" } },
     entries: [
       { ...seed, label: { name: "Old" } },

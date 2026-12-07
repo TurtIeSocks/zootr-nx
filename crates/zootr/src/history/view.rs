@@ -73,6 +73,10 @@ pub struct View {
     /// Seeds a newer build saved that this one can't read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) unread: Option<super::Unread>,
+    /// The installed seed is from Archipelago and another version installed
+    /// it, under the AP contract this one carries on: Play reinstalls it
+    /// first, so its mod is this version's.
+    pub(super) ap_refresh: bool,
 }
 
 impl From<&Entry> for Summary {
@@ -157,13 +161,22 @@ fn kept<V: Clone>(
 
 impl History {
     pub fn view(&self) -> View {
-        let installed = self.installed().id.and_then(|id| self.get(id).ok());
+        let installed = self.installed();
+        let entry = installed.id.and_then(|id| self.get(id).ok());
         View {
-            installed: installed.map(Summary::from),
+            installed: entry.map(Summary::from),
             entries: self.entries.iter().rev().map(Summary::from).collect(),
             unread: self.unread(),
+            ap_refresh: entry.is_some_and(|e| ap_refresh(e, installed.by.as_deref())),
         }
     }
+}
+
+/// Whether Play reinstalls `entry`, installed by version `by`: an AP seed
+/// this version carries on, installed by another.
+fn ap_refresh(entry: &Entry, by: Option<&str>) -> bool {
+    let carries = (entry.extras.ap.as_ref()).is_some_and(|ap| ap.check_compat().is_ok());
+    carries && by != Some(env!("CARGO_PKG_VERSION"))
 }
 
 #[cfg(test)]
@@ -240,12 +253,11 @@ mod tests {
         );
     }
 
-    #[test]
-    fn an_ap_seed_carries_its_slot_and_death_link_and_isnt_a_test() {
-        let mut history = History::default();
-        let ap = crate::ap::ApSeed {
+    /// An AP seed under the AP contract `compat`.
+    fn fake_ap(compat: Option<u32>) -> crate::ap::ApSeed {
+        crate::ap::ApSeed {
             world_version: String::new(),
-            compat: None,
+            compat,
             settings: Settings::new(),
             seed: 1,
             slot: "FakeSlot".into(),
@@ -256,11 +268,39 @@ mod tests {
             players: BTreeMap::new(),
             placements: BTreeMap::new(),
             hints: vec![],
-        };
-        history.add(Settings::new(), Extras::ap(ap), Label::default(), report(1));
+        }
+    }
+
+    #[test]
+    fn an_ap_seed_carries_its_slot_and_death_link_and_isnt_a_test() {
+        let mut history = History::default();
+        let ap = Extras::ap(fake_ap(None));
+        history.add(Settings::new(), ap, Label::default(), report(1));
         let s = Summary::from(&history.entries[0]);
         assert_eq!((s.test, s.ap_slot.as_deref()), (false, Some("FakeSlot")));
         assert_eq!(s.ap_server.as_deref(), Some("FakeRoom:38281"));
         assert!(s.death_link, "the slot's DeathLink");
+    }
+
+    #[test]
+    fn play_reinstalls_an_ap_seed_another_version_installed_under_this_contract() {
+        use crate::ap::AP_COMPAT;
+        let refresh = |extras: Extras, by: Option<&str>| {
+            let mut history = History::default();
+            history.add(Settings::new(), extras, Label::default(), report(1));
+            history.install(Some(1));
+            history.installed_by = by.map(Into::into);
+            history.view().ap_refresh
+        };
+        let this = Some(env!("CARGO_PKG_VERSION"));
+        let ap = |compat| Extras::ap(fake_ap(Some(compat)));
+        assert!(refresh(ap(AP_COMPAT), Some("0.4.0")));
+        assert!(refresh(ap(AP_COMPAT), None), "a history from before it");
+        assert!(!refresh(ap(AP_COMPAT), this));
+        assert!(
+            !refresh(ap(AP_COMPAT + 1), Some("0.4.0")),
+            "can't carry it on"
+        );
+        assert!(!refresh(Extras::default(), Some("0.4.0")), "not from AP");
     }
 }

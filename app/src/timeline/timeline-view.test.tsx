@@ -65,7 +65,11 @@ const seed = summary({ id: 7 });
 async function show(timeline: Timeline, asks = 7) {
   backend.timeline = timeline;
   backend.asked = [];
-  useSeeds.setPath("history", { installed: seed, entries: [seed] });
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
   render(<TimelineView />);
   await waitFor(() => expect(backend.asked).toEqual([asks]));
 }

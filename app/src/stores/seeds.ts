@@ -106,7 +106,7 @@ export const useSeeds = create<Seeds>()(
     (): Seeds => ({
       loaded: false,
       status: { game: false, targets: [] },
-      history: { installed: null, entries: [] },
+      history: { installed: null, entries: [], ap_refresh: false },
       busy: false,
       blocked: "",
       unbuildable: "",
@@ -260,15 +260,17 @@ const started = once(async () => {
 export const { init, stop } = started;
 
 /** Runs a write, then reads what it changed. One at a time, sharing one
- * error. */
+ * error. Says whether the write worked. */
 async function run(action: () => Promise<unknown>) {
   useSeeds.setPath("busy", true);
   useSeeds.setPath("error", undefined);
   try {
     await action();
     await refresh();
+    return true;
   } catch (e) {
     useSeeds.setPath("error", message(e));
+    return false;
   } finally {
     useSeeds.setPath("busy", false);
   }
@@ -372,16 +374,30 @@ export const generateAp = (path: string) =>
       ap: true,
     }),
   );
-/** Installs a history entry to every target. */
+/** Installs a history entry to every target. Says whether it finished. */
 export async function install(id: number) {
   useSeeds.setPath("installing", id);
+  let done = false;
   try {
-    await run(() =>
-      stepping((steps) => call(commands.install(id, steps)), { total: 1 }),
-    );
+    await run(async () => {
+      done = await stepping((steps) => call(commands.install(id, steps)), {
+        total: 1,
+      });
+    });
+    return done;
   } finally {
     useSeeds.setPath("installing", null);
   }
+}
+
+/** Before Play: reinstalls an Archipelago seed another version installed,
+ * so its mod is this version's. Throws why it failed. */
+export async function refreshAp() {
+  const { history } = useSeeds.getState();
+  const id = history.installed?.id;
+  if (!history.ap_refresh || id === undefined) return;
+  if (await install(id)) return;
+  throw new Error(useSeeds.getState().error ?? "The reinstall was stopped");
 }
 /** Installs the installed seed again in the Colors and Audio drafts: the
  * same shuffle, painted and scored again. */

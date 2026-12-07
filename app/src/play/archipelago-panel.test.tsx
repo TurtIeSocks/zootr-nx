@@ -47,6 +47,7 @@ function show(
   useSeeds.setPath("status", { game: true, targets: [] });
   useLive.setPath("status", { state: "Attaching", reason: "" });
   useSeeds.setPath("history", {
+    ap_refresh: false,
     installed,
     entries: installed ? [installed] : [],
   });

@@ -78,6 +78,7 @@ export function show({
   );
   useSeeds.setPath("status", { game: true, targets: [] });
   useSeeds.setPath("history", {
+    ap_refresh: false,
     installed: seed,
     entries: [...(seed ? [seed] : []), ...older],
   });
