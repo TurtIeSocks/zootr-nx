@@ -43,7 +43,7 @@ pub struct Playing {
 #[tool_router(router = wields, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was."
+        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was."
     )]
     async fn item(
         &self,
@@ -101,14 +101,20 @@ fn wield_said(wielded: &Wielded) -> Said {
     told(done, word, why, wielded)
 }
 
-/// What a shot was fired at and came to, and how far off the look was.
+/// What a shot was fired at and came to, and how far off the look was. A
+/// hook's says whether it pulled Link: nothing reads whether it fired.
 fn shot(aimed: &Aimed) -> String {
     let [x, y, z] = aimed.target;
-    let fired = aimed.fired.map_or("fired".into(), |n| format!("fired {n}"));
-    let word = if aimed.hit() {
-        "hit"
-    } else {
-        "no sign of a hit"
+    let fired = match (aimed.item.hook(), aimed.fired) {
+        (true, _) => "aimed".into(),
+        (false, Some(n)) => format!("fired {n}"),
+        (false, None) => "fired".into(),
+    };
+    let word = match (aimed.item.hook(), aimed.hit()) {
+        (true, _) if aimed.pulled >= 1.0 => format!("pulled Link {:.1} m", aimed.pulled),
+        (true, false) => "Link not pulled".into(),
+        (_, true) => "hit".into(),
+        (false, false) => "no sign of a hit".into(),
     };
     let (pitch, yaw) = aimed.off;
     format!(
@@ -283,6 +289,39 @@ mod tests {
             (crate::Kind::Done, "already on")
         );
         assert_eq!(wield_said(&wielded(None, true)).outcome, "equipped");
+    }
+
+    /// A run's Hookshot read as a hit four times on a guard's flag that
+    /// flipped as it fired, while Link was never pulled.
+    #[test]
+    fn a_hook_hits_only_when_it_pulls_link_not_on_a_flag_that_moved() {
+        let hook = |pulled| Aimed {
+            item: Weapon::Hookshot,
+            flags: vec!["#c8180777 false -> true".into()],
+            pulled,
+            fired: None,
+            ..aimed(vec![])
+        };
+        let missed = wield_said(&wielded(Some(hook(0.0)), false));
+        assert_eq!(
+            (missed.kind, missed.outcome.as_str(), missed.why.as_str()),
+            (
+                crate::Kind::GaveUp,
+                "no hit",
+                "aimed Hookshot at 1.5,2.0,3.0: Link not pulled, the look 0.5 deg off in pitch \
+                 and 1.0 in yaw"
+            )
+        );
+        let pulled = wield_said(&wielded(Some(hook(6.2)), false));
+        assert_eq!(
+            (pulled.kind, pulled.outcome.as_str(), pulled.why.as_str()),
+            (
+                crate::Kind::Done,
+                "hit",
+                "aimed Hookshot at 1.5,2.0,3.0: pulled Link 6.2 m, the look 0.5 deg off in \
+                 pitch and 1.0 in yaw"
+            )
+        );
     }
 
     #[test]

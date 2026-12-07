@@ -110,7 +110,7 @@ impl Weapon {
         }
     }
 
-    fn hook(self) -> bool {
+    pub fn hook(self) -> bool {
         matches!(self, Weapon::Hookshot | Weapon::Longshot)
     }
 
@@ -266,10 +266,13 @@ pub struct Aimed {
 impl Aimed {
     /// Whether the evidence says it hit: a flag changed, a hook pulled Link
     /// a metre or more, the target is gone, something near it moved or an
-    /// event started.
+    /// event started. A hook hits only by what it latched onto: a pull, the
+    /// target gone or something near it moved. A flag or an event alone
+    /// was another thing's: a guard's flag flipped as a hook fired that
+    /// never pulled Link (2026-12-06).
     pub fn hit(&self) -> bool {
-        let reacted = !self.moved.is_empty() || self.event;
-        reacted || !self.flags.is_empty() || self.pulled >= 1.0 || self.there == Some(false)
+        let latched = self.pulled >= 1.0 || self.there == Some(false) || !self.moved.is_empty();
+        latched || (!self.item.hook() && (self.event || !self.flags.is_empty()))
     }
 }
 
