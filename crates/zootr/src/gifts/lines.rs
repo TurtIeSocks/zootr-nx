@@ -141,7 +141,10 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
             }
             From::Check { flow, hash, after } => (flow, hash, None, n.named, after),
         };
+        // A minigame's chest drops ammo as its Red Rupee copy, which the
+        // game's files lack: the line names the ammo, by level.
         let item = item_at(drops, hash, vanilla);
+        let item = crate::ammo::copied(item).unwrap_or(item);
         let moved = !n.keeps && drops.contains_key(&hash);
         (item != vanilla || moved).then_some(Dealt {
             flow,
@@ -565,6 +568,45 @@ mod tests {
         for l in lines.iter().filter(|l| l.file == file) {
             let named: Vec<&str> = l.new.iter().map(|(_, i)| *i).collect();
             assert_eq!(named, levels.map(|l| l.get()));
+        }
+    }
+
+    /// His chest, a minigame's, drops ammo as its Red Rupee copy, which
+    /// only the mod holds: his lines name the ammo by level, never the copy.
+    #[test]
+    fn dampe_names_the_ammo_his_chest_copy_gives() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let ammo = item::BOMB_BUNDLE_SMALL;
+        let progressive = crate::progressive::Lines::default();
+        let copy = crate::ammo::copy(ammo, progressive).unwrap();
+        let (drops, flow) = race_after(&copy, false);
+        let file = dampes();
+        // As the chest rises, a pouch question picks the copy naming the
+        // ammo once Link owns what fires it.
+        let rises = format!("{file}:{}_", field::TALK_03);
+        let said: Vec<&str> = (0..flow.events.len() as u16)
+            .filter(|&i| matches!(flow.events[i as usize].kind, EventKind::Action { .. }))
+            .filter_map(|i| param(params_of(&flow, i), MESSAGE))
+            .filter(|m| m.starts_with(&rises))
+            .collect();
+        assert!(
+            said.contains(&super::copy(&file, field::TALK_03, ammo).as_str()),
+            "{said:?}"
+        );
+        assert!(
+            !said.contains(&super::copy(&file, field::TALK_03, &copy).as_str()),
+            "{said:?}"
+        );
+        let lines = lines(&drops, progressive);
+        let dampe: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
+        assert_eq!(dampe.len(), 3);
+        for l in dampe {
+            let named: Vec<&str> = l.new.iter().map(|(_, i)| *i).collect();
+            assert!(!named.contains(&copy.as_str()), "{named:?}");
+            assert!(named.contains(&crate::ammo::WITHOUT.get()), "{named:?}");
+            assert!(named.contains(&ammo.get()), "{named:?}");
         }
     }
 
