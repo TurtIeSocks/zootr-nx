@@ -7,8 +7,9 @@ use super::{at, func, table};
 use crate::switches::{INT, UINT64_ARRAY};
 use crate::ui::Buttons;
 use crate::ui::znx::{
-    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, Flag, HIDE_DONE, Key, LINES,
-    Label, Line, MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, map_area,
+    self, CHECK_ITEM, CHECK_NAME, Cell, Checks, Digits, FILL_A_FRAME, FILLS, Flag, HIDE_DONE, Key,
+    LINES, Label, Line, MAX_AREAS, Order, Page, RECENT, ROWS, Reads, Side, Sort, fingerprint,
+    map_area,
 };
 use crate::{ZNX_CATEGORY, ZNX_PAGE_FILE, ZNX_SCREEN_HASH};
 use core::arch::global_asm;
@@ -237,8 +238,8 @@ unsafe fn label(main: usize, o: &crate::Offsets, tab: usize) {
 
 /// Our page while it's open: the seed's title, and the area rows, each
 /// with its found and total checks. Refilled on opening, on a move and
-/// every so often (`ui::znx::Page::step`); the panes keep their text
-/// between. Each UI update calls this.
+/// once what it shows changes (`ui::znx::Page::redraw`); the panes keep
+/// their text between. Each UI update calls this.
 ///
 /// # Safety
 /// `o` is this build's.
@@ -293,9 +294,9 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             }
             return;
         }
+        let from = page.fill_at();
         let refill = page.step(held, &order, &mut sort);
         shared.takes.store(page.takes().0, Relaxed);
-        put_marks(main, o, (root, file), page);
         if page.checks.is_some() != page.footer && page.overlay != 0 {
             guides(main, o, page.overlay);
         }
@@ -306,9 +307,36 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             }
             return;
         }
+        let title = Label::new(znx::TITLE, sort.title(), 1);
+        let labels = |page: &Page, row: usize| {
+            if let Some(k) = row.checked_sub(ROWS) {
+                let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
+                return panel_labels(main, o, file, cursor, k);
+            }
+            let area = page.area(row, &order);
+            let (found, total) = match (gd, area) {
+                (Some(gd), Some(a)) => count((areas, flags), a, &mut Game::new(main, o, gd)),
+                _ => (0, 0),
+            };
+            Cell::ALL.map(|cell| match (area, cell) {
+                (None, _) => Label::word(znx::BLANK.0.as_bytes()),
+                (Some(a), Cell::Mark) if a == page.cursor as usize => {
+                    Label::word(znx::MARK.0.as_bytes())
+                }
+                (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
+                (Some(a), Cell::Name) if total > 0 && found == total => Label::area_done(a),
+                (Some(a), Cell::Name) => Label::area(a),
+                (Some(_), Cell::Found) => Label::number(u32::from(found)),
+                (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
+                (Some(_), Cell::Total) => Label::number(u32::from(total)),
+            })
+        };
+        let fills = if n > 0 { FILLS } else { 0 };
+        let shows = |page: &Page| fingerprint(&title, fills, |row| labels(page, row));
+        let refill = page.redraw(from, shows) | refill;
+        put_marks(main, o, (root, file), page);
         if refill {
             let pane = (main + o.page_pane as usize) as *const u8;
-            let title = Label::new(znx::TITLE, sort.title(), 1);
             put_text(main, o, root, file, pane, title.bytes());
             if n == 0 {
                 let pane = Cell::Name.pane(0);
@@ -322,33 +350,25 @@ pub(super) unsafe fn page(main: usize, o: &crate::Offsets) {
             let Some(row) = page.next_row().filter(|_| n > 0) else {
                 return;
             };
-            if let Some(k) = row.checked_sub(ROWS) {
-                let cursor = Some(usize::from(page.cursor)).filter(|&c| c < n);
-                panel_line(main, o, root, file, cursor, k);
-                continue;
-            }
-            let area = page.area(row, &order);
-            let (found, total) = match (gd, area) {
-                (Some(gd), Some(a)) => count((areas, flags), a, &mut Game::new(main, o, gd)),
-                _ => (0, 0),
-            };
-            for cell in Cell::ALL {
-                let label = match (area, cell) {
-                    (None, _) => Label::word(znx::BLANK.0.as_bytes()),
-                    (Some(a), Cell::Mark) if a == page.cursor as usize => {
-                        Label::word(znx::MARK.0.as_bytes())
-                    }
-                    (Some(_), Cell::Mark) => Label::word(znx::BLANK.0.as_bytes()),
-                    (Some(a), Cell::Name) if total > 0 && found == total => Label::area_done(a),
-                    (Some(a), Cell::Name) => Label::area(a),
-                    (Some(_), Cell::Found) => Label::number(u32::from(found)),
-                    (Some(_), Cell::Slash) => Label::word(znx::SLASH.0.as_bytes()),
-                    (Some(_), Cell::Total) => Label::number(u32::from(total)),
-                };
-                let pane = cell.pane(row);
-                put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes());
-            }
+            put_fill(main, o, (root, file), row, labels(page, row));
         }
+    }
+}
+
+/// Puts fill `row`'s `labels` in its panes ([`znx::panes`]).
+///
+/// # Safety
+/// `root` and `file` are our page's, as for [`page`].
+unsafe fn put_fill(
+    main: usize,
+    o: &crate::Offsets,
+    (root, file): (usize, *const u8),
+    row: usize,
+    labels: [Label; 5],
+) {
+    for (pane, label) in znx::panes(row).iter().zip(labels) {
+        // SAFETY: as the caller's.
+        unsafe { put_text(main, o, root, file, pane.bytes().as_ptr(), label.bytes()) };
     }
 }
 
@@ -484,23 +504,21 @@ unsafe fn check_view(
         let mut hide = get_bool(main, o, gd, HIDE_DONE.1) == Some(true);
         let before = hide;
         let (n, _) = shown_checks((areas, flags), area, &mut game, hide, 0);
-        if page.step_checks(held, n, &mut hide) {
-            let pane = (main + o.page_pane as usize) as *const u8;
-            put_text(main, o, root, file, pane, Label::area(area).bytes());
-        }
-        put_marks(main, o, (root, file), page);
+        let from = page.fill_at();
+        let refill = page.step_checks(held, n, &mut hide);
         if hide != before {
             set_bool(main, o, gd, HIDE_DONE.1, hide);
             return;
         }
-        for _ in 0..FILL_A_FRAME {
-            let (Some(view), Some(row)) = (page.checks, page.next_row()) else {
-                return;
-            };
-            let line = row % ROWS;
-            let rank = view.top + line as u16;
-            let (_, check) = shown_checks((areas, flags), area, &mut game, hide, rank);
+        let title = Label::area(area);
+        let labels = |page: &Page, row: usize| {
             let blank = Label::word(znx::BLANK.0.as_bytes());
+            let Some(view) = page.checks else {
+                return [blank; 5];
+            };
+            let rank = view.top + (row % ROWS) as u16;
+            let mut game = Game::new(main, o, gd);
+            let (_, check) = shown_checks((areas, flags), area, &mut game, hide, rank);
             let (mut mark, mut name, mut item) = (blank, blank, blank);
             if let Some((i, done)) = check {
                 name = Label::new(CHECK_NAME, i.into(), 1);
@@ -511,31 +529,23 @@ unsafe fn check_view(
                     mark = Label::word(znx::MARK.0.as_bytes());
                 }
             }
-            if row < ROWS {
-                let texts = [mark, name, blank, blank, blank];
-                for (cell, text) in Cell::ALL.into_iter().zip(texts) {
-                    put_text(
-                        main,
-                        o,
-                        root,
-                        file,
-                        cell.pane(row).bytes().as_ptr(),
-                        text.bytes(),
-                    );
-                }
-            } else {
-                for side in Side::ALL {
-                    let text = if side == Side::Value { item } else { blank };
-                    put_text(
-                        main,
-                        o,
-                        root,
-                        file,
-                        side.pane(line).bytes().as_ptr(),
-                        text.bytes(),
-                    );
-                }
+            match row < ROWS {
+                true => [mark, name, blank, blank, blank],
+                false => Side::ALL.map(|side| if side == Side::Value { item } else { blank }),
             }
+        };
+        let shows = |page: &Page| fingerprint(&title, FILLS, |row| labels(page, row));
+        let refill = page.redraw(from, shows) | refill;
+        put_marks(main, o, (root, file), page);
+        if refill {
+            let pane = (main + o.page_pane as usize) as *const u8;
+            put_text(main, o, root, file, pane, title.bytes());
+        }
+        for _ in 0..FILL_A_FRAME {
+            let (Some(_), Some(row)) = (page.checks, page.next_row()) else {
+                return;
+            };
+            put_fill(main, o, (root, file), row, labels(page, row));
         }
     }
 }
@@ -558,20 +568,19 @@ unsafe fn is_set(
     }
 }
 
-/// Panel line `k` of area `area`'s: its word, then its value or, for the
-/// keys, the held and total numbers, blank past the panel's lines.
+/// Panel line `k` of area `area`'s, by side: its word, then its value or,
+/// for the keys, the held and total numbers, blank past the panel's lines.
 ///
 /// # Safety
-/// `o` is this build's; `root` is our layout's root.
+/// `o` is this build's.
 #[inline(never)]
-unsafe fn panel_line(
+unsafe fn panel_labels(
     main: usize,
     o: &crate::Offsets,
-    root: usize,
     file: *const u8,
     area: Option<usize>,
     k: usize,
-) {
+) -> [Label; 5] {
     unsafe {
         let gd = single(main, o.gamedata);
         let mut out = [Line::Hint(0); LINES];
@@ -594,14 +603,14 @@ unsafe fn panel_line(
             ],
             _ => [blank; 3],
         };
-        let texts = [
+        let [held, of, total] = numbers;
+        [
             shown.map_or(blank, |l| l.word()),
             shown.and_then(|l| l.value()).unwrap_or(blank),
-        ];
-        for (side, text) in Side::ALL.into_iter().zip(texts.into_iter().chain(numbers)) {
-            let pane = side.pane(k);
-            put_text(main, o, root, file, pane.bytes().as_ptr(), text.bytes());
-        }
+            held,
+            of,
+            total,
+        ]
     }
 }
 
