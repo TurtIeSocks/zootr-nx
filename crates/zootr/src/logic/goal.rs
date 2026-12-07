@@ -60,13 +60,14 @@ mod tests {
     use crate::known::flag;
 
     /// What the tower's climb asks past the trials, the collapse's
-    /// Longshot included.
-    const CLIMB: [&str; 5] = [
+    /// Longshot and bombs included.
+    const CLIMB: [&str; 6] = [
         "item:magic-meter",
         "item:bow",
         "item:light-arrows",
         "item:master-sword",
         "item:longshot",
+        "item:bomb-bag",
     ];
     /// One way through each trial: Forest and Shadow share the Hover
     /// Boots, Shadow, Fire and Light the Golden Gauntlets, Spirit and
@@ -146,16 +147,14 @@ mod tests {
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)
         };
         assert_eq!(tower("done", &holding(&climb)), (true, true));
-        let short: Vec<&str> = climb
-            .iter()
-            .copied()
-            .filter(|i| *i != "item:longshot")
-            .collect();
-        assert_eq!(
-            tower("done", &holding(&short)),
-            (true, false),
-            "the collapse"
-        );
+        for drop in ["item:longshot", "item:bomb-bag"] {
+            let short: Vec<&str> = climb.iter().copied().filter(|i| *i != drop).collect();
+            assert_eq!(
+                tower("done", &holding(&short)),
+                (true, false),
+                "the collapse: {drop}"
+            );
+        }
         assert_eq!(tower("all-six", &holding(&climb)), (false, false));
         let all = [&climb[..], &trials[..]].concat();
         assert_eq!(tower("all-six", &holding(&all)), (true, true));
