@@ -10,8 +10,9 @@ use roead::sarc::Sarc;
 
 use super::{paged, word};
 use crate::generate::Spot;
-use crate::known::{Name, actor, flag, flow, item, map, scene};
+use crate::known::{Name, flag, flow, map};
 use crate::names::{AREAS, ITEMS, pretty};
+use crate::progressive::{LINES, Level};
 use crate::text;
 
 /// The diary whose page describes the gravekeeper's keepsake.
@@ -35,6 +36,10 @@ pub enum At {
     /// The label's own part. A cutscene names each of its lines for the
     /// cutscene, so its file's name goes in front.
     Scene(&'static str),
+    /// A cutscene's timed subtitle, named as [`At::Scene`]. It shows for its
+    /// voice's length and never turns a page, so only its first page is
+    /// ever seen: its frame is one page.
+    Subtitle(&'static str),
 }
 
 /// One line a hint takes over: what it answers and how we say it.
@@ -42,9 +47,13 @@ pub enum At {
 pub struct Line {
     pub at: At,
     pub names: Names,
+    /// The giver whose own check this line sits at. A hint whose answer is
+    /// already at that check says nothing: the game's line is the true one.
+    pub home: Option<&'static str>,
     /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
     /// the place with its own preposition, as [`whereabouts`] says it. A
-    /// blank line starts a page, so a hint never splits across two.
+    /// blank line starts a page, so a hint never splits across two. A
+    /// subtitle has one page only.
     pub frame: &'static str,
 }
 
@@ -60,114 +69,6 @@ pub struct Spec {
     /// The lines it takes over.
     pub lines: &'static [Line],
 }
-
-/// Every dedicated hint, each beside its own setting.
-///
-/// The gold skulltula family is cured from the bottom up: the level module
-/// keeps each cursed son while the token count is under his own threshold,
-/// so the fifth son is freed at 10, the fourth at 20, the third at 30, the
-/// second at 40 and the first at 50. Each says his own `Talk_00` while
-/// cursed, before he's freed, which is when a token hint is worth reading.
-///
-/// The Temple of Time legend names each sage by where they woke, which says
-/// which medallion that line hints for. The Light Medallion is Rauru's and
-/// stays out of the legend.
-pub const SPECS: &[Spec] = &[
-    Spec {
-        id: crate::settings::DAMPES_DIARY,
-        file: DIARY,
-        lines: &[Line {
-            at: At::Label("Talk_02"),
-            names: Names::Where(item::HOOKSHOT),
-            frame: "Whoever reads this: my {item}\nwaits {where}. --Dampé",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_10,
-        file: actor::NPC_SKULL_CHILD_005,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 10"),
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_20,
-        file: actor::NPC_SKULL_CHILD_004,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 20"),
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 20 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_30,
-        file: actor::NPC_SKULL_CHILD_003,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 30"),
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 30 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_40,
-        file: actor::NPC_SKULL_CHILD_002,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 40"),
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 40 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_50,
-        file: actor::NPC_SKULL_CHILD_001,
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 50"),
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 50 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::TOKEN_100,
-        file: actor::NPC_SKULL_DAD,
-        lines: &[Line {
-            at: At::Label("Talk_405"),
-            names: Names::What("House of Skulltula: 100"),
-            frame: "And one last gift for 100 tokens: {item}.",
-        }],
-    },
-    Spec {
-        id: crate::settings::ALTAR,
-        file: scene::TIME_TEMPLE_0055,
-        lines: &[
-            Line {
-                at: At::Scene("0006"),
-                names: Names::Where(item::MEDAL_FOREST),
-                frame: "\"One in the deep forest.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0007"),
-                names: Names::Where(item::MEDAL_FIRE),
-                frame: "\"One on the high mountain.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0008"),
-                names: Names::Where(item::MEDAL_WATER),
-                frame: "\"One beneath the vast lake.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0009"),
-                names: Names::Where(item::MEDAL_SHADOW),
-                frame: "\"One within the dark tomb.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0010"),
-                names: Names::Where(item::MEDAL_SPIRIT),
-                frame: "\"One upon the harsh sands.\n\nThe {item} waits {where}.",
-            },
-        ],
-    },
-];
 
 /// A [`Spec`] with this seed's answer: the item it names, and where it is.
 #[derive(Debug, Clone, PartialEq)]
@@ -190,12 +91,30 @@ pub fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
         .collect()
 }
 
+/// Every level a seed may deal for `item`, or none when it isn't a line.
+/// An upgrade line is dealt as its first level, so the Fairy Ocarina is what
+/// a seed places for the Ocarina of Time, read as `Progressive Ocarina`.
+fn levels(item: &Name) -> &'static [Level] {
+    (LINES.into_iter())
+        .find(|l| (l.iter()).any(|(level, _)| *level == item))
+        .unwrap_or(&[])
+}
+
 /// The spot one `spec` line answers for, as a [`Dedicated`].
 fn answer(spots: &[Spot], spec: &'static Spec, line: &'static Line) -> Option<Dedicated> {
     let spot = match line.names {
-        Names::Where(item) => (spots.iter()).find(|s| s.item == item.get()),
+        Names::Where(item) => {
+            let levels = levels(item);
+            (spots.iter()).find(|s| {
+                s.item == item.get()
+                    || (levels.iter()).any(|(level, _)| level.get() == s.item.as_str())
+            })
+        }
         Names::What(giver) => (spots.iter()).find(|s| s.holder == giver),
     }?;
+    if line.home.is_some_and(|home| spot.holder == home) {
+        return None;
+    }
     Some(Dedicated {
         spec,
         line,
@@ -277,7 +196,7 @@ fn opening(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
 fn label(file: &Name, at: At) -> String {
     match at {
         At::Label(label) => label.to_owned(),
-        At::Scene(part) => format!("{file}_{part}"),
+        At::Scene(part) | At::Subtitle(part) => format!("{file}_{part}"),
     }
 }
 
@@ -344,6 +263,9 @@ fn worded(data: &[u8], rel: &str) -> Result<(HashMap<String, String>, HashMap<St
     };
     Ok((messages(get(ITEMS)?)?, messages(get(AREAS)?)?))
 }
+
+mod specs;
+pub use specs::SPECS;
 
 #[cfg(test)]
 mod tests {
@@ -576,6 +498,12 @@ mod tests {
         let place = "in the Gerudo Proving Grounds";
         for line in SPECS.iter().flat_map(|s| s.lines) {
             let text = voiced(line, "Shadow Medallion", place, true);
+            if matches!(line.at, At::Subtitle(_)) {
+                assert!(
+                    !text.contains("\n\n"),
+                    "a subtitle shows one page: {text:?}"
+                );
+            }
             for page in text.split("\n\n") {
                 let lines: Vec<_> = page.lines().flat_map(super::super::wrapped).collect();
                 assert!(lines.len() <= super::super::PER_PAGE, "{text:?}");
@@ -740,6 +668,208 @@ mod tests {
         }
     }
 
+    /// The reveal's two items, each placed away from the check its line sits
+    /// at.
+    fn reveal() -> Vec<Spot> {
+        vec![
+            Spot {
+                hash: 200,
+                area: flag::SPIRIT_TEMPLE.to_string(),
+                holder: "Spirit Temple: Armos Knights".to_string(),
+                item: item::ARROW_LIGHT.to_string(),
+                ..Default::default()
+            },
+            Spot {
+                hash: 201,
+                area: flag::FOREST_TEMPLE.to_string(),
+                holder: "Forest Temple: Well".to_string(),
+                item: item::OCARINA_TIME.to_string(),
+                ..Default::default()
+            },
+        ]
+    }
+
+    /// Every reveal hint's setting id.
+    fn reveal_settings() -> BTreeSet<String> {
+        [
+            crate::settings::ZELDA_ARROWS,
+            crate::settings::GANONDORF,
+            crate::settings::OCARINA_TIME,
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect()
+    }
+
+    /// The spec a setting belongs to.
+    fn spec(id: &str) -> &'static Spec {
+        SPECS.iter().find(|s| s.id == id).unwrap()
+    }
+
+    #[test]
+    fn the_reveal_hints_name_where_this_seeds_items_are() {
+        let spots = reveal();
+        let answered = dedicated(&spots, &reveal_settings());
+        assert_eq!(answered.len(), 3);
+        for hint in &answered {
+            let want = if hint.item == item::ARROW_LIGHT.get() {
+                flag::SPIRIT_TEMPLE.get()
+            } else {
+                flag::FOREST_TEMPLE.get()
+            };
+            assert_eq!(hint.area, want, "{}", hint.spec.id);
+        }
+        // Zelda and Ganondorf each answer for the same item.
+        let arrows = (answered.iter())
+            .filter(|h| h.item == item::ARROW_LIGHT.get())
+            .count();
+        assert_eq!(arrows, 2);
+        // Off, none of them speak, and neither does a seed holding neither.
+        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        let none = Spot {
+            item: item::HAMMER.to_string(),
+            ..spots[0].clone()
+        };
+        assert!(dedicated(&[none], &reveal_settings()).is_empty());
+        // Each one keeps its item off the stones.
+        assert_eq!(
+            named(&answered),
+            BTreeSet::from([item::ARROW_LIGHT.get(), item::OCARINA_TIME.get()])
+        );
+    }
+
+    /// A fill never deals an upgrade line as anything but its first level, so
+    /// no seed ever places the Ocarina of Time itself. The hint follows the
+    /// line and names the copy this seed actually holds.
+    #[test]
+    fn the_ocarina_hint_follows_the_progressive_line() {
+        let spots = vec![Spot {
+            hash: 202,
+            area: flag::WATER_TEMPLE.to_string(),
+            holder: "Water Temple: Longshot Chest".to_string(),
+            item: item::OCARINA_FAIRY.to_string(),
+            ..Default::default()
+        }];
+        let on = BTreeSet::from([crate::settings::OCARINA_TIME.to_string()]);
+        let answered = dedicated(&spots, &on);
+        assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
+        assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
+        assert_eq!(answered[0].area, flag::WATER_TEMPLE.get());
+        assert_eq!(
+            named(&answered),
+            BTreeSet::from([item::OCARINA_FAIRY.get()])
+        );
+    }
+
+    /// A hint whose item is already at the check its own line sits at says
+    /// nothing: the game's line is the true one there.
+    #[test]
+    fn a_reveal_hint_at_its_own_check_says_nothing() {
+        let spots = vec![
+            Spot {
+                hash: 300,
+                area: flag::MARKET.to_string(),
+                holder: "Light Arrows".to_string(),
+                item: item::ARROW_LIGHT.to_string(),
+                ..Default::default()
+            },
+            Spot {
+                hash: 301,
+                area: flag::HYRULE_FIELD.to_string(),
+                holder: "Zelda".to_string(),
+                item: item::OCARINA_TIME.to_string(),
+                ..Default::default()
+            },
+        ];
+        assert!(dedicated(&spots, &reveal_settings()).is_empty());
+        // Away from home, the same seed speaks.
+        let away = (spots.into_iter())
+            .map(|mut s| {
+                s.holder = "Gerudo Fortress: Bridge".to_string();
+                s
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(dedicated(&away, &reveal_settings()).len(), 3);
+    }
+
+    #[test]
+    fn the_reveal_frames_keep_the_speaker_s_own_line() {
+        let zelda = &spec(crate::settings::ZELDA_ARROWS).lines[0];
+        assert_eq!(
+            voiced(zelda, "Light Arrows", "in the Spirit Temple", true),
+            "The sacred light arrows are not mine to give.\nThey wait in the Spirit Temple."
+        );
+        let ganon = &spec(crate::settings::GANONDORF).lines[0];
+        assert_eq!(
+            voiced(ganon, "Light Arrows", "in the Spirit Temple", true),
+            "Prepare yourself, child. The light arrows\nin the Spirit Temple will not save you."
+        );
+        let oot = &spec(crate::settings::OCARINA_TIME).lines[0];
+        assert_eq!(
+            voiced(oot, "Ocarina of Time", "in the Forest Temple", true),
+            "I meant to entrust the Ocarina of Time to you.\nIt waits in the Forest Temple."
+        );
+        // A language we can't write names the item and the place.
+        assert_eq!(
+            voiced(oot, "Ocarina of Time", "Forest Temple", false),
+            "Ocarina of Time:\nForest Temple"
+        );
+    }
+
+    /// Each reveal line is one the game wrote, so a hint lands on the talk we
+    /// read it in.
+    #[test]
+    fn each_reveal_hint_takes_the_line_we_read_it_in() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        let wrote = [
+            (
+                spec(crate::settings::OCARINA_TIME).file,
+                "Text_001_b",
+                "In that moment, I knew I had to\nentrust the Ocarina of Time to you.",
+            ),
+            (
+                spec(crate::settings::ZELDA_ARROWS).file,
+                "Text_014_b",
+                "I offer you the sacred light arrows!",
+            ),
+            (
+                spec(crate::settings::GANONDORF).file,
+                "Text_028_b",
+                "Prepare yourself, child.",
+            ),
+        ];
+        for (file, part, line) in wrote {
+            assert_eq!(said(&data, file, &label(file, At::Subtitle(part))), line);
+        }
+    }
+
+    /// The reveal's three lines, in every language.
+    #[test]
+    fn the_reveal_hints_speak_in_every_language() {
+        let Some(romfs) = dev_dump() else { return };
+        let answered = dedicated(&reveal(), &reveal_settings());
+        assert_eq!(answered.len(), 3);
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+            for hint in &answered {
+                let took = label(hint.spec.file, hint.line.at);
+                let before = said(&data, hint.spec.file, &took);
+                let now = said(&after, hint.spec.file, &took);
+                assert_ne!(now, before, "{rel} {took}");
+                if text::is_english(&rel) {
+                    assert!(now.replace('\n', " ").contains(" in "), "{now}");
+                } else {
+                    assert!(now.contains('\n'), "{now}");
+                }
+            }
+        }
+    }
+
     /// Every dedicated hint on, each answered, rewrites its own line and
     /// nothing else.
     #[test]
@@ -753,43 +883,45 @@ mod tests {
             .into_iter()
             .chain(medals())
             .chain(diary().0)
+            .chain(reveal())
             .collect::<Vec<_>>();
         let mut on = token_settings();
-        on.insert(crate::settings::DAMPES_DIARY.to_owned());
-        on.insert(crate::settings::ALTAR.to_owned());
+        for id in [
+            crate::settings::DAMPES_DIARY,
+            crate::settings::ALTAR,
+            crate::settings::ZELDA_ARROWS,
+            crate::settings::GANONDORF,
+            crate::settings::OCARINA_TIME,
+        ] {
+            on.insert(id.to_owned());
+        }
         let answered = dedicated(&spots, &on);
-        assert_eq!(answered.len(), 12);
+        assert_eq!(
+            answered.len(),
+            SPECS.iter().map(|s| s.lines.len()).sum::<usize>()
+        );
         let labels = HashMap::new();
         let after = spoken(&data, &rel, &answered, &labels).unwrap();
-        for spec in SPECS {
-            for line in spec.lines {
-                let took = label(spec.file, line.at);
-                let before = said(&data, spec.file, &took);
-                let now = said(&after, spec.file, &took);
-                assert_ne!(now, before, "{}", spec.id);
-                // A frame longer than a line turns the page mid-name, so the
-                // names are read with the breaks taken back out.
-                let flat = |s: &str| s.replace(['\n', ' '], "");
-                assert!(
-                    flat(&now).contains(&flat(&answered_item(&answered, spec.file, line.at))),
-                    "{}: {now}",
-                    spec.id
-                );
-            }
+        // Each line reads as its frame, filled with this archive's own words.
+        let (pouch, areas) = worded(&data, &rel).unwrap();
+        let flat = |s: &str| s.replace(['\n', ' '], "");
+        for hint in &answered {
+            let took = label(hint.spec.file, hint.line.at);
+            let item = (labels.get(hint.item.as_str()))
+                .and_then(|l| word(&pouch, l))
+                .unwrap_or_else(|| pretty(&hint.item));
+            let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
+            let want = voiced(hint.line, &item, &whereabouts(&hint.area, &area), true);
+            let before = said(&data, hint.spec.file, &took);
+            let now = said(&after, hint.spec.file, &took);
+            // Wrapping and the page breaks split the frame's lines, so it's
+            // read with the breaks taken back out.
+            assert_ne!(now, before, "{}", hint.spec.id);
+            assert_eq!(flat(&now), flat(&want), "{}: {now}", hint.spec.id);
         }
         // A line no hint takes keeps what the game wrote.
         let kept = (actor::NPC_SKULL_DAD, "Talk_00");
         assert_eq!(said(&after, kept.0, kept.1), said(&data, kept.0, kept.1));
-    }
-
-    /// The item the hint taking `file`'s line `at` names in this seed.
-    fn answered_item(answered: &[Dedicated], file: &Name, at: At) -> String {
-        let item = (answered.iter())
-            .find(|h| h.spec.file == file && h.line.at == at)
-            .unwrap()
-            .item
-            .clone();
-        crate::names::pretty(&item)
     }
 
     /// A line that opens with its speaker's voice keeps it: the fourth
