@@ -1023,6 +1023,7 @@ name = "LH Lab Adult Crate"
 [[check]]
 hash = 3139014475176937354
 name = "LH Lab Child Crate"
+impossible = "A crate on the floor of the lab's pool in the child's map, 9 m under the water, with no adult copy (the adult's pool has its own crate, LH Lab Adult Crate). Only the Iron Boots sink Link to it, and only an adult wears them (iron-boots)."
 
 [[check]]
 hash = 18417667443552316769

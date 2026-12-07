@@ -158,6 +158,13 @@ why = "drop 1.6 to 3.9 m"
 
 [[link]]
 to = "al"
+needs = "scarecrow"
+via = "hookshot"
+why = "confirmed: the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
+guess = true
+
+[[link]]
+to = "al"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
 why = "longshot to target 18226589955205701662 from 18.4 m, within its reach (20 m); Scarecrow Marker B 00 18226589955205701662: scarecrow"
@@ -388,6 +395,13 @@ to = "ci"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
 why = "longshot to target 12482330405012147028 from 10.1 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 12482330405012147028: scarecrow"
+guess = true
+
+[[link]]
+to = "cj"
+needs = "swim and beat:morpha"
+via = "swim"
+why = "confirmed: with the lake filled again, Link swims from the south-west shore to the islet"
 guess = true
 
 [[link]]
@@ -785,6 +799,14 @@ via = "drop"
 why = "drop 1.0 to 1.5 m"
 
 [[link]]
+from = "cj"
+to = 1
+needs = "swim"
+via = "swim"
+why = "confirmed: back to the shore across the filled lake"
+guess = true
+
+[[link]]
 from = "ck"
 to = 1
 needs = "smash"
@@ -902,12 +924,4 @@ to = 1
 needs = "swim"
 via = "swim"
 why = "confirmed: with the boots off Link floats up the 9 m to the surface and swims to the lab's floor"
-guess = true
-
-[[link]]
-from = "cw"
-to = "al"
-needs = "scarecrow"
-via = "hookshot"
-why = "confirmed: the Scarecrow's Song by the scaffolding under the lab calls Pierre, and the Hookshot to him lands Link on the lab's roof"
 guess = true

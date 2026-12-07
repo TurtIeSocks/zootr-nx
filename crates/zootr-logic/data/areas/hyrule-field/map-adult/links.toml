@@ -43,18 +43,43 @@ evidence = [
     "Archipelago: LH Freestanding PoH asks the adult with the Scarecrow or a planted bean; Ship the same",
 ]
 
-# From the scaffolding under the lab, the Hookshot to Pierre lands Link on
-# the lab's roof. The derive counts this 18.4 m pull as the Longshot's.
+# From the lab's side, the Hookshot to Pierre lands Link on the lab's roof.
+# Where Link stands to fire is untested: the rule is the references'.
 [[link]]
-from = "-175.7797,128.4375,415.6375"
+from = "-171.7,137.76,416.3"
 to = "-167.01172,141.8457,425.28125"
 needs = "scarecrow"
 via = "hookshot"
-why = "the Scarecrow's Song by the scaffolding under the lab calls Pierre, and the Hookshot to him lands Link on the lab's roof"
+why = "the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
 guess = true
 evidence = [
     "guide (raw/thewayfinder/heart-pieces.md:297-299): summon Pierre with the Scarecrow's Song and Hookshot to him; Adult Link, Magic Bean, or Scarecrow's Song and Hookshot",
     "guide (raw/game8/lake-hylia.md:93): Scarecrow 11, Heart Piece, found by the scaffolding under the research lab",
     "Archipelago: LH Freestanding PoH asks is_adult and (can_use(Scarecrow) or here(can_plant_bean)); Ship the same",
-    "Played 2026-12-06 (hf-adult-lake Q1): Pierre called by his event, not the song at the scaffolding; the Hookshot fell short from the lake's ground 23 m away, so the scaffolding stays untested",
+    "Played 2026-12-06 (hf-adult-lake Q1): Pierre called by his event; the Hookshot fell short from the lake's ground 23 m away, so a pull from 9.7 m stays untested",
+    "logic explain: the main walk's collision floor at -171.7, 137.8, 416.3 is the nearest to the marker, at the lab floor's height, so it may lie inside the lab; the first `from` (-175.8, 128.4, 415.6) was the floor of the lab's tank, under water",
 ]
+
+# The islet south-west of the main island, by a gossip stone. The adult's
+# lake stays drained, its islets cliffs over the dry bed, until the Water
+# Temple's boss falls and the lake fills again. Then Link swims over.
+[[link]]
+from = "-283.9,130.95,592.1"
+to = "-227.7,131.68,581.3"
+needs = "swim and beat:morpha"
+via = "swim"
+why = "with the lake filled again, Link swims from the south-west shore to the islet"
+guess = true
+evidence = [
+    "Ship of Harkinian: the island's sun fairy asks the swim and, for an adult, the Water Temple cleared (LOGIC_WATER_TEMPLE_CLEAR)",
+    "game data: the lake's water planes are dynamic, the full lake's at y 132.6 and the drained lake's at 112.5; the islet's floor stands at 131.5",
+    "logic explain: the shore (main walk) and the islet (part cj, 126 faces, no arc in or out) are 57 m apart across the lake",
+]
+
+[[link]]
+from = "-227.7,131.68,581.3"
+to = "-283.9,130.95,592.1"
+needs = "swim"
+via = "swim"
+why = "back to the shore across the filled lake"
+guess = true
