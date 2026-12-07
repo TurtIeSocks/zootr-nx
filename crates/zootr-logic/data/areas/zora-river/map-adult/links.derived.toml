@@ -8,21 +8,21 @@ why = "drop 1.4 to 2.2 m"
 
 [[link]]
 to = "ac"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 3 edges; Broken Rock A 01 6669732312980766026: explosives or hammer"
+why = "walk, 3 edges; Broken Rock A 01 6669732312980766026: smash"
 
 [[link]]
 to = "ag"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 29 edges; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 29 edges; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 to = "ag"
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -134,6 +134,14 @@ guess = true
 [[link]]
 from = "d"
 to = "e"
+needs = "always"
+via = "walk"
+why = "confirmed: up the river path through the Zora gateway: its stairs (StairStep and StairSlope in the gate's pack) join two floors level within 0.01 m, 1 m apart"
+guess = true
+
+[[link]]
+from = "d"
+to = "e"
 needs = "bean:17092212646454540992"
 via = "ride"
 why = "ride moving floor 5472579534592779478 along its rail: a guess until a playtest; bean plant 5472579534592779478 grows from soil 17092212646454540992"
@@ -175,57 +183,65 @@ from = "d"
 to = "ab"
 needs = "jump"
 via = "jump"
-why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall)"
+why = "gap 0.8 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall)"
 
 [[link]]
 from = "d"
 to = "ac"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 24 edges; Broken Rock A 01 6669732312980766026: explosives or hammer"
+why = "walk, 24 edges; Broken Rock A 01 6669732312980766026: smash"
 
 [[link]]
 from = "d"
 to = "ag"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 2 edges; Broken Rock A 01 6669732312980766026: explosives or hammer; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 2 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 from = "d"
 to = "ah"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 13737853645147528759: lift"
+why = "walk, 15 edges; Lift Rock A 01 13737853645147528759: break-rock"
 
 [[link]]
 from = "d"
 to = "ah"
-needs = "(song-of-storms) and (lift)"
+needs = "(song-of-storms) and (break-rock)"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: lift; on terrain floor no live run has walked"
+why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "d"
 to = "ah"
-needs = "(hover-boots) and (song-of-storms) and (lift)"
+needs = "(hover-boots) and (song-of-storms) and (break-rock)"
 via = "hover"
-why = "level gap 3.2 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: lift; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 12357333631332004666: lift; Lift Rock A 01 13737853645147528759: lift"
+why = "level gap 3.2 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 12357333631332004666: break-rock; Lift Rock A 01 13737853645147528759: break-rock"
 
 [[link]]
 from = "d"
 to = "ai"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: lift"
+why = "walk, 19 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: break-rock"
 
 [[link]]
 from = "d"
 to = "ai"
-needs = "(hover-boots) and (song-of-storms) and (lift)"
+needs = "(hover-boots) and (song-of-storms) and (break-rock)"
 via = "hover"
-why = "level gap 3.2 to 3.7 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: lift; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: lift"
+why = "level gap 3.2 to 3.7 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: break-rock"
+
+[[link]]
+from = "e"
+to = "d"
+needs = "always"
+via = "walk"
+why = "confirmed: back down the river path through the Zora gateway"
+guess = true
 
 [[link]]
 from = "e"
@@ -284,6 +300,14 @@ via = "jump"
 why = "gap 0.7 to 1.2 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
 
 [[link]]
+from = "e"
+to = "af"
+needs = "hover-boots"
+via = "hover"
+why = "confirmed: the Hover Boots carry the adult from the waterfall's path (3 m up, 20 m off) to the heart piece's platform"
+guess = true
+
+[[link]]
 from = "f"
 to = "t"
 needs = "always"
@@ -301,37 +325,37 @@ guess = true
 [[link]]
 from = "f"
 to = "ae"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 16547116969322393756: explosives or hammer"
+why = "fall; Broken Rock A 01 16547116969322393756: smash"
 
 [[link]]
 from = "f"
 to = "aj"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 2027803741890732419: lift; Broken Rock A 01 16547116969322393756: explosives or hammer"
+why = "walk, 15 edges; Lift Rock A 01 2027803741890732419: break-rock; Broken Rock A 01 16547116969322393756: smash"
 
 [[link]]
 from = "f"
 to = "al"
-needs = "(explosives or hammer) or (lift)"
+needs = "(smash) or (break-rock)"
 via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 16547116969322393756: explosives or hammer; Lift Rock A 01 17344143844704392683: lift"
+why = "walk, 17 edges; Broken Rock A 01 16547116969322393756: smash; Lift Rock A 01 17344143844704392683: break-rock"
 
 [[link]]
 from = "f"
 to = "an"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 4826518667068841696: lift; Broken Rock A 01 16547116969322393756: explosives or hammer"
+why = "walk, 14 edges; Lift Rock A 01 4826518667068841696: break-rock; Broken Rock A 01 16547116969322393756: smash"
 
 [[link]]
 from = "f"
 to = "ao"
-needs = "(explosives or hammer) or (lift)"
+needs = "(smash) or (break-rock)"
 via = "walk"
-why = "walk, 21 edges; Broken Rock A 01 16547116969322393756: explosives or hammer; Lift Rock A 01 17845102228874376901: lift"
+why = "walk, 21 edges; Broken Rock A 01 16547116969322393756: smash; Lift Rock A 01 17845102228874376901: break-rock"
 
 [[link]]
 from = "g"
@@ -367,6 +391,14 @@ to = "h"
 needs = "jump"
 via = "jump"
 why = "gap 4.3 to 4.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
+
+[[link]]
+from = "g"
+to = "o"
+needs = "setting:open-waterfall or zeldas-lullaby"
+via = "walk"
+why = "confirmed: Zelda's Lullaby on the platform parts the waterfall, and Link walks over the entrance's stairs behind it to the Domain's door"
+guess = true
 
 [[link]]
 from = "h"
@@ -465,6 +497,14 @@ why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 
 guess = true
 
 [[link]]
+from = "o"
+to = "g"
+needs = "always"
+via = "walk"
+why = "confirmed: out from behind the waterfall onto the platform"
+guess = true
+
+[[link]]
 from = "p"
 to = "e"
 needs = "jump"
@@ -492,7 +532,7 @@ from = "t"
 to = "d"
 needs = "jump"
 via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
+why = "gap 0.7 to 1.3 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
 
 [[link]]
 from = "t"
@@ -525,23 +565,23 @@ why = "gap 1.3 to 4.0 m, falling up to 4.0 m: within a running jump off the edge
 [[link]]
 from = "ac"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 3 edges; Broken Rock A 01 6669732312980766026: explosives or hammer"
+why = "walk, 3 edges; Broken Rock A 01 6669732312980766026: smash"
 
 [[link]]
 from = "ac"
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 24 edges; Broken Rock A 01 6669732312980766026: explosives or hammer"
+why = "walk, 24 edges; Broken Rock A 01 6669732312980766026: smash"
 
 [[link]]
 from = "ac"
 to = "ag"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 23 edges; Broken Rock A 01 6669732312980766026: explosives or hammer; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 23 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 from = "af"
@@ -553,92 +593,92 @@ why = "drop 12.2 to 12.7 m into water"
 [[link]]
 from = "ag"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 29 edges; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 29 edges; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 from = "ag"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: explosives or hammer; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "ag"
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 2 edges; Broken Rock A 01 6669732312980766026: explosives or hammer; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 2 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 from = "ag"
 to = "ac"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 23 edges; Broken Rock A 01 6669732312980766026: explosives or hammer; Broken Rock A 01 15114269249738800955: explosives or hammer"
+why = "walk, 23 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
 
 [[link]]
 from = "ah"
 to = "d"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 13737853645147528759: lift"
+why = "walk, 15 edges; Lift Rock A 01 13737853645147528759: break-rock"
 
 [[link]]
 from = "ah"
 to = "d"
-needs = "(song-of-storms) and (lift)"
+needs = "(song-of-storms) and (break-rock)"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: lift; on terrain floor no live run has walked"
+why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "ah"
 to = "d"
-needs = "(hover-boots) and (song-of-storms) and (lift)"
+needs = "(hover-boots) and (song-of-storms) and (break-rock)"
 via = "hover"
-why = "level gap 3.2 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: lift; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 12357333631332004666: lift; Lift Rock A 01 13737853645147528759: lift"
+why = "level gap 3.2 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 12357333631332004666: break-rock; Lift Rock A 01 13737853645147528759: break-rock"
 
 [[link]]
 from = "ai"
 to = "d"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 19 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: lift"
+why = "walk, 19 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: break-rock"
 
 [[link]]
 from = "ai"
 to = "d"
-needs = "(hover-boots) and (song-of-storms) and (lift)"
+needs = "(hover-boots) and (song-of-storms) and (break-rock)"
 via = "hover"
-why = "level gap 3.2 to 3.7 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: lift; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: lift"
+why = "level gap 3.2 to 3.7 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2371172516158343997: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 15818815631206221451: break-rock"
 
 [[link]]
 from = "aj"
 to = "f"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 2027803741890732419: lift; Broken Rock A 01 16547116969322393756: explosives or hammer"
+why = "walk, 15 edges; Lift Rock A 01 2027803741890732419: break-rock; Broken Rock A 01 16547116969322393756: smash"
 
 [[link]]
 from = "al"
 to = "f"
-needs = "(explosives or hammer) or (lift)"
+needs = "(smash) or (break-rock)"
 via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 16547116969322393756: explosives or hammer; Lift Rock A 01 17344143844704392683: lift"
+why = "walk, 17 edges; Broken Rock A 01 16547116969322393756: smash; Lift Rock A 01 17344143844704392683: break-rock"
 
 [[link]]
 from = "an"
 to = "f"
-needs = "lift"
+needs = "break-rock"
 via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 4826518667068841696: lift; Broken Rock A 01 16547116969322393756: explosives or hammer"
+why = "walk, 14 edges; Lift Rock A 01 4826518667068841696: break-rock; Broken Rock A 01 16547116969322393756: smash"
 
 [[link]]
 from = "ao"
 to = "f"
-needs = "(explosives or hammer) or (lift)"
+needs = "(smash) or (break-rock)"
 via = "walk"
-why = "walk, 21 edges; Broken Rock A 01 16547116969322393756: explosives or hammer; Lift Rock A 01 17845102228874376901: lift"
+why = "walk, 21 edges; Broken Rock A 01 16547116969322393756: smash; Lift Rock A 01 17845102228874376901: break-rock"

@@ -1,0 +1,98 @@
+# The child's river, until a playtest walks it.
+
+# From the riverbank across the shallows to the foot of the vines that
+# climb to the raised land (the open and fairy grottos). The derive bakes
+# the climb (its part u up to f) but no way onto u from the bank.
+[[link]]
+from = "33.07,102.96,-32.63"
+to = "14.13,103.35,-13.39"
+needs = "always"
+via = "walk"
+why = "across the river's shallows (a walk floor at y 100.3 between them) to the foot of the vines up to the raised land"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-river.md:34): descend with the Cucco on the raised land on the river where climbable vines are present",
+    "guide (raw/game8/zora-s-river.md:50): jump down the grotto found south of the map and grab the Cucco, then head back up to the surface",
+    "Archipelago: Zora River reaches ZR Open Grotto with True, and the child's heart piece near it is is_child; Ship the same",
+    "game data: logic explain finds a walk floor (y 100.3) between the bank (part d) and the vines' foot (part u, 14.1, 103.4, -13.4)",
+]
+
+# A Cucco from the open grotto, glided from the raised land down to the
+# pillar's heart piece by the Gossip Stone.
+[[link]]
+from = "12.13,114.96,-29.41"
+to = "-5.63,110.48,-40.82"
+needs = "always"
+via = "jump"
+why = "a Cucco from the open grotto (reached from the raised land) glides 4.5 m down onto the pillar with the heart piece"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-river.md:50): grab the Cucco in the grotto, bring it to the Gossip Stone near two pillars and glide to the heart piece left of it",
+    "Archipelago: ZR Near Open Grotto Freestanding PoH asks is_child; Ship the same",
+]
+
+# A Cucco carried up the river, glided from the path by the waterfall to
+# the heart piece's platform by the Domain.
+[[link]]
+from = "116.92,123.17,-54.11"
+to = "98.39,120.04,-61.38"
+needs = "always"
+via = "jump"
+why = "a Cucco carried up from the river's entrance or the open grotto glides from the waterfall's path (3 m up, 20 m off) to the heart piece's platform"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-river.md:51): bring a Cucco from the entrance of Zora River or from the grotto, then use it to glide to the platform with a heart piece near the entrance of Zora's Domain",
+    "Archipelago: ZR Near Domain Freestanding PoH asks is_child; Ship the same",
+]
+
+# Through the Zora gateway on the river path (Gate A 02 and A 03 at
+# 12.2, 106.1, -25.9). Its stairs are the actor's collision, not the
+# navmesh, which stops 1 m short on each side at the same height.
+[[link]]
+from = "11.8,106.5,-27.9"
+to = "12.7,106.51,-27.4"
+needs = "always"
+via = "walk"
+why = "up the river path through the Zora gateway: its stairs (StairStep and StairSlope in the gate's pack) join two floors level within 0.01 m, 1 m apart"
+guess = true
+evidence = [
+    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes; logic explain finds the floor below at 11.8, 106.50, -27.9 and the bank path at 12.7, 106.51, -27.4",
+    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
+]
+
+[[link]]
+from = "12.7,106.51,-27.4"
+to = "11.8,106.5,-27.9"
+needs = "always"
+via = "walk"
+why = "back down the river path through the Zora gateway"
+guess = true
+evidence = [
+    "game data: the same gateway's stairs, both floors at y 106.5",
+]
+
+# Behind the waterfall to Zora's Domain. Zelda's Lullaby parts the
+# waterfall; the entrance's stairs (Land ZoraRiver VillageEntrance A 01)
+# are actor collision, so the navmesh leaves a level 5 m gap.
+[[link]]
+from = "134.1,130.26,-41.5"
+to = "139.4,130.23,-41.2"
+needs = "setting:open-waterfall or zeldas-lullaby"
+via = "walk"
+why = "Zelda's Lullaby on the platform parts the waterfall, and Link walks over the entrance's stairs behind it to the Domain's door"
+guess = true
+evidence = [
+    "game data: Land ZoraRiver VillageEntrance A 01 at 139.7, 130.3, -40.8 carries StairStep and StairSlope shapes; logic explain finds the platform's edge at 134.1, 130.26, -41.5 and the floor behind the waterfall at 139.4, 130.23, -41.2",
+    "Archipelago: ZR Behind Waterfall asks to play Zelda's Lullaby; main's hand exit from the river to the Domain asked open-waterfall or Zelda's Lullaby",
+]
+
+[[link]]
+from = "139.4,130.23,-41.2"
+to = "134.1,130.26,-41.5"
+needs = "always"
+via = "walk"
+why = "out from behind the waterfall onto the platform"
+guess = true
+evidence = [
+    "Archipelago: ZR Behind Waterfall exits to Zora River with True",
+]
