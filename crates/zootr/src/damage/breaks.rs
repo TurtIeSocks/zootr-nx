@@ -444,7 +444,7 @@ mod tests {
         assert_eq!(rule(std::iter::empty()), NEVER);
         let swords = [
             "master-sword",
-            "adult and item:biggorons-sword",
+            "biggorons-sword",
             "kokiri-sword",
         ];
         assert_eq!(rule(swords), "adult-sword or kokiri-sword");

@@ -138,7 +138,7 @@ move = "slash"
 pack = "link"
 attack = "#ef32df59"
 gear = "0xa905800edbc0626b"
-word = "adult and item:biggorons-sword"
+word = "biggorons-sword"
 reach = 2.0
 
 [[attack]]
@@ -147,7 +147,7 @@ move = "jump"
 pack = "link"
 attack = "#febf15f0"
 gear = "0xa905800edbc0626b"
-word = "adult and item:biggorons-sword"
+word = "biggorons-sword"
 reach = 2.0
 
 [[attack]]
@@ -156,7 +156,7 @@ move = "spin"
 pack = "link"
 attack = "#0c5ac497"
 gear = "0xa905800edbc0626b"
-word = "adult and item:biggorons-sword"
+word = "biggorons-sword"
 reach = 2.0
 
 [[attack]]
@@ -165,7 +165,7 @@ move = "full spin"
 pack = "link"
 attack = "#cccd6cbe"
 gear = "0xa905800edbc0626b"
-word = "adult and item:biggorons-sword"
+word = "biggorons-sword"
 reach = 2.0
 
 [[attack]]
