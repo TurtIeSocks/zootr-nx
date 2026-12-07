@@ -72,6 +72,14 @@ guess = true
 
 [[link]]
 from = "b"
+to = "w"
+needs = "song-of-storms"
+via = "climb"
+why = "confirmed: once the Song of Storms in the windmill drains the well, Link climbs down its ladder (Land Kakariko Ladder A 07 at -25.0, 100.1, 44.2) to the dry floor and the crawl to the dungeon's door"
+guess = true
+
+[[link]]
+from = "b"
 to = "y"
 needs = "always"
 via = "climb"

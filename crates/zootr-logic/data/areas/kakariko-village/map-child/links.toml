@@ -25,3 +25,18 @@ region = "death-mountain-trail-summit"
 to = "kakariko-village-child"
 lands = "from-mountain-trail"
 needs = "item:dins-fire"
+
+# Down the drained well. Until the windmill's storm drains it, the well is
+# full, so its floor is swum water that no walk reaches from the village.
+[[link]]
+from = "-25.6,100.11,46.5"
+to = "-22.2,84.27,44.8"
+needs = "song-of-storms"
+via = "climb"
+why = "once the Song of Storms in the windmill drains the well, Link climbs down its ladder (Land Kakariko Ladder A 07 at -25.0, 100.1, 44.2) to the dry floor and the crawl to the dungeon's door"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/bottom-of-the-well.md:19): Drop into the dry well and crawl through the narrow tunnel at its base",
+    "guide (raw/game8/bottom-of-the-well.md:70-76): play the Song of Storms in the windmill to drain the well, then climb down the well in front of the windmill house",
+    "logic explain: the village floor (part 3772) steps onto the well's rim at 100.1, where the climb starts; the well's floor at 84.3 to 85.3 is swum water (part 7578), with no arc from the rim",
+]
