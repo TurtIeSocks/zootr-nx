@@ -3,9 +3,13 @@
 # `flag:<name>`, `always` and other abilities.
 #
 # Era limits follow the original game until a playtest says otherwise.
+# An item with a Both Ages toggle reads it beside its age: the toggle opens
+# the item to the other Link, and logic follows.
 
 # Ship's `CanUseSword` for adult. The Giant's Knife breaks, so it's out.
-adult-sword = "master-sword or (adult and item:biggorons-sword)"
+adult-sword = "master-sword or biggorons-sword"
+
+biggorons-sword = "(adult or setting:both-ages-biggoron-sword) and item:biggorons-sword"
 
 blue-fire = "adult and bottle"
 
@@ -28,13 +32,13 @@ bombchus = "(item:bombchus or item:bombchus-small or item:bombchus-medium or ite
 # `lift_target`): only bomb flowers ask a grip, the Goron Bracelet's.
 bombs = "item:bomb-bag"
 
-boomerang = "child and item:boomerang"
+boomerang = "(child or setting:both-ages-boomerang) and item:boomerang"
 
 # Any bottle the pool deals: Ship's normal bottles (`bottles::CONTENTS`) and
 # the letter.
 bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
 
-bow = "adult and item:bow"
+bow = "(adult or setting:both-ages-bow) and item:bow"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
@@ -50,7 +54,7 @@ crater-gap = "goron-tunic and (hookshot or hover-boots)"
 # them.
 damage = "melee or smash or projectile or fire"
 
-deku-shield = "child and (item:deku-shield-chest or item:deku-shield-pickup)"
+deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
 dins-fire = "magic and item:dins-fire"
 
@@ -87,10 +91,10 @@ fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spiri
 gold-gauntlets = "adult and item:golden-gauntlets"
 
 goron-bracelet = "item:goron-bracelet"
-goron-tunic = "setting:trick-no-goron-tunic or (adult and (item:goron-tunic or item:goron-tunic-pickup))"
-hammer = "adult and item:megaton-hammer"
-hookshot = "adult and item:hookshot"
-hover-boots = "adult and item:hover-boots"
+goron-tunic = "setting:trick-no-goron-tunic or ((adult or setting:both-ages-goron-tunic) and (item:goron-tunic or item:goron-tunic-pickup))"
+hammer = "(adult or setting:both-ages-hammer) and item:megaton-hammer"
+hookshot = "(adult or setting:both-ages-hookshot) and item:hookshot"
+hover-boots = "(adult or setting:both-ages-hover-boots) and item:hover-boots"
 
 hylian-shield = "adult and item:hylian-shield-chest"
 
@@ -99,7 +103,7 @@ hylian-shield = "adult and item:hylian-shield-chest"
 # Cavern's eye targets open to him, the rest lie in adult places.
 ice-arrows = "magic and bow and item:ice-arrows"
 
-iron-boots = "adult and item:iron-boots"
+iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 
 # Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
 # Feather. Jumping unshuffled, he jumps from the start. Running off a
@@ -131,7 +135,7 @@ kill-bongo-bongo = "bow and lens and adult-sword"
 
 # Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
 # Sword, and the Master Sword ends it.
-kill-ganon = "light-arrows and master-sword and (hammer or (adult and item:biggorons-sword))"
+kill-ganon = "light-arrows and master-sword and (hammer or biggorons-sword)"
 
 # Ganondorf: the Master Sword bats his energy back, a Light Arrow drops
 # him, the sword hits.
@@ -173,7 +177,7 @@ kill-volvagia = "hammer"
 # gives the slingshot seed 0, and a bomb's blast falls short of them.
 knock-down = "bow or fetch"
 
-kokiri-sword = "child and item:kokiri-sword"
+kokiri-sword = "(child or setting:both-ages-kokiri-sword) and item:kokiri-sword"
 
 # Pro's No Lens of Truth expects Link to find what it shows without it.
 lens = "setting:trick-no-lens or (magic and item:lens-of-truth)"
@@ -191,7 +195,7 @@ light = "mirror-shield"
 
 light-arrows = "magic and bow and item:light-arrows"
 
-longshot = "adult and item:longshot"
+longshot = "(adult or setting:both-ages-longshot) and item:longshot"
 magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
 magic-beans = "item:magic-bean"
 
@@ -211,13 +215,13 @@ mask-shop = "setting:shuffle-masks=off and kakariko-gate-open and wallet"
 
 # The Master Sword. With Master Sword shuffle off, the pedestal gives it
 # to every adult (a vanilla source at the Temple of Time).
-master-sword = "adult and item:master-sword"
+master-sword = "(adult or setting:both-ages-master-sword) and item:master-sword"
 
 # A weapon that hurts a boss up close. Ship's boss rules want a blade or a
 # stick, not any damage.
 melee = "adult-sword or kokiri-sword or sticks"
 
-mirror-shield = "adult and item:mirror-shield"
+mirror-shield = "(adult or setting:both-ages-mirror-shield) and item:mirror-shield"
 
 # Deku Babas drop them too, and both ages throw them. A shuffled nut bag
 # must be found first, as with sticks.
@@ -250,7 +254,7 @@ silver-gauntlets = "adult and item:silver-gauntlets"
 silver-rupees = "always"
 silver-scale = "item:silver-scale"
 skull-mask = "item:skull-mask or mask-shop"
-slingshot = "child and item:slingshot"
+slingshot = "(child or setting:both-ages-slingshot) and item:slingshot"
 
 # Keys stay in their vanilla chests, and the vanilla game reaches each one
 # before its door. With `keys` at start Link holds every key from the
@@ -268,7 +272,7 @@ song-of-time = "ocarina and item:song-of-time"
 # Deku Babas drop them and the Kokiri shop sells them. Only child Link
 # holds them, and they carry fire from a lit torch. A shuffled stick bag
 # must be found first: unshuffled, the first stick brings it.
-sticks = "child and (setting:shuffle-stick-bag=off or item:stick-bag)"
+sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-bag=off or item:stick-bag)"
 
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
@@ -309,4 +313,4 @@ zeldas-lullaby = "ocarina and item:zeldas-lullaby"
 # Shops sell the pouch item, the givers hand over the pickup actor.
 # Pro's No Zora Tunic and No Goron Tunic expect Link to get through on
 # the drowning and heat timers.
-zora-tunic = "setting:trick-no-zora-tunic or (adult and (item:zora-tunic or item:zora-tunic-pickup))"
+zora-tunic = "setting:trick-no-zora-tunic or ((adult or setting:both-ages-zora-tunic) and (item:zora-tunic or item:zora-tunic-pickup))"
