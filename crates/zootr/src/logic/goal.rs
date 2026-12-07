@@ -59,12 +59,14 @@ mod tests {
     use crate::checks;
     use crate::known::flag;
 
-    /// What the tower's climb asks past the trials.
-    const CLIMB: [&str; 4] = [
+    /// What the tower's climb asks past the trials, the collapse's
+    /// Longshot included.
+    const CLIMB: [&str; 5] = [
         "item:magic-meter",
         "item:bow",
         "item:light-arrows",
         "item:master-sword",
+        "item:longshot",
     ];
     /// One way through each trial: Forest and Shadow share the Hover
     /// Boots, Shadow, Fire and Light the Golden Gauntlets, Spirit and
@@ -144,6 +146,16 @@ mod tests {
             (edges.iter().any(|e| e.need.met(have, Era::Adult)), goal)
         };
         assert_eq!(tower("done", &holding(&climb)), (true, true));
+        let short: Vec<&str> = climb
+            .iter()
+            .copied()
+            .filter(|i| *i != "item:longshot")
+            .collect();
+        assert_eq!(
+            tower("done", &holding(&short)),
+            (true, false),
+            "the collapse"
+        );
         assert_eq!(tower("all-six", &holding(&climb)), (false, false));
         let all = [&climb[..], &trials[..]].concat();
         assert_eq!(tower("all-six", &holding(&all)), (true, true));
@@ -207,14 +219,7 @@ mod tests {
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
-        let climb = || {
-            holding(&[
-                "item:magic-meter",
-                "item:bow",
-                "item:light-arrows",
-                "item:master-sword",
-            ])
-        };
+        let climb = || holding(&CLIMB);
         let beaten = |keys: &[String]| {
             let mut have = climb();
             keys.iter().for_each(|k| have.add(k));
