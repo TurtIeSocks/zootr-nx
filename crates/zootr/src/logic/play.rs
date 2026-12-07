@@ -403,4 +403,47 @@ mod tests {
         assert!(!world.never(13942975907881711341));
         assert!(!world.never(1), "no such check");
     }
+
+    /// The Gerudo Card opens the Training Ground, the Wasteland gate and
+    /// the horseback archery, whatever else Link holds. Requiem stays out,
+    /// since it reaches the Wasteland from the Colossus end.
+    #[test]
+    fn the_gerudo_card_locks_the_training_ground_wasteland_and_archery() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let world = super::super::tests::world(&romfs, &[]);
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let id = |w| crate::rules::vocab::id(w).unwrap();
+        let (card, requiem) = (id("item:gerudo-card"), id("item:requiem-of-spirit"));
+        let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        have.items.remove(&requiem);
+        // The archery is a gift, dealt only with the gifts shuffled.
+        let gifts = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let opens = |have: &Have| {
+            let kept = |s: &Source| s.item != card && s.item != requiem;
+            let from = [world.start()];
+            let play = world.play_in(&from, &|_| true, &kept, have, &HashMap::new());
+            let seen = world.seen(&play.have);
+            let inside = |m: &Name| {
+                (world.places.iter().zip(&seen))
+                    .any(|(p, &seen)| seen && p.0.split('#').next() == Some(m.get()))
+            };
+            let archery = [9443244066451772166, 14512106089570646515];
+            let rides = (gifts.locations.iter())
+                .filter(|l| archery.contains(&l.hash))
+                .all(|l| l.need.met(&play.have, Era::Adult));
+            (
+                inside(map::GERUDO_TRAINING_GROUND),
+                inside(map::HOUNTED_WASTELAND_ADULT),
+                rides,
+            )
+        };
+        assert_eq!(opens(&have), (false, false, false));
+        // The Card comes from the carpenters' source, not a check.
+        have.add(&card);
+        assert_eq!(opens(&have), (true, true, true));
+    }
 }

@@ -18,3 +18,11 @@ map = "gerudo-fortress"
 [[region.link]]
 to = "gerudo-fortress-outside-gate"
 needs = "item:gerudo-card"
+
+# The gate's own rule, for when the fortress's rooms are live: a live
+# area's map files place its exits, and this gate stands in open floor
+# with no part of its own, so the region link above can't hold it.
+[[exit]]
+from = "gerudo-fortress-adult"
+to = "haunted-wasteland-adult"
+needs = "item:gerudo-card"
