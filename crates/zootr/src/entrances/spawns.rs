@@ -123,6 +123,7 @@ impl Pool {
             }
         }
         let names = Names::load(romfs, std::iter::empty())?;
+        let lands = crate::logic::landings(book, &exits)?;
         let mut out: Vec<(Era, Start)> = Vec::new();
         for (era, map, spot, warp) in arrivals {
             // An exit's arrival that's also a warp's lands as through the exit.
@@ -132,7 +133,8 @@ impl Pool {
             // A child exit can land on an adult map (the fortress): never a
             // start for the age whose map it isn't.
             let own = node_of(map).1.contains(&era);
-            if !overworld.contains(&(era, map)) || !own || taken {
+            // Nor a spot its live area map doesn't have.
+            if !overworld.contains(&(era, map)) || !own || taken || !lands(map, spot) {
                 continue;
             }
             let start = Start {

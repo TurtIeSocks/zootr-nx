@@ -1,5 +1,5 @@
 name = "Zora's Fountain"
-derived = false
+derived = true
 
 [maps]
 map-adult = "zora-fountain-adult"

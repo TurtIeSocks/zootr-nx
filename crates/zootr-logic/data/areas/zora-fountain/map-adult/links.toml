@@ -1,0 +1,15 @@
+# The iceberg heart piece's floe, 2.2 m over the ice by Jabu-Jabu's old
+# altar. The floes drift and spin, and the navmesh bakes no jump onto it.
+[[link]]
+from = "88.6,101.05,-27.1"
+to = "88.3,103.26,-29.6"
+needs = "always"
+via = "jump"
+why = "hop from floe to floe off Jabu-Jabu's old altar onto the heart piece's floe"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-fountain.md:49): climb the icy cliff where Jabu-Jabu used to be, then jump across the icy platforms toward the east wall to the platform with the heart piece",
+    "guide (raw/thewayfinder/ice-cavern.md:49): step off Jabu-Jabu's old altar and hop from floe to floe; some spin, so jump again as soon as you land",
+    "Archipelago: ZF Iceberg Freestanding PoH asks is_adult in the fountain; Ship the same",
+    "play (2026-12-06, a slot, player-1206-193918 f003 and f058): the floe the player reached had a 2.7 m wall; the floes moved, so no run timed a hop",
+]

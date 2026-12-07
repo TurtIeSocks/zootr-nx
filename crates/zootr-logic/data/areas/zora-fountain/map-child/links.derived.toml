@@ -41,9 +41,9 @@ why = "walk, 26 edges; Lift Rock B 01 7870652284690645781: silver-gauntlets; Lif
 [[link]]
 from = "d"
 to = "t"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 27 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 27 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "d"
@@ -178,9 +178,9 @@ why = "gap 1.7 m, falling up to 1.8 m: within a running jump off the edge (3.5 m
 [[link]]
 from = "i"
 to = "t"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 21 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 21 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "j"
@@ -291,16 +291,16 @@ why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 
 [[link]]
 from = "t"
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 27 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 27 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "t"
 to = "i"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 21 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 21 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "u"

@@ -375,9 +375,15 @@ pub(super) mod tests {
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let book = crate::rules::Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
-        let fountain = (map::ZORA_FOUNTAIN_ADULT, Era::Adult);
         let jabu = (map::INSIDE_JABU_JABU_BELLY, Era::Adult);
-        let [door] = &needs(&world, fountain, jabu)[..] else {
+        // The fountain's part the door stands in.
+        let in_fountain = |n: &str| n.split('#').next() == Some(map::ZORA_FOUNTAIN_ADULT.get());
+        let fountain = (world.edges.iter())
+            .filter(|e| world.places[e.to] == (jabu.0.to_string(), Era::Adult))
+            .filter_map(|e| e.from.map(|f| &world.places[f]))
+            .find(|(n, era)| in_fountain(n) && *era == Era::Adult)
+            .expect("a fountain part leads into Jabu-Jabu");
+        let [door] = &needs(&world, (&fountain.0, Era::Adult), jabu)[..] else {
             panic!("one adult door into Jabu-Jabu");
         };
         // Its tentacles take child Link's Boomerang.
