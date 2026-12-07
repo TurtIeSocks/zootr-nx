@@ -3,12 +3,22 @@
 [[check]]
 hash = 502205486743214712
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 1608689548758434535
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 1896019874810434988
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 3017923073533463600
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3130048366421939233
@@ -16,19 +26,49 @@ needs = "flag:#2239acb8"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #2239acb8"
 
 [[check]]
+hash = 6783598093601493412
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 7406968007557772004
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 8376134792258235941
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 9081708815728257714
 needs = "always"
-why = "0.1 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 9176923586745152655
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 9694617930296799159
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 10093301156052781138
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 11476986716356933396
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 18012220795750713118
 needs = "always"
-why = "0.0 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 6454478348589065391

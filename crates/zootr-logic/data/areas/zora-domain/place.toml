@@ -1,5 +1,5 @@
 name = "Zora's Domain"
-derived = false
+derived = true
 
 [maps]
 "map-adult/map-frozen" = "zora-domain-adult"
