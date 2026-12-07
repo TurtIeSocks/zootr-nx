@@ -12,3 +12,24 @@ evidence = [
     "Ship: the Big Mirror Room lowers the platform once the 4F mirrors are pushed (explosives and the Power Bracelet) and lit by the Mirror Shield; from the lowered platform the Hookshot reaches the Statue Head, whose exit is the boss entryway",
     "Archipelago: the Big Mirror Room to the Boss Door on explosives, the Mirror Shield and the Hookshot",
 ]
+
+# The rooms west of the hall (the light rooms, the White Bubbles, the
+# Dinolfos) have one door from it, the shutters the hall's switch opens.
+# Derive's jump and hover round them leave from terrain floor outside the
+# walls.
+[[link]]
+to = 31
+needs = "never"
+via = "jump"
+why = "the way into the west rooms is the door the hall's switch unseals: the jump crosses terrain floor outside the walls"
+evidence = [
+    "game data: Spirit Temple Switch Shutter A 01 322920475917812712 and Switch Shutter A 06 8610852534360824642 and 16305076459615501852 stand in the door at -7.5, 156.8, -46.9, shut until flag #9b180729, which Switch Hit A 05 9539167904400347475 (0.0, 153.1, -46.0) sets, with the camera anchors that show the door opening; derive's own why for the jump says it runs on terrain floor no live run has walked",
+    "guides (raw/ign/spirit-temple.md:292-294, raw/game8/spirit-temple.md:301): Link hits the large switch below the ledge, which unseals the door west into the series of connected rooms",
+]
+
+[[link]]
+to = 31
+needs = "never"
+via = "hover"
+why = "as the jump: the hover crosses terrain floor outside the walls, round the switch's door"
+evidence = ["game data: as the jump link"]

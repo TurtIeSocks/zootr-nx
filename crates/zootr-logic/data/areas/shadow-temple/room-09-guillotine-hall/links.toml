@@ -80,3 +80,26 @@ evidence = [
     "playtest 2026-11-30 (Shadow round 7, a slot): with Hover Boots and the Lens on, a run-up from the hall's east end (99.0 to 88) hovered Link onto Move Floor 1 (14620830784059596683); a hover west landed on Move Floor 2 (15761795567447555414, 3 tries in 8); from floor 2 he hung on the pit floor's east lip (67.2, 54.4, 86.8) and pulled up to 66.8, 56.4, 86.8, no warp. He broke both pit floor pots there",
     "playtest 2026-11-30 (Shadow round 9, a slot): without the Lens, from Move Floor 2 (set up by a warp onto it) Link hung on the pit floor's lip and pulled up to 66.6, 56.4, 88.8 in 2 tries of 12; with the Lens on, 0 of 4. The moving floors are seen without it, so the Lens leaves the rule",
 ]
+
+# The pit's north door into the invisible spikes room is chain-locked.
+# A strip of room 12's faces lies on this side of it, on the pit floor's
+# own navmesh, so derive's walk and jump onto it skipped the locks.
+[[link]]
+from = "c"
+to = 12
+needs = "never"
+via = "walk"
+why = "the pit's north door is the only way into the invisible spikes room: the walk ends on room 12's faces on this side of the door, which reach the room beyond only through it"
+evidence = [
+    "game data: the door (Shadow Temple Door A 01 3785621893886752067, Door Hinge A 01 12153709326086969096 at 57.7, 52.5, 45.5) holds Door Chain Lock A 01 4557136689105715861 and 7096657485762074319; room 12's faces 716, 731, 736, 2724 and 2726 (58.4 to 60.3, 52.5, 45.7 to 46.0) lie on the pit's side of it, in the pit floor's walk floor (603), while room 12's own floor (part 624, from 2737 at 56.9, 52.49, 44.8 on) joins room 9 only by the door's arcs through both locks",
+    "guides (raw/ign/shadow-temple.md:146): from the pit Link heads through the door with his key into the invisible spikes room",
+    "Ship: the Lower Huge Pit Door Ledge reaches the Floor Spikes room's south door only on a small key",
+]
+
+[[link]]
+from = "c"
+to = 12
+needs = "never"
+via = "jump"
+why = "as the walk: the jump lands on room 12's faces on the pit's side of the chain-locked door"
+evidence = ["game data: as the walk link"]

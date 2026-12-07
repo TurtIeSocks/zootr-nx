@@ -1,0 +1,21 @@
+# Settled by game data, the guides and Ship.
+
+# The south door back to the pit is chain-locked. Room 12's faces on the
+# pit's side of it walk onto the pit floor, so derive's walk and jump
+# skipped the locks.
+[[link]]
+to = "9c"
+needs = "never"
+via = "walk"
+why = "the way back to the pit is the chain-locked south door: the walk leaves from room 12's faces on the pit's side of it, which the room's own floor reaches only through the door"
+evidence = [
+    "game data: as room 9's walk to room 12: faces 716, 731, 736, 2724 and 2726 (58.4 to 60.3, 52.5, 45.7 to 46.0) lie past the door (57.7, 52.5, 45.5) in the pit floor's walk floor (603); the room's own floor (part 624) joins room 9 only by the door's arcs through Door Chain Lock A 01 4557136689105715861 and 7096657485762074319",
+    "guides (raw/ign/shadow-temple.md:146): the invisible spikes room is entered from the pit by the locked door",
+]
+
+[[link]]
+to = "9c"
+needs = "never"
+via = "jump"
+why = "as the walk: the jump leaves from room 12's faces on the pit's side of the chain-locked door"
+evidence = ["game data: as the walk link"]

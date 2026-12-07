@@ -1,0 +1,20 @@
+# Settled by game data and the guides.
+
+# The way back to the mirror hall is the door its switch unseals. Derive's
+# jump and hover back leave from terrain floor outside the walls.
+[[link]]
+to = 30
+needs = "never"
+via = "jump"
+why = "the way back to the mirror hall is the switch's door: the jump crosses terrain floor outside the walls"
+evidence = [
+    "game data: as room 30's jump to room 31: the door at -7.5, 156.8, -46.9 is the rooms' one door, its shutters shut until flag #9b180729; derive's own why says the jump runs on terrain floor no live run has walked",
+    "guides (raw/ign/spirit-temple.md:294, raw/game8/spirit-temple.md:301): the connected rooms are entered by the door the hall's switch unseals",
+]
+
+[[link]]
+to = 30
+needs = "never"
+via = "hover"
+why = "as the jump: the hover crosses terrain floor outside the walls"
+evidence = ["game data: as the jump link"]
