@@ -10,3 +10,16 @@ evidence = [
     "game data: Switch Shutter A 06 7399089995198592265 at 20.9, 119.2, -47.5 and Spirit Temple Switch Shutter A 01 8083289725046989008 at 21.2, 119.2, -47.5 stand in that door, shut until flag #0f91b475",
     "derive: before part b split off, this hop carried both shutters' flag; Room 18's link back to 7b still does",
 ]
+
+# The climb derive reads down to the silver rupee hall is the one room 4's
+# hand links shut: no climb joins the two rooms.
+[[link]]
+to = 4
+needs = "never"
+via = "climb"
+why = "no climb from the statue room down to the silver rupee hall: the climb's foot is a ledge over the hall that its climb strips don't reach, and the hall's edge under it is fenced"
+evidence = [
+    "playtest round 1, a slot (room 4's climb to room 7): the strips at x -11.7 and -17.8 climb from 104.8 to 110.6 and stop under a ceiling, the east strip is shut by a net wall, and `dev go` to Air Wall Climb Player 2918417179202257876 at -15.2, 111.6, -56.2 found no mesh near it",
+    "game data: the climb runs from room 7's face 33359 to room 4's faces at y 111.95 (33310, 33311, 33382, 33383 round -15, 111.95, -56.4), above the strips' tops",
+    "both references: the child side's statue room leads back only to the sun room (Ship's Statue Room Child to Sun On Floor 2F); neither joins it to the silver rupee hall",
+]
