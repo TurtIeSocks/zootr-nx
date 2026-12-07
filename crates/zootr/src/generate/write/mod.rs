@@ -156,6 +156,7 @@ fn opening(
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
     flags.extend(goron_door::flags(all));
     goron_door::talk(romfs, &mut rewrites)?;
+    crate::ganon_refill::write(romfs, &mut rewrites)?;
     if new_game.quiet_navi {
         navi::quiet(romfs, &mut rewrites)?;
     }
@@ -595,6 +596,23 @@ mod tests {
         )));
         assert!(opening_stops_darunias_son(&read(starting::OPENING)));
         assert!(flags_land(&flags), "{flags:?}");
+    }
+
+    #[test]
+    fn ganondorfs_fight_refills_link_with_every_cutscene_skipped() {
+        use crate::ganon_refill::tests::{every_case_refills, vanilla};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::load(&romfs).unwrap();
+        let new_game = NewGame {
+            skips: cutscenes::Skips::every(),
+            ..NewGame::default()
+        };
+        let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
+        let name = crate::known::flow::DEFEAT_GANON;
+        let f = crate::flows::parse(name, &rewrites[&crate::flows::rel(name)]).unwrap();
+        assert!(every_case_refills(&vanilla(&romfs), &f));
     }
 
     #[test]

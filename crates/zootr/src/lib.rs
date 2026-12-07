@@ -65,6 +65,7 @@ mod fountain;
 mod full_wallets;
 pub mod game;
 pub mod gamedata;
+mod ganon_refill;
 pub mod gates;
 pub mod generate;
 pub mod gifts;
