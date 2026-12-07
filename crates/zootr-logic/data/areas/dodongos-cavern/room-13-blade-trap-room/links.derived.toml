@@ -35,7 +35,7 @@ why = "walk, 6 edges; Wall Crack 13202633467597206724: smash"
 to = "b"
 needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Wall Crack 13202633467597206724: smash"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 13202633467597206724; Wall Crack 13202633467597206724: smash"
 
 [[link]]
 from = "b"
@@ -56,7 +56,7 @@ from = "b"
 to = 13
 needs = "smash"
 via = "jump"
-why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); Wall Crack 13202633467597206724: smash"
+why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 13202633467597206724; Wall Crack 13202633467597206724: smash"
 
 [[link]]
 from = "b"

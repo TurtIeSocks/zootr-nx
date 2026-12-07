@@ -17,7 +17,7 @@ guess = true
 to = "1b"
 needs = "flag:#03061f09"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09; Switch Shutter A 06 12320693207838952747 shut until flag #03061f09; on terrain floor no live run has walked"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 3892030450363597117, Dodongo Cave Switch Shutter A 01 9853854296544990579, Switch Shutter A 06 12320693207838952747; Switch Shutter A 06 3892030450363597117 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 9853854296544990579 shut until flag #03061f09; Switch Shutter A 06 12320693207838952747 shut until flag #03061f09; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -30,4 +30,4 @@ why = "walk, 7 edges; Switch Shutter A 06 15168842578462879268 shut until flag #
 to = "10b"
 needs = "flag:#03061f09"
 via = "jump"
-why = "gap 1.0 to 3.5 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); Switch Shutter A 06 5116964458081546297 shut until flag #03061f09; Switch Shutter A 06 15168842578462879268 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 17234807852443998469 shut until flag #03061f09"
+why = "gap 1.0 to 3.5 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); no jump: over the seam the navmesh leaves under Switch Shutter A 06 5116964458081546297, Switch Shutter A 06 15168842578462879268, Dodongo Cave Switch Shutter A 01 17234807852443998469; Switch Shutter A 06 5116964458081546297 shut until flag #03061f09; Switch Shutter A 06 15168842578462879268 shut until flag #03061f09; Dodongo Cave Switch Shutter A 01 17234807852443998469 shut until flag #03061f09"

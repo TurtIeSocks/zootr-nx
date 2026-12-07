@@ -11,5 +11,5 @@ guess = true
 to = 23
 needs = "small-key"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Door Chain Lock A 01 7352599487537566853: small-key; Door Chain Lock A 01 12982162555602108636: small-key"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 7352599487537566853, Door Chain Lock A 01 12982162555602108636; Door Chain Lock A 01 7352599487537566853: small-key; Door Chain Lock A 01 12982162555602108636: small-key"
 guess = true

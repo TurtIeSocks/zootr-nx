@@ -10,7 +10,7 @@ why = "walk, 2 edges"
 to = 2
 needs = "always"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 04 10001376845054106600, Switch Shutter A 02 10686074454223828167, Switch Shutter A 02 16833621557573899370"
 
 [[link]]
 to = 2
@@ -29,7 +29,7 @@ guess = true
 to = 10
 needs = "(flag:#9961be86) and (silver-gauntlets)"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 3824068294818258154 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86; Movable Box A 04 4134330786473270162 on the way across the room: silver-gauntlets"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 04 2287906140519484787, Switch Shutter A 02 3824068294818258154, Switch Shutter A 02 4274048302849594956; Gerudo Switch Shutter A 04 2287906140519484787 shut until flag #9961be86; Switch Shutter A 02 3824068294818258154 shut until flag #9961be86; Switch Shutter A 02 4274048302849594956 shut until flag #9961be86; Movable Box A 04 4134330786473270162 on the way across the room: silver-gauntlets"
 guess = true
 
 [[link]]

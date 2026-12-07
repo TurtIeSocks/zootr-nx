@@ -11,7 +11,7 @@ guess = true
 to = "b"
 needs = "small-key"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
 guess = true
 
 [[link]]
@@ -26,7 +26,7 @@ from = "b"
 to = 5
 needs = "small-key"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: small-key; Spirit Temple Door Chain Lock A 01 16853843819679863729: small-key"
 guess = true
 
 [[link]]

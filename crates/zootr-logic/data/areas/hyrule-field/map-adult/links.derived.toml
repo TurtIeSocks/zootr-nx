@@ -320,7 +320,7 @@ why = "drop 3.3 to 4.9 m"
 to = "bv"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 2787696191621820068"
 
 [[link]]
 to = "bw"
@@ -484,7 +484,7 @@ from = "q"
 to = "au"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "q"
@@ -562,7 +562,7 @@ from = "au"
 to = "q"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "au"
@@ -576,7 +576,7 @@ from = "au"
 to = "cv"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
+why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "ax"
@@ -703,7 +703,7 @@ from = "bv"
 to = 1
 needs = "always"
 via = "jump"
-why = "level gap 1.2 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 2787696191621820068"
 
 [[link]]
 from = "bw"
@@ -915,7 +915,7 @@ from = "cv"
 to = "au"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
+why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "cw"

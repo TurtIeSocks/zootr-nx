@@ -22,4 +22,4 @@ why = "door 14229319297368664455; Inside Jabu Jabu Switch Shutter A 02 113414235
 to = 17
 needs = "always"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m)"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Jabu Jabu Switch Shutter A 02 5106454608943493741, Inside Jabu Jabu Switch Shutter A 02 5407938005132540139, Inside Jabu Jabu Switch Shutter A 01 12649678973456788995"

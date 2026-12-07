@@ -10,7 +10,7 @@ why = "walk, 15 edges"
 to = 19
 needs = "always"
 via = "jump"
-why = "level gap 1.0 to 2.2 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 6705589528480792193, Switch Shutter A 06 14521392153819600937, Dodongo Cave Switch Shutter A 01 16871561526373450485"
 
 [[link]]
 to = 22

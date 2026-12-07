@@ -30,7 +30,7 @@ why = "walk, 3 edges"
 to = 16
 needs = "always"
 via = "jump"
-why = "gap 2.2 to 2.5 m, falling up to 0.7 m: within a running jump off the edge (3.0 m for that fall); on terrain floor no live run has walked"
+why = "gap 2.2 to 2.5 m, falling up to 0.7 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Switch Shutter A 06 1075778850919982549, Dodongo Cave Switch Shutter A 01 2644993904249439673, Switch Shutter A 06 11112736574819034481; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

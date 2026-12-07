@@ -334,7 +334,7 @@ guess = true
 to = "bv"
 needs = "always"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
 to = "bv"
@@ -460,7 +460,7 @@ why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
 to = "cw"
 needs = "always"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m)"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
 from = "g"
@@ -545,7 +545,7 @@ from = "s"
 to = "at"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 10328944807278171475; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
 
 [[link]]
 from = "s"
@@ -630,7 +630,7 @@ from = "at"
 to = "s"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 10328944807278171475; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
 
 [[link]]
 from = "at"
@@ -878,7 +878,7 @@ from = "bv"
 to = 2
 needs = "always"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
 from = "bv"
@@ -1088,7 +1088,7 @@ from = "cw"
 to = 2
 needs = "always"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m)"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
 from = "cw"

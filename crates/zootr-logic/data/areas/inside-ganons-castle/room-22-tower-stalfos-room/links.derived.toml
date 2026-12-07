@@ -16,4 +16,4 @@ why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 02 629251087997242994
 to = 23
 needs = "flag:#e9cbbba2"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2; Switch Shutter A 02 3191636163386851020 shut until flag #e9cbbba2"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 02 629251087997242994, Switch Shutter A 02 1898552333934912677, Switch Shutter A 02 3191636163386851020; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2; Switch Shutter A 02 3191636163386851020 shut until flag #e9cbbba2"

@@ -44,7 +44,7 @@ from = "b"
 to = 12
 needs = "always"
 via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 5116964458081546297, Switch Shutter A 06 15168842578462879268, Dodongo Cave Switch Shutter A 01 17234807852443998469; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

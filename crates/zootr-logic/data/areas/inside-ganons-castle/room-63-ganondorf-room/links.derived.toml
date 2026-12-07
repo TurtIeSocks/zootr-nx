@@ -16,5 +16,5 @@ why = "walk, 2 edges"
 to = 62
 needs = "small-key"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Door Chain Lock A 02 13270606936311844433: small-key"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 03 4569037702968299446, Door Chain Lock A 02 13270606936311844433; Door Chain Lock A 02 13270606936311844433: small-key"
 guess = true

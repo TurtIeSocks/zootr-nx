@@ -29,7 +29,7 @@ why = "walk, 29 edges; Broken Rock A 01 437500486740655632: smash"
 to = "s"
 needs = "smash"
 via = "jump"
-why = "gap 1.5 to 2.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); Broken Rock A 01 437500486740655632: smash"
+why = "gap 1.5 to 2.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Broken Rock A 01 437500486740655632; Broken Rock A 01 437500486740655632: smash"
 
 [[link]]
 to = "ah"
@@ -39,7 +39,7 @@ why = "walk, 23 edges; Lift Rock A 01 161402875664343852: break-rock"
 
 [[link]]
 to = "ah"
-needs = "break-rock"
+needs = "(jump) and (break-rock)"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 01 161402875664343852: break-rock; on terrain floor no live run has walked"
 guess = true
@@ -92,7 +92,7 @@ from = "b"
 to = "v"
 needs = "hammer"
 via = "jump"
-why = "gap 0.8 to 1.7 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); Broken Rock A 02 16340216739483509937: hammer"
+why = "gap 0.8 to 1.7 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Broken Rock A 02 16340216739483509937; Broken Rock A 02 16340216739483509937: hammer"
 
 [[link]]
 from = "b"
@@ -148,7 +148,7 @@ from = "b"
 to = "aj"
 needs = "break-rock"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 10113245881984180973; Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -255,7 +255,7 @@ why = "walk, 29 edges; Broken Rock A 01 437500486740655632: smash"
 [[link]]
 from = "s"
 to = 1
-needs = "smash"
+needs = "(jump) and (smash)"
 via = "jump"
 why = "level gap 1.7 to 2.0 m: within a running jump (2.7 m); Broken Rock A 01 437500486740655632: smash"
 
@@ -286,7 +286,7 @@ from = "v"
 to = "b"
 needs = "hammer"
 via = "jump"
-why = "level gap 0.8 to 1.7 m: within a running jump (2.7 m); Broken Rock A 02 16340216739483509937: hammer"
+why = "level gap 0.8 to 1.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 16340216739483509937; Broken Rock A 02 16340216739483509937: hammer"
 
 [[link]]
 from = "v"
@@ -411,7 +411,7 @@ why = "walk, 23 edges; Lift Rock A 01 161402875664343852: break-rock"
 [[link]]
 from = "ah"
 to = 1
-needs = "break-rock"
+needs = "(jump) and (break-rock)"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 01 161402875664343852: break-rock; on terrain floor no live run has walked"
 guess = true
@@ -435,7 +435,7 @@ from = "aj"
 to = "b"
 needs = "break-rock"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 10113245881984180973; Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

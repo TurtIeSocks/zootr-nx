@@ -35,7 +35,7 @@ why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' floa
 to = "ab"
 needs = "always"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -56,7 +56,7 @@ guess = true
 to = "ao"
 needs = "always"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 1413926223583455916; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -254,14 +254,14 @@ from = "j"
 to = "ab"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521"
 
 [[link]]
 from = "j"
 to = "ao"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 11882917239557815297"
 
 [[link]]
 from = "j"
@@ -282,7 +282,7 @@ from = "j"
 to = "bn"
 needs = "always"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -319,14 +319,14 @@ from = "k"
 to = "bj"
 needs = "always"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 7680530216278384253"
 
 [[link]]
 from = "l"
 to = "ak"
 needs = "small-key"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Door Chain Lock A 01 9473633810608522543: small-key"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 9473633810608522543, Gerudo Switch Shutter A 03 13654920463841843247; Door Chain Lock A 01 9473633810608522543: small-key"
 guess = true
 
 [[link]]
@@ -334,7 +334,7 @@ from = "l"
 to = "an"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 12886866668755682376"
 
 [[link]]
 from = "l"
@@ -363,7 +363,7 @@ from = "m"
 to = "at"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 3965404061331318354"
 
 [[link]]
 from = "m"
@@ -384,7 +384,7 @@ from = "m"
 to = "bs"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 5724343756497052106"
 
 [[link]]
 from = "m"
@@ -484,7 +484,7 @@ from = "q"
 to = "af"
 needs = "always"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m)"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 14558915414942561396"
 
 [[link]]
 from = "q"
@@ -513,7 +513,7 @@ from = "q"
 to = "bw"
 needs = "small-key"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Door Chain Lock A 01 18095754840041793226: small-key"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 03 12201947902126135747, Door Chain Lock A 01 18095754840041793226; Door Chain Lock A 01 18095754840041793226: small-key"
 guess = true
 
 [[link]]
@@ -535,7 +535,7 @@ from = "t"
 to = "bg"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 7353371962508067035"
 
 [[link]]
 from = "t"
@@ -549,7 +549,7 @@ from = "t"
 to = "bh"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 3177709615046104339"
 
 [[link]]
 from = "u"
@@ -711,7 +711,7 @@ from = "ab"
 to = 1
 needs = "always"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -719,7 +719,7 @@ from = "ab"
 to = "j"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521"
 
 [[link]]
 from = "ab"
@@ -740,7 +740,7 @@ from = "ab"
 to = "bz"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -770,7 +770,7 @@ from = "af"
 to = "q"
 needs = "always"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m)"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 14558915414942561396"
 
 [[link]]
 from = "af"
@@ -819,7 +819,7 @@ from = "ag"
 to = "br"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 10735462441189539692"
 
 [[link]]
 from = "ah"
@@ -861,7 +861,7 @@ from = "ak"
 to = "l"
 needs = "small-key"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Door Chain Lock A 01 9473633810608522543: small-key"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 9473633810608522543, Gerudo Switch Shutter A 03 13654920463841843247; Door Chain Lock A 01 9473633810608522543: small-key"
 guess = true
 
 [[link]]
@@ -898,7 +898,7 @@ from = "an"
 to = "l"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 12886866668755682376"
 
 [[link]]
 from = "an"
@@ -919,7 +919,7 @@ from = "ao"
 to = 1
 needs = "always"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 1413926223583455916; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -927,7 +927,7 @@ from = "ao"
 to = "j"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 11882917239557815297"
 
 [[link]]
 from = "ao"
@@ -997,7 +997,7 @@ from = "at"
 to = "m"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 3965404061331318354"
 
 [[link]]
 from = "at"
@@ -1148,7 +1148,7 @@ from = "bg"
 to = "t"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 7353371962508067035"
 
 [[link]]
 from = "bh"
@@ -1162,7 +1162,7 @@ from = "bh"
 to = "t"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 3177709615046104339"
 
 [[link]]
 from = "bh"
@@ -1204,7 +1204,7 @@ from = "bj"
 to = "k"
 needs = "always"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 7680530216278384253"
 
 [[link]]
 from = "bk"
@@ -1267,7 +1267,7 @@ from = "bn"
 to = "j"
 needs = "always"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -1345,7 +1345,7 @@ from = "br"
 to = "ag"
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m)"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 10735462441189539692"
 
 [[link]]
 from = "bs"
@@ -1359,7 +1359,7 @@ from = "bs"
 to = "m"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 5724343756497052106"
 
 [[link]]
 from = "bt"
@@ -1418,7 +1418,7 @@ from = "bw"
 to = "q"
 needs = "small-key"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Door Chain Lock A 01 18095754840041793226: small-key"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 03 12201947902126135747, Door Chain Lock A 01 18095754840041793226; Door Chain Lock A 01 18095754840041793226: small-key"
 guess = true
 
 [[link]]
@@ -1487,5 +1487,5 @@ from = "bz"
 to = "ab"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"
 guess = true

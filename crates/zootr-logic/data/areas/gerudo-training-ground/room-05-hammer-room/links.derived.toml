@@ -16,4 +16,4 @@ why = "walk, 1 edges; Gerudo Switch Shutter A 04 13905333383293071313 shut until
 to = "6b"
 needs = "flag:#88cc699c"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Switch Shutter A 02 12459446580879096079 shut until flag #88cc699c; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #88cc699c; Switch Shutter A 02 15440364066181580650 shut until flag #88cc699c"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 12459446580879096079, Gerudo Switch Shutter A 04 13905333383293071313, Switch Shutter A 02 15440364066181580650; Switch Shutter A 02 12459446580879096079 shut until flag #88cc699c; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #88cc699c; Switch Shutter A 02 15440364066181580650 shut until flag #88cc699c"
