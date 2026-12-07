@@ -7,6 +7,9 @@
 //! `testdata/compat.json` keeps the contract as [`AP_COMPAT`] last saw it.
 //! A change to the contract fails its tests until the version goes up and
 //! `zootr ap compat --write` saves it again, which refuses without the bump.
+//! Only the settings part reads without the dump: items and the goal go by
+//! game names, and the checks build a seed. A PR checks the settings, and
+//! the rest is checked after the merge.
 //!
 //! Which checks a seed's settings shuffle isn't in it: `ApSeed::resolve`
 //! refuses a seed whose placements don't match, one seed at a time.
@@ -64,22 +67,14 @@ struct Item {
 }
 
 impl Contract {
-    /// The contract this build keeps, but its checks, which need the dump.
-    fn without_checks() -> Result<Self> {
+    /// The contract this build keeps.
+    fn now(romfs: &Romfs) -> Result<Self> {
         Ok(Self {
             compat: AP_COMPAT,
             items: items()?,
             settings: settings(),
             save: save()?,
-            checks: BTreeMap::new(),
-        })
-    }
-
-    /// The contract this build keeps.
-    fn now(romfs: &Romfs) -> Result<Self> {
-        Ok(Self {
             checks: checks(romfs)?,
-            ..Self::without_checks()?
         })
     }
 
@@ -191,20 +186,21 @@ mod tests {
     }
 
     #[test]
-    fn the_contract_matches_its_snapshot() {
-        let (kept, now) = (kept(), Contract::without_checks().unwrap());
+    fn the_settings_contract_matches_its_snapshot() {
+        let kept = kept();
         assert_eq!(kept.compat, AP_COMPAT, "{CHANGED}");
-        assert_eq!(kept.items, now.items, "{CHANGED}");
-        assert_eq!(kept.settings, now.settings, "{CHANGED}");
-        assert_eq!(kept.save, now.save, "{CHANGED}");
+        assert_eq!(kept.settings, settings(), "{CHANGED}");
     }
 
+    /// Items, the save and the checks go by the game's names.
     #[test]
-    fn the_checks_contract_matches_its_snapshot() {
+    fn the_rest_of_the_contract_matches_its_snapshot() {
         let Some(romfs) = dev_dump() else { return };
-        let checks = kept().checks;
-        assert!(!checks.is_empty());
-        assert_eq!(checks, super::checks(&romfs).unwrap(), "{CHANGED}");
+        let (kept, now) = (kept(), Contract::now(&romfs).unwrap());
+        assert!(!kept.checks.is_empty());
+        assert_eq!(kept.items, now.items, "{CHANGED}");
+        assert_eq!(kept.save, now.save, "{CHANGED}");
+        assert_eq!(kept.checks, now.checks, "{CHANGED}");
     }
 
     #[test]
@@ -242,6 +238,9 @@ mod tests {
 
     #[test]
     fn every_item_the_world_names_is_in_the_contract() {
+        if dev_dump().is_none() {
+            return;
+        }
         let items = items().unwrap();
         assert!(
             items

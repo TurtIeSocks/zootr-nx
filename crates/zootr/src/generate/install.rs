@@ -643,12 +643,13 @@ mod tests {
     /// its table in the exefs patch, and a game that builds the patch in
     /// rebuilds for every seed. A new caller goes through `install` or
     /// `throwaway`, and is added here on purpose.
-    const WRITERS: [(&str, &str); 5] = [
+    const WRITERS: [(&str, &str); 6] = [
         (
             "crates/zootr/src/generate/place.rs",
             "Out::write installs, or writes a folder no target reads",
         ),
         ("crates/zootr/src/ap/bench.rs", "into a throwaway folder"),
+        ("crates/zootr/src/ap/compat.rs", "into a throwaway folder"),
         (
             "crates/zootr-live/src/sweep/night/mod.rs",
             "roll, which install and throwaway take",
