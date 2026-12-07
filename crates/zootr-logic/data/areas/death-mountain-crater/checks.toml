@@ -34,9 +34,9 @@ quest-gate-ok = "the seed keeps her there until her scene plays (sheik_crater.rs
 [[check]]
 hash = 744856631664786545
 name = "DMC Volcano Freestanding PoH"
-needs = "adult and magic-beans and goron-tunic"
-region = "death-mountain-crater-floor"
-setting = "freestanding"
+needs = "magic-beans and goron-tunic"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # Hidden grottos whose chest a logic graph gates. Each grotto hides under
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
@@ -52,6 +52,8 @@ setting = "freestanding"
 hash = 9128916506605227251
 name = "DMC Near GC Grotto Chest" # guess: may stand where OoTR has its Hammer Grotto
 needs = "smash and kill-dinolfos"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 6397182598322965076

@@ -3,7 +3,7 @@
 [[flag]]
 hash = 0x86f8511a
 name = "Death Mountain Crater Open Tresure Box"
-needs = "melee or explosives or hammer or slingshot or bow or fire"
-why = "Enemy Dinolfos sets it (4): melee or explosives or hammer or slingshot or bow or fire"
+needs = "defeat"
+why = "Enemy Dinolfos sets it (4): kill-dinolfos"
 part = "o"
-guess = true
+defeats = [3880242758948808493, 13414137757353346076]

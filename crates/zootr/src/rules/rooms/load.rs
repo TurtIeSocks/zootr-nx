@@ -789,6 +789,7 @@ pub(super) mod tests {
         assert_eq!(
             areas,
             [
+                "death-mountain-crater",
                 "death-mountain-trail",
                 "desert-colossus",
                 "gerudo-valley",
@@ -810,24 +811,25 @@ pub(super) mod tests {
     }
 
     /// An area's map is a room, numbered in its spots, and waits for its
-    /// place to be derived: until then the hand rules stand.
+    /// place to be derived: until then the hand rules stand. The Wasteland
+    /// is still on its hand rules.
     #[test]
     fn a_map_check_waits_for_its_place_to_be_derived() {
         needs_names!();
-        let child = map::DEATH_MOUNTAIN_CRATER_CHILD.get();
+        let child = map::HOUNTED_WASTELAND_CHILD.get();
         let area = areas::area(child);
         let place = area_place(
-            "death-mountain-crater",
+            "haunted-wasteland",
             false,
-            &[("map-child", "death-mountain-crater-child")],
+            &[("map-child", "haunted-wasteland-child")],
         );
         let mut files = vec![place];
-        files.extend(split("areas/death-mountain-crater/map-child", true, BASE));
+        files.extend(split("areas/haunted-wasteland/map-child", true, BASE));
         let book = Book::from_parts(&hand(), &placed(&files)).unwrap();
         let ours = |book: &Book| book.rooms.iter().find(|r| r.node == child).unwrap().live;
         let room = book.rooms.iter().find(|r| r.node == child).unwrap();
         assert_eq!(room.file.room, 4);
-        assert!(!ours(&book), "Death Mountain Crater isn't derived");
+        assert!(!ours(&book), "the Haunted Wasteland isn't derived");
         let hand = Book::from_parts(&hand(), &placed(&[])).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
@@ -836,7 +838,7 @@ pub(super) mod tests {
         assert!(ours(&book.with_live(&area)));
         // Files of a map the place doesn't list sit in no leaf.
         let mut stray = files.clone();
-        stray.extend(split("areas/death-mountain-crater/map-fake", false, BASE));
+        stray.extend(split("areas/haunted-wasteland/map-fake", false, BASE));
         let err = load(&pairs(&stray)).unwrap_err();
         assert!(format!("{err:#}").contains("no leaf"), "{err:#}");
         // A map's spots name its number.

@@ -299,14 +299,16 @@ pub(super) mod tests {
                 && forest(&moved.places[e.to].0)
                 && moved.places[e.to].1 == Era::Child
         }));
-        // The temple's door stands on the crater floor, a region of its own.
-        let floor = format!(
-            "{}#death-mountain-crater-floor",
-            map::DEATH_MOUNTAIN_CRATER_ADULT
-        );
+        // The temple's door stands on the crater's floor, one of its parts.
+        let crater = |n: &str| n.split('#').next() == Some(map::DEATH_MOUNTAIN_CRATER_ADULT.get());
         let adult_deku = (map::INSIDE_THE_DEKU_TREE, Era::Adult);
-        assert!(!needs(&moved, (&floor, Era::Adult), adult_deku).is_empty());
-        assert!(!needs(&moved, adult_deku, (&floor, Era::Adult)).is_empty());
+        let floor = (moved.edges.iter())
+            .filter(|e| moved.places[e.to] == (adult_deku.0.to_string(), Era::Adult))
+            .filter_map(|e| e.from.map(|f| &moved.places[f].0))
+            .find(|n| crater(n))
+            .expect("a crater part leads into the Deku Tree");
+        assert!(!needs(&moved, (floor, Era::Adult), adult_deku).is_empty());
+        assert!(!needs(&moved, adult_deku, (floor, Era::Adult)).is_empty());
     }
 
     /// Whether logic beats the seed `new_game` with every item the checks
