@@ -110,7 +110,7 @@
     "name": "Bottom of the Well Compass"
   },
   {
-    "class": "progression",
+    "class": "filler",
     "id": 161,
     "name": "Bottom of the Well Key Ring"
   },
@@ -120,17 +120,17 @@
     "name": "Bottom of the Well Map"
   },
   {
-    "class": "progression",
+    "class": "filler",
     "id": 162,
     "name": "Bottom of the Well Silver Rupee (Basement)"
   },
   {
-    "class": "progression",
+    "class": "filler",
     "id": 163,
     "name": "Bottom of the Well Silver Rupee Pouch (Basement)"
   },
   {
-    "class": "progression",
+    "class": "filler",
     "id": 164,
     "name": "Bottom of the Well Small Key"
   },
