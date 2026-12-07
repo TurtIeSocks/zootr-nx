@@ -299,6 +299,7 @@ impl<'a> Parts<'a> {
     /// `tables`.
     fn models(&self, builder: &mut ModBuilder, tables: &mut standins::Tables) -> Result<()> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
+        crate::bow_ring::write(tables)?;
         // Before the stand-ins, so one holding bombchus copies the freed row,
         // and one holding nuts or sticks the row that keeps its bag.
         bombchus::write(builder, tables, new_game.bombchus)?;
