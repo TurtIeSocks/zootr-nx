@@ -301,9 +301,7 @@ impl Queue {
     pub fn look(&mut self, session: &str, here: &str) -> Result<String> {
         let held = self.holding(session, here, None);
         match held {
-            Err(_) if self.games.iter().any(|g| g.maintainer && g.name == here) => {
-                Ok(here.into())
-            }
+            Err(_) if self.games.iter().any(|g| g.maintainer && g.name == here) => Ok(here.into()),
             held => held,
         }
     }
