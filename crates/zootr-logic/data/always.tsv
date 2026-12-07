@@ -1,0 +1,353 @@
+area	check	ages	part
+bottom-of-the-well	BotW B1 Back Center Pot 1	child	1
+bottom-of-the-well	BotW B1 Back Center Pot 2	child	1
+bottom-of-the-well	BotW B1 Center Skulltula Pot 1	child	1
+bottom-of-the-well	BotW B1 Center Skulltula Pot 2	child	1
+bottom-of-the-well	BotW B1 Freestanding Key	child	3
+bottom-of-the-well	BotW B1 Gibdo Room Pot 1	child	3
+bottom-of-the-well	BotW B1 Gibdo Room Pot 2	child	3
+bottom-of-the-well	BotW B1 Left Side Pot 1	child	10
+bottom-of-the-well	BotW B1 Left Side Pot 2	child	10
+bottom-of-the-well	BotW B1 Left Side Pot 3	child	1
+bottom-of-the-well	BotW B1 Left Side Pot 4	child	1
+bottom-of-the-well	BotW B1 Left Side Pot 5	child	1
+bottom-of-the-well	BotW B1 Left Side Pot 6	child	10
+bottom-of-the-well	BotW B1 Left Side Pot 7	child	10
+bottom-of-the-well	BotW B1 Near Entrance Pot 1	child	1
+bottom-of-the-well	BotW B1 Near Entrance Pot 2	child	1
+bottom-of-the-well	BotW B1 West Inner Room Pot 1	child	1
+bottom-of-the-well	BotW B1 West Inner Room Pot 2	child	1
+bottom-of-the-well	BotW B2 Basement Pot 1	child	9
+bottom-of-the-well	BotW B2 Basement Pot 2	child	9
+bottom-of-the-well	BotW B2 Basement Pot 3	child	9
+bottom-of-the-well	BotW B2 Basement Pot 4	child	9
+death-mountain-crater	DMC Near DMT Crate 1	child	2c
+death-mountain-crater	DMC Near DMT Crate 2	child	2c
+death-mountain-crater	DMC Near DMT Pot 1	child	2c
+death-mountain-crater	DMC Near DMT Pot 2	child	2c
+death-mountain-crater	DMC Near DMT Pot 3	child	2c
+death-mountain-crater	DMC Near Fire Temple Green Rupee 1	child,adult	1p,2
+death-mountain-crater	DMC Near Fire Temple Green Rupee 2	child,adult	1p,2
+death-mountain-crater	DMC Near Fire Temple Red Rupee	adult	1p
+death-mountain-crater	DMC Near GC Adult Pot 1	adult	1c
+death-mountain-crater	DMC Near GC Adult Pot 2	adult	1c
+death-mountain-crater	DMC Near GC Child Pot 1	child	2d
+death-mountain-crater	DMC Near GC Child Pot 2	child	2d
+death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1j,2k
+death-mountain-trail	DMT Freestanding PoH	child,adult	1ai,2w
+deku-tree	Deku Tree 1F Lobby Grass 1	adult	0
+deku-tree	Deku Tree 1F Lobby Grass 2	adult	0
+deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
+deku-tree	Deku Tree 2F Map Chest	child,adult	0
+deku-tree	Deku Tree 3F Compass Chest	child,adult	3
+deku-tree	Deku Tree 3F Compass Room Grass 1	adult	3
+deku-tree	Deku Tree 3F Compass Room Grass 2	adult	3
+deku-tree	Deku Tree 3F Compass Room Side Chest	child,adult	3
+deku-tree	Deku Tree 3F GS Compass Room	adult	3
+deku-tree	Deku Tree 3F Upper Lobby Recovery Heart 1	child,adult	0
+deku-tree	Deku Tree 3F Upper Lobby Recovery Heart 2	child,adult	0
+deku-tree	Deku Tree 3F Upper Lobby Recovery Heart 3	child,adult	0
+deku-tree	Enemy Skulltula	adult	0
+desert-colossus	Colossus Sheik at Colossus	adult	-
+forest-temple	Forest Temple 1F First Room Chest	adult	0
+gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1j
+gerudo-fortress	GF Hideout 4 Torch Jail Pot 2	adult	1j
+gerudo-training-ground	Gerudo Cow Bone Decoration B 01	adult	7
+gerudo-training-ground	Gerudo Training Ground Beamos Pot 1	adult	7
+gerudo-training-ground	Gerudo Training Ground Beamos Pot 2	adult	7
+gerudo-training-ground	Gerudo Training Ground Maze Right Central Chest	adult	8
+gerudo-training-ground	Gerudo Training Ground Maze Right Key Chest	adult	8
+gerudo-training-ground	Gerudo Training Ground Maze Right Side Chest	adult	8
+gerudo-training-ground	Gerudo Training Ground Stalfos Chest	adult	1
+gerudo-valley	GV Cucco Ledge Chest	child	2p
+goron-city	GC Darunia Pot 1	child	2b
+goron-city	GC Darunia Pot 2	child	2b
+goron-city	GC Darunia Pot 3	child	2b
+goron-city	GC Lower Staircase Adult Pot 1	adult	1
+goron-city	GC Lower Staircase Adult Pot 2	adult	1
+goron-city	GC Lower Staircase Child Pot 1	child	2
+goron-city	GC Lower Staircase Child Pot 2	child	2
+goron-city	GC Upper Staircase Adult Pot 1	adult	1
+goron-city	GC Upper Staircase Adult Pot 2	adult	1
+goron-city	GC Upper Staircase Child Pot 1	child	2
+goron-city	GC Upper Staircase Child Pot 2	child	2
+graveyard	Graveyard Dampe Race Rupee 1	adult	1c
+graveyard	Graveyard Dampe Race Rupee 2	adult	1c
+graveyard	Graveyard Dampe Race Rupee 3	adult	1c
+graveyard	Graveyard Dampe Race Rupee 4	adult	1k
+graveyard	Graveyard Dampe Race Rupee 5	adult	1c
+graveyard	Graveyard Dampe Race Rupee 6	adult	1c
+graveyard	Graveyard Dampe Race Rupee 7	adult	1c
+graveyard	Graveyard Dampe Race Rupee 8	adult	1c
+hyrule-castle	HC Gate Pot 1	child	1b
+hyrule-castle	HC Gate Pot 2	child	1b
+hyrule-castle	HC Malon Egg	child	-
+hyrule-field	9860797772243961676	child	2
+hyrule-field	HF GS Lone Tree	adult	1
+hyrule-field	HF Marsh Grass	adult	1
+hyrule-field	HF Marsh Grotto Entrance Adult Grass 1	adult	1
+hyrule-field	HF Marsh Grotto Entrance Adult Grass 2	adult	1
+hyrule-field	HF Marsh Grotto Entrance Adult Grass 3	adult	1
+hyrule-field	HF Marsh Grotto Entrance Adult Grass 4	adult	1
+hyrule-field	HF Marsh Grotto Entrance Adult Grass 5	adult	1
+hyrule-field	HF Marsh Grotto Entrance Grass 6	adult	1
+hyrule-field	HF Near Lake Grotto Entrance Grass	adult	1
+hyrule-field	HF Near Market Crate	child	2
+hyrule-field	HF Near Zora River Crate	adult	1
+hyrule-field	HF Northwest Crate	adult	1
+hyrule-field	HF Northwest Grass	adult	1
+hyrule-field	HF South Chest	adult	1
+hyrule-field	HF Stone Bridge Chest	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 1	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 10	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 11	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 12	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 13	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 2	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 3	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
+hyrule-field	HF West Grass	adult	1
+hyrule-field	LH Island Adult Grass 1	adult	1
+hyrule-field	LH Island Adult Grass 2	adult	1
+hyrule-field	LH Southwest Shore Chest	adult	1
+hyrule-field	LLR Freestanding PoH	child	2
+hyrule-field	LLR GS Tree	adult	1
+ice-cavern	Ice Cavern Hall Pot 1	adult	2
+ice-cavern	Ice Cavern Hall Pot 2	adult	2
+ice-cavern	Ice Cavern Map Room Pot 1	adult	5
+ice-cavern	Ice Cavern Map Room Pot 2	adult	5
+ice-cavern	Ice Cavern Map Room Pot 3	adult	5
+ice-cavern	Ice Cavern Spinning Blade Flying Pot 1	adult	3
+ice-cavern	Ice Cavern Spinning Blade Flying Pot 2	adult	3
+inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
+inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
+inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
+kakariko-village	Kak Anju as Adult	adult	-
+kakariko-village	Kak Impas House Freestanding PoH	child	3z
+kakariko-village	Kak Near Gate Guard Adult Pot	adult	1b
+kakariko-village	Kak Near Gate Guard Burned Pot	adult	2b
+kakariko-village	Kak Near Gate Guard Child Pot	child	3b
+kakariko-village	Kak Near Impas House Adult Grass	adult	1b
+kakariko-village	Kak Near Impas House Adult Pot 1	adult	1b
+kakariko-village	Kak Near Impas House Adult Pot 2	adult	1x
+kakariko-village	Kak Near Impas House Adult Pot 3	adult	1x
+kakariko-village	Kak Near Impas House Adult Pot 4	adult	1x
+kakariko-village	Kak Near Impas House Adult Pot 5	adult	1x
+kakariko-village	Kak Near Impas House Burned Grass	adult	2b
+kakariko-village	Kak Near Impas House Burned Pot 1	adult	2b
+kakariko-village	Kak Near Impas House Burned Pot 2	adult	2x
+kakariko-village	Kak Near Impas House Burned Pot 3	adult	2x
+kakariko-village	Kak Near Impas House Burned Pot 4	adult	2x
+kakariko-village	Kak Near Impas House Burned Pot 5	adult	2x
+kakariko-village	Kak Near Impas House Child Pot 1	child	3b
+kakariko-village	Kak Near Impas House Child Pot 2	child	3y
+kakariko-village	Kak Near Impas House Child Pot 3	child	3y
+kakariko-village	Kak Near Impas House Child Pot 4	child	3y
+kakariko-village	Kak Near Impas House Child Pot 5	child	3y
+kakariko-village	Kak Near Odd Medicine Building Adult Pot 1	adult	1b
+kakariko-village	Kak Near Odd Medicine Building Adult Pot 2	adult	1b
+kakariko-village	Kak Near Odd Medicine Building Burned Pot 1	adult	2b
+kakariko-village	Kak Near Odd Medicine Building Burned Pot 2	adult	2b
+kakariko-village	Kak Near Potion Shop Adult Pot 1	adult	1b
+kakariko-village	Kak Near Potion Shop Adult Pot 2	adult	1b
+kakariko-village	Kak Near Potion Shop Burned Pot 1	adult	2b
+kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2b
+kakariko-village	Kak Near Potion Shop Child Pot 1	child	3b
+kakariko-village	Kak Near Potion Shop Child Pot 2	child	3b
+kakariko-village	Kak Near Windmill Crate	child	3b
+kakariko-village	Kak Windmill Adult Chest	adult	1q
+kakariko-village	Kak Windmill Burned Chest	adult	2p
+kokiri-forest	KF Behind Shop Adult Grass 1	adult	1c
+kokiri-forest	KF Behind Shop Adult Grass 2	adult	1c
+kokiri-forest	KF Behind Shop Adult Grass 3	adult	1c
+kokiri-forest	KF Boulder Maze Blue Rupee 1	child	2g
+kokiri-forest	KF Boulder Maze Blue Rupee 2	child	2g
+kokiri-forest	KF End of Bridge Blue Rupee	child	2c
+kokiri-forest	KF Midos Bottom Left Chest	child,adult	1c,2c
+kokiri-forest	KF Midos Bottom Right Chest	child,adult	1c,2c
+kokiri-forest	KF Midos Top Left Chest	child,adult	1c,2c
+kokiri-forest	KF Midos Top Right Chest	child,adult	1c,2c
+kokiri-forest	KF Near House of Twins Adult Pot 1	adult	1c
+kokiri-forest	KF Near House of Twins Adult Pot 2	adult	1c
+kokiri-forest	KF Near House of Twins Child Pot 1	child	2c
+kokiri-forest	KF Near House of Twins Child Pot 2	child	2c
+kokiri-forest	KF Near Know It All House Adult Pot 1	adult	1c
+kokiri-forest	KF Near Know It All House Adult Pot 2	adult	1c
+kokiri-forest	KF Near Know It All House Child Pot 1	child	2c
+kokiri-forest	KF Near Know It All House Child Pot 2	child	2c
+kokiri-forest	KF Near Midos House Adult Grass 1	adult	1q
+kokiri-forest	KF Near Midos House Adult Grass 2	adult	1q
+kokiri-forest	KF Near Midos House Adult Grass 3	adult	1q
+kokiri-forest	KF Sarias House Adult Recovery Heart 1	adult	1c
+kokiri-forest	KF Sarias House Adult Recovery Heart 2	adult	1c
+kokiri-forest	KF Sarias House Adult Recovery Heart 3	adult	1c
+kokiri-forest	KF Sarias House Adult Recovery Heart 4	adult	1c
+kokiri-forest	KF Sarias House Child Recovery Heart 1	child	2c
+kokiri-forest	KF Sarias House Child Recovery Heart 2	child	2c
+kokiri-forest	KF Sarias House Child Recovery Heart 3	child	2c
+kokiri-forest	KF Sarias House Child Recovery Heart 4	child	2c
+kokiri-forest	KF Shop Blue Rupee	child	2c
+kokiri-forest	KF Shopkeeper Gift	child	-
+kokiri-forest	KF Stream Blue Rupee 2	child	2c
+kokiri-forest	KF Stream Green Rupee	child	2c
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 1	adult	1c
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 2	adult	1c
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 3	adult	1c
+kokiri-forest	KF Top of Sarias Child Recovery Heart 1	child	2c
+kokiri-forest	KF Top of Sarias Child Recovery Heart 2	child	2c
+kokiri-forest	KF Top of Sarias Child Recovery Heart 3	child	2c
+kokiri-forest	KF Weeding Yard Adult Grass 1	adult	1c
+kokiri-forest	KF Weeding Yard Adult Grass 2	adult	1c
+kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1c
+kokiri-forest	KF Weeding Yard Reward	child	-
+kokiri-forest	Market Gift from Rauru	child	-
+market	Market Back Alley Pot 1	child	2
+market	Market Back Alley Pot 2	child	2
+market	Market Back Alley Pot 3	child	2
+market	Market Bombchu Bowling Pot 1	child	2
+market	Market Bombchu Bowling Pot 2	child	2
+market	Market Bombchu Bowling Pot 3	child	2
+market	Market Guard House Adult Pot 1	adult	1
+market	Market Guard House Adult Pot 2	adult	1
+market	Market Guard House Adult Pot 3	adult	1
+market	Market Guard House Adult Pot 4	adult	1
+market	Market Guard House Child Pot 1	child	2
+market	Market Guard House Child Pot 10	child	2
+market	Market Guard House Child Pot 11	child	2
+market	Market Guard House Child Pot 12	child	2
+market	Market Guard House Child Pot 13	child	2
+market	Market Guard House Child Pot 14	child	2
+market	Market Guard House Child Pot 15	child	2
+market	Market Guard House Child Pot 16	child	2
+market	Market Guard House Child Pot 17	child	2
+market	Market Guard House Child Pot 18	child	2
+market	Market Guard House Child Pot 19	child	2
+market	Market Guard House Child Pot 2	child	2
+market	Market Guard House Child Pot 20	child	2
+market	Market Guard House Child Pot 21	child	2
+market	Market Guard House Child Pot 22	child	2
+market	Market Guard House Child Pot 23	child	2
+market	Market Guard House Child Pot 24	child	2
+market	Market Guard House Child Pot 25	child	2
+market	Market Guard House Child Pot 26	child	2
+market	Market Guard House Child Pot 27	child	2
+market	Market Guard House Child Pot 28	child	2
+market	Market Guard House Child Pot 29	child	2
+market	Market Guard House Child Pot 3	child	2
+market	Market Guard House Child Pot 30	child	2
+market	Market Guard House Child Pot 31	child	2
+market	Market Guard House Child Pot 32	child	2
+market	Market Guard House Child Pot 33	child	2
+market	Market Guard House Child Pot 34	child	2
+market	Market Guard House Child Pot 35	child	2
+market	Market Guard House Child Pot 36	child	2
+market	Market Guard House Child Pot 37	child	2
+market	Market Guard House Child Pot 38	child	2
+market	Market Guard House Child Pot 39	child	2
+market	Market Guard House Child Pot 4	child	2
+market	Market Guard House Child Pot 40	child	2
+market	Market Guard House Child Pot 41	child	2
+market	Market Guard House Child Pot 42	child	2
+market	Market Guard House Child Pot 43	child	2
+market	Market Guard House Child Pot 44	child	2
+market	Market Guard House Child Pot 5	child	2
+market	Market Guard House Child Pot 6	child	2
+market	Market Guard House Child Pot 7	child	2
+market	Market Guard House Child Pot 8	child	2
+market	Market Guard House Child Pot 9	child	2
+market	Market Guard House Crate 1	child	2
+market	Market Guard House Crate 2	child	2
+market	Market Guard House Crate 3	child	2
+market	Market Guard House Crate 4	child	2
+market	Market Guard House Crate 5	child	2
+market	Market Potion Shop Bottle	child	-
+market	Market ToT Master Sword	adult	-
+market	Mini Game Small Key Chest	child	2b
+market	Mini Game Small Key Chest	child	2c
+market	Mini Game Small Key Chest	child	2f
+market	Mini Game Small Key Chest	child	2g
+market	Mini Game Small Key Chest	child	2h
+market	TBox Rupee Blue Chest	child	2f
+market	TBox Rupee Blue Chest	child	2h
+market	TBox Rupee Green Chest	child	2b
+market	TBox Rupee Green Chest	child	2g
+market	TBox Rupee Green Chest	child	2c
+sacred-forest-meadow	SFM Lower Maze Adult Grass 1	adult	1
+sacred-forest-meadow	SFM Lower Maze Adult Grass 2	adult	1
+sacred-forest-meadow	SFM Near Fairy Grotto Adult Grass 1	adult	1
+sacred-forest-meadow	SFM Near Fairy Grotto Adult Grass 2	adult	1
+sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 1	adult	1
+sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 2	adult	1
+sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 3	adult	1
+sacred-forest-meadow	SFM Sheik in Forest	adult	-
+shadow-temple	Shadow Temple B1 Beginning Flying Pot 1	adult	30
+shadow-temple	Shadow Temple B1 Beginning Flying Pot 2	adult	30
+shadow-temple	Shadow Temple B1 Beginning Pot 1	adult	30
+shadow-temple	Shadow Temple B1 Beginning Pot 2	adult	30
+shadow-temple	Shadow Temple B1 Entrance Pot 1	adult	0
+shadow-temple	Shadow Temple B1 Entrance Pot 2	adult	0
+shadow-temple	Shadow Temple B1 Entrance Pot 3	adult	0
+shadow-temple	Shadow Temple B1 Entrance Pot 4	adult	0
+spirit-temple	Spirit Temple 1F Child Crawlspace Pot 1	child	5
+spirit-temple	Spirit Temple 1F Child Crawlspace Pot 2	child	5
+spirit-temple	Spirit Temple 1F Lobby Flying Pot 1	child,adult	0
+spirit-temple	Spirit Temple 1F Lobby Flying Pot 2	child,adult	0
+spirit-temple	Spirit Temple 1F Lobby Flying Pot 3	child,adult	0
+spirit-temple	Spirit Temple 1F Lobby Flying Pot 4	child,adult	0
+spirit-temple	Spirit Temple 1F Lobby Pot 1	child	0
+spirit-temple	Spirit Temple 1F Lobby Pot 2	adult	0
+spirit-temple	Spirit Temple 1F Lobby Pot 3	child	0
+spirit-temple	Spirit Temple 1F Lobby Pot 4	adult	0
+spirit-temple	Spirit Temple 1F Lobby Pot 5	child	0
+spirit-temple	Spirit Temple 1F Lobby Pot 6	adult	0
+spirit-temple	Spirit Temple 1F Lobby Pot 7	adult	0
+spirit-temple	Spirit Temple 1F Lobby Pot 8	child	0
+water-temple	Water Temple 2F Lobby Pot 1	adult	0
+water-temple	Water Temple 2F Lobby Pot 2	adult	0
+water-temple	Water Temple 2F Map Room Pot 1	adult	17
+water-temple	Water Temple 2F Map Room Pot 2	adult	17
+water-temple	Water Temple 3F Lobby Pot 1	adult	0
+water-temple	Water Temple 3F Lobby Pot 2	adult	0
+water-temple	Water Temple 3F Lobby Pot 3	adult	0
+water-temple	Water Temple 3F Lobby Pot 4	adult	0
+water-temple	Water Temple 3F Map Chest	adult	17
+zora-domain	ZD Near Diving Game Adult Pot 1	adult	2
+zora-domain	ZD Near Diving Game Adult Pot 2	adult	2
+zora-domain	ZD Near Diving Game Adult Pot 3	adult	2
+zora-domain	ZD Near Diving Game Child Pot 1	child	3
+zora-domain	ZD Near Diving Game Child Pot 2	child	3
+zora-domain	ZD Near Diving Game Child Pot 3	child	3
+zora-domain	ZD Near Shop Adult Pot 1	adult	2
+zora-domain	ZD Near Shop Adult Pot 2	adult	2
+zora-domain	ZD Near Shop Child Pot 1	child	3
+zora-domain	ZD Near Shop Child Pot 2	child	3
+zora-fountain	ZF Iceberg Freestanding PoH	adult	1l
+zora-fountain	ZF Near Jabu Pot 1	child	2d
+zora-fountain	ZF Near Jabu Pot 2	child	2d
+zora-fountain	ZF Near Jabu Pot 3	child	2d
+zora-fountain	ZF Near Jabu Pot 4	child	2d
+zora-river	ZR Below Raised Grottos Blue Rupee 1	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Blue Rupee 2	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Blue Rupee 3	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Green Rupee 1	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Green Rupee 2	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Green Rupee 3	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Green Rupee 4	child,adult	1d,2d
+zora-river	ZR Below Raised Grottos Green Rupee 5	child,adult	1d,2d
+zora-river	ZR Middle Waterfall Green Rupee 1	child,adult	1e,2e
+zora-river	ZR Middle Waterfall Green Rupee 2	child,adult	1e,2e
+zora-river	ZR Near Domain Freestanding PoH	child	2aa
+zora-river	ZR Near Open Grotto Freestanding PoH	child	2z
+zora-river	ZR Open Grotto Chest	child	2w
+zora-river	ZR Pillar Green Rupee 1	child,adult	1d,2d
+zora-river	ZR Pillar Green Rupee 2	child,adult	1d,2d
+zora-river	ZR Pillar Green Rupee 3	child,adult	1d,2d
+zora-river	ZR Under Lower Bridge Green Rupee 1	child,adult	1d,2d
+zora-river	ZR Under Lower Bridge Green Rupee 2	child,adult	1d,2d
+zora-river	ZR Under Upper Bridge Green Rupee 1	child,adult	1p,2n
+zora-river	ZR Under Upper Bridge Green Rupee 2	child,adult	1p,2n
+zora-river	ZR Under Upper Bridge Green Rupee 3	child,adult	1p,2n
+zora-river	ZR Under Upper Bridge Green Rupee 4	child,adult	1p,2n
+zora-river	ZR Under Upper Bridge Green Rupee 5	child,adult	1p,2n
