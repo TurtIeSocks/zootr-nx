@@ -288,10 +288,15 @@ impl Tracker {
         self.flips()
     }
 
-    /// Takes every flag `set` has on and keeps those already on: what a
-    /// live session finds as it attaches, which may be a title screen's
-    /// defaults rather than the save.
-    pub fn add(&mut self, set: impl Fn(Flag) -> bool) -> Flips {
+    /// Takes what a live session finds as it attaches, or as a save comes
+    /// into play. A save `in_play` holds its own values, which replace the
+    /// last save's: a new game's start ticks nothing. The title screen
+    /// holds defaults rather than the save, so its flags only add to those
+    /// already on.
+    pub fn attach(&mut self, set: impl Fn(Flag) -> bool, in_play: bool) -> Flips {
+        if in_play {
+            return self.load(set);
+        }
         let on: Vec<Flag> = self.flags().filter(|&f| set(f)).collect();
         self.on.extend(on);
         self.flips()
@@ -654,6 +659,21 @@ mod tests {
             (flips.checked, flips.unchecked),
             (vec![MIDO[3].0], vec![MIDO[0].0])
         );
+    }
+
+    #[test]
+    fn a_new_game_in_play_unticks_the_last_saves_checks() {
+        let (old, new) = (MIDO[0], MIDO[1]);
+        let mut t = mido();
+        t.change(&bool_(old.1, "false -> true"));
+        t.hand([MIDO[2].0], true);
+        // The title screen's defaults keep what the last save ticked.
+        let title = t.attach(|f| f == Flag::Bool(new.1), false);
+        assert_eq!((title.checked, title.unchecked), (vec![new.0], vec![]));
+        // A new game in play holds none of it; a check got by hand stays.
+        let fresh = t.attach(|_| false, true);
+        assert_eq!(fresh.unchecked, [old.0, new.0]);
+        assert_eq!(t.checked().iter().copied().collect::<Vec<_>>(), [MIDO[2].0]);
     }
 
     #[test]

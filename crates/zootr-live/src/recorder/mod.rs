@@ -271,6 +271,13 @@ impl Hub {
         let hub = self.clone();
         move |e| hub.send(e)
     }
+
+    /// Hands on, from a session's thread, what the game holds once a save
+    /// comes into play.
+    pub fn attacher(self: &Arc<Self>) -> impl Fn(&Baseline) + Send + 'static {
+        let hub = self.clone();
+        move |base| hub.attached(base)
+    }
 }
 
 #[derive(Debug)]
@@ -417,16 +424,17 @@ pub struct Recorder {
 }
 
 impl Recorder {
-    /// Records from `pick`, which [`Watch`] chooses.
+    /// Records from `pick`, which [`Watch`] chooses, to `hub`, handing it a
+    /// live game's values each time a save comes into play.
     fn run(
         pick: Pick<Poll<Game>>,
         reason: Option<String>,
         target: &Target,
         gd: Arc<GameData>,
         logs: &Path,
-        send: impl Fn(Event) + Send + 'static,
-        asks: Asks,
+        hub: &Arc<Hub>,
     ) -> Self {
+        let (send, attach, asks) = (hub.sender(), hub.attacher(), hub.asks());
         let source = match pick {
             Pick::Live(_) => Source::Live,
             Pick::Saves(_) => Source::Saves,
@@ -472,7 +480,13 @@ impl Recorder {
                         format!("reading the game failed: {e:#}")
                     }
                 };
-                let next = |muted: &HashSet<u32>| poll.next(&gd, false, |h| !muted.contains(&h));
+                let next = |muted: &HashSet<u32>| {
+                    let rows = poll.next(&gd, false, |h| !muted.contains(&h))?;
+                    if poll.entered() {
+                        attach(&poll.baseline());
+                    }
+                    Ok(rows)
+                };
                 record(next, 1, &mut out, &flag, why);
             }
             Pick::Saves(dir) => {
@@ -725,17 +739,22 @@ mod tests {
             release: None,
         };
         let (tx, rx) = std::sync::mpsc::channel();
-        let send = move |e| {
-            let _ = tx.send(e);
-        };
+        let hub = Hub::new(
+            // The hub's own statuses aren't the session's.
+            move |n| {
+                if !matches!(n.event, Event::Status { .. }) {
+                    let _ = tx.send(n.event.clone());
+                }
+            },
+            |_| {},
+        );
         let rec = Recorder::run(
             Pick::Saves(saves),
             None,
             &target,
             Arc::default(),
             &dir,
-            send,
-            Box::new(Vec::new),
+            &hub,
         );
         assert_eq!(rec.session.source, Source::Saves);
         let started = rx.recv().unwrap();

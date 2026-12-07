@@ -326,14 +326,23 @@ impl Checks {
     }
 
     /// Takes the flags already set in the game as a live session attached,
-    /// which no change reports: a check, door or stone done while nothing
-    /// watched and no autosave since.
+    /// or as a save came into play, which no change reports: a check, door
+    /// or stone done while nothing watched and no autosave since, or a new
+    /// game holding none of the last save's. A save in play also gives
+    /// logic what Link holds.
     pub(crate) fn attached(&self, app: &AppHandle, base: &Baseline) {
         let Some(s) = &mut *self.0.lock().unwrap() else {
             return;
         };
-        let flips = s.tracker.add(base.flags());
-        s.flipped(app, &flips, false, false);
+        let flips = s.tracker.attach(base.flags(), base.in_play);
+        let mut held = false;
+        if base.in_play
+            && let Some(st) = &mut s.standing
+        {
+            st.load(|h| base.scalar(h));
+            held = true;
+        }
+        s.flipped(app, &flips, held, false);
     }
 
     /// Takes what the Archipelago room says about the installed seed.
