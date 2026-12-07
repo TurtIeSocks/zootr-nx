@@ -38,18 +38,6 @@ part = "c"
 guess = true
 
 [[check]]
-hash = 9622128545943056087
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "c"
-
-[[check]]
-hash = 16912540161937823130
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "c"
-
-[[check]]
 hash = 17177665557365847615
 needs = "always"
 why = "in reach from its room"
@@ -80,35 +68,47 @@ why = "in reach from its room"
 part = "k"
 
 [[check]]
+hash = 9622128545943056087
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "o"
+
+[[check]]
+hash = 16912540161937823130
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "r"
+
+[[check]]
 hash = 234006393181394602
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
-part = "q"
+part = "t"
 guess = true
 
 [[check]]
 hash = 4322670163630771947
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
-part = "q"
+part = "t"
 guess = true
 
 [[check]]
 hash = 5534919361313859554
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
-part = "q"
+part = "t"
 guess = true
 
 [[check]]
 hash = 16041366920820397198
 needs = "(flag:#02ae93da) and (flag:#30071ce0) and (flag:#5bef01c9)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #02ae93da; its graph waits on flag #30071ce0; its graph waits on flag #5bef01c9"
-part = "q"
+part = "t"
 guess = true
 
 [[check]]
 hash = 2157466067026784951
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "af"
