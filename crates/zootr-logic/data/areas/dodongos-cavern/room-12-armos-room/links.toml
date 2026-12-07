@@ -1,0 +1,14 @@
+# Settled by game data, the guides and both references.
+
+# The east door onto the upper walkway is the switch's shutters. Derive's
+# walk slips past them on terrain floor at the doorway's edge.
+[[link]]
+to = "1b"
+needs = "flag:#03061f09"
+via = "walk"
+why = "the way onto the upper walkway is the east door, whose shutters open only once the switch atop the ladder is pressed"
+evidence = [
+    "game data: Switch Shutter A 06 3892030450363597117 and 12320693207838952747 and Dodongo Cave Switch Shutter A 01 9853854296544990579 stand in the east door at -39.3, 111.4, -8.0; the walk crosses from room 12's faces 18022 and 18060 to terrain face 26648 (-40.4, 111.36, -9.4), then by a 2 m gap to the walkway's 17640 (-38.0, 111.64, -9.5), 1.4 m off the door's middle, the one arc over the doorway that misses the shutters' footprint",
+    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): the switch atop the ladder opens the eastern door, which leads across the upper level of the main hall",
+    "both references: Ship reaches the Entrance Side Bridge only from the Bomb Room, which the Armos Room leads to only by the climb to the switch; Archipelago keeps the room and the walkway in one region (Climb)",
+]

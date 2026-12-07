@@ -87,6 +87,28 @@ via = "jump"
 why = "the pocket behind Wall Crack 17959350160153264456 is upper level: its west edge (-25.0, 113.06, -33.0) drops 3 m onto the staircase's top floor (-26.3, 110.01, -32.9), but the pocket is reached only from the walkway"
 evidence = ["game data: pocket wf 8864 (76 faces, x -25.0..-18.5, y 113.1..113.5) joins the rest of room 1 only through the crack's one-face shards"]
 
+# The walkway reaches the armos room only through its east door, and the
+# stair's top only through the armos room: derive's links slip past the
+# door and the wall north of it on terrain floor.
+[[link]]
+from = "b"
+to = 12
+needs = "flag:#03061f09"
+via = "jump"
+why = "the jump crosses the armos room's east door, whose shutters open only once the switch atop the ladder is pressed"
+evidence = [
+    "game data: the jump's narrowest gap runs from the walkway's 9677 (-38.3, 111.5, -6.6) to room 12's 26649 (-40.3, 111.4, -6.6), through the door at -39.3, 111.4, -8.0 (Switch Shutter A 06 3892030450363597117 and 12320693207838952747, Dodongo Cave Switch Shutter A 01 9853854296544990579); room 12's walk back over the same doorway waits for the shutters",
+    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): the switch atop the ladder opens the eastern door",
+]
+
+[[link]]
+from = "b"
+to = "10b"
+needs = "never"
+via = "walk"
+why = "the walkway reaches the stair's top only through the armos room: the walk crosses the wall along the walkway's north side on terrain floor, as room 10's walk the other way"
+evidence = ["game data: as room 10's walk to the walkway; with no terrain faces the walkway's floor joins no face of room 10"]
+
 [[link]]
 to = 12
 needs = "never"
@@ -124,4 +146,18 @@ evidence = [
     "game data: faces 5100 (22.1, 99.91, -36.6) and 11828 (21.8, 99.97, -35.5) are room 1's own one-face walk floors in the footprint of Wall Crack 5587238701582185492 (23.0, 99.8, -36.5), beside the torch room's Chamber A 01 (24.0, 99.5, -36.5); no walk from the hall floor reaches them, even through the cracks",
     "game data: the room 9 floor they cross to (x 13.2 to 21.7, y 99.8 to 101.2) joins the step switch's ledge only through the torch room's floor (room 8, 17.7, 100.0, -39.3 on); the ledge's own floor is entered on foot only from the torch room (room 2's links say more)",
     "both references: the Lobby reaches Lobby Switch only through the Torch Room with fire (Ship's child; Archipelago's Sticks or Din's Fire); Ship's other way is an adult's climb from the Lobby floor",
+]
+
+# The staircase room's door is the lobby switch's shutters. Room 1's
+# floor runs on past them under the doorway's north wall, so the walk
+# waits for them but a hover from that floor didn't.
+[[link]]
+to = 10
+needs = "never"
+via = "hover"
+why = "the hover starts on room 1's floor past the staircase room's shut door, not on the hall's side of it"
+evidence = [
+    "game data: the hover's narrowest gap runs from -29.5, 100.4, -33.2 to room 10's -29.9, 101.4, -29.5, 5 m west of the door's shutters (Switch Shutter A 06 3133131671431381109, Dodongo Cave Switch Shutter A 01 9691562485383977530 at -24.6, 101.6, -23.0); its start (17425) is walked to from the hall's side of the door (9033 at -23.3, 101.51, -22.6) only across terrain faces 29901 and 29902 (-22.8 to -23.5, 101.5, -25.6 to -25.8) under the doorway's north wall, the way the hall's walk to room 10 already pays the shutters for",
+    "guides (raw/ign/dodongos-cavern.md:113, raw/game8/dodongos-cavern.md:97): the staircase room is entered by the door the switch unlocks",
+    "both references: Ship enters Stairs Lower from the Lobby only once the stairs room door is open; Archipelago enters the Staircase Room only from the Torch Room's side",
 ]

@@ -9,3 +9,26 @@ evidence = [
     "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 links the eight Bomb Flower A 02 along the stair (-45.9, 103.7, -42.5 to -51.9) to Broken Stair A 01 7755736649088098775 (link Stairs)",
     "both references: Dodongos Cavern Staircase Room to Dodongos Cavern Climb on explosives, the first strength upgrade or Din's Fire (Archipelago), Ship the same",
 ]
+
+# The floor between the armos room and the hall, labelled the walkway's,
+# joins the stair's top but not the walkway: a wall stands between, which
+# only derive's terrain floor crosses. The way on is the armos room.
+[[link]]
+from = "b"
+to = "1b"
+needs = "never"
+via = "walk"
+why = "the stair's top reaches the upper walkway only through the armos room and its east door: the walk crosses the wall along the walkway's north side on terrain floor"
+evidence = [
+    "game data: the walk joins room 10's top (9378 at -30.6, 109.99, -35.0; 11349 at -62.5, 111.34, -7.9) to room 1's floor round the armos room, which reaches the walkway at the east door (17640 at -38.0, 111.64, -9.5) only across terrain faces: on navmesh faces alone no walk joins them. North of the door the break is a 0.8 m gap from 17527 (-33.2, 112.75, -12.6) onto sloped terrain 29162 and 29163 (11 to 14°), under the wall a waist-height cut draws along the walkway's north side through -34, 112.7, -12",
+    "guides (raw/ign/dodongos-cavern.md:157-159, raw/zeldadungeon/dodongos-cavern.md:103): from the stair's top Link goes into the armos room, and its switch opens the eastern door onto the main hall's upper level",
+    "both references: Ship reaches the Entrance Side Bridge only from the Bomb Room, and Stairs Upper leads only to the Armos Room and back down",
+]
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "never"
+via = "jump"
+why = "as the walk: the jump drops off the stair's top (-40.8, 114.4, -25.2) onto the floor north of the walkway's wall (-39.8, 110.2, -25.2), which joins the walkway only past that wall"
+evidence = ["game data: as the walk link"]
