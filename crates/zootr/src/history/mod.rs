@@ -572,8 +572,10 @@ pub mod tests {
     #[test]
     fn an_install_records_this_version_for_the_machine_and_each_slot() {
         let this = Some(env!("CARGO_PKG_VERSION").to_owned());
-        let mut history = History::default();
-        history.installed_by = Some("0.4.0".into());
+        let mut history = History {
+            installed_by: Some("0.4.0".into()),
+            ..History::default()
+        };
         history.install(Some(1));
         assert_eq!(history.installed().by, this);
         let mut slot = History {
