@@ -44,6 +44,15 @@ pub fn given(item: &str) -> &str {
     }
 }
 
+/// The actor `actor` is named as: the bean for the pack, which clones
+/// the bean's pack and is only in the mod.
+pub fn named(actor: &str) -> &str {
+    match actor == PACK_ACTOR {
+        true => item::MAGIC_BEAN.get(),
+        false => actor,
+    }
+}
+
 /// Whether the seed writes the pack: with Beans shuffled, where a bean
 /// can come from Archipelago, or when a drop is the pack.
 pub fn made<'a>(beans: Beans, mut drops: impl Iterator<Item = &'a str>) -> bool {

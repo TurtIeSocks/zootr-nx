@@ -163,6 +163,7 @@ pub fn slug(name: &str) -> String {
 /// points at: `?ActorSystem/ActorName/<stem>.engine__actor__ActorName.bgyml`
 /// is named by `<stem>_Name`. A key copy is named by its own lines.
 pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
+    let actor = crate::beans::named(actor);
     let copy = (crate::key_tints::name_label(actor))
         .or_else(|| crate::map_copies::name_label(actor))
         .or_else(|| crate::foreign::name_label(actor))
@@ -249,6 +250,19 @@ mod tests {
         let boss = (1..=crate::keys::DUNGEONS.len()).find(|n| crate::keys::has_boss(*n));
         let boss = crate::key_tints::boss(boss.unwrap());
         assert_eq!(label(&boss), Some(format!("{boss}_Name")));
+    }
+
+    /// The beans' pack is only in the mod: it reads as the bean, whose
+    /// pack it clones, so a shelf holding it takes the bean's caption.
+    #[test]
+    fn the_beans_pack_is_labelled_as_the_bean() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let label = |a: &str| name_label(&romfs, a).unwrap();
+        let bean = label(crate::known::item::MAGIC_BEAN.get());
+        assert!(bean.is_some());
+        assert_eq!(label(crate::beans::PACK_ACTOR), bean);
     }
 
     #[test]
