@@ -79,6 +79,10 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         // gate where it stands (Gerudo Training Ground's heavy block room,
         // the Spirit Temple's adult side) on the silver gauntlets.
         (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
+        // A gravestone Link pulls back to open the hole under it: the
+        // Power Bracelet's grip, like a block (`push`). A 02 is Dampe's.
+        (actor::OBJ_TOMBSTONE_A_01.get(), Some("push")),
+        (actor::OBJ_TOMBSTONE_A_02.get(), Some("push")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
         (flag::GLASS_TRUTH, Some(LENS)),
         (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
@@ -684,6 +688,18 @@ mod tests {
             .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
             .unwrap();
         assert_eq!(forest, None);
+    }
+
+    /// A gravestone covers its grave's hole until Link pulls it, which takes
+    /// the Power Bracelet's grip.
+    #[test]
+    fn a_gravestone_needs_the_grip_to_pull() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        for stone in [actor::OBJ_TOMBSTONE_A_01, actor::OBJ_TOMBSTONE_A_02] {
+            let grave = tools.of(&named(stone)).unwrap();
+            assert_eq!(grave.as_deref(), Some("push"), "{stone}");
+        }
     }
 
     #[test]

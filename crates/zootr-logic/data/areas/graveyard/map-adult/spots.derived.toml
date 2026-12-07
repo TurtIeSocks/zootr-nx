@@ -18,18 +18,18 @@ why = "derived: a walk of 18837 faces"
 
 [[part]]
 key = "e"
+at = "55.061523,104.65234,-0.65234375"
+why = "derived: a walk of 18167 faces"
+
+[[part]]
+key = "f"
 at = "-145.13802,56.489582,151.07552"
 why = "derived: a walk of 14026 faces"
 
 [[part]]
-key = "f"
+key = "g"
 at = "94.68945,120.96875,-21.220703"
 why = "derived: a walk of 13878 faces"
-
-[[part]]
-key = "g"
-at = "55.061523,104.65234,-0.65234375"
-why = "derived: a walk of 12151 faces"
 
 [[part]]
 key = "h"
@@ -108,126 +108,161 @@ why = "derived: a walk of 186 faces"
 
 [[part]]
 key = "w"
+at = "21.961588,103.046875,24.380209"
+why = "derived: a walk of 173 faces"
+
+[[part]]
+key = "x"
+at = "21.954752,103.01693,6.042318"
+why = "derived: a walk of 172 faces"
+
+[[part]]
+key = "y"
 at = "91.56641,108.5,1.8925781"
 why = "derived: a walk of 171 faces"
 
 [[part]]
-key = "x"
+key = "z"
 at = "84.71549,72.61426,52.041016"
 why = "derived: a walk of 169 faces"
 
 [[part]]
-key = "y"
+key = "aa"
 at = "-0.6371257,101.49845,18.320963"
 why = "derived: a walk of 163 faces"
 
 [[part]]
-key = "z"
+key = "ab"
 at = "16.740112,103.03467,17.127481"
 why = "derived: a walk of 162 faces"
 
 [[part]]
-key = "aa"
+key = "ac"
 at = "-14.0963545,107.21615,-11.651042"
 why = "derived: a walk of 158 faces"
 
 [[part]]
-key = "ab"
+key = "ad"
 at = "17.414999,103.03988,11.376587"
 why = "derived: a walk of 150 faces"
 
 [[part]]
-key = "ac"
+key = "ae"
 at = "-0.4453939,101.52091,13.881511"
 why = "derived: a walk of 147 faces"
 
 [[part]]
-key = "ad"
+key = "af"
 at = "4.9114585,101.41537,24.300781"
 why = "derived: a walk of 145 faces"
 
 [[part]]
-key = "ae"
+key = "ag"
+at = "4.5283203,103.007484,-10.184245"
+why = "derived: a walk of 142 faces"
+
+[[part]]
+key = "ah"
 at = "84.70377,72.61133,67.2819"
 why = "derived: a walk of 134 faces"
 
 [[part]]
-key = "af"
+key = "ai"
+at = "20.917969,103.02734,-7.247396"
+why = "derived: a walk of 132 faces"
+
+[[part]]
+key = "aj"
 at = "16.396362,103.04248,3.5962322"
 why = "derived: a walk of 131 faces"
 
 [[part]]
-key = "ag"
+key = "ak"
 at = "17.438232,103.05127,-1.6050619"
 why = "derived: a walk of 130 faces"
 
 [[part]]
-key = "ah"
+key = "al"
+at = "21.512045,103.02474,15.370442"
+why = "derived: a walk of 130 faces"
+
+[[part]]
+key = "am"
 at = "5.372721,103.13379,-6.889486"
 why = "derived: a walk of 125 faces"
 
 [[part]]
-key = "ai"
+key = "an"
 at = "57.338867,72.66862,73.4082"
 why = "derived: a walk of 124 faces"
 
 [[part]]
-key = "aj"
+key = "ao"
 at = "-0.68381757,101.564026,6.754557"
 why = "derived: a walk of 123 faces"
 
 [[part]]
-key = "ak"
+key = "ap"
+at = "21.895834,103.00781,9.963542"
+why = "derived: a walk of 119 faces"
+
+[[part]]
+key = "aq"
+at = "3.2340496,101.50879,4.470703"
+why = "derived: a walk of 117 faces"
+
+[[part]]
+key = "ar"
 at = "8.800456,80.99414,78.782875"
 why = "derived: a walk of 115 faces"
 
 [[part]]
-key = "al"
+key = "as"
 at = "10.416016,103.09017,-6.5847983"
 why = "derived: a walk of 115 faces"
 
 [[part]]
-key = "am"
+key = "at"
 at = "114.42676,77.55176,-2.5136719"
 why = "derived: a walk of 110 faces"
 
 [[part]]
-key = "an"
+key = "au"
 at = "27.305338,78.64844,-9.7005205"
 why = "derived: a walk of 84 faces"
 
 [[part]]
-key = "ao"
+key = "av"
 at = "4.2851563,84.234375,25.60612"
 why = "derived: a walk of 83 faces"
 
 [[part]]
-key = "ap"
+key = "aw"
 at = "-33.64266,98.05819,14.575358"
 why = "derived: a walk of 52 faces"
 
 [[part]]
-key = "aq"
+key = "ax"
 at = "-30.715403,87.564735,77.5625"
 why = "derived: a walk of 41 faces"
 
 [[part]]
-key = "ar"
+key = "ay"
 at = "86.27279,99.91406,2.4850261"
 why = "derived: a walk of 12 faces"
 
 [[part]]
-key = "as"
+key = "az"
 at = "85.59082,99.91406,2.7910156"
 why = "derived: a walk of 10 faces"
 
 [[part]]
-key = "at"
+key = "ba"
 at = "63.77702,97.33594,2.6451824"
 why = "derived: a walk of 9 faces"
 
 [[part]]
-key = "au"
+key = "bb"
 at = "64.87467,97.333984,2.6054688"
 why = "derived: a walk of 7 faces"
 
@@ -253,44 +288,44 @@ part = "c"
 [[exit]]
 hash = 0x51ce978c
 name = "Kakariko Village Adult Kakariko Grave Yard Side"
-part = "g"
+part = "e"
 
 [[arrival]]
 hash = 0x81304360
 name = "Graveyard Adult Grave Yard Kakariko Side"
-part = "g"
+part = "e"
 
 [[exit]]
 hash = 0x4d5273da
 name = "Shadow Temple Entrance"
-part = "w"
+part = "y"
 
 [[arrival]]
 hash = 0x5edb3c69
 name = "Graveyard Adult Grave Yard Shadow Temple Side"
-part = "w"
+part = "y"
 
 [[arrival]]
 hash = 0xe25df787
 name = "Graveyard Adult Shadow Nocturne"
-part = "w"
+part = "y"
 
 [[arrival]]
 hash = 0xfe9071b5
 name = "Graveyard Adult Entrance Pos"
-part = "w"
+part = "y"
 
 [[exit]]
 hash = 0xd8833fab
 name = "Kakariko Village Adult Kakariko Windmill Grave Yard Side"
-part = "aq"
+part = "ax"
 
 [[arrival]]
 hash = 0x49ef4526
 name = "Graveyard Adult Grave Yard Kakariko Windmill Side"
-part = "aq"
+part = "ax"
 
 [[arrival]]
 hash = 0xfe9071b5
 name = "Graveyard Adult Entrance Pos"
-part = "aq"
+part = "ax"

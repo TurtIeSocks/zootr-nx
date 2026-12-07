@@ -92,7 +92,7 @@ guess = true
 
 [[link]]
 from = "b"
-to = "u"
+to = "v"
 needs = "always"
 via = "drop"
 why = "drop 0.7 m; on terrain floor no live run has walked"
@@ -100,7 +100,7 @@ guess = true
 
 [[link]]
 from = "b"
-to = "u"
+to = "v"
 needs = "jump"
 via = "jump"
 why = "gap 1.0 to 4.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
@@ -114,21 +114,142 @@ why = "drop 3.4 to 4.8 m"
 
 [[link]]
 from = "d"
-to = "h"
-needs = "always"
-via = "fall"
-why = "fall"
+to = "t"
+needs = "push"
+via = "walk"
+why = "walk, 52 edges; Tombstone A 01 1299470059340793646: push"
+guess = true
 
 [[link]]
 from = "d"
-to = "w"
+to = "t"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 1299470059340793646: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "x"
+needs = "push"
+via = "walk"
+why = "walk, 96 edges; Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "x"
+needs = "push"
+via = "jump"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "x"
+needs = "(hover-boots) and (push)"
+via = "hover"
+why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "y"
+needs = "push"
+via = "walk"
+why = "walk, 52 edges; Tombstone A 01 4657569587224362821: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "y"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 4657569587224362821: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "z"
+needs = "push"
+via = "walk"
+why = "walk, 46 edges; Tombstone A 01 432647190234639349: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "z"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 432647190234639349: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "aa"
+needs = "push"
+via = "walk"
+why = "walk, 44 edges; Tombstone A 01 2123129951348246367: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "aa"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 2123129951348246367: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "ab"
+needs = "push"
+via = "walk"
+why = "walk, 59 edges; Tombstone A 01 10113284509563176489: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "ab"
+needs = "push"
+via = "jump"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 10113284509563176489: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "ac"
+needs = "push"
+via = "walk"
+why = "walk, 62 edges; Tombstone A 01 14296617607783081483: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "ac"
+needs = "push"
+via = "jump"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 14296617607783081483: push"
+guess = true
+
+[[link]]
+from = "d"
+to = "ac"
+needs = "(hover-boots) and (push)"
+via = "hover"
+why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 14296617607783081483: push; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "d"
+to = "ad"
 needs = "break-rock"
 via = "walk"
 why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
 
 [[link]]
 from = "d"
-to = "ac"
+to = "aj"
 needs = "digging"
 via = "walk"
 why = "walk, 40 edges; Graveyard Digging Hole Soil A 04 1095414025337248656: digging; Graveyard Digging Hole Soil A 02 6288115076554657729: digging"
@@ -136,7 +257,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ad"
+to = "ak"
 needs = "digging"
 via = "walk"
 why = "walk, 45 edges; Graveyard Digging Hole Soil A 04 5614607670037660998: digging; Graveyard Digging Hole Soil A 02 8241666695643734665: digging"
@@ -144,7 +265,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ae"
+to = "al"
 needs = "digging"
 via = "walk"
 why = "walk, 46 edges; Graveyard Digging Hole Soil A 02 5697383558206225809: digging; Graveyard Digging Hole Soil A 04 8423130867143489173: digging"
@@ -152,7 +273,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ag"
+to = "an"
 needs = "digging"
 via = "walk"
 why = "walk, 38 edges; Graveyard Digging Hole Soil A 04 2232756004145869041: digging; Graveyard Digging Hole Soil A 02 14418635943855361409: digging"
@@ -160,7 +281,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ah"
+to = "ao"
 needs = "digging"
 via = "walk"
 why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 7967690600961209905: digging; Graveyard Digging Hole Soil A 04 15063054747363191816: digging"
@@ -168,7 +289,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ai"
+to = "ap"
 needs = "digging"
 via = "walk"
 why = "walk, 39 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 04 7295210394089718197: digging"
@@ -176,7 +297,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ak"
+to = "ar"
 needs = "digging"
 via = "walk"
 why = "walk, 34 edges; Graveyard Digging Hole Soil A 04 5217739126984797997: digging; Graveyard Digging Hole Soil A 02 13755872008557462457: digging"
@@ -184,7 +305,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "al"
+to = "as"
 needs = "digging"
 via = "walk"
 why = "walk, 35 edges; Graveyard Digging Hole Soil A 04 11389923256451356224: digging; Graveyard Digging Hole Soil A 02 15793961663883566576: digging"
@@ -192,7 +313,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "an"
+to = "au"
 needs = "digging"
 via = "walk"
 why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 11723465032156160705: digging; Graveyard Digging Hole Soil A 04 12323421407949401807: digging"
@@ -200,7 +321,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "aq"
+to = "ax"
 needs = "digging"
 via = "walk"
 why = "walk, 41 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging; Graveyard Digging Hole Soil A 04 16305689089009538146: digging"
@@ -208,7 +329,7 @@ guess = true
 
 [[link]]
 from = "d"
-to = "ar"
+to = "ay"
 needs = "digging"
 via = "walk"
 why = "walk, 50 edges; Graveyard Digging Hole Soil A 02 4532927841009159449: digging; Graveyard Digging Hole Soil A 04 14789115979990056077: digging"
@@ -232,7 +353,7 @@ guess = true
 
 [[link]]
 from = "e"
-to = "v"
+to = "w"
 needs = "jump"
 via = "jump"
 why = "gap 2.8 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
@@ -240,35 +361,35 @@ guess = true
 
 [[link]]
 from = "g"
-to = "y"
+to = "af"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
 from = "g"
-to = "z"
+to = "ag"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
 from = "g"
-to = "aa"
+to = "ah"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
 from = "g"
-to = "ab"
+to = "ai"
 needs = "always"
 via = "jump"
 why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m)"
 
 [[link]]
 from = "h"
-to = "x"
+to = "ae"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
@@ -376,6 +497,22 @@ guess = true
 
 [[link]]
 from = "t"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 52 edges; Tombstone A 01 1299470059340793646: push"
+guess = true
+
+[[link]]
+from = "t"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 1299470059340793646: push"
+guess = true
+
+[[link]]
+from = "u"
 to = "b"
 needs = "always"
 via = "drop"
@@ -383,7 +520,7 @@ why = "drop 1.4 to 4.5 m; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-from = "t"
+from = "u"
 to = "b"
 needs = "jump"
 via = "jump"
@@ -391,7 +528,7 @@ why = "gap 1.2 to 1.5 m, falling up to 3.8 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "u"
+from = "v"
 to = "e"
 needs = "jump"
 via = "jump"
@@ -399,91 +536,227 @@ why = "gap 1.2 to 3.5 m, falling up to 5.0 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "v"
+from = "w"
 to = "d"
 needs = "always"
 via = "drop"
 why = "confirmed: from the pad's raised ground Link walks west down onto the graveyard's sloped floor 4 m below, with no fence in the way; it doesn't climb back up"
 
 [[link]]
-from = "v"
+from = "w"
 to = "d"
 needs = "jump"
 via = "jump"
 why = "gap 1.5 to 4.0 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
-from = "w"
+from = "x"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 96 edges; Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "x"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "x"
+to = "d"
+needs = "(hover-boots) and (push)"
+via = "hover"
+why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "x"
+to = "h"
+needs = "push"
+via = "fall"
+why = "fall; Tombstone A 01 6744821025620250991: push"
+guess = true
+
+[[link]]
+from = "y"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 52 edges; Tombstone A 01 4657569587224362821: push"
+guess = true
+
+[[link]]
+from = "y"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 4657569587224362821: push"
+guess = true
+
+[[link]]
+from = "z"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 46 edges; Tombstone A 01 432647190234639349: push"
+guess = true
+
+[[link]]
+from = "z"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 432647190234639349: push"
+guess = true
+
+[[link]]
+from = "aa"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 44 edges; Tombstone A 01 2123129951348246367: push"
+guess = true
+
+[[link]]
+from = "aa"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 2123129951348246367: push"
+guess = true
+
+[[link]]
+from = "ab"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 59 edges; Tombstone A 01 10113284509563176489: push"
+guess = true
+
+[[link]]
+from = "ab"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 10113284509563176489: push"
+guess = true
+
+[[link]]
+from = "ab"
+to = "h"
+needs = "push"
+via = "fall"
+why = "fall; Tombstone A 01 10113284509563176489: push"
+guess = true
+
+[[link]]
+from = "ac"
+to = "d"
+needs = "push"
+via = "walk"
+why = "walk, 62 edges; Tombstone A 01 14296617607783081483: push"
+guess = true
+
+[[link]]
+from = "ac"
+to = "d"
+needs = "push"
+via = "jump"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 14296617607783081483: push"
+guess = true
+
+[[link]]
+from = "ac"
+to = "d"
+needs = "(hover-boots) and (push)"
+via = "hover"
+why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 14296617607783081483: push; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "ac"
+to = "h"
+needs = "push"
+via = "fall"
+why = "fall; Tombstone A 01 14296617607783081483: push"
+guess = true
+
+[[link]]
+from = "ad"
 to = "d"
 needs = "break-rock"
 via = "walk"
 why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
 
 [[link]]
-from = "x"
+from = "ae"
 to = "h"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 9366825990748670811: smash"
 
 [[link]]
-from = "y"
+from = "af"
 to = "g"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "y"
-to = "z"
+from = "af"
+to = "ag"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "z"
+from = "ag"
 to = "g"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "z"
-to = "y"
+from = "ag"
+to = "af"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "aa"
+from = "ah"
 to = "g"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "aa"
-to = "ab"
+from = "ah"
+to = "ai"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "ab"
+from = "ai"
 to = "g"
 needs = "always"
 via = "jump"
 why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall)"
 
 [[link]]
-from = "ab"
-to = "aa"
+from = "ai"
+to = "ah"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "ac"
+from = "aj"
 to = "d"
 needs = "digging"
 via = "walk"
@@ -491,91 +764,11 @@ why = "walk, 40 edges; Graveyard Digging Hole Soil A 04 1095414025337248656: dig
 guess = true
 
 [[link]]
-from = "ac"
-to = "ao"
+from = "aj"
+to = "av"
 needs = "digging"
 via = "walk"
 why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 6288115076554657729: digging; Graveyard Digging Hole Soil A 01 6858673074428620491 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ad"
-to = "d"
-needs = "digging"
-via = "walk"
-why = "walk, 45 edges; Graveyard Digging Hole Soil A 04 5614607670037660998: digging; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ad"
-to = "am"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ae"
-to = "d"
-needs = "digging"
-via = "walk"
-why = "walk, 46 edges; Graveyard Digging Hole Soil A 02 5697383558206225809: digging; Graveyard Digging Hole Soil A 04 8423130867143489173: digging"
-guess = true
-
-[[link]]
-from = "af"
-to = "ag"
-needs = "digging"
-via = "walk"
-why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging"
-guess = true
-
-[[link]]
-from = "ag"
-to = "d"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 04 2232756004145869041: digging; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ag"
-to = "af"
-needs = "digging"
-via = "walk"
-why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ah"
-to = "d"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 7967690600961209905: digging; Graveyard Digging Hole Soil A 04 15063054747363191816: digging"
-guess = true
-
-[[link]]
-from = "ai"
-to = "d"
-needs = "digging"
-via = "walk"
-why = "walk, 39 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 04 7295210394089718197: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ai"
-to = "ap"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "aj"
-to = "aq"
-needs = "digging"
-via = "walk"
-why = "walk, 5 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging"
 guess = true
 
 [[link]]
@@ -583,7 +776,15 @@ from = "ak"
 to = "d"
 needs = "digging"
 via = "walk"
-why = "walk, 34 edges; Graveyard Digging Hole Soil A 04 5217739126984797997: digging; Graveyard Digging Hole Soil A 02 13755872008557462457: digging"
+why = "walk, 45 edges; Graveyard Digging Hole Soil A 04 5614607670037660998: digging; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
+guess = true
+
+[[link]]
+from = "ak"
+to = "at"
+needs = "digging"
+via = "walk"
+why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
 guess = true
 
 [[link]]
@@ -591,15 +792,15 @@ from = "al"
 to = "d"
 needs = "digging"
 via = "walk"
-why = "walk, 35 edges; Graveyard Digging Hole Soil A 04 11389923256451356224: digging; Graveyard Digging Hole Soil A 02 15793961663883566576: digging"
+why = "walk, 46 edges; Graveyard Digging Hole Soil A 02 5697383558206225809: digging; Graveyard Digging Hole Soil A 04 8423130867143489173: digging"
 guess = true
 
 [[link]]
 from = "am"
-to = "ad"
+to = "an"
 needs = "digging"
 via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging"
+why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging"
 guess = true
 
 [[link]]
@@ -607,27 +808,99 @@ from = "an"
 to = "d"
 needs = "digging"
 via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 11723465032156160705: digging; Graveyard Digging Hole Soil A 04 12323421407949401807: digging"
+why = "walk, 38 edges; Graveyard Digging Hole Soil A 04 2232756004145869041: digging; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
+guess = true
+
+[[link]]
+from = "an"
+to = "am"
+needs = "digging"
+via = "walk"
+why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
 guess = true
 
 [[link]]
 from = "ao"
-to = "ac"
+to = "d"
+needs = "digging"
+via = "walk"
+why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 7967690600961209905: digging; Graveyard Digging Hole Soil A 04 15063054747363191816: digging"
+guess = true
+
+[[link]]
+from = "ap"
+to = "d"
+needs = "digging"
+via = "walk"
+why = "walk, 39 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 04 7295210394089718197: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
+guess = true
+
+[[link]]
+from = "ap"
+to = "aw"
+needs = "digging"
+via = "walk"
+why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
+guess = true
+
+[[link]]
+from = "aq"
+to = "ax"
+needs = "digging"
+via = "walk"
+why = "walk, 5 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging"
+guess = true
+
+[[link]]
+from = "ar"
+to = "d"
+needs = "digging"
+via = "walk"
+why = "walk, 34 edges; Graveyard Digging Hole Soil A 04 5217739126984797997: digging; Graveyard Digging Hole Soil A 02 13755872008557462457: digging"
+guess = true
+
+[[link]]
+from = "as"
+to = "d"
+needs = "digging"
+via = "walk"
+why = "walk, 35 edges; Graveyard Digging Hole Soil A 04 11389923256451356224: digging; Graveyard Digging Hole Soil A 02 15793961663883566576: digging"
+guess = true
+
+[[link]]
+from = "at"
+to = "ak"
+needs = "digging"
+via = "walk"
+why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging"
+guess = true
+
+[[link]]
+from = "au"
+to = "d"
+needs = "digging"
+via = "walk"
+why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 11723465032156160705: digging; Graveyard Digging Hole Soil A 04 12323421407949401807: digging"
+guess = true
+
+[[link]]
+from = "av"
+to = "aj"
 needs = "digging"
 via = "walk"
 why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 6288115076554657729: digging"
 guess = true
 
 [[link]]
-from = "ap"
-to = "ai"
+from = "aw"
+to = "ap"
 needs = "digging"
 via = "walk"
 why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging"
 guess = true
 
 [[link]]
-from = "aq"
+from = "ax"
 to = "d"
 needs = "digging"
 via = "walk"
@@ -635,15 +908,15 @@ why = "walk, 41 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: dig
 guess = true
 
 [[link]]
-from = "aq"
-to = "aj"
+from = "ax"
+to = "aq"
 needs = "digging"
 via = "walk"
 why = "walk, 5 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging; Graveyard Digging Hole Soil A 01 7070441829124834697 on the way across the room: digging"
 guess = true
 
 [[link]]
-from = "ar"
+from = "ay"
 to = "d"
 needs = "digging"
 via = "walk"
