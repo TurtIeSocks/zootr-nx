@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::{BUDGET, Way};
 use crate::checks::flat;
-use crate::nav::drive::{CLIMB_SPEED, CLIMBED, Ride};
+use crate::nav::drive::{CLIMBED, Ride, ride_secs};
 use crate::nav::graph::CLIMB_REACH;
 use crate::nav::went::{Reason, Went};
 
@@ -204,10 +204,10 @@ pub fn gap(foot: f32, floor: f32) -> Option<f32> {
     Some(foot - floor).filter(|g| *g > GAP)
 }
 
-/// How long a ride of `rise` m gets: what its height takes at climbing
-/// speed, and its grace, at most [`BUDGET`].
+/// How long a ride of `rise` m gets: what its legs take, settles and all,
+/// and its grace, at most [`BUDGET`].
 pub fn allowance(rise: f32) -> Duration {
-    Duration::from_secs_f32(rise.abs() / CLIMB_SPEED + GRACE).min(BUDGET)
+    Duration::from_secs_f32(ride_secs(rise) + GRACE).min(BUDGET)
 }
 
 #[cfg(test)]
@@ -405,9 +405,21 @@ mod tests {
 
     #[test]
     fn a_ride_gets_what_its_height_takes_and_a_grace_up_to_a_minute() {
-        assert_eq!(allowance(7.0), Duration::from_secs(10));
-        assert_eq!(allowance(-7.0), Duration::from_secs(10));
+        // 5 s of height, four legs of 1 s settles, and the grace.
+        assert_eq!(allowance(7.0), Duration::from_secs(14));
+        assert_eq!(allowance(-7.0), Duration::from_secs(14));
         assert_eq!(allowance(500.0), BUDGET);
+    }
+
+    #[test]
+    fn a_long_ride_gets_the_settles_around_each_leg() {
+        // Down the 14.5 m ladder of the adult Gerudo Fortress, each leg
+        // pushed 1.5 s between two 0.5 s settles and sank 2.1 m: 10.5 m in
+        // five legs, then the 15.4 s it was allowed ran out (2026-12-06).
+        // Its seven legs, six full and one of 1.9 m, leave the whole grace.
+        let legs = 6.0 * 2.5 + 1.9 / 1.4 + 1.0;
+        let allowed = allowance(14.5).as_secs_f32();
+        assert!(allowed + 0.01 >= legs + GRACE, "{allowed}");
     }
 
     #[test]

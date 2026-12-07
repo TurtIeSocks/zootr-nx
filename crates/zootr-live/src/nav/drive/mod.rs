@@ -199,6 +199,14 @@ fn speed(via: Via) -> f32 {
     }
 }
 
+/// How long riding a climb `rise` m tall takes, in s: its height at
+/// [`CLIMB_SPEED`], and a [`SETTLE`] before and after each push of at most
+/// [`MAX_LEG`].
+pub fn ride_secs(rise: f32) -> f32 {
+    let legs = (rise.abs() / (CLIMB_SPEED * MAX_LEG)).ceil();
+    rise.abs() / CLIMB_SPEED + legs * 2.0 * SETTLE.as_secs_f32()
+}
+
 /// [`lean`] toward a waypoint reached `via`: up or down a climb, as long
 /// as its height takes at climbing speed, and across water at swimming
 /// speed.
