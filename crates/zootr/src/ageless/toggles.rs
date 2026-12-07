@@ -245,8 +245,8 @@ impl Enabled {
         Ok(Some(doc.to_binary()))
     }
 
-    /// Write the toggles on: the pause menu's rows, then each shared part
-    /// once, whichever toggles need it.
+    /// Write the toggles on: the pause menu's rows and the child's gear.
+    /// The shared parts the mods can move are [`Self::lend`]'s.
     pub fn write(
         &self,
         romfs: &Romfs,
@@ -260,6 +260,13 @@ impl Enabled {
         if self.gear() {
             super::gear::write(romfs, builder, tables, &self.tunics(), colors)?;
         }
+        Ok(())
+    }
+
+    /// Lend each Link the other's clips, holders and sounds, as the toggles
+    /// on need them. After the mods: each lend edits the files Link's pack
+    /// names once they're laid ([`ageless_items::write`]).
+    pub fn lend(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         if !self.boots().is_empty() {
             // The boots' clips and effects are the adult's, which the items
             // lend too. Their sounds don't cover the boots.

@@ -214,7 +214,12 @@ impl Stack {
         }
         // The dump's cache holds only some of the game's files: the
         // RESTBL knows the rest.
-        if builder.read(rel).is_ok() {
+        if let Ok(current) = builder.read(rel) {
+            // An archive laid whole sizes each file it changes or adds as a
+            // merge does: a lend into a file only the mod has resizes its entry.
+            if contents.starts_with(b"SARC") && current.starts_with(b"SARC") {
+                sized(builder, &merged(Some(&current), &current, contents)?)?;
+            }
             builder.write(rel, contents)?;
         } else if builder.has_entry(&resolved) {
             let (like, size) = like(romfs, rel, &mut self.seen)?;
@@ -756,6 +761,37 @@ mod tests {
             .map(|(n, was, _)| (n.as_str(), was.is_some()))
             .collect();
         assert_eq!(put, [(b, true), (new, false)]);
+    }
+
+    /// A pack the seed left alone, laid whole: the file the overlay adds to
+    /// it gets a RESTBL entry, as it would in a merge.
+    #[test]
+    fn a_pack_laid_whole_sizes_the_file_it_adds() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let root = scratch::dir("zootr-overlay-whole");
+        _ = std::fs::remove_dir_all(&root);
+        let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
+        let rel = ounce_formats::pack_file(crate::known::actor::PLAYER_CHILD);
+        let game = romfs.read(&rel).unwrap();
+        let sarc = Sarc::new(&game[..]).unwrap();
+        let like = (sarc.files())
+            .filter_map(|f| f.name)
+            .find(|n| n.contains('/') && builder.has_entry(n))
+            .unwrap();
+        let (folder, _) = like.rsplit_once('/').unwrap();
+        let new = format!("{folder}/Fake.bgyml");
+        assert!(!builder.has_entry(&new));
+        let mut w = SarcWriter::from_sarc(&sarc);
+        w.add_file(&new, sarc.get_data(like).unwrap().to_vec());
+        let dir = root.join("fake-mod");
+        let at = dir.join(&rel);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        let ours = romfs.dicts().compress(&rel, &w.to_binary()).unwrap();
+        std::fs::write(at, ours).unwrap();
+        write(&romfs, &mut builder, &[dir]).unwrap();
+        assert!(builder.has_entry(&new));
     }
 
     /// Two mods over a seed that changed one text line: the top mod wins

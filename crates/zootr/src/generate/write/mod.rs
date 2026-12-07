@@ -396,6 +396,7 @@ pub fn write_mod(
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
+    Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     // After ageless items, which add to the same sound users.
     crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
