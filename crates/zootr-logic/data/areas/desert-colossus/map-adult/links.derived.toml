@@ -4,8 +4,7 @@
 to = "e"
 needs = "bean:14429198438059673734"
 via = "ride"
-why = "ride moving floor 18132210633493190314 along its rail: a guess until a playtest; bean plant 18132210633493190314 grows from soil 14429198438059673734"
-guess = true
+why = "confirmed: the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops at the rock ledge, and Link steps off"
 
 [[link]]
 to = "i"
@@ -57,15 +56,13 @@ guess = true
 to = "u"
 needs = "bean:14429198438059673734"
 via = "ride"
-why = "ride moving floor 18132210633493190314 along its rail: a guess until a playtest; bean plant 18132210633493190314 grows from soil 14429198438059673734"
-guess = true
+why = "confirmed: the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops beside the sand fall Skulltula's cliff, and Link steps off"
 
 [[link]]
 to = "v"
 needs = "bean:14429198438059673734"
 via = "ride"
-why = "ride moving floor 18132210633493190314 along its rail: a guess until a playtest; bean plant 18132210633493190314 grows from soil 14429198438059673734"
-guess = true
+why = "confirmed: the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) flies back west and rises to the arch, and Link steps off"
 
 [[link]]
 to = "w"
