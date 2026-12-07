@@ -1,7 +1,7 @@
 import type { Update } from "@tauri-apps/plugin-updater";
-import { CircleArrowUp } from "lucide-react";
+import { CircleArrowUp, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { InlineError } from "@/components/callout";
+import { Callout, InlineError } from "@/components/callout";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,6 +107,21 @@ function SourceNote() {
   );
 }
 
+/** Warns when the release can't carry the installed Archipelago game on:
+ * its AP contract isn't the seed's. Silent for a release whose notes name
+ * none. */
+function ApCompatNote({ release }: { release: Release }) {
+  const installed = useSeeds((s) => s.history.installed);
+  if (!installed?.ap_slot || release.apCompat === null) return null;
+  if (installed.ap_compat === release.apCompat) return null;
+  return (
+    <Callout tone="gold" icon={TriangleAlert} className="mx-4 mb-3">
+      This update can't continue your Archipelago game. Finish it first, or keep
+      this version for it.
+    </Callout>
+  );
+}
+
 /** Props for {@link ReleaseCard}. */
 interface ReleaseCardProps {
   release: Release;
@@ -136,6 +151,7 @@ export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
         </div>
       </div>
       <Notes md={release.notes} className="max-h-80 overflow-auto px-4 py-5" />
+      <ApCompatNote release={release} />
       <div className="flex flex-col gap-1.5 border-line border-t px-4 py-2.5">
         <div className="flex justify-between gap-2">
           {onSkip ? (

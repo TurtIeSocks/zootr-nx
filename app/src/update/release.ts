@@ -34,6 +34,9 @@ export interface Release {
   notes: string;
   /** ISO 8601, or "" when GitHub gave none. */
   published: string;
+  /** The AP contract it carries an Archipelago game on under
+   * (`AP_COMPAT`), or null for a release whose notes don't say. */
+  apCompat: number | null;
 }
 
 /** A version's major.minor.patch and its prerelease identifiers. */
@@ -87,6 +90,15 @@ const CHANGELOG_LINE = /^\s*\**full changelog\**:?\**\s*\S+\s*$/gim;
 export const stripChangelog = (md: string) =>
   md.replace(CHANGELOG_LINE, "").trim();
 
+/** The hidden line a release's notes end with, naming its AP contract. */
+const AP_COMPAT_LINE = /<!--\s*ap-compat:\s*(\d+)\s*-->/i;
+
+/** The AP contract `md` names, or null when it names none. */
+export function apCompatOf(md: string): number | null {
+  const m = AP_COMPAT_LINE.exec(md);
+  return m ? Number(m[1]) : null;
+}
+
 /** A release's version: its tag less the `v`, or the nightly's, whose tag
  * is just `nightly`, from the last word of its name
  * (`zootr-nx v0.21.0-nightly.20261130.800`). */
@@ -102,12 +114,14 @@ function toRelease(repo: string, r: unknown): Release {
   const o = r as Record<string, unknown> | null;
   if (typeof o?.tag_name !== "string" || typeof o?.html_url !== "string")
     throw new Error("Not a release");
+  const body = typeof o.body === "string" ? o.body : "";
   return {
     version: versionOf(o.tag_name, o.name),
     url: o.html_url,
     changelog: `https://github.com/${repo}/blob/main/CHANGELOG.md`,
-    notes: typeof o.body === "string" ? stripChangelog(o.body) : "",
+    notes: stripChangelog(body.replace(AP_COMPAT_LINE, "")),
     published: typeof o.published_at === "string" ? o.published_at : "",
+    apCompat: apCompatOf(body),
   };
 }
 

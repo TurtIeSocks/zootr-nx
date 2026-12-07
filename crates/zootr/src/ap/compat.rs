@@ -1,0 +1,255 @@
+//! The AP contract: what an Archipelago game in progress needs from the
+//! app to carry on across an update. Each item id is the same item at the
+//! same level of its line, each exposed setting reads its values the same
+//! way, the client reads and writes the same save Ints, and each check's
+//! location id is ticked by the same flag. [`AP_COMPAT`] is its version.
+//!
+//! `testdata/compat.json` keeps the contract as [`AP_COMPAT`] last saw it.
+//! A change to the contract fails its tests until the version goes up and
+//! `zootr ap compat --write` saves it again, which refuses without the bump.
+//!
+//! Which checks a seed's settings shuffle isn't in it: `ApSeed::resolve`
+//! refuses a seed whose placements don't match, one seed at a time.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result, ensure};
+use ounce_formats::Romfs;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use super::ids::Ids;
+use super::{AP_COMPAT, ApSeed, DEATHS, GOAL_DONE, OPTIONS, RECEIVED, goal, names};
+use crate::gamedata::{GameData, hash};
+use crate::generate::{self, Extras};
+use crate::progress::Run;
+use crate::settings::{Kind, schema};
+use crate::tracker::Tracker;
+
+/// The seed the checks part is taken from: slot 1 of a two-slot znx
+/// multiworld from AP's `Generate.py`.
+const FIXTURE: &[u8] = include_bytes!("testdata/two_slots.apznx");
+
+/// Where the contract is kept, in the source tree.
+fn snapshot() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/ap/testdata/compat.json")
+}
+
+/// What a game in progress holds this app to.
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+struct Contract {
+    /// The [`AP_COMPAT`] it was saved under.
+    compat: u32,
+    /// Each item id's item.
+    items: BTreeMap<u64, Item>,
+    /// Each exposed setting's values, by id.
+    settings: BTreeMap<String, Value>,
+    /// The save Ints the client reads and writes, by what they're for.
+    save: BTreeMap<String, String>,
+    /// Each location id of the fixture's checks, and the flag that ticks it.
+    checks: BTreeMap<u64, String>,
+}
+
+/// What Link gets for an item id.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+struct Item {
+    name: String,
+    /// The upgrade line it's a level of, if it climbs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    line: Option<String>,
+    /// Its level on that line, from 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    level: Option<usize>,
+}
+
+impl Contract {
+    /// The contract this build keeps, but its checks, which need the dump.
+    fn without_checks() -> Result<Self> {
+        Ok(Self {
+            compat: AP_COMPAT,
+            items: items()?,
+            settings: settings(),
+            save: save()?,
+            checks: BTreeMap::new(),
+        })
+    }
+
+    /// The contract this build keeps.
+    fn now(romfs: &Romfs) -> Result<Self> {
+        Ok(Self {
+            checks: checks(romfs)?,
+            ..Self::without_checks()?
+        })
+    }
+
+    /// `now` to save over `self`, or `None` when nothing changed. Refuses a
+    /// changed contract under the version `self` was saved with.
+    fn refresh(&self, now: Self) -> Result<Option<Self>> {
+        if *self == now {
+            return Ok(None);
+        }
+        ensure!(
+            now.compat > self.compat,
+            "the AP contract changed: bump AP_COMPAT in ap/mod.rs past {} first",
+            self.compat
+        );
+        Ok(Some(now))
+    }
+}
+
+/// Every item the world names, by id: its name, and its line and level.
+fn items() -> Result<BTreeMap<u64, Item>> {
+    let ids = Ids::load()?;
+    let levels = names::levels()?;
+    let at = |actor: &str| {
+        levels.iter().find_map(|(line, steps)| {
+            let level = steps.iter().position(|(a, _)| *a == actor)?;
+            Some((line.to_string(), level + 1))
+        })
+    };
+    (ids.actors(names::named().map(names::same)).into_iter())
+        .map(|(id, actor)| {
+            let (line, level) = at(actor).unzip();
+            let name = names::item(actor, false)?.to_owned();
+            Ok((id, Item { name, line, level }))
+        })
+        .collect()
+}
+
+/// Each exposed setting's values: a toggle, a choice's ids, a number's
+/// range, or a start inventory.
+fn settings() -> BTreeMap<String, Value> {
+    let defs = schema();
+    let values = |kind: &Kind| match kind {
+        Kind::Toggle { .. } => json!("toggle"),
+        Kind::Choice { options, .. } => json!(options.iter().map(|c| &c.id).collect::<Vec<_>>()),
+        Kind::Number { min, max, step, .. } => json!({ "min": min, "max": max, "step": step }),
+        Kind::Inventory { .. } => json!("inventory"),
+    };
+    (OPTIONS.iter())
+        .filter_map(|id| defs.iter().find(|d| d.id == *id))
+        .map(|d| (d.id.clone(), values(&d.kind)))
+        .collect()
+}
+
+/// The save Ints the client uses, by hash, and the step that's the goal.
+fn save() -> Result<BTreeMap<String, String>> {
+    let named = |name: &str| hash(name).map(|h| format!("#{h:08x}"));
+    Ok(BTreeMap::from([
+        ("received".into(), named(RECEIVED)?),
+        ("deaths".into(), format!("#{DEATHS:08x}")),
+        ("goal".into(), named(&goal())?),
+        ("goal-done".into(), GOAL_DONE.into()),
+    ]))
+}
+
+/// Each location id the fixture's seed places, and the flag the tracker
+/// reads for its check.
+fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
+    let seed = ApSeed {
+        compat: Some(AP_COMPAT),
+        ..ApSeed::from_zip(FIXTURE)?
+    };
+    let (settings, extras) = (seed.full_settings(), Extras::ap(seed.clone()));
+    let run = Run::silent();
+    let report =
+        generate::throwaway(|d| generate::generate(romfs, d, seed.seed, &settings, &extras, &run))?;
+    let tracker = Tracker::new(&GameData::named(romfs)?, &report.spots)?;
+    let ids = Ids::load()?;
+    Ok((report.spots.iter())
+        .filter(|s| seed.placements.contains_key(&s.hash))
+        .filter_map(|s| Some((ids.location_id(s.hash)?, tracker.flag(s.hash)?.to_string())))
+        .collect())
+}
+
+/// Save the contract this build keeps over `testdata/compat.json`. Refuses
+/// a changed one until [`AP_COMPAT`] goes up. Whether it changed.
+pub fn write(romfs: &Romfs) -> Result<bool> {
+    let path = snapshot();
+    let text =
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    let kept: Contract = serde_json::from_str(&text)?;
+    let Some(now) = kept.refresh(Contract::now(romfs)?)? else {
+        return Ok(false);
+    };
+    std::fs::write(&path, serde_json::to_string_pretty(&now)? + "\n")
+        .with_context(|| format!("writing {}", path.display()))?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+
+    const CHANGED: &str =
+        "the AP contract changed: bump AP_COMPAT in ap/mod.rs, then `zootr ap compat --write`";
+
+    fn kept() -> Contract {
+        serde_json::from_str(include_str!("testdata/compat.json")).unwrap()
+    }
+
+    #[test]
+    fn the_contract_matches_its_snapshot() {
+        let (kept, now) = (kept(), Contract::without_checks().unwrap());
+        assert_eq!(kept.compat, AP_COMPAT, "{CHANGED}");
+        assert_eq!(kept.items, now.items, "{CHANGED}");
+        assert_eq!(kept.settings, now.settings, "{CHANGED}");
+        assert_eq!(kept.save, now.save, "{CHANGED}");
+    }
+
+    #[test]
+    fn the_checks_contract_matches_its_snapshot() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = kept().checks;
+        assert!(!checks.is_empty());
+        assert_eq!(checks, super::checks(&romfs).unwrap(), "{CHANGED}");
+    }
+
+    #[test]
+    fn a_changed_contract_is_saved_only_under_a_new_version() {
+        let kept = Contract {
+            compat: 3,
+            ..Default::default()
+        };
+        let changed = |compat| Contract {
+            compat,
+            save: BTreeMap::from([("FakeInt".into(), "#00000001".into())]),
+            ..Default::default()
+        };
+        assert!(
+            kept.refresh(Contract {
+                compat: 3,
+                ..Default::default()
+            })
+            .unwrap()
+            .is_none()
+        );
+        let refused = kept.refresh(changed(3)).unwrap_err().to_string();
+        assert!(refused.contains("past 3"), "{refused}");
+        assert_eq!(kept.refresh(changed(4)).unwrap(), Some(changed(4)));
+        // A bump alone saves too.
+        assert!(
+            kept.refresh(Contract {
+                compat: 4,
+                ..Default::default()
+            })
+            .unwrap()
+            .is_some()
+        );
+    }
+
+    #[test]
+    fn every_item_the_world_names_is_in_the_contract() {
+        let items = items().unwrap();
+        assert!(
+            items
+                .values()
+                .any(|i| i.line.is_some() && i.level == Some(2))
+        );
+        let ids = Ids::load().unwrap();
+        let named = ids.actors(names::named().map(names::same));
+        assert_eq!(items.len(), named.len());
+    }
+}

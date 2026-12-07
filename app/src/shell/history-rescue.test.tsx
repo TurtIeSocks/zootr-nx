@@ -54,6 +54,7 @@ test("it offers the newer release when one is out", () => {
     changelog: "https://example.com/changelog",
     notes: "",
     published: "",
+    apCompat: null,
   });
   render(<HistoryRescue error={ERROR} />);
   expect(screen.getByText("zootr-nx v9.0.0")).toBeTruthy();

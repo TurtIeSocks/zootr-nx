@@ -17,6 +17,7 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   ap_slot: null,
   ap_server: null,
   death_link: false,
+  ap_compat: null,
   release: "1.1.1",
   colors: {},
   audio: {},

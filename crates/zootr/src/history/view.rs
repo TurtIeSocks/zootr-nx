@@ -44,6 +44,9 @@ pub struct Summary {
     pub(super) ap_server: Option<String>,
     /// The slot plays DeathLink.
     pub(super) death_link: bool,
+    /// The AP contract an Archipelago seed was made under, when it carries
+    /// one: an update under another can't carry its game on.
+    pub(super) ap_compat: Option<u32>,
     /// The build of the game the seed was made for.
     pub(super) release: Release,
     /// The colors as the Colors pane asked for them ([`Extras::asked`]).
@@ -102,6 +105,7 @@ impl From<&Entry> for Summary {
                 .map(|a| a.server.clone())
                 .filter(|s| !s.is_empty()),
             death_link: e.extras.ap.as_ref().is_some_and(|a| a.death_link),
+            ap_compat: e.extras.ap.as_ref().and_then(|a| a.compat),
             release: e.brief.release,
             colors: asked.colors,
             audio: asked.audio,
@@ -241,6 +245,7 @@ mod tests {
         let mut history = History::default();
         let ap = crate::ap::ApSeed {
             world_version: String::new(),
+            compat: None,
             settings: Settings::new(),
             seed: 1,
             slot: "FakeSlot".into(),

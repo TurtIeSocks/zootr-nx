@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from Fill import distribute_items_restrictive
 from worlds.AutoWorld import call_all
 
-from ..exported import HASHES, ITEM_NAME_TO_ID, OPTIONS, WORLD
+from ..exported import COMPAT, HASHES, ITEM_NAME_TO_ID, OPTIONS, WORLD
 from ..output import STONES, hint, hints
 from . import ZnxTestBase
 
@@ -40,6 +40,8 @@ class TestOutput(ZnxTestBase):
         self.multiworld.push_precollected(self.world.create_item("Boomerang"))
         manifest, seed, placements = apznx(self)
         self.assertEqual(manifest["game"], self.game)
+        self.assertEqual(manifest["compat"], COMPAT)
+        self.assertEqual(self.world.fill_slot_data()["compat"], COMPAT)
         self.assertEqual(set(placements), {check["hash"] for check in WORLD["checks"] if self.world.holds(check)})
         self.assertTrue(all("own" in p for p in placements.values()))
         ids = set()

@@ -18,7 +18,7 @@ Archipelago shuffles items between several games at once. One person hosts: they
 3. Press Play and start a new file. The app connects through the game, so it needs the game running first.
 4. Under Room in the same tab, enter the server and password, then press Connect.
 
-The `.apznx` in the host's `.zip` and the one on the room page are the same seed, so either works. If the app refuses it as a seed from another version, the host generated with a different `znx.apworld` than your app's: the host installs the one from your app's release and generates again.
+The `.apznx` in the host's `.zip` and the one on the room page are the same seed, so either works. If the app refuses it as a seed under another AP contract, the host generated with a `znx.apworld` your app can't play: the host installs the one from your app's release and generates again.
 
 ## Hosting
 
@@ -28,6 +28,12 @@ The `.apznx` in the host's `.zip` and the one on the room page are the same seed
 4. Put every player's `.yaml` in Archipelago's `Players` folder and run Generate from the Launcher. The result is a `.zip` in the `output` folder.
 5. Host the room: upload that `.zip` at [archipelago.gg/uploads](https://archipelago.gg/uploads) and use the server shown on its room page, or run Host from the Launcher on your own machine.
 6. Inside the `.zip`, each zootr-nx player has a `.apznx`. Send each one their file and the server.
+
+## Updating partway through a game
+
+Each release carries an AP contract number, which changes only when a release changes what a game in progress relies on: its checks, its items or the save. An update with the same number carries your game on. Install it, reinstall your seed from History, and keep playing. An update with another number can't, and the update notice says so before you install it: finish the game first, or keep your version for it.
+
+A seed made before releases carried the number opens only on the version that made it.
 
 ## While you play
 

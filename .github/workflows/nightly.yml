@@ -93,6 +93,8 @@ jobs:
             echo "A nightly build of main at $GITHUB_SHA. It updates only to newer nightlies."
             echo
             git cliff --unreleased --strip all
+            echo
+            .github/scripts/ap-compat-line.sh
           } > notes.md
           gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$DRAFT" \
             -f target_commitish="$GITHUB_SHA" -f name="zootr-nx v$VERSION" \

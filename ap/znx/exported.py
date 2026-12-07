@@ -43,6 +43,9 @@ SHARES = _POOL["shares"]
 LEVELS = _POOL["levels"]
 LINES = {level["names"][0]: line for line, levels in LEVELS.items() for level in levels}
 OPTIONS = load("options")
+# The AP contract a game in progress holds the app to: an app with the
+# same carries the game on across an update.
+COMPAT = WORLD["compat"]
 
 ITEM_NAME_TO_ID = {item["name"]: item["id"] for item in ITEMS}
 LOCATION_NAME_TO_ID = {check["name"]: check["id"] for check in WORLD["checks"]}

@@ -131,6 +131,16 @@ pub fn run() -> Result<()> {
             password,
             timings,
         }) => ap_connect(&romfs()?, server, slot, password, timings),
+        Command::Ap(ApCommand::Compat { write }) => {
+            if write {
+                let changed = crate::ap::write_compat(&romfs()?)?;
+                let what = if changed { "saved" } else { "unchanged" };
+                println!("AP contract {}: {what}", crate::ap::AP_COMPAT);
+            } else {
+                println!("{}", crate::ap::AP_COMPAT);
+            }
+            Ok(())
+        }
         Command::Ap(ApCommand::Export { out }) => {
             let dir = out.unwrap_or_else(crate::ap::data_dir);
             crate::ap::write(&romfs()?, &dir)?;
