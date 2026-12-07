@@ -82,6 +82,11 @@ own_zootr_live=(derive nav)
 # with a number, long before the kernel kills the job: the box has 15 GB
 # and no swap.
 ceiling=$((8 * 1024 * 1024))
+# glibc gives each thread's allocations an arena of their own and keeps
+# what's freed there, so a parallel pass held every thread's high water at
+# once: derive's 94 tests peaked at 7458 MB, 5790 MB with two arenas, in
+# the same time.
+export MALLOC_ARENA_MAX=2
 
 red=0
 failing=()
