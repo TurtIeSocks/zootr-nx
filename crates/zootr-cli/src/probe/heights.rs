@@ -147,19 +147,18 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     // Each item as a stand-in: on each template, and on a shelf in each
     // pose the shelf may give it.
     for item in &items {
-        let (pack, row) = match (medallions::medallion(item), progressive::worn(item)) {
-            (Some(_), _) => (ActorPack::load(romfs, item)?, item.clone()),
-            (None, Some(worn)) => (ActorPack::load(romfs, worn)?, worn.to_string()),
-            (None, None) => {
-                let modes = KeyModes::default();
-                let built = match standins::made_pack(romfs, item, &modes)? {
-                    Some(pack) => Some(pack),
-                    None => crate::foreign::pack(romfs, item, &[another_game()], &modes)?,
-                };
-                let pack = built.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
-                (pack, item.clone())
-            }
+        // A copy the seed makes shows as the build binds it: its own mesh
+        // or its host's ([`crate::key_tints::paint::measured_as`]).
+        let modes = KeyModes::default();
+        let made = match medallions::medallion(item) {
+            Some(_) => None,
+            None => match standins::made_pack(romfs, item, &modes)? {
+                Some(pack) => Some(pack),
+                None => crate::foreign::pack(romfs, item, &[another_game()], &modes)?,
+            },
         };
+        let pack = made.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
+        let row = item.clone();
         // On each template: as its own archives play (the key an item
         // placed as its own actor shares), and as a stand-in plays the spin
         // and its pose.
