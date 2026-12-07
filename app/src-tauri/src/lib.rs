@@ -849,8 +849,10 @@ pub fn run() -> tauri::Result<()> {
             app.manage(ui::UiFile::default());
             app.manage(pop_out::Placed::default());
             app.manage(pop_out::Drawer::default());
+            app.manage(pop_out::Kept::default());
             pop_out::install_menu(app.handle())?;
             pop_out::close_with_main(app.handle());
+            pop_out::reopen_kept(app.handle());
             // Built now, so the Items and Map tabs rarely wait on a new dump.
             let handle = app.handle().clone();
             std::thread::spawn(move || {
