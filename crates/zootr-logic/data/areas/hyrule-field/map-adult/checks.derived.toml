@@ -129,6 +129,11 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 5615843072514010626 in front: break-rock"
 
 [[check]]
+hash = 7388645484070660331
+needs = "bean:6833516270248855649 and longshot"
+why = "12.2 m from bean plant 1002272875333363456's leaf where it slows, which grows from soil 6833516270248855649: its token stays there, in each one's range"
+
+[[check]]
 hash = 7406907156349628304
 needs = "break-grass"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"

@@ -21,7 +21,7 @@ part = "b"
 [[check]]
 hash = 17479747339356189279
 needs = "bean:5234955674857122897"
-why = "no floor of its room within a small chest's reach (1.25 m); 2.9 m from a stop of bean plant 8765528183303847440, which grows from soil 5234955674857122897"
+why = "no floor of its room within a small chest's reach (1.25 m); 2.9 m from bean plant 8765528183303847440's leaf where it slows, which grows from soil 5234955674857122897, past a small chest's reach"
 part = "b"
 guess = true
 

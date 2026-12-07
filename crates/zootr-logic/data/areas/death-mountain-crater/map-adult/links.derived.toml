@@ -124,6 +124,13 @@ why = "walk, 27 edges; Lift Rock A 01 1926142912245196445: break-rock; Broken Ro
 
 [[link]]
 from = "b"
+to = "e"
+needs = "(hover-boots) and (bean:12044463103654268862)"
+via = "ride"
+why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near 3.8, 111.1, -0.8; the Hover Boots float 2.8 m; bean plant 1344034613986367661 grows from soil 12044463103654268862"
+
+[[link]]
+from = "b"
 to = "f"
 needs = "jump"
 via = "jump"
@@ -159,16 +166,14 @@ from = "b"
 to = "g"
 needs = "bean:12044463103654268862"
 via = "ride"
-why = "ride moving floor 1344034613986367661 along its rail: a guess until a playtest; bean plant 1344034613986367661 grows from soil 12044463103654268862"
-guess = true
+why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near -15.1, 127.4, 5.0; Link steps off; bean plant 1344034613986367661 grows from soil 12044463103654268862"
 
 [[link]]
 from = "b"
 to = "j"
 needs = "bean:12044463103654268862"
 via = "ride"
-why = "ride moving floor 1344034613986367661 along its rail: a guess until a playtest; bean plant 1344034613986367661 grows from soil 12044463103654268862"
-guess = true
+why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near 0.7, 116.4, 26.5; Link steps off; bean plant 1344034613986367661 grows from soil 12044463103654268862"
 
 [[link]]
 from = "b"

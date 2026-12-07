@@ -144,16 +144,14 @@ from = "d"
 to = "e"
 needs = "bean:17092212646454540992"
 via = "ride"
-why = "ride moving floor 5472579534592779478 along its rail: a guess until a playtest; bean plant 5472579534592779478 grows from soil 17092212646454540992"
-guess = true
+why = "the leaf (moving floor 5472579534592779478) slows to 0.1 m/s at its stop near 74.8, 115.7, -17.8; Link steps off; bean plant 5472579534592779478 grows from soil 17092212646454540992"
 
 [[link]]
 from = "d"
 to = "f"
-needs = "bean:17092212646454540992"
+needs = "(jump) and (bean:17092212646454540992)"
 via = "ride"
-why = "ride moving floor 5472579534592779478 along its rail: a guess until a playtest; bean plant 5472579534592779478 grows from soil 17092212646454540992"
-guess = true
+why = "the leaf (moving floor 5472579534592779478) slows to 0.1 m/s at its stop near 15.0, 115.2, -24.3; a level jump of 0.7 m; bean plant 5472579534592779478 grows from soil 17092212646454540992"
 
 [[link]]
 from = "d"
@@ -168,8 +166,7 @@ from = "d"
 to = "aa"
 needs = "bean:17092212646454540992"
 via = "ride"
-why = "ride moving floor 5472579534592779478 along its rail: a guess until a playtest; bean plant 5472579534592779478 grows from soil 17092212646454540992"
-guess = true
+why = "the leaf (moving floor 5472579534592779478) slows to 0.1 m/s at its stop near 0.2, 111.7, -31.7; Link steps off; bean plant 5472579534592779478 grows from soil 17092212646454540992"
 
 [[link]]
 from = "d"
