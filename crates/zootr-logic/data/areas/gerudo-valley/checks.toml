@@ -103,7 +103,9 @@ hash = 13612880783193811229
 name = "GV Chest"
 needs = "hammer"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f008 f011 f022 f024): an adult with the Megaton Hammer broke the alcove's boulders with one swing each and opened the chest; only the Hammer was tried",
+]
 
 # The red boulders by the pillar and around the chest. Their kind adds
 # the Hammer.
@@ -188,7 +190,9 @@ hash = 17750686910716887133
 name = "GV Storms Grotto Chest"
 needs = "song-of-storms"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
 
 [[check]]
 hash = 6205043616869463865
@@ -200,7 +204,9 @@ hash = 18413589940135955604
 name = "GV Storms Grotto Adult Invisible Chest"
 needs = "song-of-storms and lens"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f083 f086): in the Song of Storms grotto, with the Lens of Truth on, the invisible chest showed and opened; it wasn't tried without the Lens",
+]
 
 [[check]]
 hash = 9231973890535833762
@@ -230,28 +236,36 @@ hash = 6896071498853277403
 name = "GV Storms Grotto Adult Pot 1"
 needs = "song-of-storms"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
 
 [[check]]
 hash = 3407692112799570510
 name = "GV Storms Grotto Adult Pot 2"
 needs = "song-of-storms"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
 
 [[check]]
 hash = 15334540056586068351
 name = "GV Storms Grotto Adult Pot 3"
 needs = "song-of-storms"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
 
 [[check]]
 hash = 10851977283896645114
 name = "GV Storms Grotto Adult Pot 4"
 needs = "song-of-storms"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
