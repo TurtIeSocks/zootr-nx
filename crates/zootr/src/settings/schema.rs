@@ -724,7 +724,7 @@ fn dream_world_defs() -> Vec<SettingDef> {
             BOSS_RUSH_CHESTS,
             place::DREAM_WORLD,
             "Boss Rush Chests",
-            "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic doesn't reach the Boss Rush yet, so only junk lands there. Off, each holds its Gold Rupee as always",
+            "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always",
         ),
     )]
 }

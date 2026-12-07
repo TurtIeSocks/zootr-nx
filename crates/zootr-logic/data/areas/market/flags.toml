@@ -24,6 +24,15 @@ era = "adult"
 item = "item:prelude-of-light"
 needs = "beat:phantom-ganon"
 
+# Sheik's Prelude scene in the Temple of Time, whatever its check holds.
+# Its played flag is half of what opens the Hall of Fallen Foes from a bed.
+[[source]]
+name = "Prelude scene"
+place = "market-adult"
+era = "adult"
+item = "event:prelude-scene"
+needs = "beat:phantom-ganon"
+
 [[source]]
 name = "Light Arrows"
 place = "market-adult"

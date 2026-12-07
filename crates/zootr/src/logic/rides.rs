@@ -12,16 +12,21 @@ impl Build<'_> {
     pub(super) fn ride_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
         for ride in &self.book.rides {
-            let start = (self.scan.starts.iter())
-                .find(|(node, start)| *node == ride.to && spelled(start) == ride.lands)
-                .map(|(_, start)| start)
-                .with_context(|| format!("{} has no arrival {}", ride.to, ride.lands))?;
-            let from = match &ride.region {
-                Some(region) => self.in_region(&ride.from, region)?,
-                None => ride.from.clone(),
+            let start = self.start_of(&ride.to, &ride.lands)?;
+            let from = match (&ride.region, &ride.leaves) {
+                (Some(region), _) => self.in_region(&ride.from, region)?,
+                (None, Some(spot)) => {
+                    let start = self.start_of(&ride.from, spot)?;
+                    self.regions
+                        .arrive(&self.rooms.arrive(&ride.from, start)?, start)
+                }
+                (None, None) => ride.from.clone(),
             };
             let need = self.book.need(&ride.expr, self.ctx)?;
-            for era in eras_of(&self.scan.places, &ride.from) {
+            let lands = eras_of(&self.scan.places, &ride.to);
+            // A ride keeps Link's age: none lands an era its map hasn't.
+            let eras = eras_of(&self.scan.places, &ride.from);
+            for era in eras.into_iter().filter(|e| lands.contains(e)) {
                 edges.push(Edge {
                     from: Some(self.at(&from, era)?),
                     to: self.lands_at(&ride.to, start, era)?,
@@ -31,6 +36,14 @@ impl Build<'_> {
             }
         }
         Ok(edges)
+    }
+
+    /// `map`'s arrival point spelled `spot`.
+    fn start_of(&self, map: &str, spot: &str) -> Result<&str> {
+        (self.scan.starts.iter())
+            .find(|(node, start)| *node == map && spelled(start) == spot)
+            .map(|(_, start)| start.as_str())
+            .with_context(|| format!("{map} has no arrival {spot}"))
     }
 }
 

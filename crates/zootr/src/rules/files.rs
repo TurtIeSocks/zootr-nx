@@ -135,6 +135,10 @@ pub struct RideRule {
     pub from: String,
     /// The region of `from`'s map it leaves from, past the map's own.
     pub region: Option<String>,
+    /// The arrival point of `from`'s map whose floor it leaves from, for a
+    /// map that's live: a bed beside the spot Link wakes on.
+    #[serde(default)]
+    pub leaves: Option<String>,
     pub to: String,
     /// The start position it lands on, spelled as a region's arrivals are.
     pub lands: String,
@@ -148,6 +152,7 @@ pub struct RideRule {
 debug_but_origin!(RideRule {
     from,
     region,
+    leaves,
     to,
     lands,
     needs,

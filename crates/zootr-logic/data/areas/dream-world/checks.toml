@@ -1,48 +1,87 @@
 # Dream World, the remake's boss rush (the game calls it the Hall of
 # Fallen Foes). OoTR has nothing like it, so every name here is ours.
 #
-# Ten chests share one spot in the rest room between the boss fights,
-# each a Gold Rupee chest that opens again and again. Nothing in their
-# placements tells them apart, so they are numbered in the order the
-# map file lists them.
+# The rest room between the boss fights has one chest per round, each a
+# copy of one hiding-hole prefab that the room's logic shows only before
+# its battle (by the rush's battle count and its mode). The ten
+# placements are alike, so each is matched to its round by the Static
+# file's order, which its scrubs' wares follow (nuts, bombs and Din's
+# Fire first, the adult gear after).
+#
+# The Hall's three monuments start the rushes. The Spiritual Stones'
+# (Gohma, King Dodongo, Barinade) shows once Barinade is beaten, the Five
+# Sages' (Phantom Ganon to Twinrova) once the sages' quest is past
+# Step01_01, and the Hero of Time's (all ten) once Ganon is beaten. The
+# rush fights with the Hall's own loadout, so a round asks no seed item,
+# only its monument. Which sage step opens the Five Sages' isn't
+# settled (no flow writes Step01_01), so its chests ask all five sages.
 
-# The rest room between the boss fights.
+# The rest room before Gohma.
 [[check]]
 hash = 7589985979641292928
-name = "Dream World Boss Rush Chest 1" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 1"
+needs = "beat:barinade"
+setting = "boss-rush-chests"
 
+# The rest room before King Dodongo.
 [[check]]
 hash = 7234638808238324101
-name = "Dream World Boss Rush Chest 2" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 2"
+needs = "beat:barinade"
+setting = "boss-rush-chests"
 
+# The rest room before Barinade.
 [[check]]
 hash = 15858708076894317041
-name = "Dream World Boss Rush Chest 3" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 3"
+needs = "beat:barinade"
+setting = "boss-rush-chests"
 
+# The rest room before Phantom Ganon.
 [[check]]
 hash = 4529748032854378492
-name = "Dream World Boss Rush Chest 4" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 4"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha and beat:bongo-bongo and beat:twinrova"
+setting = "boss-rush-chests"
 
+# The rest room before Volvagia.
 [[check]]
 hash = 566103236844767323
-name = "Dream World Boss Rush Chest 5" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 5"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha and beat:bongo-bongo and beat:twinrova"
+setting = "boss-rush-chests"
 
+# The rest room before Morpha.
 [[check]]
 hash = 3522439980243161940
-name = "Dream World Boss Rush Chest 6" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 6"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha and beat:bongo-bongo and beat:twinrova"
+setting = "boss-rush-chests"
 
+# The rest room before Bongo Bongo.
 [[check]]
 hash = 7346745174625046398
-name = "Dream World Boss Rush Chest 7" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 7"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha and beat:bongo-bongo and beat:twinrova"
+setting = "boss-rush-chests"
 
+# The rest room before Twinrova.
 [[check]]
 hash = 7458365564915336038
-name = "Dream World Boss Rush Chest 8" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 8"
+needs = "beat:phantom-ganon and beat:volvagia and beat:morpha and beat:bongo-bongo and beat:twinrova"
+setting = "boss-rush-chests"
 
+# The rest room before Ganondorf.
 [[check]]
 hash = 2854211238375368215
-name = "Dream World Boss Rush Chest 9" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 9"
+impossible = "Only the Hero of Time's rush reaches this rest room, and its monument shows only once Ganon is beaten, which ends the seed."
+setting = "boss-rush-chests"
 
+# The rest room before Ganon.
 [[check]]
 hash = 9947351236862205040
-name = "Dream World Boss Rush Chest 10" # guess: numbered by file order, which may not follow the rush's rounds
+name = "Dream World Boss Rush Chest 10"
+impossible = "Only the Hero of Time's rush reaches this rest room, and its monument shows only once Ganon is beaten, which ends the seed."
+setting = "boss-rush-chests"

@@ -288,7 +288,8 @@
             "event:field-note-07",
             "event:field-note-11",
             "event:met-zelda",
-            "event:moat-scene"
+            "event:moat-scene",
+            "event:prelude-scene"
           ],
           "x-taplo": {
             "docs": {
@@ -406,7 +407,8 @@
                 "Story event: Field Note 07",
                 "Story event: Field Note 11",
                 "Story event: Met Zelda",
-                "Story event: Moat Scene"
+                "Story event: Moat Scene",
+                "Story event: Prelude Scene"
               ]
             }
           }
@@ -744,7 +746,8 @@
             "event:field-note-07",
             "event:field-note-11",
             "event:met-zelda",
-            "event:moat-scene"
+            "event:moat-scene",
+            "event:prelude-scene"
           ],
           "x-taplo": {
             "docs": {
@@ -1072,7 +1075,8 @@
                 "Story event: Field Note 07",
                 "Story event: Field Note 11",
                 "Story event: Met Zelda",
-                "Story event: Moat Scene"
+                "Story event: Moat Scene",
+                "Story event: Prelude Scene"
               ]
             }
           }
@@ -1086,6 +1090,7 @@
       "enum": [
         "barinade-room",
         "bongo-bongo-room",
+        "boss-rush-rest-room",
         "bottom-of-the-well",
         "death-mountain-crater-adult",
         "death-mountain-crater-child",
@@ -1148,6 +1153,7 @@
           "enumValues": [
             "Barinade Room",
             "Bongo Bongo Room",
+            "Boss Rush Rest Room",
             "Bottom of the Well",
             "Death Mountain Crater",
             "Death Mountain Crater",
