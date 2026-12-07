@@ -463,10 +463,16 @@ impl Build<'_> {
         let stood_for: HashSet<(&str, &str)> = checks
             .iter()
             .filter(|c| !gifts::of(c).is_some_and(|g| g.is_sale()))
-            .filter_map(|c| {
-                let (place, _) = book.check(c.hash)?.place.as_ref()?;
+            .flat_map(|c| {
                 let item = gifts::egg::own(c).unwrap_or(&c.item);
-                Some((place.as_str(), item))
+                let places = match book.check(c.hash).and_then(|e| e.place.as_ref()) {
+                    Some((place, _)) => vec![place.as_str()],
+                    // A live room's check stands in its map's node.
+                    None => (self.rooms.check(c.hash).into_iter())
+                        .map(|(_, map)| map)
+                        .collect(),
+                };
+                places.into_iter().map(move |place| (place, item))
             })
             .collect();
         let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && c.item == item);
