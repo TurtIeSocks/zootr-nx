@@ -127,7 +127,7 @@ pub const SPECS: &[Spec] = &[
         id: crate::settings::ZELDA_ARROWS,
         file: scene::TIME_TEMPLE_0125,
         lines: &[Line {
-            at: At::Scene("Text_014_b"),
+            at: At::Subtitle("Text_014_b"),
             names: Names::Where(item::ARROW_LIGHT),
             home: Some("Light Arrows"),
             frame: "The sacred light arrows are not mine to give.\nThey wait {where}.",
@@ -137,17 +137,17 @@ pub const SPECS: &[Spec] = &[
         id: crate::settings::GANONDORF,
         file: scene::TIME_TEMPLE_0135,
         lines: &[Line {
-            at: At::Scene("Text_028_b"),
+            at: At::Subtitle("Text_028_b"),
             names: Names::Where(item::ARROW_LIGHT),
             home: Some("Light Arrows"),
-            frame: "Prepare yourself, child.\n\nThe light arrows {where}\nwill not save you.",
+            frame: "Prepare yourself, child. The light arrows\n{where} will not save you.",
         }],
     },
     Spec {
         id: crate::settings::OCARINA_TIME,
         file: scene::TIME_TEMPLE_0120,
         lines: &[Line {
-            at: At::Scene("Text_001_b"),
+            at: At::Subtitle("Text_001_b"),
             names: Names::Where(item::OCARINA_TIME),
             home: Some("Zelda"),
             frame: "I meant to entrust the Ocarina of Time to you.\nIt waits {where}.",

@@ -36,6 +36,10 @@ pub enum At {
     /// The label's own part. A cutscene names each of its lines for the
     /// cutscene, so its file's name goes in front.
     Scene(&'static str),
+    /// A cutscene's timed subtitle, named as [`At::Scene`]. It shows for its
+    /// voice's length and never turns a page, so only its first page is
+    /// ever seen: its frame is one page.
+    Subtitle(&'static str),
 }
 
 /// One line a hint takes over: what it answers and how we say it.
@@ -48,7 +52,8 @@ pub struct Line {
     pub home: Option<&'static str>,
     /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
     /// the place with its own preposition, as [`whereabouts`] says it. A
-    /// blank line starts a page, so a hint never splits across two.
+    /// blank line starts a page, so a hint never splits across two. A
+    /// subtitle has one page only.
     pub frame: &'static str,
 }
 
@@ -191,7 +196,7 @@ fn opening(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
 fn label(file: &Name, at: At) -> String {
     match at {
         At::Label(label) => label.to_owned(),
-        At::Scene(part) => format!("{file}_{part}"),
+        At::Scene(part) | At::Subtitle(part) => format!("{file}_{part}"),
     }
 }
 
@@ -493,6 +498,12 @@ mod tests {
         let place = "in the Gerudo Proving Grounds";
         for line in SPECS.iter().flat_map(|s| s.lines) {
             let text = voiced(line, "Shadow Medallion", place, true);
+            if matches!(line.at, At::Subtitle(_)) {
+                assert!(
+                    !text.contains("\n\n"),
+                    "a subtitle shows one page: {text:?}"
+                );
+            }
             for page in text.split("\n\n") {
                 let lines: Vec<_> = page.lines().flat_map(super::super::wrapped).collect();
                 assert!(lines.len() <= super::super::PER_PAGE, "{text:?}");
@@ -791,7 +802,7 @@ mod tests {
         let ganon = &spec(crate::settings::GANONDORF).lines[0];
         assert_eq!(
             voiced(ganon, "Light Arrows", "in the Spirit Temple", true),
-            "Prepare yourself, child.\n\nThe light arrows in the Spirit Temple\nwill not save you."
+            "Prepare yourself, child. The light arrows\nin the Spirit Temple will not save you."
         );
         let oot = &spec(crate::settings::OCARINA_TIME).lines[0];
         assert_eq!(
@@ -832,7 +843,7 @@ mod tests {
             ),
         ];
         for (file, part, line) in wrote {
-            assert_eq!(said(&data, file, &label(file, At::Scene(part))), line);
+            assert_eq!(said(&data, file, &label(file, At::Subtitle(part))), line);
         }
     }
 
@@ -851,7 +862,7 @@ mod tests {
                 let now = said(&after, hint.spec.file, &took);
                 assert_ne!(now, before, "{rel} {took}");
                 if text::is_english(&rel) {
-                    assert!(now.contains(" in "), "{now}");
+                    assert!(now.replace('\n', " ").contains(" in "), "{now}");
                 } else {
                     assert!(now.contains('\n'), "{now}");
                 }
