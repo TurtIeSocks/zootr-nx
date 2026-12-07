@@ -29,6 +29,8 @@ pub use tables::row;
 pub(crate) use tables::{insert, row_id};
 
 pub(crate) const COMPONENTS: &str = "Components";
+/// An ActorParam's RESTBL cost per component, beyond its bytes (shops.md).
+const PART_COST: usize = 256;
 pub(crate) const MODEL: &Name = field::MODEL_INFO_REF;
 pub(crate) const ANIMATION: &Name = field::ANIMATION_REF;
 const NAME: &Name = field::ACTOR_NAME_REF;
@@ -586,13 +588,17 @@ impl StandIn<'_> {
             refs.insert(TABLE.get().into(), reference(&new_table));
         }
         chain::add(then, name, &mut refs, &mut writer, builder)?;
+        let added = refs
+            .len()
+            .saturating_sub(components(like.root.as_map()?)?.len());
         actor.insert(COMPONENTS.into(), Byml::Map(refs));
-        new_files.push(NewFile {
-            path: actor_path(name),
-            data: doc(actor, &like).to_binary(),
-            like_pack: template,
-            like: template_actor.clone(),
-        });
+        let actor = doc(actor, &like).to_binary();
+        // Sized by its bytes alone, a part the template lacks (a step's
+        // drop) left the Mac build's parse of the actor short.
+        let charged = actor.len() + added * PART_COST;
+        let template_size = bytes(template, &template_actor)?.len();
+        builder.add_entry(&actor_path(name), &template_actor, template_size, charged)?;
+        writer.add_file(actor_path(name), actor);
         new_files.push(NewFile {
             path: new_pouch,
             data: doc(pouch, &like).to_binary(),
