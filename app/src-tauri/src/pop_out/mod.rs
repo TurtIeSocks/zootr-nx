@@ -167,6 +167,10 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     // A floating one never takes the game's key window, so the click that
     // reaches it must act, not only focus it.
     config.accept_first_mouse |= floats;
+    // Nor is it built focused: a focused web view activates the app as
+    // it's made, which brings the main window up over the game. The
+    // drawer, built on the first check picked, did that.
+    config.focus &= !floats;
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;
