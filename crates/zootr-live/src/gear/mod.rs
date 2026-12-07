@@ -1,13 +1,14 @@
-//! What Link wears under water: the Iron Boots to sink, and the Zora
-//! Tunic to breathe there (without it he drowns in about 20 s). Put on and
-//! taken off from the menu, which also puts items on ZR.
+//! What Link holds, put on from the menu: items on ZR, and gear (a mask,
+//! a sword, a shield, a tunic, boots) on him. What he wears under water,
+//! the Iron Boots to sink and the Zora Tunic to breathe there (without it
+//! he drowns in about 20 s), is [`worn`]'s.
 
 use std::fmt;
 use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -19,12 +20,12 @@ use crate::live::{self, Memory};
 use crate::play::Input;
 use crate::target::Target;
 
+mod worn;
+pub use worn::{KOKIRI_BOOTS, toggles, wear, worn};
+
 /// How long an [`item`] call takes at most: the menu's walk to put it on,
 /// then an aim's turns and its shot's flight.
 pub const BUDGET: Duration = Duration::from_secs(60);
-
-/// The tunic Link wears, by its armor's name (a String64).
-const TUNIC: &str = "#008d7f0c";
 
 /// The item on ZR, an Enum of the menu's item names, at each age: the
 /// `AssignableItem` Struct's `Child` and `Adult` members. The child's ZR
@@ -155,32 +156,6 @@ pub fn on_zr<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<String> {
         ZR_ADULT
     };
     live::read(dev.game(), gd, dev.global(), live::hash(zr)?)
-}
-
-/// What Link wears now: whether the Iron Boots are on, and the tunic.
-pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
-    let (_, at, len) = live::locate(dev.game(), dev.global(), live::hash(TUNIC)?)?;
-    let tunic = dev.game().read(at, len)?;
-    let tunic = tunic.split(|&b| b == 0).next().unwrap_or_default();
-    Ok((dev.boots()?, String::from_utf8_lossy(tunic).into_owned()))
-}
-
-/// The gear to put on or take off from the menu to `sink` or not, given
-/// what Link wears. A in the menu toggles the item under the cursor, and
-/// a give moves the cursor to it, so each one listed is a give and one
-/// press (other machine, 2026-11-17). Writing what he wears reads back
-/// set but changes nothing. The tunic goes first: a give at the floor,
-/// boots on, can fail. The Zora Tunic stays on after, as nothing needs
-/// it off.
-pub fn toggles(sink: bool, (boots, tunic): &(bool, String)) -> Vec<&'static Name> {
-    let mut toggle = Vec::new();
-    if sink && *tunic != **actor::ARMOR_ADULT_ZORA {
-        toggle.push(actor::ARMOR_ADULT_ZORA);
-    }
-    if sink != *boots {
-        toggle.push(actor::ARMOR_ADULT_HEAVY_BOOT);
-    }
-    toggle
 }
 
 /// Give `item` (a name `give` takes or a `--start` word) and press it in
@@ -366,18 +341,24 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
     Ok(tops(&cells, &on))
 }
 
-/// The menu's names `word` may mean, any of which Link may hold: what a
-/// name `give` takes, a `--start` word, or a progressive line's word or id
-/// (each of its levels) names. Refused with the closest of `items` (what
-/// `find` lists) when it names none, and as off the menu when what it
-/// names isn't put on from there.
-fn names_of(word: &str, items: &[String]) -> Result<Vec<String>, Refused> {
-    let line = crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word));
-    let named: Vec<&str> = match line {
+/// The menu's names `typed` may mean, any of which Link may hold: what a
+/// name `give` takes, a `--start` word, a progressive line's word or id
+/// (each of its levels), or [`KOKIRI_BOOTS`] (either pair, to take off)
+/// names. A word that names none as typed is read as [`spelled`]. Refused
+/// with the closest of `items` (what `find` lists) when it names none, and
+/// as off the menu when what it names isn't put on from there.
+fn names_of(typed: &str, items: &[String]) -> Result<Vec<String>, Refused> {
+    let spelled = spelled(typed);
+    let word = match knows(typed, items) {
+        true => typed,
+        false => &spelled,
+    };
+    let named: Vec<&str> = match line(word) {
         Some(line) => (line.levels.iter())
             .flat_map(|&(drop, pouch)| [drop.get(), pouch.get()])
             .collect(),
-        None if named(word) != word || items.iter().any(|i| i == word) => vec![named(word)],
+        None if word == KOKIRI_BOOTS => worn::PAIRS.iter().map(|p| p.get()).collect(),
+        None if knows(word, items) => vec![named(word)],
         None => vec![],
     };
     if !named.is_empty() {
@@ -387,17 +368,42 @@ fn names_of(word: &str, items: &[String]) -> Result<Vec<String>, Refused> {
             .map(str::to_owned)
             .collect();
         return match on.is_empty() {
-            true => Err(Refused::OffMenu { item: word.into() }),
+            true => Err(Refused::OffMenu { item: typed.into() }),
             false => Ok(on),
         };
     }
-    let closest = crate::find::ranked(word, items.iter().map(String::as_str));
+    let closest = crate::find::ranked(typed, items.iter().map(String::as_str));
     Err(Refused::Unnamed {
-        item: word.into(),
+        item: typed.into(),
         closest: (closest.into_iter().take(CLOSEST))
             .map(str::to_owned)
             .collect(),
     })
+}
+
+/// The progressive line `word` (its word or id) names.
+fn line(word: &str) -> Option<&'static crate::progressive::Line> {
+    crate::progressive::by_word(word).or_else(|| crate::progressive::by_id(word))
+}
+
+/// Whether `word` names an item as [`names_of`] reads it.
+fn knows(word: &str, items: &[String]) -> bool {
+    line(word).is_some()
+        || word == KOKIRI_BOOTS
+        || named(word) != word
+        || items.iter().any(|i| i == word)
+}
+
+/// `typed` as the words spell items: lower case, a hyphen for each space
+/// or underscore, no apostrophe (`Iron Boots`, `zelda's lullaby`).
+fn spelled(typed: &str) -> String {
+    (typed.trim().to_lowercase().chars())
+        .filter(|&c| c != '\'')
+        .map(|c| match c {
+            ' ' | '_' => '-',
+            c => c,
+        })
+        .collect()
 }
 
 /// The one of `names` (what `typed` names) that Link holds, refused with
@@ -492,6 +498,9 @@ pub struct Wielded {
     pub equipped: bool,
     /// What ZR holds after, for a ZR item.
     pub zr: Option<String>,
+    /// The pair of boots Link wears after, for boots: `Kokiri Boots` for
+    /// his own.
+    pub boots: Option<String>,
     /// With a target, whether the evidence says the shot hit, and the shot.
     pub hit: Option<bool>,
     pub aimed: Option<Aimed>,
@@ -499,9 +508,11 @@ pub struct Wielded {
 
 impl fmt::Display for Wielded {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self.equipped {
-            true => write!(f, "equipped {}", self.item)?,
-            false => write!(f, "{} was on ZR", self.item)?,
+        match (&self.boots, self.equipped) {
+            (Some(boots), true) => write!(f, "pressed {}: Link wears {boots}", self.item)?,
+            (Some(boots), false) => write!(f, "Link wears {boots} already")?,
+            (None, true) => write!(f, "equipped {}", self.item)?,
+            (None, false) => write!(f, "{} was on ZR", self.item)?,
         }
         if let Some(zr) = &self.zr {
             write!(f, ": ZR holds {zr}")?;
@@ -514,8 +525,8 @@ impl fmt::Display for Wielded {
 }
 
 /// Put `name` (a name `give` or `--start` takes) on if Link holds it and
-/// ZR doesn't already, and with `at`, aim it there and fire. Nothing is
-/// given that he lacks.
+/// ZR doesn't already, and with `at`, aim it there and fire. Boots are
+/// [`boots`]'s. Nothing is given that he lacks.
 pub fn item<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
@@ -526,6 +537,9 @@ pub fn item<M: Memory, I: Input>(
     at: Option<&Target>,
 ) -> Result<Wielded> {
     let names = wieldable(name, &crate::find::items(romfs)?, at.is_some())?;
+    if worn::is_boots(&names) {
+        return boots(dev, gd, input, name, &names);
+    }
     let ring = match weapons(&names).next() {
         Some(_) => Weapon::on_ring(&on_zr(dev, gd)?),
         None => None,
@@ -545,26 +559,37 @@ pub fn item<M: Memory, I: Input>(
         item,
         equipped: on.is_none(),
         zr,
+        boots: None,
         hit: aimed.as_ref().map(Aimed::hit),
         aimed,
     })
 }
 
-/// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
-/// off.
-pub fn wear<M: Memory, I: Input>(
+/// [`item`] of boots (`name`, meaning `names`): press the pair that makes
+/// Link wear what it asks, none when he does already, and read the pair he
+/// wears after. A toggles, so naming the pair he wears changes nothing,
+/// and [`KOKIRI_BOOTS`] takes them off.
+fn boots<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    sink: bool,
-) -> Result<()> {
-    for armor in toggles(sink, &worn(dev)?) {
-        equip(dev, gd, input, armor)?;
+    name: &str,
+    names: &[String],
+) -> Result<Wielded> {
+    let own = spelled(name) == KOKIRI_BOOTS;
+    let pressed = worn::press(own, names, &worn::boots(dev)?);
+    if let Some(pair) = &pressed {
+        equip_held(dev, gd, input, name, std::slice::from_ref(pair))?;
     }
-    let (boots, _) = worn(dev)?;
-    let stayed = if boots { "on" } else { "off" };
-    ensure!(boots == sink, "the Iron Boots stayed {stayed}");
-    Ok(())
+    let now = worn::shown(&worn::boots(dev)?).to_owned();
+    Ok(Wielded {
+        item: pressed.clone().unwrap_or_else(|| now.clone()),
+        equipped: pressed.is_some(),
+        zr: None,
+        boots: Some(now),
+        hit: None,
+        aimed: None,
+    })
 }
 
 #[cfg(test)]
@@ -667,31 +692,6 @@ mod tests {
         assert_eq!(named("deku-shield"), actor::WEAPON_SHIELD_DEKU.get());
         assert_eq!(named("master-sword"), actor::WEAPON_SWORD_MASTER.get());
         assert_eq!(named(item::HOOKSHOT.get()), item::HOOKSHOT.get());
-    }
-
-    #[test]
-    fn only_gear_that_must_change_is_toggled_tunic_first() {
-        let zora = actor::ARMOR_ADULT_ZORA.to_string();
-        let plain = "Armor_Adult_FakeTunic".to_string();
-        let both = vec![actor::ARMOR_ADULT_ZORA, actor::ARMOR_ADULT_HEAVY_BOOT];
-        assert_eq!(toggles(true, &(false, plain.clone())), both);
-        assert_eq!(
-            toggles(true, &(false, zora.clone())),
-            [actor::ARMOR_ADULT_HEAVY_BOOT]
-        );
-        assert!(
-            toggles(true, &(true, zora.clone())).is_empty(),
-            "a second A would take them off"
-        );
-        assert_eq!(
-            toggles(false, &(true, zora.clone())),
-            [actor::ARMOR_ADULT_HEAVY_BOOT]
-        );
-        assert!(toggles(false, &(false, plain)).is_empty());
-        assert!(
-            toggles(false, &(false, zora)).is_empty(),
-            "the tunic stays on"
-        );
     }
 
     #[test]
@@ -851,6 +851,34 @@ mod tests {
         assert!(off.len() < items.len(), "{off:?}");
     }
 
+    /// The words a player writes for the boots: `find`'s, or plain names in
+    /// any case (a run's `iron boots` and `kokiri-boots` read unnamed).
+    #[test]
+    fn the_boots_answer_to_the_words_a_player_writes() {
+        let iron = vec![actor::ARMOR_ADULT_HEAVY_BOOT.get().to_owned()];
+        for word in ["iron-boots", "iron boots", "Iron Boots", "iron_boots"] {
+            assert_eq!(names_of(word, &[]), Ok(iron.clone()), "{word}");
+        }
+        let hover = vec![actor::ARMOR_ADULT_HOVER_BOOT.get().to_owned()];
+        assert_eq!(names_of("Hover Boots", &[]), Ok(hover));
+        let pairs: Vec<String> = worn::PAIRS.iter().map(|p| p.get().to_owned()).collect();
+        for word in ["kokiri-boots", "Kokiri Boots"] {
+            assert_eq!(names_of(word, &[]), Ok(pairs.clone()), "{word}");
+        }
+        assert_eq!(
+            names_of("Zelda's Lullaby", &[]),
+            Err(Refused::OffMenu {
+                item: "Zelda's Lullaby".into()
+            }),
+            "named as typed"
+        );
+        assert_eq!(
+            names(actor::ARMOR_ADULT_HEAVY_BOOT.get()),
+            [actor::ARMOR_ADULT_HEAVY_BOOT.get()],
+            "find's own name, as it was"
+        );
+    }
+
     #[test]
     fn a_word_off_the_menu_is_refused_saying_why() {
         let refused = names_of("bomb-bag", &[]).unwrap_err();
@@ -954,6 +982,7 @@ mod tests {
             item: item::BOOMERANG.get().into(),
             equipped: true,
             zr: Some("Boomerang".into()),
+            boots: None,
             hit: None,
             aimed: None,
         };
@@ -974,6 +1003,31 @@ mod tests {
             format!("{} was on ZR: ZR holds Boomerang", item::BOOMERANG.get())
         );
         assert_eq!(serde_json::to_value(&held).unwrap()["hit"], true);
+    }
+
+    #[test]
+    fn wielded_boots_say_the_pair_link_wears_after() {
+        let iron = actor::ARMOR_ADULT_HEAVY_BOOT.get();
+        let off = Wielded {
+            item: iron.into(),
+            equipped: true,
+            zr: None,
+            boots: Some("Kokiri Boots".into()),
+            hit: None,
+            aimed: None,
+        };
+        assert_eq!(
+            off.to_string(),
+            format!("pressed {iron}: Link wears Kokiri Boots")
+        );
+        let on = Wielded {
+            item: iron.into(),
+            equipped: false,
+            boots: Some(iron.into()),
+            ..off
+        };
+        assert_eq!(on.to_string(), format!("Link wears {iron} already"));
+        assert_eq!(serde_json::to_value(&on).unwrap()["boots"], iron);
     }
 
     #[test]
