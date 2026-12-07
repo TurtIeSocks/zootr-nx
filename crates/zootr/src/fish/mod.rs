@@ -75,6 +75,7 @@ impl Fish {
             placed: self.hash,
             twin: 0,
             held: 0,
+            far: 0,
         }
     }
 }

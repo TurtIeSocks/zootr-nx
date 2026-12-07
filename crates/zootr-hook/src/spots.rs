@@ -5,11 +5,15 @@
 use crate::table::fnv;
 
 /// How far a drop may lie from its holder, in metres: a pot thrown breaks
-/// where it lands.
+/// where it lands. A spot may reach further ([`Spot::far`]).
 pub const REACH: f32 = 8.0;
 
+/// A [`Spot::far`] that reaches any distance: its drop's name is its own,
+/// so the name alone finds it.
+pub const ANYWHERE: u16 = u16::MAX;
+
 /// The holder whose drop Link just took: `name`, lying `at`. The nearest
-/// of `spots` within [`REACH`] that drops that name, of those not yet
+/// of `spots` within its reach that drops that name, of those not yet
 /// `picked`. A twinned holder takes the tick only once it broke: its
 /// key is set at the break, so one still `whole` (by its placement) can't
 /// have dropped anything. Its mark would go while it stands, and one take
@@ -28,7 +32,8 @@ pub fn nearest(
     for s in spots.filter(|s| s.name == name) {
         let d = s.distance2(at);
         let nearer = best.is_none_or(|(b, _)| d < b);
-        if nearer && d <= REACH * REACH && !picked(s.flag) && !standing(&s) {
+        let reach = s.reach();
+        if nearer && d <= reach * reach && !picked(s.flag) && !standing(&s) {
             best = Some((d, s));
         }
     }
@@ -43,9 +48,11 @@ pub const SPOT_KEY: u32 = 0xa5b7_e07e;
 /// copies: the Bool its drop sets once taken, the drop's name by
 /// [`Spot::name_hash`], where it stands, in whole metres, its own
 /// placement and its twin's (0 for none), whose keys
-/// ([`crate::keys`]) the take keeps alike, and the Bool that holds a
-/// keyless holder's twin back until the next map load (0 for none). The
-/// seed writes each as unsaved UInt64s in GameData, at [`Spot::key`].
+/// ([`crate::keys`]) the take keeps alike, the Bool that holds a
+/// keyless holder's twin back until the next map load (0 for none), and
+/// how far its drop may lie, in whole metres (0 for [`REACH`], or
+/// [`ANYWHERE`]). The seed
+/// writes each as unsaved UInt64s in GameData, at [`Spot::key`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub flag: u32,
@@ -54,6 +61,9 @@ pub struct Spot {
     pub placed: u64,
     pub twin: u64,
     pub held: u32,
+    /// A flying pot breaks where it hits Link, often further off than a
+    /// thrown pot lands.
+    pub far: u16,
 }
 
 impl Spot {
@@ -61,7 +71,8 @@ impl Spot {
     pub const WORDS: u32 = 5;
 
     /// The GameData hash of spot `i`'s `word`: 0 its flag and name, 1
-    /// where it stands, 2 its placement, 3 its twin's, 4 its twin's hold.
+    /// where it stands and how far it reaches, 2 its placement, 3 its
+    /// twin's, 4 its twin's hold.
     pub fn key(i: u32, word: u32) -> u32 {
         SPOT_KEY
             .wrapping_add(i.wrapping_mul(Self::WORDS))
@@ -82,6 +93,7 @@ impl Spot {
             placed,
             twin,
             held: held as u32,
+            far: (at >> 48) as u16,
         }
     }
 
@@ -90,7 +102,17 @@ impl Spot {
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
         let who = u64::from(self.flag) | u64::from(self.name) << 32;
-        [who, pack(self.at), self.placed, self.twin, self.held.into()]
+        let at = pack(self.at) | u64::from(self.far) << 48;
+        [who, at, self.placed, self.twin, self.held.into()]
+    }
+
+    /// How far its drop may lie from it, in metres.
+    fn reach(&self) -> f32 {
+        match self.far {
+            0 => REACH,
+            ANYWHERE => f32::INFINITY,
+            far => f32::from(far),
+        }
     }
 
     fn distance2(&self, at: [f32; 3]) -> f32 {
@@ -141,6 +163,7 @@ pub(crate) mod tests {
             placed: flag as u64 + 100,
             twin: flag as u64 + 200,
             held: 0,
+            far: 0,
         }
     }
 
@@ -206,9 +229,53 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_far_reaching_spot_takes_a_drop_past_reach_and_no_further() {
+        // A flying pot at 10, 0, 10 that broke on Link 20 m away.
+        let mut flying = SPOTS[0];
+        flying.far = 24;
+        let flying = Spot::from_words(flying.words());
+        let take = |at| {
+            nearest(
+                [flying].into_iter(),
+                b"Obj_FakeGreen",
+                at,
+                |_| false,
+                |_| false,
+            )
+        };
+        assert_eq!(take([30.0, 0.0, 10.0]), Some(flying));
+        assert_eq!(take([35.0, 0.0, 10.0]), None);
+        // A spot whose drop is its own takes it from anywhere.
+        let mut own = flying;
+        own.far = ANYWHERE;
+        let own = Spot::from_words(own.words());
+        let take = |at| {
+            nearest(
+                [own].into_iter(),
+                b"Obj_FakeGreen",
+                at,
+                |_| false,
+                |_| false,
+            )
+        };
+        assert_eq!(take([-30000.0, 0.0, 30000.0]), Some(own));
+        // Nearer spots still come first.
+        let spots = [SPOTS[1], flying].into_iter();
+        let ticked = nearest(
+            spots,
+            b"Obj_FakeGreen",
+            [14.0, 0.0, 10.0],
+            |_| false,
+            |_| false,
+        );
+        assert_eq!(ticked.map(|s| s.flag), Some(2));
+    }
+
+    #[test]
     fn a_spot_round_trips_through_its_words_and_far_off_spots_keep_their_sign() {
         let mut far = spot(u32::MAX, "Obj_FakeGreen", [-32768, -1, 32767]);
         far.held = u32::MAX;
+        far.far = u16::MAX;
         assert_eq!(Spot::from_words(far.words()), far);
         assert_eq!(
             (Spot::key(0, 0), Spot::key(0, 4), Spot::key(1, 0)),

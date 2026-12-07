@@ -34,7 +34,7 @@
 //! there wouldn't.
 //!
 //! A dropped pickup doesn't know its holder, so the hook's table lists each
-//! holder's [`Spot`]: its flag, what it drops and where it stands. A take
+//! holder's [`Spot`](zootr_hook::Spot): its flag, what it drops and where it stands. A take
 //! sets the nearest unpicked one dropping that name.
 
 use std::collections::{BTreeMap, HashMap};
@@ -42,11 +42,8 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{Byml, Romfs, murmur3};
-use zootr_hook::Spot;
 
-use crate::checks::{
-    self, DROP_ACTOR, Drop, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3,
-};
+use crate::checks::{self, Drop, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::{GameData, Op};
 use crate::graphs::logic;
@@ -58,6 +55,11 @@ use crate::pickups::{
     LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER, SKULLTULAS,
 };
 use crate::world::Presence;
+
+mod spots;
+
+use spots::FLYING_REACH;
+pub use spots::{alone, entries, spots};
 
 /// Pickups lying in place, which stand until picked only when dealt what
 /// might show a step at a time. Their key tracks the rest.
@@ -102,6 +104,8 @@ pub struct Holder {
     /// Whether its twin waits for the next map load after the take, as
     /// it has no key to copy onto the twin ([`hold`]).
     pub held: bool,
+    /// How far its drop may lie from it, in metres ([`Spot::far`](zootr_hook::Spot::far)).
+    pub far: u16,
 }
 
 /// What stands in a holder's place once it's picked.
@@ -196,7 +200,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         _ if NO_TWIN.contains(&c.hash) => After::Alone,
         _ => After::Twin(crate::known::hash(&placed_flag(c.hash))),
     };
-    let found: BTreeMap<u64, (After, crate::marks::Look)> = pieces
+    let found: BTreeMap<u64, (After, crate::marks::Look, u16)> = pieces
         .iter()
         .filter(|c| KINDS.iter().any(|k| k.holds(c)) || seats::holds(c) || lying(c))
         .filter(|c| {
@@ -205,14 +209,20 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         })
         .map(|c| {
             let look = crate::marks::look(crate::gifts::item_at(drops, c.hash, &c.item));
-            (c.hash, (after(c), look))
+            let far = if FLYING_POTS.holds(c) {
+                FLYING_REACH
+            } else {
+                0
+            };
+            (c.hash, (after(c), look, far))
         })
         .collect();
-    let holders = found.into_iter().map(|(hash, (after, look))| Holder {
+    let holders = found.into_iter().map(|(hash, (after, look, far))| Holder {
         hash,
         after,
         look,
         held: false,
+        far,
     });
     holders.collect()
 }
@@ -404,74 +414,16 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
     Ok(changed)
 }
 
-/// Each of `holders` placed in `root`, a Banc file's doc, as the hook's
-/// table lists it: by what it drops, or what it is when it drops nothing
-/// (Ruto's letter). A step's placement past a holder's own, or a boulder's
-/// seat, among `copies` by the placement each copies, ticks its holder's
-/// flag. A boulder itself holds nothing. Run once the fields are written,
-/// so each names the shuffled item.
-pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<Vec<Spot>> {
-    let holder = |placed: u64| {
-        let of = copies.iter().find(|(_, copy)| *copy == placed);
-        let hash = of.map_or(placed, |(of, _)| *of);
-        holders.iter().find(|h| h.hash == hash)
-    };
-    let mut out = Vec::new();
-    for actor in checks::actors(root)? {
-        let Some(placed) = hash_of(actor) else {
-            continue;
-        };
-        let Some(Holder {
-            hash,
-            after,
-            held: is_held,
-            ..
-        }) = holder(placed)
-        else {
-            continue;
-        };
-        if *after == After::Seated && placed == *hash {
-            continue;
-        }
-        let dynamic = actor.as_map()?.get(crate::checks::DYNAMIC);
-        let drop = dynamic.and_then(|d| str_field(d, DROP_ACTOR.get()));
-        let drop = drop.or_else(|| str_field(actor, GYAML));
-        let drop = drop.with_context(|| format!("holder {placed} is nothing"))?;
-        let at =
-            vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
-        out.push(Spot {
-            flag: murmur3(flag(*hash).as_bytes()),
-            name: Spot::name_hash(drop.as_bytes()),
-            at: at.map(|v| v.round() as i16),
-            placed,
-            twin: match after {
-                After::Twin(twin) => *twin,
-                _ => 0,
-            },
-            held: match is_held {
-                true => murmur3(held(*hash).as_bytes()),
-                false => 0,
-            },
-        });
-    }
-    Ok(out)
-}
-
-/// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
-/// [`Spot::key`].
-pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
-    (spots.iter().zip(0..))
-        .flat_map(|(s, i)| (0..).zip(s.words()).map(move |(w, v)| (Spot::key(i, w), v)))
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
     use ounce_formats::BymlDoc;
 
+    use zootr_hook::Spot;
+
     use super::*;
+    use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::gamedata;
     use crate::generate::Spot as Row;
@@ -490,7 +442,7 @@ mod tests {
     const ICE_BLUE: u64 = 6330430963809465220;
 
     /// Every one of `pieces` dealt something else than its own item.
-    fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Drop> {
+    pub(super) fn moved(pieces: &[ItemCheck]) -> HashMap<u64, Drop> {
         let other = |_| Drop::from("Obj_FakeDrop".to_string());
         pieces.iter().map(|c| (c.hash, other(c))).collect()
     }
@@ -504,7 +456,7 @@ mod tests {
         }
     }
 
-    fn pool() -> (ounce_formats::Romfs, Vec<ItemCheck>) {
+    pub(super) fn pool() -> (ounce_formats::Romfs, Vec<ItemCheck>) {
         let romfs = dev_dump().unwrap();
         let mut new_game = NewGame::rings();
         new_game.pots = true;
@@ -832,76 +784,6 @@ mod tests {
             let pot = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
             let gate = presence_of(pot).unwrap();
             assert_eq!((gate.flag, gate.negated), (got(hash), true));
-        }
-    }
-
-    #[test]
-    fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
-        let Some(_) = dev_dump() else { return };
-        let (romfs, pieces) = pool();
-        let holders = holders(&pieces, &moved(&pieces));
-        let rock = pieces.iter().find(|c| ROCKS.holds(c)).unwrap();
-        let mut doc = checks::load_banc(&romfs, &rock.file).unwrap();
-        let field = format!(
-            "{}.Dynamic.{}=Obj_FakeStandIn_001",
-            rock.hash,
-            DROP_ACTOR.get()
-        );
-        place(&mut doc.root, &holders).unwrap();
-        checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots(&doc.root, &holders, &[]).unwrap();
-        let mine = spots
-            .iter()
-            .find(|s| s.flag == murmur3(flag(rock.hash).as_bytes()))
-            .unwrap();
-        assert_eq!(mine.name, Spot::name_hash(b"Obj_FakeStandIn_001"));
-        let actors = checks::actors(&doc.root).unwrap();
-        let placed = actors
-            .iter()
-            .find(|a| hash_of(a) == Some(rock.hash))
-            .unwrap();
-        let at = vec3(placed, TRANSLATE).unwrap();
-        assert_eq!(mine.at, at.map(|v| v.round() as i16));
-        // Its take breaks its twin along with it.
-        let rock_holder = holders.iter().find(|h| h.hash == rock.hash).unwrap();
-        assert_eq!(After::Twin(mine.twin), rock_holder.after);
-        assert_eq!(mine.placed, rock.hash);
-        // Twins aren't listed: one spot per holder in the file. A boulder's
-        // is its seat's, placed with the seats.
-        let here = holders
-            .iter()
-            .filter(|h| h.after != After::Seated)
-            .filter(|h| {
-                pieces
-                    .iter()
-                    .any(|c| c.hash == h.hash && c.file == rock.file)
-            })
-            .count();
-        assert_eq!(spots.len(), here);
-    }
-
-    #[test]
-    fn each_spot_is_five_entries_the_hook_reads_back_by_index() {
-        let spot = |flag| Spot {
-            flag,
-            name: 7,
-            at: [-3, 0, 900],
-            placed: u64::MAX - u64::from(flag),
-            twin: u64::from(flag) << 40,
-            held: flag * 3,
-        };
-        let spots = [spot(1), spot(2)];
-        let entries = entries(&spots);
-        let keys: Vec<u32> = entries.iter().map(|e| e.0).collect();
-        assert_eq!(
-            keys,
-            (0..10)
-                .map(|k| zootr_hook::SPOT_KEY + k)
-                .collect::<Vec<_>>()
-        );
-        for (i, s) in (0..).zip(spots) {
-            let word = |w| entries.iter().find(|e| e.0 == Spot::key(i, w)).unwrap().1;
-            assert_eq!(Spot::from_words([0, 1, 2, 3, 4].map(word)), s);
         }
     }
 
