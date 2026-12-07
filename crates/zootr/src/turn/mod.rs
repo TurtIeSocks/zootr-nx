@@ -95,8 +95,8 @@ pub fn hold(session: &str) -> Result<()> {
 
 /// [`hold`] for a command that only reads the game: the hold's lease
 /// isn't renewed, so reads alone never keep a game from the queue. A
-/// named session may also read the game the maintainer plays, holding
-/// nothing (maintainer, 2026-12-07).
+/// named session may also read the game the maintainer plays or keeps,
+/// holding nothing (maintainer, 2026-12-07).
 pub fn sees(session: &str) -> Result<()> {
     holds(session, true)
 }
