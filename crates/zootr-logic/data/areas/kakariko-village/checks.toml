@@ -180,16 +180,10 @@ name = "Kak GS Above Impas House"
 # In the pen behind Impa's house, which only a drop off her roof reaches.
 # Only Kaepora Gaebora's ride from the trail's summit lands a child on the
 # roof, and he offers it once Link holds Din's Fire (the summit ride in
-# `map-child/links.toml`). Until the village goes live, its room files
-# aren't read, so this rule stands in for that way in.
+# `map-child/links.toml`).
 [[check]]
 hash = 17926402522258180222
 name = "Kak Impas House Freestanding PoH"
-place = "death-mountain-trail-child"
-era = "child"
-needs = "item:dins-fire"
-region = "death-mountain-trail-summit"
-setting = "freestanding"
 
 [[check]]
 hash = 13389209437182306002

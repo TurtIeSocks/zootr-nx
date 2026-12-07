@@ -80,9 +80,9 @@ why = "climb 8317653659948598468"
 [[link]]
 from = "b"
 to = "ab"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "c"
@@ -296,13 +296,13 @@ guess = true
 [[link]]
 from = "ab"
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "ab"
 to = "k"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: explosives or hammer"
+why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"

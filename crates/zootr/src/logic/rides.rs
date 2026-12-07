@@ -50,14 +50,17 @@ mod tests {
             return;
         };
         let trail = map::DEATH_MOUNTAIN_TRAIL_CHILD.get();
-        let kakariko = (map::KAKARIKO_VILLAGE_CHILD.get().to_owned(), Era::Child);
+        // The village's map, whichever of its parts the owl sets him on.
+        let kakariko = |(n, era): &(String, Era)| {
+            n.split('#').next() == Some(map::KAKARIKO_VILLAGE_CHILD.get()) && *era == Era::Child
+        };
         let mut din = Have::default();
         din.add(item::DIN_FIRE.get());
         let flies = |on: &[&str]| {
             let world = world(&romfs, on);
             (world.edges.iter())
                 .filter(|e| e.from.is_some_and(|f| world.places[f].0.starts_with(trail)))
-                .filter(|e| world.places[e.to] == kakariko)
+                .filter(|e| kakariko(&world.places[e.to]))
                 .filter(|e| !e.need.met(&Have::default(), Era::Child))
                 .any(|e| e.need.met(&din, Era::Child))
         };

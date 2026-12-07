@@ -1,0 +1,42 @@
+# The adult's village, until a playtest walks it.
+
+# Up the vines beside Impa's House to her roof, then over the rooftops
+# to the ledge at the back and into the cow pen. The navmesh has no arc
+# up there and the vines' placements carry no position of their own.
+[[link]]
+from = "-55.5,104.8,93.8"
+to = "-44.2,108.0,111.6"
+needs = "hookshot"
+via = "hookshot"
+why = "the Hookshot takes Link up the vines beside Impa's House to her roof, and across the rooftops to the ledge behind it, which opens into the cow pen"
+guess = true
+evidence = [
+    "guide (raw/game8/kakariko-village.md:36): use the Hookshot on the vines next to Impa's House, then jump to the roof",
+    "guide (raw/game8/kakariko-village.md:50): use your Hookshot as adult Link to climb the vines near the roof of Impa's house and reach this spot",
+    "guide (raw/thewayfinder/kakariko-village.md:355): as an adult, Hookshot across the rooftops, then go through the opening into the cow's pen",
+    "Archipelago: Kakariko Village reaches Kak Impas Rooftop with can_use(Hookshot), and the rooftop reaches Kak Impas Ledge with True",
+    "play (playtest 2026-12-06, a slot): the village floor at -55.5, 104.8, 93.8 is walked to from the entrance; the heart piece was taken in the pen at -44.2, 108.0, 111.6; the vines' placements all read the house's origin, so no run aimed at them",
+]
+
+# The windmill's ladder, from its floor up to the gallery that holds the
+# high chest. The navmesh bakes no arc along it.
+[[link]]
+from = "-4.7,104.64,43.6"
+to = "-4.7,120.98,42.2"
+needs = "always"
+via = "climb"
+why = "the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+guess = true
+evidence = [
+    "game data: the windmill ladder (placement 5561268801915069863) stands at -5.4, 117.9, 42.7, between the windmill's floor (y 104.6, part b at -4.7, 104.64, 43.6) and the gallery's lowest floor (part q at -4.7, 120.98, 42.2); logic explain puts the floors at y 120.9, 124.3 and 130.1 around the ladder and the chest (5.6, 130.2, 41.4) in that one part",
+    "the child's map gets its own climbs from the derive; this ladder has no arc in the adult's navmesh",
+]
+
+[[link]]
+from = "-4.7,120.98,42.2"
+to = "-4.7,104.64,43.6"
+needs = "always"
+via = "climb"
+why = "back down the windmill's ladder"
+guess = true
+evidence = ["the same ladder"]

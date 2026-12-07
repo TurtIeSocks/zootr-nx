@@ -136,6 +136,11 @@ key = "ab"
 at = "-21.378906,102.12109,67.01627"
 why = "derived: a walk of 19 faces"
 
+[[part]]
+key = "ac"
+at = "-33.729168,107.390625,7.684896"
+why = "derived: a walk of 6 faces"
+
 [[exit]]
 hash = 0x81304360
 name = "Graveyard Adult Grave Yard Kakariko Side"

@@ -796,6 +796,7 @@ pub(super) mod tests {
                 "goron-city",
                 "graveyard",
                 "hyrule-castle",
+                "kakariko-village",
                 "kokiri-forest",
                 "lost-woods",
                 "market",
