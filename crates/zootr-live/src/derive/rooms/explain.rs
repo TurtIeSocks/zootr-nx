@@ -9,7 +9,10 @@ use std::path::PathBuf;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use super::{Floor, Scope, kinds_by_hash, label::path_of};
+use super::{
+    Floor, Scope, kinds_by_hash,
+    label::{GAP, path_of},
+};
 use crate::nav::graph::{Cross, Graph, Via, dist};
 use crate::nav::picture::{Picture, Rgb, cut};
 use crate::rules::Book;
@@ -82,6 +85,7 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
         let graph = floor.level.graph();
         let labels = floor.labels(&graph, |_| false);
         let room = &labels.room;
+        let gaps = graph.gaps(GAP);
         if let Some(at) = ask.at {
             let near: Vec<usize> = (0..graph.centers.len())
                 .filter(|&f| dist(graph.centers[f], at) <= ask.within)
@@ -132,6 +136,26 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
                         "  to face {} (room {}): {how}{by}",
                         arc.to,
                         show(room[arc.to])
+                    )?;
+                }
+                for hop in gaps.iter().filter(|h| h.from == f) {
+                    let by: Vec<String> = (floor.on_way(&[hop.leave, hop.land]).iter())
+                        .map(|(h, k)| format!("{} {h}", k.name))
+                        .collect();
+                    let by = if by.is_empty() {
+                        String::new()
+                    } else {
+                        format!(", through {}", by.join(", "))
+                    };
+                    writeln!(
+                        out,
+                        "  to face {} (room {}): gap, from {:.1}, {:.1} to {:.1}, {:.1}{by}",
+                        hop.to,
+                        show(room[hop.to]),
+                        hop.leave[0],
+                        hop.leave[2],
+                        hop.land[0],
+                        hop.land[2]
                     )?;
                 }
             }
