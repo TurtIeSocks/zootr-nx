@@ -2,9 +2,9 @@
 
 [[link]]
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 to = "e"
@@ -37,16 +37,16 @@ guess = true
 [[link]]
 from = "d"
 to = 3
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 from = "d"
 to = "c"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 from = "e"

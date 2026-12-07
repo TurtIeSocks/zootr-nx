@@ -8,9 +8,9 @@ why = "drop 3.2 m"
 
 [[link]]
 to = "f"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 to = "i"
@@ -53,16 +53,16 @@ guess = true
 [[link]]
 from = "f"
 to = 1
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 from = "f"
 to = "g"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 from = "i"

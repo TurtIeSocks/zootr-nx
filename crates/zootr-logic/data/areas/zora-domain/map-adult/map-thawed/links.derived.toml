@@ -2,9 +2,9 @@
 
 [[link]]
 to = "b"
-needs = "explosives or hammer"
+needs = "smash"
 via = "fall"
-why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: explosives or hammer"
+why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 
 [[link]]
 to = "c"
