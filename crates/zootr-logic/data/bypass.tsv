@@ -64,9 +64,9 @@ graveyard	5311975875436508504	adult	push	1e	open
 ice-cavern	6080385011425235023	adult	flag:#3e9fae66	10	open		
 ice-cavern	8075604269458561056	adult	flag:#3e9fae66	10	open		
 inside-ganons-castle	13270606936311844433	adult	small-key	63	open		
-jabu-jabu	2585183189913946432	child	flag:#76f26ef4	12	open		
-jabu-jabu	6792720254509992606	child	flag:#eddaa0bd	14	open		
-jabu-jabu	13800759749904197688	child	flag:#f6412c4b	1,18	open		
+jabu-jabu	2585183189913946432	child	flag:#76f26ef4	12	ok	the shutters lock Link in the bubble room until its Shaboms are popped; their link leads back out to the tentacle hub, which Link reaches from Ruto's hole room	guides (raw/zeldadungeon/jabu-jabu.md:100-106, raw/game8/jabu-jabu.md:113): the bubble room is an optional room off the hub's north side, cleared for the Compass; Ship: the bubble room (Fork North West) is left only once its Shaboms die, and the hub (Forked Corridor) is entered from the holes room; game data: the link citing the shutters that logic takes leads from room 12 to room 7
+jabu-jabu	6792720254509992606	child	flag:#eddaa0bd	14	ok	the map room is reached by dropping through the holes above it, and the scrub room by dropping into the water under the first big room; the map room's door to the scrub room opens only on its own ceiling switch	guides (raw/zeldadungeon/jabu-jabu.md:86-90, raw/game8/jabu-jabu.md:191): Link falls through Ruto's hole and drops into the room with the water switch and the Dungeon Map, and its ceiling target opens the door to the scrub's room; Ship: the Lift Room drops into the Water Switch Room South with no need, and the holes room into the Water Switch Room North's ledge
+jabu-jabu	13800759749904197688	child	flag:#f6412c4b	1,18	ok	the lift's ride links the first big room and the scrub room below it, both reached without it: the big room from the entrance, the scrub room by dropping into its water	guides (raw/zeldadungeon/jabu-jabu.md:84-90): the entrance's ceiling target opens the way on, and from the scrub's room the ceiling target brings the platform down to ride back up; Ship: the Lift Room drops into the Water Switch Room South with no need, and the switch there brings the lift back
 kakariko-village	14243377413309599618	child	child	3v,3w	open		
 shadow-temple	4557136689105715861	adult	small-key	12,9c	open		
 shadow-temple	5189774182790692684	adult	flag:#022fae3d	3	open		
