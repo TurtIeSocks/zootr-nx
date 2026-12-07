@@ -1,0 +1,224 @@
+//! The hook's table of holders ([`Spot`]): what each drops, where it
+//! stands and how far its drop may lie, so a take finds the holder it
+//! dropped from.
+
+use std::collections::HashMap;
+
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, murmur3};
+use zootr_hook::Spot;
+
+use super::{After, Holder, flag, held};
+use crate::checks::{self, DROP_ACTOR, GYAML, TRANSLATE, hash_of, str_field, vec3};
+
+/// How far, in metres, a flying pot's drop may lie from where it stood
+/// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
+/// reach anywhere. It flies at Link and breaks where it hits him: in the
+/// Spirit Temple's lobby that's up to 20 m from its stand, by the door,
+/// and further when it misses him and flies on to the wall.
+pub(super) const FLYING_REACH: u16 = 32;
+
+/// Each of `holders` placed in `root`, a Banc file's doc, as the hook's
+/// table lists it: by what it drops, or what it is when it drops nothing
+/// (Ruto's letter). A step's placement past a holder's own, or a boulder's
+/// seat, among `copies` by the placement each copies, ticks its holder's
+/// flag. A boulder itself holds nothing. Run once the fields are written,
+/// so each names the shuffled item.
+pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<Vec<Spot>> {
+    let holder = |placed: u64| {
+        let of = copies.iter().find(|(_, copy)| *copy == placed);
+        let hash = of.map_or(placed, |(of, _)| *of);
+        holders.iter().find(|h| h.hash == hash)
+    };
+    let mut out = Vec::new();
+    for actor in checks::actors(root)? {
+        let Some(placed) = hash_of(actor) else {
+            continue;
+        };
+        let Some(Holder {
+            hash,
+            after,
+            held: is_held,
+            far,
+            ..
+        }) = holder(placed)
+        else {
+            continue;
+        };
+        if *after == After::Seated && placed == *hash {
+            continue;
+        }
+        let dynamic = actor.as_map()?.get(crate::checks::DYNAMIC);
+        let drop = dynamic.and_then(|d| str_field(d, DROP_ACTOR.get()));
+        let drop = drop.or_else(|| str_field(actor, GYAML));
+        let drop = drop.with_context(|| format!("holder {placed} is nothing"))?;
+        let at =
+            vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
+        out.push(Spot {
+            flag: murmur3(flag(*hash).as_bytes()),
+            name: Spot::name_hash(drop.as_bytes()),
+            at: at.map(|v| v.round() as i16),
+            placed,
+            twin: match after {
+                After::Twin(twin) => *twin,
+                _ => 0,
+            },
+            held: match is_held {
+                true => murmur3(held(*hash).as_bytes()),
+                false => 0,
+            },
+            far: *far,
+        });
+    }
+    Ok(out)
+}
+
+/// Let each of `spots` whose drop is a stand-in built for its holder
+/// alone, among `stand_ins` (holder, actor), reach any distance
+/// ([`zootr_hook::ANYWHERE`]): no other drop in the game bears its name,
+/// so a take needn't ask where it lies. One sharing its 16-bit name hash
+/// with another spot keeps its reach.
+pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
+    let built: std::collections::HashSet<u16> = (stand_ins.iter())
+        .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
+        .collect();
+    let mut count = HashMap::<u16, usize>::new();
+    for s in spots.iter() {
+        *count.entry(s.name).or_default() += 1;
+    }
+    for s in spots.iter_mut() {
+        if built.contains(&s.name) && count[&s.name] == 1 {
+            s.far = zootr_hook::ANYWHERE;
+        }
+    }
+}
+
+/// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
+/// [`Spot::key`].
+pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
+    (spots.iter().zip(0..))
+        .flat_map(|(s, i)| (0..).zip(s.words()).map(move |(w, v)| (Spot::key(i, w), v)))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{moved, pool};
+    use super::super::{holders, place};
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::pickups::{FLYING_POTS, POTS, ROCKS};
+
+    #[test]
+    fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
+        let Some(_) = dev_dump() else { return };
+        let (romfs, pieces) = pool();
+        let holders = holders(&pieces, &moved(&pieces));
+        let rock = pieces.iter().find(|c| ROCKS.holds(c)).unwrap();
+        let mut doc = checks::load_banc(&romfs, &rock.file).unwrap();
+        let field = format!(
+            "{}.Dynamic.{}=Obj_FakeStandIn_001",
+            rock.hash,
+            DROP_ACTOR.get()
+        );
+        place(&mut doc.root, &holders).unwrap();
+        checks::set_fields(&mut doc.root, &[field]).unwrap();
+        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let mine = spots
+            .iter()
+            .find(|s| s.flag == murmur3(flag(rock.hash).as_bytes()))
+            .unwrap();
+        assert_eq!(mine.name, Spot::name_hash(b"Obj_FakeStandIn_001"));
+        let actors = checks::actors(&doc.root).unwrap();
+        let placed = actors
+            .iter()
+            .find(|a| hash_of(a) == Some(rock.hash))
+            .unwrap();
+        let at = vec3(placed, TRANSLATE).unwrap();
+        assert_eq!(mine.at, at.map(|v| v.round() as i16));
+        // Its take breaks its twin along with it.
+        let rock_holder = holders.iter().find(|h| h.hash == rock.hash).unwrap();
+        assert_eq!(After::Twin(mine.twin), rock_holder.after);
+        assert_eq!(mine.placed, rock.hash);
+        // Twins aren't listed: one spot per holder in the file. A boulder's
+        // is its seat's, placed with the seats.
+        let here = holders
+            .iter()
+            .filter(|h| h.after != After::Seated)
+            .filter(|h| {
+                pieces
+                    .iter()
+                    .any(|c| c.hash == h.hash && c.file == rock.file)
+            })
+            .count();
+        assert_eq!(spots.len(), here);
+    }
+
+    #[test]
+    fn a_flying_pot_reaches_further_than_a_pot_beside_it() {
+        let Some(_) = dev_dump() else { return };
+        let (romfs, pieces) = pool();
+        let holders = holders(&pieces, &moved(&pieces));
+        let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
+        let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
+        place(&mut doc.root, &holders).unwrap();
+        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let far = |hash| spots.iter().find(|s| s.placed == hash).unwrap().far;
+        assert_eq!(far(flying.hash), FLYING_REACH);
+        let pot = (pieces.iter())
+            .find(|c| POTS.holds(c) && c.file == flying.file)
+            .unwrap();
+        assert_eq!(far(pot.hash), 0);
+    }
+
+    #[test]
+    fn a_stand_in_its_spot_alone_drops_reaches_anywhere() {
+        let spot = |flag, name: &str, far| Spot {
+            flag,
+            name: Spot::name_hash(name.as_bytes()),
+            at: [0, 0, 0],
+            placed: flag.into(),
+            twin: 0,
+            held: 0,
+            far,
+        };
+        let mut spots = [
+            spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
+            spot(2, "Obj_FakeStandIn_002", 0),
+            spot(3, "Obj_FakeStandIn_002", 0),
+            spot(4, "Obj_FakeGreen", FLYING_REACH),
+        ];
+        let stand_ins = ["Obj_FakeStandIn_001", "Obj_FakeStandIn_002"].map(|a| (9, a.into()));
+        alone(&mut spots, &stand_ins);
+        let far: Vec<u16> = spots.iter().map(|s| s.far).collect();
+        // Two spots sharing a name keep their reach, and a vanilla drop
+        // only one spot holds can still drop elsewhere.
+        assert_eq!(far, [zootr_hook::ANYWHERE, 0, 0, FLYING_REACH]);
+    }
+
+    #[test]
+    fn each_spot_is_five_entries_the_hook_reads_back_by_index() {
+        let spot = |flag| Spot {
+            flag,
+            name: 7,
+            at: [-3, 0, 900],
+            placed: u64::MAX - u64::from(flag),
+            twin: u64::from(flag) << 40,
+            held: flag * 3,
+            far: flag as u16 * 5,
+        };
+        let spots = [spot(1), spot(2)];
+        let entries = entries(&spots);
+        let keys: Vec<u32> = entries.iter().map(|e| e.0).collect();
+        assert_eq!(
+            keys,
+            (0..10)
+                .map(|k| zootr_hook::SPOT_KEY + k)
+                .collect::<Vec<_>>()
+        );
+        for (i, s) in (0..).zip(spots) {
+            let word = |w| entries.iter().find(|e| e.0 == Spot::key(i, w)).unwrap().1;
+            assert_eq!(Spot::from_words([0, 1, 2, 3, 4].map(word)), s);
+        }
+    }
+}
