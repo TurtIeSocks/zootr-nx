@@ -1,7 +1,7 @@
 The control card: what each button does in the game.
 
 - Left stick: walk. It follows the camera.
-- A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. Beside a pot, rock or bush: lift it (hold A about 1.5 s for a rock). While holding something: throw.
+- A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. Beside a pot, rock or bush: lift it (hold A about 1.5 s for a rock), even while moving, so start a roll away from pots. While holding something: throw.
 - B: put away what's in hand, bombs too. It doesn't break or drop a pot.
 - X: hop. It fires nothing, aiming or not.
 - Y: sword. Held: spin attack. It breaks a pot in place.
