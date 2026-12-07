@@ -82,7 +82,8 @@ fn taken(lies: bool, item: &str) -> bool {
 pub const NO_TWIN: [u64; 1] = [16954699510563627060];
 
 /// How far, in metres, a flying pot's drop may lie from where it stood
-/// ([`Spot::far`]). It flies at Link and breaks where it hits him: in the
+/// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
+/// reach anywhere. It flies at Link and breaks where it hits him: in the
 /// Spirit Temple's lobby that's up to 20 m from its stand, by the door,
 /// and further when it misses him and flies on to the wall.
 const FLYING_REACH: u16 = 32;
@@ -471,6 +472,26 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
         });
     }
     Ok(out)
+}
+
+/// Let each of `spots` whose drop is a stand-in built for its holder
+/// alone, among `stand_ins` (holder, actor), reach any distance
+/// ([`zootr_hook::ANYWHERE`]): no other drop in the game bears its name,
+/// so a take needn't ask where it lies. One sharing its 16-bit name hash
+/// with another spot keeps its reach.
+pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
+    let built: std::collections::HashSet<u16> = (stand_ins.iter())
+        .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
+        .collect();
+    let mut count = HashMap::<u16, usize>::new();
+    for s in spots.iter() {
+        *count.entry(s.name).or_default() += 1;
+    }
+    for s in spots.iter_mut() {
+        if built.contains(&s.name) && count[&s.name] == 1 {
+            s.far = zootr_hook::ANYWHERE;
+        }
+    }
 }
 
 /// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
@@ -911,6 +932,31 @@ mod tests {
             .find(|c| POTS.holds(c) && c.file == flying.file)
             .unwrap();
         assert_eq!(far(pot.hash), 0);
+    }
+
+    #[test]
+    fn a_stand_in_its_spot_alone_drops_reaches_anywhere() {
+        let spot = |flag, name: &str, far| Spot {
+            flag,
+            name: Spot::name_hash(name.as_bytes()),
+            at: [0, 0, 0],
+            placed: flag.into(),
+            twin: 0,
+            held: 0,
+            far,
+        };
+        let mut spots = [
+            spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
+            spot(2, "Obj_FakeStandIn_002", 0),
+            spot(3, "Obj_FakeStandIn_002", 0),
+            spot(4, "Obj_FakeGreen", FLYING_REACH),
+        ];
+        let stand_ins = ["Obj_FakeStandIn_001", "Obj_FakeStandIn_002"].map(|a| (9, a.into()));
+        alone(&mut spots, &stand_ins);
+        let far: Vec<u16> = spots.iter().map(|s| s.far).collect();
+        // Two spots sharing a name keep their reach, and a vanilla drop
+        // only one spot holds can still drop elsewhere.
+        assert_eq!(far, [zootr_hook::ANYWHERE, 0, 0, FLYING_REACH]);
     }
 
     #[test]

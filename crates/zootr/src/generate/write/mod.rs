@@ -372,6 +372,7 @@ pub fn write_mod(
     let (actors, mut spots) = maps.finish(&mut builder)?;
     spots.extend(parts.fish.spots.iter().copied());
     // Last, once every holder's spot is known.
+    picked::alone(&mut spots, &stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
     // After the reveal renames the landings' arrival events.

@@ -5,8 +5,12 @@
 use crate::table::fnv;
 
 /// How far a drop may lie from its holder, in metres: a pot thrown breaks
-/// where it lands. A spot may reach further ([`Spot::reach`]).
+/// where it lands. A spot may reach further ([`Spot::far`]).
 pub const REACH: f32 = 8.0;
+
+/// A [`Spot::far`] that reaches any distance: its drop's name is its own,
+/// so the name alone finds it.
+pub const ANYWHERE: u16 = u16::MAX;
 
 /// The holder whose drop Link just took: `name`, lying `at`. The nearest
 /// of `spots` within its reach that drops that name, of those not yet
@@ -46,7 +50,8 @@ pub const SPOT_KEY: u32 = 0xa5b7_e07e;
 /// placement and its twin's (0 for none), whose keys
 /// ([`crate::keys`]) the take keeps alike, the Bool that holds a
 /// keyless holder's twin back until the next map load (0 for none), and
-/// how far its drop may lie, in whole metres (0 for [`REACH`]). The seed
+/// how far its drop may lie, in whole metres (0 for [`REACH`], or
+/// [`ANYWHERE`]). The seed
 /// writes each as unsaved UInt64s in GameData, at [`Spot::key`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
@@ -105,6 +110,7 @@ impl Spot {
     fn reach(&self) -> f32 {
         match self.far {
             0 => REACH,
+            ANYWHERE => f32::INFINITY,
             far => f32::from(far),
         }
     }
@@ -239,6 +245,20 @@ pub(crate) mod tests {
         };
         assert_eq!(take([30.0, 0.0, 10.0]), Some(flying));
         assert_eq!(take([35.0, 0.0, 10.0]), None);
+        // A spot whose drop is its own takes it from anywhere.
+        let mut own = flying;
+        own.far = ANYWHERE;
+        let own = Spot::from_words(own.words());
+        let take = |at| {
+            nearest(
+                [own].into_iter(),
+                b"Obj_FakeGreen",
+                at,
+                |_| false,
+                |_| false,
+            )
+        };
+        assert_eq!(take([-30000.0, 0.0, 30000.0]), Some(own));
         // Nearer spots still come first.
         let spots = [SPOTS[1], flying].into_iter();
         let ticked = nearest(
