@@ -1,0 +1,57 @@
+# Ruto's letter, in its bottle at the bottom of the lake.
+[[check]]
+hash = 474136620438465634
+needs = "silver-scale"
+why = "a dive to the bottle on the lake's floor, deeper than a swimmer reaches without the Silver Scale"
+guess = true
+evidence = [
+    "Archipelago: LH Underwater Item asks the child to dive (a scale); Ship the same",
+]
+
+# The Gold Skulltula on the ranch house's wall, out of a blade's reach.
+[[check]]
+hash = 15889002414176907668
+needs = "kill-gold-skulltula-far"
+why = "it clings high on the ranch house's left wall at night; the guide fetches it with the Boomerang"
+guess = true
+evidence = [
+    "guide (raw/game8/lon-lon-ranch.md:34): look up at the wall of the house on the left side; you'll need the Boomerang to obtain the token",
+    "Archipelago: LLR GS House Window asks the Boomerang; Ship the same",
+]
+
+# The drawbridge grotto's scrub sells its heart piece only once the adult
+# has read Fairy Note 07 (the password) and the child says it.
+[[check]]
+hash = 10364468093017215295
+part = "ad"
+needs = "event:field-note-07"
+why = "its flow (the business scrub's first talk) asks the field note 7 flag before the password quiz; the note (Hrl Field Note 07, 50.4, 149.4, 18.3) is placed only in the adult's map"
+evidence = [
+    "flagmap: the field note 7 flag is written by the field notes' common flow and read by the business scrub's first talk (#377, #428)",
+    "guide (raw/ign/grottos.md:79): to get the password, examine the Fairy Thought on the tree outside the grotto as Adult Link, then come back as Young Link",
+    "docs/research/remake-collectibles.md #5: adult reads the password on a tree's Fairy Note, child bombs the ground, gives it",
+]
+
+# The Fairy Note chest by Gerudo Valley gives to the child only once the
+# adult has read the note inside it.
+[[check]]
+hash = 2967378296224661060
+needs = "event:field-note-11"
+why = "the note 11 chest's flow reads the field note 11 flag; unread, the chest opens empty and Navi talks. The note (Hrl Field Note 11, -211.5, 135.0, 138.6) is placed only in the adult's map"
+evidence = [
+    "flagmap: the field note 11 flag read by the note 11 chest's talk (#0)",
+    "zootr-live sweep/plan/room.rs NOTED: the field's note chest gives only to a child, once its note is read",
+    "docs/research/remake-collectibles.md #4: adult reads a Fairy Note in the open chest, child opens it",
+]
+
+# The silo's chest, 11 m up on the ruined tower's top: a Hookshot pull to
+# the vines, then the climb. No floor reaches it.
+[[check]]
+hash = 17445672702269453589
+needs = "hookshot"
+why = "on the ruined tower's top, 11 m above the silo floor: the Hookshot pulls Link to the vines and he climbs them"
+guess = true
+evidence = [
+    "raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:129: hookshot up to the vines and climb the tower to find a small Treasure Chest with a Business Seed",
+    "Played 2026-12-06 (hf-child-open Q2): no ladder, climb or way up for the child; play tools found no route",
+]

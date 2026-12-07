@@ -456,9 +456,10 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), [format!("try 1 of {TRIES}")]);
     }
 
-    /// Hyrule Field's grotto pond crate in the child's map: the Iron
-    /// Boots, which only an adult wears. Unreachable, but not listed.
-    const CHILD_CRATE: u64 = 13505816572168486267;
+    /// A red boulder by the Fire Temple in the child's Death Mountain
+    /// Crater: the Megaton Hammer, which only an adult swings. Unreachable,
+    /// but not listed.
+    const CHILD_BOULDER: u64 = 5416806354710087510;
     /// Gerudo Valley's rock past the big bridge in the child's map, listed
     /// impossible: the bridge's gate is shut in the child's map.
     const CHILD_ROCK: u64 = 239101719535991464;
@@ -500,13 +501,13 @@ mod tests {
         let gone = impossible(&world, &checks, &full, &start);
         assert!(gone.contains(&CHILD_ROCK), "a place no age reaches");
         assert!(
-            !gone.contains(&CHILD_CRATE)
-                && !provable(&world, &checks, &full, &start).contains(&CHILD_CRATE),
+            !gone.contains(&CHILD_BOULDER)
+                && !provable(&world, &checks, &full, &start).contains(&CHILD_BOULDER),
             "unreachable but unlisted: a gap never pins an item"
         );
         let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
         assert!(kept.free.iter().all(|c| c.hash != CHILD_ROCK), "it left");
-        assert!(kept.free.iter().any(|c| c.hash == CHILD_CRATE));
+        assert!(kept.free.iter().any(|c| c.hash == CHILD_BOULDER));
         assert!(kept.kept.contains(&CHILD_ROCK));
         let own = (kept.placed.iter())
             .find(|p| p.check.hash == CHILD_ROCK)

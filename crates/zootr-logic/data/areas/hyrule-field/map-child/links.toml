@@ -1,0 +1,22 @@
+
+# Into the crawlspace on the south-west shore, where the Gold Skulltula
+# waits in a small cave. The derive finds no way through its mouth.
+[[link]]
+from = "-283.6,130.91,592.4"
+to = "-288.2,130.94,594.1"
+needs = "always"
+via = "crawl"
+why = "from the shore the child crawls through the crawlspace into the small cave with the Gold Skulltula"
+guess = true
+evidence = [
+    "guide (raw/game8/lake-hylia.md:34): swim towards the islet southwest of Lake Hylia until you reach a crawlspace; head inside the small cavern to find the Gold Skulltula",
+    "logic explain: the shore (part am, reached by swims) and the cave's floor (part br, 312 faces, no arc in or out) lie 3.7 m apart",
+]
+
+[[link]]
+from = "-288.2,130.94,594.1"
+to = "-283.6,130.91,592.4"
+needs = "always"
+via = "crawl"
+why = "back out through the crawlspace to the shore"
+guess = true

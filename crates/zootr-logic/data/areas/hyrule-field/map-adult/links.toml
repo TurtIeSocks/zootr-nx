@@ -1,0 +1,85 @@
+# The adult's Hyrule Field and Lake Hylia, until a playtest walks them.
+
+# Into the Lakeside Laboratory's pool: the Iron Boots sink the adult from
+# the lab's floor to the pool's bottom, where the crate and the dive's
+# rupees lie.
+[[link]]
+from = "-170.2,137.76,423.3"
+to = "-175.78,128.44,415.64"
+needs = "iron-boots"
+via = "sink"
+why = "the lab's pool is 9 m deep (its floor 137.8, the bottom 128.4); the Iron Boots sink the adult to the crate and the rupees on its bottom"
+guess = true
+evidence = [
+    "Archipelago: LH Lab Dive's rupees and the lab's crate Skulltula ask the Iron Boots for the adult; Ship asks them for the lab's crate",
+    "data: logic explain finds the pool's bottom swum faces at 128.44 around the crate (-175.1, 128.5, 415.6) and the rupees",
+]
+
+# Back up from the pool's bottom: boots off, Link floats up and swims to
+# the edge.
+[[link]]
+from = "-175.78,128.44,415.64"
+to = "-170.2,137.76,423.3"
+needs = "swim"
+via = "swim"
+why = "with the boots off Link floats up the 9 m to the surface and swims to the lab's floor"
+guess = true
+evidence = [
+    "the same pool's dive, read by Archipelago as a swim (LH Lab Dive)",
+]
+
+# Up the lab from its roof, where the bean plant and Pierre's hookshot
+# land, to the top where the heart piece sits (21 m higher).
+[[link]]
+from = "-167.01,141.85,425.28"
+to = "-175.8,163.27,423.07"
+needs = "always"
+via = "climb"
+why = "from the lab's roof Link climbs the building to its top and the heart piece; the navmesh has no climb there"
+guess = true
+evidence = [
+    "guide (raw/game8/lake-hylia.md:52): ride the plant up to the roof, and climb the building to get the Heart Piece",
+    "guide (guides/lake-hylia.md:14): HP-29 Laboratory Rooftop needs the adult with a Magic Bean, or the Scarecrow's Song and the Hookshot",
+    "Archipelago: LH Freestanding PoH asks the adult with the Scarecrow or a planted bean; Ship the same",
+]
+
+# From the lab's side, the Hookshot to Pierre lands Link on the lab's roof.
+# Where Link stands to fire is untested: the rule is the references'.
+[[link]]
+from = "-171.7,137.76,416.3"
+to = "-167.01172,141.8457,425.28125"
+needs = "scarecrow"
+via = "hookshot"
+why = "the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/heart-pieces.md:297-299): summon Pierre with the Scarecrow's Song and Hookshot to him; Adult Link, Magic Bean, or Scarecrow's Song and Hookshot",
+    "guide (raw/game8/lake-hylia.md:93): Scarecrow 11, Heart Piece, found by the scaffolding under the research lab",
+    "Archipelago: LH Freestanding PoH asks is_adult and (can_use(Scarecrow) or here(can_plant_bean)); Ship the same",
+    "Played 2026-12-06 (hf-adult-lake Q1): Pierre called by his event; the Hookshot fell short from the lake's ground 23 m away, so a pull from 9.7 m stays untested",
+    "logic explain: the main walk's collision floor at -171.7, 137.8, 416.3 is the nearest to the marker, at the lab floor's height, so it may lie inside the lab; the first `from` (-175.8, 128.4, 415.6) was the floor of the lab's tank, under water",
+]
+
+# The islet south-west of the main island, by a gossip stone. The adult's
+# lake stays drained, its islets cliffs over the dry bed, until the Water
+# Temple's boss falls and the lake fills again. Then Link swims over.
+[[link]]
+from = "-283.9,130.95,592.1"
+to = "-227.7,131.68,581.3"
+needs = "swim and beat:morpha"
+via = "swim"
+why = "with the lake filled again, Link swims from the south-west shore to the islet"
+guess = true
+evidence = [
+    "Ship of Harkinian: the island's sun fairy asks the swim and, for an adult, the Water Temple cleared (LOGIC_WATER_TEMPLE_CLEAR)",
+    "game data: the lake's water planes are dynamic, the full lake's at y 132.6 and the drained lake's at 112.5; the islet's floor stands at 131.5",
+    "logic explain: the shore (main walk) and the islet (part cj, 126 faces, no arc in or out) are 57 m apart across the lake",
+]
+
+[[link]]
+from = "-227.7,131.68,581.3"
+to = "-283.9,130.95,592.1"
+needs = "swim"
+via = "swim"
+why = "back to the shore across the filled lake"
+guess = true
