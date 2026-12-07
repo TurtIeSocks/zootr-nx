@@ -343,7 +343,7 @@ fn play<I: Input>(
     let (mut samples, mut shots, mut next, mut cut) = (Vec::new(), Vec::new(), 0, false);
     let mut begun = Instant::now();
     loop {
-        let t = begun.elapsed().as_secs_f32();
+        let mut t = begun.elapsed().as_secs_f32();
         while let Some((at, cue)) = cues.get(next).filter(|(at, _)| *at <= t) {
             match cue {
                 Cue::Line(line) => input.queue(line)?,
@@ -354,6 +354,10 @@ fn play<I: Input>(
                     shots.push((*at, to));
                 }
             }
+            // A cue that went out late moves the steps' clock with it, so the
+            // next one waits its gap from this one however slow the machine.
+            begun += Instant::now().saturating_duration_since(begun + Duration::from_secs_f32(*at));
+            t = *at;
             next += 1;
         }
         if !cut {
@@ -633,8 +637,9 @@ mod tests {
         assert!(err.is::<Unpicked>(), "{err}");
     }
 
-    /// An input that notes when each control line was queued.
-    struct Stamped(Vec<Instant>);
+    /// An input that notes when each control line went out. Its second line
+    /// takes the stall to go out, as on a loaded machine.
+    struct Stamped(Vec<Instant>, Duration);
 
     impl Input for Stamped {
         fn running(&self) -> bool {
@@ -662,6 +667,9 @@ mod tests {
         }
 
         fn queue(&mut self, _: &str) -> Result<()> {
+            if self.0.len() == 1 {
+                std::thread::sleep(self.1);
+            }
             self.0.push(Instant::now());
             Ok(())
         }
@@ -675,16 +683,31 @@ mod tests {
             slow: Duration::from_millis(300),
             ..Menu::after(0)
         };
-        let mut input = Stamped(vec![]);
+        let mut input = Stamped(vec![], Duration::ZERO);
         pressed(&menu, &mut input, &steps, 0.0).unwrap();
-        let gaps: Vec<_> = input
-            .0
+        assert_spaced(&input.0);
+    }
+
+    #[test]
+    fn a_line_that_goes_out_late_doesnt_bunch_the_next() {
+        let steps = ["A~0.05", "wait~0.05", "A~0.05", "wait~0.05", "A~0.05"]
+            .map(|s| Step::parse(s).unwrap());
+        let (eyes, _) = sim::start([0.0; 3], 0.0);
+        let mut input = Stamped(vec![], Duration::from_millis(150));
+        pressed(&eyes, &mut input, &steps, 0.0).unwrap();
+        assert_spaced(&input.0);
+    }
+
+    /// Each gap between the lines is at least the 0.1 s the steps ask, less
+    /// a millisecond for the clock's rounding to f32 seconds.
+    fn assert_spaced(stamps: &[Instant]) {
+        let gaps: Vec<_> = stamps
             .windows(2)
             .map(|w| (w[1] - w[0]).as_secs_f32())
             .collect();
         assert_eq!(gaps.len(), 2);
         for gap in gaps {
-            assert!(gap >= 0.05, "the steps ask 0.1 s between cues: {gap}");
+            assert!(gap >= 0.099, "the steps ask 0.1 s between cues: {gap}");
         }
     }
 }
