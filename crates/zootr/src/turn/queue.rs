@@ -44,6 +44,16 @@ pub struct Game {
     pub baked: Option<String>,
 }
 
+/// The session the maintainer keeps her own game for.
+const MAINTAINER: &str = "maintainer";
+
+impl Game {
+    /// Whether it's the maintainer's: she plays it, or keeps it for herself.
+    fn hers(&self) -> bool {
+        self.maintainer || self.reserved.as_deref() == Some(MAINTAINER)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Hold {
     pub session: String,
@@ -301,7 +311,7 @@ impl Queue {
     pub fn look(&mut self, session: &str, here: &str) -> Result<String> {
         let held = self.holding(session, here, None);
         match held {
-            Err(_) if self.games.iter().any(|g| g.maintainer && g.name == here) => Ok(here.into()),
+            Err(_) if self.games.iter().any(|g| g.hers() && g.name == here) => Ok(here.into()),
             held => held,
         }
     }
@@ -681,6 +691,18 @@ mod tests {
         q.join("a", "", false, false, None, 2).unwrap();
         assert_eq!(granted(&mut q, 2), [pair("a", "far")]);
         assert!(q.look("x", "far").is_err(), "another session's game");
+    }
+
+    #[test]
+    fn any_session_may_look_at_the_game_the_maintainer_keeps() {
+        let mut q = queue();
+        q.reserve("near", Some(MAINTAINER)).unwrap();
+        assert_eq!(q.look("x", "near").unwrap(), "near");
+        assert!(q.renew("x", "near", 1).is_err(), "never a write");
+        q.reserve("near", Some("a")).unwrap();
+        assert!(q.look("x", "near").is_err(), "kept for a session");
+        q.reserve("near", None).unwrap();
+        assert!(q.look("x", "near").is_err(), "a free game");
     }
 
     #[test]
