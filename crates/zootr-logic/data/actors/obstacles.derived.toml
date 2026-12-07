@@ -1090,6 +1090,22 @@ why = "its name; its pack says nothing; name `GlassTruth`: opens"
 guess = true
 
 [[kind]]
+hash = 0xbabc10c4
+name = "Tombstone A 01"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xcf41f3e3
+name = "Tombstone A 02"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
 hash = 0xc1b098ed
 name = "Under The Grave Switch Shutter A 01"
 needs = "always"

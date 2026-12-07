@@ -3482,20 +3482,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0xbabc10c4
-name = "Tombstone A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xcf41f3e3
-name = "Tombstone A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xcf80f9b0
 name = "Tombstone A 03"
 needs = "always"
