@@ -150,7 +150,7 @@ fire-temple	room-24-upper-flare-dancer: flag #cbcbc9b8	match	-
 fire-temple	room-24-upper-flare-dancer: flag #f764d7da	looser	enemies
 fire-temple	room-33-volvagia-room: check 9478330070473364248	looser	blocks
 forest-temple	room-02-main-hall: flag #1e0ce831	looser	enemies
-forest-temple	room-02-main-hall: link from b to 14 by Drop	match	-
+forest-temple	room-02-main-hall: link from b to 14 by Drop	stricter	geometry
 forest-temple	room-02-main-hall: link from b to 14 by Hover	match	-
 forest-temple	room-02-main-hall: link from b to 14 by Swim	looser	geometry
 forest-temple	room-02-main-hall: link from b to 14 by Walk	match	-

@@ -57,16 +57,16 @@ why = "swim 4365440801167259198, 6526670197347426122"
 [[link]]
 from = "c"
 to = 2
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 3.8 m"
+why = "drop 3.8 m into water"
 
 [[link]]
 from = "c"
 to = 14
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 3.7 to 3.8 m"
+why = "drop 3.7 to 3.8 m into water"
 
 [[link]]
 from = "d"

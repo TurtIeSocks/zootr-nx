@@ -125,7 +125,7 @@ from = "d"
 to = "v"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 1299470059340793646: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 1299470059340793646; Tombstone A 01 1299470059340793646: push"
 guess = true
 
 [[link]]
@@ -141,7 +141,7 @@ from = "d"
 to = "z"
 needs = "push"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 6744821025620250991: push"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 6744821025620250991; Tombstone A 01 6744821025620250991: push"
 guess = true
 
 [[link]]
@@ -165,7 +165,7 @@ from = "d"
 to = "aa"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 4657569587224362821: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 4657569587224362821; Tombstone A 01 4657569587224362821: push"
 guess = true
 
 [[link]]
@@ -181,7 +181,7 @@ from = "d"
 to = "ab"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 432647190234639349: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 432647190234639349; Tombstone A 01 432647190234639349: push"
 guess = true
 
 [[link]]
@@ -197,7 +197,7 @@ from = "d"
 to = "ac"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 2123129951348246367: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 2123129951348246367; Tombstone A 01 2123129951348246367: push"
 guess = true
 
 [[link]]
@@ -213,7 +213,7 @@ from = "d"
 to = "ad"
 needs = "push"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 10113284509563176489: push"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 10113284509563176489; Tombstone A 01 10113284509563176489: push"
 guess = true
 
 [[link]]
@@ -229,7 +229,7 @@ from = "d"
 to = "ae"
 needs = "push"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 14296617607783081483: push"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 14296617607783081483; Tombstone A 01 14296617607783081483: push"
 guess = true
 
 [[link]]
@@ -385,7 +385,7 @@ from = "g"
 to = "ak"
 needs = "always"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m)"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333"
 
 [[link]]
 from = "h"
@@ -508,7 +508,7 @@ from = "v"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 1299470059340793646: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 1299470059340793646; Tombstone A 01 1299470059340793646: push"
 guess = true
 
 [[link]]
@@ -562,7 +562,7 @@ from = "z"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 6744821025620250991: push"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 6744821025620250991; Tombstone A 01 6744821025620250991: push"
 guess = true
 
 [[link]]
@@ -594,7 +594,7 @@ from = "aa"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 4657569587224362821: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 4657569587224362821; Tombstone A 01 4657569587224362821: push"
 guess = true
 
 [[link]]
@@ -610,7 +610,7 @@ from = "ab"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 432647190234639349: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 432647190234639349; Tombstone A 01 432647190234639349: push"
 guess = true
 
 [[link]]
@@ -626,7 +626,7 @@ from = "ac"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 2123129951348246367: push"
+why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 2123129951348246367; Tombstone A 01 2123129951348246367: push"
 guess = true
 
 [[link]]
@@ -642,7 +642,7 @@ from = "ad"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 10113284509563176489: push"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 10113284509563176489; Tombstone A 01 10113284509563176489: push"
 guess = true
 
 [[link]]
@@ -666,7 +666,7 @@ from = "ae"
 to = "d"
 needs = "push"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); Tombstone A 01 14296617607783081483: push"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 14296617607783081483; Tombstone A 01 14296617607783081483: push"
 guess = true
 
 [[link]]
@@ -746,7 +746,7 @@ from = "ak"
 to = "g"
 needs = "always"
 via = "jump"
-why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall)"
+why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333"
 
 [[link]]
 from = "ak"

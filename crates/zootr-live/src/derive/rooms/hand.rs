@@ -39,13 +39,16 @@ pub(super) struct Crossing<'k> {
     pub puzzle: Option<&'k SpotLink>,
     /// Over floor the navmesh leaves out (a blind gap): a guess.
     pub blind: bool,
+    /// A jump over collision floor level with it: see [`super::seen::seam`].
+    pub floored: bool,
 }
 
 impl Crossing<'_> {
     /// The ability word its way takes, when no confirmed link says what
     /// it needs instead.
     pub fn tool(&self) -> Option<&'static str> {
-        let tool = super::seen::tool(self.via, !self.on.is_empty());
+        let seam = super::seen::seam(!self.on.is_empty(), self.floored);
+        let tool = super::seen::tool(self.via, seam);
         self.puzzle.is_none().then_some(tool).flatten()
     }
 
@@ -300,6 +303,7 @@ mod tests {
             via: rooms::Via::Walk,
             puzzle: None,
             blind: false,
+            floored: false,
         };
         // Main is part 1. Part 3 is behind one web by way of part 2, or two
         // webs straight.
@@ -336,6 +340,7 @@ mod tests {
             via: rooms::Via::Walk,
             puzzle: None,
             blind: false,
+            floored: false,
         }];
         let by = TakenBy {
             graph: &graph,

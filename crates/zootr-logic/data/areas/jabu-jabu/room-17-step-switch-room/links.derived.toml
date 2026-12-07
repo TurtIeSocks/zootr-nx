@@ -10,7 +10,7 @@ why = "walk, 2 edges"
 to = 5
 needs = "flag:#73b398db"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Inside Jabu Jabu Switch Shutter A 02 5106454608943493741 shut until flag #73b398db; Inside Jabu Jabu Switch Shutter A 02 5407938005132540139 shut until flag #73b398db"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Jabu Jabu Switch Shutter A 02 5106454608943493741, Inside Jabu Jabu Switch Shutter A 02 5407938005132540139, Inside Jabu Jabu Switch Shutter A 01 12649678973456788995; Inside Jabu Jabu Switch Shutter A 02 5106454608943493741 shut until flag #73b398db; Inside Jabu Jabu Switch Shutter A 02 5407938005132540139 shut until flag #73b398db"
 
 [[link]]
 to = 18

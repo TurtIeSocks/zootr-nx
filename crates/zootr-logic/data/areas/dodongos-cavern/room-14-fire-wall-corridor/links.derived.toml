@@ -10,7 +10,7 @@ why = "walk, 2 edges; Wall Crack 4510904998256755578: smash"
 to = 13
 needs = "smash"
 via = "jump"
-why = "gap 0.7 to 4.3 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); Wall Crack 4510904998256755578: smash; on terrain floor no live run has walked"
+why = "gap 0.7 to 4.3 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 4510904998256755578; Wall Crack 4510904998256755578: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

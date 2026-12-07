@@ -31,7 +31,7 @@ guess = true
 to = "g"
 needs = "always"
 via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Goron Switch Shutter A 02 3066135931501246204"
 
 [[link]]
 to = "h"
@@ -49,7 +49,7 @@ why = "walk, 16 edges; Broken Rock A 01 6224093172612549845: smash"
 to = "l"
 needs = "smash"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Broken Rock A 01 6224093172612549845: smash; on terrain floor no live run has walked"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 6224093172612549845; Broken Rock A 01 6224093172612549845: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -62,7 +62,7 @@ why = "walk, 9 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 to = "m"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 7587980043199731531; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
 to = "o"
@@ -123,7 +123,7 @@ why = "walk, 23 edges; Bomb Flower A 03 14774700263381459766: goron-bracelet"
 to = "z"
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Bomb Flower A 03 14774700263381459766: goron-bracelet"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 14774700263381459766; Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
 to = "ad"
@@ -135,7 +135,7 @@ why = "walk, 18 edges; Bomb Flower A 03 5629764199095351569: goron-bracelet"
 to = "ad"
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); Bomb Flower A 03 5629764199095351569: goron-bracelet"
+why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 5629764199095351569; Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
 to = "ae"
@@ -159,7 +159,7 @@ why = "drop 0.8 m; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 to = "af"
 needs = "goron-bracelet"
 via = "jump"
-why = "gap 0.7 to 1.0 m, falling up to 1.1 m: within a running jump off the edge (3.3 m for that fall); Bomb Flower A 03 7827569673166512895: goron-bracelet"
+why = "gap 0.7 to 1.0 m, falling up to 1.1 m: within a running jump off the edge (3.3 m for that fall); no jump: over the seam the navmesh leaves under Bomb Flower A 03 7827569673166512895; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
 to = "ah"
@@ -213,7 +213,7 @@ why = "drop 0.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 to = "aq"
 needs = "goron-bracelet"
 via = "jump"
-why = "gap 1.0 to 1.5 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall); Bomb Flower A 03 2438703331718758676: goron-bracelet"
+why = "gap 1.0 to 1.5 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall); no jump: over the seam the navmesh leaves under Bomb Flower A 03 2438703331718758676; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
 to = "at"
@@ -237,7 +237,7 @@ why = "drop 1.0 m; Bomb Flower A 03 15275989571358892514: goron-bracelet"
 to = "ax"
 needs = "goron-bracelet"
 via = "jump"
-why = "gap 0.8 to 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); Bomb Flower A 03 15275989571358892514: goron-bracelet"
+why = "gap 0.8 to 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Bomb Flower A 03 15275989571358892514; Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
 to = "ay"
@@ -339,7 +339,7 @@ from = "e"
 to = "at"
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: smash; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8707685800385094154; Wall Crack 8707685800385094154: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -368,7 +368,7 @@ from = "f"
 to = "m"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 7587980043199731531; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
 from = "f"
@@ -389,7 +389,7 @@ from = "f"
 to = "al"
 needs = "break-rock"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 03 12582170880756375404; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 from = "f"
@@ -403,7 +403,7 @@ from = "g"
 to = 1
 needs = "always"
 via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m)"
+why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Goron Switch Shutter A 02 3066135931501246204"
 
 [[link]]
 from = "h"
@@ -467,7 +467,7 @@ from = "k"
 to = "n"
 needs = "hammer"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 12350172607562201215; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
 from = "k"
@@ -488,7 +488,7 @@ from = "l"
 to = 1
 needs = "smash"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Broken Rock A 01 6224093172612549845: smash; on terrain floor no live run has walked"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 6224093172612549845; Broken Rock A 01 6224093172612549845: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -510,7 +510,7 @@ from = "m"
 to = 1
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 7587980043199731531; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
 from = "m"
@@ -524,7 +524,7 @@ from = "m"
 to = "f"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 7587980043199731531; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
 from = "m"
@@ -552,7 +552,7 @@ from = "n"
 to = "k"
 needs = "hammer"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 12350172607562201215; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
 from = "n"
@@ -769,7 +769,7 @@ from = "z"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Bomb Flower A 03 14774700263381459766: goron-bracelet"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 14774700263381459766; Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
 from = "aa"
@@ -825,7 +825,7 @@ from = "ad"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); Bomb Flower A 03 5629764199095351569: goron-bracelet"
+why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 5629764199095351569; Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
 from = "ae"
@@ -853,7 +853,7 @@ from = "af"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Bomb Flower A 03 7827569673166512895: goron-bracelet"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 7827569673166512895; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
 from = "ag"
@@ -917,7 +917,7 @@ from = "al"
 to = "f"
 needs = "break-rock"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 03 12582170880756375404; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
 from = "am"
@@ -973,7 +973,7 @@ from = "aq"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Bomb Flower A 03 2438703331718758676: goron-bracelet"
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 2438703331718758676; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
 from = "ar"
@@ -1008,7 +1008,7 @@ from = "at"
 to = "e"
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: smash; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8707685800385094154; Wall Crack 8707685800385094154: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -1072,7 +1072,7 @@ from = "ax"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 15275989571358892514: goron-bracelet"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 15275989571358892514; Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
 from = "ay"

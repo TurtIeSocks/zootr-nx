@@ -94,7 +94,7 @@ from = "b"
 to = "l"
 needs = "smash"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: smash"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 9751605155924795623; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "b"
@@ -208,7 +208,7 @@ from = "l"
 to = "b"
 needs = "smash"
 via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); Broken Rock A 01 9751605155924795623: smash"
+why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 9751605155924795623; Broken Rock A 01 9751605155924795623: smash"
 
 [[link]]
 from = "n"

@@ -2,9 +2,9 @@
 
 [[link]]
 to = "c"
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 1.7 to 2.1 m"
+why = "drop 1.7 to 2.1 m into water"
 
 [[link]]
 to = "e"
@@ -33,9 +33,9 @@ why = "gap 0.7 to 1.0 m, falling up to 4.1 m: within a running jump off the edge
 [[link]]
 from = "b"
 to = "c"
-needs = "swim"
+needs = "always"
 via = "drop"
-why = "drop 2.2 to 9.9 m into water"
+why = "drop 2.2 to 9.9 m"
 
 [[link]]
 from = "b"
@@ -113,7 +113,7 @@ from = "d"
 to = "v"
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Wall Crack 8898900343028268561: smash"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "d"
@@ -134,7 +134,7 @@ from = "d"
 to = "w"
 needs = "smash"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Wall Crack 10716860147301402845: smash"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "d"
@@ -247,7 +247,7 @@ from = "i"
 to = "u"
 needs = "smash"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Wall Crack 6436366916935119749: smash"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 6436366916935119749; Wall Crack 6436366916935119749: smash"
 
 [[link]]
 from = "j"
@@ -317,7 +317,7 @@ from = "o"
 to = "v"
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Wall Crack 8898900343028268561: smash"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "o"
@@ -367,7 +367,7 @@ from = "t"
 to = "w"
 needs = "smash"
 via = "jump"
-why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); Wall Crack 10716860147301402845: smash"
+why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "u"
@@ -388,7 +388,7 @@ from = "u"
 to = "i"
 needs = "smash"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Wall Crack 6436366916935119749: smash"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 6436366916935119749; Wall Crack 6436366916935119749: smash"
 
 [[link]]
 from = "v"
@@ -402,7 +402,7 @@ from = "v"
 to = "d"
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Wall Crack 8898900343028268561: smash"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "v"
@@ -423,7 +423,7 @@ from = "v"
 to = "o"
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Wall Crack 8898900343028268561: smash"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "v"
@@ -444,7 +444,7 @@ from = "w"
 to = "d"
 needs = "smash"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Wall Crack 10716860147301402845: smash"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "w"
@@ -465,7 +465,7 @@ from = "w"
 to = "t"
 needs = "smash"
 via = "jump"
-why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); Wall Crack 10716860147301402845: smash"
+why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "x"

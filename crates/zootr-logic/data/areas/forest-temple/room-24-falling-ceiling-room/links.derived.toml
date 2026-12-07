@@ -2,9 +2,9 @@
 
 [[link]]
 to = 14
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 1.3 to 1.4 m"
+why = "drop 1.3 to 1.4 m into water"
 
 [[link]]
 to = 25

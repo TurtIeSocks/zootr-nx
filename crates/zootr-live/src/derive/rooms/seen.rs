@@ -39,6 +39,11 @@ pub(super) struct Seen<'k> {
     pub firm: bool,
     /// How many sightings crossed a gap with no collision under it.
     pub floorless: usize,
+    /// Whether a jump was seen once over collision floor level with it:
+    /// floor the navmesh leaves out, not a pit.
+    pub floored: bool,
+    /// How many drops landed in water deep enough to swim.
+    pub wet: usize,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
     /// The parts of its room it leaves from.
@@ -104,13 +109,19 @@ impl<'k> Seen<'k> {
     }
 }
 
-/// The ability word going `via` takes, with or without an obstacle on
-/// the way. A jump over a gap an obstacle stands on (a door, a shutter, a
-/// wall crack, a Lens floor) is the seam the navmesh leaves under it,
-/// which Link walks once the obstacle lets him: it takes no jump.
-pub(super) fn tool(via: rooms::Via, obstructed: bool) -> Option<&'static str> {
-    let seam = via == rooms::Via::Jump && obstructed;
-    via.tool().filter(|_| !seam)
+/// The ability word going `via` takes. A jump over a seam takes none:
+/// see [`seam`].
+pub(super) fn tool(via: rooms::Via, seam: bool) -> Option<&'static str> {
+    via.tool().filter(|_| !(via == rooms::Via::Jump && seam))
+}
+
+/// Whether a gap is the seam the navmesh leaves under an obstacle (a
+/// door, a shutter, a wall crack, a rock), which Link walks once the
+/// obstacle lets him: one an obstacle stands on, over collision floor
+/// level with it (`floored`). A gap with no floor under it is a pit,
+/// whatever stands at its edge, and takes a jump.
+pub(super) fn seam(obstructed: bool, floored: bool) -> bool {
+    obstructed && floored
 }
 
 /// A link's needs, why and whether it's a guess, from what was seen
@@ -139,8 +150,9 @@ pub(super) fn link(
             .join(", ")
     };
     let blind = s.count > 0 && s.floorless == s.count;
-    // Only water breaks a fall past the safe drop: Link lands swimming.
-    let into_water = via == rooms::Via::Drop && s.most > limits().drop();
+    // A drop whose every sighting lands in deep water swims: only water
+    // breaks a fall past the safe drop, and a short one into it swims too.
+    let into_water = via == rooms::Via::Drop && s.count > 0 && s.wet == s.count;
     let mut why = match via {
         rooms::Via::Walk if blind => format!(
             "walk across a gap {} the navmesh leaves out, with no collision under it to read",
@@ -196,7 +208,20 @@ pub(super) fn link(
     };
     let mut guess = blind || (via == rooms::Via::Ride && s.landed.is_none());
     let mut needs: Vec<String> = vec![];
-    needs.extend(tool(via, !s.on.is_empty()).map(str::to_owned));
+    let seam = seam(!s.on.is_empty(), s.floored);
+    if via == rooms::Via::Jump && seam {
+        let under: Vec<String> = (s.on.iter())
+            .map(|(h, k)| format!("{} {h}", k.name))
+            .collect();
+        // Worded so the bypass audit cites no gate from it.
+        let under = under.join(", ");
+        write!(
+            why,
+            "; no jump: over the seam the navmesh leaves under {under}"
+        )
+        .unwrap();
+    }
+    needs.extend(tool(via, seam).map(str::to_owned));
     needs.extend(s.landed.and_then(|l| l.off.tool()).map(str::to_owned));
     needs.extend(
         into_water
@@ -471,19 +496,21 @@ mod tests {
         assert!(!guess && why.starts_with("walk, 2 edges"), "{why}");
     }
 
-    /// A drop past the safe height lands in water, so Link swims out of it.
+    /// A drop into deep water, past the safe height or short of it, lands
+    /// Link swimming. One way down onto dry floor takes no swim.
     #[test]
     fn a_drop_into_water_swims() {
-        let deep = limits().drop() + 5.0;
-        let mut s = Seen::default();
-        s.add(deep, None, ([0.0; 3], [0.0, -deep, 0.0]), false);
-        let (needs, why, _) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "swim");
-        assert!(why.ends_with("into water"), "{why}");
-        let mut s = Seen::default();
-        s.add(1.0, None, ([0.0; 3], [0.0, -1.0, 0.0]), false);
-        let (needs, ..) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
-        assert_eq!(needs, "always");
+        for height in [limits().drop() + 5.0, 1.0] {
+            let mut s = Seen::default();
+            s.add(height, None, ([0.0; 3], [0.0, -height, 0.0]), false);
+            s.wet = 1;
+            let (needs, why, _) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
+            assert_eq!(needs, "swim");
+            assert!(why.ends_with("into water"), "{why}");
+            s.add(1.0, None, ([0.0; 3], [0.0, -1.0, 0.0]), false);
+            let (needs, ..) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
+            assert_eq!(needs, "always");
+        }
     }
 
     /// A shutter free by kind but locked by a flag, standing on the way
@@ -593,10 +620,11 @@ mod tests {
         assert!(!guess && !why.contains("terrain"), "{why}");
     }
 
-    /// A gap with a door on it is the seam under the door: no jump word.
-    /// A bare gap is a jump, and asks for one.
+    /// A gap with a door on it, over floor the navmesh leaves out, is the
+    /// seam under the door: no jump word. A bare gap is a jump, and asks
+    /// for one, and so does one with a door on it over a pit.
     #[test]
-    fn a_gap_a_door_stands_on_takes_no_jump() {
+    fn a_floored_gap_a_door_stands_on_takes_no_jump() {
         let door: Kind = toml::from_str(
             "hash = 1\nname = \"Fake Door\"\nneeds = \"always\"\nsets = \"opens\"\nwhy = \"fake\"",
         )
@@ -607,6 +635,13 @@ mod tests {
         assert_eq!(needs, "jump");
         s.on.insert(7, &door);
         let (needs, ..) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "jump");
+        s.floored = true;
+        let (needs, why, _) = link(rooms::Via::Jump, (1, 2), &s, &Traced::default());
         assert!(!needs.contains("jump"), "{needs}");
+        assert!(
+            why.contains("no jump: over the seam the navmesh leaves under Fake Door 7"),
+            "{why}"
+        );
     }
 }

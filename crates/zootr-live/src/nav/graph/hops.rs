@@ -203,27 +203,12 @@ impl<'a> Graph<'a> {
         }
         let unknown = |p: [f32; 3]| {
             let (top, deep) = ([p[0], p[1] + LOOK, p[2]], [p[0], p[1] - BLIND_DEPTH, p[2]]);
-            !self.solid.crosses(top, deep)
-                && (self.unread.iter())
-                    .any(|s| s.holds([p[0], p[2]]) && p[1] >= s.low - LOOK && p[1] <= s.high + LOOK)
+            !self.solid.crosses(top, deep) && self.unread_at(p)
         };
-        // Every point on the way out from the edge, past its lip and short
-        // of the landing, over unknown floor with no navmesh under it.
+        // Every point on the way out from the edge, over unknown floor with
+        // no navmesh under it.
         let open = |mid: [f32; 3], land: [f32; 3]| {
-            let len = (land[0] - mid[0]).hypot(land[2] - mid[2]);
-            let at = |d: f32| -> [f32; 3] {
-                std::array::from_fn(|i| mid[i] + (land[i] - mid[i]) * d / len)
-            };
-            // The middle always, however short the gap.
-            let mut ds = vec![len / 2.0];
-            ds.extend(
-                (1..)
-                    .map(|k| k as f32 * STEP)
-                    .take_while(|d| *d < len - LOOK)
-                    .filter(|d| *d >= LOOK),
-            );
-            ds.into_iter()
-                .all(|d| unknown(at(d)) && self.floor(at(d), LOOK).is_none())
+            (across(mid, land).into_iter()).all(|p| unknown(p) && self.floor(p, LOOK).is_none())
         };
         let part = self.walk_parts();
         self.hops_out(|b| {
@@ -247,6 +232,24 @@ impl<'a> Graph<'a> {
                 land: land.at,
             })
         })
+    }
+
+    /// Whether `p` stands inside a placed piece whose collision the dump
+    /// lacks, where nothing says what floor there is.
+    fn unread_at(&self, p: [f32; 3]) -> bool {
+        (self.unread.iter())
+            .any(|s| s.holds([p[0], p[2]]) && p[1] >= s.low - LOOK && p[1] <= s.high + LOOK)
+    }
+
+    /// Whether floor runs under the whole of a gap from `leave` to `land`,
+    /// level with the line between them: floor the navmesh leaves out
+    /// where a placed piece stood when it was baked (the seam under a
+    /// door, a rock's footprint), which Link walks once the piece lets
+    /// him. A pit, a chasm or a gorge has no collision under its middle.
+    /// Inside a piece the dump has no collision for (Jabu-Jabu's flesh),
+    /// nothing says there's a hole: it counts as floor.
+    pub fn floored(&self, leave: [f32; 3], land: [f32; 3]) -> bool {
+        (across(leave, land).into_iter()).all(|p| self.solid_under(p) || self.unread_at(p))
     }
 
     /// Each edge off which Link falls further than a drop, into water deep
@@ -330,6 +333,23 @@ impl<'a> Graph<'a> {
     }
 }
 
+/// The points a gap from `leave` to `land` is tested at: past the edge's
+/// lip and short of the landing, every [`STEP`] m, and the middle always,
+/// however short the gap.
+fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
+    let len = (land[0] - leave[0]).hypot(land[2] - leave[2]);
+    let at =
+        |d: f32| -> [f32; 3] { std::array::from_fn(|i| leave[i] + (land[i] - leave[i]) * d / len) };
+    let mut ds = vec![len / 2.0];
+    ds.extend(
+        (1..)
+            .map(|k| k as f32 * STEP)
+            .take_while(|d| *d < len - LOOK)
+            .filter(|d| *d >= LOOK),
+    );
+    ds.into_iter().map(at).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::step_up;
@@ -387,6 +407,37 @@ mod tests {
     fn slab(x0: f32, x1: f32, y: f32) -> Wall {
         let (p, q, r, t) = ([x0, y, -1.0], [x1, y, -1.0], [x1, y, 3.0], [x0, y, 3.0]);
         Wall::new("FakeFloor", vec![[p, q, r], [p, r, t]])
+    }
+
+    /// A gap over collision floor level with it is floor the navmesh
+    /// left out (the seam under a door); over floor far below, or none, or
+    /// floor that stops short of the far edge, it's a pit to jump. Inside
+    /// a piece with no mesh, nothing says it's a pit.
+    #[test]
+    fn a_gap_over_level_collision_floor_is_floored() {
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.5, 0.0, 5.5, 2.0, 0.0)]);
+        let floored = |solid: Vec<Wall>, unread: Vec<Solid>| {
+            let walls = Walls {
+                solid: solid.into(),
+                unread,
+                ..Walls::default()
+            };
+            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let hop = g.gaps(2.0)[0];
+            g.floored(hop.leave, hop.land)
+        };
+        assert!(floored(vec![slab(-1.0, 7.0, 0.0)], vec![]));
+        assert!(!floored(vec![slab(-1.0, 7.0, -3.0)], vec![]));
+        assert!(!floored(vec![], vec![]));
+        assert!(!floored(vec![slab(-1.0, 2.5, 0.0)], vec![]));
+        let piece = Solid {
+            name: "Land_FakeFlesh".into(),
+            hash: Some(9),
+            ring: vec![[-1.0, -1.0], [7.0, -1.0], [7.0, 3.0], [-1.0, 3.0]],
+            low: -1.0,
+            high: 4.0,
+        };
+        assert!(floored(vec![], vec![piece]));
     }
 
     /// A 3.5 m gap rising 0.8 m inside a piece with no mesh, and no

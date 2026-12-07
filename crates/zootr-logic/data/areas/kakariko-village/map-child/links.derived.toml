@@ -232,7 +232,7 @@ from = "v"
 to = "aa"
 needs = "child"
 via = "jump"
-why = "level gap 1.2 to 2.0 m: within a running jump (2.7 m); Air Wall Crawl Hole 1871531774158015678: child"
+why = "level gap 1.2 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
 guess = true
 
 [[link]]
@@ -298,7 +298,7 @@ from = "aa"
 to = "v"
 needs = "child"
 via = "jump"
-why = "gap 1.2 to 2.0 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); Air Wall Crawl Hole 1871531774158015678: child"
+why = "gap 1.2 to 2.0 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
 guess = true
 
 [[link]]

@@ -4,7 +4,7 @@
 to = 14
 needs = "hammer"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Fire Temple Hammer Slip Pillar A 01 95065336675622363: hammer; Fire Temple Hammer Slip Pillar A 02 9185805985358835848: hammer"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 01 95065336675622363, Fire Temple Hammer Slip Pillar A 02 9185805985358835848; Fire Temple Hammer Slip Pillar A 01 95065336675622363: hammer; Fire Temple Hammer Slip Pillar A 02 9185805985358835848: hammer"
 guess = true
 
 [[link]]

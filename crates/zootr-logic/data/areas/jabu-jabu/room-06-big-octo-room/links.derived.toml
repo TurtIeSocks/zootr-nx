@@ -10,7 +10,7 @@ why = "walk, 4 edges"
 to = 3
 needs = "always"
 via = "jump"
-why = "level gap 1.7 m: within a running jump (2.7 m)"
+why = "level gap 1.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Jabu Jabu Switch Shutter A 02 12147664850803918458"
 
 [[link]]
 to = 3

@@ -22,7 +22,7 @@ why = "walk, 29 edges; Broken Rock A 01 15114269249738800955: smash"
 to = "ag"
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -208,7 +208,7 @@ from = "d"
 to = "ah"
 needs = "(song-of-storms) and (break-rock)"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Land Kokiri Hiding Hole Cover A 01 5489068764052953067, Lift Rock A 01 13737853645147528759; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -599,7 +599,7 @@ from = "ag"
 to = 1
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -628,7 +628,7 @@ from = "ah"
 to = "d"
 needs = "(song-of-storms) and (break-rock)"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Land Kokiri Hiding Hole Cover A 01 5489068764052953067, Lift Rock A 01 13737853645147528759; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 13737853645147528759: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

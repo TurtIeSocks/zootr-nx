@@ -8,9 +8,9 @@ why = "walk, 17 edges"
 
 [[link]]
 to = 1
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 2.6 m"
+why = "drop 2.6 m into water"
 
 [[link]]
 to = 1
@@ -22,7 +22,7 @@ why = "climb 5884419986860465233"
 to = 1
 needs = "lens"
 via = "jump"
-why = "gap 0.7 to 1.5 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall); Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
+why = "gap 0.7 to 1.5 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall); no jump: over the seam the navmesh leaves under Well Glass Truth A 07 1677928117578034115, Well Glass Truth A 05 9853560857925279013, Well Glass Truth A 10 14148845468060933654; Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
 
 [[link]]
 to = 1

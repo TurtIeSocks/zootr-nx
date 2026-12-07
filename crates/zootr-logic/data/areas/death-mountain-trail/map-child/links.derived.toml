@@ -70,7 +70,7 @@ from = "c"
 to = "g"
 needs = "bomb-flower"
 via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
 
 [[link]]
 from = "c"
@@ -156,14 +156,14 @@ from = "c"
 to = "al"
 needs = "break-rock"
 via = "jump"
-why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock"
+why = "gap 1.0 to 1.2 m, falling up to 1.1 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 01 3302088556978088009, Lift Rock A 01 6087670250388905572, Lift Rock A 01 11074416093858939225, Lift Rock A 01 11138816988756551783; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock"
 
 [[link]]
 from = "c"
 to = "an"
 needs = "break-rock"
 via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 6087670250388905572, Lift Rock A 01 11138816988756551783; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -201,12 +201,12 @@ from = "f"
 to = "i"
 needs = "smash"
 via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall); Broken Rock A 01 8580335210618464267: smash"
+why = "gap 0.7 to 3.5 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Broken Rock A 01 8580335210618464267; Broken Rock A 01 8580335210618464267: smash"
 
 [[link]]
 from = "f"
 to = "ak"
-needs = "smash"
+needs = "(jump) and (smash)"
 via = "jump"
 why = "gap 3.2 to 3.5 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); Broken Rock A 01 8580335210618464267: smash"
 
@@ -222,7 +222,7 @@ from = "g"
 to = "c"
 needs = "bomb-flower"
 via = "jump"
-why = "gap 1.0 to 1.5 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "gap 1.0 to 1.5 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
 
 [[link]]
 from = "g"
@@ -307,7 +307,7 @@ from = "k"
 to = "ab"
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 16757086045519367795: goron-bracelet"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 16757086045519367795; Bomb Flower A 03 16757086045519367795: goron-bracelet"
 
 [[link]]
 from = "k"
@@ -354,7 +354,7 @@ why = "walk, 29 edges; Wall Crack 12869454506934697528: smash"
 [[link]]
 from = "v"
 to = "c"
-needs = "smash"
+needs = "(jump) and (smash)"
 via = "jump"
 why = "gap 0.8 to 1.0 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall); Broken Rock A 01 399653387701256048: smash; on terrain floor no live run has walked"
 guess = true
@@ -422,7 +422,7 @@ from = "ab"
 to = "k"
 needs = "goron-bracelet"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 16757086045519367795: goron-bracelet"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Bomb Flower A 03 16757086045519367795; Bomb Flower A 03 16757086045519367795: goron-bracelet"
 
 [[link]]
 from = "ac"
@@ -521,7 +521,7 @@ from = "al"
 to = "c"
 needs = "break-rock"
 via = "jump"
-why = "gap 1.0 m, falling up to 0.8 m: within a running jump off the edge (3.1 m for that fall); Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
+why = "gap 1.0 m, falling up to 0.8 m: within a running jump off the edge (3.1 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 01 3302088556978088009, Lift Rock A 01 6087670250388905572, Lift Rock A 01 11074416093858939225, Lift Rock A 01 11138816988756551783; Lift Rock A 01 3302088556978088009: break-rock; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11074416093858939225: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -543,7 +543,7 @@ from = "an"
 to = "c"
 needs = "break-rock"
 via = "jump"
-why = "gap 0.8 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
+why = "gap 0.8 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 01 6087670250388905572, Lift Rock A 01 11138816988756551783; Lift Rock A 01 6087670250388905572: break-rock; Lift Rock A 01 11138816988756551783: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

@@ -4,7 +4,7 @@
 to = 2
 needs = "lens"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 02 6004844096000162064; Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
 
 [[link]]
 to = 5

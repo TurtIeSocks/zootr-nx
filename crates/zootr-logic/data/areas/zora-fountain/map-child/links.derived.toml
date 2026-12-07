@@ -119,7 +119,7 @@ from = "e"
 to = "r"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; Lift Rock B 01 17232595302518493540: silver-gauntlets; on terrain floor no live run has walked"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 4117475603241592218, Lift Rock B 01 7870652284690645781, Lift Rock B 01 17232595302518493540; Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; Lift Rock B 01 17232595302518493540: silver-gauntlets; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -135,7 +135,7 @@ from = "e"
 to = "u"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; on terrain floor no live run has walked"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 4117475603241592218, Lift Rock B 01 7870652284690645781; Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -249,7 +249,7 @@ from = "r"
 to = "e"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; Lift Rock B 01 17232595302518493540: silver-gauntlets; on terrain floor no live run has walked"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 4117475603241592218, Lift Rock B 01 7870652284690645781, Lift Rock B 01 17232595302518493540; Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; Lift Rock B 01 17232595302518493540: silver-gauntlets; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -322,7 +322,7 @@ from = "u"
 to = "e"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; on terrain floor no live run has walked"
+why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 4117475603241592218, Lift Rock B 01 7870652284690645781; Lift Rock B 01 4117475603241592218: silver-gauntlets; Lift Rock B 01 7870652284690645781: silver-gauntlets; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

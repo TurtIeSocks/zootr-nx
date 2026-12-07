@@ -15,7 +15,7 @@ guess = true
 
 [[link]]
 to = 2
-needs = "smash or goron-bracelet"
+needs = "(jump) and (smash or goron-bracelet)"
 via = "jump"
 why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); Wall Crack 4200731794857161328: smash or goron-bracelet, a bomb flower in reach"
 guess = true
@@ -97,7 +97,7 @@ why = "gap 1.0 to 3.5 m, falling up to 3.3 m: within a running jump off the edge
 to = "10b"
 needs = "smash"
 via = "jump"
-why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); Wall Crack 17959350160153264456: smash; on terrain floor no live run has walked"
+why = "gap 1.0 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 17959350160153264456; Wall Crack 17959350160153264456: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -134,7 +134,7 @@ from = "b"
 to = 12
 needs = "always"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 3892030450363597117, Dodongo Cave Switch Shutter A 01 9853854296544990579, Switch Shutter A 06 12320693207838952747; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

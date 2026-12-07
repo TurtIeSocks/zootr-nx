@@ -22,7 +22,7 @@ why = "walk, 49 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock 
 to = "ad"
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -151,7 +151,7 @@ from = "d"
 to = "t"
 needs = "break-rock"
 via = "jump"
-why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); Lift Rock A 03 9080915605353397341: break-rock"
+why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 03 9080915605353397341; Lift Rock A 03 9080915605353397341: break-rock"
 
 [[link]]
 from = "d"
@@ -195,7 +195,7 @@ from = "d"
 to = "ae"
 needs = "break-rock"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 14826555421246983691; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -300,7 +300,7 @@ why = "gap 0.7 to 1.2 m, falling up to 3.1 m: within a running jump off the edge
 [[link]]
 from = "e"
 to = "aa"
-needs = "always"
+needs = "lift"
 via = "jump"
 why = "confirmed: a Cucco carried up from the river's entrance or the open grotto glides from the waterfall's path (3 m up, 20 m off) to the heart piece's platform"
 guess = true
@@ -323,7 +323,7 @@ guess = true
 [[link]]
 from = "f"
 to = "z"
-needs = "always"
+needs = "lift"
 via = "jump"
 why = "confirmed: a Cucco from the open grotto (reached from the raised land) glides 4.5 m down onto the pillar with the heart piece"
 guess = true
@@ -585,7 +585,7 @@ from = "ad"
 to = 2
 needs = "smash"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Broken Rock A 01 15114269249738800955: smash; Broken Rock A 01 6669732312980766026 on the way across the room: smash; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; Broken Rock A 01 6669732312980766026 on the way across the room: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -615,7 +615,7 @@ from = "ae"
 to = "d"
 needs = "break-rock"
 via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
+why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 14826555421246983691; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

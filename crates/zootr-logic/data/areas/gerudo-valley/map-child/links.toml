@@ -36,11 +36,12 @@ evidence = [
 [[link]]
 from = "19.0,97.88,10.5"
 to = "-5.732422,90.25391,28.082031"
-needs = "always"
+needs = "lift"
 via = "jump"
 why = "the Cucco by the bridge (Animal Cucco Gerudo Valley at 18.9, 97.7, 10.9) glides Link 7.6 m down across the gorge onto the ledge with the chest"
 guess = true
 evidence = [
+    "maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
     "guide (raw/thewayfinder/gerudo-valley.md:355): as a child, glide over with the nearby Cucco",
     "guide (raw/game8/gerudo-valley.md:50): as child Link, use a Cucco to glide to the ledge with a chest, south of the bridge",
     "logic explain: the Cucco stands on the bridge side's floor (part b); the ledge (part p, 258 faces) has no arc in or out",

@@ -59,7 +59,6 @@ gerudo-training-ground	Gerudo Training Ground Maze Right Central Chest	adult	8
 gerudo-training-ground	Gerudo Training Ground Maze Right Key Chest	adult	8
 gerudo-training-ground	Gerudo Training Ground Maze Right Side Chest	adult	8
 gerudo-training-ground	Gerudo Training Ground Stalfos Chest	adult	1
-gerudo-valley	GV Cucco Ledge Chest	child	2p
 goron-city	GC Darunia Pot 1	child	2b
 goron-city	GC Darunia Pot 2	child	2b
 goron-city	GC Darunia Pot 3	child	2b
@@ -330,8 +329,6 @@ zora-river	ZR Below Raised Grottos Green Rupee 4	child,adult	1d,2d
 zora-river	ZR Below Raised Grottos Green Rupee 5	child,adult	1d,2d
 zora-river	ZR Middle Waterfall Green Rupee 1	child,adult	1e,2e
 zora-river	ZR Middle Waterfall Green Rupee 2	child,adult	1e,2e
-zora-river	ZR Near Domain Freestanding PoH	child	2aa
-zora-river	ZR Near Open Grotto Freestanding PoH	child	2z
 zora-river	ZR Open Grotto Chest	child	2w
 zora-river	ZR Pillar Green Rupee 1	child,adult	1d,2d
 zora-river	ZR Pillar Green Rupee 2	child,adult	1d,2d

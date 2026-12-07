@@ -17,7 +17,7 @@ why = "walk, 2 edges; Switch Shutter A 06 3834249536705528610 shut until flag #9
 to = 14
 needs = "flag:#918ed889"
 via = "jump"
-why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
+why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 3834249536705528610, Spirit Temple Switch Shutter A 01 5251747957190453034, Switch Shutter A 06 9942344109721650373; Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
 
 [[link]]
 to = 15
@@ -29,5 +29,5 @@ why = "walk, 1 edges; Switch Shutter A 06 10444923596737803219 shut until flag #
 to = 17
 needs = "small-key"
 via = "jump"
-why = "level gap 1.5 to 1.8 m: within a running jump (2.7 m); Spirit Temple Door Chain Lock A 01 1915184669237488799: small-key; Spirit Temple Door Chain Lock A 01 11241466863403413035: small-key"
+why = "level gap 1.5 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Door Chain Lock A 01 1915184669237488799, Spirit Temple Switch Shutter A 01 8208400900970984454, Spirit Temple Door Chain Lock A 01 11241466863403413035; Spirit Temple Door Chain Lock A 01 1915184669237488799: small-key; Spirit Temple Door Chain Lock A 01 11241466863403413035: small-key"
 guess = true

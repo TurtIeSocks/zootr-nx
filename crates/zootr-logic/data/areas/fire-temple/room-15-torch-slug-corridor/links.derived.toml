@@ -11,7 +11,7 @@ guess = true
 to = 0
 needs = "(hammer) and (small-key)"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: small-key; Door Chain Lock A 04 14517330329424907466 on the way across the room: small-key"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 02 2966013654519463067, Fire Temple Hammer Slip Pillar A 02 8631015018825373343, Fire Temple Hammer Slip Pillar A 01 16092149592750100840; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: small-key; Door Chain Lock A 04 14517330329424907466 on the way across the room: small-key"
 guess = true
 
 [[link]]

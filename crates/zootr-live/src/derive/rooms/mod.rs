@@ -323,6 +323,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 via,
                 puzzle: None,
                 blind: false,
+                floored: via == rooms::Via::Jump && graph.floored(path.0, path.1),
             })
         };
         let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
@@ -371,6 +372,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
+                s.floored |= via == rooms::Via::Jump && graph.floored(path.0, path.1);
+                // Only water breaks a fall past the safe drop.
+                let deep = metric > limits().drop() || graph.deep(path.1);
+                s.wet += usize::from(via == rooms::Via::Drop && deep);
                 let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
                 let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());
                 // An area's edges are ways round its rocks; a dungeon door's
@@ -602,6 +607,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     via: p.link.via,
                     puzzle: Some(p.link),
                     blind: false,
+                    floored: false,
                 });
                 continue;
             }

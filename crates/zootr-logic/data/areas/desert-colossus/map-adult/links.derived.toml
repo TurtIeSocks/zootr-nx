@@ -116,7 +116,7 @@ why = "walk, 19 edges; Lift Rock B 01 10395622039634609957: silver-gauntlets"
 to = "ak"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 10395622039634609957: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 10395622039634609957; Lift Rock B 01 10395622039634609957: silver-gauntlets"
 
 [[link]]
 to = "ak"
@@ -134,7 +134,7 @@ why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smas
 to = "al"
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -313,7 +313,7 @@ from = "i"
 to = "al"
 needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "i"
@@ -497,7 +497,7 @@ from = "ak"
 to = 1
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 10395622039634609957: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 10395622039634609957; Lift Rock B 01 10395622039634609957: silver-gauntlets"
 
 [[link]]
 from = "ak"
@@ -525,7 +525,7 @@ from = "al"
 to = 1
 needs = "smash"
 via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
+why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -540,7 +540,7 @@ from = "al"
 to = "i"
 needs = "smash"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
 
 [[link]]
 from = "al"

@@ -80,9 +80,9 @@ guess = true
 [[link]]
 from = "c"
 to = "n"
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 2.2 to 4.9 m"
+why = "drop 2.2 to 4.9 m into water"
 
 [[link]]
 from = "c"
@@ -216,7 +216,7 @@ from = "c"
 to = "ai"
 needs = "break-rock"
 via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 7313645087345190627; Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -618,5 +618,5 @@ from = "ai"
 to = "c"
 needs = "break-rock"
 via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
+why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 7313645087345190627; Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
 guess = true

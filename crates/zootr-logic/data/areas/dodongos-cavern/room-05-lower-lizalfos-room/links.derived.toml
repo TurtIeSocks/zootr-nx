@@ -22,7 +22,7 @@ why = "walk, 2 edges; Dodongo Cave Switch Shutter A 01 9415944883117694992 shut 
 to = 6
 needs = "flag:#dba3c3ef"
 via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Dodongo Cave Switch Shutter A 01 9415944883117694992 shut until flag #dba3c3ef; Switch Shutter A 06 11566139597169739812 shut until flag #dba3c3ef"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Dodongo Cave Switch Shutter A 01 9415944883117694992, Switch Shutter A 06 11566139597169739812; Dodongo Cave Switch Shutter A 01 9415944883117694992 shut until flag #dba3c3ef; Switch Shutter A 06 11566139597169739812 shut until flag #dba3c3ef"
 
 [[link]]
 to = 8

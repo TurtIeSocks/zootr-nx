@@ -54,9 +54,9 @@ why = "walk, 4 edges"
 [[link]]
 from = "b"
 to = 15
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 0.9 m"
+why = "drop 0.9 m into water"
 
 [[link]]
 from = "b"

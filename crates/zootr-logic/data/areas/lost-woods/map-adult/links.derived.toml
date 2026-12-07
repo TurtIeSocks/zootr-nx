@@ -97,9 +97,9 @@ why = "the leaf (moving floor 13782027303849793342) slows to 0.1 m/s at its stop
 [[link]]
 from = "b"
 to = "n"
-needs = "always"
+needs = "swim"
 via = "drop"
-why = "drop 4.4 m"
+why = "drop 4.4 m into water"
 
 [[link]]
 from = "c"

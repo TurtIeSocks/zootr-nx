@@ -11,5 +11,5 @@ guess = true
 to = 7
 needs = "(flag:#79c94a4f) and (blue-fire)"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 01 9454360734666596216, Switch Shutter A 02 10927114721012185265, Switch Shutter A 02 12503595069082971869; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
 guess = true

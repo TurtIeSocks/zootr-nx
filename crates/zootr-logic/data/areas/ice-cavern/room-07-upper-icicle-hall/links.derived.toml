@@ -10,7 +10,7 @@ why = "walk, 4 edges"
 to = 3
 needs = "blue-fire"
 via = "jump"
-why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m); Red Ice A 04 12214319674592646459: blue-fire"
+why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Red Ice A 04 12214319674592646459; Red Ice A 04 12214319674592646459: blue-fire"
 guess = true
 
 [[link]]
