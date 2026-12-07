@@ -176,7 +176,7 @@ from = "f"
 to = "g"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 10.5 to 16.5 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+why = "longshot to target 12713420205290267211 from 10.2 to 16.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
 guess = true
 
 [[link]]
@@ -462,7 +462,7 @@ from = "p"
 to = "g"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 14.4 to 15.3 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+why = "longshot to target 12713420205290267211 from 13.3 to 14.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
 guess = true
 
 [[link]]
@@ -606,6 +606,14 @@ to = 1
 needs = "hover-boots"
 via = "hover"
 why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "x"
+to = "g"
+needs = "(longshot) and (scarecrow)"
+via = "longshot"
+why = "longshot to target 12713420205290267211 from 15.8 to 19.4 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+guess = true
 
 [[link]]
 from = "x"
@@ -777,22 +785,6 @@ to = "br"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
-
-[[link]]
-from = "ag"
-to = "g"
-needs = "(hookshot) and (scarecrow)"
-via = "hookshot"
-why = "hookshot to target 12713420205290267211 from 8.2 to 9.4 m, within its reach (10 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
-guess = true
-
-[[link]]
-from = "ag"
-to = "g"
-needs = "(longshot) and (scarecrow)"
-via = "longshot"
-why = "longshot to target 12713420205290267211 from 10.4 to 11.1 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
-guess = true
 
 [[link]]
 from = "ag"
@@ -1079,6 +1071,14 @@ to = "af"
 needs = "always"
 via = "walk"
 why = "walk, 5 edges"
+
+[[link]]
+from = "bc"
+to = "g"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: from the roof over the jail cell (part bc), the Longshot pulls Link 16.4 m across to the chest's roof (part g)"
+guess = true
 
 [[link]]
 from = "bc"
