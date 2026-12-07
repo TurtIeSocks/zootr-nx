@@ -126,10 +126,24 @@ impl Skeleton {
             let local = parts.affine();
             scales.push(parts.scale);
             world.push(match self.parents[i] {
+                // Maya's joint: moved within the parent, scale and all,
+                // then the parent's scale undone before its own turn and
+                // scale.
                 Some(p) if self.compensates[i] => {
                     let [x, y, z] = scales[p].map(|c| 1.0 / c);
+                    let [tx, ty, tz] = parts.translate;
+                    let moved = [
+                        [1.0, 0.0, 0.0, tx],
+                        [0.0, 1.0, 0.0, ty],
+                        [0.0, 0.0, 1.0, tz],
+                    ];
                     let undo = [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, z, 0.0]];
-                    multiply(&multiply(&world[p], &undo), &local)
+                    let own = Parts {
+                        translate: [0.0; 3],
+                        ..parts
+                    };
+                    let within = multiply(&multiply(&world[p], &moved), &undo);
+                    multiply(&within, &own.affine())
                 }
                 Some(p) => multiply(&world[p], &local),
                 None => local,
