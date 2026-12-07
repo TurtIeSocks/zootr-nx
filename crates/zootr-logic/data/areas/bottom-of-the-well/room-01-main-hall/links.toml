@@ -54,3 +54,18 @@ evidence = [
     "playtest round 7, a slot: after the climb Link stood at -13.3, 100.0, -23.4, 3.2 m from the lock behind a wall; a hand move west walked him off the mesh",
     "both references: the west inner room behind the Lens (Archipelago Bottom of the Well Behind Locked Doors, Ship Bottom of the Well Invisible Path)",
 ]
+
+# The coffin room (3) lies past the west end's flooded pit, under a gate:
+# Link dives under it and climbs the mesh wall to the room's door. Derive
+# walks the pit's floor as one part with the room.
+[[link]]
+to = 3
+needs = "dive"
+via = "walk"
+why = "the coffin room's door stands over a flooded pit Link dives across, then a mesh wall he climbs"
+guess = true
+evidence = [
+    "guides: dive under the gate and climb the mesh wall (raw/ign/bottom-of-the-well.md:171, after Zelda's Lullaby; raw/polygon/bottom-of-the-well.md:69 and raw/nintendolife/bottom-of-the-well.md:99, with no Lullaby; raw/game8/bottom-of-the-well.md:160 swims)",
+    "Ship: the crypt behind the moat on the lowered water and a climb, or the Bronze Scale (RR_BOTW_BEHIND_MOAT); only IGN drains the water first, and it still dives",
+    "logic explain bottom-of-the-well --at=-54,100,-15 puts the coffin room and the pit in one part (505): no swim in the graph",
+]

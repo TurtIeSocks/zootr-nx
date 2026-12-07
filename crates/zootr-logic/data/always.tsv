@@ -1,11 +1,6 @@
 area	check	ages	part
 bottom-of-the-well	BotW B1 Back Center Pot 1	child	1
 bottom-of-the-well	BotW B1 Back Center Pot 2	child	1
-bottom-of-the-well	BotW B1 Center Skulltula Pot 1	child	1
-bottom-of-the-well	BotW B1 Center Skulltula Pot 2	child	1
-bottom-of-the-well	BotW B1 Freestanding Key	child	3
-bottom-of-the-well	BotW B1 Gibdo Room Pot 1	child	3
-bottom-of-the-well	BotW B1 Gibdo Room Pot 2	child	3
 bottom-of-the-well	BotW B1 Left Side Pot 1	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 2	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 3	child	1
@@ -15,8 +10,6 @@ bottom-of-the-well	BotW B1 Left Side Pot 6	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 7	child	10
 bottom-of-the-well	BotW B1 Near Entrance Pot 1	child	1
 bottom-of-the-well	BotW B1 Near Entrance Pot 2	child	1
-bottom-of-the-well	BotW B1 West Inner Room Pot 1	child	1
-bottom-of-the-well	BotW B1 West Inner Room Pot 2	child	1
 bottom-of-the-well	BotW B2 Basement Pot 1	child	9
 bottom-of-the-well	BotW B2 Basement Pot 2	child	9
 bottom-of-the-well	BotW B2 Basement Pot 3	child	9
