@@ -279,7 +279,7 @@ why = "derived: a walk of 2 faces"
 
 [[grotto]]
 mouth = "-42.203,112.692055,29.29"
-parts = ["g"]
+parts = ["h"]
 checks = [9159710900681116662, 10944569637726152230]
 stones = []
 
