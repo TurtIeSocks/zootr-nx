@@ -53,6 +53,9 @@ pub(in crate::rules) struct RawFile {
     #[serde(default)]
     #[schemars(with = "Vec<super::Pushable>")]
     pushable: Vec<Spanned<super::Pushable>>,
+    #[serde(default)]
+    #[schemars(with = "Vec<Grotto>")]
+    grotto: Vec<Spanned<Grotto>>,
 }
 
 placed!(
@@ -64,7 +67,8 @@ placed!(
     Part,
     Wall,
     super::Bean,
-    super::Pushable
+    super::Pushable,
+    Grotto
 );
 
 /// One part of a room past its main one (room parts spec, parts by
@@ -92,6 +96,36 @@ debug_but_origin!(Part {
     why,
     region,
     evidence
+});
+
+/// How far under its mouth a part, check or stone lies to be in the
+/// grotto, in m: every grotto lies 15 m or more down, and a sunken rim
+/// beside a grave 1.5 m. Derive's parts and the map's tests share it.
+pub const UNDER: f32 = 10.0;
+
+/// A grotto under a hole in an area's map (grotto pins spec): the
+/// entrance marker in its mouth, the parts under it (the one Link lands
+/// in first), and the checks and named gossip stones in it, each stone by
+/// its name's [`crate::known::hash`]. Derive writes it; a wrong one is a
+/// derive fix.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Grotto {
+    pub mouth: Point,
+    pub parts: Vec<super::Key>,
+    #[serde(default)]
+    pub checks: Vec<u64>,
+    #[serde(default)]
+    pub stones: Vec<u64>,
+    #[serde(skip)]
+    pub origin: Origin,
+}
+
+debug_but_origin!(Grotto {
+    mouth,
+    parts,
+    checks,
+    stones
 });
 
 /// A link's `to` as written: a room, or text parsed after (a spot, a
@@ -170,6 +204,7 @@ impl RawFile {
             ("wall", self.wall.is_empty()),
             ("bean", self.bean.is_empty()),
             ("pushable", self.pushable.is_empty()),
+            ("grotto", self.grotto.is_empty()),
         ];
         (held.into_iter())
             .filter(|(_, empty)| !empty)
@@ -243,6 +278,7 @@ impl RoomFile {
             wall,
             bean,
             pushable,
+            grotto,
         } = other;
         self.link.extend(link);
         self.check.extend(check);
@@ -256,6 +292,7 @@ impl RoomFile {
         self.wall.extend(wall);
         self.bean.extend(bean);
         self.pushable.extend(pushable);
+        self.grotto.extend(grotto);
     }
 
     fn from_raw(raw: RawFile, room: u32, lines: &Lines) -> Result<(Top, Self)> {
@@ -328,6 +365,7 @@ impl RoomFile {
             wall: lines.place(raw.wall),
             bean: lines.place(raw.bean),
             pushable: lines.place(raw.pushable),
+            grotto: lines.place(raw.grotto),
         };
         let top = Top {
             room: raw.room,

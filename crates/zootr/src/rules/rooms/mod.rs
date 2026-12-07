@@ -33,7 +33,7 @@ pub mod tree;
 pub mod write;
 pub(super) use layer::overlay;
 pub(super) use load::{load, rule, unique};
-pub use spots::{FloorClaim, Part, Point, SpotLink, Spots, Wall};
+pub use spots::{FloorClaim, Grotto, Part, Point, SpotLink, Spots, UNDER, Wall};
 pub use tree::{Place, place_of};
 
 /// The part of a room a file means when it names none: its largest
@@ -127,6 +127,8 @@ pub struct RoomFile {
     pub bean: Vec<Bean>,
     /// What Link pushes or pulls here, recorded by hand.
     pub pushable: Vec<Pushable>,
+    /// The grottos under its holes, derived alone.
+    pub grotto: Vec<Grotto>,
 }
 
 impl RoomFile {

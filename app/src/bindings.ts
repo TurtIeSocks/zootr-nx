@@ -1157,6 +1157,16 @@ export type Got =
 /**  Another player's item. */
 { kind: "elsewhere" };
 
+/**  A grotto, at its mouth. */
+export type GrottoPin = {
+	/**  `map#part`: the map drawing it and the part Link lands in. */
+	id: string,
+	/**  The map drawing it. */
+	map: string,
+	/**  Its mouth: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+};
+
 export type Group = "link" | "gear" | "effects" | "hud";
 
 /**  An item Link starts with. */
@@ -1414,6 +1424,8 @@ export type MapState = {
 	/**  Each dungeon's floors that have pictures, by its picture name. */
 	floors: { [key in string]: Floor[] },
 	doors: FrontDoor[],
+	/**  Each grotto at its mouth, where its checks and stones draw. */
+	grottos: GrottoPin[],
 	/**  The ways from each map into another. */
 	links: Link[],
 	pins: Pin[],
@@ -1595,6 +1607,8 @@ export type Pin = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
 	floor: string | null,
+	/**  The grotto it's in, by its id: its pin draws at the grotto's mouth. */
+	grotto: string | null,
 };
 
 /**  The check's place: a dungeon or an area. */
@@ -2256,6 +2270,8 @@ export type StonePin = {
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its dungeon floor's label, in a map with floors. */
 	floor: string | null,
+	/**  The grotto it's in, by its id: it draws at the grotto's mouth. */
+	grotto: string | null,
 };
 
 /**  What a read stone says. */

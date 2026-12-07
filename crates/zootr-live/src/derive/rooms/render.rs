@@ -15,7 +15,7 @@ use super::confirmed::split;
 use super::inputs::Scope;
 use super::locks::{Lock, flag_rule};
 use super::seen::{Seen, link};
-use super::{Jump, heat};
+use super::{Jump, grotto, heat};
 
 /// A scope's room files, each as its path and text, and the jumps between
 /// its rooms.
@@ -76,6 +76,10 @@ pub(super) struct Traced<'k> {
     pub beans: BTreeMap<u32, BTreeSet<u64>>,
     /// Each bean plant's soil, by the plant: its ride needs the bean.
     pub plants: HashMap<u64, u64>,
+    /// Each grotto under a mouth, by the node Link lands on.
+    pub grottos: Vec<super::grotto::Found>,
+    /// Each named gossip stone by its name's hash, with its floor's node.
+    pub stones: Vec<(u64, u32)>,
 }
 
 /// Each room file of `scope` and the jumps between them, under
@@ -174,6 +178,9 @@ pub(super) fn room_files(
             fields.extend(region.as_deref().map(|r| ("region", quote(r))));
             entry("part", &fields, false);
             nodes.push(n);
+        }
+        for fields in grotto::tables(room, &traced) {
+            entry("grotto", &fields, false);
         }
         for node in nodes {
             // Part `a` names no part.
@@ -284,4 +291,64 @@ pub(super) fn room_files(
     }
     files.sort_by(|(a, _), (b, _)| std::path::Path::new(a).cmp(std::path::Path::new(b)));
     (files, jumps)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::confirmed::node;
+    use super::super::grotto::Found;
+    use super::*;
+    use zootr::known::hash;
+
+    /// A grotto is written in its map's spots: its mouth, its parts by
+    /// key (its landing first), and the checks and stones in them.
+    #[test]
+    fn a_grotto_is_written_with_its_parts_and_stones() {
+        let n = |k: u16| node(3, rooms::Key(k));
+        let mut traced = Traced::default();
+        let at = |y: f32| (rooms::Point([1.0, y, 2.0]), "x".to_owned(), None);
+        traced
+            .parts
+            .extend([(n(2), at(80.0)), (n(7), at(80.0)), (n(8), at(99.5))]);
+        traced.grottos.push(Found {
+            mouth: [-26.5, 100.0, 12.25],
+            land: n(7),
+        });
+        let check = |hash| CheckOut {
+            hash,
+            needs: "always".into(),
+            why: "x".into(),
+            guess: false,
+        };
+        traced.checks.insert(n(2), vec![check(5)]);
+        traced.checks.insert(n(8), vec![check(6)]);
+        for (a, b) in [(n(7), n(2)), (n(7), n(8))] {
+            traced
+                .seen
+                .insert((a, b, rooms::Via::Walk), Seen::default());
+        }
+        traced
+            .stones
+            .extend([(hash("FakeStone"), n(7)), (hash("FakeOut"), n(8))]);
+        let maps = BTreeMap::from([(3, "FakeHill_Child")]);
+        let leaf = |m: &str| format!("areas/fake-hill/{m}");
+        let (files, _) = room_files(
+            |_| None,
+            "areas/fake-hill",
+            &BTreeSet::from([3]),
+            &maps,
+            leaf,
+            &BTreeSet::new(),
+            traced,
+            &HashMap::new(),
+        );
+        let (_, spots) = (files.iter())
+            .find(|(p, _)| p.ends_with(&format!("spots{}", tree::DERIVED)))
+            .unwrap();
+        let grotto = format!(
+            "[[grotto]]\nmouth = \"-26.5,100,12.25\"\nparts = [\"h\", \"c\"]\nchecks = [5]\nstones = [{}]\n",
+            hash("FakeStone")
+        );
+        assert!(spots.contains(&grotto), "{spots}");
+    }
 }

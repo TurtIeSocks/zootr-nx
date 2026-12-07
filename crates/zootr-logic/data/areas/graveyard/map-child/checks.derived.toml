@@ -39,4 +39,4 @@ part = "h"
 hash = 16912540161937823130
 needs = "always"
 why = "0.3 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "h"
+part = "n"

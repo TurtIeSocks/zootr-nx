@@ -16,6 +16,8 @@ import { PlandoMap } from "@/settings/plando-map";
 import { useConfig } from "@/stores/config";
 import { toggleDef } from "@/test/fixtures";
 
+const GROTTO = vi.hoisted(() => "FakeField_Child#h");
+
 const setConfig = vi.fn((_c: FullConfig) =>
   Promise.resolve({ status: "ok", data: [] }),
 );
@@ -23,7 +25,14 @@ const setConfig = vi.fn((_c: FullConfig) =>
 vi.mock("@/bindings", () => ({
   commands: {
     mapState: () =>
-      Promise.resolve({ status: "ok", data: state({ id: null, pins: [] }) }),
+      Promise.resolve({
+        status: "ok",
+        data: state({
+          id: null,
+          pins: [],
+          grottos: [{ id: GROTTO, map: "FakeField_Child", at: [80, 0, 80] }],
+        }),
+      }),
     plandoPins: () =>
       Promise.resolve({
         status: "ok",
@@ -31,8 +40,9 @@ vi.mock("@/bindings", () => ({
           spots: ["1", "2", "3"].map((h) => row(h, "Fake Field", "Chest").spot),
           pins: [
             pin("1", "FakeField_Child", 10, 10),
-            pin("2", "FakeField_Child", 50, 50),
-            pin("3", "FakeField_Child", 30, 30),
+            // Far and Gift are in a grotto whose mouth is elsewhere.
+            pin("2", "FakeField_Child", 50, 50, null, GROTTO),
+            pin("3", "FakeField_Child", 30, 30, null, GROTTO),
           ],
         },
       }),
@@ -113,6 +123,22 @@ test("pins draw the draft, and a check off the map is counted", async () => {
   expect(pinOf("Far")).toBeTruthy();
   expect(pinOf("Gift")).toBeTruthy();
   expect(screen.getByText(/1 check aren't on the map/)).toBeTruthy();
+});
+
+test("a grotto's checks fan round its mouth", async () => {
+  await open();
+  const discs = ["Far", "Gift"].map((n) => pinOf(n).querySelector("circle"));
+  const [a, b] = discs.map(
+    (c) =>
+      [Number(c?.getAttribute("cx")), Number(c?.getAttribute("cy"))] as const,
+  ) as [readonly [number, number], readonly [number, number]];
+  for (const [x, z] of [a, b]) {
+    const off = Math.hypot(x - 80, z - 80);
+    expect(off).toBeGreaterThan(0);
+    expect(off).toBeLessThan(15);
+  }
+  const r = Number(discs[0]?.getAttribute("r"));
+  expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(2 * r - 1e-6);
 });
 
 test("a free check's card pins the item picked", async () => {

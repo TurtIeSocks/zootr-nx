@@ -191,6 +191,24 @@ key = "am"
 at = "2.9947917,114.16178,-15.790039"
 why = "derived: a walk of 7 faces"
 
+[[grotto]]
+mouth = "-15.744541,115.204,14.834365"
+parts = ["w"]
+checks = [8656037947240541, 8838426083116998768]
+stones = [18404980426650552005]
+
+[[grotto]]
+mouth = "-78.05296,99.14897,-16.790943"
+parts = ["v"]
+checks = [5095784848033030406, 5730330007630899881, 8980910965654538945, 13505325356541728049]
+stones = [16659056596685258269]
+
+[[grotto]]
+mouth = "5.1760917,114.22454,-16.274473"
+parts = ["ab"]
+checks = []
+stones = []
+
 [[exit]]
 hash = 0x6f2a861d
 name = "Hyrule Field Child Hyrule Field Front Of Zora River Under Water"

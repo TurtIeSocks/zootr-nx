@@ -197,6 +197,18 @@ key = "an"
 at = "-20.442709,128.65039,14.397786"
 why = "derived: a walk of 2 faces"
 
+[[grotto]]
+mouth = "-1.64938,120.172,-26.11832"
+parts = ["k", "x", "ab", "ag"]
+checks = [991975198297951915, 5008999164523690598, 6307624256587354938, 9972535766636368278, 12472730518306029279, 17286901874670360605]
+stones = []
+
+[[grotto]]
+mouth = "-13.4,140.2,-6.8"
+parts = ["m"]
+checks = [4790064441201624663]
+stones = [7315823948000242987]
+
 [[exit]]
 hash = 0xbda32dcb
 name = "Death Mountain Crater Child Crater Mountain Trail Side"

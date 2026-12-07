@@ -108,6 +108,12 @@ pub(super) fn lay_leaf(
                 );
             }
             spots.wall.append(&mut file.wall);
+            if let Some(g) = file.grotto.first() {
+                bail!(
+                    "{}: a grotto is derive's: a wrong one is a derive fix",
+                    g.origin
+                );
+            }
             for p in std::mem::take(&mut file.pushable) {
                 ensure!(
                     !p.evidence.is_empty(),
@@ -226,6 +232,7 @@ mod tests {
     use super::super::load::load;
     use super::super::load::tests::{BASE, area_place};
     use super::super::tree::tests::split;
+    use super::super::{Key, Point};
     use crate::rules::data::pairs;
 
     /// Kokiri Forest with both age maps derived from [`BASE`], check 1 in
@@ -317,6 +324,46 @@ mod tests {
         let err = load(&pairs(&files)).unwrap_err();
         assert!(
             format!("{err:#}").contains("derive writes only at a leaf"),
+            "{err:#}"
+        );
+    }
+
+    /// Derive writes a map's grottos (grotto pins spec), each naming parts
+    /// its map has. None is yours: a wrong grotto is a derive fix.
+    #[test]
+    fn a_grotto_is_derives_alone() {
+        needs_names!();
+        let part = "[[part]]\nkey = \"b\"\nat = \"1,2,3\"\nwhy = \"x\"\n";
+        let grotto =
+            "[[grotto]]\nmouth = \"1,12,3\"\nparts = [\"b\"]\nchecks = [1]\nstones = [7]\n";
+        let leaf = "areas/kokiri-forest/map-child";
+        let place = area_place(
+            "kokiri-forest",
+            true,
+            &[("map-child", "kokiri-forest-child")],
+        );
+        let files = |derived: &str, yours: Option<&str>| {
+            let mut files = vec![place.clone()];
+            files.extend(split(leaf, true, &format!("{BASE}\n{part}{derived}")));
+            files.extend(yours.map(|t| (format!("{leaf}/spots.toml"), t.to_owned())));
+            load(&pairs(&files))
+        };
+        let (rooms, _) = files(grotto, None).unwrap();
+        let [g] = &rooms[0].file.grotto[..] else {
+            panic!("{:?}", rooms[0].file.grotto)
+        };
+        assert_eq!(g.mouth, Point([1.0, 12.0, 3.0]));
+        assert_eq!(g.checks, [1]);
+        assert_eq!(
+            (g.parts.as_slice(), g.stones.as_slice()),
+            (&[Key(1)][..], &[7][..])
+        );
+        let stray = grotto.replace("[\"b\"]", "[\"c\"]");
+        let err = files(&stray, None).unwrap_err();
+        assert!(format!("{err:#}").contains("part c"), "{err:#}");
+        let err = files(grotto, Some(grotto)).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("a grotto is derive's"),
             "{err:#}"
         );
     }

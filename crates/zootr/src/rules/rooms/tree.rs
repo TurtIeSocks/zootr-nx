@@ -30,7 +30,10 @@ pub const KINDS: [(&str, &[&str]); 5] = [
     ("checks", &["check"]),
     ("links", &["link"]),
     ("flags", &["flag", "bean"]),
-    ("spots", &["part", "arrival", "exit", "wall", "floor"]),
+    (
+        "spots",
+        &["part", "arrival", "exit", "wall", "floor", "grotto"],
+    ),
     ("actors", &["pushable", "knowledge"]),
 ];
 
@@ -408,6 +411,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
         wall: vec![],
         bean: vec![],
         pushable: vec![],
+        grotto: vec![],
     };
     let mut kept = Top::default();
     for &(path, text, kind) in files {
@@ -503,6 +507,7 @@ pub(super) mod tests {
         sorted.dedup();
         assert_eq!(sorted.len(), tables.len());
         assert_eq!(kind_of("pushable"), Some("actors"));
+        assert_eq!(kind_of("grotto"), Some("spots"));
         assert_eq!(kind_of("kind"), None);
     }
 

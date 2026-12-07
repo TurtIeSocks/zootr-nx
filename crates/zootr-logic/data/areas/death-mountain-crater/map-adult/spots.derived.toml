@@ -167,6 +167,18 @@ key = "ah"
 at = "-21.145834,68.694664,52.49414"
 why = "derived: a walk of 13 faces"
 
+[[grotto]]
+mouth = "-17.381376,125.03302,52.57742"
+parts = ["d", "w", "y", "aa", "ah"]
+checks = [163222268581924143, 1158729434763801603, 3943721227043271732, 8039316352414536735, 10254537967204215143, 10520267131921302353]
+stones = [42146641571431448]
+
+[[grotto]]
+mouth = "-50.847145,117.28591,-0.1972618"
+parts = ["o"]
+checks = [9128916506605227251]
+stones = []
+
 [[exit]]
 hash = 0xc702a04a
 name = "Death Mountain Trail Adult Mountain Trail Crater Side"

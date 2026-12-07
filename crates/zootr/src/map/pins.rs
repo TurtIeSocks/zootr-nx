@@ -35,6 +35,8 @@ pub struct Pin {
     pub at: [f32; 3],
     /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
     pub floor: Option<String>,
+    /// The grotto it's in, by its id: its pin draws at the grotto's mouth.
+    pub grotto: Option<String>,
 }
 
 /// A gossip stone where it stands.
@@ -50,6 +52,8 @@ pub struct StonePin {
     pub at: [f32; 3],
     /// Its dungeon floor's label, in a map with floors.
     pub floor: Option<String>,
+    /// The grotto it's in, by its id: it draws at the grotto's mouth.
+    pub grotto: Option<String>,
 }
 
 /// A dungeon's front door, where it stands.
@@ -70,7 +74,8 @@ pub struct FrontDoor {
 /// child and an adult map share a hash). A check no map file places stands
 /// in for another placement: a silver rupee's where its rupee does, a gift
 /// where its giver does. A dungeon check takes its floor from its name,
-/// else from its height on the `floors` the caller already read.
+/// else from its height on the `floors` the caller already read. A check
+/// in a grotto names it.
 pub fn pins_on(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
@@ -84,6 +89,7 @@ pub fn pins_on(
     spots
         .iter()
         .for_each(|s| by_area.entry(&s.area).or_default().push(s));
+    let grottos = super::grottos::grottos()?;
     let mut out = Vec::new();
     for (area, spots) in by_area {
         let maps = crate::warp::poses_in(romfs, area)?;
@@ -107,6 +113,7 @@ pub fn pins_on(
                     map: map.to_owned(),
                     at: pose.at,
                     floor,
+                    grotto: grottos.check(map, spot.hash),
                 });
             }
         }
@@ -116,8 +123,9 @@ pub fn pins_on(
 
 /// Every named gossip stone, once in each map placing it: most stand in a
 /// child and an adult map. A stone with no name reads no line of its own,
-/// so it's left out.
+/// so it's left out. A stone in a grotto names it.
 pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<StonePin>> {
+    let grottos = super::grottos::grottos()?;
     let files = crate::checks::banc_files(romfs)?;
     let areas: BTreeSet<&str> = files.iter().filter_map(|r| banc_area(r)).collect();
     let mut out: Vec<StonePin> = Vec::new();
@@ -138,6 +146,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
                     area: area.to_owned(),
                     at,
                     floor: floors.get(map).map(|f| f.at(at[1])),
+                    grotto: grottos.stone(map, name),
                 });
             }
         }

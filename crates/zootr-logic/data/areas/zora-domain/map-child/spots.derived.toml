@@ -21,6 +21,12 @@ key = "e"
 at = "75.833336,114.578125,35.020832"
 why = "derived: a walk of 299 faces"
 
+[[grotto]]
+mouth = "16.986578,100.23751,-18.260668"
+parts = ["c"]
+checks = [6454478348589065391, 10666689264325218801, 12326682905628388229, 13117411709061323811, 16664642180278451461, 17151259896404091033]
+stones = []
+
 [[exit]]
 hash = 0x53d4bee9
 name = "Hyrule Field Child Zora Lake Hylia From Zora Domain"

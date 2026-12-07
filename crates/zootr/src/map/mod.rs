@@ -4,6 +4,7 @@
 pub mod art;
 pub mod fit;
 pub mod givers;
+pub mod grottos;
 pub mod links;
 pub mod pins;
 pub mod regions;

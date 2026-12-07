@@ -204,6 +204,7 @@ mod tests {
             area: area.into(),
             at: [0.0; 3],
             floor: None,
+            grotto: None,
         }
     }
 

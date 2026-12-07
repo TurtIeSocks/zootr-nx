@@ -1,0 +1,154 @@
+# The graves under the graveyard are rooms of their own in play. The
+# navmesh joins them to Dampe's race tunnel round them, and the tunnel's
+# jumps cross their walls, so each grave but Dampe's (the race's start)
+# is walled round.
+
+# The Shield Grave.
+[[wall]]
+from = "19.0,82.0,6.65"
+to = "20.5,82.0,5.0"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "20.5,82.0,5.0"
+to = "27.5,82.0,5.0"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "27.5,82.0,5.0"
+to = "30.3,82.0,6.6"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "30.3,82.0,6.6"
+to = "32.8,82.0,5.4"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "32.8,82.0,5.4"
+to = "41.2,82.0,5.4"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "41.2,82.0,5.4"
+to = "41.2,82.0,16.0"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "41.2,82.0,16.0"
+to = "31.0,82.0,16.0"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "28.0,82.0,14.0"
+to = "27.6,82.0,15.95"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "27.6,82.0,15.95"
+to = "16.6,82.0,15.95"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "16.6,82.0,15.95"
+to = "16.6,82.0,9.5"
+tall = 9.0
+why = "round the Shield Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+# The Heart Piece Grave.
+[[wall]]
+from = "16.5,82.0,16.4"
+to = "27.3,82.0,16.4"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "27.3,82.0,16.4"
+to = "27.3,82.0,31.0"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "27.3,82.0,31.0"
+to = "26.6,82.0,31.0"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "26.6,82.0,31.0"
+to = "26.6,82.0,42.8"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "26.6,82.0,42.8"
+to = "16.5,82.0,42.8"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "16.5,82.0,42.8"
+to = "16.5,82.0,16.4"
+tall = 9.0
+why = "round the Heart Piece Grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+# The empty grave.
+[[wall]]
+from = "-2.3,82.0,-0.3"
+to = "9.8,82.0,-0.3"
+tall = 9.0
+why = "round the empty grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "9.8,82.0,-0.3"
+to = "9.8,82.0,25.4"
+tall = 9.0
+why = "round the empty grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "9.8,82.0,25.4"
+to = "-1.4,82.0,25.4"
+tall = 9.0
+why = "round the empty grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "-1.4,82.0,25.4"
+to = "-2.3,82.0,23.4"
+tall = 9.0
+why = "round the empty grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]
+
+[[wall]]
+from = "-2.3,82.0,23.4"
+to = "-2.3,82.0,-0.3"
+tall = 9.0
+why = "round the empty grave, where the navmesh runs on to the race tunnel"
+evidence = ["the maintainer (2026-12-07): the graves are separate rooms in play"]

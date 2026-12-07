@@ -11,6 +11,12 @@ key = "c"
 at = "75.833336,114.578125,35.020832"
 why = "derived: a walk of 309 faces"
 
+[[grotto]]
+mouth = "16.986578,100.23751,-18.260668"
+parts = ["b"]
+checks = [6454478348589065391, 10666689264325218801, 12326682905628388229, 13117411709061323811, 16664642180278451461, 17151259896404091033]
+stones = []
+
 [[exit]]
 hash = 0x8440e4d1
 name = "Zora River Adult Zora River From Zora Domain"

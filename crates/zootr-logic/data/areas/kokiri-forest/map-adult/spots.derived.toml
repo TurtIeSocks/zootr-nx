@@ -176,6 +176,12 @@ key = "aj"
 at = "-47.48405,111.913734,-29.990885"
 why = "derived: a walk of 13 faces"
 
+[[grotto]]
+mouth = "-51.93417,121.575,-62.82253"
+parts = ["h"]
+checks = [14818888396401495482]
+stones = []
+
 [[exit]]
 hash = 0x92be92ae
 name = "Hyrule Field Adult Hyrule Field Front Of Lost Wood Bridge"

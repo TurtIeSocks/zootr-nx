@@ -202,6 +202,18 @@ key = "ao"
 at = "-54.374348,101.32031,25.81901"
 why = "derived: a walk of 14 faces"
 
+[[grotto]]
+mouth = "-1.64938,120.172,-26.11832"
+parts = ["j", "af", "ak", "al"]
+checks = [991975198297951915, 5008999164523690598, 6307624256587354938, 9972535766636368278, 12472730518306029279, 17286901874670360605]
+stones = []
+
+[[grotto]]
+mouth = "-13.4,140.2,-6.8"
+parts = ["n"]
+checks = [11830620217139163618]
+stones = [7315823948000242987]
+
 [[exit]]
 hash = 0x62f3d95b
 name = "Death Mountain Crater Adult Crater Mountain Trail Side"

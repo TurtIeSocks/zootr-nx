@@ -942,6 +942,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 );
             }
         }
+        grotto::trace(&graph, &level.placed, room, &mut traced);
     }
     confirmed.finish()?;
     // A flag a confirmed entry places is set in its room, whatever derive

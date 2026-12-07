@@ -29,11 +29,13 @@ export const pin = (
   x: number,
   z: number,
   floor: string | null = null,
+  grotto: string | null = null,
 ): Pin => ({
   hash,
   map,
   at: [x, 0, z],
   floor,
+  grotto,
 });
 
 /** A gossip stone for tests, in Fake Field's child map. */
@@ -43,6 +45,7 @@ export const stonePin = (name: string, x: number, z: number): StonePin => ({
   area: "FakeField",
   at: [x, 0, z],
   floor: null,
+  grotto: null,
 });
 
 /** A map with the field and the keep, and a pin in each. */
@@ -56,6 +59,7 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     ],
   },
   doors: [],
+  grottos: [],
   links: [],
   pins: [
     pin("1", "FakeField_Child", 10, 10),
