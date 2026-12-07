@@ -15,65 +15,52 @@ hash = 15265071047503310220
 # The small log bridge on the Hyrule Field side: the child's Skulltula
 # under it and three rocks by it.
 name = "GV GS Small Bridge"
-needs = "always"
-setting = "gold-skulltulas"
+needs = "kill-gold-skulltula-far"
+why = "the Skulltula hangs under the small bridge over the river, out of a blade's reach from the water and the bank; derive's 1.7 m measures to a floor Link can't swing from"
+evidence = [
+    "guide (research/guides/gerudo-valley.md:6, the Wayfinder): GS-047 Small Bridge by the Waterfall needs Child Link, Night, Boomerang",
+    "both references: can_use(Boomerang) and at_night",
+    "play (2026-12-06, gv-bridge-gs-child, frames f002 f005 f007): a child under it stood in the river, 2.1 to 3.6 m below the live Skulltula; slashes and a jump attack never hit, and the bridge top lies 7 m off",
+]
 
 [[check]]
 hash = 6693656883402690485
 name = "GV Near Small Bridge Child Rock 1"
-needs = "always"
-setting = "rocks"
 
 [[check]]
 hash = 11208975108919442439
 name = "GV Near Small Bridge Child Rock 2"
-needs = "always"
-setting = "rocks"
 
 [[check]]
 hash = 14087790011470090944
 name = "GV Near Small Bridge Child Rock 3"
-needs = "always"
-setting = "rocks"
 
 [[check]]
 hash = 11999890871333516817
 name = "GV Near Small Bridge Adult Rock 1"
-needs = "always"
-setting = "rocks"
 
 [[check]]
 hash = 3887186300719322791
 name = "GV Near Small Bridge Adult Rock 2"
-needs = "always"
-setting = "rocks"
 
 [[check]]
 hash = 161402875664343852
 name = "GV Near Small Bridge Adult Rock 3"
-needs = "always"
-setting = "rocks"
 
 # The cracked boulder on the field side of the big bridge.
 [[check]]
 hash = 437500486740655632
 name = "GV Boulder"
-needs = "always"
-setting = "rocks"
 
 # Down by the river, a jump off the bridge: the child's soft soil
 # Skulltula and the heart piece behind the waterfall.
 [[check]]
 hash = 8326970197618554626
 name = "GV GS Bean Patch"
-needs = "always"
-setting = "gold-skulltulas"
 
 [[check]]
 hash = 16129198288828948135
 name = "GV Waterfall Freestanding PoH"
-needs = "always"
-setting = "freestanding"
 
 # The ledge across the river, below the bridge. Child Link glides to it
 # with the cucco, which only his map has. Adult Link takes the Longshot,
@@ -84,6 +71,8 @@ hash = 15856256242099990922
 # remake puts a chest there instead.
 name = "GV Cucco Ledge Chest" # guess: OoTR's crate heart piece ledge, reached by gliding with the cucco
 needs = "child or longshot"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # The Octorok Grotto, under the silver rock on the ledge below the bridge.
 [[check]]
@@ -92,23 +81,19 @@ hash = 6463521162691873710
 # has a chest.
 name = "GV Octorok Grotto Chest"
 needs = "silver-gauntlets"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # The fortress side. A rock at the bridge's far end.
 [[check]]
 hash = 239101719535991464
 # A rock at the fortress end of the big bridge.
 name = "GV Near Bridge Child Rock" # guess: named for the big bridge a few steps east
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
-impossible = "A child-map rock at the big bridge's far end. Child Link never crosses the bridge: a guard turns him back, and only an adult crosses (valley-crossing)."
+impossible = "A child-map rock at the big bridge's far end. Child Link never crosses the bridge: its gate is shut in his map, and the far side has no other way in."
 
 [[check]]
 hash = 4664881360046400269
 name = "GV Near Bridge Adult Rock" # guess: named for the big bridge a few steps east
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 # The chest behind the red boulders, which the Hammer breaks.
 [[check]]
@@ -117,7 +102,8 @@ hash = 13612880783193811229
 # the adult's Skulltula up the rock pillar north of it.
 name = "GV Chest"
 needs = "hammer"
-region = "gerudo-valley-fortress-side"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # The red boulders by the pillar and around the chest. Their kind adds
 # the Hammer.
@@ -127,121 +113,73 @@ hash = 235030242296092194
 # pillar and three around the chest, and one cracked one. Ours, as OoTR
 # has none. Numbered west to east.
 name = "GV Near Pillar Red Boulder 1"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 16329060730828157520
 name = "GV Near Pillar Red Boulder 2"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 7623590182732686599
 name = "GV Near Pillar Red Boulder 3"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 1260877297084261540
 name = "GV Near Pillar Red Boulder 4"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 16340216739483509937
 name = "GV Near Pillar Red Boulder 5"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 13220487356418123141
 name = "GV Near Chest Red Boulder 1"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 6933130136085028789
 name = "GV Near Chest Red Boulder 2"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 11101586527269648394
 name = "GV Near Chest Red Boulder 3"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 # The adult's Skulltulas, up the rock pillar and behind the tent.
 [[check]]
 hash = 11535915511003753934
 name = "GV GS Pillar" # guess: the guides' large stone arch, the rock column above the chest
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "gold-skulltulas"
 
 [[check]]
 hash = 13584527502619061465
 # The carpenters' tent: the adult's Skulltula behind it and three rocks
 # beside it.
 name = "GV GS Behind Tent"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "gold-skulltulas"
 
 # Each age's rocks beside the tent.
 [[check]]
 hash = 2810966902921961370
 name = "GV Near Tent Child Rock 1"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 5968807343188866308
 name = "GV Near Tent Child Rock 2"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 8621559146002641352
 name = "GV Near Tent Child Rock 3"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 13616202327675692596
 name = "GV Near Tent Adult Rock 1"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 12925874919748100001
 name = "GV Near Tent Adult Rock 2"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 [[check]]
 hash = 10113245881984180973
 name = "GV Near Tent Adult Rock 3"
-needs = "always"
-region = "gerudo-valley-fortress-side"
-setting = "rocks"
 
 # The Storms Grotto by the tent: the Song of Storms clears its cover.
 # Its invisible chests want the Lens.
@@ -249,20 +187,20 @@ setting = "rocks"
 hash = 17750686910716887133
 name = "GV Storms Grotto Chest"
 needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 6205043616869463865
 name = "GV Storms Grotto Child Invisible Chest"
-needs = "song-of-storms and lens"
-region = "gerudo-valley-fortress-side"
 impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 18413589940135955604
 name = "GV Storms Grotto Adult Invisible Chest"
 needs = "song-of-storms and lens"
-region = "gerudo-valley-fortress-side"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 9231973890535833762
@@ -270,62 +208,50 @@ hash = 9231973890535833762
 # has four pots, an open chest in the adult's map and an invisible chest
 # in each age's.
 name = "GV Storms Grotto Child Pot 1"
-needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
 impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 13179280208744162657
 name = "GV Storms Grotto Child Pot 2"
-needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
 impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 946934829814115422
 name = "GV Storms Grotto Child Pot 3"
-needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
 impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 14928885472468269852
 name = "GV Storms Grotto Child Pot 4"
-needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
 impossible = "The child's copy of the Storms Grotto by the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
 [[check]]
 hash = 6896071498853277403
 name = "GV Storms Grotto Adult Pot 1"
 needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 3407692112799570510
 name = "GV Storms Grotto Adult Pot 2"
 needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 15334540056586068351
 name = "GV Storms Grotto Adult Pot 3"
 needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 10851977283896645114
 name = "GV Storms Grotto Adult Pot 4"
 needs = "song-of-storms"
-region = "gerudo-valley-fortress-side"
-setting = "pots"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.

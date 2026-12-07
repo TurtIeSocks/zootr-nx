@@ -138,14 +138,15 @@ pub(super) fn edges(
             }
             // A live dungeon is left from the exit's room and entered in its
             // spot's, unless a moved door leads in at the front. An overworld
-            // map is left from the exit's region and entered in its spot's.
-            if to_node == e.to && !rooms.lands(&e.to, &e.to_start) {
+            // map is left from the exit's region and entered in the spot's
+            // the door leads to, its own or the one it stands in for.
+            if to_node == e.to && !rooms.lands(&e.to, to_start) {
                 continue;
             }
             let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
             let leaves = regions.leave(&leaves, e.name.as_deref());
-            let lands = match to_node == e.to {
-                true => rooms.arrive(&e.to, &e.to_start)?,
+            let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
+                true => rooms.arrive(to_node, to_start)?,
                 false => to_node.to_owned(),
             };
             let lands = regions.arrive(&lands, to_start);
@@ -158,7 +159,7 @@ pub(super) fn edges(
             if alternatives.contains_key(to_node) {
                 let alternative = format!("{to_node}_Alternative");
                 let alternative = match to_node == e.to {
-                    true => rooms.arrive(&alternative, &e.to_start)?,
+                    true => rooms.arrive(&alternative, to_start)?,
                     false => alternative,
                 };
                 let alternative = regions.arrive(&alternative, to_start);
@@ -434,12 +435,18 @@ pub(super) mod tests {
                 .position(|p| p.0 == node && p.1 == Era::Adult);
             at.unwrap_or_else(|| panic!("no place {node}"))
         };
-        let side = place(&format!(
-            "{}#gerudo-valley-fortress-side",
-            map::GERUDO_VALLEY_ADULT
+        let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
+        let side = place(&valley_landing(
+            &vanilla,
+            map::GERUDO_FORTRESS_ADULT,
+            Era::Adult,
         ));
         let field = place(map::HYRULE_FIELD_ADULT.get());
-        let valley = place(map::GERUDO_VALLEY_ADULT.get());
+        let valley = place(&valley_landing(
+            &vanilla,
+            map::HYRULE_FIELD_ADULT,
+            Era::Adult,
+        ));
         let fortress = place(map::GERUDO_FORTRESS_ADULT.get());
         assert!(
             !needs(
@@ -516,6 +523,17 @@ pub(super) mod tests {
             .collect()
     }
 
+    /// Where a map's way into Gerudo Valley lands Link of an age.
+    fn valley_landing(world: &World, from: &Name, era: Era) -> String {
+        let valley = match era {
+            Era::Adult => map::GERUDO_VALLEY_ADULT.get(),
+            Era::Child => map::GERUDO_VALLEY_CHILD.get(),
+        };
+        (lands_from(world, from.get(), era).into_iter())
+            .find(|t| t.split('#').next() == Some(valley))
+            .unwrap_or_else(|| panic!("{from} leads {era:?} into no part of {valley}"))
+    }
+
     /// A door in a map with no era boots a marker for a target landing by
     /// age, and the hook lands Link's age: adult out of the Bottom of the
     /// Well, led to the fortress's way into the valley, lands on the
@@ -531,20 +549,14 @@ pub(super) mod tests {
             "gerudo-fortress>gerudo-valley",
         )];
         let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
         let well = map::BOTTOM_OF_THE_WELL.get();
-        let side = format!("{}#gerudo-valley-fortress-side", map::GERUDO_VALLEY_ADULT);
+        let side = valley_landing(&vanilla, map::GERUDO_FORTRESS_ADULT, Era::Adult);
         let adult = lands_from(&world, well, Era::Adult);
         assert!(adult.contains(&side), "adult: {adult:?}");
         let child = lands_from(&world, well, Era::Child);
-        let valley = map::GERUDO_VALLEY_CHILD.get();
-        assert!(
-            child.iter().any(|m| m.split('#').next() == Some(valley)),
-            "child: {child:?}"
-        );
-        assert!(
-            !child.iter().any(|m| m.contains("fortress-side")),
-            "child: {child:?}"
-        );
+        let field_side = valley_landing(&vanilla, map::HYRULE_FIELD_CHILD, Era::Child);
+        assert!(child.contains(&field_side), "child: {child:?}");
     }
 
     /// Child Link in Ganon's Castle grounds (a dungeon door into the

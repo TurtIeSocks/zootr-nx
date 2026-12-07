@@ -1,5 +1,5 @@
 name = "Gerudo Valley"
-derived = false
+derived = true
 
 [maps]
 map-adult = "gerudo-valley-adult"

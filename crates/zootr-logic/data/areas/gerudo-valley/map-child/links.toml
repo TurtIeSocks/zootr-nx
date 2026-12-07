@@ -1,0 +1,32 @@
+# Hand links over derive's for the child's Gerudo Valley.
+
+# Up the stairs behind the waterfall to the heart piece's alcove.
+[[link]]
+from = "-9.0,45.98,-65.3"
+to = "-6.4,48.55,-68.0"
+needs = "always"
+via = "walk"
+why = "from the riverbank Link walks up the stone steps behind the waterfall (ShrineStairs_E_01, then three ShrineStairs_D_01) to the alcove holding the heart piece; derive reads the lowest flight as a 3.7 m wall"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:347): a ladder behind the big waterfall leads up to a small alcove holding the piece; as an adult, drop into the river and swim over to the ladder",
+    "guide (raw/game8/gerudo-valley.md:51): swim to the riverbank and follow the stairway that leads to a hidden alcove",
+    "both references: Archipelago's GV Upper Stream holds GV Waterfall Freestanding PoH for True, either age",
+    "logic explain: the riverbank's floor at -9.0,45.98,-65.3 and the steps' foot at -6.4, 48.55, -68.0 have only drop arcs between them; the steps and the alcove (heart piece 16129198288828948135 at 4.9, 59.2, -78.2) are one walk floor",
+]
+
+# Off the field side's cliff into the river, then a swim to the bank under
+# the waterfall's stairs.
+[[link]]
+from = "13.3,97.67,-14.9"
+to = "-8.4,46.25,-67.2"
+needs = "swim"
+via = "drop"
+why = "Link jumps off the field side's edge north of the bridge into the river and swims upstream to the riverbank by the waterfall; derive reads no drop into water"
+guess = true
+evidence = [
+    "guide (raw/game8/gerudo-valley.md:51): as adult Link, you can jump into the north side of the river, swim to the riverbank, and follow the stairway to the hidden alcove",
+    "guide (raw/thewayfinder/gerudo-valley.md:347): as an adult, drop into the river and swim over to the ladder",
+    "both references: Archipelago's Gerudo Valley reaches GV Stream and GV Upper Stream for True",
+    "logic explain: the field side's floor at 13.3,97.67,-14.9 is walk floor 1, and the bank at -8.4,46.25,-67.2 is the river's part, which no derived link enters",
+]

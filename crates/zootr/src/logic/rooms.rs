@@ -176,6 +176,11 @@ impl RoomPlaces {
         (self.dungeons.get(to)).is_none_or(|d| !d.area || d.arrivals.contains_key(&spot(to, start)))
     }
 
+    /// Whether `to` is a live area with a part at its spot `start`.
+    pub fn area_lands(&self, to: &str, start: &str) -> bool {
+        (self.dungeons.get(to)).is_some_and(|d| d.area && d.arrivals.contains_key(&spot(to, start)))
+    }
+
     /// Where an exit to `to`'s spot `start` lands.
     pub fn arrive(&self, to: &str, start: &str) -> Result<String> {
         let Some(d) = self.dungeons.get(to) else {
