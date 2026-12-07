@@ -227,12 +227,16 @@ impl Start {
     }
 
     /// What's applied once Link is in play: all of the setup on a kept
-    /// save, else what a new game's seed can't carry.
+    /// save, else what a new game's seed can't carry. That includes the
+    /// Scarecrow's Song's melody, an array no GameData default holds: the
+    /// song is given again in play, and a give in play records it.
     pub fn live(&self) -> TestSetup {
         let test = self.setup.test();
+        let song = zootr::known::item::MELODY_SCARECROW_SONG.get();
         match self.save {
             Some(_) => test,
             None => TestSetup {
+                give: test.give.iter().filter(|w| *w == song).cloned().collect(),
                 near: test.near,
                 side: test.side,
                 hour: test.hour,
@@ -422,6 +426,16 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         assert_eq!(extras.spawn.as_deref(), Some("FakeTemple/FakeEntrance"));
         assert_eq!(extras.give, ["Item_FakeKey"]);
         assert_eq!(start.live(), TestSetup::default());
+    }
+
+    #[test]
+    fn a_new_files_scarecrows_song_is_given_again_in_play() {
+        let start =
+            |words: &str| Start::parse(&EXAMPLE.replace("[\"Item_FakeKey\"]", words)).unwrap();
+        let song = item::MELODY_SCARECROW_SONG.get();
+        let both = start(&format!(r#"["hookshot", "{song}"]"#));
+        assert_eq!(both.live().give, [song], "only the song, for its melody");
+        assert!(start(r#"["hookshot"]"#).live().give.is_empty());
     }
 
     #[test]
