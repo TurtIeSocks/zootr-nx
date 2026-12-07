@@ -1,5 +1,5 @@
 name = "Death Mountain Crater"
-derived = false
+derived = true
 
 [maps]
 map-adult = "death-mountain-crater-adult"
