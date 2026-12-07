@@ -1,15 +1,15 @@
 # Hand links over derive's for the adult's graveyard.
 
-# Off the Nocturne pad's ledge into the graveyard, as the child's map has
-# it: the same ledge and the same floor below.
+# From the Nocturne pad's raised ground down into the graveyard, as the
+# child's map has it (see there): no fence, and no way back up.
 [[link]]
 from = "58.2,108.6,1.3"
 to = "57.0,104.76,-0.2"
 needs = "always"
 via = "drop"
-why = "from the ledge's west end Link walks down off its edge onto the graveyard's sloped floor 4 m below; derive reads the 1 m or more out from the edge as a gap only a jump crosses"
-guess = true
+why = "from the pad's raised ground Link walks west down onto the graveyard's sloped floor 4 m below, with no fence in the way; it doesn't climb back up"
 evidence = [
+    "the maintainer (2026-12-07, a screenshot): no fence beside the pad for either age, open grass down into the graveyard; Link can't walk back up",
     "the child's map: the same drop, settled by a playtest without Roc's Feather (map-child/links.toml)",
-    "logic explain: the ledge (part 4663) ends west at 58.2, 108.6, 1.3; the graveyard's floor (part 1780, walk floor 6857) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from the ledge but the jump",
+    "logic explain: the raised ground (part 4663) ends west at 58.2, 108.6, 1.3; the graveyard's floor (part 1780, walk floor 6857) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from it but the jump",
 ]

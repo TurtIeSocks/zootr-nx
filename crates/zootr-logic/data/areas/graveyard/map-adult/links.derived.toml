@@ -483,8 +483,7 @@ from = "w"
 to = "g"
 needs = "always"
 via = "drop"
-why = "confirmed: from the ledge's west end Link walks down off its edge onto the graveyard's sloped floor 4 m below; derive reads the 1 m or more out from the edge as a gap only a jump crosses"
-guess = true
+why = "confirmed: from the pad's raised ground Link walks west down onto the graveyard's sloped floor 4 m below, with no fence in the way; it doesn't climb back up"
 
 [[link]]
 from = "w"
