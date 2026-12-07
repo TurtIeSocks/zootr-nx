@@ -127,6 +127,25 @@ test("a piece draws its own section's tiles and none of another's", async () => 
   expect(document.body.style.background).toContain("0, 255, 0");
 });
 
+test("the background is painted once, on the body when the look shows it", async () => {
+  const { container } = show("Inventory");
+  await screen.findByRole("img", { name: "Bombs" });
+  const box = container.firstElementChild as HTMLElement;
+  // The theme's look covers the body, so the box paints it.
+  expect(box.style.background).toContain("0, 255, 0");
+
+  // A Transparent look shows the body, which carries it alone: a second
+  // layer would deepen a see-through color.
+  act(() => {
+    const { pop } = useUi.getState();
+    useUi.setState({
+      pop: { ...pop, look: { ...pop.look, background: "transparent" } },
+    });
+  });
+  expect(box.style.background).toBe("");
+  expect(document.body.style.background).toContain("0, 255, 0");
+});
+
 test("a section hidden from the grid keeps its piece", async () => {
   show("Songs");
   expect(await screen.findByRole("img", { name: "Sun's Song" })).toBeTruthy();

@@ -48,10 +48,12 @@ function TrackerTile({ cell, size, ink }: TrackerTileProps) {
 export interface ItemsGridProps {
   /** Puts a layout toolbar on each section. The pop out has none. */
   edit?: boolean;
+  /** Paints no background: the pop out's window carries it. */
+  bare?: boolean;
 }
 
 /** The grid from the items store, as both windows draw it. */
-export function ItemsGrid({ edit }: ItemsGridProps) {
+export function ItemsGrid({ edit, bare }: ItemsGridProps) {
   const [sections] = useItems.usePath("options.sections");
   const [background] = useItems.usePath("options.background");
   const [gap] = useItems.usePath("options.gap");
@@ -60,7 +62,7 @@ export function ItemsGrid({ edit }: ItemsGridProps) {
   return (
     <div
       className={cn("inline-flex items-start p-3", edit && "rounded-lg")}
-      style={{ background, gap }}
+      style={{ background: bare ? undefined : background, gap }}
     >
       {columns.map(({ n, shown }) => (
         <div key={n} className="flex flex-col" style={{ gap }}>

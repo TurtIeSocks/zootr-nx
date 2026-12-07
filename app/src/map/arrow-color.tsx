@@ -7,7 +7,6 @@ export function ArrowColor() {
   return (
     <ColorPicker
       mode="hex"
-      alpha={false}
       value={color}
       onChange={setColor}
       presets={[

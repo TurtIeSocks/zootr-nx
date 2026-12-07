@@ -92,4 +92,7 @@ test("missing items follow the background at 72% until given a color", () => {
   expect(missingColor({ missing: "#000000a6", background })).toBe("#000000a6");
   expect(fadedHex(background)).toBe("#18181bb8");
   expect(fadedHex("rebeccapurple")).toBe("rebeccapurple");
+  // A see-through background fades from its own opacity.
+  expect(fadedHex("#18181b80")).toBe("#18181b5c");
+  expect(fadedHex("#18181b00")).toBe("#18181b00");
 });

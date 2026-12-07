@@ -160,10 +160,11 @@ function Size() {
   );
 }
 
-/** The grid's background color, for OBS to key out. The tracker can't be
- * transparent, so the hint says to key it instead. The picker takes any
- * color; the key buttons below it are shortcuts, on a row of their own so
- * the narrow sidebar never squeezes the picker out. */
+/** The grid's background color, for OBS to key out or to see through. Its
+ * opacity shows the game only on a pop out whose background is
+ * Transparent; anywhere else it fades into what's behind. The picker takes
+ * any color; the key buttons below it are shortcuts, on a row of their own
+ * so the narrow sidebar never squeezes the picker out. */
 function Background() {
   const [background] = useItems.usePath("options.background");
   return (
@@ -172,7 +173,6 @@ function Background() {
         <Label>Background</Label>
         <ColorPicker
           mode="hex"
-          alpha={false}
           value={background}
           onChange={(background) => set({ background })}
           aria-label="Background color"
@@ -180,9 +180,9 @@ function Background() {
       </div>
       <KeyColors onPick={(color) => set({ background: color })} />
       <p className={noteClass}>
-        The tracker can't be transparent. For a stream, key out its color.
-        Magenta is safest: green also keys out green icons like the Forest
-        Medallion
+        Lower its opacity to see through a pop out whose background is
+        Transparent. For a stream, key out its color. Magenta is safest: green
+        also keys out green icons like the Forest Medallion
       </p>
     </div>
   );
