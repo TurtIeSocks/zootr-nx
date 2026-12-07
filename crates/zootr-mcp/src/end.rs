@@ -182,9 +182,25 @@ impl Runner {
         Ok(finished)
     }
 
-    /// `finish`, on the line: the game quit, then the turn given back,
-    /// then the report written with the player's `surprises`.
-    pub fn finish(&self, line: &mut Option<crate::frame::Run>, surprises: Vec<String>) -> Said {
+    /// `finish` of the start `start`, on the line: the game quit, then the
+    /// turn given back, then the report written with the player's
+    /// `surprises`. Another start's `finish` is refused and the run goes on.
+    pub fn finish(
+        &self,
+        line: &mut Option<crate::frame::Run>,
+        start: &str,
+        surprises: Vec<String>,
+    ) -> Said {
+        let running = self.record().checked.as_ref().map(|c| c.name.clone());
+        if let Some(running) = running
+            && running != start
+        {
+            let why = format!(
+                "this run is {running}'s, not {start}'s: it was left running. If your own start was refused, \
+                 your run never began: stop and report this refusal"
+            );
+            return Said::refused("another start", why);
+        }
         if !self.record().joined {
             return crate::frame::no_run();
         }
@@ -302,7 +318,7 @@ mod tests {
         while world.renewed() == 0 {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        let said = call(&client, "finish", json!({})).await;
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
         assert_eq!(
             (&said["kind"], &said["outcome"]),
             (&json!("done"), &json!("finished"))
@@ -316,6 +332,7 @@ mod tests {
         for tool in ["finish", "start", "state"] {
             let args = match tool {
                 "start" => json!({ "name": "fake-run" }),
+                "finish" => json!({ "start": "fake-run" }),
                 _ => json!({}),
             };
             let again = call(&client, tool, args).await;
@@ -334,10 +351,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_second_starts_finish_leaves_the_first_run_going() {
+        let (client, world, serving) = playing(QUICK, pending()).await;
+        let second = call(&client, "start", json!({ "name": "fake-second" })).await;
+        assert_eq!(second["outcome"], "another start", "{second}");
+        let why = second["why"].as_str().unwrap();
+        assert!(why.contains("your run never began"), "{second}");
+        assert!(why.contains("don't call finish"), "{second}");
+        assert!(why.contains("report this refusal"), "{second}");
+        let wrong = call(&client, "finish", json!({ "start": "fake-second" })).await;
+        assert_eq!(wrong["kind"], "refused", "{wrong}");
+        assert_eq!(wrong["outcome"], "another start", "{wrong}");
+        let why = wrong["why"].as_str().unwrap();
+        assert!(why.contains("fake-run's"), "{wrong}");
+        assert!(why.contains("left running"), "{wrong}");
+        assert_eq!(count(&world, "free"), 0);
+        assert!(world.is_up());
+        let state = call(&client, "state", json!({})).await;
+        assert_eq!(state["kind"], "done", "the first run still plays: {state}");
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
+        assert_eq!(said["outcome"], "finished", "{said}");
+        assert_eq!(ending(&world), [FULL, "free"]);
+        client.cancel().await.unwrap();
+        serving.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
     async fn finish_with_no_run_is_refused() {
         let (server, world) = served(SENSE, QUICK);
         let (client, _, serving) = client(server, pending()).await;
-        let said = call(&client, "finish", json!({})).await;
+        let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
         assert_eq!(said["kind"], "refused");
         assert!(
             said["why"].as_str().unwrap().contains("call start"),
@@ -742,7 +785,7 @@ mod tests {
             world.up();
             match end {
                 "finish" => {
-                    let said = call(&client, "finish", json!({})).await;
+                    let said = call(&client, "finish", json!({ "start": "fake-run" })).await;
                     assert_eq!(said["outcome"], "finished", "{said}");
                 }
                 "closed" => assert!(server.end(Ended::Closed).await.unwrap().freed),
@@ -816,7 +859,10 @@ mod tests {
         let (send, said) = std::sync::mpsc::channel();
         std::thread::spawn({
             let runner = runner.clone();
-            move || send.send(runner.finish(turn.line(), vec![])).unwrap()
+            move || {
+                send.send(runner.finish(turn.line(), "fake-run", vec![]))
+                    .unwrap()
+            }
         });
         let said = said.recv_timeout(Duration::from_secs(5));
         let said = said.expect("finish answered while the end waited for its line");
@@ -877,7 +923,7 @@ mod tests {
             (&said["kind"], &said["outcome"]),
             (&json!("refused"), &json!("turn lost"))
         );
-        let finish = call(&client, "finish", json!({})).await;
+        let finish = call(&client, "finish", json!({ "start": "fake-run" })).await;
         assert_eq!(finish["outcome"], "turn lost");
         client.cancel().await.unwrap();
         serving.await.unwrap().unwrap();

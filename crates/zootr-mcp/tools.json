@@ -325,10 +325,14 @@
   },
   {
     "name": "finish",
-    "description": "End the run: quit the game it booted, give the slot back, and write the run's report with your surprises. Answers with the report's path and its summary. Nothing works after it.",
+    "description": "End the run you began: quit the game it booted, give the slot back, and write the run's report with your surprises. Takes the start's NAME you gave start, and ends the run only when it is the running start's: any other name is refused and the run goes on. Never call it when your start was refused. Answers with the report's path and its summary. Nothing works after it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
+        "start": {
+          "description": "The start this run began with: the NAME you gave `start`. A\ndifferent name is refused and the run goes on. For example\n`door-opens`.",
+          "type": "string"
+        },
         "surprises": {
           "default": [],
           "description": "What surprised you in the run, each a plain fact. For example\n`[\"the door opened before the switch was hit\"]`.",
@@ -338,6 +342,9 @@
           "type": "array"
         }
       },
+      "required": [
+        "start"
+      ],
       "type": "object"
     }
   },
