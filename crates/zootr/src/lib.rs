@@ -26,6 +26,7 @@ pub mod bombchu_bags;
 mod bombchus;
 mod bombs;
 mod bottles;
+mod bow_ring;
 mod bridge;
 pub mod bronze_scale;
 pub mod build;

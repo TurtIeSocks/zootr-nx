@@ -375,6 +375,7 @@ pub const POUCH_PLAYER_CHILD: &Name = &n!(0x0388eaccb20b8ad8);
 pub const POUCH_RANGE_BOW_AND_ARROW_FIRE: &Name = &n!(0x857f26d7fe8cc4d4);
 pub const POUCH_RANGE_BOW_AND_ARROW_ICE: &Name = &n!(0xa5a8d6cd5a7eff57);
 pub const POUCH_RANGE_BOW_AND_ARROW_LIGHT: &Name = &n!(0x978554ec9895d984);
+pub const POUCH_RANGE_BOW_AND_ARROW_NORMAL: &Name = &n!(0x2ff47493aec10273);
 pub const POUCH_SCALE_SILVER: &Name = &n!(0x0b5efb0f36e1a7cb);
 pub const SHOOTABLE_HOOK: &Name = &n!(0x0e2398b90d0984ca);
 pub const SHOOTABLE_HOOK_LONG: &Name = &n!(0xd6f8ce11a78692e4);
