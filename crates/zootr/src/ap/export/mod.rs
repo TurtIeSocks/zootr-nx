@@ -141,6 +141,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "checks": checks,
         "events": events,
         "goal": VICTORY,
+        // The AP contract the world's seeds and rooms carry.
+        "compat": super::AP_COMPAT,
     });
     // Every name `rules.lined` reads as a line's level, which stays a rule
     // of its own.

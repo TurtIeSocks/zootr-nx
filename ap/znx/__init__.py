@@ -15,6 +15,7 @@ from worlds.AutoWorld import WebWorld, World
 from . import rules
 from .exported import (
     CLASSES,
+    COMPAT,
     HASHES,
     ITEM_NAME_TO_ID,
     JUNK,
@@ -374,7 +375,11 @@ class ZnxWorld(World):
             location.progress_type = LocationProgressType.EXCLUDED
 
     def fill_slot_data(self) -> dict[str, Any]:
-        return {"world_version": self.world_version.as_simple_string(), "settings": self.setting_values}
+        return {
+            "world_version": self.world_version.as_simple_string(),
+            "compat": COMPAT,
+            "settings": self.setting_values,
+        }
 
     def generate_output(self, output_directory: str) -> None:
         names = self.multiworld.player_name
@@ -409,6 +414,7 @@ class ZnxWorld(World):
             seed,
             placements,
             self.world_version.as_simple_string(),
+            COMPAT,
             os.path.join(output_directory, name + ZnxContainer.patch_file_ending),
             player=self.player,
             player_name=names[self.player],

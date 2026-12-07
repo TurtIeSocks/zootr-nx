@@ -7,16 +7,14 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
-use super::RECEIVED;
 use super::client::{Book, Game};
 use super::death::Count;
+use super::{DEATHS, GOAL_DONE, RECEIVED, goal};
 use crate::dev::Dev;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
-use crate::known::flow;
 use crate::live::{self, Game as Target};
 use crate::notice::Shown;
-use crate::steps;
 use crate::tracker::{Flag, Tracker};
 
 /// The installed seed's client parts, on the game `target` runs.
@@ -34,7 +32,7 @@ pub fn installed(romfs: &Romfs, gd: Arc<GameData>, target: Target) -> Result<Ins
     let entry = history.installed_entry()?;
     let seed =
         (entry.extras.ap.as_ref()).context("the installed seed isn't one from Archipelago")?;
-    seed.check_version()?;
+    seed.check_compat()?;
     Ok(Installed {
         book: Book::new(romfs, seed)?,
         game: Live::new(target, gd, &history.installed_report()?.spots)?,
@@ -64,7 +62,7 @@ impl Live {
             gd,
             tracker,
             given: spots.iter().filter(|s| s.given).map(|s| s.hash).collect(),
-            goal: live::hash(&steps::saved(flow::DEFEAT_GANON))?,
+            goal: live::hash(&goal())?,
             received: live::hash(RECEIVED)?,
             deaths: Count::default(),
         })
@@ -80,10 +78,6 @@ impl Live {
     }
 }
 
-/// Link's deaths in the save (GameData, unnamed). It counts the moment his
-/// hearts run out, and a fairy's save doesn't count.
-const DEATHS: u32 = 0xd30c_8e29;
-
 /// The screen the game shows (GameData, an unnamed Enum): play, a menu,
 /// the title, Game Over, or [`SCREEN_LOADING`].
 const SCREEN: u32 = 0x578d_41e1;
@@ -91,9 +85,6 @@ const SCREEN: u32 = 0x578d_41e1;
 const SCREEN_LOADING: &str = "Loading";
 /// [`SCREEN`] while Link is in play: no menu, title or load.
 const SCREEN_PLAY: &str = "None";
-
-/// The step Ganon's defeat reaches once his last fight is over.
-const GOAL_DONE: &str = "Complete";
 
 impl Game for Live {
     /// In play and nothing playing. Try Again's reload wipes the save and

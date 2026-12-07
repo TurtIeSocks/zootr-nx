@@ -2299,6 +2299,11 @@ export type Summary = {
 	ap_server: string | null,
 	/**  The slot plays DeathLink. */
 	death_link: boolean,
+	/**
+	 *  The AP contract an Archipelago seed was made under, when it carries
+	 *  one: an update under another can't carry its game on.
+	 */
+	ap_compat: number | null,
 	/**  The build of the game the seed was made for. */
 	release: Release,
 	/**  The colors as the Colors pane asked for them ([`Extras::asked`]). */

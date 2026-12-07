@@ -55,12 +55,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The tag's section of CHANGELOG.md, from its heading to the next
-      # one. A tag made by hand may have none: GitHub's notes then.
+      # one, then the hidden line naming its AP contract. A tag made by
+      # hand may have none: GitHub's notes then, which name no contract.
       - name: Find the tag's changelog section
         run: |
           awk -v head="## [${TAG#v}]" 'index($0, head) == 1 { on = 1; next } on && /^## \[/ { exit } on' \
             CHANGELOG.md 2>/dev/null > notes.md || true
           echo "notes: $(grep -c . notes.md) lines"
+          if grep -q . notes.md; then
+            { echo; .github/scripts/ap-compat-line.sh; } >> notes.md
+          fi
 
       # One job makes the draft so the builds below never race to create it.
       # A rerun reuses the draft it made the first time.

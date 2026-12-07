@@ -1,0 +1,1107 @@
+{
+  "compat": 1,
+  "items": {
+    "1": {
+      "name": "Arrows (10)"
+    },
+    "2": {
+      "name": "Arrows (3)"
+    },
+    "3": {
+      "name": "Arrows (5)"
+    },
+    "4": {
+      "name": "Blue Rupee (5)"
+    },
+    "5": {
+      "name": "Bombchus (5)"
+    },
+    "6": {
+      "name": "Bombs (5)"
+    },
+    "7": {
+      "name": "Boomerang"
+    },
+    "8": {
+      "name": "Deku Nuts (3)"
+    },
+    "9": {
+      "name": "Deku Shield"
+    },
+    "10": {
+      "name": "Deku Sticks (3)"
+    },
+    "11": {
+      "name": "Gold Rupee (200)"
+    },
+    "12": {
+      "name": "Green Rupee (1)"
+    },
+    "13": {
+      "name": "Hover Boots"
+    },
+    "14": {
+      "name": "Hylian Shield"
+    },
+    "15": {
+      "name": "Ice Arrows"
+    },
+    "16": {
+      "name": "Iron Boots"
+    },
+    "17": {
+      "name": "Kokiri Sword"
+    },
+    "18": {
+      "name": "Lens of Truth"
+    },
+    "19": {
+      "name": "Magic Jar"
+    },
+    "20": {
+      "name": "Megaton Hammer"
+    },
+    "21": {
+      "name": "Mirror Shield"
+    },
+    "22": {
+      "name": "Piece of Heart"
+    },
+    "23": {
+      "name": "Bomb Bag",
+      "line": "Progressive Bomb Bag",
+      "level": 1
+    },
+    "24": {
+      "name": "Fairy Bow",
+      "line": "Progressive Bow",
+      "level": 1
+    },
+    "25": {
+      "name": "Deku Nut Bag (30)",
+      "line": "Progressive Deku Nut Bag",
+      "level": 2
+    },
+    "26": {
+      "name": "Deku Stick Bag (20)",
+      "line": "Progressive Deku Stick Bag",
+      "level": 2
+    },
+    "27": {
+      "name": "Hookshot",
+      "line": "Progressive Hookshot",
+      "level": 1
+    },
+    "28": {
+      "name": "Fairy Ocarina",
+      "line": "Progressive Ocarina",
+      "level": 1
+    },
+    "29": {
+      "name": "Fairy Slingshot",
+      "line": "Progressive Slingshot",
+      "level": 1
+    },
+    "30": {
+      "name": "Goron's Bracelet",
+      "line": "Progressive Strength Upgrade",
+      "level": 2
+    },
+    "31": {
+      "name": "Purple Rupee (50)"
+    },
+    "32": {
+      "name": "Red Rupee (20)"
+    },
+    "33": {
+      "name": "Business Scrub Seed"
+    },
+    "34": {
+      "name": "Magic Meter",
+      "line": "Progressive Magic Meter",
+      "level": 1
+    },
+    "35": {
+      "name": "Biggoron's Sword"
+    },
+    "36": {
+      "name": "Bolero of Fire"
+    },
+    "37": {
+      "name": "Bombchus (10)"
+    },
+    "38": {
+      "name": "Bombchus (20)"
+    },
+    "39": {
+      "name": "Bottle"
+    },
+    "40": {
+      "name": "Bottle with Milk"
+    },
+    "41": {
+      "name": "Din's Fire"
+    },
+    "42": {
+      "name": "Double Defense"
+    },
+    "43": {
+      "name": "Epona's Song"
+    },
+    "44": {
+      "name": "Farore's Wind"
+    },
+    "45": {
+      "name": "Fire Arrows"
+    },
+    "46": {
+      "name": "Gerudo Membership Card"
+    },
+    "47": {
+      "name": "Goron Tunic"
+    },
+    "48": {
+      "name": "Improved Spin"
+    },
+    "49": {
+      "name": "Light Arrows"
+    },
+    "50": {
+      "name": "Minuet of Forest"
+    },
+    "51": {
+      "name": "Nayru's Love"
+    },
+    "52": {
+      "name": "Nocturne of Shadow"
+    },
+    "53": {
+      "name": "Prelude of Light"
+    },
+    "54": {
+      "name": "Silver Scale",
+      "line": "Progressive Scale",
+      "level": 2
+    },
+    "55": {
+      "name": "Adult's Wallet",
+      "line": "Progressive Wallet",
+      "level": 2
+    },
+    "56": {
+      "name": "Requiem of Spirit"
+    },
+    "57": {
+      "name": "Ruto's Letter"
+    },
+    "58": {
+      "name": "Saria's Song"
+    },
+    "59": {
+      "name": "Serenade of Water"
+    },
+    "60": {
+      "name": "Song of Storms"
+    },
+    "61": {
+      "name": "Song of Time"
+    },
+    "62": {
+      "name": "Stone of Agony"
+    },
+    "63": {
+      "name": "Sun's Song"
+    },
+    "64": {
+      "name": "Weird Egg"
+    },
+    "65": {
+      "name": "Zelda's Letter"
+    },
+    "66": {
+      "name": "Zelda's Lullaby"
+    },
+    "67": {
+      "name": "Zora Tunic"
+    },
+    "68": {
+      "name": "Broken Goron's Sword"
+    },
+    "69": {
+      "name": "Claim Check"
+    },
+    "70": {
+      "name": "Cojiro"
+    },
+    "71": {
+      "name": "Eye Drops"
+    },
+    "72": {
+      "name": "Eyeball Frog"
+    },
+    "73": {
+      "name": "Giant's Knife"
+    },
+    "74": {
+      "name": "Gold Skulltula Token"
+    },
+    "75": {
+      "name": "Heart Container"
+    },
+    "76": {
+      "name": "Magic Bean"
+    },
+    "77": {
+      "name": "Master Sword"
+    },
+    "78": {
+      "name": "Odd Mushroom"
+    },
+    "79": {
+      "name": "Odd Potion"
+    },
+    "80": {
+      "name": "Poacher's Saw"
+    },
+    "81": {
+      "name": "Pocket Egg"
+    },
+    "82": {
+      "name": "Prescription"
+    },
+    "83": {
+      "name": "Bottom of the Well Compass"
+    },
+    "84": {
+      "name": "Bottom of the Well Map"
+    },
+    "85": {
+      "name": "Deku Tree Compass"
+    },
+    "86": {
+      "name": "Deku Tree Map"
+    },
+    "87": {
+      "name": "Dodongo's Cavern Compass"
+    },
+    "88": {
+      "name": "Dodongo's Cavern Map"
+    },
+    "89": {
+      "name": "Fire Medallion"
+    },
+    "90": {
+      "name": "Fire Temple Compass"
+    },
+    "91": {
+      "name": "Fire Temple Map"
+    },
+    "92": {
+      "name": "Forest Medallion"
+    },
+    "93": {
+      "name": "Forest Temple Compass"
+    },
+    "94": {
+      "name": "Forest Temple Map"
+    },
+    "95": {
+      "name": "Gerudo's Fortress Small Key"
+    },
+    "96": {
+      "name": "Goron's Ruby"
+    },
+    "97": {
+      "name": "Ice Cavern Compass"
+    },
+    "98": {
+      "name": "Ice Cavern Map"
+    },
+    "99": {
+      "name": "Jabu-Jabu's Belly Compass"
+    },
+    "100": {
+      "name": "Jabu-Jabu's Belly Map"
+    },
+    "101": {
+      "name": "Kokiri's Emerald"
+    },
+    "102": {
+      "name": "Light Medallion"
+    },
+    "103": {
+      "name": "Shadow Medallion"
+    },
+    "104": {
+      "name": "Shadow Temple Compass"
+    },
+    "105": {
+      "name": "Shadow Temple Map"
+    },
+    "106": {
+      "name": "Spirit Medallion"
+    },
+    "107": {
+      "name": "Spirit Temple Compass"
+    },
+    "108": {
+      "name": "Spirit Temple Map"
+    },
+    "109": {
+      "name": "Water Medallion"
+    },
+    "110": {
+      "name": "Water Temple Compass"
+    },
+    "111": {
+      "name": "Water Temple Map"
+    },
+    "112": {
+      "name": "Zora's Sapphire"
+    },
+    "113": {
+      "name": "Bomb"
+    },
+    "114": {
+      "name": "Deku Seeds (3)"
+    },
+    "115": {
+      "name": "Deku Stick"
+    },
+    "116": {
+      "name": "Fairy"
+    },
+    "117": {
+      "name": "Recovery Heart"
+    },
+    "118": {
+      "name": "Small Magic Jar"
+    },
+    "119": {
+      "name": "Deku Nut Bag (20)",
+      "line": "Progressive Deku Nut Bag",
+      "level": 1
+    },
+    "120": {
+      "name": "Deku Stick Bag (10)",
+      "line": "Progressive Deku Stick Bag",
+      "level": 1
+    },
+    "121": {
+      "name": "Bombchu Bag (20)",
+      "line": "Progressive Bombchu Bag",
+      "level": 1
+    },
+    "122": {
+      "name": "Bombchu Bag (30)",
+      "line": "Progressive Bombchu Bag",
+      "level": 2
+    },
+    "123": {
+      "name": "Bombchu Bag (40)",
+      "line": "Progressive Bombchu Bag",
+      "level": 3
+    },
+    "124": {
+      "name": "Keaton Mask"
+    },
+    "125": {
+      "name": "Skull Mask"
+    },
+    "126": {
+      "name": "Spooky Mask"
+    },
+    "127": {
+      "name": "Bunny Hood"
+    },
+    "128": {
+      "name": "Goron Mask"
+    },
+    "129": {
+      "name": "Zora Mask"
+    },
+    "130": {
+      "name": "Gerudo Mask"
+    },
+    "131": {
+      "name": "Mask of Truth"
+    },
+    "132": {
+      "name": "Ice Trap"
+    },
+    "133": {
+      "name": "Adult's Wallet",
+      "line": "Progressive Wallet",
+      "level": 2
+    },
+    "134": {
+      "name": "Big Bomb Bag",
+      "line": "Progressive Bomb Bag",
+      "level": 2
+    },
+    "135": {
+      "name": "Big Bullet Bag",
+      "line": "Progressive Slingshot",
+      "level": 2
+    },
+    "136": {
+      "name": "Big Quiver",
+      "line": "Progressive Bow",
+      "level": 2
+    },
+    "137": {
+      "name": "Bomb Bag",
+      "line": "Progressive Bomb Bag",
+      "level": 1
+    },
+    "138": {
+      "name": "Deku Nut Bag (30)",
+      "line": "Progressive Deku Nut Bag",
+      "level": 2
+    },
+    "139": {
+      "name": "Deku Stick Bag (20)",
+      "line": "Progressive Deku Stick Bag",
+      "level": 2
+    },
+    "140": {
+      "name": "Double Magic",
+      "line": "Progressive Magic Meter",
+      "level": 2
+    },
+    "141": {
+      "name": "Fairy Bow",
+      "line": "Progressive Bow",
+      "level": 1
+    },
+    "142": {
+      "name": "Fairy Ocarina",
+      "line": "Progressive Ocarina",
+      "level": 1
+    },
+    "143": {
+      "name": "Fairy Slingshot",
+      "line": "Progressive Slingshot",
+      "level": 1
+    },
+    "144": {
+      "name": "Giant's Wallet",
+      "line": "Progressive Wallet",
+      "level": 3
+    },
+    "145": {
+      "name": "Golden Gauntlets",
+      "line": "Progressive Strength Upgrade",
+      "level": 4
+    },
+    "146": {
+      "name": "Golden Scale",
+      "line": "Progressive Scale",
+      "level": 3
+    },
+    "147": {
+      "name": "Goron's Bracelet",
+      "line": "Progressive Strength Upgrade",
+      "level": 2
+    },
+    "148": {
+      "name": "Hookshot",
+      "line": "Progressive Hookshot",
+      "level": 1
+    },
+    "149": {
+      "name": "Longshot",
+      "line": "Progressive Hookshot",
+      "level": 2
+    },
+    "150": {
+      "name": "Ocarina of Time",
+      "line": "Progressive Ocarina",
+      "level": 2
+    },
+    "151": {
+      "name": "Silver Gauntlets",
+      "line": "Progressive Strength Upgrade",
+      "level": 3
+    },
+    "152": {
+      "name": "Silver Scale",
+      "line": "Progressive Scale",
+      "level": 2
+    },
+    "153": {
+      "name": "Bombchu Bag (20)",
+      "line": "Progressive Bombchu Bag",
+      "level": 1
+    },
+    "154": {
+      "name": "Magic Meter",
+      "line": "Progressive Magic Meter",
+      "level": 1
+    },
+    "155": {
+      "name": "Deku Nut"
+    },
+    "156": {
+      "name": "Bottle with Blue Fire"
+    },
+    "157": {
+      "name": "Bottle with Red Potion"
+    },
+    "158": {
+      "name": "Deku Seeds (5)"
+    },
+    "159": {
+      "name": "Cucco"
+    },
+    "160": {
+      "name": "Kokiri Wallet",
+      "line": "Progressive Wallet",
+      "level": 1
+    },
+    "161": {
+      "name": "Bottom of the Well Small Key"
+    },
+    "162": {
+      "name": "Bottom of the Well Silver Rupee (Basement)"
+    },
+    "163": {
+      "name": "Bottom of the Well Silver Rupee Pouch (Basement)"
+    },
+    "164": {
+      "name": "Bottom of the Well Small Key"
+    },
+    "165": {
+      "name": "Fire Temple Boss Key"
+    },
+    "166": {
+      "name": "Fire Temple Small Key"
+    },
+    "167": {
+      "name": "Fire Temple Small Key"
+    },
+    "168": {
+      "name": "Forest Temple Boss Key"
+    },
+    "169": {
+      "name": "Forest Temple Small Key"
+    },
+    "170": {
+      "name": "Forest Temple Small Key"
+    },
+    "171": {
+      "name": "Ganon's Castle Boss Key"
+    },
+    "172": {
+      "name": "Ganon's Castle Small Key"
+    },
+    "173": {
+      "name": "Ganon's Castle Silver Rupee (Fire Trial Room)"
+    },
+    "174": {
+      "name": "Ganon's Castle Silver Rupee (Forest Trial Fan Room)"
+    },
+    "175": {
+      "name": "Ganon's Castle Silver Rupee (Light Trial Boulder Room)"
+    },
+    "176": {
+      "name": "Ganon's Castle Silver Rupee (Spirit Trial Armos Room)"
+    },
+    "177": {
+      "name": "Ganon's Castle Silver Rupee Pouch (Fire Trial Room)"
+    },
+    "178": {
+      "name": "Ganon's Castle Silver Rupee Pouch (Forest Trial Fan Room)"
+    },
+    "179": {
+      "name": "Ganon's Castle Silver Rupee Pouch (Light Trial Boulder Room)"
+    },
+    "180": {
+      "name": "Ganon's Castle Silver Rupee Pouch (Spirit Trial Armos Room)"
+    },
+    "181": {
+      "name": "Ganon's Castle Small Key"
+    },
+    "182": {
+      "name": "Gerudo Training Ground Small Key"
+    },
+    "183": {
+      "name": "Gerudo Training Ground Silver Rupee (Boulder Room Stalfos Door)"
+    },
+    "184": {
+      "name": "Gerudo Training Ground Silver Rupee (Boulder Room Wolfos Door)"
+    },
+    "185": {
+      "name": "Gerudo Training Ground Silver Rupee (Lava Room)"
+    },
+    "186": {
+      "name": "Gerudo Training Ground Silver Rupee (Underwater Room)"
+    },
+    "187": {
+      "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Stalfos Door)"
+    },
+    "188": {
+      "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Wolfos Door)"
+    },
+    "189": {
+      "name": "Gerudo Training Ground Silver Rupee Pouch (Lava Room)"
+    },
+    "190": {
+      "name": "Gerudo Training Ground Silver Rupee Pouch (Underwater Room)"
+    },
+    "191": {
+      "name": "Gerudo Training Ground Small Key"
+    },
+    "192": {
+      "name": "Gerudo's Fortress Small Key"
+    },
+    "193": {
+      "name": "Ice Cavern Silver Rupee (Block Puzzle)"
+    },
+    "194": {
+      "name": "Ice Cavern Silver Rupee (Spinning Blade Room)"
+    },
+    "195": {
+      "name": "Ice Cavern Silver Rupee Pouch (Block Puzzle)"
+    },
+    "196": {
+      "name": "Ice Cavern Silver Rupee Pouch (Spinning Blade Room)"
+    },
+    "197": {
+      "name": "Shadow Temple Boss Key"
+    },
+    "198": {
+      "name": "Shadow Temple Small Key"
+    },
+    "199": {
+      "name": "Shadow Temple Silver Rupee (Falling Spikes Room)"
+    },
+    "200": {
+      "name": "Shadow Temple Silver Rupee (Invisible Spikes)"
+    },
+    "201": {
+      "name": "Shadow Temple Silver Rupee (Spinning Blade Room)"
+    },
+    "202": {
+      "name": "Shadow Temple Silver Rupee Pouch (Falling Spikes Room)"
+    },
+    "203": {
+      "name": "Shadow Temple Silver Rupee Pouch (Invisible Spikes)"
+    },
+    "204": {
+      "name": "Shadow Temple Silver Rupee Pouch (Spinning Blade Room)"
+    },
+    "205": {
+      "name": "Shadow Temple Small Key"
+    },
+    "206": {
+      "name": "Spirit Temple Boss Key"
+    },
+    "207": {
+      "name": "Spirit Temple Small Key"
+    },
+    "208": {
+      "name": "Spirit Temple Silver Rupee (Boulder Room)"
+    },
+    "209": {
+      "name": "Spirit Temple Silver Rupee (Silver Rupee Hall)"
+    },
+    "210": {
+      "name": "Spirit Temple Silver Rupee (Sun Block Room)"
+    },
+    "211": {
+      "name": "Spirit Temple Silver Rupee Pouch (Boulder Room)"
+    },
+    "212": {
+      "name": "Spirit Temple Silver Rupee Pouch (Silver Rupee Hall)"
+    },
+    "213": {
+      "name": "Spirit Temple Silver Rupee Pouch (Sun Block Room)"
+    },
+    "214": {
+      "name": "Spirit Temple Small Key"
+    },
+    "215": {
+      "name": "Water Temple Boss Key"
+    },
+    "216": {
+      "name": "Water Temple Small Key"
+    },
+    "217": {
+      "name": "Water Temple Small Key"
+    },
+    "218": {
+      "name": "Power Bracelet",
+      "line": "Progressive Strength Upgrade",
+      "level": 1
+    },
+    "219": {
+      "name": "Bronze Scale",
+      "line": "Progressive Scale",
+      "level": 1
+    }
+  },
+  "settings": {
+    "adult-deku-tree": "toggle",
+    "adult-jabu-jabu": [
+      "off",
+      "always",
+      "after-morpha"
+    ],
+    "beans": [
+      "vanilla",
+      "shuffled"
+    ],
+    "beggar": "toggle",
+    "bombchus": [
+      "bomb-bag",
+      "free",
+      "bag"
+    ],
+    "boss-hearts": "toggle",
+    "boss-keys": [
+      "vanilla",
+      "start",
+      "shuffled"
+    ],
+    "boss-rush-chests": "toggle",
+    "breakables-respawn": "toggle",
+    "bunny-hood": "toggle",
+    "chest-looks": "toggle",
+    "chest-size": [
+      "vanilla",
+      "small",
+      "matches"
+    ],
+    "clock": "toggle",
+    "cows": "toggle",
+    "crates": "toggle",
+    "day-skulltulas": "toggle",
+    "door-of-time": [
+      "closed",
+      "open"
+    ],
+    "dungeon-rewards": "toggle",
+    "early-granny": "toggle",
+    "enemies": [
+      "vanilla",
+      "shuffled"
+    ],
+    "fast-fishing": "toggle",
+    "fishermans-hat": "toggle",
+    "fishsanity": "toggle",
+    "fortress-keys": [
+      "vanilla",
+      "start",
+      "rings",
+      "singles",
+      "mixed"
+    ],
+    "freestanding": "toggle",
+    "full-wallets": "toggle",
+    "ganons-trials": [
+      "all-six",
+      "done"
+    ],
+    "gate-shop-shields": "toggle",
+    "gerudo-fortress": [
+      "normal",
+      "fast",
+      "freed"
+    ],
+    "gold-skulltulas": "toggle",
+    "grass": "toggle",
+    "hints": [
+      "off",
+      "always",
+      "agony-stone",
+      "mask-truth"
+    ],
+    "hives": "toggle",
+    "hundred-token-reward": "toggle",
+    "ice-trap-names": [
+      "similar",
+      "misspelled",
+      "identical",
+      "revealed"
+    ],
+    "ice-traps": [
+      "off",
+      "some",
+      "lots",
+      "mayhem"
+    ],
+    "jabu-open": "toggle",
+    "kakariko-gate": "toggle",
+    "keys": [
+      "vanilla",
+      "start",
+      "rings",
+      "singles",
+      "mixed"
+    ],
+    "king-zora-moved": "toggle",
+    "logic": [
+      "glitchless",
+      "no-logic"
+    ],
+    "loose-items": "toggle",
+    "magic-with-first-item": "toggle",
+    "maps-compasses": [
+      "vanilla",
+      "start",
+      "own-dungeon",
+      "any-dungeon",
+      "overworld",
+      "anywhere"
+    ],
+    "master-sword-shuffle": "toggle",
+    "menus": "toggle",
+    "merchant-price-fixed": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "merchant-prices": [
+      "vanilla",
+      "cheap-balanced",
+      "balanced",
+      "fixed",
+      "range",
+      "by-wallet"
+    ],
+    "merchants": "toggle",
+    "met-zelda": "toggle",
+    "no-pickup-texts": "toggle",
+    "no-tutorials": "toggle",
+    "npc-gifts": "toggle",
+    "one-tap-songs": "toggle",
+    "open-forest": "toggle",
+    "open-waterfall": "toggle",
+    "plant-beans": "toggle",
+    "pots": "toggle",
+    "progressive-items": "toggle",
+    "quiet-navi": "toggle",
+    "rainbow-bridge": [
+      "vanilla",
+      "six-medallions",
+      "open"
+    ],
+    "rocks": "toggle",
+    "running-race": "toggle",
+    "scrub-price-fixed": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "scrub-prices": [
+      "vanilla",
+      "cheap-balanced",
+      "balanced",
+      "fixed",
+      "range",
+      "by-wallet"
+    ],
+    "scrubs": [
+      "off",
+      "one-time",
+      "all"
+    ],
+    "shop-price-fixed": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "shop-prices": [
+      "vanilla",
+      "cheap-balanced",
+      "balanced",
+      "fixed",
+      "range",
+      "by-wallet"
+    ],
+    "shop-slots": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "random"
+    ],
+    "shopsanity": "toggle",
+    "shuffle-kokiri-wallet": "toggle",
+    "shuffle-lift": "toggle",
+    "shuffle-masks": "toggle",
+    "shuffle-nut-bag": "toggle",
+    "shuffle-stick-bag": "toggle",
+    "shuffle-swim": "toggle",
+    "silver-rupees": [
+      "vanilla",
+      "shuffled",
+      "pouches"
+    ],
+    "skip-cutscenes": "toggle",
+    "songs": "toggle",
+    "starting-age": [
+      "child",
+      "adult",
+      "random"
+    ],
+    "trade-chain": "toggle"
+  },
+  "save": {
+    "deaths": "#d30c8e29",
+    "goal": "#746f47c0",
+    "goal-done": "Complete",
+    "received": "#c1c054f4"
+  },
+  "checks": {
+    "1": "#d78d5af7",
+    "2": "#f3cde7e1",
+    "3": "#fde0eaa2",
+    "5": "#39c8aedb",
+    "6": "#40f83ad5",
+    "7": "#4df1310a",
+    "8": "#63c159d6",
+    "9": "#c545cfd7",
+    "10": "#76e7db96",
+    "11": "#f4bde2f0",
+    "12": "#50eb3d8e",
+    "13": "#7eca2517",
+    "14": "#984cd824",
+    "15": "#474b365c",
+    "16": "#423b9e4d",
+    "17": "#0c3f127e",
+    "18": "#41e77d77",
+    "19": "#6f344726",
+    "21": "#da9dff2c",
+    "22": "#a1678ed9",
+    "24": "#df36e422",
+    "25": "#7f715807",
+    "26": "#8602c326",
+    "27": "#930b1a9c",
+    "28": "#dbd41178",
+    "29": "#66b45234",
+    "30": "#e51565c5",
+    "31": "#773742b8",
+    "32": "#f5dc6f20",
+    "34": "#c8643846",
+    "35": "#246ff3a0",
+    "36": "#04fe28f1",
+    "37": "#e73de279",
+    "38": "#0b81bd32",
+    "39": "#e2a0a25d",
+    "40": "#8331e107",
+    "41": "#b7b0c604",
+    "42": "#78751372",
+    "43": "#6a8c1bdf",
+    "44": "#e2650329",
+    "45": "#49443f24",
+    "46": "#ca18a6ed",
+    "49": "#10820bc3",
+    "51": "#cb885192",
+    "52": "#35c75a99",
+    "54": "#7b876429",
+    "55": "#3af5e0e3",
+    "56": "#2ca9afd9",
+    "57": "#c46a2f36",
+    "58": "#a9877ce1",
+    "59": "#b21e7a4e",
+    "60": "#9ef7b8ca",
+    "61": "#f9aa7a38",
+    "62": "#548fd9d1",
+    "63": "#2243de4f",
+    "64": "#04b87f4a",
+    "65": "#9ecb3abc",
+    "66": "#0b560e7a",
+    "67": "#9c89c565",
+    "68": "#f870d00b",
+    "69": "#612320f9",
+    "70": "#b1c841f9",
+    "72": "#96828946",
+    "73": "#83ba7974",
+    "74": "#e41e1597",
+    "75": "#905525cc",
+    "76": "#d3b7b20f",
+    "77": "#316d8a20",
+    "78": "#0b5af5af",
+    "79": "#37f0e791",
+    "80": "#fef0aa9c",
+    "81": "#f90b34b9",
+    "82": "#23dfbccf",
+    "83": "#62b2da2c",
+    "84": "#616b6e42",
+    "85": "#7f04a28a",
+    "86": "#8dbe7cf1",
+    "87": "#ca47c799",
+    "88": "#f0324c6c",
+    "89": "#689cebe8",
+    "90": "#467020fd",
+    "91": "#2412fffb",
+    "92": "#0ae5b35a",
+    "93": "#6ce4e57a",
+    "94": "#ef6a19f7",
+    "95": "#d1eb2a11",
+    "96": "#4d191dc2",
+    "97": "#1b07478f",
+    "98": "#15f33ba0",
+    "99": "#ad1f9d9b",
+    "100": "#cad2f5f6",
+    "101": "#326dabc5",
+    "102": "#f140f290",
+    "103": "#f703ab6f",
+    "104": "#3ebae67c",
+    "105": "#b5eb0e2d",
+    "106": "#965d2a40",
+    "107": "#6e979118",
+    "108": "#3a2a1559",
+    "109": "#ea529806",
+    "110": "#7001f17c",
+    "112": "#a61ae4ac",
+    "113": "#bcfdebd1",
+    "114": "#ee47df95",
+    "115": "#bf84d098",
+    "116": "#e5aa28a1",
+    "117": "#2b12706d",
+    "118": "#acb8386e",
+    "119": "#15c74de1",
+    "120": "#6e1b94a8",
+    "121": "#39e4b7ec",
+    "122": "#16c793eb",
+    "123": "#38581536",
+    "124": "#f549f813",
+    "125": "#6f6a357c",
+    "126": "#6aa4ada3",
+    "127": "#13699922",
+    "128": "#a1f6b6ae",
+    "129": "#241997f9",
+    "130": "#56426efc",
+    "131": "#7386ec19",
+    "132": "#2994db19",
+    "133": "#88abf94f",
+    "134": "#74eedb5e",
+    "135": "#9367c55c",
+    "136": "#d9214b05",
+    "137": "#fac869dd",
+    "138": "#8526343c",
+    "139": "#d2b4f309",
+    "140": "#6f484a36",
+    "141": "#69d957a5",
+    "142": "#19f4decd",
+    "143": "#a9c7155e",
+    "144": "#1b7261ef",
+    "145": "#900d9849",
+    "1575": "#8278e92a",
+    "1576": "#876b69ba",
+    "1577": "#4c0aa7ea",
+    "1578": "#cab62e1a",
+    "1579": "#097e6fb4",
+    "1580": "#6abcfbdd",
+    "1581": "#f89d9fe4",
+    "1582": "#88c09f2d",
+    "1583": "#fea3b30a"
+  }
+}

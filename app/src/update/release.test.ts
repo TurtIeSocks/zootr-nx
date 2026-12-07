@@ -99,6 +99,7 @@ describe("fetchLatest", () => {
       changelog: "https://github.com/o/r/blob/main/CHANGELOG.md",
       notes: "notes",
       published: "2026-11-14T00:00:00Z",
+      apCompat: null,
     });
     expect(fetch).toHaveBeenCalledWith(
       "https://api.github.com/repos/o/r/releases/latest",
@@ -122,6 +123,20 @@ describe("fetchLatest", () => {
       "https://api.github.com/repos/o/r/releases/tags/nightly",
       expect.anything(),
     );
+  });
+
+  it("reads the AP contract from the notes and hides its line", async () => {
+    answer({
+      ok: true,
+      json: async () => ({
+        tag_name: "v0.2.0",
+        html_url: "https://github.com/o/r/releases/tag/v0.2.0",
+        body: "notes\n\n<!-- ap-compat: 3 -->\n",
+      }),
+    });
+    const release = await fetchLatest("o/r");
+    expect(release?.apCompat).toBe(3);
+    expect(release?.notes).toBe("notes");
   });
 
   it("gives null for a 404", async () => {

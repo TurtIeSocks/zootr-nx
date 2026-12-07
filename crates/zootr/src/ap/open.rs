@@ -8,9 +8,9 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 
-use super::GAME;
 use super::ids::Ids;
 use super::seed::{Dealt, base, named_by_id};
+use super::{AP_COMPAT, GAME};
 use crate::foreign::{self, Foreign, Owner};
 use crate::hints::{Hint, Place};
 use crate::ice_traps;
@@ -18,15 +18,33 @@ use crate::known::{Name, item};
 use crate::settings::{IceTraps, Settings};
 use crate::shuffle::Fixed;
 
-/// Refuses a room whose slot data names another world version than the
-/// seed's `version`: its placements may not be the mod's. No commas, since
-/// the page splits a refusal on them.
-pub fn check_room(slot_data: &serde_json::Value, version: &str) -> Result<()> {
-    let room = slot_data["world_version"].as_str().unwrap_or("an unknown");
-    ensure!(
-        room == version,
-        "the room was made with the {room} world but this seed with {version}: install the room's own .apznx"
-    );
+/// Refuses a room this app can't carry on, by its slot data: see
+/// [`compatible`].
+pub fn check_room(slot_data: &serde_json::Value) -> Result<()> {
+    let version = slot_data["world_version"].as_str().unwrap_or("unknown");
+    let compat = slot_data["compat"]
+        .as_u64()
+        .map(u32::try_from)
+        .transpose()?;
+    compatible("the room", compat, version)
+}
+
+/// Refuses `what` (a seed or a room) unless this app can carry it on: the
+/// same AP contract ([`AP_COMPAT`]), or for one from before the contract
+/// had a version, the very version that made it. No commas, since the
+/// page splits a refusal on them.
+fn compatible(what: &str, compat: Option<u32>, version: &str) -> Result<()> {
+    let app = env!("CARGO_PKG_VERSION");
+    match compat {
+        Some(compat) => ensure!(
+            compat == AP_COMPAT,
+            "{what} needs AP compat {compat} and zootr-nx {app} has compat {AP_COMPAT}: finish it on a version with compat {compat}"
+        ),
+        None => ensure!(
+            version == app,
+            "{what} was made with zootr-nx {version} and this is {app}: finish it on {version}"
+        ),
+    }
     Ok(())
 }
 
@@ -51,6 +69,10 @@ const STAND_IN: &Name = item::TOKEN_GERUDO;
 pub struct ApSeed {
     /// The version of the world that wrote it, the app's that reads it.
     pub world_version: String,
+    /// The AP contract it was made under ([`AP_COMPAT`]). Seeds from
+    /// before it have none, and only their own version carries them on.
+    #[serde(default)]
+    pub compat: Option<u32>,
     /// The exposed options' values, by setting id.
     pub settings: Settings,
     /// For every roll that isn't a placement.
@@ -129,6 +151,8 @@ pub struct Resolved {
 struct Manifest {
     game: String,
     world_version: String,
+    #[serde(default)]
+    compat: Option<u32>,
     /// The room's, stamped in by the room page's download.
     #[serde(default)]
     server: String,
@@ -146,27 +170,22 @@ fn json<T: serde::de::DeserializeOwned>(
 }
 
 impl ApSeed {
-    /// The `.apznx` at `path`. Refuses one from another version.
+    /// The `.apznx` at `path`. Refuses one this app can't carry on.
     pub fn read(path: &Path) -> Result<Self> {
         let data = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
         let seed = Self::from_zip(&data).with_context(|| format!("reading {}", path.display()))?;
-        seed.check_version()?;
+        seed.check_compat()?;
         Ok(seed)
     }
 
-    /// Refuses a seed from another version, whose checks and ids may differ
-    /// from this one's. Every path that installs or connects one checks: a
-    /// stored seed (a history reinstall, a share code) never passed [`read`].
+    /// Refuses a seed made under another AP contract, whose checks, items
+    /// or save may differ from this app's (see [`compatible`]). Every path
+    /// that installs or connects one checks: a stored seed (a history
+    /// reinstall, a share code) never passed [`read`].
     ///
     /// [`read`]: Self::read
-    pub fn check_version(&self) -> Result<()> {
-        let app = env!("CARGO_PKG_VERSION");
-        ensure!(
-            self.world_version == app,
-            "a seed from the {} world, and this is zootr-nx {app}: open it with the same version",
-            self.world_version
-        );
-        Ok(())
+    pub fn check_compat(&self) -> Result<()> {
+        compatible("the seed", self.compat, &self.world_version)
     }
 
     pub(super) fn from_zip(data: &[u8]) -> Result<Self> {
@@ -191,6 +210,7 @@ impl ApSeed {
         let seed: SeedFile = json(&files, "seed.json")?;
         Ok(Self {
             world_version: manifest.world_version,
+            compat: manifest.compat,
             settings: seed.settings,
             seed: seed.seed,
             slot: seed.slot,
@@ -223,7 +243,7 @@ impl ApSeed {
     /// The pins, copies and start inventory, checked against the deal: AP
     /// must have placed every check the deal shuffles, and no other.
     pub fn resolve(&self, romfs: &Romfs) -> Result<Resolved> {
-        self.check_version()?;
+        self.check_compat()?;
         let dealt = Dealt::new(romfs, &self.full_settings())?;
         let placed: BTreeSet<u64> = self.placements.keys().copied().collect();
         let missing: Vec<_> = dealt.free.difference(&placed).collect();
@@ -339,10 +359,11 @@ mod tests {
     /// Slot 1 of a two-slot znx multiworld from AP's `Generate.py`.
     const TWO_SLOTS: &[u8] = include_bytes!("testdata/two_slots.apznx");
 
-    /// [`TWO_SLOTS`], as if this version's world wrote it.
+    /// [`TWO_SLOTS`], as if an older version's world wrote it under this
+    /// AP contract.
     fn two_slots() -> ApSeed {
         let mut seed = ApSeed::from_zip(TWO_SLOTS).unwrap();
-        seed.world_version = env!("CARGO_PKG_VERSION").into();
+        seed.compat = Some(AP_COMPAT);
         seed
     }
 
@@ -390,6 +411,7 @@ mod tests {
         let manifest = Manifest {
             game: "Ocarina of Time".into(),
             world_version: env!("CARGO_PKG_VERSION").into(),
+            compat: Some(AP_COMPAT),
             server: String::new(),
         };
         let refused = ApSeed::check_manifest(&manifest).unwrap_err().to_string();
@@ -397,32 +419,58 @@ mod tests {
     }
 
     #[test]
-    fn a_seed_from_another_version_is_refused_however_it_installs() {
-        let seed = ApSeed::from_zip(TWO_SLOTS).unwrap();
-        let refused = seed.check_version().unwrap_err().to_string();
-        assert!(refused.contains("the 0.4.0 world"), "{refused}");
-        assert!(two_slots().check_version().is_ok());
-        // A history reinstall or a share code builds from the stored seed.
-        let Some(romfs) = dev_dump() else { return };
-        let refused = seed.resolve(&romfs).err().unwrap().to_string();
-        assert!(refused.contains("the 0.4.0 world"), "{refused}");
+    fn a_seed_under_this_contract_opens_on_any_version() {
+        let seed = two_slots();
+        assert_ne!(seed.world_version, env!("CARGO_PKG_VERSION"));
+        assert!(seed.check_compat().is_ok());
     }
 
     #[test]
-    fn a_room_from_another_world_version_is_refused() {
+    fn a_seed_under_another_contract_is_refused_however_it_installs() {
+        let seed = ApSeed {
+            compat: Some(AP_COMPAT + 1),
+            ..two_slots()
+        };
+        let needs = format!("needs AP compat {}", AP_COMPAT + 1);
+        let refused = seed.check_compat().unwrap_err().to_string();
+        assert!(refused.contains(&needs), "{refused}");
+        // A history reinstall or a share code builds from the stored seed.
+        let Some(romfs) = dev_dump() else { return };
+        let refused = seed.resolve(&romfs).err().unwrap().to_string();
+        assert!(refused.contains(&needs), "{refused}");
+    }
+
+    #[test]
+    fn a_seed_from_before_the_contract_opens_only_on_its_own_version() {
+        let old = ApSeed::from_zip(TWO_SLOTS).unwrap();
+        assert_eq!(old.compat, None);
+        let refused = old.check_compat().unwrap_err().to_string();
+        assert!(refused.contains("made with zootr-nx 0.4.0"), "{refused}");
+        let ours = ApSeed {
+            world_version: env!("CARGO_PKG_VERSION").into(),
+            ..old
+        };
+        assert!(ours.check_compat().is_ok());
+    }
+
+    #[test]
+    fn a_room_carries_on_by_its_contract_or_else_its_version() {
         let ours = env!("CARGO_PKG_VERSION");
-        let room = |v: &str| serde_json::json!({ "world_version": v, "settings": {} });
-        assert!(check_room(&room(ours), ours).is_ok());
-        let refused = check_room(&room("0.4.0"), ours).unwrap_err().to_string();
-        assert!(
-            refused.contains("0.4.0") && refused.contains(ours),
-            "{refused}"
-        );
-        assert!(
-            !refused.contains(", "),
-            "the page splits a refusal on commas"
-        );
-        assert!(check_room(&serde_json::json!({}), ours).is_err());
+        let room = |version: &str, compat: Option<u32>| serde_json::json!({ "world_version": version, "compat": compat, "settings": {} });
+        assert!(check_room(&room("0.4.0", Some(AP_COMPAT))).is_ok());
+        assert!(check_room(&room(ours, None)).is_ok());
+        let refusals = [
+            room(ours, Some(AP_COMPAT + 1)),
+            room("0.4.0", None),
+            serde_json::json!({}),
+        ];
+        for room in refusals {
+            let refused = check_room(&room).unwrap_err().to_string();
+            assert!(
+                !refused.contains(", "),
+                "the page splits a refusal on commas: {refused}"
+            );
+        }
     }
 
     #[test]

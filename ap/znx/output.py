@@ -13,15 +13,18 @@ class ZnxContainer(APPlayerContainer):
     game = GAME
     patch_file_ending = ".apznx"
 
-    def __init__(self, seed: dict, placements: dict, world_version: str, *args, **kwargs):
+    def __init__(self, seed: dict, placements: dict, world_version: str, compat: int, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.seed = seed
         self.placements = placements
         self.world_version = world_version
+        self.compat = compat
 
     def get_manifest(self) -> dict:
         manifest = super().get_manifest()
         manifest["world_version"] = self.world_version
+        # The AP contract: the app carries the seed on under the same one.
+        manifest["compat"] = self.compat
         return manifest
 
     def write_contents(self, opened_zipfile: zipfile.ZipFile) -> None:

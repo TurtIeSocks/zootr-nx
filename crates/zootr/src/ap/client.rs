@@ -25,14 +25,13 @@ use super::trouble::{Source, Troubles};
 use super::{ApSeed, GAME};
 
 /// The seed's AP ids: each free check's location, each item's actor.
-/// And whether the slot plays DeathLink, and the world that wrote it.
+/// And whether the slot plays DeathLink.
 pub struct Book {
     locations: HashMap<u64, i64>,
     /// Its reverse: each location's check.
     spots: HashMap<i64, u64>,
     actors: HashMap<i64, String>,
     death_link: bool,
-    world_version: String,
 }
 
 impl Book {
@@ -54,7 +53,6 @@ impl Book {
             spots,
             actors,
             death_link: seed.death_link,
-            world_version: seed.world_version.clone(),
         })
     }
 
@@ -374,7 +372,7 @@ fn session(
             match event {
                 ap::Event::Connected => {
                     if let ConnectionState::Connected(client) = conn.state()
-                        && let Err(e) = super::check_room(client.slot_data(), &book.world_version)
+                        && let Err(e) = super::check_room(client.slot_data())
                     {
                         return End::Refused(e.to_string());
                     }
@@ -577,7 +575,6 @@ mod tests {
             spots: [(100, 10), (200, 20)].into(),
             actors: [(1, "Item_FakeBow".into()), (2, "Item_FakeHook".into())].into(),
             death_link: false,
-            world_version: String::new(),
         }
     }
 

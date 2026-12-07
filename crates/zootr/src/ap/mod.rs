@@ -12,6 +12,7 @@ use crate::settings::{Choice, Kind, Place, SKIP_ALL, SettingDef, Settings, place
 
 pub mod bench;
 pub mod client;
+mod compat;
 pub mod death;
 pub mod export;
 mod game;
@@ -33,15 +34,34 @@ mod trouble;
 mod when;
 mod zip;
 
+pub use compat::write as write_compat;
 pub use open::{ApSeed, Placed, Resolved, check_room};
 
 /// The game's name in Archipelago.
 pub const GAME: &str = "Ocarina of Time (znx)";
 
+/// The AP contract's version: what a game in progress needs to carry on
+/// across an update (`compat`). A seed or room carries it, and this app
+/// continues any whose version matches. Bump it whenever the contract
+/// changes, then `zootr ap compat --write`.
+pub const AP_COMPAT: u32 = 1;
+
 /// The Int an AP seed adds, counting the received items the client has
 /// given Link. It's kept in the save, so the count and the items Link holds
 /// always roll back together.
 pub const RECEIVED: &str = "Rando_ApReceived";
+
+/// Link's deaths in the save (GameData, unnamed). It counts the moment his
+/// hearts run out, and a fairy's save doesn't count.
+pub const DEATHS: u32 = 0xd30c_8e29;
+
+/// The step Ganon's defeat reaches once his last fight is over.
+pub const GOAL_DONE: &str = "Complete";
+
+/// The save's step for Ganon's defeat, the AP goal at [`GOAL_DONE`].
+pub fn goal() -> String {
+    crate::steps::saved(crate::known::flow::DEFEAT_GANON)
+}
 
 /// The settings the AP world exposes, by id. An option changes the
 /// export's rules, or the checks and pool it holds through `when` rows.
@@ -560,6 +580,13 @@ mod tests {
         assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
         assert!(matches!(ap("shuffle-dungeon-entrances"), Later(_)));
+    }
+
+    #[test]
+    fn the_exported_world_carries_the_contract() {
+        let world = std::fs::read_to_string(data_dir().join("world.json")).unwrap();
+        let world: serde_json::Value = serde_json::from_str(&world).unwrap();
+        assert_eq!(world["compat"], super::AP_COMPAT);
     }
 
     #[test]

@@ -508,6 +508,15 @@ pub(super) enum ApCommand {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Print the AP contract's version (`AP_COMPAT`): an update under the
+    /// same one carries an AP game in progress on.
+    Compat {
+        /// Save the contract this build keeps over its snapshot
+        /// (`ap/testdata/compat.json`). Refuses a changed contract until
+        /// `AP_COMPAT` goes up.
+        #[arg(long)]
+        write: bool,
+    },
     /// Install the mod for one slot of a multiworld, from the `.apznx`
     /// Archipelago generated for it.
     Open {

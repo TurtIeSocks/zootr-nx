@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
+import { summary } from "@/test/fixtures";
 import { install, installable } from "@/update/install";
 import { UpdateAlert } from "@/update/update-alert";
 
@@ -26,6 +27,7 @@ const RELEASE = {
   notes:
     "## What's Changed\n\n* marks in [#12](https://github.com/o/r/pull/12)",
   published: "2026-11-14T12:00:00Z",
+  apCompat: 2,
 };
 
 beforeEach(() => {
@@ -42,6 +44,7 @@ afterEach(() => {
   cleanup();
   useUi.setPath("update.skipped", null);
   useSeeds.setPath("running", false);
+  useSeeds.setPath("history.installed", null);
   vi.clearAllMocks();
 });
 
@@ -158,3 +161,42 @@ test("a release says nothing of source", async () => {
   await openSettled();
   expect(screen.queryByText(/Built from source/)).toBeNull();
 });
+
+const BREAKS = /can't continue your Archipelago game/;
+
+test.each([
+  [
+    "an AP seed under another contract",
+    { ap_slot: "FakeSlot", ap_compat: 1 },
+    2,
+    true,
+  ],
+  [
+    "an AP seed from before the contract",
+    { ap_slot: "FakeSlot", ap_compat: null },
+    2,
+    true,
+  ],
+  [
+    "an AP seed under the same contract",
+    { ap_slot: "FakeSlot", ap_compat: 2 },
+    2,
+    false,
+  ],
+  [
+    "a release that names no contract",
+    { ap_slot: "FakeSlot", ap_compat: 1 },
+    null,
+    false,
+  ],
+  ["a seed not from Archipelago", { ap_slot: null, ap_compat: null }, 2, false],
+])(
+  "the AP warning shows only when it should: %s",
+  (_, seed, apCompat, warns) => {
+    useUpdate.setState({ latest: { ...RELEASE, apCompat } });
+    useSeeds.setPath("history.installed", summary(seed));
+    render(<UpdateAlert />);
+    open();
+    expect(screen.queryByText(BREAKS) !== null).toBe(warns);
+  },
+);
