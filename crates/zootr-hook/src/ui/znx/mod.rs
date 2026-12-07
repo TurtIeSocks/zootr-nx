@@ -30,8 +30,9 @@ pub const ROWS: usize = 12;
 pub const FILLS: usize = ROWS + LINES;
 /// The most areas the page lists; a seed's areas past them are left off.
 pub const MAX_AREAS: usize = 128;
-/// UI frames between refills while nothing is pressed.
-const REFILL_EVERY: u32 = 30;
+/// UI frames between looks, while nothing is pressed, at whether what the
+/// page shows has changed.
+const REFILL_EVERY: u16 = 30;
 /// Lines filled a frame after a refill. A frame that sets every row's text
 /// leaves most of them blank.
 pub const FILL_A_FRAME: usize = 4;
@@ -176,6 +177,30 @@ impl Label {
     }
 }
 
+/// The panes of fill `row`: a row's cells, or a panel line's sides.
+pub fn panes(row: usize) -> [Label; 5] {
+    match row.checked_sub(ROWS) {
+        Some(line) => Side::ALL.map(|side| side.pane(line)),
+        None => Cell::ALL.map(|cell| cell.pane(row)),
+    }
+}
+
+/// A hash of what the page shows: its `title`, then the `labels` of each
+/// of its first `fills` fills.
+pub fn fingerprint(
+    title: &Label,
+    fills: usize,
+    mut labels: impl FnMut(usize) -> [Label; 5],
+) -> u16 {
+    let mut h = crate::fnv(title.bytes());
+    for row in 0..fills {
+        for label in labels(row) {
+            h = h.rotate_left(7) ^ crate::fnv(label.bytes());
+        }
+    }
+    (h ^ h >> 16) as u16
+}
+
 /// The top row's rank once the cursor's at `rank` of `n`: the cursor kept
 /// in view, no row left empty while there's more above.
 fn scroll(rank: u16, top: u16, n: usize) -> u16 {
@@ -313,7 +338,7 @@ pub struct Page {
     input: Input,
     /// UI frames a move key has been held.
     held_for: u16,
-    frame: u32,
+    frame: u16,
     open: bool,
     /// The next row or panel line to fill, [`FILLS`] once all are.
     next: u16,
@@ -330,13 +355,15 @@ pub struct Page {
     /// The cursor moved within the rows showing: its old row and its new,
     /// whose marks to redraw now rather than with the next refill.
     pub marks: Option<[u8; 2]>,
+    /// The [`fingerprint`] of what the last fill drew. Its 2 bytes are
+    /// all the room the page has: 1.1.1's list page has no byte to spare.
+    drawn: u16,
 }
 
 impl Page {
     /// A UI frame with the page showing and `held` down, over the areas in
     /// `order`: moves the cursor and scrolls, and X and Y change `sort`.
-    /// Whether to refill the rows: on opening, on a press, and every so
-    /// often for what Link does.
+    /// Whether to refill the rows: on opening, and on a press.
     #[inline(never)]
     pub fn step(&mut self, held: Buttons, order: &Order, sort: &mut Sort) -> bool {
         let opened = !self.open;
@@ -379,7 +406,11 @@ impl Page {
             self.next = self.next.min(ROWS as u16);
             return self.refill(false);
         }
-        self.refill(opened || self.cursor != cursor || *sort != before)
+        let refill = self.refill(opened || self.cursor != cursor || *sort != before);
+        // The rows refill in the new order from the next frame, title and
+        // all.
+        self.again = *sort != before;
+        refill
     }
 
     /// Redraw the marks of ranks `from` and `to`, both in view.
@@ -462,12 +493,40 @@ impl Page {
         }
     }
 
-    /// Whether to refill: when `changed`, after a view change, and every
-    /// so often for what Link does.
+    /// Whether to refill: when `changed`, and after a view change.
     fn refill(&mut self, changed: bool) -> bool {
-        let refill = changed || self.again || self.frame.is_multiple_of(REFILL_EVERY);
+        let refill = changed || self.again;
         self.again = false;
         if refill {
+            self.next = 0;
+        }
+        refill
+    }
+
+    /// Where the fill is, before a frame's step: for [`Self::redraw`].
+    pub fn fill_at(&self) -> usize {
+        self.next.into()
+    }
+
+    /// After a frame's step that began with the fill at `from`, with
+    /// `hash` giving the [`fingerprint`] of what the page shows now: a fill
+    /// or marks that start now draw it, and every so often, with no fill
+    /// under way, one that differs from what was drawn (what Link does)
+    /// refills the page. Setting a pane's text blanks it for a frame, so
+    /// an idle page sets none. Whether to refill.
+    pub fn redraw(&mut self, from: usize, hash: impl FnOnce(&Self) -> u16) -> bool {
+        let at = self.fill_at();
+        if at < from || at == 0 || self.marks.is_some() {
+            self.drawn = hash(self);
+            return false;
+        }
+        if at < FILLS || !self.frame.is_multiple_of(REFILL_EVERY) {
+            return false;
+        }
+        let now = hash(self);
+        let refill = now != self.drawn;
+        if refill {
+            self.drawn = now;
             self.next = 0;
         }
         refill
@@ -717,6 +776,67 @@ mod tests {
         p.step_checks(Buttons::D_DOWN, 15, &mut hide);
         assert_eq!(p.marks, Some([0, 1]));
         assert_eq!(p.next_row(), None, "a check view's panel keeps its lines");
+    }
+
+    /// A frame with nothing pressed over 20 areas, the page showing what
+    /// hashes to `shows`: whether it refills.
+    fn idle(p: &mut Page, shows: u16) -> bool {
+        let from = p.fill_at();
+        let refill = step(p, Buttons::NONE, 20) | p.redraw(from, |_| shows);
+        while p.next_row().is_some() {}
+        refill
+    }
+
+    #[test]
+    fn an_idle_page_refills_only_once_what_it_shows_changes() {
+        let mut p = Page::default();
+        assert!(idle(&mut p, 1), "opening refills");
+        for _ in 0..3 * REFILL_EVERY {
+            assert!(!idle(&mut p, 1), "nothing changed: no blink");
+        }
+        // An item arrives with the menu open: refilled by the next look.
+        let looks = (0..REFILL_EVERY).filter(|_| idle(&mut p, 2)).count();
+        assert_eq!(looks, 1);
+        for _ in 0..2 * REFILL_EVERY {
+            assert!(!idle(&mut p, 2));
+        }
+        // A move draws the marks and the panel: what they show is drawn.
+        let from = p.fill_at();
+        step(&mut p, Buttons::D_DOWN, 20);
+        assert!(p.marks.take().is_some());
+        assert!(!p.redraw(from, |_| 3));
+        while p.next_row().is_some() {}
+        for _ in 0..2 * REFILL_EVERY {
+            assert!(!idle(&mut p, 3), "no second refill after the move");
+        }
+    }
+
+    #[test]
+    fn a_page_s_hash_follows_every_label() {
+        let title = Label::number(1);
+        let rows = |found: u32| move |row: usize| [Label::number((row as u32) * found); 5];
+        let shows = |found| fingerprint(&title, FILLS, rows(found));
+        assert_eq!(shows(1), shows(1));
+        assert_ne!(shows(1), shows(2));
+        assert_ne!(shows(1), fingerprint(&Label::number(2), FILLS, rows(1)));
+        assert_eq!(
+            fingerprint(&title, 0, rows(1)),
+            fingerprint(&title, 0, rows(2))
+        );
+    }
+
+    #[test]
+    fn a_re_sort_refills_its_title_on_the_next_frame() {
+        let mut p = Page::default();
+        let mut sort = AZ;
+        let keys = az(20);
+        let order = Order {
+            keys: &keys,
+            down: false,
+        };
+        p.step(Buttons::NONE, &order, &mut sort);
+        assert!(p.step(Buttons::X, &order, &mut sort));
+        assert!(p.step(Buttons::NONE, &order, &mut sort), "the new title");
     }
 
     #[test]
