@@ -920,32 +920,27 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     });
                 }
             }
-            // One nearer a bean leaf's deck where it slows than its room's
-            // floor is taken from the ride too.
-            let deck = (skulltula || high.is_some())
-                .then(|| beans::from_deck(&graph, in_r, &stops, at, skulltula, &whole.kills));
-            if let Some((part, needs, why)) = deck.flatten().filter(|d| d.0 != r) {
-                let here = traced.checks.entry(part).or_default();
-                if !here.iter().any(|c| c.hash == check.hash) {
-                    let (hash, guess) = (check.hash, false);
-                    here.push(CheckOut {
-                        hash,
-                        needs,
-                        why,
-                        guess,
-                    });
-                }
-            }
             let here = traced.checks.entry(r).or_default();
-            if here.iter().any(|c| c.hash == check.hash) {
-                continue;
+            if !here.iter().any(|c| c.hash == check.hash) {
+                here.push(CheckOut {
+                    hash: check.hash,
+                    needs: all_of(&uses),
+                    why,
+                    guess,
+                });
             }
-            here.push(CheckOut {
-                hash: check.hash,
-                needs: all_of(&uses),
-                why,
-                guess,
-            });
+            // A bean leaf's deck where it slows that reaches it takes it
+            // from the ride too: logic takes whichever way is open.
+            let deck = (skulltula || loose)
+                .then(|| beans::from_deck(&stops, at, skulltula, &whole.kills))
+                .flatten();
+            if let Some((part, needs, why)) = deck {
+                beans::take(
+                    traced.checks.entry(part).or_default(),
+                    check.hash,
+                    (needs, why),
+                );
+            }
         }
     }
     confirmed.finish()?;

@@ -3,6 +3,7 @@
 //! carries Link from the soil to each stop's landing.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
@@ -11,6 +12,7 @@ use ounce_formats::Romfs;
 use super::Segment;
 use super::hand::Taken;
 use super::reach::{LOOSE_GRAB, REACH_MAX, Shows, skulltula_from};
+use super::render::CheckOut;
 use super::ride;
 use crate::beans::rides::{self, NEAR, Soil, near};
 use crate::damage::breaks::Words;
@@ -174,23 +176,17 @@ pub(super) fn taken<'k>(
 }
 
 /// What takes a gold skulltula or a loose pickup at `at` from a bean
-/// leaf's deck where it slows, when that's nearer than the floor `stands`
-/// keeps: the part its soil stands in, what it needs, and why.
-/// A skulltula by the weapons whose reach gets there, a pickup within a
-/// walk's grab.
+/// leaf's deck where it slows: the part its soil stands in, what it
+/// needs, and why. A skulltula by the weapons whose reach gets there, a
+/// pickup within a walk's grab. Whatever its floor offers too: logic
+/// takes whichever way is open.
 pub(super) fn from_deck(
-    graph: &Graph,
-    stands: impl Fn(usize) -> bool,
     stops: &[Stop],
     at: [f32; 3],
     skulltula: bool,
     words: &Words,
 ) -> Option<(u32, String, String)> {
     let (s, d) = stop_near(stops, at, REACH_MAX)?;
-    let floor = graph.nearest_floor(at, REACH_MAX, stands);
-    if floor.is_some_and(|f| dist(f.at, at) <= d) {
-        return None;
-    }
     let bean = format!("{}{}", rooms::BEAN, s.soil);
     let leaf = format!(
         "bean plant {}'s leaf where it slows, which grows from soil {}",
@@ -204,6 +200,30 @@ pub(super) fn from_deck(
         let why = format!("{d:.1} m from {leaf}, within a walk's grab ({LOOSE_GRAB} m)");
         (s.from, bean, why)
     })
+}
+
+/// Check `hash` taken from the ride as `(needs, why)`, among the checks
+/// `here` of the part its soil stands in: as either way beside one the
+/// part already has (a guess if that one is), or alone. Once: derive
+/// may meet a check twice.
+pub(super) fn take(here: &mut Vec<CheckOut>, hash: u64, (needs, why): (String, String)) {
+    let Some(c) = here.iter_mut().find(|c| c.hash == hash) else {
+        let guess = false;
+        here.push(CheckOut {
+            hash,
+            needs,
+            why,
+            guess,
+        });
+        return;
+    };
+    if c.needs == needs || c.why.ends_with(&why) {
+        return;
+    }
+    if c.needs != crate::derive::ALWAYS {
+        c.needs = format!("({}) or ({needs})", c.needs);
+    }
+    write!(c.why, "; or from the ride: {why}").unwrap();
 }
 
 /// The soils the child plants in `map`, with where each stands. A soil
@@ -253,6 +273,38 @@ mod tests {
         let (s, d) = stop_near(&stops, [0.0, 0.0, 0.0], NEAR).unwrap();
         assert_eq!((s.from, d), (2, 3.0));
         assert_eq!(stop_near(&stops[..1], [0.0, 0.0, 0.0], NEAR), None);
+    }
+
+    /// A check the ride reaches is taken from the ride: beside a way its
+    /// part already has, as either one (still a guess if that way is), and
+    /// in a part with none, alone. One its part takes freely stays free.
+    #[test]
+    fn a_check_the_ride_reaches_is_taken_either_way() {
+        let out = |needs: &str| CheckOut {
+            hash: 5,
+            needs: needs.into(),
+            why: "from floor".into(),
+            guess: true,
+        };
+        let deck = || ("bean:8 and bow".to_owned(), "from the leaf".to_owned());
+        let mut here = vec![out("longshot")];
+        take(&mut here, 5, deck());
+        assert_eq!(here.len(), 1);
+        assert_eq!(here[0].needs, "(longshot) or (bean:8 and bow)");
+        assert_eq!(here[0].why, "from floor; or from the ride: from the leaf");
+        assert!(here[0].guess, "its floor's way is still a guess");
+        let mut free = vec![out(crate::derive::ALWAYS)];
+        take(&mut free, 5, deck());
+        assert_eq!(free[0].needs, crate::derive::ALWAYS);
+        let mut empty = vec![];
+        take(&mut empty, 5, deck());
+        assert_eq!(empty[0].needs, "bean:8 and bow");
+        assert!(!empty[0].guess);
+        // A check derive meets twice is taken from the ride once.
+        take(&mut empty, 5, deck());
+        take(&mut here, 5, deck());
+        assert_eq!(empty[0].needs, "bean:8 and bow");
+        assert_eq!(here[0].needs, "(longshot) or (bean:8 and bow)");
     }
 
     /// A chest within a small chest's reach of the deck is taken from the

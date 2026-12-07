@@ -461,7 +461,10 @@ mod tests {
     }
 
     /// The crater's middle platform: the Longshot pulls the adult to
-    /// Pierre there once the Scarecrow's Song calls him, and nothing else
+    /// Pierre there once the Scarecrow's Song calls him. The one other way
+    /// up is the bean leaf: it rises slowly from its soil, and the Hover
+    /// Boots float Link off it onto the platform's ledge (the maintainer,
+    /// 2026-12-07). Without the song, the Hover Boots or the bean, nothing
     /// reaches it.
     #[test]
     fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
@@ -479,14 +482,16 @@ mod tests {
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let song = crate::known::item::MELODY_SCARECROW_SONG.get();
-        let seen = |with_song: bool| {
+        let hover = crate::known::item::HOVER_BOOT.get();
+        let bean = crate::known::item::MAGIC_BEAN.get();
+        // Everything but the items `without` names.
+        let seen = |without: &[&str]| {
             let pool = checks.iter().map(crate::keys::held);
             let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
-            match with_song {
-                true => all.add(song),
-                false => drop(all.items.remove(song)),
+            for item in without {
+                all.items.remove(*item);
             }
-            let sources = |s: &super::super::Source| with_song || s.item != song;
+            let sources = |s: &super::super::Source| !without.contains(&s.item.as_str());
             let at = [world.start()];
             let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
             let seen = world.seen(&play.have);
@@ -495,8 +500,11 @@ mod tests {
                 .filter(|l| l.hash == 12599391464019187002)
                 .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
         };
-        assert!(seen(true));
-        assert!(!seen(false));
+        assert!(seen(&[]));
+        assert!(seen(&[hover]), "the Longshot to Pierre");
+        assert!(seen(&[song]), "the Hover Boots off the bean leaf");
+        assert!(!seen(&[song, hover]));
+        assert!(!seen(&[song, bean]));
     }
 
     /// The Kokiri Sword chest stands on a block in the boulder maze, which
