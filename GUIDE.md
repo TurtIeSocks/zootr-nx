@@ -180,11 +180,10 @@ Changes to how Link plays. All start off.
 | Setting | What it does |
 |---|---|
 | Bunny Hood speed | Link runs half again as fast while he wears the Bunny Hood |
-| One-handed swords and shields for both ages | Child and adult Link can each wield every one-handed sword and every shield, and logic expects them to. Biggoron's Sword, the Giant's Knife, tunics and boots stay adult Link's, and only he can aim the Mirror Shield at light |
 
 ### Logic & access
 
-Its sections are Logic, Win Condition, Area Access and Entrances.
+Its sections are Logic, Win Condition, Area Access, Entrances and Both Ages.
 
 | Setting | What it does |
 |---|---|
@@ -196,6 +195,7 @@ Its sections are Logic, Win Condition, Area Access and Entrances.
 | Open forest | Mido and the forest exit stop blocking Link, as child or adult |
 | Open Kakariko gate | The Death Mountain trail is open from the start |
 | Door of Time | Open has the door standing open from the start, so Link can grow up without the stones or the Song of Time. Closed, the default, opens it as in the game |
+| Both Ages | One toggle per item lets the other Link use it, and logic expects him to: a child with the Megaton Hammer on breaks the red boulders only the child's Crater has. All off by default. The Giant's Knife stays out of logic, since it breaks |
 
 ### Inventory
 

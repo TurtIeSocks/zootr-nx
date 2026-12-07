@@ -442,11 +442,7 @@ mod tests {
         assert_eq!(rule(["lift", "always", "bow"]), ALWAYS);
         assert_eq!(rule(["never"]), NEVER);
         assert_eq!(rule(std::iter::empty()), NEVER);
-        let swords = [
-            "master-sword",
-            "adult and item:biggorons-sword",
-            "kokiri-sword",
-        ];
+        let swords = ["master-sword", "biggorons-sword", "kokiri-sword"];
         assert_eq!(rule(swords), "adult-sword or kokiri-sword");
         let arrows = ["bow", "ice-arrows", "bombs", "bombchus"];
         assert_eq!(rule(arrows), "bow or explosives");

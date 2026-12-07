@@ -169,9 +169,12 @@ pub fn listed(hash: u64) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeSet, HashSet};
+
+    use ounce_formats::Romfs;
 
     use super::*;
+    use crate::checks::ItemCheck;
     use crate::fill;
     use crate::game::dev_dump;
     use crate::logic::World;
@@ -224,18 +227,49 @@ mod tests {
         assert_eq!(marks[&2].origin.line, 5);
     }
 
-    #[test]
-    fn the_list_is_every_check_logic_reaches_no_copy_of() {
-        let Some(romfs) = dev_dump() else { return };
-        let settings = crate::settings::favorites::randomizer_and(every_kind());
+    /// The checks a seed with every kind on deals, the free ones among
+    /// them, and those logic holding every item reaches, with the toggles
+    /// `on` too.
+    fn reached(romfs: &Romfs, on: &[&str]) -> (Vec<ItemCheck>, Vec<u64>, HashSet<u64>) {
+        let mut settings = every_kind();
+        settings.extend(on.iter().map(|t| (t.to_string(), true.into())));
+        let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let checks = crate::checks::dealt(romfs, &new_game).unwrap();
         let book = Book::load().unwrap();
-        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         let fixed = Fixed::new();
         let deal = deal(&checks, &fixed, &new_game).unwrap();
         let start = fill::start(&new_game);
         let provable = fill::provable(&world, &checks, &deal, &start);
+        let free = deal.free.iter().map(|c| c.hash).collect();
+        (checks, free, provable)
+    }
+
+    /// The Crater's red boulders are listed for a child without the
+    /// Hammer: Both Ages' Megaton Hammer brings them back.
+    #[test]
+    fn the_hammer_toggle_brings_the_craters_red_boulders_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let boulders = [
+            5416806354710087510,
+            13991526616466298561,
+            15044423826661592135,
+            17444962966713158176,
+        ];
+        assert!(boulders.iter().all(|&h| listed(h)));
+        let (_, _, provable) = reached(&romfs, &["both-ages-hammer"]);
+        let back: Vec<u64> = boulders
+            .into_iter()
+            .filter(|h| provable.contains(h))
+            .collect();
+        assert_eq!(back, boulders);
+    }
+
+    #[test]
+    fn the_list_is_every_check_logic_reaches_no_copy_of() {
+        let Some(romfs) = dev_dump() else { return };
+        let (checks, free, provable) = reached(&romfs, &[]);
         let name = |h: u64| {
             let c = checks.iter().find(|c| c.hash == h);
             let named = Book::name(h).map(str::to_owned);
@@ -244,9 +278,9 @@ mod tests {
         };
         let gaps = &LISTS.gaps;
         let gap = |h: u64| gaps.iter().any(|g| g.hash == h);
-        let unreached: BTreeSet<String> = (deal.free.iter())
-            .filter(|c| !provable.contains(&c.hash) && !listed(c.hash) && !gap(c.hash))
-            .map(|c| name(c.hash))
+        let unreached: BTreeSet<String> = (free.iter().copied())
+            .filter(|&h| !provable.contains(&h) && !listed(h) && !gap(h))
+            .map(name)
             .collect();
         let closed: BTreeSet<String> = (gaps.iter())
             .filter(|g| provable.contains(&g.hash))

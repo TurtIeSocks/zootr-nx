@@ -268,32 +268,52 @@ mod tests {
         assert!(Book::from_files(&[ok, ("a.toml", rule), ("b.toml", rule)]).is_err());
     }
 
-    /// The Both Ages toggles stay out of logic for now: each item at its
-    /// own age, whatever the seed opens.
+    /// Each item with a Both Ages toggle: at its own age with the toggle
+    /// off, at either age with it on, and no other toggle opens it.
     #[test]
-    fn each_sword_shield_and_boots_needs_its_own_age() {
+    fn each_both_ages_toggle_opens_its_item_to_the_other_age() {
         needs_names!();
         let book = Book::load().unwrap();
-        let every: Vec<&str> = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
         let cases = [
             ("kokiri-sword", "kokiri-sword", Era::Child),
+            ("master-sword", "master-sword", Era::Adult),
+            ("biggoron-sword", "biggorons-sword", Era::Adult),
             ("deku-shield", "deku-shield-chest", Era::Child),
             ("mirror-shield", "mirror-shield", Era::Adult),
+            ("bow", "bow", Era::Adult),
+            ("slingshot", "slingshot", Era::Child),
+            ("hammer", "megaton-hammer", Era::Adult),
+            ("hookshot", "hookshot", Era::Adult),
+            ("longshot", "longshot", Era::Adult),
+            ("boomerang", "boomerang", Era::Child),
+            ("deku-sticks", "stick-bag", Era::Child),
             ("iron-boots", "iron-boots", Era::Adult),
             ("hover-boots", "hover-boots", Era::Adult),
             ("zora-tunic", "zora-tunic", Era::Adult),
             ("goron-tunic", "goron-tunic", Era::Adult),
         ];
-        for (word, item, home) in cases {
-            let other = match home {
-                Era::Adult => Era::Child,
-                Era::Child => Era::Adult,
-            };
-            let held = have(&[&vocab::id(&format!("item:{item}")).unwrap()]);
-            for on in [&[][..], &every[..]] {
-                let met = |era| book.resolve(word, &ctx(true, on)).unwrap().met(&held, era);
-                assert!(met(home) && !met(other), "{word}, {} on", on.len());
+        let word = |toggle: &str| {
+            match toggle {
+                "biggoron-sword" => "biggorons-sword",
+                "deku-sticks" => "sticks",
+                other => other,
             }
+            .to_owned()
+        };
+        let every: Vec<&str> = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
+        for (toggle, item, home) in cases {
+            let id = format!("both-ages-{toggle}");
+            assert!(every.contains(&id.as_str()), "no toggle {id}");
+            let others: Vec<&str> = every.iter().copied().filter(|t| *t != id).collect();
+            let held = have(&[&vocab::id(&format!("item:{item}")).unwrap()]);
+            let eras = |on: &[&str]| {
+                let need = book.resolve(&word(toggle), &ctx(false, on)).unwrap();
+                [Era::Child, Era::Adult].map(|era| need.met(&held, era))
+            };
+            let home_only = [home == Era::Child, home == Era::Adult];
+            assert_eq!(eras(&[]), home_only, "{toggle} off");
+            assert_eq!(eras(&others), home_only, "{toggle} off, the rest on");
+            assert_eq!(eras(&[id.as_str()]), [true, true], "{toggle} on");
         }
     }
 

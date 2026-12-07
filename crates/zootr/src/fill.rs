@@ -456,10 +456,9 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), [format!("try 1 of {TRIES}")]);
     }
 
-    /// A red boulder by the Fire Temple in the child's Death Mountain
-    /// Crater: the Megaton Hammer, which only an adult swings. Unreachable,
-    /// but not listed.
-    const CHILD_BOULDER: u64 = 5416806354710087510;
+    /// A rock on the ledge in the child's Desert Colossus, under the bean
+    /// platform only an adult rides. Unreachable, but a gap, not listed.
+    const CHILD_LEDGE_ROCK: u64 = 12414690125675705208;
     /// Gerudo Valley's rock past the big bridge in the child's map, listed
     /// impossible: the bridge's gate is shut in the child's map.
     const CHILD_ROCK: u64 = 239101719535991464;
@@ -501,13 +500,13 @@ mod tests {
         let gone = impossible(&world, &checks, &full, &start);
         assert!(gone.contains(&CHILD_ROCK), "a place no age reaches");
         assert!(
-            !gone.contains(&CHILD_BOULDER)
-                && !provable(&world, &checks, &full, &start).contains(&CHILD_BOULDER),
+            !gone.contains(&CHILD_LEDGE_ROCK)
+                && !provable(&world, &checks, &full, &start).contains(&CHILD_LEDGE_ROCK),
             "unreachable but unlisted: a gap never pins an item"
         );
         let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
         assert!(kept.free.iter().all(|c| c.hash != CHILD_ROCK), "it left");
-        assert!(kept.free.iter().any(|c| c.hash == CHILD_BOULDER));
+        assert!(kept.free.iter().any(|c| c.hash == CHILD_LEDGE_ROCK));
         assert!(kept.kept.contains(&CHILD_ROCK));
         let own = (kept.placed.iter())
             .find(|p| p.check.hash == CHILD_ROCK)

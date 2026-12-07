@@ -65,8 +65,8 @@ zootr builds each model from your dump when it writes a seed.
 Comfort skips the cutscenes and tutorials, opens every chest the quick way,
 and keeps Navi quiet unless you ask her. Gameplay speeds Link up in the Bunny
 Hood, brings out the night Gold Skulltulas by day, and makes pots and grass
-come back each time Link enters an area. Both Ages lets either Link use each
-item, one toggle per item.
+come back each time Link enters an area. Both Ages, under Logic & Access, lets
+either Link use each item, one toggle per item, and logic follows it.
 
 ![The Enhancements page, with Gameplay and Both Ages open](assets/enhancements.png)
 

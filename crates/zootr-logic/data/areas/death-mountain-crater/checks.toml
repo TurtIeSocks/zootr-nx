@@ -62,22 +62,22 @@ name = "DMC GS Bean Patch"
 [[check]]
 hash = 5416806354710087510
 name = "DMC Near Fire Temple Red Boulder 1"
-gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "Only the child's Death Mountain Crater has it, and only the Megaton Hammer breaks it. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back."
 
 [[check]]
 hash = 13991526616466298561
 name = "DMC Near Fire Temple Red Boulder 3"
-gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "Only the child's Death Mountain Crater has it, and only the Megaton Hammer breaks it. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back."
 
 [[check]]
 hash = 15044423826661592135
 name = "DMC Near Fire Temple Red Boulder 2"
-gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "Only the child's Death Mountain Crater has it, and only the Megaton Hammer breaks it. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back."
 
 [[check]]
 hash = 17444962966713158176
 name = "DMC Near Deku Scrub Red Boulder 3"
-gap = "It's in the child's Death Mountain Crater only, but its need asks for an adult with the Megaton Hammer. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "Only the child's Death Mountain Crater has it, and only the Megaton Hammer breaks it. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back."
 
 # Death Mountain Crater. OoTR's name wherever the remake keeps the spot.
 # A spot with a copy in each age map names both, the age before the kind
