@@ -1,0 +1,104 @@
+# The Haunted Wasteland's three stretches. The navmesh runs round both
+# tips of the river of sand and across the open desert, so the derive
+# walks the whole map as one floor. Hand walls cut it where the hand
+# regions (../links.toml) put their rules: the river (the Longshot or the
+# Hover Boots) and the Lens of Truth stretch before the Colossus.
+
+# The fortress's bank, east of the river, where the fortress's way in
+# lands.
+[[part]]
+key = "b"
+at = "93.6,91.48,43.8"
+why = "the fortress's bank of the river of sand: the fortress's way in lands here"
+region = "haunted-wasteland-fortress-side"
+evidence = [
+    "game data: Start Pos Hounted Wasteland From Gerudo Fortress stands at 115.8, 95.4, 53.6; the quicksand (Obj Gerudo QuickSand A 01) at 86.2, 100.0, 34.2",
+    "guide (raw/game8/haunted-wasteland.md:41-47): once in the desert, cross to the other side, then follow the flagpoles",
+]
+
+# The Colossus's end, where its way in lands.
+[[part]]
+key = "c"
+at = "-111.7,98.94,-51.1"
+why = "the Colossus's end of the desert: the Colossus's way in lands here"
+region = "haunted-wasteland-colossus-side"
+evidence = [
+    "game data: Start Pos Hounted Wasteland From Desert Colossus stands at -103.2, 99.2, -55.8, and its exit trigger at -117.4, 111.5, -55.8",
+    "guide (raw/game8/haunted-wasteland.md:63-71): past the stone monument, the Lens of Truth shows the Phantom Guide, who leads to the two flagpoles before the Colossus",
+]
+
+# The river of sand, along the middle of the gap the derive's floor
+# leaves for it, from past the map's north edge to past its south edge.
+# The derive walks its bed under the quicksand, so the whole course is
+# cut, not only its tips.
+[[wall]]
+from = "120,60.0,-500"
+to = "113,60.0,-20"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+[[wall]]
+from = "113,60.0,-20"
+to = "79,60.0,50"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+[[wall]]
+from = "79,60.0,50"
+to = "69,60.0,85"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+[[wall]]
+from = "69,60.0,85"
+to = "65.5,60.0,100"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+[[wall]]
+from = "65.5,60.0,100"
+to = "51,60.0,120"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+[[wall]]
+from = "51,60.0,120"
+to = "48,60.0,500"
+tall = 100.0
+why = "the river of sand between the fortress's bank and the middle: Link sinks in its quicksand"
+evidence = [
+    "logic explain --picture: the derive's floor leaves a gap for the river from about 120, -75 to 48, 148, its middle at 113, -20; 97, 20; 79, 50; 69, 85; 51, 120",
+    "the quicksand (Obj Gerudo QuickSand A 01) lies at 86.2, 100.0, 34.2; both references' way across asks the Longshot or the Hover Boots",
+]
+
+# Across the open desert before the Colossus: the Lens of Truth stretch.
+# The crate near the Colossus (-56, -55) stays with the middle.
+[[wall]]
+from = "-80.0,60.0,-500.0"
+to = "-80.0,60.0,500.0"
+tall = 100.0
+why = "the Lens of Truth stretch before the Colossus: only the Phantom Guide, seen with the Lens, leads through the sandstorm"
+evidence = [
+    "guide (raw/game8/haunted-wasteland.md:63-67): the sign on the monument says the Lens of Truth is needed to go on; keep the Lens on to follow the Phantom Guide",
+    "both references: Archipelago's and Ship's way between the Wasteland and the Colossus asks the Lens of Truth",
+]

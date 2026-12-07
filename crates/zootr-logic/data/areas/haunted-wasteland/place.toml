@@ -1,5 +1,5 @@
 name = "Haunted Wasteland"
-derived = false
+derived = true
 
 [maps]
 map-adult = "haunted-wasteland-adult"

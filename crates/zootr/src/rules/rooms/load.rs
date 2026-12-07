@@ -796,6 +796,7 @@ pub(super) mod tests {
                 "gerudo-valley",
                 "goron-city",
                 "graveyard",
+                "haunted-wasteland",
                 "hyrule-castle",
                 "hyrule-field",
                 "kakariko-village",
@@ -816,8 +817,8 @@ pub(super) mod tests {
     }
 
     /// An area's map is a room, numbered in its spots, and waits for its
-    /// place to be derived: until then the hand rules stand. The Wasteland
-    /// is still on its hand rules.
+    /// place to be derived: until then the hand rules stand, as if the
+    /// place had no map files at all.
     #[test]
     fn a_map_check_waits_for_its_place_to_be_derived() {
         needs_names!();
@@ -835,7 +836,8 @@ pub(super) mod tests {
         let room = book.rooms.iter().find(|r| r.node == child).unwrap();
         assert_eq!(room.file.room, 4);
         assert!(!ours(&book), "the Haunted Wasteland isn't derived");
-        let hand = Book::from_parts(&hand(), &placed(&[])).unwrap();
+        let bare = area_place("haunted-wasteland", false, &[]);
+        let hand = Book::from_parts(&hand(), &placed(&[bare])).unwrap();
         assert_eq!(
             book.checks().map(|(h, _)| h).collect::<Vec<_>>(),
             hand.checks().map(|(h, _)| h).collect::<Vec<_>>(),

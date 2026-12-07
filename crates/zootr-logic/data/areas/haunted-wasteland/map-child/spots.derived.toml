@@ -3,42 +3,57 @@ room = 2
 
 [[part]]
 key = "b"
+at = "93.6,91.48,43.8"
+why = "confirmed: the fortress's bank of the river of sand: the fortress's way in lands here"
+region = "haunted-wasteland-fortress-side"
+
+[[part]]
+key = "c"
+at = "-111.7,98.94,-51.1"
+why = "confirmed: the Colossus's end of the desert: the Colossus's way in lands here"
+region = "haunted-wasteland-colossus-side"
+
+[[part]]
+key = "d"
 at = "-133.22656,106.11979,-8.3359375"
 why = "derived: a walk of 592 faces"
 
 [[part]]
-key = "c"
+key = "e"
 at = "-129.75313,115.109375,-12.525"
 why = "derived: a walk of 549 faces"
 
 [[part]]
-key = "d"
+key = "f"
 at = "-137.49219,101.479164,-79.48177"
 why = "derived: a walk of 430 faces"
 
 [[part]]
-key = "e"
+key = "g"
 at = "-101.51302,99.2526,-17.859375"
 why = "derived: a walk of 358 faces"
 
 [[part]]
-key = "f"
+key = "h"
 at = "-125.65625,101.015625,-97.0625"
 why = "derived: a walk of 201 faces"
 
 [[part]]
-key = "g"
+key = "i"
 at = "20.705729,86.96094,-94.02344"
 why = "derived: a walk of 125 faces"
 
 [[exit]]
 hash = 0x5ebf45e5
 name = "Desert Colossus Child Desert Colossus From Hounted Wasteland"
+part = "c"
 
 [[arrival]]
 hash = 0x06cbc700
 name = "Hounted Wasteland Child Hounted Wasteland From Desert Colossus"
+part = "c"
 
 [[arrival]]
 hash = 0xe04dab1f
 name = "Hounted Wasteland Child Entrance Pos"
+part = "c"

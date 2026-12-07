@@ -1,0 +1,71 @@
+# The ladder down into the stone monument's basement, which the derive
+# doesn't take for a ladder.
+[[link]]
+from = "15.9,101.45,-83.1"
+to = "15.0,87.12,-84.0"
+needs = "always"
+via = "climb"
+why = "down the ladder 6423602840494597259 from the monument's floor to its basement"
+guess = true
+evidence = [
+    "guide (raw/game8/haunted-wasteland.md:55): go under the stone monument and climb down the ladder",
+    "game data: Land Desert Ladder A 01 stands at 15.9, 87.2, -83.4, from the basement floor (87.1) to the monument's (101.4)",
+]
+
+[[link]]
+from = "15.0,87.12,-84.0"
+to = "15.9,101.45,-83.1"
+needs = "always"
+via = "climb"
+why = "up the ladder 6423602840494597259 from the basement to the monument's floor"
+guess = true
+evidence = [
+    "guide (raw/game8/haunted-wasteland.md:63): climb the ladder to the top and read the sign",
+]
+
+# The river of sand, which the walls in spots.toml cut. A live area takes
+# no region links, so the crossings the area's links.toml names are here.
+[[link]]
+from = "93.6,91.48,43.8"
+to = "77.8,93.88,33.9"
+needs = "longshot or hover-boots"
+via = "jump"
+why = "over the river of sand from the fortress's bank: the Longshot to the hook target on the far bank, or the Hover Boots over the quicksand"
+evidence = [
+    "guide (raw/game8/haunted-wasteland.md:41-43)",
+    "both references: Archipelago's and Ship's way across asks the Longshot or the Hover Boots",
+    "hand rules: haunted-wasteland/links.toml's fortress side",
+]
+
+[[link]]
+from = "77.8,93.88,33.9"
+to = "93.6,91.48,43.8"
+needs = "longshot or hover-boots"
+via = "jump"
+why = "back over the river of sand to the fortress's bank, the same ways"
+evidence = [
+    "both references: Archipelago's and Ship's way back asks the Longshot or the Hover Boots",
+    "hand rules: haunted-wasteland/links.toml's middle",
+]
+
+# The Lens of Truth's way between the middle and the Colossus's end.
+[[link]]
+from = "-111.7,98.94,-51.1"
+to = "-51.4,99.5,-54.4"
+needs = "adult and lens"
+via = "walk"
+why = "from the Colossus's end back into the desert, following the Phantom Guide the Lens shows; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
+evidence = [
+    "hand rules: haunted-wasteland/links.toml's Colossus side",
+]
+
+[[link]]
+from = "-51.4,99.5,-54.4"
+to = "-111.7,98.94,-51.1"
+needs = "lens"
+via = "walk"
+why = "across the desert to the Colossus, following the Phantom Guide the Lens shows"
+evidence = [
+    "guide (raw/game8/haunted-wasteland.md:61-71): the Lens of Truth shows the Phantom Guide, which leads to the Colossus",
+    "hand rules: haunted-wasteland/links.toml's middle",
+]
