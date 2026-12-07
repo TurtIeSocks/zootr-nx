@@ -12,6 +12,7 @@ use crate::known::{Name, actor, field, flag, item};
 use crate::medallions;
 use crate::settings::NewGame;
 
+pub mod chain;
 mod fit;
 mod tables;
 
@@ -488,7 +489,7 @@ impl StandIn<'_> {
     }
 
     pub fn build(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<Placed> {
-        self.build_with_drop_ai(builder, tables, None)
+        self.build_with_drop_ai(builder, tables, None, None)
     }
 
     /// A hovering pickup keeps the token's body and spin, and runs the
@@ -498,6 +499,7 @@ impl StandIn<'_> {
         builder: &mut ModBuilder,
         tables: &mut Tables,
         drop_ai: Option<&ActorPack>,
+        then: Option<&chain::Then>,
     ) -> Result<Placed> {
         let name = self.name;
         let (template, item) = (&self.template, &self.item);
@@ -583,6 +585,7 @@ impl StandIn<'_> {
             let new_table = self.table(name, &like, &mut new_files)?;
             refs.insert(TABLE.get().into(), reference(&new_table));
         }
+        chain::add(then, name, &mut refs, &mut writer, builder)?;
         actor.insert(COMPONENTS.into(), Byml::Map(refs));
         new_files.push(NewFile {
             path: actor_path(name),

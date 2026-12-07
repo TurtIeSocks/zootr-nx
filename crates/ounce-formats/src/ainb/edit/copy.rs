@@ -117,6 +117,13 @@ impl File {
         self.insert(copied)
     }
 
+    /// [`Self::copy_node`] with none of its children: a sequence to fill.
+    pub fn copy_bare(&mut self, from: &File, node: usize) -> Result<usize> {
+        let mut copied = from.copied(node)?;
+        copied.children.clear();
+        self.insert(copied)
+    }
+
     /// [`Self::copy_node`] from this same graph.
     pub(in crate::ainb) fn copy_own(&mut self, node: usize) -> Result<usize> {
         let copied = self.copied(node)?;

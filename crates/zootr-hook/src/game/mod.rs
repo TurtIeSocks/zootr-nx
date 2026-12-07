@@ -812,6 +812,7 @@ unsafe extern "C" fn chest_made(node: usize) {
 unsafe extern "C" fn granted(_: usize, added: *const *const u8, _: usize, count: i32, reason: u32) {
     hooked(|main, table| unsafe {
         if let Some(added) = name(*added) {
+            break_together(main, table);
             dream::granted(main, table, added, count, reason);
             if !crate::dream::swapping(reason) {
                 credit(main, table, added, false);
@@ -903,6 +904,7 @@ unsafe extern "C" fn taken(pouched: usize) {
             return;
         };
         let lies = *((actor + dev::POSITION) as *const [f32; 3]);
+        break_together(main, table);
         let Some(gd) = dev::single(main, table.offsets.gamedata) else {
             return;
         };
@@ -927,6 +929,23 @@ unsafe extern "C" fn taken(pouched: usize) {
             }
         }
     })
+}
+
+/// Before a get flips a line's steps, break each holder's step copies
+/// together ([`crate::spots::break_together`]): the copy a level-up stands
+/// up is then as broken as the one it replaces.
+///
+/// # Safety
+/// The table's offsets are this build's.
+unsafe fn break_together(main: usize, table: &Table) {
+    let Some(gd) = (unsafe { dev::single(main, table.offsets.gamedata) }) else {
+        return;
+    };
+    let Some(entries) = (unsafe { key_entries(gd) }) else {
+        return;
+    };
+    let spot = |i| unsafe { dev::spot(main, table.offsets, gd, i) };
+    crate::spots::break_together(table.spots, spot, entries);
 }
 
 /// The GameData manager `gd`'s keys, laid end to end.

@@ -1,7 +1,9 @@
 //! The shared drop graph skips the fall and bounce for shuffled Gold
 //! Skulltula rewards. It also removes stepped rewards across a level-up:
 //! each step has its own pickup, and a drop still in the world would
-//! otherwise give its old step. Each change is gated by the actor's name.
+//! otherwise give its old step. A breakable's step drops its holder's
+//! next step as it goes (`standins::Then`), so the item swaps where it
+//! lies. Each change is gated by the actor's name.
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Value};
@@ -69,14 +71,26 @@ fn expire(pack: &Sarc, vanilla: &File, f: &mut File, prefix: &str) -> Result<()>
     let is_step = f.copy_node(vanilla, select)?;
     let standing = f.copy_node(vanilla, select)?;
     let others = f.copy_node(vanilla, nothing)?;
-    let kept = f.copy_node(vanilla, nothing)?;
 
     f.link(is_step, "Input", starts, "Result")?;
     f.set_child(is_step, "True", standing)?;
     f.set_child(is_step, "False", others)?;
     f.link(standing, "Input", read, "Value")?;
-    f.set_child(standing, "True", kept)?;
-    f.set_child(standing, "False", death)?;
+    // A current step drops nothing as it's taken. A stale one turns its
+    // drop on, then dies: its holder's next step drops where it lay
+    // (`standins::Then`). Both hang under a copy of the root, which runs
+    // its children at once, in order.
+    let valid = |f: &mut File, on| -> Result<usize> {
+        let node = shared::copy(pack, f, field::ONE_SHOT_DROP_SET_DROP_VALID.get())?;
+        f.set_input(node, field::IS_VALID.get(), &Value::Bool(on))?;
+        Ok(node)
+    };
+    let (off, on) = (valid(f, false)?, valid(f, true)?);
+    let expire = f.copy_bare(vanilla, vanilla.root()?)?;
+    f.add_child(expire, "", on)?;
+    f.add_child(expire, "", death)?;
+    f.set_child(standing, "True", off)?;
+    f.set_child(standing, "False", expire)?;
     f.set_input(death, field::DEATH_RESON.get(), &Value::Int(LIFE_DEPLETED))?;
     f.add_child(vanilla.root()?, "", is_step)
 }
@@ -131,14 +145,15 @@ mod tests {
             field::ONESHOT_DO_NOTHING.get()
         );
         let current = child(named(HOVER_STEP), "True");
+        let expire = f.children(child(current, "False")).unwrap();
         assert_eq!(
-            g.nodes[child(current, "False")].name,
+            g.nodes[expire.last().unwrap().1 as usize].name,
             field::ONE_SHOT_DEATH_REQUEST_DEATH.get()
         );
     }
 
     #[test]
-    fn a_step_drop_dies_while_its_boolexp_is_false() {
+    fn a_step_drop_drops_its_next_step_as_it_dies_while_its_boolexp_is_false() {
         let Some(romfs) = dev_dump() else {
             return;
         };
@@ -191,11 +206,19 @@ mod tests {
         assert_eq!(from(concat, "Input1"), name);
         assert_eq!(g.nodes[concat].str("Input2"), Some(""));
 
-        assert_eq!(
-            class(child(standing, "True")),
-            field::ONESHOT_DO_NOTHING.get()
-        );
-        let death = child(standing, "False");
+        // Current: its drop off, so a take drops nothing.
+        let valid = |n: usize| {
+            assert_eq!(class(n), field::ONE_SHOT_DROP_SET_DROP_VALID.get());
+            g.nodes[n].value(field::IS_VALID.get()).cloned()
+        };
+        assert_eq!(valid(child(standing, "True")), Some(Value::Bool(false)));
+        // Stale: its drop on, then its death, which drops the next step.
+        let expire = f.children(child(standing, "False")).unwrap();
+        let [(_, on), (_, death)] = expire[..] else {
+            panic!("{expire:?}")
+        };
+        let (on, death) = (on as usize, death as usize);
+        assert_eq!(valid(on), Some(Value::Bool(true)));
         assert_eq!(class(death), field::ONE_SHOT_DEATH_REQUEST_DEATH.get());
         assert_eq!(
             g.nodes[death].value(field::DEATH_RESON.get()),

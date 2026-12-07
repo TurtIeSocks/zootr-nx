@@ -76,6 +76,7 @@ impl Fish {
             twin: 0,
             held: 0,
             far: 0,
+            follows: false,
         }
     }
 }

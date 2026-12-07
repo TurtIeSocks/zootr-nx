@@ -22,7 +22,8 @@ pub(super) const FLYING_REACH: u16 = 32;
 /// table lists it: by what it drops, or what it is when it drops nothing
 /// (Ruto's letter). A step's placement past a holder's own, or a boulder's
 /// seat, among `copies` by the placement each copies, ticks its holder's
-/// flag. A boulder itself holds nothing. Run once the fields are written,
+/// flag. A boulder itself holds nothing. A twinned holder's step copies
+/// sit side by side ([`side_by_side`]). Run once the fields are written,
 /// so each names the shuffled item.
 pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<Vec<Spot>> {
     let holder = |placed: u64| {
@@ -68,9 +69,26 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
                 false => 0,
             },
             far: *far,
+            follows: false,
         });
     }
-    Ok(out)
+    Ok(side_by_side(out))
+}
+
+/// `spots`, each twinned holder's step copies moved up beside its first
+/// and marked as following it, so the hook breaks them together
+/// ([`zootr_hook::break_together`]). A holder's copies share its flag.
+/// Every other spot keeps its place.
+fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
+    let mut out: Vec<Spot> = Vec::with_capacity(spots.len());
+    for s in spots {
+        let same = |o: &Spot| s.twin != 0 && o.twin != 0 && o.flag == s.flag;
+        match out.iter().rposition(same) {
+            Some(i) => out.insert(i + 1, Spot { follows: true, ..s }),
+            None => out.push(s),
+        }
+    }
+    out
 }
 
 /// Let each of `spots` whose drop is a stand-in built for its holder
@@ -181,6 +199,7 @@ mod tests {
             twin: 0,
             held: 0,
             far,
+            follows: false,
         };
         let mut spots = [
             spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
@@ -197,6 +216,43 @@ mod tests {
     }
 
     #[test]
+    fn a_holders_step_copies_sit_side_by_side_after_its_first() {
+        let spot = |flag: u32, placed: u64, twin| Spot {
+            flag,
+            name: 0,
+            at: [0; 3],
+            placed,
+            twin,
+            held: 0,
+            far: 0,
+            follows: false,
+        };
+        // Holder 1's copies come last in the file. Holder 9 has no twin
+        // (a Gold Skulltula), so its two spots stay apart and unmarked.
+        let spots = vec![
+            spot(1, 10, 50),
+            spot(9, 90, 0),
+            spot(2, 20, 60),
+            spot(9, 91, 0),
+            spot(1, 11, 50),
+            spot(1, 12, 50),
+        ];
+        let out = side_by_side(spots);
+        let order: Vec<_> = out.iter().map(|s| (s.placed, s.follows)).collect();
+        assert_eq!(
+            order,
+            [
+                (10, false),
+                (11, true),
+                (12, true),
+                (90, false),
+                (20, false),
+                (91, false)
+            ]
+        );
+    }
+
+    #[test]
     fn each_spot_is_five_entries_the_hook_reads_back_by_index() {
         let spot = |flag| Spot {
             flag,
@@ -206,6 +262,7 @@ mod tests {
             twin: u64::from(flag) << 40,
             held: flag * 3,
             far: flag as u16 * 5,
+            follows: flag == 2,
         };
         let spots = [spot(1), spot(2)];
         let entries = entries(&spots);
