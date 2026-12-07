@@ -81,7 +81,9 @@ hash = 8030885465575590602
 name = "ZF Bottom Freestanding PoH"
 needs = "iron-boots and zora-tunic"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
+]
 
 [[check]]
 hash = 4077060633972129211

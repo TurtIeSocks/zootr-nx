@@ -8,11 +8,11 @@ hash = 4077060633972129211
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 1 lies on the lakebed (its own part s); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed-2, player-1207-075456 f007 f026 f033 f043 f049): in the Zora Tunic, Link sank in the Iron Boots from the surface above this high-terrace rupee, landed on it or within 3 m, and took it; walking up from the deep floor had found rock walls and 7 m rises",
 ]
 
 [[check]]
@@ -20,11 +20,11 @@ hash = 4175716627569108253
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 2 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f036 f040): in the Zora Tunic and Iron Boots Link walked the lakebed's terraces to this rupee and took it",
 ]
 
 [[check]]
@@ -32,11 +32,11 @@ hash = 11743429110701869711
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 3 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed-2, player-1207-075456 f007 f026 f033 f043 f049): in the Zora Tunic, Link sank in the Iron Boots from the surface above this high-terrace rupee, landed on it or within 3 m, and took it; walking up from the deep floor had found rock walls and 7 m rises",
 ]
 
 [[check]]
@@ -44,11 +44,11 @@ hash = 7369210492575735847
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 4 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -56,11 +56,11 @@ hash = 9058546130605800023
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 5 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -68,11 +68,11 @@ hash = 5767588505352617062
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 6 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -80,11 +80,11 @@ hash = 15066348262714298279
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 7 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -92,11 +92,11 @@ hash = 10518148330968147601
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 8 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -104,11 +104,11 @@ hash = 11712600857155855626
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 9 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -116,11 +116,11 @@ hash = 7430539662759067881
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 10 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -128,11 +128,11 @@ hash = 10247339190834717086
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 11 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
 ]
 
 [[check]]
@@ -140,11 +140,11 @@ hash = 2207729956021615024
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 12 lies on the lakebed (its own part v); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed-2, player-1207-075456 f007 f026 f033 f043 f049): in the Zora Tunic, Link sank in the Iron Boots from the surface above this high-terrace rupee, landed on it or within 3 m, and took it; walking up from the deep floor had found rock walls and 7 m rises",
 ]
 
 [[check]]
@@ -152,11 +152,11 @@ hash = 11672626208313429634
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 13 lies on the lakebed (its own part w); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed-2, player-1207-075456 f007 f026 f033 f043 f049): in the Zora Tunic, Link sank in the Iron Boots from the surface above this high-terrace rupee, landed on it or within 3 m, and took it; walking up from the deep floor had found rock walls and 7 m rises",
 ]
 
 [[check]]
@@ -164,11 +164,11 @@ hash = 5568633841506517325
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 14 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f036 f040): in the Zora Tunic and Iron Boots Link walked the lakebed's terraces to this rupee and took it",
 ]
 
 [[check]]
@@ -176,11 +176,11 @@ hash = 6511717208019100686
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 15 lies on the lakebed (its own part p); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed, player-1207-072242 f036 f040): in the Zora Tunic and Iron Boots Link walked the lakebed's terraces to this rupee and took it",
 ]
 
 [[check]]
@@ -188,11 +188,11 @@ hash = 16981113694024920682
 part = "p"
 needs = "iron-boots and zora-tunic"
 why = "the Bottom Green Rupee 16 lies on the lakebed (its own part v); Link sinks to it in the Iron Boots and breathes in the Zora Tunic, then walks the terraces"
-guess = true
 evidence = [
     "guide (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom; the bottom heart piece asks the Iron Boots and the Zora Tunic (guides/zora-s-fountain.md:12)",
     "Archipelago: the bottom rupees ask Iron Boots and Zora Tunic (ZF Lakebed); Ship the same",
     "play (2026-12-06, a slot, player-1206-193918 f073 and f087): with both on, Link sank to the lakebed at 42.3, 74.6, -39.7 and climbed its 4.5 m and 2.2 m slopes; he stopped 1.6 m short of one rupee, so the walk between terraces is still a guess",
+    "play (2026-12-07, zf-guessed-2, player-1207-075456 f007 f026 f033 f043 f049): in the Zora Tunic, Link sank in the Iron Boots from the surface above this high-terrace rupee, landed on it or within 3 m, and took it; walking up from the deep floor had found rock walls and 7 m rises",
 ]
 
 # The scarecrow chest, new to the remake, on the ledge with the scarecrow
