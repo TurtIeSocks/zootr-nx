@@ -82,7 +82,11 @@ const WRITERS: [Writer; 10] = [
 /// first silver rupee and pouch (every puzzle's show alike) and another
 /// game's item.
 fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
-    let dir = std::env::temp_dir().join(format!("zootr-heights-made-{}", std::process::id()));
+    // One folder a call: tests build the universe side by side.
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let name = format!("zootr-heights-made-{}-{call}", std::process::id());
+    let dir = std::env::temp_dir().join(name);
     let mut builder = ModBuilder::new(romfs, &dir)?;
     let wrote = WRITERS
         .iter()
@@ -219,11 +223,16 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
 
     let dirs = heights::directions();
     let mut models: BTreeMap<u64, (Kind, Frame, Vec<[i16; 3]>)> = BTreeMap::new();
+    // A skinned model waits for its clip, which may come later.
+    let mut skinned: Vec<(String, Vec<u8>)> = Vec::new();
     let mut read = |file: &str, data: &[u8]| -> Result<()> {
         let Some(users) = files.get(file) else {
             return Ok(());
         };
         let (kind, rest, points) = mesh(data)?;
+        if kind == Kind::Skinned {
+            skinned.push((file.to_string(), data.to_vec()));
+        }
         let hull = heights::extremes(&points, &dirs);
         if hull.is_empty() {
             return Ok(());
@@ -255,6 +264,27 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         }
         Ok(())
     })?;
+    // A skinned model as each clip that shows it poses every bone at its
+    // first frame, not the root alone: a gauntlet's own clip carries
+    // Link's arm from his shoulder down to the origin. A clip that leaves
+    // its shape as it binds adds no row.
+    for (file, data) in &skinned {
+        for (model, _) in &files[file] {
+            let bind = models.get(&hash(model)).map(|(.., mm)| mm.clone());
+            for s in shown.keys().filter(|s| s.model == *model) {
+                let Some((anim, name)) = clip(&clips, &s.archives, s.role) else {
+                    continue;
+                };
+                let (kind, rest, points) = posed(data, anim, &name)?;
+                let mm: Vec<[i16; 3]> = (heights::extremes(&points, &dirs).iter())
+                    .map(|p| p.map(|c| (c * 1000.0).round() as i16))
+                    .collect();
+                if bind.as_ref() != Some(&mm) {
+                    models.insert(s.posed_key(), (kind, rest, mm));
+                }
+            }
+        }
+    }
     // What no mesh answered: the box, else the origin.
     for (s, row) in &shown {
         if models.contains_key(&s.model_key()) {
@@ -270,11 +300,6 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
             .map(|p| p.map(|c| (c * 1000.0).round() as i16))
             .collect();
         models.insert(s.model_key(), (kind, IDENTITY, mm));
-    }
-    for s in shown.keys() {
-        if let Some((Kind::Skinned, ..)) = models.get(&s.model_key()) {
-            eprintln!("{}: skinned, posed by its root alone", s.model);
-        }
     }
     let mut poses: BTreeMap<u64, Vec<Frame>> = BTreeMap::new();
     for s in shown.keys() {
@@ -442,6 +467,31 @@ fn mesh(data: &[u8]) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
     Ok((kind, rest, points))
 }
 
+/// A skinned model's vertices as clip `anim` in `clip` poses its
+/// skeleton at its first frame, and where its root binds there: under it,
+/// as [`mesh`] gives a model's, so the clip's root frames place them.
+fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
+    let skeleton = ounce_formats::skeleton(data)?;
+    let moved: HashMap<String, Base> = ounce_formats::bases(clip, anim)?
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    let pose = skeleton.posed(|bone| moved.get(bone).copied());
+    let rest = (skeleton.names.iter())
+        .position(|n| hash(n) == field::SKL_ROOT.0)
+        .and_then(|i| pose.get(i))
+        .map_or(IDENTITY, |b| std::array::from_fn(|i| b[i / 4][i % 4]));
+    let under = heights::invert(&rest);
+    let mut points = Vec::new();
+    for shape in ounce_formats::shapes_of(data)? {
+        match ounce_formats::posed_vertices(data, &skeleton, &shape.name, &pose) {
+            Ok(placed) => points.extend(placed.into_iter().map(|p| heights::apply(&under, p))),
+            Err(e) => eprintln!("  {}: {e}", shape.name),
+        }
+    }
+    Ok((Kind::Skinned, rest, points))
+}
+
 /// An actor's `ActorInfo` model box's corners.
 fn corners(tables: &Tables, actor: &str) -> Option<Vec<[f32; 3]>> {
     let row = standins::row(&tables.actor, actor).ok()?;
@@ -464,16 +514,7 @@ fn corners(tables: &Tables, actor: &str) -> Option<Vec<[f32; 3]>> {
 /// `role`: the first of its clips any archive has, the root's frames each
 /// carrying the bone under it. No clip, no frames: the model keeps its bind.
 fn frames(clips: &HashMap<String, Vec<u8>>, archives: &[String], role: Role) -> Result<Vec<Frame>> {
-    let found = role.clips().iter().find_map(|clip| {
-        archives.iter().find_map(|a| {
-            let data = clips.get(a)?;
-            let name = ounce_formats::animation_names(data)
-                .into_iter()
-                .find(|n| hash(n) == clip.0)?;
-            Some((data, name))
-        })
-    });
-    let Some((data, clip)) = found else {
+    let Some((data, clip)) = clip(clips, archives, role) else {
         return Ok(vec![]);
     };
     let bone = |name: &str| -> Result<Vec<Frame>> {
@@ -498,6 +539,24 @@ fn frames(clips: &HashMap<String, Vec<u8>>, archives: &[String], role: Role) -> 
             .flat_map(|r| under.iter().map(move |u| heights::chain(r, u)))
             .collect(),
     ))
+}
+
+/// The clip `role` plays from `archives`: the first of its clips any
+/// archive has, with the archive's data.
+fn clip<'a>(
+    clips: &'a HashMap<String, Vec<u8>>,
+    archives: &[String],
+    role: Role,
+) -> Option<(&'a [u8], String)> {
+    role.clips().iter().find_map(|clip| {
+        archives.iter().find_map(|a| {
+            let data = clips.get(a)?;
+            let name = ounce_formats::animation_names(data)
+                .into_iter()
+                .find(|n| hash(n) == clip.0)?;
+            Some((data.as_slice(), name))
+        })
+    })
 }
 
 fn to_frame(b: &Base) -> Frame {
@@ -600,6 +659,7 @@ pub(super) fn shelves(
 mod tests {
     use super::*;
     use crate::game::{DEV_DUMP, dev_dump};
+    use crate::known::item;
 
     /// The table's planks are the shop collision's: every slot but the
     /// Zora Shop's eight stands on one.
@@ -650,5 +710,61 @@ mod tests {
             .map(|(s, row)| format!("{row}: {} {:?}", s.model, heights::rows(&s)))
             .collect();
         assert!(boxed.is_empty(), "{boxed:#?}");
+    }
+
+    /// A worn model a gauntlet shows binds on Link's arm, 1.44 m up: posed
+    /// by its root alone, its drop sank that far through the floor. Its
+    /// clip carries the arm down to its origin.
+    #[test]
+    fn a_gauntlet_rests_at_its_origin_on_every_drop() {
+        let Some(romfs) = dev_dump() else { return };
+        let tables = Tables::load(&romfs).unwrap();
+        for template in crate::pickups::TEMPLATES {
+            let drop = ActorPack::load(&romfs, template).unwrap();
+            for item in [item::GAUNTLET_SILVER.get(), item::GAUNTLET_GOLD.get()] {
+                let pack = ActorPack::load(&romfs, item).unwrap();
+                let pose = standins::rest_pose(&tables.actor, &drop, &pack).unwrap();
+                let shown = heights::shown(&drop, &pack, Role::Rest, Some(&pose)).unwrap();
+                let lo = shown
+                    .hull(&tables.actor, item)
+                    .unwrap()
+                    .lo(&heights::UPRIGHT);
+                assert!(lo.abs() < 0.3, "{item} on {template}: {lo}");
+            }
+        }
+    }
+
+    /// Posed with no clip, a skinned model is its bind: each smooth vertex
+    /// follows its bones by every weight it has (a shape skinned to three
+    /// bones pads a fourth, one to seven reads a second set).
+    #[test]
+    fn a_skinned_model_posed_by_nothing_is_its_bind() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tables = Tables::load(&romfs).unwrap();
+        let models: BTreeSet<String> = (universe(&romfs, &mut tables).unwrap().into_keys())
+            .filter(|s| heights::rows(s).0 == Some(Kind::Skinned))
+            .map(|s| s.model)
+            .collect();
+        assert!(models.len() > 10, "{models:?}");
+        for model in models {
+            // A model in no file of its own name (an enemy's) the probe
+            // never reads either.
+            let Ok(data) = romfs.read(&format!("{MODELS}{model}{MODEL}")) else {
+                continue;
+            };
+            let skeleton = ounce_formats::skeleton(&data).unwrap();
+            let pose = skeleton.posed(|_| None);
+            for shape in ounce_formats::shapes_of(&data).unwrap() {
+                let Ok(bind) = ounce_formats::model_vertices(&data, &skeleton, &shape.name) else {
+                    continue;
+                };
+                let posed =
+                    ounce_formats::posed_vertices(&data, &skeleton, &shape.name, &pose).unwrap();
+                let off = (bind.iter().zip(&posed))
+                    .flat_map(|((a, _), b)| (0..3).map(move |i| (a[i] - b[i]).abs()))
+                    .fold(0.0f32, f32::max);
+                assert!(off < 1e-3, "{model} {}: {off}", shape.name);
+            }
+        }
     }
 }

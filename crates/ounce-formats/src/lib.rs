@@ -48,11 +48,11 @@ mod xlink;
 mod zs;
 
 pub use bfres::{
-    Affine, AnimParam, Attribute, Lod, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
+    Affine, AnimParam, Attribute, Lod, Parts, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
     attribute, attributes, bone_visibility, bones, edit_vertices, hide_shape, invert, lods,
-    material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers, positions,
-    replace_mesh, replace_mesh_like, replace_mesh_skinned, shape_names, shapes_of, skeleton,
-    skinned_lods, triangles, unpack, vertices, weights,
+    material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers, posed_vertices,
+    positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, shape_names, shapes_of,
+    skeleton, skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,

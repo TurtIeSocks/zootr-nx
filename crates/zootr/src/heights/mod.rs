@@ -34,8 +34,8 @@ const MM: f32 = 1000.0;
 pub enum Kind {
     /// Its mesh's vertices.
     Mesh = 0,
-    /// Its mesh's vertices, with a shape skinned to more than one bone
-    /// posed by the root alone until the model reader returns weights.
+    /// Its mesh's vertices, with a shape skinned to more than one bone:
+    /// posed by its clip's first frame, every bone, where it plays one.
     Skinned = 1,
     /// No readable vertices: its `ActorInfo` box's corners.
     Box = 2,
@@ -99,11 +99,23 @@ impl Shown {
         pose_key(&self.archives, self.role)
     }
 
+    /// Its skinned model as its clip poses it: a gauntlet's own clip
+    /// carries Link's arm down to its origin, another's leaves it up.
+    pub fn posed_key(&self) -> u64 {
+        hash(&format!("{}@{:x}", self.model, self.pose_key()))
+    }
+
+    /// Its model's row: as its clip poses it where the table has that,
+    /// else as it binds.
+    fn model_row(&self) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
+        model_row(self.posed_key()).or_else(|| model_row(self.model_key()))
+    }
+
     /// Its hull, posed by every frame of the clip it plays. A model the
     /// table lacks (one the seed paints, like a key's copy) takes `item`'s
     /// `ActorInfo` box instead.
     pub fn hull(&self, actor: &BymlDoc, item: &str) -> Result<Hull> {
-        let (kind, rest, points) = match model_row(self.model_key()) {
+        let (kind, rest, points) = match self.model_row() {
             Some((kind, rest, points)) => (
                 kind,
                 rest,
@@ -151,7 +163,7 @@ fn pose_row(key: u64) -> Option<&'static [Frame]> {
 /// its pose: `None` for either missing.
 #[cfg(any(test, feature = "fixture"))]
 pub fn rows(shown: &Shown) -> (Option<Kind>, bool) {
-    let kind = model_row(shown.model_key()).map(|(kind, ..)| kind);
+    let kind = shown.model_row().map(|(kind, ..)| kind);
     (kind, pose_row(shown.pose_key()).is_some())
 }
 

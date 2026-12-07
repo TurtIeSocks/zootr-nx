@@ -27,7 +27,8 @@ pub use relocate::pointers;
 use relocate::{Pool, grow_blocks, pad, put, relocate};
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
-    Affine, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, skeleton,
+    Affine, Parts, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, posed_vertices,
+    skeleton,
 };
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
@@ -287,7 +288,7 @@ pub fn weights(data: &[u8], shape: &str) -> Result<Vec<[u8; 4]>> {
 
 /// Each vertex's first four bytes of attribute `name`, fewer where the
 /// next attribute starts sooner, the rest 0.
-fn raw_of(data: &[u8], shape: &str, name: &str) -> Result<Vec<[u8; 4]>> {
+pub(super) fn raw_of(data: &[u8], shape: &str, name: &str) -> Result<Vec<[u8; 4]>> {
     let buffer = Buffer::find(data, shape)?;
     let found = attributes(data, shape)?;
     let at = found
