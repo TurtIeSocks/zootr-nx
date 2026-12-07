@@ -17,6 +17,7 @@ import { AreaWarps, RoomWarps } from "@/map/area-warp";
 import { fanOut } from "@/map/fan";
 import { FollowedLink } from "@/map/follow-controls";
 import { GLASS } from "@/map/glass";
+import { placeOf } from "@/map/grottos";
 import { AgePicker, FloorPicker } from "@/map/level-picker";
 import {
   areaOf,
@@ -144,13 +145,20 @@ export function MapView({
     () => new Map(rows.map((r) => [r.spot.hash, r])),
     [rows],
   );
-  // Only the pins drawn push each other aside.
+  // Only the pins drawn push each other aside. A grotto's checks and
+  // stones stand at its mouth, so they ring it.
+  const place = useMemo(() => placeOf(state), [state]);
   const shown = pinsOn(state, level).filter((p) => byHash.has(p.hash));
+  const said = stonesOn(state, level).filter((p) =>
+    stones.some((s) => s.name === p.name),
+  );
   const spread = fanOut(
-    shown.map((p) => {
-      const [x, z] = xz(p);
-      return { hash: p.hash, x, z };
-    }),
+    [
+      ...shown.map((p) => ({ hash: p.hash, at: place(p) })),
+      ...said
+        .filter((p) => p.grotto)
+        .map((p) => ({ hash: stoneKey(p.name), at: place(p) })),
+    ].map(({ hash, at: [x, z] }) => ({ hash, x, z })),
     pin,
   );
   const allByHash = useMemo(
@@ -289,10 +297,10 @@ export function MapView({
                 />
               );
             })}
-          {stonesOn(state, level).map((p) => {
+          {said.map((p) => {
             const stone = stones.find((s) => s.name === p.name);
             if (!stone) return null;
-            const [x, z] = xz(p);
+            const [x, z] = spread.get(stoneKey(p.name)) ?? xz(p);
             return (
               <StoneMark
                 key={`${p.map}-${p.name}`}
