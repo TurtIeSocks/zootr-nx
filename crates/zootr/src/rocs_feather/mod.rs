@@ -96,8 +96,8 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 /// Scale, so starting with it works either way.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
     let host = Host::read(romfs, &LOOK)?;
+    let mesh = mesh(romfs, &host)?;
     let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
-    let mesh = model::mesh(&feather, &host.model)?;
     let albedo = |rgba: &mut [u8]| {
         let (w, h) = host.albedo_size();
         rgba.copy_from_slice(&model::albedo(&feather, w, h));
@@ -113,6 +113,17 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     builder
         .add(&icon_path(), &redraw(&data, &t.rgba, |_, _| false)?, ICON)
         .context("Roc's Feather's icon")
+}
+
+/// Its model's name and mesh, as [`write`] writes it: the feather, not
+/// the Stone of Agony it's painted over, so `probe heights` measures it.
+pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+    Ok((model_name(), mesh(romfs, &Host::read(romfs, &LOOK)?)?))
+}
+
+fn mesh(romfs: &Romfs, host: &Host) -> Result<Vec<u8>> {
+    let feather = top_level(&romfs.read(FEATHER_TEXTURE)?)?;
+    model::mesh(&feather, &host.model)
 }
 
 /// Its pause menu caption, which the Stone of Agony's would get wrong.

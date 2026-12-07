@@ -5,12 +5,15 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Base, Romfs};
+use ounce_formats::{ActorPack, Base, ModBuilder, Romfs};
 
+use crate::foreign::{Foreign, Owner};
 use crate::heights::{self, Frame, Kind, Role, Shown};
+use crate::keys::KeyModes;
 use crate::known::{actor, field, hash};
 use crate::medallions;
 use crate::progressive;
+use crate::settings::SilverRupees;
 use crate::standins::{self, Tables};
 
 const MODELS: &str = "Model/";
@@ -27,31 +30,82 @@ const RUPEES: [&crate::known::Name; 3] = [
 /// Frames closer than this, in every term, are one.
 const SAME: f32 = 1e-4;
 
-/// The packs a seed builds for items that show like any other: the Kokiri
-/// Wallet's, Power Bracelet's, Bronze Scale's and Roc's Feather's.
-type SeedPack = fn(&Romfs, &str) -> Result<Option<ActorPack>>;
-const SEED_PACKS: [SeedPack; 4] = [
-    crate::starter_bags::wallet_pack,
-    crate::power_bracelet::copy_pack,
-    crate::bronze_scale::copy_pack,
-    crate::rocs_feather::copy_pack,
+/// The copies whose mesh no dump holds, as the seed writes them: their
+/// model's name and its bytes. Every other copy keeps its host's mesh and
+/// measures as it ([`crate::key_tints::paint::measured_as`]).
+type OwnModel = fn(&Romfs) -> Result<(String, Vec<u8>)>;
+const OWN_MODELS: [OwnModel; 2] = [
+    crate::rocs_feather::own_model,
+    crate::bombchu_bags::own_model,
 ];
+
+/// Writes an item the seed makes, and its rows.
+type Writer = fn(&Romfs, &mut ModBuilder, &mut Tables) -> Result<()>;
+/// Another game's item, as a pot shows it: the stand-in under the spirit
+/// in its class's color.
+fn another_game() -> Foreign {
+    Foreign {
+        actor: crate::foreign::actor(1),
+        shows: crate::foreign::STAND_IN.to_string(),
+        model: Some(crate::foreign::class_model("filler")),
+        owner: Owner::Player {
+            item: "Item".into(),
+            player: "Player2".into(),
+            progression: false,
+        },
+    }
+}
+
+/// Every writer of [`made`]'s items.
+const WRITERS: [Writer; 10] = [
+    crate::starter_bags::wallet_write,
+    crate::power_bracelet::write,
+    crate::bronze_scale::write,
+    crate::rocs_feather::write,
+    crate::bombchu_bags::write,
+    crate::beans::write,
+    crate::magic::meter::write,
+    |romfs, builder, tables| {
+        crate::silver::items::write(romfs, builder, tables, SilverRupees::Shuffled)
+    },
+    |romfs, builder, tables| {
+        crate::silver::items::write(romfs, builder, tables, SilverRupees::Pouches)
+    },
+    |romfs, builder, tables| {
+        let modes = KeyModes::default();
+        crate::foreign::write(romfs, builder, tables, &[another_game()], &modes)
+    },
+];
+
+/// The items the seed makes, which no dump holds, written into a scratch
+/// mod as a seed writes them so `tables` holds their rows: our own, the
+/// first silver rupee and pouch (every puzzle's show alike) and another
+/// game's item.
+fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<String>> {
+    let dir = std::env::temp_dir().join(format!("zootr-heights-made-{}", std::process::id()));
+    let mut builder = ModBuilder::new(romfs, &dir)?;
+    let wrote = WRITERS
+        .iter()
+        .try_for_each(|write| write(romfs, &mut builder, tables));
+    std::fs::remove_dir_all(&dir).ok();
+    wrote?;
+    Ok((crate::known::ours().map(String::from))
+        .chain([crate::silver::rupee(1), crate::silver::pouch(1)])
+        .chain([another_game().actor])
+        .collect())
+}
 
 /// Every holder the build can show, with the actor whose `ActorInfo` box
 /// stands in when its model has no readable vertices.
 fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
-    // The rows a seed adds for the Kokiri Wallet, the Power Bracelet, the
-    // Bronze Scale and Roc's Feather, which show like any item.
-    crate::starter_bags::wallet_rows(tables)?;
-    crate::power_bracelet::rows(tables)?;
-    crate::bronze_scale::rows(tables)?;
-    crate::rocs_feather::rows(tables)?;
+    let made = made(romfs, tables)?;
     let checks = crate::checks::all(romfs)?;
     let slots = crate::shops::slots(romfs)?;
     let mut items: Vec<String> = checks.iter().map(|c| c.item.clone()).collect();
     items.extend(RUPEES.map(|r| r.to_string()));
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
+    items.extend(made);
     items.sort();
     items.dedup();
     let templates: Vec<ActorPack> = crate::pickups::TEMPLATES
@@ -97,9 +151,11 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
             (Some(_), _) => (ActorPack::load(romfs, item)?, item.clone()),
             (None, Some(worn)) => (ActorPack::load(romfs, worn)?, worn.to_string()),
             (None, None) => {
-                let built = (SEED_PACKS.iter())
-                    .find_map(|pack| pack(romfs, item).transpose())
-                    .transpose()?;
+                let modes = KeyModes::default();
+                let built = match standins::made_pack(romfs, item, &modes)? {
+                    Some(pack) => Some(pack),
+                    None => crate::foreign::pack(romfs, item, &[another_game()], &modes)?,
+                };
                 let pack = built.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
                 (pack, item.clone())
             }
@@ -164,6 +220,28 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
 
     let dirs = heights::directions();
     let mut models: BTreeMap<u64, (Kind, Frame, Vec<[i16; 3]>)> = BTreeMap::new();
+    let mut read = |file: &str, data: &[u8]| -> Result<()> {
+        let Some(users) = files.get(file) else {
+            return Ok(());
+        };
+        let (kind, rest, points) = mesh(data)?;
+        let hull = heights::extremes(&points, &dirs);
+        if hull.is_empty() {
+            return Ok(());
+        }
+        let mm: Vec<[i16; 3]> = hull
+            .iter()
+            .map(|p| p.map(|c| (c * 1000.0).round() as i16))
+            .collect();
+        for (model, _) in users {
+            models.insert(hash(model), (kind, rest, mm.clone()));
+        }
+        Ok(())
+    };
+    for own in OWN_MODELS {
+        let (name, data) = own(romfs)?;
+        read(&format!("{name}.{name}{MODEL}"), &data)?;
+    }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();
     crate::game::each(game, MODELS, |path, data| {
         let Some(file) = path.strip_prefix(MODELS) else {
@@ -173,20 +251,8 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
             if archives.contains(stem) {
                 clips.insert(stem.into(), romfs.dicts().decompress(&path, &data)?);
             }
-        } else if let Some(users) = files.get(file) {
-            let data = romfs.dicts().decompress(&path, &data)?;
-            let (kind, rest, points) = mesh(&data)?;
-            let hull = heights::extremes(&points, &dirs);
-            if hull.is_empty() {
-                return Ok(());
-            }
-            let mm: Vec<[i16; 3]> = hull
-                .iter()
-                .map(|p| p.map(|c| (c * 1000.0).round() as i16))
-                .collect();
-            for (model, _) in users {
-                models.insert(hash(model), (kind, rest, mm.clone()));
-            }
+        } else if files.contains_key(file) {
+            read(file, &romfs.dicts().decompress(&path, &data)?)?;
         }
         Ok(())
     })?;
@@ -569,5 +635,21 @@ mod tests {
             lacking.is_empty(),
             "rerun `zootr probe heights`: {lacking:#?}"
         );
+    }
+
+    /// Every item the seed makes measures from a mesh, its own or the
+    /// host's it paints, never a box: on the Silver Scale's box the Bronze
+    /// Scale lay 0.22 m into the ground, and the Power Bracelet floated.
+    #[test]
+    fn every_item_the_seed_makes_measures_from_a_mesh() {
+        let Some(romfs) = dev_dump() else { return };
+        let made = made(&romfs, &mut Tables::load(&romfs).unwrap()).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let boxed: Vec<String> = (universe(&romfs, &mut tables).unwrap().into_iter())
+            .filter(|(_, row)| made.contains(row))
+            .filter(|(s, _)| !matches!(heights::rows(s).0, Some(Kind::Mesh | Kind::Skinned)))
+            .map(|(s, row)| format!("{row}: {} {:?}", s.model, heights::rows(&s)))
+            .collect();
+        assert!(boxed.is_empty(), "{boxed:#?}");
     }
 }

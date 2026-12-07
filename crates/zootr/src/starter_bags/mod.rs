@@ -17,6 +17,7 @@ mod wallet;
 pub use wallet::{
     NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack, game_data as wallet_game_data,
     name_label as wallet_label, rows as wallet_rows, take_in_opening as take_wallet,
+    write as wallet_write,
 };
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each

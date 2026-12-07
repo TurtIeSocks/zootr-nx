@@ -35,7 +35,7 @@ const LIKE: &Name = item::GAUNTLET_GORON;
 pub(crate) const WORN: &Name = actor::ARMOR_CHILD_GAUNTLET_GORON;
 
 /// The copy's model: the Goron Bracelet's, named as long.
-static LOOK: Look = Look {
+pub(crate) static LOOK: Look = Look {
     host: LIKE,
     material: None,
     kinds: &["Alb", "AO", "Emc", "Mtl", "Nrm", "Rgh"],

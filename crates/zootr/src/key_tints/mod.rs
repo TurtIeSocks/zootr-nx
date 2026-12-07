@@ -158,17 +158,6 @@ fn ring_model(n: usize, mode: KeyMode) -> String {
     }
 }
 
-/// The model a copy's model `model` measures as: the key it paints, whose
-/// shape it keeps, or for a ring the small key, as tall as the ring and
-/// centred where it is ([`rings::model`]). `None` for any other model.
-pub(crate) fn measured_as(model: &str) -> Option<&'static Name> {
-    let numbered = |n: &str| n.len() == 2 && n.bytes().all(|b| b.is_ascii_digit());
-    [&SMALL_LOOK, &BOSS_LOOK, &RING_LOOK]
-        .into_iter()
-        .find(|l| model.strip_prefix(l.copy).is_some_and(numbered))
-        .map(|l| l.host)
-}
-
 /// Dungeon `n`'s boss key copy.
 pub fn boss(n: usize) -> String {
     BOSS_LOOK.name(n)

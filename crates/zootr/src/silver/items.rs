@@ -21,7 +21,7 @@ pub use super::look::FILES;
 
 /// The pouch's model: the Kokiri Wallet's, one silver for every puzzle.
 /// The wallet has no metal map, so it reads as silver leather.
-static LOOK: Look = Look {
+pub(crate) static LOOK: Look = Look {
     host: item::WALLET_SMALL,
     material: None,
     kinds: &["Alb", "AO", "Nrm", "Rgh"],

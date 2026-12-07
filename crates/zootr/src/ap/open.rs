@@ -14,7 +14,6 @@ use super::{AP_COMPAT, GAME};
 use crate::foreign::{self, Foreign, Owner};
 use crate::hints::{Hint, Place};
 use crate::ice_traps;
-use crate::known::{Name, item};
 use crate::settings::{IceTraps, Settings};
 use crate::shuffle::Fixed;
 
@@ -59,10 +58,6 @@ fn their_place(location: &str, player: &str) -> String {
     let (location, player) = (foreign::printable(location), foreign::printable(player));
     format!("{location} ({player})")
 }
-
-/// The item another game's item is a copy of, showing its class's model:
-/// one Link gets once, so it reads as a get of its own.
-const STAND_IN: &Name = item::TOKEN_GERUDO;
 
 /// A `.apznx`, as kept with a seed so it reinstalls without the file.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -270,7 +265,7 @@ impl ApSeed {
                     let (shows, model) = match (f.game == GAME, f.id) {
                         (true, Some(id)) if f.class != TRAP => (theirs(id)?, None),
                         _ => (
-                            STAND_IN.get().to_owned(),
+                            foreign::STAND_IN.get().to_owned(),
                             Some(foreign::class_model(&f.class)),
                         ),
                     };
@@ -490,7 +485,12 @@ mod tests {
                 .all(|f| matches!(&f.owner, Owner::Player { player, .. } if player == "Zelda"))
         );
         // Zelda's items are ours, so each copy shows the item itself.
-        assert!(resolved.foreign.iter().all(|f| f.shows != STAND_IN.get()));
+        assert!(
+            resolved
+                .foreign
+                .iter()
+                .all(|f| f.shows != foreign::STAND_IN.get())
+        );
         assert!(resolved.foreign.iter().all(|f| f.model.is_none()));
     }
 
@@ -583,7 +583,7 @@ mod tests {
                 .iter()
                 .find(|f| matches!(&f.owner, Owner::Player { item, .. } if *item == format!("Fake {class}")));
             let f = f.unwrap();
-            assert_eq!(f.shows, STAND_IN.get());
+            assert_eq!(f.shows, foreign::STAND_IN.get());
             f.model.clone().unwrap()
         };
         let filler = foreign::class_model("filler");

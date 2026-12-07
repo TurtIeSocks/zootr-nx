@@ -97,7 +97,7 @@ pub mod labels;
 pub mod ledger;
 pub mod logging;
 pub mod logic;
-mod magic;
+pub mod magic;
 pub mod map;
 pub mod map_copies;
 pub mod marks;

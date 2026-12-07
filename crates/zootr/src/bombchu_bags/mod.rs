@@ -2,6 +2,8 @@
 //! own cap Bombchus at 20, 30 and 40, and Link holds none before the first.
 
 mod look;
+pub(crate) use look::LOOKS;
+pub use look::own_model;
 pub use look::{FILES, icon};
 
 use anyhow::{Context, Result, ensure};

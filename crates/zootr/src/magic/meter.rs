@@ -25,7 +25,7 @@ pub(crate) const LIKE: &Name = item::FAIRY_BLESS_MP_DOUBLE;
 const SINGLE: i32 = 24;
 
 /// The copy's model: Doubled Magic's, named as long.
-static LOOK: Look = Look {
+pub(crate) static LOOK: Look = Look {
     host: LIKE,
     material: None,
     kinds: &["Alb", "AO", "Mtl", "Nrm", "Rgh", "Thc", "Trs"],
