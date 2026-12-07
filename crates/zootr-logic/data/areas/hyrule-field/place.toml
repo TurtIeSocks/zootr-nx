@@ -1,2 +1,6 @@
 name = "Hyrule Field"
-derived = false
+derived = true
+
+[maps]
+map-adult = "hyrule-field-adult"
+map-child = "hyrule-field-child"

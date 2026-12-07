@@ -1,0 +1,60 @@
+# The adult's Hyrule Field and Lake Hylia, until a playtest walks them.
+
+# Into the Lakeside Laboratory's pool: the Iron Boots sink the adult from
+# the lab's floor to the pool's bottom, where the crate and the dive's
+# rupees lie.
+[[link]]
+from = "-170.2,137.76,423.3"
+to = "-175.78,128.44,415.64"
+needs = "iron-boots"
+via = "sink"
+why = "the lab's pool is 9 m deep (its floor 137.8, the bottom 128.4); the Iron Boots sink the adult to the crate and the rupees on its bottom"
+guess = true
+evidence = [
+    "Archipelago: LH Lab Dive's rupees and the lab's crate Skulltula ask the Iron Boots for the adult; Ship asks them for the lab's crate",
+    "data: logic explain finds the pool's bottom swum faces at 128.44 around the crate (-175.1, 128.5, 415.6) and the rupees",
+]
+
+# Back up from the pool's bottom: boots off, Link floats up and swims to
+# the edge.
+[[link]]
+from = "-175.78,128.44,415.64"
+to = "-170.2,137.76,423.3"
+needs = "swim"
+via = "swim"
+why = "with the boots off Link floats up the 9 m to the surface and swims to the lab's floor"
+guess = true
+evidence = [
+    "the same pool's dive, read by Archipelago as a swim (LH Lab Dive)",
+]
+
+# Up the lab from its roof, where the bean plant and Pierre's hookshot
+# land, to the top where the heart piece sits (21 m higher).
+[[link]]
+from = "-167.01,141.85,425.28"
+to = "-175.8,163.27,423.07"
+needs = "always"
+via = "climb"
+why = "from the lab's roof Link climbs the building to its top and the heart piece; the navmesh has no climb there"
+guess = true
+evidence = [
+    "guide (raw/game8/lake-hylia.md:52): ride the plant up to the roof, and climb the building to get the Heart Piece",
+    "guide (guides/lake-hylia.md:14): HP-29 Laboratory Rooftop needs the adult with a Magic Bean, or the Scarecrow's Song and the Hookshot",
+    "Archipelago: LH Freestanding PoH asks the adult with the Scarecrow or a planted bean; Ship the same",
+]
+
+# From the scaffolding under the lab, the Hookshot to Pierre lands Link on
+# the lab's roof. The derive counts this 18.4 m pull as the Longshot's.
+[[link]]
+from = "-175.7797,128.4375,415.6375"
+to = "-167.01172,141.8457,425.28125"
+needs = "scarecrow"
+via = "hookshot"
+why = "the Scarecrow's Song by the scaffolding under the lab calls Pierre, and the Hookshot to him lands Link on the lab's roof"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/heart-pieces.md:297-299): summon Pierre with the Scarecrow's Song and Hookshot to him; Adult Link, Magic Bean, or Scarecrow's Song and Hookshot",
+    "guide (raw/game8/lake-hylia.md:93): Scarecrow 11, Heart Piece, found by the scaffolding under the research lab",
+    "Archipelago: LH Freestanding PoH asks is_adult and (can_use(Scarecrow) or here(can_plant_bean)); Ship the same",
+    "Played 2026-12-06 (hf-adult-lake Q1): Pierre called by his event, not the song at the scaffolding; the Hookshot fell short from the lake's ground 23 m away, so the scaffolding stays untested",
+]

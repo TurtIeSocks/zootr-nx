@@ -6,48 +6,34 @@
 [[check]]
 hash = 4293238463102171135
 name = "HF Tektite Grotto Child Crate 2"
-needs = "smash and iron-boots"
-setting = "crates"
-gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "A crate on the floor of the Tektite Grotto's pond, 8 m under the water, in the child's map (the adult's map has its own crates there). Sinking to it takes the Iron Boots, which only an adult wears (iron-boots)."
 
 [[check]]
 hash = 13505816572168486267
 name = "HF Tektite Grotto Child Crate 1"
-needs = "smash and iron-boots"
-setting = "crates"
-gap = "It's in the child's Hyrule Field only, but its need asks for an adult with the Iron Boots. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "A crate on the floor of the Tektite Grotto's pond, 8 m under the water, in the child's map (the adult's map has its own crates there). Sinking to it takes the Iron Boots, which only an adult wears (iron-boots)."
 
 [[check]]
 hash = 4706627579492125828
 name = "HF Tektite Grotto Adult Crate 2"
-needs = "smash and iron-boots"
-setting = "crates"
 
 [[check]]
 hash = 13942975907881711341
 name = "HF Tektite Grotto Adult Crate 1" # guess: pond grotto by the drawbridge read as OoTR's Tektite Grotto
-needs = "smash and iron-boots"
-setting = "crates"
 
 # Child Lake Hylia's south islet, with the gossip stone: water all round
 # it, so Link swims there.
 [[check]]
 hash = 10016740363687289194
 name = "LH South Islet Child Grass 1"
-needs = "swim"
-setting = "grass"
 
 [[check]]
 hash = 4947234326749173851
 name = "LH South Islet Child Grass 2"
-needs = "swim"
-setting = "grass"
 
 [[check]]
 hash = 1804603571840151022
 name = "LH South Islet Child Grass 3"
-needs = "swim"
-setting = "grass"
 
 # Child Lake Hylia's bed, about 5 m under the water: a Deku Nut, Seed and
 # Stick lying together. Link dives to them with the Silver Scale, and
@@ -55,20 +41,14 @@ setting = "grass"
 [[check]]
 hash = 9807262312429560898
 name = "LH Underwater Deku Nut"
-needs = "silver-scale"
-setting = "loose-items"
 
 [[check]]
 hash = 9602474208541439570
 name = "LH Underwater Deku Seeds"
-needs = "silver-scale"
-setting = "loose-items"
 
 [[check]]
 hash = 8980892284071798868
 name = "LH Underwater Deku Stick"
-needs = "silver-scale"
-setting = "loose-items"
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
@@ -96,18 +76,12 @@ needs = "item:silver-scale*2"
 [[check]]
 hash = 4598657944866228526
 name = "LH Sun"
-place = "hyrule-field-adult"
-era = "adult"
-needs = "bow and beat:morpha"
 setting = "npc-gifts"
 
 # Ruto's letter, at the bottom of the lake.
 [[check]]
 hash = 474136620438465634
 name = "LH Underwater Item"
-place = "hyrule-field-child"
-era = "child"
-needs = "silver-scale"
 setting = "npc-gifts"
 
 # Songs, dealt only with the setting on. Each is where its vanilla source
@@ -185,6 +159,8 @@ needs = "item:eyeball-frog"
 [[check]]
 hash = 4825657261695689152
 name = "HF Cow Grotto Cow"
+place = "hyrule-field-child"
+era = "child"
 needs = "eponas-song and smash and (sticks or fire)"
 setting = "cows"
 
@@ -192,12 +168,16 @@ setting = "cows"
 [[check]]
 hash = 5665703420335364217
 name = "LLR Stables Right Cow" # guess: left and right read from the cows' facing
+place = "hyrule-field-child"
+era = "child"
 needs = "eponas-song"
 setting = "cows"
 
 [[check]]
 hash = 2139721051512122393
 name = "LLR Stables Left Cow" # guess: left and right read from the cows' facing
+place = "hyrule-field-child"
+era = "child"
 needs = "eponas-song"
 setting = "cows"
 
@@ -526,8 +506,6 @@ setting = "fishsanity"
 [[check]]
 hash = 13469300937852836203
 name = "LH Freestanding PoH"
-needs = "adult and (magic-beans or scarecrow)"
-setting = "freestanding"
 
 # Hidden grottos whose chest a logic graph gates. Each grotto hides under
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
@@ -541,7 +519,6 @@ setting = "freestanding"
 [[check]]
 hash = 5755485285664292988
 name = "HF Storms Grotto Chest"
-needs = "song-of-storms and kill-gibdo"
 
 [[check]]
 hash = 7014193622407727514
@@ -682,6 +659,7 @@ name = "HF Tektite Grotto Adult Crate 3"
 [[check]]
 hash = 7249046631724680605
 name = "HF Tektite Grotto Child Crate 3"
+impossible = "A crate on the floor of the Tektite Grotto's pond, 8 m under the water, in the child's map (the adult's map has its own crates there). Sinking to it takes the Iron Boots, which only an adult wears (iron-boots)."
 
 # The grotto right of the drawbridge: the heart piece scrub of the
 # remake's password puzzle.
@@ -1037,8 +1015,6 @@ name = "LH GS Lab Wall"
 [[check]]
 hash = 7388645484070660331
 name = "LH GS Lab Crate"
-needs = "iron-boots and hookshot"
-setting = "gold-skulltulas"
 
 [[check]]
 hash = 16274291912323313727
@@ -1098,8 +1074,6 @@ name = "LH Water Temple Entrance Blue Rupee"
 [[check]]
 hash = 789492162651991711
 name = "LH GS Tree"
-needs = "longshot"
-setting = "gold-skulltulas"
 
 [[check]]
 hash = 11068226974023171918
