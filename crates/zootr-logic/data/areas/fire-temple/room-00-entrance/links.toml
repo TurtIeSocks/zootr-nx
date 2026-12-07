@@ -29,3 +29,17 @@ evidence = [
     "game data: Fire Temple Prison Cage A 01 7686643401242953219 at -7.0, 100.0, -4.8 (foyer side) and 9805272107556791344 at -7.0, 100.0, -12.7 (loop side) close the cell of Goron 010 (-5.7, 100.0, -9.9); the only Hammer Switch A 01 nearby, 1842607493168499122, is at -7.0, 100.0, -15.1, past the loop-side cage",
     "both references reach the boss key chest only through the loop and its hammer switch (Ship: Loop Cage Switch on the Megaton Hammer, then the Goron cage and the foyer side; Archipelago: Lower Locked Door on the Megaton Hammer)",
 ]
+
+# The lava room's door is the chain-locked one. Derive's walk slips past
+# it on a strip of floor beyond the doorway labelled the entrance's. The
+# why cites the locks, so the bypass audit counts the walk as theirs.
+[[link]]
+to = 1
+needs = "small-key"
+via = "walk"
+why = "the way into the lava room is its locked door, which the walk crosses on floor at the doorway's edge and beyond it; Door Chain Lock A 04 6366132769367170560: small-key; Door Chain Lock A 04 16749222922798629329: small-key"
+evidence = [
+    "game data: Door Chain Lock A 04 6366132769367170560 and 16749222922798629329 stand in the door at 10.5, 105.0, 0.0; derive's walk crosses beside them, from the entrance's 23860 (9.7, 105.05, -0.7) to room 1's terrain face 23865 (10.0, 105.0, 0.8), and from walk floor 1302 past the door (11.1 to 16.6, 105.0, 1.5 to 2.7), which is labelled the entrance's, to room 1's 3801 (18.7, 105.0, 0.0); only the arcs through the locks' own footprint wait for the key",
+    "guides (raw/ign/fire-temple.md:38, raw/zeldadungeon/fire-temple.md:56-58): Link takes the first key from Darunia's side room back to the entrance and opens the locked door into the large chamber",
+    "both references: Ship enters the Big Lava Room from the Foyer on small keys, Archipelago the same (Fire Temple Lower to the Big Lava Room)",
+]

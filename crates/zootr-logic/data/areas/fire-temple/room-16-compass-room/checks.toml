@@ -1,0 +1,12 @@
+# Settled by game data and the guides.
+
+# The compass's enclosure is behind the eye switch's shutters, though
+# derive counts it in the fire wall room.
+[[check]]
+hash = 16713240760352215634
+needs = "flag:#8f62d9dc"
+why = "the chest stands in the enclosure behind the eye switch's shutters, which open once the eye over them is shot"
+evidence = [
+    "game data: the chest 16713240760352215634 at 34.1, 147.1, -5.7, beside Switch Shutter A 02 6545418845981059466 and Fire Temple Switch Shutter A 01 14097512838582689444 (33.2 to 33.7, 147.0, 0.1), under Eye Switch A 02 10626901571824694765, which sets the shutters' flag",
+    "guides (raw/ign/fire-temple.md:148, raw/game8/fire-temple.md:91, raw/game8/fire-temple.md:263, raw/zeldadungeon/fire-temple.md:90): shoot the eye over the sealed door and enter to get the Compass",
+]

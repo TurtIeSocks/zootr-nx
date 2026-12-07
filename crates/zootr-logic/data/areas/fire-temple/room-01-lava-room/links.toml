@@ -46,3 +46,11 @@ evidence = [
     "game data: Fire Temple Move Floor A 01 15427281463429534640 rides from 57.0, 104.6, 18.3 to 57.0, 104.6, 26.8; the corridor beyond (x 29 to 64, z 29 to 38) ends at Fire Temple Crack Wall A 01 3450708986142730000 (38.9, 105.1, 39.9), the cell's only way in",
     "both references: the Big Lava Room's blocked door cage on adult and explosives (Archipelago Big Lava Room Blocked Door Chest; Ship Straightforward Cage). The hammer on Fire's cracked walls is from an earlier playtest",
 ]
+
+# The way back to the entrance is the same locked door (room 0's link).
+[[link]]
+to = 0
+needs = "small-key"
+via = "walk"
+why = "as room 0's walk the other way: the entrance is through the locked door, which derive's walk slips past on floor at its edge; Door Chain Lock A 04 6366132769367170560: small-key; Door Chain Lock A 04 16749222922798629329: small-key"
+evidence = ["game data: as room 0's walk to room 1"]

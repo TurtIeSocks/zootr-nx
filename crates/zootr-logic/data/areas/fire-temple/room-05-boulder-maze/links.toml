@@ -25,3 +25,24 @@ evidence = [
     "playtest 2026-11-29, round 2 on a slot: from Pierre's ledge Link hookshot the target, flew from 41.9, 157.0, -10.5 to 42.3, 166.2, -20.2, and the rising floor (Fire Temple Rise Floor A 02 230833259470483108) carried him to 42.2, 177.0, -20.2 in room 7",
     "both references: Ship's Boulder Maze 4F leads on to the GS Climb 4F with no need",
 ]
+
+# The boulder maze reaches the fire wall room only through the connecting
+# passage (room 6, past the locked door) and the block shortcut, which is
+# pushed from the fire wall room's side. Derive's links cross terrain floor.
+[[link]]
+to = 16
+needs = "never"
+via = "walk"
+why = "the maze reaches the fire wall room through the connecting passage, past its locked door, or once the block at the fire wall room's north end is pushed down from that side, which room 16's walk to the maze already stands for"
+evidence = [
+    "game data: derive's walk crosses only terrain faces labelled the maze's: 28448 to 28459 (37.3 to 38.7, 147.0, -15.3 to -14.8), beside the shortcut's block (Fire Temple Movable Box A 02 7468251232987904214 at 40.6, 150.4, -17.5), and slopes of 42 to 46 degrees round 21.9, 147.4, -12.3 onto room 16's 3715",
+    "guides (raw/ign/fire-temple.md:146-153, raw/ign/fire-temple.md:171): from the maze Link opens the locked door into the connecting passage and takes its south door into the fire wall room, whose large block he pushes back into the maze for a shortcut",
+    "both references: Ship's Boulder Maze Lower reaches the Narrow Path Room on small keys and the Boulder Maze Upper never; Archipelago's Boulder Maze Lower reaches the Narrow Path Room on a key, and the Boulder Maze Upper only from it",
+]
+
+[[link]]
+to = 16
+needs = "never"
+via = "jump"
+why = "as the walk: the maze and the fire wall room meet only at the shortcut's block and through the connecting passage"
+evidence = ["game data: as the walk"]
