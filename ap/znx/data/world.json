@@ -40,7 +40,9 @@
       "at": [
         {
           "place": "kakariko-village-child",
-          "rule": true
+          "rule": {
+            "ref": 181
+          }
         }
       ],
       "forbid": [],
@@ -6287,9 +6289,7 @@
       "at": [
         {
           "place": "kakariko-village-child",
-          "rule": {
-            "ref": 181
-          }
+          "rule": true
         }
       ],
       "forbid": [],
@@ -11822,9 +11822,7 @@
       "at": [
         {
           "place": "kakariko-village-child",
-          "rule": {
-            "ref": 181
-          }
+          "rule": true
         }
       ],
       "forbid": [],
@@ -19531,7 +19529,9 @@
       "at": [
         {
           "place": "kakariko-village-child",
-          "rule": true
+          "rule": {
+            "ref": 181
+          }
         }
       ],
       "forbid": [],
