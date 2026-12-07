@@ -36,7 +36,7 @@ pub enum Kind {
     /// What a target names: the placements of Link's map, with their
     /// hashes, else every placed actor's name.
     #[schemars(
-        description = "The placements of Link's map with their hashes and distances, as go, use and warp take them."
+        description = "The placements of Link's map with their hashes and distances, as go, use and warp take them. A placement's hash finds that one placement."
     )]
     Thing,
     /// The GameData names `set` and `read` take.
@@ -238,9 +238,20 @@ fn named<'a>(text: &str, kind: Kind, known: impl IntoIterator<Item = &'a String>
 
 /// The placements of `here` whose actor's name matches `text`, by how
 /// it matches (the exact name, then names holding it, then near misses),
-/// and within each nearest Link first.
+/// and within each nearest Link first. A hash finds its own placement.
 fn things(text: &str, here: &Here) -> Vec<Hit> {
     let hashed: Vec<&Placement> = here.placed.iter().filter(|p| p.hash.is_some()).collect();
+    if let Ok(hash) = text.trim().parse::<u64>() {
+        let own = hashed.iter().find(|p| p.hash == Some(hash));
+        return (own.into_iter())
+            .map(|p| Hit {
+                name: p.name.clone(),
+                kind: Kind::Thing,
+                hash: p.hash,
+                distance: Some(distance(here.link, p.pose.at)),
+            })
+            .collect();
+    }
     let names = ranked(text, hashed.iter().map(|p| p.name.as_str()));
     let lower = text.to_lowercase();
     let how = |name: &str| match name {
@@ -442,6 +453,41 @@ mod tests {
             None,
             "only things are anywhere"
         );
+    }
+
+    #[test]
+    fn a_hash_finds_its_own_placement() {
+        let here = Here {
+            placed: vec![
+                placed(POT, Some(3310819903461047792), [3.0, 4.0, 0.0]),
+                placed("Obj_FakeChest", Some(7), [1.0, 0.0, 0.0]),
+            ],
+            link: [0.0; 3],
+            map: "FakeHill_Child".into(),
+        };
+        let hits = things("3310819903461047792", &here);
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].name, POT);
+        assert_eq!(hits[0].hash, Some(3310819903461047792));
+        assert_eq!(hits[0].distance, Some(5.0));
+        assert!(things("8", &here).is_empty(), "a hash the map lacks");
+    }
+
+    #[test]
+    fn the_dump_finds_a_placement_of_either_of_its_maps_files_by_hash() {
+        let Some(romfs) = dev_dump() else { return };
+        let map = crate::known::map::KAKARIKO_VILLAGE_ADULT.get();
+        let here = Here {
+            placed: warp::placements_in(&romfs, map).unwrap(),
+            link: [0.0; 3],
+            map: map.into(),
+        };
+        // A Gold Skulltula of its static file, and a chest of its dynamic.
+        for hash in [3310819903461047792_u64, 11929552275106311978] {
+            let hits = things(&hash.to_string(), &here);
+            assert_eq!(hits.len(), 1, "{hash}: {hits:?}");
+            assert_eq!(hits[0].hash, Some(hash));
+        }
     }
 
     #[test]
