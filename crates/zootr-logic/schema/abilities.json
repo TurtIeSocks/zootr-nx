@@ -323,6 +323,8 @@
           "beat:twinrova",
           "beat:volvagia",
           "event:carpenters-freed",
+          "event:field-note-07",
+          "event:field-note-11",
           "event:met-zelda",
           "event:moat-scene"
         ],
@@ -648,6 +650,8 @@
               "Twinrova beaten",
               "Volvagia beaten",
               "Story event: Carpenters Freed",
+              "Story event: Field Note 07",
+              "Story event: Field Note 11",
               "Story event: Met Zelda",
               "Story event: Moat Scene"
             ]

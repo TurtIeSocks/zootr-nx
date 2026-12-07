@@ -11,7 +11,7 @@ use anyhow::{Result, bail};
 
 use super::Expr;
 use super::item::{BEAT, EVENT, ITEM_PREFIXES, held};
-use crate::known::{Name, actor, field, flow, item, map, scene};
+use crate::known::{Name, actor, field, flag, flow, item, map, scene};
 
 /// `item:<word>`: an actor Link holds, or a pickup that stands for one.
 pub const ITEMS: &[(&str, &Name)] = &[
@@ -135,6 +135,8 @@ pub const BEATS: &[(&str, &Name)] = &[
 /// event, and the item is `EVENT` and that name.
 pub const EVENTS: &[(&str, &Name)] = &[
     ("carpenters-freed", flow::MEET_FOUR_CARPENTER_CLEAR_EVENT),
+    ("field-note-07", flag::HAVE_READ_HRL_FIELD_NOTE07),
+    ("field-note-11", flag::HAVE_READ_HRL_FIELD_NOTE11),
     ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
     ("moat-scene", scene::MELODY_GET_TIME),
 ];

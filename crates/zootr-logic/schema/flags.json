@@ -285,6 +285,8 @@
             "beat:twinrova",
             "beat:volvagia",
             "event:carpenters-freed",
+            "event:field-note-07",
+            "event:field-note-11",
             "event:met-zelda",
             "event:moat-scene"
           ],
@@ -401,6 +403,8 @@
                 "Twinrova beaten",
                 "Volvagia beaten",
                 "Story event: Carpenters Freed",
+                "Story event: Field Note 07",
+                "Story event: Field Note 11",
                 "Story event: Met Zelda",
                 "Story event: Moat Scene"
               ]
@@ -736,6 +740,8 @@
             "beat:twinrova",
             "beat:volvagia",
             "event:carpenters-freed",
+            "event:field-note-07",
+            "event:field-note-11",
             "event:met-zelda",
             "event:moat-scene"
           ],
@@ -1061,6 +1067,8 @@
                 "Twinrova beaten",
                 "Volvagia beaten",
                 "Story event: Carpenters Freed",
+                "Story event: Field Note 07",
+                "Story event: Field Note 11",
                 "Story event: Met Zelda",
                 "Story event: Moat Scene"
               ]
@@ -1163,8 +1171,8 @@
             "Haunted Wasteland",
             "Haunted Wasteland",
             "Hyrule Castle",
-            "Hyrule Field Adult",
-            "Hyrule Field Child",
+            "Hyrule Field",
+            "Hyrule Field",
             "Ice Cavern",
             "Ganon's Castle",
             "Jabu-Jabu's Belly",
