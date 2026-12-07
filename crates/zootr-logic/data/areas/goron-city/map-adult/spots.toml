@@ -24,15 +24,30 @@ evidence = [
     "play (2026-12-01, adult, round 1): the strip from 9.0, 97.9, -24.0 south into the chamber was reached only by warp",
 ]
 
-# The maze's south pocket: derive hops into it from the west strip.
+# The maze's south pocket: derive hops into it from the west strip, and
+# walks round the north end of a shorter wall (#923).
 [[wall]]
 from = "-49.9,113.7,-8.8"
-to = "-49.9,113.7,-5.0"
+to = "-49.9,113.7,0.0"
 tall = 1.5
 why = "the rocks shut the maze's south pocket off from the strip along its west side"
 evidence = [
     "play (2026-12-01, child and adult, gc-round1, 20+ tries, no items): the strip is walked from -50.1, 113.4, 5.2 to -50.0, 113.7, -8.3, but Link never gets east of x -49.8 at z -7 to -8.4, a rock wall 1.8 m short of the crate at -48.2, 113.7, -7.8",
     "guide (death-mountain.md:195-199): bomb a route through the room packed with boulders",
+    "the maintainer (2026-12-03, #923): Maze Chests 2 and 3, in this pocket, need explosives or the Hammer for either age",
+    "logic explain (2026-12-07): with the wall ending at z -5.0, the child hops out 1.5 m west at z -4.8 and the adult walks out round its north end to the strip, so the pocket read as the city's own floor; the silver rock row at z -0.2 closes the pocket's north side",
+]
+
+# The maze's south pocket, south side: the adult's navmesh walks out of it
+# past the terrain rock at -46.0, 113.7, -10.5 (#923).
+[[wall]]
+from = "-49.9,113.7,-8.9"
+to = "-46.4,113.7,-8.9"
+tall = 1.5
+why = "the terrain rock along the maze's south pocket shuts it off from the floor south of it; the silver rock at -45.5, 113.7, -8.0 closes the rest"
+evidence = [
+    "the maintainer (2026-12-03, #923): Maze Chests 2 and 3, in this pocket, need explosives or the Hammer for either age",
+    "logic explain (2026-12-07): the adult's navmesh walks from -48.1, 113.69, -8.4 to -48.4, 113.68, -9.5 and on to -48.2, 113.44, -11.2, past the terrain rock (Land DeathMtTrail Base A 04 at -46.0, 113.7, -10.5); the child's navmesh, under the same rock, stops at z -8.7",
 ]
 
 # Darunia's chamber, where the crater's way in lands.

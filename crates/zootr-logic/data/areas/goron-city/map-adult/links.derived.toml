@@ -28,264 +28,246 @@ why = "longshot to target 13785392151857853269 from 18.9 to 19.9 m, within its r
 guess = true
 
 [[link]]
-to = "f"
+to = "g"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
-to = "g"
+to = "h"
 needs = "(hammer) and (smash)"
 via = "walk"
 why = "walk, 5 edges; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-to = "k"
+to = "l"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-to = "k"
+to = "l"
 needs = "smash"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); Broken Rock A 01 6224093172612549845: smash; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "l"
+to = "m"
 needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 17 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "walk, 9 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
-to = "l"
+to = "m"
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 1.0 to 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
-to = "n"
+to = "o"
 needs = "smash"
 via = "walk"
 why = "walk, 18 edges; Broken Rock A 01 1144847674319821543: smash"
 
 [[link]]
-to = "p"
+to = "q"
 needs = "smash"
 via = "walk"
 why = "walk, 3 edges; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-to = "q"
+to = "r"
 needs = "smash or goron-bracelet"
 via = "walk"
 why = "walk, 9 edges; Goron Broken Rock A 01 8668774813841012997: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
-to = "q"
+to = "r"
 needs = "always"
 via = "drop"
 why = "drop 4.8 m"
 
 [[link]]
-to = "r"
+to = "s"
 needs = "smash"
 via = "walk"
 why = "walk, 29 edges; Broken Rock A 01 1144847674319821543: smash; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 16561044195918001352: smash"
 
 [[link]]
-to = "r"
+to = "s"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 01 3009822989781876601: smash"
 
 [[link]]
-to = "t"
+to = "u"
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-to = "u"
+to = "v"
 needs = "hammer"
 via = "walk"
 why = "walk, 5 edges; Broken Rock A 02 3559172832032073716: hammer"
 
 [[link]]
-to = "y"
+to = "z"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 23 edges; Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
-to = "y"
+to = "z"
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
-to = "aa"
-needs = "smash"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 01 13404489088146365032: smash"
-
-[[link]]
-to = "ac"
+to = "ad"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 18 edges; Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
-to = "ac"
+to = "ad"
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
-to = "ad"
+to = "ae"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 29 edges; Bomb Flower A 03 12870355935252220470: goron-bracelet"
 
 [[link]]
-to = "ae"
+to = "af"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 19 edges; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-to = "ae"
+to = "af"
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 0.8 m; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-to = "ae"
+to = "af"
 needs = "goron-bracelet"
 via = "jump"
 why = "gap 0.7 to 1.0 m, falling up to 1.1 m: within a running jump off the edge (3.3 m for that fall); Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-to = "ag"
+to = "ah"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 11 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet"
 
 [[link]]
-to = "aj"
+to = "ak"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 25 edges; Bomb Flower A 03 6274037477708839443: goron-bracelet"
 
 [[link]]
-to = "ak"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: break-rock"
-
-[[link]]
-to = "ak"
-needs = "break-rock"
-via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
-
-[[link]]
-to = "al"
+to = "am"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 17 edges; Bomb Flower A 03 2745145435701626246: goron-bracelet"
 
 [[link]]
-to = "am"
+to = "an"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 17 edges; Bomb Flower A 03 7043415660827355832: goron-bracelet"
 
 [[link]]
-to = "an"
+to = "ao"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
 
 [[link]]
-to = "ao"
+to = "ap"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
 
 [[link]]
-to = "ap"
+to = "aq"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 20 edges; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-to = "ap"
+to = "aq"
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 0.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-to = "ap"
+to = "aq"
 needs = "goron-bracelet"
 via = "jump"
 why = "gap 1.0 to 1.5 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall); Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-to = "as"
+to = "at"
 needs = "smash"
 via = "walk"
 why = "walk, 10 edges; Wall Crack 3921114376291107533: smash"
 
 [[link]]
-to = "aw"
+to = "ax"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 21 edges; Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
-to = "aw"
+to = "ax"
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 1.0 m; Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
-to = "aw"
+to = "ax"
 needs = "goron-bracelet"
 via = "jump"
 why = "gap 0.8 to 1.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
-to = "ax"
+to = "ay"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 17 edges; Bomb Flower A 03 3696732274688834923: goron-bracelet"
 
 [[link]]
-to = "az"
+to = "ba"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 10 edges; Bomb Flower A 03 3836103259887876426: goron-bracelet; Bomb Flower A 03 18242055162326079420: goron-bracelet"
 
 [[link]]
-to = "ba"
+to = "bb"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 13 edges; Bomb Flower A 03 9316970488062789031: goron-bracelet"
 
 [[link]]
-to = "bd"
+to = "be"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 13 edges; Bomb Flower A 03 11013514348003146524: goron-bracelet"
 
 [[link]]
-to = "bn"
-needs = "(smash) or (hammer) or (silver-gauntlets)"
+to = "bo"
+needs = "(smash) or (hammer)"
 via = "walk"
-why = "walk, 54 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Broken Rock A 02 14465858715163701812: hammer"
+why = "walk, 16 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
 from = "b"
@@ -332,7 +314,7 @@ why = "longshot to target 11469250601875506713 from 10.8 to 13.4 m, within its r
 
 [[link]]
 from = "c"
-to = "i"
+to = "j"
 needs = "always"
 via = "fall"
 why = "fall; on terrain floor no live run has walked"
@@ -340,21 +322,21 @@ guess = true
 
 [[link]]
 from = "d"
-to = "q"
+to = "r"
 needs = "smash"
 via = "walk"
 why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: smash"
 
 [[link]]
 from = "e"
-to = "as"
+to = "at"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
 from = "e"
-to = "as"
+to = "at"
 needs = "smash"
 via = "jump"
 why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685800385094154: smash; on terrain floor no live run has walked"
@@ -362,69 +344,111 @@ guess = true
 
 [[link]]
 from = "e"
-to = "bc"
+to = "bd"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
 from = "e"
-to = "bh"
+to = "bi"
 needs = "always"
 via = "drop"
 why = "drop 2.4 to 4.6 m"
 
 [[link]]
 from = "f"
+to = "m"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 8 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
+
+[[link]]
+from = "f"
+to = "m"
+needs = "silver-gauntlets"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+
+[[link]]
+from = "f"
+to = "ab"
+needs = "smash"
+via = "walk"
+why = "walk, 4 edges; Broken Rock A 01 13404489088146365032: smash"
+
+[[link]]
+from = "f"
+to = "al"
+needs = "break-rock"
+via = "walk"
+why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: break-rock"
+
+[[link]]
+from = "f"
+to = "al"
+needs = "break-rock"
+via = "jump"
+why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
+
+[[link]]
+from = "f"
+to = "bo"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash"
+
+[[link]]
+from = "g"
 to = 1
 needs = "always"
 via = "jump"
 why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
-from = "g"
+from = "h"
 to = 1
 needs = "(hammer) and (smash)"
 via = "walk"
 why = "walk, 5 edges; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-from = "g"
-to = "v"
+from = "h"
+to = "w"
 needs = "hammer"
 via = "walk"
 why = "walk, 14 edges; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
-from = "g"
-to = "bg"
+from = "h"
+to = "bh"
 needs = "smash"
 via = "walk"
 why = "walk, 10 edges; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-from = "g"
-to = "bn"
+from = "h"
+to = "bo"
 needs = "smash"
 via = "walk"
 why = "walk, 17 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-from = "h"
-to = "m"
+from = "i"
+to = "n"
 needs = "hammer"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 02 2748115100431371354: hammer"
 
 [[link]]
-from = "h"
-to = "bn"
+from = "i"
+to = "bo"
 needs = "(silver-gauntlets) or (hammer) or (smash)"
 via = "walk"
 why = "walk, 36 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "i"
+from = "j"
 to = "c"
 needs = "longshot"
 via = "longshot"
@@ -432,35 +456,35 @@ why = "longshot to target 15852478101904705475 from 16.2 to 19.5 m, within its r
 guess = true
 
 [[link]]
-from = "j"
-to = "m"
+from = "k"
+to = "n"
 needs = "hammer"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "j"
-to = "m"
+from = "k"
+to = "n"
 needs = "hammer"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "j"
-to = "bn"
+from = "k"
+to = "bo"
 needs = "(smash) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 28 edges; Broken Rock A 01 1326474780527120523: smash; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "k"
+from = "l"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-from = "k"
+from = "l"
 to = 1
 needs = "smash"
 via = "jump"
@@ -468,505 +492,519 @@ why = "level gap 2.0 m: within a running jump (2.7 m); Broken Rock A 01 62240931
 guess = true
 
 [[link]]
-from = "k"
-to = "bn"
+from = "l"
+to = "bo"
 needs = "(hammer) or (smash)"
 via = "walk"
 why = "walk, 20 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-from = "l"
+from = "m"
 to = 1
 needs = "silver-gauntlets"
 via = "walk"
-why = "walk, 17 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "walk, 9 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
-from = "l"
+from = "m"
 to = 1
 needs = "silver-gauntlets"
 via = "jump"
-why = "level gap 1.0 to 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+why = "level gap 2.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
 
 [[link]]
-from = "l"
-to = "bn"
+from = "m"
+to = "f"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 8 edges; Lift Rock B 01 7587980043199731531: silver-gauntlets"
+
+[[link]]
+from = "m"
+to = "f"
+needs = "silver-gauntlets"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock B 01 7587980043199731531: silver-gauntlets"
+
+[[link]]
+from = "m"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 20 edges; Lift Rock B 01 11667504005524267399: silver-gauntlets"
 
 [[link]]
-from = "m"
-to = "h"
+from = "n"
+to = "i"
 needs = "hammer"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131 on the way across the room: hammer"
 
 [[link]]
-from = "m"
-to = "j"
+from = "n"
+to = "k"
 needs = "hammer"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "m"
-to = "j"
+from = "n"
+to = "k"
 needs = "hammer"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "m"
-to = "ai"
+from = "n"
+to = "aj"
 needs = "smash"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "m"
-to = "bn"
+from = "n"
+to = "bo"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 27 edges; Broken Rock A 01 1326474780527120523: smash; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "n"
+from = "o"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 18 edges; Broken Rock A 01 1144847674319821543: smash"
 
 [[link]]
-from = "n"
-to = "r"
+from = "o"
+to = "s"
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 3721220525082878677: smash; Broken Rock A 01 16561044195918001352: smash"
 
 [[link]]
-from = "o"
-to = "bn"
+from = "p"
+to = "bo"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 41 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "p"
+from = "q"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 3 edges; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-from = "p"
-to = "r"
+from = "q"
+to = "s"
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 1144847674319821543: smash; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-from = "p"
-to = "t"
+from = "q"
+to = "u"
 needs = "smash"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 3009822989781876601: smash"
 
 [[link]]
-from = "q"
+from = "r"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 9 edges; Goron Broken Rock A 01 8668774813841012997: smash"
 
 [[link]]
-from = "q"
+from = "r"
 to = "d"
 needs = "smash"
 via = "walk"
 why = "walk, 13 edges; Goron Broken Rock A 01 8668774813841012997: smash"
 
 [[link]]
-from = "q"
-to = "ag"
+from = "r"
+to = "ah"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 5 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet; Goron Broken Rock A 01 8668774813841012997: smash"
 
 [[link]]
-from = "r"
+from = "s"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 29 edges; Broken Rock A 01 1144847674319821543: smash; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 16561044195918001352: smash"
 
 [[link]]
-from = "r"
+from = "s"
 to = 1
 needs = "smash"
 via = "drop"
 why = "drop 4.9 to 5.0 m; Broken Rock A 01 16561044195918001352: smash; Broken Rock A 01 1144847674319821543 on the way across the room: smash"
 
 [[link]]
-from = "r"
+from = "s"
 to = 1
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 01 3009822989781876601: smash"
 
 [[link]]
-from = "r"
-to = "n"
+from = "s"
+to = "o"
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 3009822989781876601: smash; Broken Rock A 01 3721220525082878677: smash; Broken Rock A 01 16561044195918001352: smash"
 
 [[link]]
-from = "r"
-to = "p"
+from = "s"
+to = "q"
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 1144847674319821543: smash; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-from = "r"
-to = "t"
+from = "s"
+to = "u"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Broken Rock A 01 1144847674319821543: smash"
 
 [[link]]
-from = "s"
-to = "bk"
+from = "t"
+to = "bl"
 needs = "smash"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 01 568594831719413463: smash"
 
 [[link]]
-from = "s"
-to = "bn"
+from = "t"
+to = "bo"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 45 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 6224093172612549845: smash; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
-from = "t"
+from = "u"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 21 edges; Broken Rock A 01 3721220525082878677: smash"
 
 [[link]]
-from = "t"
-to = "p"
+from = "u"
+to = "q"
 needs = "smash"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 3009822989781876601: smash"
 
 [[link]]
-from = "t"
-to = "r"
+from = "u"
+to = "s"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Broken Rock A 01 1144847674319821543: smash"
 
 [[link]]
-from = "u"
+from = "v"
 to = 1
 needs = "hammer"
 via = "walk"
 why = "walk, 5 edges; Broken Rock A 02 3559172832032073716: hammer"
 
 [[link]]
-from = "u"
-to = "bn"
+from = "v"
+to = "bo"
 needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 24 edges; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
-from = "v"
-to = "g"
+from = "w"
+to = "h"
 needs = "hammer"
 via = "walk"
 why = "walk, 14 edges; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
-from = "w"
-to = "z"
+from = "x"
+to = "aa"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 1 edges; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "w"
-to = "bf"
+from = "x"
+to = "bg"
 needs = "smash"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 01 350218654240957402: smash"
 
 [[link]]
-from = "w"
-to = "bn"
+from = "x"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 19 edges; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "x"
-to = "bn"
+from = "y"
+to = "bo"
 needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 33 edges; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 17551874513910786007: silver-gauntlets"
 
 [[link]]
-from = "y"
+from = "z"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 23 edges; Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
-from = "y"
+from = "z"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); Bomb Flower A 03 14774700263381459766: goron-bracelet"
 
 [[link]]
-from = "z"
-to = "w"
+from = "aa"
+to = "x"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 1 edges; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "z"
-to = "bn"
+from = "aa"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "z"
-to = "bp"
+from = "aa"
+to = "bq"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 2 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets"
 
 [[link]]
-from = "aa"
-to = 1
+from = "ab"
+to = "f"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Broken Rock A 01 13404489088146365032: smash"
 
 [[link]]
-from = "aa"
-to = "bn"
+from = "ab"
+to = "bo"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 40 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 1270547072074120036: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
-from = "ab"
-to = "bn"
+from = "ac"
+to = "bo"
 needs = "(silver-gauntlets) or (hammer) or (smash)"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 13961964070919136206: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
-
-[[link]]
-from = "ac"
-to = 1
-needs = "goron-bracelet"
-via = "walk"
-why = "walk, 18 edges; Bomb Flower A 03 5629764199095351569: goron-bracelet"
-
-[[link]]
-from = "ac"
-to = 1
-needs = "goron-bracelet"
-via = "jump"
-why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
 from = "ad"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 29 edges; Bomb Flower A 03 12870355935252220470: goron-bracelet"
+why = "walk, 18 edges; Bomb Flower A 03 5629764199095351569: goron-bracelet"
+
+[[link]]
+from = "ad"
+to = 1
+needs = "goron-bracelet"
+via = "jump"
+why = "level gap 0.7 to 1.2 m: within a running jump (2.7 m); Bomb Flower A 03 5629764199095351569: goron-bracelet"
 
 [[link]]
 from = "ae"
+to = 1
+needs = "goron-bracelet"
+via = "walk"
+why = "walk, 29 edges; Bomb Flower A 03 12870355935252220470: goron-bracelet"
+
+[[link]]
+from = "af"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 19 edges; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-from = "ae"
+from = "af"
 to = 1
 needs = "goron-bracelet"
 via = "step"
 why = "step up 0.8 m; Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-from = "ae"
+from = "af"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m); Bomb Flower A 03 7827569673166512895: goron-bracelet"
 
 [[link]]
-from = "af"
-to = "bn"
+from = "ag"
+to = "bo"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 1493583863851704702: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 11 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet"
 
 [[link]]
-from = "ag"
-to = "q"
+from = "ah"
+to = "r"
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 5 edges; Bomb Flower A 03 5910886142396158289: goron-bracelet; Goron Broken Rock A 01 8668774813841012997: smash or goron-bracelet, a bomb flower in reach"
 guess = true
 
 [[link]]
-from = "ah"
-to = "bn"
+from = "ai"
+to = "bo"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 27 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Broken Rock A 01 15677699532769498187: smash; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "ai"
-to = "m"
+from = "aj"
+to = "n"
 needs = "smash"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "ai"
-to = "bn"
+from = "aj"
+to = "bo"
 needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets"
 
 [[link]]
-from = "aj"
+from = "ak"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 25 edges; Bomb Flower A 03 6274037477708839443: goron-bracelet"
 
 [[link]]
-from = "ak"
-to = 1
+from = "al"
+to = "f"
 needs = "break-rock"
 via = "walk"
 why = "walk, 28 edges; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
-from = "ak"
-to = 1
+from = "al"
+to = "f"
 needs = "break-rock"
 via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); Lift Rock A 03 12582170880756375404: break-rock"
-
-[[link]]
-from = "al"
-to = 1
-needs = "goron-bracelet"
-via = "walk"
-why = "walk, 17 edges; Bomb Flower A 03 2745145435701626246: goron-bracelet"
 
 [[link]]
 from = "am"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 17 edges; Bomb Flower A 03 7043415660827355832: goron-bracelet"
+why = "walk, 17 edges; Bomb Flower A 03 2745145435701626246: goron-bracelet"
 
 [[link]]
 from = "an"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
+why = "walk, 17 edges; Bomb Flower A 03 7043415660827355832: goron-bracelet"
 
 [[link]]
 from = "ao"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
+why = "walk, 15 edges; Bomb Flower A 03 3562235230987271562: goron-bracelet"
 
 [[link]]
 from = "ap"
+to = 1
+needs = "goron-bracelet"
+via = "walk"
+why = "walk, 30 edges; Bomb Flower A 03 13733403482178383181: goron-bracelet"
+
+[[link]]
+from = "aq"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 20 edges; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = 1
 needs = "goron-bracelet"
 via = "drop"
 why = "drop 4.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = 1
 needs = "goron-bracelet"
 via = "step"
 why = "step up 0.5 m; Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = 1
 needs = "goron-bracelet"
 via = "jump"
 why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); Bomb Flower A 03 2438703331718758676: goron-bracelet"
 
 [[link]]
-from = "aq"
-to = "bn"
+from = "ar"
+to = "bo"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 22 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "ar"
-to = "as"
+from = "as"
+to = "at"
 needs = "smash"
 via = "walk"
 why = "walk, 33 edges; Wall Crack 13998689331476538657: smash"
 
 [[link]]
-from = "as"
+from = "at"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 10 edges; Wall Crack 3921114376291107533: smash; Wall Crack 13998689331476538657 on the way across the room: smash"
 
 [[link]]
-from = "as"
+from = "at"
 to = "e"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
-from = "as"
+from = "at"
 to = "e"
 needs = "smash"
 via = "jump"
@@ -974,484 +1012,491 @@ why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); Wall Crack 8707685
 guess = true
 
 [[link]]
-from = "as"
-to = "ar"
+from = "at"
+to = "as"
 needs = "smash"
 via = "walk"
 why = "walk, 33 edges; Wall Crack 13998689331476538657: smash; Wall Crack 13982487283639748188 on the way across the room: smash"
 
 [[link]]
-from = "as"
-to = "bb"
+from = "at"
+to = "bc"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 13982487283639748188: smash; Wall Crack 8707685800385094154 on the way across the room: smash"
 
 [[link]]
-from = "as"
-to = "bc"
+from = "at"
+to = "bd"
 needs = "smash"
 via = "walk"
 why = "walk, 12 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
-from = "at"
-to = "bk"
+from = "au"
+to = "bl"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 2 edges; Lift Rock B 01 2869001768010422195: silver-gauntlets"
 
 [[link]]
-from = "at"
-to = "bn"
+from = "au"
+to = "bo"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 01 6224093172612549845: smash; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "au"
-to = "bn"
+from = "av"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "av"
-to = "bn"
+from = "aw"
+to = "bo"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 350218654240957402: smash; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
-
-[[link]]
-from = "aw"
-to = 1
-needs = "goron-bracelet"
-via = "walk"
-why = "walk, 21 edges; Bomb Flower A 03 15275989571358892514: goron-bracelet"
-
-[[link]]
-from = "aw"
-to = 1
-needs = "goron-bracelet"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
 from = "ax"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 17 edges; Bomb Flower A 03 3696732274688834923: goron-bracelet"
+why = "walk, 21 edges; Bomb Flower A 03 15275989571358892514: goron-bracelet"
+
+[[link]]
+from = "ax"
+to = 1
+needs = "goron-bracelet"
+via = "jump"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); Bomb Flower A 03 15275989571358892514: goron-bracelet"
 
 [[link]]
 from = "ay"
-to = "bn"
-needs = "(hammer) or (silver-gauntlets) or (smash)"
-via = "walk"
-why = "walk, 19 edges; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
-
-[[link]]
-from = "az"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 10 edges; Bomb Flower A 03 3836103259887876426: goron-bracelet; Bomb Flower A 03 18242055162326079420: goron-bracelet"
+why = "walk, 17 edges; Bomb Flower A 03 3696732274688834923: goron-bracelet"
+
+[[link]]
+from = "az"
+to = "bo"
+needs = "(hammer) or (silver-gauntlets) or (smash)"
+via = "walk"
+why = "walk, 19 edges; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
 from = "ba"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
-why = "walk, 13 edges; Bomb Flower A 03 9316970488062789031: goron-bracelet"
+why = "walk, 10 edges; Bomb Flower A 03 3836103259887876426: goron-bracelet; Bomb Flower A 03 18242055162326079420: goron-bracelet"
 
 [[link]]
 from = "bb"
-to = "as"
+to = 1
+needs = "goron-bracelet"
+via = "walk"
+why = "walk, 13 edges; Bomb Flower A 03 9316970488062789031: goron-bracelet"
+
+[[link]]
+from = "bc"
+to = "at"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 13982487283639748188: smash"
 
 [[link]]
-from = "bc"
+from = "bd"
 to = "e"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
-from = "bc"
-to = "as"
+from = "bd"
+to = "at"
 needs = "smash"
 via = "walk"
 why = "walk, 12 edges; Wall Crack 8707685800385094154: smash"
 
 [[link]]
-from = "bd"
+from = "be"
 to = 1
 needs = "goron-bracelet"
 via = "walk"
 why = "walk, 13 edges; Bomb Flower A 03 11013514348003146524: goron-bracelet"
 
 [[link]]
-from = "be"
-to = "bf"
+from = "bf"
+to = "bg"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 6 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 2644481534053964786 on the way across the room: silver-gauntlets"
 
 [[link]]
-from = "be"
-to = "bn"
+from = "bf"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 9 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Lift Rock B 01 2644481534053964786 on the way across the room: silver-gauntlets"
 
 [[link]]
-from = "bf"
-to = "w"
+from = "bg"
+to = "x"
 needs = "(smash) and (silver-gauntlets)"
 via = "walk"
 why = "walk, 1 edges; Broken Rock A 01 350218654240957402: smash; Lift Rock B 01 7786742868332468713 on the way across the room: silver-gauntlets"
 
 [[link]]
-from = "bf"
-to = "be"
+from = "bg"
+to = "bf"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 6 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets"
 
 [[link]]
-from = "bf"
-to = "bn"
+from = "bg"
+to = "bo"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 350218654240957402: smash; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets"
 
 [[link]]
-from = "bg"
-to = "g"
+from = "bh"
+to = "h"
 needs = "smash"
 via = "walk"
 why = "walk, 10 edges; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-from = "bg"
-to = "bn"
+from = "bh"
+to = "bo"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 11 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bi"
-to = "bn"
+from = "bj"
+to = "bo"
 needs = "(smash) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: smash; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bj"
-to = "bn"
+from = "bk"
+to = "bo"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 13 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash"
 
 [[link]]
-from = "bk"
-to = "s"
+from = "bl"
+to = "t"
 needs = "smash"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 01 568594831719413463: smash"
 
 [[link]]
-from = "bk"
-to = "at"
+from = "bl"
+to = "au"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 2 edges; Lift Rock B 01 2869001768010422195: silver-gauntlets"
 
 [[link]]
-from = "bk"
-to = "bn"
+from = "bl"
+to = "bo"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-from = "bl"
-to = "bn"
+from = "bm"
+to = "bo"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 568594831719413463: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bm"
-to = "bn"
+from = "bn"
+to = "bo"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 9 edges; Broken Rock A 01 1326474780527120523: smash; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets"
 
 [[link]]
-from = "bn"
+from = "bo"
 to = 1
-needs = "(smash) or (hammer) or (silver-gauntlets)"
+needs = "(smash) or (hammer)"
 via = "walk"
-why = "walk, 54 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Broken Rock A 02 14465858715163701812: hammer"
+why = "walk, 16 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
-from = "bn"
-to = "g"
+from = "bo"
+to = "f"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 37 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash"
+
+[[link]]
+from = "bo"
+to = "h"
 needs = "smash"
 via = "walk"
 why = "walk, 17 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 14465858715163701812: hammer; Broken Rock A 01 16929684490549965748: smash"
 
 [[link]]
-from = "bn"
-to = "h"
+from = "bo"
+to = "i"
 needs = "(silver-gauntlets) or (hammer) or (smash)"
 via = "walk"
 why = "walk, 36 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "bn"
-to = "j"
+from = "bo"
+to = "k"
 needs = "(smash) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 28 edges; Broken Rock A 01 1326474780527120523: smash; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "bn"
-to = "k"
+from = "bo"
+to = "l"
 needs = "(hammer) or (smash)"
 via = "walk"
 why = "walk, 20 edges; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-from = "bn"
-to = "l"
+from = "bo"
+to = "m"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 20 edges; Lift Rock B 01 11667504005524267399: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "m"
+from = "bo"
+to = "n"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 27 edges; Broken Rock A 01 1326474780527120523: smash; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "bn"
-to = "o"
+from = "bo"
+to = "p"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 41 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "s"
+from = "bo"
+to = "t"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 45 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 6224093172612549845: smash; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
-from = "bn"
-to = "u"
+from = "bo"
+to = "v"
 needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 24 edges; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "w"
+from = "bo"
+to = "x"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 19 edges; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "x"
+from = "bo"
+to = "y"
 needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 33 edges; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 02 12350172607562201215: hammer; Lift Rock B 01 17551874513910786007: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "z"
+from = "bo"
+to = "aa"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "aa"
+from = "bo"
+to = "ab"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 40 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 1270547072074120036: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "ab"
+from = "bo"
+to = "ac"
 needs = "(silver-gauntlets) or (hammer) or (smash)"
 via = "walk"
 why = "walk, 29 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 13961964070919136206: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "bn"
-to = "af"
+from = "bo"
+to = "ag"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 1493583863851704702: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "ah"
+from = "bo"
+to = "ai"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 27 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Broken Rock A 01 15677699532769498187: smash; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "ai"
+from = "bo"
+to = "aj"
 needs = "(silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "aq"
+from = "bo"
+to = "ar"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 22 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "at"
+from = "bo"
+to = "au"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Lift Rock B 01 2869001768010422195: silver-gauntlets; Broken Rock A 01 6224093172612549845: smash; Broken Rock A 02 12350172607562201215: hammer"
 
 [[link]]
-from = "bn"
-to = "au"
+from = "bo"
+to = "av"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 18 edges; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "av"
+from = "bo"
+to = "aw"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 23 edges; Broken Rock A 01 350218654240957402: smash; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets; Broken Rock A 01 13752329688808041417: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "ay"
+from = "bo"
+to = "az"
 needs = "(hammer) or (silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
 
 [[link]]
-from = "bn"
-to = "be"
+from = "bo"
+to = "bf"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 9 edges; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bf"
+from = "bo"
+to = "bg"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 7 edges; Broken Rock A 01 350218654240957402: smash; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 9809940516740063028: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bg"
+from = "bo"
+to = "bh"
 needs = "(smash) or (hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 11 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bi"
+from = "bo"
+to = "bj"
 needs = "(smash) or (silver-gauntlets) or (hammer)"
 via = "walk"
 why = "walk, 19 edges; Broken Rock A 01 1493583863851704702: smash; Lift Rock B 01 4657754202940185213: silver-gauntlets; Broken Rock A 02 14465858715163701812: hammer; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bj"
+from = "bo"
+to = "bk"
 needs = "(silver-gauntlets) or (smash)"
 via = "walk"
 why = "walk, 13 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash"
 
 [[link]]
-from = "bn"
-to = "bk"
+from = "bo"
+to = "bl"
 needs = "smash"
 via = "walk"
 why = "walk, 4 edges; Broken Rock A 01 6224093172612549845: smash"
 
 [[link]]
-from = "bn"
-to = "bl"
+from = "bo"
+to = "bm"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 12 edges; Broken Rock A 01 568594831719413463: smash; Lift Rock B 01 15323459835074052276: silver-gauntlets; Lift Rock B 01 17551874513910786007: silver-gauntlets; Lift Rock B 01 17755712064836129824: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bm"
+from = "bo"
+to = "bn"
 needs = "(smash) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 9 edges; Broken Rock A 01 1326474780527120523: smash; Lift Rock B 01 2869001768010422195: silver-gauntlets; Lift Rock B 01 4657754202940185213: silver-gauntlets"
 
 [[link]]
-from = "bn"
+from = "bo"
+to = "bp"
+needs = "(hammer) or (silver-gauntlets)"
+via = "walk"
+why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
+
+[[link]]
+from = "bo"
+to = "bq"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 2 edges; Lift Rock B 01 3321005994909014883: silver-gauntlets"
+
+[[link]]
+from = "bo"
+to = "br"
+needs = "silver-gauntlets"
+via = "walk"
+why = "walk, 3 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
+
+[[link]]
+from = "bp"
 to = "bo"
 needs = "(hammer) or (silver-gauntlets)"
 via = "walk"
 why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
 
 [[link]]
-from = "bn"
-to = "bp"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 2 edges; Lift Rock B 01 3321005994909014883: silver-gauntlets"
-
-[[link]]
-from = "bn"
-to = "bq"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 3 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
-
-[[link]]
-from = "bo"
-to = "bn"
-needs = "(hammer) or (silver-gauntlets)"
-via = "walk"
-why = "walk, 6 edges; Broken Rock A 02 3559172832032073716: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets"
-
-[[link]]
-from = "bp"
-to = "z"
+from = "bq"
+to = "aa"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 2 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets"
 
 [[link]]
-from = "bp"
-to = "bn"
+from = "bq"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 2 edges; Lift Rock B 01 3321005994909014883: silver-gauntlets"
 
 [[link]]
-from = "bq"
-to = "bn"
+from = "br"
+to = "bo"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 3 edges; Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 18014792176135301990: silver-gauntlets"
