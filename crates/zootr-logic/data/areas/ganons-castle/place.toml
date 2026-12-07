@@ -1,2 +1,5 @@
 name = "Outside Ganon's Castle"
-derived = false
+derived = true
+
+[maps]
+"." = "ganons-castle"
