@@ -447,11 +447,11 @@
   },
   {
     "name": "ocarina",
-    "description": "Take the ocarina out and play a song. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved.",
+    "description": "Take the ocarina out and play a song. The Scarecrow's Song plays the melody the save recorded, and fails saying so when it recorded none. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved.",
     "inputSchema": {
       "$defs": {
         "Song": {
-          "description": "One of the twelve songs, in the songbook's order.",
+          "description": "One of the thirteen songs, in the songbook's order. The Scarecrow's Song plays the melody the save recorded.",
           "enum": [
             "zeldas-lullaby",
             "eponas-song",
@@ -464,7 +464,8 @@
             "serenade-of-water",
             "requiem-of-spirit",
             "nocturne-of-shadow",
-            "prelude-of-light"
+            "prelude-of-light",
+            "scarecrows-song"
           ],
           "type": "string"
         }

@@ -72,7 +72,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Take the ocarina out and play a song. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved."
+        description = "Take the ocarina out and play a song. The Scarecrow's Song plays the melody the save recorded, and fails saying so when it recorded none. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved."
     )]
     async fn ocarina(
         &self,
@@ -187,6 +187,16 @@ mod tests {
             let said = call(&client, "item", json!({ "name": name })).await;
             assert_ne!(said["kind"], "refused", "{name}: {said}");
         }
+        client.cancel().await.unwrap();
+    }
+
+    /// A run found no Scarecrow's Song on the ocarina tool.
+    #[tokio::test]
+    async fn the_scarecrows_song_reaches_the_game() {
+        let (client, _world) = playing().await;
+        let args = json!({ "song": "scarecrows-song" });
+        let said = call(&client, "ocarina", args).await;
+        assert_ne!(said["kind"], "refused", "{said}");
         client.cancel().await.unwrap();
     }
 

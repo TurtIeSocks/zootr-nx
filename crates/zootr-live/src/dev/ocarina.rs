@@ -3,6 +3,8 @@
 //!
 //! The notes are the hook's table (`zootr_hook::ui::songs`, the one-tap
 //! songs'), which the game's own songbook data matches (the test below).
+//! The Scarecrow's Song has none there: its notes are the melody the save
+//! recorded, GameData's [`songs::SCARECROW_MELODY`], read when it's played.
 //! The remake's buttons by pitch: L, R, A, Y, X (`research/songbook.md`).
 //!
 //! Live (other machine, 2026-12-02): d-pad Left on a plain screen takes the
@@ -18,10 +20,10 @@
 use std::fmt;
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use zootr_hook::ui::Buttons;
-use zootr_hook::ui::songs::{self, Note};
+use zootr_hook::ui::songs::{self, Note, Notes};
 
 use super::Dev;
 use super::evidence::{self, Watch};
@@ -78,7 +80,9 @@ const fn heard(in_songbook: bool) -> Duration {
     Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, schemars::JsonSchema,
 )]
 #[serde(rename_all = "kebab-case")]
-#[schemars(description = "One of the twelve songs, in the songbook's order.")]
+#[schemars(
+    description = "One of the thirteen songs, in the songbook's order. The Scarecrow's Song plays the melody the save recorded."
+)]
 pub enum Song {
     ZeldasLullaby,
     EponasSong,
@@ -92,6 +96,8 @@ pub enum Song {
     RequiemOfSpirit,
     NocturneOfShadow,
     PreludeOfLight,
+    // Its notes are the melody the save recorded ([`recorded`]).
+    ScarecrowsSong,
 }
 
 /// Each note's harness button, by the button the hook presses for it.
@@ -115,18 +121,10 @@ impl Song {
         songs::Song::from_index(self as usize).expect("every song is in the songbook")
     }
 
-    /// Its notes, low D to high D.
-    pub fn notes(self) -> Vec<Note> {
-        let notes = self
-            .hook()
-            .notes()
-            .expect("only the Scarecrow's are the save's");
-        (0..songs::MAX_NOTES).map_while(|i| notes.get(i)).collect()
-    }
-
-    /// Its notes as the buttons that play them.
-    pub fn buttons(self) -> Vec<&'static str> {
-        self.notes().into_iter().map(button).collect()
+    /// Its notes, low D to high D: `None` for the Scarecrow's Song, whose
+    /// notes are the save's ([`recorded`]).
+    pub fn notes(self) -> Option<Vec<Note>> {
+        self.hook().notes().map(listed)
     }
 
     /// The item that puts it in the songbook.
@@ -144,15 +142,61 @@ impl Song {
             Song::RequiemOfSpirit => item::MELODY_SPIRIT_REQUIEM,
             Song::NocturneOfShadow => item::MELODY_SHADOW_NOCTURNE,
             Song::PreludeOfLight => item::MELODY_LIGHT_PRELUDE,
+            Song::ScarecrowsSong => item::MELODY_SCARECROW_SONG,
         }
     }
+}
 
-    /// The control steps that play it, the ocarina already out.
-    fn steps(self) -> Vec<Step> {
-        (self.buttons().into_iter())
-            .flat_map(|b| [Step::Hold(b.into(), HOLD), Step::Wait(GAP)])
-            .collect()
-    }
+/// `notes` as a list, low D to high D.
+fn listed(notes: Notes) -> Vec<Note> {
+    (0..songs::MAX_NOTES).map_while(|i| notes.get(i)).collect()
+}
+
+/// `notes` as the buttons that play them.
+pub fn buttons(notes: &[Note]) -> Vec<&'static str> {
+    notes.iter().map(|&n| button(n)).collect()
+}
+
+/// The control steps that play `notes`, the ocarina already out.
+fn steps(notes: &[Note]) -> Vec<Step> {
+    (buttons(notes).into_iter())
+        .flat_map(|b| [Step::Hold(b.into(), HOLD), Step::Wait(GAP)])
+        .collect()
+}
+
+/// The melody the save recorded, from its value as [`live::read`] gives
+/// it (`[4, 7, 0, ...]`): empty when none is.
+fn melody(read: &str) -> Result<Vec<Note>> {
+    let inner = read.trim().trim_start_matches('[').trim_end_matches(']');
+    let pitches = (inner.split(','))
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(|p| {
+            p.parse()
+                .with_context(|| format!("the melody reads {read}"))
+        })
+        .collect::<Result<Vec<u32>>>()?;
+    let notes = Notes::from_pitches(&pitches);
+    Ok(listed(notes.with_context(|| {
+        format!("the melody reads {read}, not notes")
+    })?))
+}
+
+/// The Scarecrow's Song's notes: the melody this save recorded, refused
+/// when it recorded none.
+pub fn recorded<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<Note>> {
+    let notes = melody(&live::read(
+        dev.game(),
+        gd,
+        dev.global(),
+        songs::SCARECROW_MELODY,
+    )?)?;
+    ensure!(
+        !notes.is_empty(),
+        "the Scarecrow's Song has no melody on this save: Bonooru at Lake Hylia records one, \
+         or a give of the song comes with L R L R L R L R"
+    );
+    Ok(notes)
 }
 
 /// What playing a song did.
@@ -247,6 +291,10 @@ pub fn play<M: Memory, I: Input>(
 ) -> Result<Played> {
     let key = crate::inventory::held_key(gd)?(song.item());
     let in_songbook = dev.holds(gd, key)?;
+    let notes = match song.notes() {
+        Some(notes) => notes,
+        None => recorded(dev, gd)?,
+    };
     let map = dev.state()?.map;
     if !out(dev, gd)? {
         input.press("Left")?;
@@ -258,7 +306,7 @@ pub fn play<M: Memory, I: Input>(
         }
     }
     let mut watch = Watch::start(dev, gd)?;
-    trace::trace(dev, input, &song.steps(), 0.0, None)?;
+    trace::trace(dev, input, &steps(&notes), 0.0, None)?;
     let (registered, mut changes) = listen(
         in_songbook,
         |within| until(dev, gd, false, within),
@@ -270,7 +318,7 @@ pub fn play<M: Memory, I: Input>(
     let now = dev.state()?.map;
     Ok(Played {
         song,
-        notes: song.buttons(),
+        notes: buttons(&notes),
         in_songbook,
         registered,
         map: (now != map).then_some(now),
@@ -301,6 +349,28 @@ mod tests {
         assert_eq!(buttons, ["L", "R"].repeat(4));
     }
 
+    /// A song's notes as the buttons that play them.
+    fn keys(song: Song) -> Vec<&'static str> {
+        buttons(&song.notes().unwrap())
+    }
+
+    /// A run in Zora's Fountain found no Scarecrow's Song on the ocarina
+    /// tool. Its notes are the save's, and its place in the songbook is the
+    /// hook's.
+    #[test]
+    fn the_scarecrows_song_plays_the_melody_the_save_recorded() {
+        assert_eq!(Song::ScarecrowsSong.notes(), None);
+        assert_eq!(Song::ScarecrowsSong.hook(), songs::Song::Scarecrow);
+        assert_eq!(Song::ScarecrowsSong.item(), item::MELODY_SCARECROW_SONG);
+        let given = format!("[{}]", SCARECROW_TUNE.replace(',', ", "));
+        let notes = melody(&given).unwrap();
+        assert_eq!(buttons(&notes), ["L", "R"].repeat(4));
+        let short = melody("[16, 13, 11, 0, 0, 0, 0, 0]").unwrap();
+        assert_eq!(buttons(&short), ["X", "Y", "A"]);
+        assert!(melody("[0, 0, 0, 0, 0, 0, 0, 0]").unwrap().is_empty());
+        assert!(melody("[5, 0]").is_err(), "a pitch no note plays");
+    }
+
     #[test]
     fn a_song_reads_as_the_command_line_writes_it() {
         crate::world::same_words::<Song>();
@@ -310,16 +380,12 @@ mod tests {
     fn songs_play_the_notes_live_play_confirmed() {
         // Live: Epona's Song and Zelda's Lullaby by hand, Storms by `dev
         // trace` (2026-12-02).
-        assert_eq!(Song::EponasSong.buttons(), ["X", "Y", "A", "X", "Y", "A"]);
-        assert_eq!(
-            Song::ZeldasLullaby.buttons(),
-            ["Y", "X", "A", "Y", "X", "A"]
-        );
-        assert_eq!(Song::SongOfStorms.buttons(), ["L", "R", "X", "L", "R", "X"]);
-        assert_eq!(Song::SongOfTime.buttons(), ["A", "L", "R", "A", "L", "R"]);
-        assert_eq!(Song::BoleroOfFire.notes().len(), 8);
-        let steps: Vec<_> = Song::SongOfTime
-            .steps()
+        assert_eq!(keys(Song::EponasSong), ["X", "Y", "A", "X", "Y", "A"]);
+        assert_eq!(keys(Song::ZeldasLullaby), ["Y", "X", "A", "Y", "X", "A"]);
+        assert_eq!(keys(Song::SongOfStorms), ["L", "R", "X", "L", "R", "X"]);
+        assert_eq!(keys(Song::SongOfTime), ["A", "L", "R", "A", "L", "R"]);
+        assert_eq!(Song::BoleroOfFire.notes().unwrap().len(), 8);
+        let steps: Vec<_> = steps(&Song::SongOfTime.notes().unwrap())
             .iter()
             .map(Step::to_string)
             .collect();
@@ -330,7 +396,7 @@ mod tests {
     fn a_song_reports_what_the_game_did() {
         let played = Played {
             song: Song::SariasSong,
-            notes: Song::SariasSong.buttons(),
+            notes: keys(Song::SariasSong),
             in_songbook: false,
             registered: false,
             map: None,
@@ -442,13 +508,19 @@ mod tests {
             notes[at.expect("a pitch name")]
         };
         let all = <Song as clap::ValueEnum>::value_variants();
-        assert_eq!(scores.len(), all.len());
-        for (song, score) in all.iter().zip(scores) {
+        let fixed: Vec<_> = all.iter().filter(|s| s.notes().is_some()).collect();
+        assert_eq!(
+            fixed.len(),
+            all.len() - 1,
+            "the Scarecrow's alone is the save's"
+        );
+        assert_eq!(scores.len(), fixed.len());
+        for (song, score) in fixed.into_iter().zip(scores) {
             let notes: Vec<Note> = (score.as_map().unwrap()["MelodyScore"].as_array().unwrap())
                 .iter()
                 .map(|n| pitch(n.as_u32().unwrap()))
                 .collect();
-            assert_eq!(notes, song.notes(), "{song:?}");
+            assert_eq!(Some(notes), song.notes(), "{song:?}");
         }
     }
 }
