@@ -1,0 +1,34 @@
+# The adult's Colossus, settled by playtest.
+
+# The bean plant's leaf, from the soil left of the Spirit Temple: it stops
+# at the rock ledge, beside the sand fall Skulltula's cliff, then flies
+# back west and rises to the arch. Link steps off at each stop, no jump.
+[[link]]
+from = "-159.3,96.1,10.3"
+to = "-91.782555,105.44401,44.797527"
+needs = "bean:14429198438059673734"
+via = "ride"
+why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops at the rock ledge, and Link steps off"
+evidence = [
+    "play (2026-12-07, the maintainer, position logged each second): Link rose from the soil at -157.6, 96.1, 17.3 on the leaf and stepped off onto the ledge at -101.2, 105.9, 45.9, where he broke a rock",
+]
+
+[[link]]
+from = "-159.3,96.1,10.3"
+to = "-73.24902,105.57129,-6.0527344"
+needs = "bean:14429198438059673734"
+via = "ride"
+why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops beside the sand fall Skulltula's cliff, and Link steps off"
+evidence = [
+    "play (2026-12-07, the maintainer, position logged each second): the leaf carried Link on from the rock ledge to -70.4, 106.1, -4.3, and he stood at -72.9, 105.4, -7.4 and took the sand fall Skulltula's token",
+]
+
+[[link]]
+from = "-159.3,96.1,10.3"
+to = "-136.70468,103.089066,16.351563"
+needs = "bean:14429198438059673734"
+via = "ride"
+why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) flies back west and rises to the arch, and Link steps off"
+evidence = [
+    "play (2026-12-07, the maintainer, position logged each second): on its way back west the leaf rose to the arch (-141.1, 101.6, 10.4), and Link stepped off to -138.3, 103.5, 10.0 and took the heart piece; a second ride did the same",
+]

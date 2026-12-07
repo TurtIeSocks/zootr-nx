@@ -19,13 +19,16 @@ hash = 234735562946824289
 name = "Colossus GS Bean Patch"
 
 # On the cliff by the sand fall east of the temple, off the walkable
-# ground: the Hookshot, as for the original game's adult Skulltula here.
+# ground: the bean plant's ride stops beside it. The Hookshot alone
+# doesn't reach it from the sand.
 [[check]]
 hash = 11160993739666517210
 name = "Colossus GS Sandfall" # guess: stands in for OoTR's Tree one, with no tree near it
-needs = "hookshot"
+needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link on from the rock ledge (-86.1, 105.3, 47.9) to a stop at -70.4, 106.1, -4.3 beside this Skulltula, no jump; at night (the Sun's Song) he took its token. The Hookshot only killed it: it doesn't reach the cliff from the sand (the maintainer)",
+]
 
 # Six rocks in a row on the open sand, in each age's map.
 [[check]]
@@ -154,18 +157,24 @@ hash = 10592092054086534681
 name = "Colossus Freestanding PoH"
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): from the planted soil at -157.6, 96.1, 17.3 the leaf rose and flew east; on its way back west it passed -135.3, 97.1, 9.4 and rose to the arch (-141.1, 101.6, 10.4), where Link stepped off with no jump to -137.0, 103.6, 10.1 and took the heart piece; a second ride did the same",
+]
 
-# On the far platform the ride from the colossus's soil passes.
+# On the northwest ledge where the Guays circle, which the bean plant's
+# ride doesn't pass: the Hookshot pulls its token down from the sand, and
+# so does the Boomerang where the adult can use it (Both Ages).
 [[check]]
 hash = 15057756765324812936
-# The adult's two Skulltulas: one on the northwest ledge the bean plant
-# passes, where the Guays circle, one on the cliff by the sand fall east
-# of the temple. Neither has OoTR's tree beside it.
+# The adult's two Skulltulas: one on the northwest ledge, one on the
+# cliff by the sand fall east of the temple. Neither has OoTR's tree
+# beside it.
 name = "Colossus GS Hill" # guess: the ledge reached by bean plant or Longshot, as OoTR's Hill one is
-needs = "magic-beans"
+needs = "hookshot or boomerang"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed): the bean plant's ride never passes this ledge; from the sand the Hookshot gets the token, and the Boomerang does too where the adult can use it",
+]
 
 # The seven rocks on the Colossus's raised ledge, in each age's map. Only
 # the ride from the colossus's soil reaches the ledge (maintainer,
@@ -211,49 +220,63 @@ hash = 9203224707045543681
 name = "Colossus Ledge Adult Rock 1" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 4108432179731449070
 name = "Colossus Ledge Adult Rock 2" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 17813319975073074839
 name = "Colossus Ledge Adult Rock 3" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 14514022023330510682
 name = "Colossus Ledge Adult Rock 4" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 3068749159060442969
 name = "Colossus Ledge Adult Rock 5" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 2046759311695128505
 name = "Colossus Ledge Adult Rock 6" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 [[check]]
 hash = 6141646481426607938
 name = "Colossus Ledge Adult Rock 7" # guess: a low ledge with no better landmark
 needs = "magic-beans"
 why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
 
 # Hidden grottos whose chest a logic graph gates. Each grotto hides under
 # a cover the obstacle table doesn't read: a rock, or a patch of grass
