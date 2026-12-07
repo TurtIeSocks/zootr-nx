@@ -540,8 +540,6 @@ impl<M: Memory> Dev<M> {
     /// one Link needs next, and a start word the item it stands for.
     pub fn give(&self, gd: &GameData, actor: &str, count: i32) -> Result<()> {
         let gift = gift(gd, actor, count)?;
-        let scarecrow = (gift.grants.iter())
-            .any(|g| matches!(g, Grant::Game(a, _) if a == item::MELODY_SCARECROW_SONG.get()));
         if gift.level {
             // A line gives the level Link needs next, as a chest does.
             return self.grant(gift.grants, true).map(drop);
@@ -552,10 +550,6 @@ impl<M: Memory> Dev<M> {
             _ => 0,
         };
         self.grant(gift.grants, false)?;
-        if scarecrow {
-            let melody = zootr_hook::ui::songs::SCARECROW_MELODY;
-            live::set(&self.game, self.global, melody, ocarina::SCARECROW_TUNE)?;
-        }
         let (name, value) = match counter {
             None => return Ok(()),
             Some(KeyCounter::Boss(name)) => (name, "true".to_owned()),
@@ -614,6 +608,11 @@ impl<M: Memory> Dev<M> {
         };
         self.ask(&request)?;
         *landed = true;
+        // Every path that gives the Scarecrow's Song records its melody.
+        if actor == item::MELODY_SCARECROW_SONG.get() {
+            let melody = zootr_hook::ui::songs::SCARECROW_MELODY;
+            live::set(&self.game, self.global, melody, ocarina::SCARECROW_TUNE)?;
+        }
         let given = match leveled {
             true => self.given()?,
             false => None,
