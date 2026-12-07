@@ -240,10 +240,10 @@ struct Own {
 }
 
 impl Own {
-    /// Read the archives `pack` plays.
-    fn read(romfs: &Romfs, pack: &ActorPack) -> Result<Self> {
+    /// Read the archives `pack` plays, each file through `read`.
+    fn read(read: impl Fn(&str) -> Result<Vec<u8>>, pack: &ActorPack) -> Result<Self> {
         let archives: Vec<Vec<u8>> = (own_archives(pack)?.iter())
-            .map(|name| romfs.read(&model(name)))
+            .map(|name| read(&model(name)))
             .collect::<Result<_>>()?;
         let clips = (archives.iter().enumerate())
             .flat_map(|(i, d)| fska::clips(d).map(move |(clip, at)| (clip.to_string(), (i, at))))
@@ -264,12 +264,15 @@ impl Own {
 
 /// Write what each Link needs to use the other's items: both Links'
 /// packs, the borrowed archives, both Links' graphs and the sounds. The
-/// pause menu's rows are [`crate::ageless::toggles`]'.
+/// pause menu's rows are [`crate::ageless::toggles`]'. Each edit goes to
+/// the file his pack names as `builder` has it, a mod's when one points
+/// him elsewhere, so it runs after the mods.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+    let mut graphs = Vec::new();
     for link in &LINKS {
         let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
         let lender = ActorPack::load(romfs, link.from)?;
-        let own = Own::read(romfs, &pack)?;
+        let own = Own::read(|f| builder.read(f), &pack)?;
         let mut writer = pack.writer();
         for (path, old, new, slack) in borrowed(link, &pack, &lender)? {
             builder.resize(&path, old.len(), new.len() + slack)?;
@@ -277,9 +280,11 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         }
         builder.write(&pack_file(link.who), &writer.to_binary())?;
         link.lend(romfs, builder, &own)?;
+        graphs.push(graph(&pack)?);
     }
-    for graph in files::GRAPHS {
-        builder.write(graph, &aim::aimed(&builder.read(graph)?)?)?;
+    graphs.dedup();
+    for graph in graphs {
+        builder.write(&graph, &aim::aimed(&builder.read(&graph)?)?)?;
     }
     sounds::write(builder)
 }
@@ -291,7 +296,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
     let pack = ActorPack::from_bytes(link.who, builder.read(&pack_file(link.who))?)?;
-    let own = Own::read(romfs, &pack)?;
+    let own = Own::read(|f| builder.read(f), &pack)?;
     let param = param(&pack)?;
     let (path, old, new) = crate::ice_traps::adult_effects(&pack, &param)?;
     let edits = [listed(link, &pack, &param)?, (path, old, new, 0)];
@@ -307,6 +312,13 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// The child's boots sounds, for both settings: see [`sounds::write_boots`].
 pub fn lend_boot_sounds(builder: &mut ModBuilder) -> Result<()> {
     sounds::write_boots(builder)
+}
+
+/// The animation graph `pack` plays, by its path in the romfs.
+fn graph(pack: &ActorPack) -> Result<String> {
+    let at = crate::standins::component(&param(pack)?, field::AS_REF.get())
+        .with_context(|| format!("{} has no {}", pack.name, field::AS_REF))?;
+    Ok(format!("{}.zs", at.trim_start_matches('?')))
 }
 
 /// The archives `pack` plays, by name.
@@ -430,6 +442,8 @@ fn own_array<'a>(m: &'a mut BymlMap, key: &Name) -> Result<&'a mut Vec<Byml>> {
 mod tests {
     use std::collections::HashSet;
 
+    use ounce_formats::BymlDoc;
+
     use super::*;
     use crate::game::dev_dump;
 
@@ -510,7 +524,11 @@ mod tests {
     fn the_child_borrows_every_boot_clip_the_adult_has() {
         let Some(romfs) = dev_dump() else { return };
         let boots = |clip: &str| clip.starts_with("Heavy") || clip.starts_with("Hover");
-        let adult = Own::read(&romfs, &ActorPack::load(&romfs, CHILD.from).unwrap()).unwrap();
+        let adult = Own::read(
+            |f| romfs.read(f),
+            &ActorPack::load(&romfs, CHILD.from).unwrap(),
+        )
+        .unwrap();
         let theirs: HashSet<&str> = (adult.clips.keys().map(String::as_str))
             .filter(|c| boots(c))
             .collect();
@@ -575,7 +593,11 @@ mod tests {
     fn a_lent_archive_hides_every_clip_its_link_has_and_keeps_the_rest() {
         let Some(romfs) = dev_dump() else { return };
         for link in &LINKS {
-            let mine = Own::read(&romfs, &ActorPack::load(&romfs, link.who).unwrap()).unwrap();
+            let mine = Own::read(
+                |f| romfs.read(f),
+                &ActorPack::load(&romfs, link.who).unwrap(),
+            )
+            .unwrap();
             let own = &mine.clips;
             assert!(own.len() > 1000, "{}: {} clips", link.who, own.len());
             for archive in link.archives {
@@ -599,7 +621,11 @@ mod tests {
     fn a_lent_item_clip_moves_as_its_links_plain_one() {
         let Some(romfs) = dev_dump() else { return };
         for link in &LINKS {
-            let own = Own::read(&romfs, &ActorPack::load(&romfs, link.who).unwrap()).unwrap();
+            let own = Own::read(
+                |f| romfs.read(f),
+                &ActorPack::load(&romfs, link.who).unwrap(),
+            )
+            .unwrap();
             let (mut rooted, mut two_handed) = (0, 0);
             for archive in link.archives {
                 let (_, lent) = link.lent(&romfs, archive, &own).unwrap();
@@ -634,7 +660,11 @@ mod tests {
     fn a_lend_writes_the_same_bytes_every_time() {
         let Some(romfs) = dev_dump() else { return };
         for link in &LINKS {
-            let own = Own::read(&romfs, &ActorPack::load(&romfs, link.who).unwrap()).unwrap();
+            let own = Own::read(
+                |f| romfs.read(f),
+                &ActorPack::load(&romfs, link.who).unwrap(),
+            )
+            .unwrap();
             for archive in link.archives {
                 let (_, first) = link.lent(&romfs, archive, &own).unwrap();
                 for _ in 0..3 {
@@ -694,6 +724,82 @@ mod tests {
         let frozen = conditions.get(field::IS_ENABLE_FROZEN.get());
         assert_eq!(frozen, Some(&Byml::Bool(true)), "the ice traps'");
         assert_eq!(effects_user(&child), actor::PLAYER_ADULT.get(), "both");
+    }
+
+    /// An overlay pointed the child at animations of its own, the
+    /// archives in them its own too: the lent archives went to the file it
+    /// left behind, and child Link drew the Bow and never aimed it.
+    #[test]
+    fn the_lent_archives_land_in_the_animations_an_overlay_points_him_at() {
+        let Some(romfs) = dev_dump() else { return };
+        let root = scratch::dir("zootr-ageless-items-overlay");
+        _ = std::fs::remove_dir_all(&*root);
+        let overlay = root.join("FakeMod");
+        let put = |rel: &str, contents: &[u8]| {
+            let at = overlay.join(rel);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, romfs.dicts().compress(rel, contents).unwrap()).unwrap();
+        };
+        let who = CHILD.who;
+        let fake = format!("{}Fake{}", who.stem(), age(who));
+        let pack = ActorPack::load(&romfs, who).unwrap();
+        // His last archive under a name only the overlay ships.
+        let last = own_archives(&pack).unwrap().pop().unwrap();
+        let shipped = last.replacen(who.get(), &fake, 1);
+        put(&model(&shipped), &romfs.read(&model(&last)).unwrap());
+        let at = component_path(&pack, field::ANIMATION_REF).unwrap();
+        let moved = at.replacen(who.get(), &fake, 1);
+        let mut animations = BymlDoc::parse(pack.raw(&at).unwrap()).unwrap();
+        let list = own_array(
+            animations.root.as_mut_map().unwrap(),
+            field::ANIMATION_RESOURCES,
+        );
+        let name = field::MODEL_PROJECT_NAME.get();
+        (list.unwrap().last_mut().unwrap().as_mut_map().unwrap())
+            .insert(name.into(), Byml::String(shipped.as_str().into()));
+        let actor = crate::standins::actor_path(who.get());
+        let mut param = BymlDoc::parse(pack.raw(&actor).unwrap()).unwrap();
+        let refs = (param.root.as_mut_map().unwrap())
+            .get_mut(crate::standins::COMPONENTS)
+            .unwrap();
+        let reference =
+            crate::standins::component(&super::param(&pack).unwrap(), field::ANIMATION_REF.get());
+        (refs.as_mut_map().unwrap()).insert(
+            field::ANIMATION_REF.get().into(),
+            Byml::String(reference.unwrap().replacen(who.get(), &fake, 1).into()),
+        );
+        let mut writer = pack.writer();
+        writer.add_file(moved.clone(), animations.to_binary());
+        writer.add_file(actor, param.to_binary());
+        put(&pack_file(who), &writer.to_binary());
+
+        let clips = crate::ageless::toggles::TOGGLES
+            .iter()
+            .find(|t| t.part == crate::ageless::toggles::Part::Clips)
+            .unwrap();
+        let on = crate::ageless::toggles::Enabled::of(&[clips.id.to_owned()].into());
+        let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
+        let mut tables = crate::standins::Tables::load(&romfs).unwrap();
+        on.write(&romfs, &mut builder, &mut tables, &Default::default())
+            .unwrap();
+        let laid = crate::overlay::write(&romfs, &mut builder, &[overlay]).unwrap();
+        on.lend(&romfs, &mut builder).unwrap();
+        let child = ActorPack::from_bytes(who, builder.read(&pack_file(who)).unwrap()).unwrap();
+        assert_eq!(component_path(&child, field::ANIMATION_REF).unwrap(), moved);
+        let names: Vec<String> = (array(
+            &file(&child, field::ANIMATION_REF),
+            field::ANIMATION_RESOURCES,
+        )
+        .unwrap()
+        .iter())
+        .map(|a| a.as_map().unwrap()[name].as_string().unwrap().to_string())
+        .collect();
+        let lent: Vec<String> = (CHILD.archives.iter())
+            .map(|a| CHILD.renamed(a).unwrap())
+            .collect();
+        assert_eq!(names[names.len() - lent.len()..], lent);
+        assert!(names.contains(&shipped));
+        assert!(laid.notes.is_empty(), "{:?}", laid.notes);
     }
 
     #[test]
