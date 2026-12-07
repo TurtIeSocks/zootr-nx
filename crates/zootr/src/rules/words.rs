@@ -390,7 +390,9 @@ impl Words {
     pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
         if let Some(expr) = words {
             let expr = self.opened(expr, &mut vec![], false);
-            return self.prune(&expr, eras).map(|e| self.spelled(&e));
+            return (self.prune(&expr, eras))
+                .and_then(|e| e.simplified())
+                .map(|e| self.spelled(&e));
         }
         let mut texts: Vec<(String, bool)> = Vec::new();
         for &era in eras {

@@ -35,6 +35,117 @@ impl std::fmt::Display for Expr {
     }
 }
 
+/// What [`Expr::simplified`] settles a rule to.
+enum Folded {
+    True,
+    False,
+    Rule(Expr),
+}
+
+impl Expr {
+    /// The rule in its simplest true form: inside an `and` that fixes the
+    /// age, `adult` and `child` are settled (the other age is never), an
+    /// `and` or `or` nested in its own kind joins it, repeats drop, and an
+    /// `or` branch another one's parts all contain is absorbed
+    /// (`x or (x and y)` is `x`). None when it always holds, `never` when it
+    /// never can.
+    pub fn simplified(&self) -> Option<Expr> {
+        match self.fold(None) {
+            Folded::True => None,
+            Folded::False => Some(Expr::Word("never".into())),
+            Folded::Rule(e) => Some(e),
+        }
+    }
+
+    /// `self` knowing the age (`adult` or `child`) the rule around it fixed.
+    fn fold(&self, age: Option<&str>) -> Folded {
+        let is_age = |w: &str| matches!(w, "adult" | "child");
+        match self {
+            Expr::Word(w) if is_age(w) => match age {
+                Some(a) if a == w => Folded::True,
+                Some(_) => Folded::False,
+                None => Folded::Rule(self.clone()),
+            },
+            Expr::Word(w) if w == "never" => Folded::False,
+            Expr::Word(_) => Folded::Rule(self.clone()),
+            Expr::All(parts) => {
+                let mut inner = age;
+                for p in parts {
+                    if let Expr::Word(w) = p
+                        && is_age(w)
+                    {
+                        match inner {
+                            Some(a) if a != w => return Folded::False,
+                            _ => inner = Some(w),
+                        }
+                    }
+                }
+                let mut out: Vec<Expr> = Vec::new();
+                for p in parts {
+                    let at = match p {
+                        Expr::Word(w) if is_age(w) => age,
+                        _ => inner,
+                    };
+                    match p.fold(at) {
+                        Folded::True => {}
+                        Folded::False => return Folded::False,
+                        Folded::Rule(Expr::All(more)) => out.extend(more),
+                        Folded::Rule(e) => out.push(e),
+                    }
+                }
+                dedup(&mut out);
+                Self::grouped(out, true)
+            }
+            Expr::Any(parts) => {
+                let mut out: Vec<Expr> = Vec::new();
+                for p in parts {
+                    match p.fold(age) {
+                        Folded::True => return Folded::True,
+                        Folded::False => {}
+                        Folded::Rule(Expr::Any(more)) => out.extend(more),
+                        Folded::Rule(e) => out.push(e),
+                    }
+                }
+                dedup(&mut out);
+                let all = out.clone();
+                out.retain(|p| {
+                    !all.iter()
+                        .any(|q| q != p && conjuncts(q).iter().all(|c| conjuncts(p).contains(c)))
+                });
+                Self::grouped(out, false)
+            }
+        }
+    }
+
+    fn grouped(mut parts: Vec<Expr>, all: bool) -> Folded {
+        match parts.len() {
+            0 if all => Folded::True,
+            0 => Folded::False,
+            1 => Folded::Rule(parts.remove(0)),
+            _ if all => Folded::Rule(Expr::All(parts)),
+            _ => Folded::Rule(Expr::Any(parts)),
+        }
+    }
+}
+
+/// `parts` without a repeat of an earlier one.
+fn dedup(parts: &mut Vec<Expr>) {
+    let mut seen: Vec<Expr> = Vec::new();
+    parts.retain(|p| {
+        let new = !seen.contains(p);
+        seen.push(p.clone());
+        new
+    });
+}
+
+/// The parts an `or` branch asks all of.
+fn conjuncts(e: &Expr) -> Vec<&Expr> {
+    match e {
+        Expr::All(parts) => parts.iter().collect(),
+        _ => vec![e],
+    }
+}
+
 /// A rule resolved for one seed's settings.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Need {
@@ -378,6 +489,29 @@ fn atom(tokens: &[&str], at: &mut usize) -> Result<Expr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_rule_settles_the_age_its_branch_fixes() {
+        let rule = |t: &str| parse(t).unwrap().simplified().map(|e| e.to_string());
+        let want = Some("(adult and longshot) or child".to_string());
+        assert_eq!(
+            rule("(adult and (child or longshot)) or (child and (child or longshot))"),
+            want
+        );
+        assert_eq!(rule("adult and child"), Some("never".into()));
+        assert_eq!(
+            rule("adult and (child or hammer)"),
+            Some("adult and hammer".into())
+        );
+    }
+
+    #[test]
+    fn an_or_absorbs_a_branch_that_asks_more_than_another() {
+        let rule = |t: &str| parse(t).unwrap().simplified().map(|e| e.to_string());
+        assert_eq!(rule("bow or (bow and hammer)"), Some("bow".into()));
+        assert_eq!(rule("bow or hammer or bow"), Some("bow or hammer".into()));
+        assert_eq!(rule("adult and (adult or hammer)"), Some("adult".into()));
+    }
 
     #[test]
     fn a_need_in_one_era_settles_the_ages_and_drops_what_repeats() {
