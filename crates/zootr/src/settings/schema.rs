@@ -676,7 +676,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             ALTAR,
             place::HINTS,
             "Altar Legend Hint",
-            "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Off, the legend reads as in the game",
+            "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend only with the Door of Time closed and cutscenes not all skipped. Off, the legend reads as in the game",
         ),
     ]
 }
