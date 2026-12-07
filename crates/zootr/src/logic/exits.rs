@@ -438,13 +438,13 @@ pub(super) mod tests {
         let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
         let side = place(&valley_landing(
             &vanilla,
-            &map::GERUDO_FORTRESS_ADULT,
+            map::GERUDO_FORTRESS_ADULT,
             Era::Adult,
         ));
         let field = place(map::HYRULE_FIELD_ADULT.get());
         let valley = place(&valley_landing(
             &vanilla,
-            &map::HYRULE_FIELD_ADULT,
+            map::HYRULE_FIELD_ADULT,
             Era::Adult,
         ));
         let fortress = place(map::GERUDO_FORTRESS_ADULT.get());
@@ -551,11 +551,11 @@ pub(super) mod tests {
         let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
         let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
         let well = map::BOTTOM_OF_THE_WELL.get();
-        let side = valley_landing(&vanilla, &map::GERUDO_FORTRESS_ADULT, Era::Adult);
+        let side = valley_landing(&vanilla, map::GERUDO_FORTRESS_ADULT, Era::Adult);
         let adult = lands_from(&world, well, Era::Adult);
         assert!(adult.contains(&side), "adult: {adult:?}");
         let child = lands_from(&world, well, Era::Child);
-        let field_side = valley_landing(&vanilla, &map::HYRULE_FIELD_CHILD, Era::Child);
+        let field_side = valley_landing(&vanilla, map::HYRULE_FIELD_CHILD, Era::Child);
         assert!(child.contains(&field_side), "child: {child:?}");
     }
 
