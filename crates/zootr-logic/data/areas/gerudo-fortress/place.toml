@@ -1,5 +1,5 @@
 name = "Gerudo's Fortress"
-derived = false
+derived = true
 
 [maps]
 map-adult = "gerudo-fortress-adult"

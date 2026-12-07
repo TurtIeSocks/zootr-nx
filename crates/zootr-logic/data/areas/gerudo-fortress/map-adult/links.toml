@@ -1,0 +1,16 @@
+# The adult's Gerudo Fortress, until a playtest walks the roofs.
+
+# From the roof over the jail cell, the Longshot pulls Link across to the
+# roof with the chest. The derive finds no target there: only Pierre's.
+[[link]]
+from = "9.6,136.49,-93.1"
+to = "25.0,131.55,-90.4"
+needs = "longshot"
+via = "longshot"
+why = "from the roof over the jail cell (part bc), the Longshot pulls Link 16.4 m across to the chest's roof (part g)"
+guess = true
+evidence = [
+    "guide (raw/game8/gerudo-s-fortress.md:36): go through the room to get to the top of the jail cell, then Longshot over to the treasure chest",
+    "Archipelago: GF Balcony reaches GF Chest Roof with can_use(Longshot)",
+    "logic explain: the jail top's floor (part bc) and the chest roof's (part g) are 16.4 m apart, within the Longshot's 20 m",
+]
