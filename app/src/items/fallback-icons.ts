@@ -136,9 +136,10 @@ export const FALLBACK_ICONS: Record<Glyph, LucideIcon> = {
 };
 
 /** A `#rrggbb` color's WCAG relative luminance, 0 for black to 1 for
- * white, or null for anything else. */
+ * white, or null for anything else. A `#rrggbbaa` one reads as its color:
+ * what shows through it can't be known. */
 export function luminance(color: string): number | null {
-  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+  const hex = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(color)?.[1];
   if (!hex) return null;
   const linear = (i: number) => {
     const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;

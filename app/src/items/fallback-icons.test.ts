@@ -8,12 +8,15 @@ import {
   luminance,
 } from "@/items/fallback-icons";
 
-test("luminance follows WCAG, and only reads #rrggbb", () => {
+test("luminance follows WCAG, and only reads #rrggbb and #rrggbbaa", () => {
   expect(luminance("#000000")).toBe(0);
   expect(luminance("#ffffff")).toBeCloseTo(1);
   expect(luminance("#00ff00")).toBeCloseTo(0.7152);
   expect(luminance("white")).toBeNull();
   expect(luminance("#fff")).toBeNull();
+  // A see-through one reads as its color.
+  expect(luminance("#ffffff80")).toBeCloseTo(1);
+  expect(luminance("#ffffff8")).toBeNull();
 });
 
 test("a background gets the ink that contrasts with it more", () => {

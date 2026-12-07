@@ -30,7 +30,6 @@ export function MapBackground() {
           )}
           <ColorPicker
             mode="hex"
-            alpha={false}
             value={color ?? surface()}
             onChange={setColor}
             aria-label="Map background colour"
@@ -40,8 +39,9 @@ export function MapBackground() {
       </div>
       <KeyColors onPick={setColor} />
       <p className={noteClass}>
-        The maps draw on this. Magenta is safest for a stream: green keys out
-        the green in the map art
+        The maps draw on this. Lower its opacity to see through a pop out whose
+        background is Transparent. Magenta is safest for a stream: green keys
+        out the green in the map art
       </p>
     </div>
   );

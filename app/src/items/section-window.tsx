@@ -4,6 +4,7 @@ import type { Section } from "@/bindings";
 import { frameFor } from "@/items/fit-window";
 import { GridSection } from "@/items/items-grid";
 import { TITLES } from "@/items/layout";
+import { useWindowBackground } from "@/items/window-background";
 import { init, useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
 
@@ -18,16 +19,13 @@ interface SectionWindowProps {
 export function SectionWindow({ section }: SectionWindowProps) {
   const [ready] = useItems.usePath("loaded");
   const [background] = useItems.usePath("options.background");
+  const onBody = useWindowBackground();
   const [sections] = useItems.usePath("options.sections");
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void init();
   }, []);
-
-  useEffect(() => {
-    if (ready) document.body.style.background = background;
-  }, [ready, background]);
 
   // The pop out's frame puts it back where it sat and shows it.
   useEffect(() => {
@@ -86,7 +84,11 @@ export function SectionWindow({ section }: SectionWindowProps) {
   const placement = sections.find((p) => p.section === section);
   if (!ready || !placement) return null;
   return (
-    <div ref={box} className="inline-block p-3" style={{ background }}>
+    <div
+      ref={box}
+      className="inline-block p-3"
+      style={onBody ? undefined : { background }}
+    >
       <GridSection placement={placement} />
     </div>
   );

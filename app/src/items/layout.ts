@@ -129,11 +129,14 @@ export const missingColor = ({
   missing ?? `color-mix(in srgb, ${background} ${FADE}%, transparent)`;
 
 /** The faded look as hex, for the picker to start from: a hex background
- * at {@link FADE}%, any other background as it is. */
-export const fadedHex = (background: string) =>
-  /^#[0-9a-f]{6}$/i.test(background)
-    ? `${background}${Math.round((FADE / 100) * 255).toString(16)}`
-    : background;
+ * at {@link FADE}% of its own opacity, any other background as it is. */
+export const fadedHex = (background: string) => {
+  const hex = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(background);
+  if (!hex) return background;
+  const alpha = hex[2] ? Number.parseInt(hex[2], 16) : 255;
+  const faded = Math.round((FADE / 100) * alpha);
+  return `${hex[1]}${faded.toString(16).padStart(2, "0")}`;
+};
 
 /** One section's cells, each with where it sits among all of them. */
 export const inSection = (cells: Cell[], section: Section) =>
