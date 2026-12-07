@@ -34,7 +34,7 @@ use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
     cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, fish, foreign, gamedata,
     gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
-    map_copies, medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs,
+    map_copies, medallions, navi, notice, patch, picked, pickups, presets, retry, rsdb, scrubs,
     sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests,
     twins, woods_tunnel,
 };
@@ -755,6 +755,7 @@ impl<'a> Parts<'a> {
         sheik_crater::write(romfs, builder)?;
         jabu_mouth::write(romfs, builder, new_game.on.contains(presets::JABU_OPEN))?;
         woods_tunnel::write(romfs, builder)?;
+        retry::write(romfs, builder)?;
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
             romfs, builder, tables, pieces, drops, new_game,

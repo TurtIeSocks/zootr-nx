@@ -27,6 +27,8 @@ pub const ADD_EVENT_NAME: &Name = &n!(0xea30d4791922b747);
 pub const ADULT_EQUIPMENT: &Name = &n!(0xd9dba99123d86051);
 pub const AFFILIATION_REF: &Name = &n!(0xa90ccc7fdeba702e);
 pub const AFTER_EXPANSION_MAX_NUM: &Name = &n!(0xce16530e52997640);
+/// The graph that settles the game after a save loads, as a module node.
+pub const AFTER_LOAD_SAVE_DATA_MODULE: &Name = &n!(0x93b99796c194ade6);
 pub const AIR_WALL: &Name = &n!(0x34828c0a87bf1493);
 pub const AI_GROUP: &Name = &n!(0x50e08c771c488f66);
 pub const AI_GROUPS: &Name = &n!(0xb61dc3650f4b20af);
@@ -499,6 +501,9 @@ pub const ONE_SHOT_GAME_MODEL_CONTROLLER_SET_VISIBLE: &Name = &n!(0x19fec22eb22e
 pub const ONE_SHOT_GENERIC_DELETE_THIS_ACTOR: &Name = &n!(0x094d54d3ea934a58);
 pub const ONE_SHOT_POUCH_CONTENT_PUSH_TO_POUCH_OWN_IN_EVENT: &Name = &n!(0xe4578e5cd026b8e0);
 pub const ONE_SHOT_SET_NON_STRUCT_GAME_DATA_BOOL: &Name = &n!(0xcdcaa4a5a72313a3);
+/// The graph that wipes the game's state and loads a save into it, as a
+/// module node.
+pub const ON_LOAD_GAME_SAVE_DATA_MODULE: &Name = &n!(0xbc2f1bcf6c2746ab);
 pub const ON_STATE: &Name = &n!(0x09cf5fa22d7dd7a5);
 pub const OPENED_HEART_PIECE: &Name = &n!(0xb6b856de7ebcc91e);
 pub const OPENED_HOOK_SHOT: &Name = &n!(0xa60c93f63e543fbf);
@@ -577,6 +582,8 @@ pub const REPLACE_EVENT_PARAM: &Name = &n!(0xe08156e591409a0e);
 pub const REQUEST_DEATH_IF_BURNED: &Name = &n!(0x893124ea51729f6f);
 pub const REQUEST_EVENT_NAME: &Name = &n!(0x907ecc3e588bbdcd);
 pub const RESET_TYPE_VALUE: &Name = &n!(0x62d9852f4d0e8039);
+/// The sequence graph Game Over's Try Again runs.
+pub const RETRY: &Name = &n!(0x2c8189544e3ea679);
 pub const RETURN_FROM_DREAM_WORLD: &Name = &n!(0xbfd5d116c3ff7146);
 pub const RIGID_BODY_ENTITY_NAME_PATH_ARY: &Name = &n!(0x768546254d5117a3);
 pub const RIGID_BODY_NAME: &Name = &n!(0xff6927ec3b3dcf4b);

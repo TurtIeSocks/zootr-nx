@@ -127,6 +127,7 @@ pub mod progressive;
 mod prune;
 pub mod rails;
 pub mod rescue;
+mod retry;
 mod return_start;
 pub mod rng;
 pub mod rsdb;
