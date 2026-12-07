@@ -18,6 +18,7 @@ use crate::rules::{Book, Need};
 use crate::settings::{self, Kind, MapsCompasses, NewGame, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
+use crate::world::Era;
 use crate::{cows, gifts, pickups, scrubs, shops};
 
 /// Bumped whenever a row changes shape, so the app refuses a ledger it
@@ -124,6 +125,26 @@ pub struct Row {
     /// The hand rules for getting into its area: exits into it, and what
     /// being inside needs.
     pub ways_in: Vec<WayIn>,
+    /// The ages logic reaches it at holding nothing, once in its area
+    /// (`logic::always`).
+    pub always: Always,
+}
+
+/// The ages a check is reached at holding nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+pub struct Always {
+    pub child: bool,
+    pub adult: bool,
+}
+
+impl Always {
+    fn of(eras: Option<&&BTreeSet<Era>>) -> Self {
+        let has = |era| eras.is_some_and(|e| e.contains(&era));
+        Self {
+            child: has(Era::Child),
+            adult: has(Era::Adult),
+        }
+    }
 }
 
 /// A hand exit into an area, or (no `from`) what being inside it needs.
@@ -302,6 +323,8 @@ pub fn build(
 
     let mut in_rooms = room_rules(&book);
     let ways = ways_by_node(&book);
+    let always = crate::logic::always::rows(romfs, &book)?;
+    let always = crate::logic::always::eras(&always);
     let rows = rows
         .into_iter()
         .zip(spots)
@@ -326,6 +349,7 @@ pub fn build(
             sweep: sweep.get(&c.hash).cloned(),
             room: in_rooms.remove(&c.hash),
             ways_in: ways_in(&world, &ways, c.hash),
+            always: Always::of(always.get(&c.hash)),
         })
         .collect();
     Ok(Ledger {
@@ -870,5 +894,14 @@ mod tests {
             BASELINE,
             "the EIE debt moved: update BASELINE"
         );
+        // `always` reads the always list's reach: Mido's chests take
+        // nothing at either age, the Kokiri Sword chest a jump.
+        let always = |hash: u64| (ledger.rows.iter().find(|r| r.hash == hash)).map(|r| r.always);
+        let both = Always {
+            child: true,
+            adult: true,
+        };
+        assert_eq!(always(9725242744547055868), Some(both));
+        assert_eq!(always(16757992849254467386), Some(Always::default()));
     }
 }

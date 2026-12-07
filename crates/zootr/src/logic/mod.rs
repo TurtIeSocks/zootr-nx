@@ -17,16 +17,20 @@ use crate::world::{self, Era};
 use crate::{cows, gates, gifts, shops};
 
 pub mod added;
+pub mod always;
+pub mod bypass;
 mod exits;
 mod fewest;
 pub use fewest::Fewest;
 mod goal;
 mod locations;
+pub mod nothing;
 mod play;
 pub mod regions;
 mod rides;
 mod rooms;
 mod scan;
+pub mod scope;
 pub mod sets;
 use scan::{Scan, eras_of, places_of};
 mod start;
@@ -66,6 +70,7 @@ pub const WARP_SONGS: &[&Name] = &[
     flag::LIGHT_PRELUDE,
 ];
 
+#[derive(Clone)]
 pub struct Edge {
     /// `None` for a warp, usable from any place in the destination's era.
     pub from: Option<usize>,
@@ -85,6 +90,7 @@ pub struct Location {
 }
 
 /// An item Link gets outside the shuffle, or a flag he sets in a room.
+#[derive(Clone)]
 pub struct Source {
     pub name: String,
     /// Reaching any one of them is enough.

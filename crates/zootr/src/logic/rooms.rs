@@ -197,6 +197,13 @@ impl RoomPlaces {
             .map(|(node, part)| (self.node(node, *part), node.as_str()))
             .collect()
     }
+
+    /// The place node of each of a live check's parts, with the part.
+    pub fn parts(&self, hash: u64) -> Vec<(String, Part)> {
+        (self.checks.get(&hash).into_iter().flatten())
+            .map(|(node, part)| (self.node(node, *part), *part))
+            .collect()
+    }
 }
 
 #[cfg(test)]

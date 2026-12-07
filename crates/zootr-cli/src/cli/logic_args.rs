@@ -124,6 +124,16 @@ pub(super) enum LogicCommand {
         #[command(flatten)]
         new_game: Box<super::args::NewGame>,
     },
+    /// Each gate a live link cites (a shutter, a flagged door, a cracked
+    /// wall, a rock) that logic reaches round without its need, holding
+    /// every other item with every ability shuffled: the gate, its room,
+    /// its need and the way round. Each is marked as its `bypass.tsv` row
+    /// says, `ok` (real) or `open` (to triage), or `new` with no row.
+    Bypass {
+        /// One place, by its folder under `areas/` (`dodongos-cavern`,
+        /// `graveyard`).
+        area: Option<String>,
+    },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.
     QuestGates,
