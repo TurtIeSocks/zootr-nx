@@ -1,0 +1,19 @@
+# Settled by game data.
+
+# The catwalk's one door, the statue room's north door, opens only once the
+# statue is cleared, from this side as well.
+[[link]]
+from = "b"
+to = "4b"
+needs = "flag:#a08ebbb9"
+via = "walk"
+why = "the statue room's north door stays locked until the statue's eyes are shot, from the catwalk's side too"
+evidence = ["game data: room 4's graph (Room_04_Prefab_5200 #1, #6, #14) locks the north door's switch shutter (at -2.3, 106.0, -58.9) on not Room04 OpenDoor, which sets with Room04 Spawn Treasure Box (#a08ebbb9)"]
+
+[[link]]
+from = "b"
+to = "4b"
+needs = "flag:#a08ebbb9"
+via = "jump"
+why = "as the walk: the same door"
+evidence = ["as the walk link to the statue room"]

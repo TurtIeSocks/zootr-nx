@@ -54,14 +54,14 @@ why = "gap 1.0 m, falling up to 2.0 m: within a running jump off the edge (3.6 m
 
 [[link]]
 from = "b"
-to = 4
+to = "4b"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
 from = "b"
-to = 4
+to = "4b"
 needs = "(longshot) and (scarecrow)"
 via = "longshot"
 why = "longshot to target 6572899987226388103 from 16.2 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
