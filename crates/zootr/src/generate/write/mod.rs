@@ -483,6 +483,7 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions(&new_game.entrances.spawns));
+    copies.push(crate::retry::caption());
     if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
         copies.push(crate::songbook::captions());
     }

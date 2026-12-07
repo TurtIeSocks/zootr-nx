@@ -7,14 +7,39 @@
 //! keeps the save in memory and only puts Link back.
 //!
 //! So the graph's load step runs the after-load step alone: the map still
-//! reloads at the last save's spot and Life still comes back to three
-//! hearts, but nothing is wiped or loaded.
+//! reloads and Life still comes back to three hearts, but nothing is wiped
+//! or loaded. The map change's own resets still run: enemies come back.
+//!
+//! Without the load, `PlayerStatus.SavePos` is Link's last safe ground, not
+//! the save's spot. So the map change names a spot: the arrival Link last
+//! entered by, which the black screen rescue keeps in the save, as N64's
+//! Continue does. Link stands on the spot itself: its walk-in, reserved
+//! only by an event's map change, doesn't play. A name the map lacks
+//! still lands him (live: the Deku Tree's entrance).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::ainb::{File, Graph};
+use ounce_formats::ainb::{File, Graph, Node, Value};
 use ounce_formats::{ModBuilder, Romfs};
 
-use crate::known::{field, menu};
+use crate::known::{field, flag, menu};
+use crate::text::{Copies, CopyLine, Piece, Says};
+
+/// Game Over's line for Try Again, and what it says now.
+const TEXT: &str = "LayoutMsg/GameOver_00";
+const LINE: &str = "0000";
+const SAYS: &[Piece] = &[Piece::Words("Continue from this area.")];
+
+/// Game Over's line under Try Again, which no longer loads the last save.
+pub fn caption() -> Copies<'static> {
+    let label = LINE.to_owned();
+    let says = Says::Tagged(SAYS);
+    let new = vec![CopyLine {
+        label: label.clone(),
+        sources: vec![label],
+        says,
+    }];
+    Copies { file: TEXT, new }
+}
 
 /// The Try Again graph's path.
 fn path() -> String {
@@ -49,7 +74,30 @@ fn kept(module: &[u8]) -> Result<Vec<u8>> {
     let after = f.copy_module(&source, load, module)?;
     f.repoint_child(parent, load, after)?;
     f.add_module(&format!("{module}.ainb"), menu::SEQUENCE.get())?;
+    arrive_where_last_entered(&mut f, &source, &g)?;
     f.to_bytes()
+}
+
+/// Feeds the map change's spot from the rescue's last arrival, read by a
+/// copy of the graph's query for the current map.
+fn arrive_where_last_entered(f: &mut File, source: &File, g: &Graph) -> Result<()> {
+    let change = f
+        .find(field::CHANGE_BANC_MODULE.get())
+        .context("Try Again changes no map")?;
+    let current = (g.nodes.iter())
+        .position(|n| reads(n, flag::SEQUENCE_CURRENT_BANC.get()))
+        .context("Try Again reads no current map")?;
+    let last = f.copy_node(source, current)?;
+    let name = Value::String(crate::rescue::last_start_pos());
+    f.set_input(last, field::GAME_DATA_FULL_NAME.get(), &name)?;
+    let spot = field::OVERRIDE_TRAVERSE_START_POS_NAME.get();
+    f.link(change, spot, last, "Value")
+}
+
+/// Whether `node` reads the GameData entry `name`.
+fn reads(node: &Node, name: &str) -> bool {
+    let full = field::GAME_DATA_FULL_NAME.get();
+    (node.inputs.iter()).any(|i| i.name == full && i.value == Value::String(name.into()))
 }
 
 /// The node with a child plug on `node`.
@@ -74,5 +122,41 @@ mod tests {
         };
         assert!(!runs(field::ON_LOAD_GAME_SAVE_DATA_MODULE.get()));
         assert!(runs(field::AFTER_LOAD_SAVE_DATA_MODULE.get()));
+    }
+
+    #[test]
+    fn try_again_arrives_where_link_last_entered() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let g = Graph::parse(&kept(&romfs.read(&path()).unwrap()).unwrap()).unwrap();
+        let change = (g.nodes.iter()).find(|n| n.name == field::CHANGE_BANC_MODULE.get());
+        let spot = field::OVERRIDE_TRAVERSE_START_POS_NAME.get();
+        let input = (change.unwrap().inputs.iter())
+            .find(|i| i.name == spot)
+            .unwrap();
+        let [from] = &input.sources[..] else {
+            panic!("the spot has {} sources", input.sources.len());
+        };
+        let last = crate::rescue::last_start_pos();
+        assert!(reads(&g.nodes[from.node], &last));
+    }
+
+    #[test]
+    fn game_over_says_try_again_keeps_the_area() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let archives = crate::text::archives(&romfs).unwrap();
+        let rel = archives.into_iter().find(|r| r.contains("USen")).unwrap();
+        let data = crate::text::copied(&romfs.read(&rel).unwrap(), &rel, &caption()).unwrap();
+        let sarc = roead::sarc::Sarc::new(&data).unwrap();
+        let file = sarc.get_data(&format!("{TEXT}.msbt")).unwrap();
+        let msbt = ounce_formats::Msbt::parse(file).unwrap();
+        let parts = msbt.get(LINE).unwrap().unwrap();
+        assert!(
+            matches!(&parts[..], [ounce_formats::Part::Text(t)] if t == "Continue from this area."),
+            "{parts:?}"
+        );
     }
 }
