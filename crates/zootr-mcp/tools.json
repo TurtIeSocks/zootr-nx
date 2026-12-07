@@ -254,7 +254,7 @@
   },
   {
     "name": "face",
-    "description": "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Says whether he faces it and how far off it he stands.",
+    "description": "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Swimming at the surface, a short stroke forward first finds which way he faces, as the game's heading is stale in water. Says whether he faces it, how far off it he stands, and whether he swam.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -397,7 +397,7 @@
   },
   {
     "name": "item",
-    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was.",
+    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -409,7 +409,7 @@
           ]
         },
         "name": {
-          "description": "The item, as `find` of kind item gives it, or a start's word. For\nexample `slingshot`.",
+          "description": "The item, as `find` of kind item gives it, a start's word, or its\nplain name in any case. `kokiri-boots` takes off the boots Link\nwears. For example `slingshot` or `Iron Boots`.",
           "type": "string"
         }
       },
@@ -447,11 +447,11 @@
   },
   {
     "name": "ocarina",
-    "description": "Take the ocarina out and play a song. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved.",
+    "description": "Take the ocarina out and play a song. The Scarecrow's Song plays the melody the save recorded, and fails saying so when it recorded none. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved.",
     "inputSchema": {
       "$defs": {
         "Song": {
-          "description": "One of the twelve songs, in the songbook's order.",
+          "description": "One of the thirteen songs, in the songbook's order. The Scarecrow's Song plays the melody the save recorded.",
           "enum": [
             "zeldas-lullaby",
             "eponas-song",
@@ -464,7 +464,8 @@
             "serenade-of-water",
             "requiem-of-spirit",
             "nocturne-of-shadow",
-            "prelude-of-light"
+            "prelude-of-light",
+            "scarecrows-song"
           ],
           "type": "string"
         }

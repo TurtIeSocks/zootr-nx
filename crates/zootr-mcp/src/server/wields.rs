@@ -23,8 +23,9 @@ pub(super) const OCARINA: Tool = played!(ocarina, Role::Act, graced(ocarina::BUD
 /// `item`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Wielding {
-    /// The item, as `find` of kind item gives it, or a start's word. For
-    /// example `slingshot`.
+    /// The item, as `find` of kind item gives it, a start's word, or its
+    /// plain name in any case. `kokiri-boots` takes off the boots Link
+    /// wears. For example `slingshot` or `Iron Boots`.
     pub name: String,
     /// What to aim it at and fire: a placement's hash, a point `x,y,z`, or
     /// a name Link's map places once. A weapon alone. For example
@@ -42,7 +43,7 @@ pub struct Playing {
 #[tool_router(router = wields, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was."
+        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event) and how far off the look was."
     )]
     async fn item(
         &self,
@@ -71,7 +72,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Take the ocarina out and play a song. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved."
+        description = "Take the ocarina out and play a song. The Scarecrow's Song plays the melody the save recorded, and fails saying so when it recorded none. Says whether the game heard it (the prompt closed by itself, or a flag it set), whether it is in Link's songbook, the map it took him to, and the flags and named values that moved."
     )]
     async fn ocarina(
         &self,
@@ -178,6 +179,27 @@ mod tests {
         client.cancel().await.unwrap();
     }
 
+    /// A run's `iron boots` and `kokiri-boots` came back unnamed.
+    #[tokio::test]
+    async fn the_boots_by_a_players_words_reach_the_game() {
+        let (client, _world) = playing().await;
+        for name in ["iron boots", "Iron Boots", "kokiri-boots", "Kokiri Boots"] {
+            let said = call(&client, "item", json!({ "name": name })).await;
+            assert_ne!(said["kind"], "refused", "{name}: {said}");
+        }
+        client.cancel().await.unwrap();
+    }
+
+    /// A run found no Scarecrow's Song on the ocarina tool.
+    #[tokio::test]
+    async fn the_scarecrows_song_reaches_the_game() {
+        let (client, _world) = playing().await;
+        let args = json!({ "song": "scarecrows-song" });
+        let said = call(&client, "ocarina", args).await;
+        assert_ne!(said["kind"], "refused", "{said}");
+        client.cancel().await.unwrap();
+    }
+
     #[tokio::test]
     async fn each_act_reaches_the_game_unless_the_box_is_over_or_the_screen_busy() {
         gated(&acts()).await;
@@ -223,6 +245,7 @@ mod tests {
             item: "FakeSling".into(),
             equipped,
             zr: Some("FakeSling".into()),
+            boots: None,
             hit: aimed.as_ref().map(Aimed::hit),
             aimed,
         }

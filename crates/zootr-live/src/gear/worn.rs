@@ -1,0 +1,154 @@
+//! What Link wears: the tunic, and the boots, which the menu toggles. A
+//! on the pair he wears takes them off, back to his own Kokiri Boots,
+//! which no menu cell holds.
+
+use anyhow::{Result, ensure};
+
+use super::equip;
+use crate::dev::Dev;
+use crate::gamedata::GameData;
+use crate::known::{Name, actor};
+use crate::live::{self, Memory};
+use crate::play::Input;
+
+/// The tunic Link wears, by its armor's name (a String64).
+const TUNIC: &str = "#008d7f0c";
+/// The boots Link wears, by their armor's name (a String64), empty for his
+/// own (the save editor's Status panel reads the same).
+const BOOTS: &str = "#d107a85d";
+
+/// The word for Link's own boots: an item call of it takes off the pair he
+/// wears.
+pub const KOKIRI_BOOTS: &str = "kokiri-boots";
+/// How an answer names Link's own boots.
+const OWN: &str = "Kokiri Boots";
+
+/// The pairs the menu puts on.
+pub(super) const PAIRS: [&Name; 2] = [actor::ARMOR_ADULT_HEAVY_BOOT, actor::ARMOR_ADULT_HOVER_BOOT];
+
+/// A String64 of `PlayerStatus`, up to its first zero.
+fn string64<M: Memory>(dev: &Dev<M>, name: &str) -> Result<String> {
+    let (_, at, len) = live::locate(dev.game(), dev.global(), live::hash(name)?)?;
+    let bytes = dev.game().read(at, len)?;
+    let bytes = bytes.split(|&b| b == 0).next().unwrap_or_default();
+    Ok(String::from_utf8_lossy(bytes).into_owned())
+}
+
+/// What Link wears now: whether the Iron Boots are on, and the tunic.
+pub fn worn<M: Memory>(dev: &Dev<M>) -> Result<(bool, String)> {
+    Ok((dev.boots()?, string64(dev, TUNIC)?))
+}
+
+/// The pair of boots Link wears now, empty for his own.
+pub(super) fn boots<M: Memory>(dev: &Dev<M>) -> Result<String> {
+    string64(dev, BOOTS)
+}
+
+/// Whether `names` (an item call's) are boots.
+pub(super) fn is_boots(names: &[String]) -> bool {
+    names.iter().any(|n| PAIRS.iter().any(|p| p.get() == n))
+}
+
+/// The pair to press so Link wears what an item call asks, given the pair
+/// he wears (`worn`, empty for his own): `own` for [`KOKIRI_BOOTS`], else
+/// the first of `names`. None when he wears it already, as a second A
+/// would take them off.
+pub(super) fn press(own: bool, names: &[String], worn: &str) -> Option<String> {
+    match own {
+        true => (!worn.is_empty()).then(|| worn.to_owned()),
+        false => names.first().filter(|n| *n != worn).cloned(),
+    }
+}
+
+/// How an answer names the pair worn: his own by their name.
+pub(super) fn shown(worn: &str) -> &str {
+    match worn.is_empty() {
+        true => OWN,
+        false => worn,
+    }
+}
+
+/// The gear to put on or take off from the menu to `sink` or not, given
+/// what Link wears. A in the menu toggles the item under the cursor, and
+/// a give moves the cursor to it, so each one listed is a give and one
+/// press (other machine, 2026-11-17). Writing what he wears reads back
+/// set but changes nothing. The tunic goes first: a give at the floor,
+/// boots on, can fail. The Zora Tunic stays on after, as nothing needs
+/// it off.
+pub fn toggles(sink: bool, (boots, tunic): &(bool, String)) -> Vec<&'static Name> {
+    let mut toggle = Vec::new();
+    if sink && *tunic != **actor::ARMOR_ADULT_ZORA {
+        toggle.push(actor::ARMOR_ADULT_ZORA);
+    }
+    if sink != *boots {
+        toggle.push(actor::ARMOR_ADULT_HEAVY_BOOT);
+    }
+    toggle
+}
+
+/// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
+/// off.
+pub fn wear<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    gd: &GameData,
+    input: &mut I,
+    sink: bool,
+) -> Result<()> {
+    for armor in toggles(sink, &worn(dev)?) {
+        equip(dev, gd, input, armor)?;
+    }
+    let (boots, _) = worn(dev)?;
+    let stayed = if boots { "on" } else { "off" };
+    ensure!(boots == sink, "the Iron Boots stayed {stayed}");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_gear_that_must_change_is_toggled_tunic_first() {
+        let zora = actor::ARMOR_ADULT_ZORA.to_string();
+        let plain = "Armor_Adult_FakeTunic".to_string();
+        let both = vec![actor::ARMOR_ADULT_ZORA, actor::ARMOR_ADULT_HEAVY_BOOT];
+        assert_eq!(toggles(true, &(false, plain.clone())), both);
+        assert_eq!(
+            toggles(true, &(false, zora.clone())),
+            [actor::ARMOR_ADULT_HEAVY_BOOT]
+        );
+        assert!(
+            toggles(true, &(true, zora.clone())).is_empty(),
+            "a second A would take them off"
+        );
+        assert_eq!(
+            toggles(false, &(true, zora.clone())),
+            [actor::ARMOR_ADULT_HEAVY_BOOT]
+        );
+        assert!(toggles(false, &(false, plain)).is_empty());
+        assert!(
+            toggles(false, &(false, zora)).is_empty(),
+            "the tunic stays on"
+        );
+    }
+
+    /// A toggles, so a pair is pressed only to change what Link wears: a
+    /// run's second `iron-boots` took them off while saying "equipped".
+    #[test]
+    fn boots_are_pressed_only_to_change_the_pair_worn() {
+        let iron = actor::ARMOR_ADULT_HEAVY_BOOT.get();
+        let hover = actor::ARMOR_ADULT_HOVER_BOOT.get();
+        let pairs: Vec<String> = PAIRS.iter().map(|p| p.get().to_owned()).collect();
+        let asked = |n: &str| vec![n.to_owned()];
+        assert_eq!(press(false, &asked(iron), ""), Some(iron.into()));
+        assert_eq!(press(false, &asked(iron), iron), None, "on already");
+        assert_eq!(press(false, &asked(hover), iron), Some(hover.into()));
+        assert_eq!(press(true, &pairs, iron), Some(iron.into()), "off");
+        assert_eq!(press(true, &pairs, hover), Some(hover.into()), "off");
+        assert_eq!(press(true, &pairs, ""), None, "his own on already");
+        assert!(is_boots(&pairs) && is_boots(&asked(iron)));
+        assert!(!is_boots(&asked(actor::ARMOR_ADULT_ZORA.get())));
+        assert_eq!(shown(""), "Kokiri Boots");
+        assert_eq!(shown(iron), iron);
+    }
+}
