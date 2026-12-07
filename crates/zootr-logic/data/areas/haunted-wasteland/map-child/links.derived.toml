@@ -2,45 +2,90 @@
 
 [[link]]
 to = "b"
+needs = "longshot or hover-boots"
+via = "jump"
+why = "confirmed: back over the river of sand to the fortress's bank, the same ways"
+
+[[link]]
+to = "c"
+needs = "lens"
+via = "walk"
+why = "confirmed: across the desert to the Colossus, following the Phantom Guide the Lens shows"
+
+[[link]]
+to = "i"
+needs = "always"
+via = "climb"
+why = "confirmed: down the ladder 6423602840494597259 from the monument's floor to its basement"
+guess = true
+
+[[link]]
+from = "b"
+to = 2
+needs = "longshot or hover-boots"
+via = "jump"
+why = "confirmed: over the river of sand from the fortress's bank: the Longshot to the hook target on the far bank, or the Hover Boots over the quicksand"
+
+[[link]]
+from = "c"
+to = 2
+needs = "adult and lens"
+via = "walk"
+why = "confirmed: from the Colossus's end back into the desert, following the Phantom Guide the Lens shows; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
+
+[[link]]
+from = "c"
+to = "d"
 needs = "always"
 via = "drop"
 why = "drop 2.5 to 3.8 m"
 
 [[link]]
-to = "d"
+from = "c"
+to = "f"
 needs = "always"
 via = "drop"
 why = "drop 3.6 to 5.0 m"
 
 [[link]]
-to = "e"
+from = "c"
+to = "g"
 needs = "always"
 via = "drop"
 why = "drop 4.7 m"
 
 [[link]]
-to = "f"
+from = "c"
+to = "h"
 needs = "always"
 via = "drop"
 why = "drop 3.3 to 5.0 m"
 
 [[link]]
-from = "c"
-to = 2
+from = "e"
+to = "c"
 needs = "always"
 via = "drop"
 why = "drop 3.2 to 4.7 m"
 
 [[link]]
-from = "c"
-to = 2
+from = "e"
+to = "c"
 needs = "jump"
 via = "jump"
 why = "gap 1.2 to 2.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
-from = "c"
-to = "b"
+from = "e"
+to = "d"
 needs = "always"
 via = "drop"
 why = "drop 3.5 to 5.0 m"
+
+[[link]]
+from = "i"
+to = 2
+needs = "always"
+via = "climb"
+why = "confirmed: up the ladder 6423602840494597259 from the basement to the monument's floor"
+guess = true
