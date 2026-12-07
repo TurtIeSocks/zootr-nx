@@ -81,3 +81,27 @@ evidence = [
     "guide (raw/ign/grottos.md:253-257): under the black pillar on the cliff south of the bridge, the Silver Gauntlets' rock; inside, rushing water and three Octoroks, and Iron Boots open the chest under the water",
     "game data: the chest at 31.2, -22.6, 37.0 and the pool's surface (Land HidingHole WaterPlaneFlowing A 01) at -19.4",
 ]
+
+# Down the rock steps south of the bridge to the ledge under the black
+# Ganon pillar, where the silver rock covers the Octorok grotto. The
+# navmesh has the steps but derive joins none of them.
+[[link]]
+from = "12.9,96.8,15.3"
+to = "14.0234375,91.71289,43.777344"
+needs = "always"
+via = "walk"
+why = "rock steps lead from the road's edge south of the bridge down to the pillar's ledge, and Link walks them both ways"
+evidence = [
+    "play (2026-12-07, the maintainer, a screenshot): Link stands on the rock steps between the valley floor and the ledge with the black pillar and the signboard; she walked them down and back up",
+    "logic explain: the road's floor reaches 96.8 at 12.9, 15.3, above the steps' top at 95.5; the steps fall to the ledge (88 to 92) with no arc between them",
+]
+
+[[link]]
+from = "14.0234375,91.71289,43.777344"
+to = "12.9,96.8,15.3"
+needs = "always"
+via = "walk"
+why = "back up the same rock steps to the road"
+evidence = [
+    "play (2026-12-07, the maintainer, a screenshot): she walked the steps back up from the pillar's ledge",
+]
