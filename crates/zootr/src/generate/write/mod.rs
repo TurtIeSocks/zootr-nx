@@ -2,8 +2,10 @@
 
 mod banc;
 mod hook_flags;
+mod parts;
 
 use hook_flags::hook_flags;
+use parts::Parts;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -34,7 +36,7 @@ use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
     cows, cutscenes, dampe, day_skulltulas, dig, door, enemies, entrances, fish, foreign, gamedata,
     gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
-    map_copies, medallions, navi, notice, patch, picked, pickups, presets, rsdb, scrubs,
+    map_copies, medallions, navi, notice, patch, picked, pickups, presets, retry, rsdb, scrubs,
     sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests,
     twins, woods_tunnel,
 };
@@ -481,353 +483,13 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions(&new_game.entrances.spawns));
+    copies.push(crate::retry::caption());
     if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
         copies.push(crate::songbook::captions());
     }
     copies.push(crate::znx_menu::captions());
     let files = [page];
     text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
-}
-
-/// What `write_mod`'s passes share: the seed, and what's read and worked
-/// out for it once.
-struct Parts<'a> {
-    romfs: &'a Romfs,
-    drops: &'a HashMap<u64, Drop>,
-    new_game: &'a NewGame,
-    reads: Reads,
-    picked: Vec<picked::Holder>,
-    steps: pickups::steps::Steps,
-    /// What each fish shows, a step at a time.
-    fish: fish::Display,
-    /// Each holder whose step copies stand by their module's own gate, with
-    /// the program each waits on (`pickups::nodes::gates`).
-    gates: HashMap<u64, Vec<Op>>,
-    seats: pickups::seats::Seats,
-    /// Every placement copied from a holder's, by the one it copies: each
-    /// step's, then each boulder's seat.
-    copies: Vec<(u64, u64)>,
-    stand_ins: Vec<(u64, String)>,
-    /// Every dealt check, a kept item's too: its map's alternative needs it.
-    dealt: HashSet<u64>,
-    twins: Vec<twins::Twin>,
-    /// The scrubs that leave once they've sold.
-    gone: Vec<(u64, String)>,
-    /// The Red Rupee copies dealt.
-    rupees: Vec<String>,
-    /// Each enemy placement's drawn kind, when enemies shuffle.
-    enemies: crate::enemies::shuffle::EnemyMap,
-}
-
-/// Each holder whose step copies can stand by its module's own gate instead
-/// of a duplicated node (`pickups::nodes::gates`): one that lies until picked,
-/// and whose drop no event names and puts in place.
-///
-/// A thief's call picks which step's key to drop by a Switch on each step's
-/// BoolExp, and the flag that lets the key appear is set inside that very
-/// call. A step gated on it reads false at the Switch, so her call always
-/// drops the holder's own step: a key dealt 10 Arrows would hand a Red Rupee
-/// to a Link holding a bow, and one dealt the Hookshot a second Hookshot
-/// instead of the Longshot. The four Fortress keys keep their nodes.
-fn module_gates(
-    romfs: &Romfs,
-    gd: &GameData,
-    pieces: &[ItemCheck],
-    picked: &[picked::Holder],
-) -> Result<HashMap<u64, Vec<Op>>> {
-    Ok((pickups::nodes::gates(romfs, gd)?)
-        .into_iter()
-        .filter(|(hash, _)| {
-            (picked.iter()).any(|h| {
-                h.hash == *hash
-                    && matches!(h.after, picked::After::Taken(_))
-                    && !(pieces.iter()).any(|c| c.hash == *hash && pickups::is_named(c))
-            })
-        })
-        .collect())
-}
-
-impl<'a> Parts<'a> {
-    fn new(
-        romfs: &'a Romfs,
-        drops: &'a HashMap<u64, Drop>,
-        new_game: &'a NewGame,
-        reads: Reads,
-        gd: &GameData,
-    ) -> Result<Self> {
-        let pieces = &reads.pieces;
-        let mut picked = picked::holders(pieces, drops);
-        picked::hold(&mut picked, gd);
-        let gates = module_gates(romfs, gd, pieces, &picked)?;
-        let steps =
-            pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
-        let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
-        let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
-        let copies = [steps.copies.as_slice(), &seats.pairs].concat();
-        let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
-        let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
-            .map(|c| c.hash)
-            .collect();
-        let twins = twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?;
-        let gone = scrubs::gone(drops, new_game.scrubs);
-        Ok(Self {
-            romfs,
-            drops,
-            new_game,
-            reads,
-            picked,
-            steps,
-            fish,
-            gates,
-            seats,
-            copies,
-            stand_ins,
-            dealt,
-            twins,
-            gone,
-            rupees: ammo::copies(drops.values().map(|d| d.item.as_str())),
-            enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
-        })
-    }
-
-    /// The Bools the seed adds to GameData.
-    fn bools(&self, slots: &[shops::Slot], shelves: &shops::Shelves) -> Vec<String> {
-        let new_game = self.new_game;
-        let mut bools = cows::flags(&self.reads.cows);
-        bools.extend(fish::flags(&self.reads.fish));
-        bools.extend(picked::flags(&self.picked));
-        if new_game.shop_slots.is_some() {
-            bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
-            bools.extend(shelves.bools.iter().cloned());
-        }
-        bools.extend(gifts::flags(&new_game.on));
-        bools.extend(dampe::flags(self.drops));
-        bools.extend(crate::dream::flags(self.drops));
-        if new_game.enemies == crate::settings::Enemies::None {
-            bools.push(enemies::FLAG.into());
-        }
-        if new_game.fortress_keys.moved() {
-            bools.extend(carpenters::keys::flags());
-        }
-        if let Some(d) = &self.reads.doors {
-            bools.extend(d.flags.iter().cloned());
-        }
-        bools.extend(scrubs::flags(self.drops, new_game.scrubs));
-        bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
-        bools
-    }
-
-    /// The BoolExps the seed adds to GameData.
-    fn exps(&self, gd: &GameData, shelves: &shops::Shelves) -> Result<Vec<(String, Vec<Op>)>> {
-        let aliases = self.twins.iter().filter_map(twins::Twin::alias);
-        let mut exps: Vec<_> = aliases
-            .map(|(name, of)| (name, vec![Op::Bool(of)]))
-            .collect();
-        exps.extend(picked::exps(&self.picked, &self.stand_ins));
-        exps.extend(shelves.exps.iter().cloned());
-        exps.extend(self.steps.exps.iter().cloned());
-        exps.extend(self.fish.exps.iter().cloned());
-        exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
-        exps.extend(carpenters::valley::exps(gd)?);
-        exps.extend(crate::escape::exps(gd)?);
-        if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
-            exps.extend(shops::gate::exps());
-        }
-        Ok(exps)
-    }
-
-    /// Edit GameData's `root` for the seed, with `edits` (presets and
-    /// defaults) last. Returns the edits as `name: old -> new`.
-    fn game_data(
-        &self,
-        root: &mut Byml,
-        gd: &GameData,
-        slots: &[shops::Slot],
-        shelves: &shops::Shelves,
-        edits: &[String],
-    ) -> Result<Vec<String>> {
-        let new_game = self.new_game;
-        trade_chain::never_counting(root)?;
-        if new_game.on.contains(TRADE_CHAIN) {
-            trade_chain::by_pouch(root)?;
-        }
-        let defaults = presets::apply(gd, root, edits)?;
-        gamedata::add_bools(root, &self.bools(slots, shelves))?;
-        gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
-        gamedata::add_ints(root, &new_game.ints)?;
-        gamedata::add_exps(root, &self.exps(gd, shelves)?)?;
-        let mut keyed = picked::pairs(&self.picked);
-        keyed.extend(
-            self.copies
-                .iter()
-                .copied()
-                .filter(|&(of, _)| pickups::variants::canonical(of) == of),
-        );
-        keyed.extend(trap_chests::keyed(self.drops));
-        // Each silver rupee's spot copy is a pickup taken once, as its rupee.
-        keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
-        gamedata::add_keys(root, &keyed)?;
-        trap_chests::game_data(root, self.drops)?;
-        if new_game.breakables_respawn {
-            gamedata::respawn_on_load(root)?;
-        }
-        let fortress = new_game.fortress_keys.copies();
-        for (copy, template, _) in
-            &key_tints::made(new_game.key_modes().copies(), BOSS_COPIES, fortress)
-        {
-            let names = [copy.clone()];
-            gamedata::join_structs(root, template.get(), &names, &[gamedata::IS_GET])?;
-        }
-        if new_game.bombchus == Bombchus::Bag {
-            bombchu_bags::game_data(root)?;
-        }
-        crate::magic::meter::game_data(root)?;
-        if crate::beans::made(new_game.beans, self.drops.values().map(|d| d.item.as_str())) {
-            crate::beans::game_data(root)?;
-        }
-        if new_game.shuffle_kokiri_wallet {
-            starter_bags::wallet_game_data(root)?;
-        }
-        crate::power_bracelet::game_data(root)?;
-        crate::rescue::game_data(root)?;
-        crate::znx_menu::game_data(root)?;
-        crate::bronze_scale::game_data(root)?;
-        crate::rocs_feather::game_data(root)?;
-        let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
-        if !names.is_empty() {
-            gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
-        }
-        if new_game.bridge == Bridge::SixMedallions {
-            bridge::need_medallions(root)?;
-        }
-        if new_game.plant_beans {
-            crate::beans::plant(root)?;
-        }
-        Ok(defaults)
-    }
-
-    /// Write the seed's events, stand-ins and other files outside the maps.
-    /// Returns the fields the maps' actors take, and the ice traps' look.
-    fn assets(
-        &mut self,
-        builder: &mut ModBuilder,
-        shelves: &shops::Shelves,
-        tables: &mut standins::Tables,
-    ) -> Result<(Vec<String>, Option<LookSpec>, Vec<Cursor>)> {
-        let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
-        let mut fields = new_game.fields.clone();
-        let mut events = rsdb::Events::load(romfs)?;
-        steps::dev_event(&mut events)?;
-        crate::return_start::event(&mut events)?;
-        fields.extend(scrubs::fields(drops, new_game.scrubs));
-        scrubs::events(drops, new_game.scrubs, &mut events)?;
-        fields.extend(cows::fields(&self.reads.cows));
-        self.models(builder, tables)?;
-        cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
-        self.reads.twins.events(&mut events)?;
-        self.reads.levels.events(&mut events)?;
-        let look = if ice_traps::springs(new_game) {
-            ice_traps::event(&mut events)?;
-            ice_traps::sensor(romfs, builder, tables)?;
-            ice_traps::thaw(builder)?;
-            Some(ice_traps::look(romfs, builder)?)
-        } else {
-            None
-        };
-        if let Some(d) = &mut self.reads.doors {
-            entrances::reveal::events(&d.arrivals, &mut events)?;
-            entrances::landing::events(&d.fallbacks, &mut events)?;
-            entrances::reveal::retarget(&mut d.table, &d.arrivals)?;
-        }
-        events.write(builder)?;
-        let mut cursors = Vec::new();
-        if new_game.shop_slots.is_some() {
-            let (shelved, entries) = shops::write(romfs, builder, tables, shelves, new_game)?;
-            fields.extend(shelved);
-            cursors = entries;
-        }
-        if new_game.on.contains(GATE_SHOP_SHIELDS) {
-            shops::gate::write(romfs, builder, &shelves.sold)?;
-        }
-        if new_game.day_skulltulas {
-            day_skulltulas::write(romfs, builder)?;
-        }
-        sheik_crater::write(romfs, builder)?;
-        jabu_mouth::write(romfs, builder, new_game.on.contains(presets::JABU_OPEN))?;
-        woods_tunnel::write(romfs, builder)?;
-        let pieces = &self.reads.pieces;
-        fields.extend(pickups::write(
-            romfs, builder, tables, pieces, drops, new_game,
-        )?);
-        if new_game.fortress_keys.moved() {
-            let lines = Lines::of(new_game);
-            fields.extend(carpenters::keys::fields(romfs, pieces, drops, lines)?);
-        }
-        self.steps.write(romfs, builder)?;
-        held::write(romfs, builder, tables)?;
-        if new_game.freestanding {
-            goron_pot::write(romfs, builder, tables, drops, new_game)?;
-        }
-        let boots = Enabled::of(&new_game.on).boots();
-        if !boots.is_empty() {
-            ageless::gear::shortcut(tables, &boots)?;
-        }
-        crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
-        crate::escape::write(romfs, builder, tables)?;
-        // Last, so a look reads every model the seed makes.
-        self.fish.write(romfs, builder, tables)?;
-        tables.write(builder)?;
-        Ok((fields, look, cursors))
-    }
-
-    /// Write the item models the seed changes or adds, and their rows in
-    /// `tables`.
-    fn models(&self, builder: &mut ModBuilder, tables: &mut standins::Tables) -> Result<()> {
-        let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
-        // Before the stand-ins, so one holding bombchus copies the freed row,
-        // and one holding nuts or sticks the row that keeps its bag.
-        bombchus::write(builder, tables, new_game.bombchus)?;
-        if new_game.bombchus == Bombchus::Bag {
-            bombchu_bags::write(romfs, builder, tables)?;
-        }
-        starter_bags::write(romfs, new_game, builder, tables)?;
-        if crate::beans::made(new_game.beans, drops.values().map(|d| d.item.as_str())) {
-            crate::beans::write(romfs, builder, tables)?;
-        }
-        // Before the stand-ins, so one copying a magic item copies it apart.
-        crate::magic::write(romfs, builder, tables, !new_game.magic_with_first_item)?;
-        Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
-        // Before the stand-ins, which copy a song's model as it's shown.
-        let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
-        let items = drops.values().map(|d| d.item.as_str()).chain(shown);
-        medallions::write(romfs, builder, tables, items)?;
-        let fortress = new_game.fortress_keys.copies();
-        key_tints::write(
-            romfs,
-            builder,
-            tables,
-            BOSS_COPIES,
-            &new_game.key_modes(),
-            fortress,
-        )?;
-        if maps_move(new_game).dealt() {
-            map_copies::write(romfs, builder, tables)?;
-        }
-        crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
-        // One tag table for both: each adds its copies' rows.
-        let mut tags = crate::rsdb::Tags::load(romfs)?;
-        crate::marks::write(romfs, builder, tables, &mut tags)?;
-        crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
-        tags.write(builder)?;
-        foreign::write(
-            romfs,
-            builder,
-            tables,
-            &new_game.foreign,
-            &new_game.key_modes(),
-        )?;
-        ammo::write(romfs, builder, tables, &self.rupees)
-    }
 }
 
 /// Every seed deals boss key copies. A copy found in a chest that runs a
@@ -867,7 +529,6 @@ mod tests {
     use super::*;
     use crate::entrances::{Spawns, Start};
     use crate::known::actor;
-    use crate::pickups::{BOSS_HEARTS, FORTRESS_KEYS};
 
     /// A new file wakes in the bed unless its age starts elsewhere: an
     /// adult start, a rolled start, or a test's `--spawn` over both.
@@ -903,44 +564,6 @@ mod tests {
         let test = Some("FakeHill_Child/FakeTop");
         let booted = at(Era::Child, rolled, test);
         assert_eq!(booted.as_deref(), test, "a test's spawn wins");
-    }
-
-    /// A thief dealt ammo keeps its node, and a boss heart dealt the same
-    /// doesn't: her call names each step's key and picks one by its BoolExp,
-    /// and the flag that lets the key appear is set inside that call.
-    #[test]
-    fn a_called_holder_keeps_the_module_gate_out() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gd = GameData::load(&romfs).unwrap();
-        let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
-        let heart = 17948245526767051747;
-        let keys: Vec<ItemCheck> = FORTRESS_KEYS.checks(&romfs).unwrap();
-        let mut pieces: Vec<ItemCheck> = keys.clone();
-        pieces.extend(
-            BOSS_HEARTS
-                .checks(&romfs)
-                .unwrap()
-                .into_iter()
-                .filter(|c| c.hash == heart),
-        );
-        let drops: HashMap<u64, Drop> = (pieces.iter())
-            .map(|c| (c.hash, Drop::from(arrows.to_owned())))
-            .collect();
-        let picked = picked::holders(&pieces, &drops);
-        let gates = module_gates(&romfs, &gd, &pieces, &picked).unwrap();
-        assert!(
-            gates.contains_key(&heart),
-            "a heart dealt ammo stands on Gohma's own flag"
-        );
-        for key in &keys {
-            assert!(
-                !gates.contains_key(&key.hash),
-                "{} waits on her call",
-                key.hash
-            );
-        }
     }
 
     #[test]

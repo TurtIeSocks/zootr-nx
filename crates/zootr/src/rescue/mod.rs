@@ -61,6 +61,12 @@ const START: [&str; 3] = ["StartBanc", "StartPos", "StartBootEvent"];
 const COUNT: &str = "Count";
 const CHILD: &str = "Child";
 
+/// The spot of the last arrival that started, kept in the save: where
+/// Try Again brings Link back (`retry`).
+pub(crate) fn last_start_pos() -> String {
+    named(STRINGS[4])
+}
+
 fn named(name: &str) -> String {
     format!("{PREFIX}{name}")
 }
