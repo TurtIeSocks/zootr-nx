@@ -440,7 +440,12 @@ impl<'a> ModBuilder<'a> {
 
     /// Whether `path` has a RESTBL entry: a shipped file the game sizes.
     pub fn has_entry(&self, path: &str) -> bool {
-        self.restbl.get(path).is_some()
+        self.entry(path).is_some()
+    }
+
+    /// `path`'s RESTBL entry.
+    pub fn entry(&self, path: &str) -> Option<u32> {
+        self.restbl.get(path)
     }
 
     /// Give a new file inside a pack its RESTBL entry, sized from `like`, a

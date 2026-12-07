@@ -480,6 +480,42 @@ mod tests {
     }
 
     #[test]
+    fn a_steps_drop_is_charged_in_its_actors_restbl_entry() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = ROCKS.checks(&romfs).unwrap();
+        let rock = checks[0].hash;
+        let drops = HashMap::from([(rock, Drop::from(item::BOMB_BAG_SMALL.to_string()))]);
+        let dir = scratch::dir("zootr-step-entry");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = NewGame {
+            progressive: true,
+            ..NewGame::rings()
+        };
+        write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &new_game,
+        )
+        .unwrap();
+        let lines = crate::progressive::Lines::of(&new_game);
+        let moved = moved(&checks, &drops, lines);
+        let steps: Vec<_> = moved.iter().filter(|m| m.of == rock).collect();
+        let entry = |m: &Moved| {
+            let path = crate::standins::actor_path(&m.actor);
+            builder.entry(&path).expect("an entry")
+        };
+        let (first, top) = (entry(steps[0]), entry(steps[steps.len() - 1]));
+        // Bytes alone grew the chained step's entry by about half this,
+        // and the Mac build crashed parsing it.
+        assert!(first >= top + 256, "{first} against {top}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn a_loose_spot_swaps_its_actor_under_its_own_hash() {
         let Some(romfs) = dev_dump() else { return };
         let checks = LOOSE.checks(&romfs).unwrap();
