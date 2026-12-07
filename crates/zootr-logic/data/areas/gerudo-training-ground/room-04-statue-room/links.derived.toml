@@ -7,18 +7,28 @@ via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
+to = "b"
+needs = "(longshot) and (scarecrow)"
+via = "longshot"
+why = "longshot to target 6572899987226388103 from 14.5 to 18.3 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
+guess = true
+
+[[link]]
+from = "b"
 to = "3b"
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
 
 [[link]]
+from = "b"
 to = "8b"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
+from = "b"
 to = "8b"
 needs = "always"
 via = "jump"

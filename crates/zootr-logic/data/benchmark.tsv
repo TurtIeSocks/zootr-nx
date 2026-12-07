@@ -66,10 +66,13 @@ deku-tree	room-09-scrub-puzzle: check 729508615351641392	stricter	hazards
 deku-tree	room-09-scrub-puzzle: flag #d2f46f66	looser	enemies
 deku-tree	room-10-gohma-room: check 17948245526767051747	looser	enemies
 dodongos-cavern	room-01-main-hall: check 7524527082521156886	match	-
+dodongos-cavern	room-01-main-hall: link from b to 10b by Walk	looser	geometry
+dodongos-cavern	room-01-main-hall: link from b to 12 by Jump	looser	flags
 dodongos-cavern	room-01-main-hall: link from b to 12 by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link from b to 13 by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link from b to 13b by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link from b to 18 by Walk	looser	geometry
+dodongos-cavern	room-01-main-hall: link to 10 by Hover	looser	geometry
 dodongos-cavern	room-01-main-hall: link to 10b by Jump	looser	geometry
 dodongos-cavern	room-01-main-hall: link to 12 by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link to 13 by Walk	looser	geometry
@@ -84,12 +87,19 @@ dodongos-cavern	room-02-baby-dodongo-room: check 960362013021648957	looser	songs
 dodongos-cavern	room-02-baby-dodongo-room: flag #4b640f7e	looser	blocks
 dodongos-cavern	room-02-baby-dodongo-room: link to 9 by Jump	looser	geometry
 dodongos-cavern	room-02-baby-dodongo-room: link to 9 by Walk	looser	geometry
+dodongos-cavern	room-05-lower-lizalfos-room: link to 8 by Jump	looser	geometry
+dodongos-cavern	room-05-lower-lizalfos-room: link to 8 by Walk	looser	geometry
+dodongos-cavern	room-08-dodongo-torch-room: link to 5 by Jump	looser	geometry
+dodongos-cavern	room-08-dodongo-torch-room: link to 5 by Walk	looser	geometry
 dodongos-cavern	room-08-dodongo-torch-room: link to 9 by Hover	looser	flags
 dodongos-cavern	room-08-dodongo-torch-room: link to 9 by Jump	looser	flags
 dodongos-cavern	room-10-bomb-staircase: check 12253889300578348965	match	-
 dodongos-cavern	room-10-bomb-staircase: check 8470399761714006011	stricter	reach
+dodongos-cavern	room-10-bomb-staircase: link from b to 1b by Jump	looser	geometry
+dodongos-cavern	room-10-bomb-staircase: link from b to 1b by Walk	looser	geometry
 dodongos-cavern	room-10-bomb-staircase: link to 10b by Walk	looser	blocks
 dodongos-cavern	room-12-armos-room: flag #03061f09	looser	blocks
+dodongos-cavern	room-12-armos-room: link to 1b by Walk	looser	flags
 dodongos-cavern	room-13-blade-trap-room: check 10636680471375736003	match	-
 dodongos-cavern	room-13-blade-trap-room: check 11582649900854566065	looser	enemies
 dodongos-cavern	room-13-blade-trap-room: check 13297656785343605627	looser	enemies
@@ -104,9 +114,11 @@ dodongos-cavern	room-17-eye-switch-bridge: link to 13b by Walk	looser	enemies
 dodongos-cavern	room-19-block-room: flag #0fd4f9c9	looser	blocks
 dodongos-cavern	room-19-block-room: flag #6e5f3718	looser	blocks
 dodongos-cavern	room-22-king-dodongo-room: check 5936534468710061389	looser	enemies
+fire-temple	room-00-entrance: link to 1 by Walk	match	-
 fire-temple	room-00-entrance: link to 17 by Drop	looser	geometry
 fire-temple	room-00-entrance: link to 17 by Jump	looser	geometry
 fire-temple	room-00-entrance: link to 17 by Walk	looser	geometry
+fire-temple	room-01-lava-room: link to 0 by Walk	match	-
 fire-temple	room-01-lava-room: link to 19 by Jump	looser	songs
 fire-temple	room-01-lava-room: link to 19 by Walk	looser	songs
 fire-temple	room-02-darunia-door: check 15267562180962122590	looser	reach
@@ -118,13 +130,17 @@ fire-temple	room-03-lower-flare-dancer: flag #09efdbb8	match	-
 fire-temple	room-03-lower-flare-dancer: flag #bded4a86	match	-
 fire-temple	room-04-goron-fire-wall-cell: check 16785682308850448108	match	-
 fire-temple	room-05-boulder-maze: check 12751796212121957464	looser	blocks
+fire-temple	room-05-boulder-maze: link to 16 by Jump	looser	geometry
+fire-temple	room-05-boulder-maze: link to 16 by Walk	looser	geometry
 fire-temple	room-06-eye-switch-room: link to 16 by Jump	looser	flags
+fire-temple	room-06-eye-switch-room: link to 16 by Walk	stricter	flags
 fire-temple	room-10-fire-wall-maze: link to 21 by Hover	looser	geometry
 fire-temple	room-10-fire-wall-maze: link to 21 by Jump	looser	geometry
 fire-temple	room-10-fire-wall-maze: link to 21 by Walk	looser	geometry
 fire-temple	room-10-fire-wall-maze: link to 24 by Drop	looser	blocks
 fire-temple	room-10-fire-wall-maze: link to 24 by Walk	looser	blocks
 fire-temple	room-13-hammer-chest-room: check 12083259659219538030	match	-
+fire-temple	room-16-compass-room: check 16713240760352215634	looser	flags
 fire-temple	room-18-flying-tile-room: check 14706322686481615109	stricter	enemies
 fire-temple	room-19-like-like-room: check 6789992996625105554	stricter	enemies
 fire-temple	room-21-block-push-room: link to 10 by Hover	looser	geometry
@@ -152,6 +168,7 @@ forest-temple	room-12-vine-courtyard: link to 12b by Climb	looser	flags
 forest-temple	room-12-vine-courtyard: link to 12b by Drop	looser	flags
 forest-temple	room-12-vine-courtyard: link to 12d by Walk	looser	geometry
 forest-temple	room-12-vine-courtyard: link to 5 by Jump	looser	geometry
+forest-temple	room-12-vine-courtyard: link to 6 by Walk	looser	geometry
 forest-temple	room-14-map-courtyard: link to 15 by Climb	looser	flags
 forest-temple	room-14-map-courtyard: link to 15 by Drop	looser	flags
 forest-temple	room-15-well: check 6449977980406424425	looser	flags
@@ -178,12 +195,14 @@ gerudo-training-ground	room-02-boulder-room: link to 3 by Hover	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Jump	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Walk	looser	reach
 gerudo-training-ground	room-03-wolfos-room: flag #9961be86	looser	hazards
-gerudo-training-ground	room-04-statue-room: link to 8b by Jump	looser	flags
-gerudo-training-ground	room-04-statue-room: link to 8b by Walk	looser	flags
+gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
+gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
 gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	songs
 gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
+gerudo-training-ground	room-08-central-maze: link from b to 4b by Jump	looser	flags
+gerudo-training-ground	room-08-central-maze: link from b to 4b by Walk	looser	flags
 gerudo-training-ground	room-09-underwater-room: check 3717705376223508790	looser	songs
 gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	looser	blocks
 gerudo-valley	map-adult: check 13612880783193811229	looser	blocks
@@ -298,10 +317,14 @@ shadow-temple	room-05-beamos-junction: link to 6 by Walk	stricter	hazards
 shadow-temple	room-05-beamos-junction: link to 7 by Walk	stricter	hazards
 shadow-temple	room-06-spinning-blade-room: link to 17 by Ride	match	-
 shadow-temple	room-08-guillotine-corridor: link to 9 by Ride	match	-
+shadow-temple	room-09-guillotine-hall: link from c to 12 by Jump	looser	geometry
+shadow-temple	room-09-guillotine-hall: link from c to 12 by Walk	looser	geometry
 shadow-temple	room-09-guillotine-hall: link to 8 by Ride	match	-
 shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
+shadow-temple	room-12-invisible-spikes: link to 9c by Jump	looser	geometry
+shadow-temple	room-12-invisible-spikes: link to 9c by Walk	looser	geometry
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
 shadow-temple	room-16-gibdo-room: link to 17 by Ride	match	-
 shadow-temple	room-17-boat-room: check 1269682677594157588	looser	songs
@@ -335,6 +358,7 @@ spirit-temple	room-06-lizalfos-sun-room: flag #392e5cd9	looser	flags
 spirit-temple	room-07-statue-hall: check 5086449036385341804	stricter	reach
 spirit-temple	room-07-statue-hall: flag #e9f2539b	looser	blocks
 spirit-temple	room-07-statue-hall: link from b to 18 by Jump	looser	flags
+spirit-temple	room-07-statue-hall: link to 4 by Climb	looser	geometry
 spirit-temple	room-09-sun-block-room: flag #834c77fa	looser	blocks
 spirit-temple	room-10-sun-block-alcove: check 10127391959410674946	match	-
 spirit-temple	room-13-adult-junction: flag #918ed889	looser	enemies
@@ -347,7 +371,11 @@ spirit-temple	room-21-upper-anubis-room: link to 22 by Jump	looser	flags
 spirit-temple	room-27-moving-wall-room: check 12710212233257432556	looser	enemies
 spirit-temple	room-27-moving-wall-room: check 5898541057490100836	looser	enemies
 spirit-temple	room-27-moving-wall-room: link to 28 by Walk	looser	enemies
+spirit-temple	room-30-mirror-hall: link to 31 by Hover	looser	geometry
+spirit-temple	room-30-mirror-hall: link to 31 by Jump	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: flag #79d251c2	looser	blocks
+spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Hover	looser	geometry
+spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Jump	looser	geometry
 spirit-temple	room-33-twinrova-room: check 4720088048159616469	looser	other
 water-temple	room-00-lobby: link to 24 by Jump	looser	geometry
 water-temple	room-00-lobby: link to 4 by Drop	looser	songs

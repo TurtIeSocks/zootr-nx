@@ -1,0 +1,11 @@
+# Settled by game data and the guides.
+
+# The walkway round the room's rim, 8 m over the ring floor Link enters on.
+[[part]]
+key = "b"
+at = "-2.4,105.98,-63.0"
+why = "the y 106 walkway round the rim, with the doors to the maze's catwalk and the Wolfos room's ledge: 8 m over the ring floor (y 98) the hammer room's door opens on"
+evidence = [
+    "logic explain: faces 452, 1098, 4725 and 4959 (y 105.98) are part 431, apart from the ring floor's part 317 (faces 1052 and 2382 to 2393, y 97.98)",
+    "guides (raw/ign/gerudo-training-ground.md:122, raw/game8/gerudo-training-ground.md:97, raw/zeldadungeon/gerudo-training-ground.md:91-95): from the floor, Link reaches the walkway's door by the Scarecrow's Song and the Hookshot",
+]

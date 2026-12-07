@@ -14,21 +14,21 @@ why = "walk, 1 edges"
 
 [[link]]
 from = "b"
-to = 4
+to = 8
+needs = "always"
+via = "drop"
+why = "drop 2.1 m"
+
+[[link]]
+from = "b"
+to = "4b"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
 from = "b"
-to = 4
+to = "4b"
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m)"
-
-[[link]]
-from = "b"
-to = 8
-needs = "always"
-via = "drop"
-why = "drop 2.1 m"
