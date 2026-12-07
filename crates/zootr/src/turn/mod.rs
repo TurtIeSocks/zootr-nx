@@ -94,7 +94,9 @@ pub fn hold(session: &str) -> Result<()> {
 }
 
 /// [`hold`] for a command that only reads the game: the hold's lease
-/// isn't renewed, so reads alone never keep a game from the queue.
+/// isn't renewed, so reads alone never keep a game from the queue. A
+/// named session may also read the game the maintainer plays, holding
+/// nothing (maintainer, 2026-12-07).
 pub fn sees(session: &str) -> Result<()> {
     holds(session, true)
 }
@@ -118,7 +120,11 @@ fn checked(session: &str, look: bool) -> Result<()> {
             Renewed::Unreached(e) => eprintln!("{e:#}: going by the local turn"),
         }
     }
-    Turn::load()?.ensure_held(session)
+    let turn = Turn::load()?;
+    match look && turn.player == Some(Player::Maintainer) {
+        true => Ok(()),
+        false => turn.ensure_held(session),
+    }
 }
 
 /// What the queue `turn` says to `session`'s hold of this machine's game,
