@@ -5,6 +5,7 @@ use core::sync::atomic::Ordering;
 
 use super::rt::{memcpy, memset};
 use super::{at, func, level_for, name, owned, shared};
+use crate::rescue::ARRIVAL;
 use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
@@ -75,6 +76,10 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: usize) {
         return;
     }
     let outcome = match Ask::from_word(mail.ask) {
+        Some(Ask::Where) => unsafe { locate(mail, actor) },
+        // A request in an arrival's black beats the arrival to the event
+        // manager, and the arrival never starts (#1090).
+        _ if unsafe { arriving(main, o) } => Outcome::Loading,
         // Answered by the swap's last step, frames later.
         Some(Ask::AgeHere) => match unsafe { super::swap::start(main, o, mail, actor) } {
             Some(refused) => refused,
@@ -88,12 +93,22 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: usize) {
         Some(Ask::GiveLevel) => unsafe { give(main, o, mail, actor, true) },
         Some(Ask::Play) => unsafe { play(main, o, mail, actor) },
         Some(Ask::Warp) => unsafe { warp(main, o, mail, actor) },
-        Some(Ask::Where) => unsafe { locate(mail, actor) },
         Some(Ask::Notice) => unsafe { notice(main, o, mail, actor) },
         None => Outcome::Unknown,
     };
     mail.outcome.store(outcome as u32, Ordering::Relaxed);
     mail.answered.store(asked, Ordering::Release);
+}
+
+/// The event manager's reserved arrival name, empty once it starts.
+pub(super) unsafe fn arrival(events: usize) -> Option<*mut u8> {
+    unsafe { at(events, ARRIVAL) }.map(|p| p as *mut u8)
+}
+
+/// An arrival is reserved and hasn't started: the black after a load.
+unsafe fn arriving(main: usize, o: &Offsets) -> bool {
+    let name = unsafe { single(main, o.events) }.and_then(|e| unsafe { arrival(e) });
+    name.is_some_and(|p| unsafe { *p } != 0)
 }
 
 /// Whether `actor` is Link. See [`player`].
