@@ -1,0 +1,13 @@
+# The Gold Skulltula up the western wall past the bridge. The guides
+# stand on a ledge under it, which the derive puts in no room.
+[[check]]
+hash = 9450239379321634455
+part = "e"
+needs = "kill-gold-skulltula-far"
+why = "from the ledge 4.2 m under the Skulltula (74.9, 125.3, -50.1), a step off the path to the Domain (part e), the Hookshot kills it and brings its token back"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-river.md:35): after crossing the bridge, just before the pathway to Zora's Domain, the Gold Skulltula is up the western wall; step on the ledge and use your Hookshot",
+    "Archipelago: this Skulltula's rule asks can_use(Hookshot) at night; Ship the same",
+    "game data: the Skulltula at 76.3, 126.8, -46.4; logic explain finds a walk floor 4.2 m from it at 74.9, 125.3, -50.1 in no room, and the derive's nearest part floor 13.5 m off",
+]

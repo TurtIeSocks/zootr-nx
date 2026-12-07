@@ -802,7 +802,8 @@ pub(super) mod tests {
                 "market",
                 "sacred-forest-meadow",
                 "zora-domain",
-                "zora-fountain"
+                "zora-fountain",
+                "zora-river"
             ]
         );
         assert!(

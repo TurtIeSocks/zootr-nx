@@ -1,0 +1,67 @@
+# The adult's river, until a playtest walks it.
+
+# Hover Boots from the waterfall's path to the heart piece's platform by
+# the Domain.
+[[link]]
+from = "116.97,123.2,-53.32"
+to = "98.39,120.04,-61.38"
+needs = "hover-boots"
+via = "hover"
+why = "the Hover Boots carry the adult from the waterfall's path (3 m up, 20 m off) to the heart piece's platform"
+guess = true
+evidence = [
+    "guide (raw/game8/zora-s-river.md:51): you may also use the Hover Boots as adult Link to collect this",
+    "Archipelago: ZR Near Domain Freestanding PoH asks the Hover Boots for the adult; Ship the same",
+]
+
+# Through the Zora gateway on the river path (Gate A 02 and A 03 at
+# 12.2, 106.1, -25.9). Its stairs are the actor's collision, not the
+# navmesh, which stops 1 m short on each side at the same height.
+[[link]]
+from = "11.8,106.5,-27.9"
+to = "12.7,106.51,-27.4"
+needs = "always"
+via = "walk"
+why = "up the river path through the Zora gateway: its stairs (StairStep and StairSlope in the gate's pack) join two floors level within 0.01 m, 1 m apart"
+guess = true
+evidence = [
+    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes; logic explain finds the floor below at 11.8, 106.50, -27.9 and the bank path at 12.7, 106.51, -27.4",
+    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
+]
+
+[[link]]
+from = "12.7,106.51,-27.4"
+to = "11.8,106.5,-27.9"
+needs = "always"
+via = "walk"
+why = "back down the river path through the Zora gateway"
+guess = true
+evidence = [
+    "game data: the same gateway's stairs, both floors at y 106.5",
+]
+
+# Behind the waterfall to Zora's Domain. Zelda's Lullaby parts the
+# waterfall; the entrance's stairs (Land ZoraRiver VillageEntrance A 01)
+# are actor collision, so the navmesh leaves a level 5 m gap.
+[[link]]
+from = "134.1,130.26,-41.5"
+to = "139.4,130.23,-41.2"
+needs = "setting:open-waterfall or zeldas-lullaby"
+via = "walk"
+why = "Zelda's Lullaby on the platform parts the waterfall, and Link walks over the entrance's stairs behind it to the Domain's door"
+guess = true
+evidence = [
+    "game data: Land ZoraRiver VillageEntrance A 01 at 139.7, 130.3, -40.8 carries StairStep and StairSlope shapes; logic explain finds the platform's edge at 134.1, 130.26, -41.5 and the floor behind the waterfall at 139.4, 130.23, -41.2",
+    "Archipelago: ZR Behind Waterfall asks to play Zelda's Lullaby; main's hand exit from the river to the Domain asked open-waterfall or Zelda's Lullaby",
+]
+
+[[link]]
+from = "139.4,130.23,-41.2"
+to = "134.1,130.26,-41.5"
+needs = "always"
+via = "walk"
+why = "out from behind the waterfall onto the platform"
+guess = true
+evidence = [
+    "Archipelago: ZR Behind Waterfall exits to Zora River with True",
+]
