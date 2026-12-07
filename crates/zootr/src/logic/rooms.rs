@@ -685,4 +685,54 @@ mod tests {
             assert!(eras.contains(&Era::Adult), "{rupee}: {eras:?}");
         }
     }
+
+    /// The Nocturne of Shadow lands on the graveyard's pad ledge, and Link
+    /// walks off its west end into the graveyard and on to Kakariko, with
+    /// no Roc's Feather (playtest 2026-12-07: a child started at the
+    /// Colossus's pad with jumping shuffled, warped there with only an
+    /// ocarina and the song, and took a Kakariko crate). Each age starts at
+    /// the Colossus's pad, which no walk leaves for Kakariko.
+    #[test]
+    fn the_nocturne_reaches_kakariko_with_jumping_shuffled() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::{flag, item, map};
+        use crate::settings::{SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM, SONGS};
+        let book = crate::rules::Book::load().unwrap();
+        let picks =
+            [SONGS, SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM].map(|s| (s.into(), true.into()));
+        let settings = crate::settings::favorites::randomizer_and(picks.into());
+        let pad = |era: Era| crate::entrances::Start {
+            map: match era {
+                Era::Child => map::DESERT_COLOSSUS_CHILD,
+                Era::Adult => map::DESERT_COLOSSUS_ADULT,
+            }
+            .to_string(),
+            spot: flag::SPIRIT_REQUIEM.to_string(),
+            warp: true,
+            name: "the Colossus".into(),
+        };
+        for (era, village) in [
+            (Era::Child, map::KAKARIKO_VILLAGE_CHILD),
+            (Era::Adult, map::KAKARIKO_VILLAGE_ADULT),
+        ] {
+            let mut new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            new_game.age = era;
+            new_game.entrances.spawns.child = pad(Era::Child);
+            new_game.entrances.spawns.adult = pad(Era::Adult);
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let ctx = crate::rules::Ctx::new(&new_game);
+            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let village = (village.to_string(), era);
+            let reached = |items: &[&crate::known::Name]| {
+                let mut have = crate::fill::start(&new_game);
+                items.iter().for_each(|i| have.add(i.get()));
+                world.reach(&have).contains(&village)
+            };
+            assert!(!reached(&[item::OCARINA_FAIRY]), "{era}");
+            let song = [item::OCARINA_FAIRY, item::MELODY_SHADOW_NOCTURNE];
+            assert!(reached(&song), "{era}");
+        }
+    }
 }
