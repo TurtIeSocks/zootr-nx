@@ -25,7 +25,7 @@ vi.mock("@/bindings", () => ({
     status: async () => ({ status: "ok", data: { game: true, targets: [] } }),
     history: async () => ({
       status: "ok",
-      data: { installed: null, entries: [] },
+      data: { installed: null, entries: [], ap_refresh: false },
     }),
   },
 }));

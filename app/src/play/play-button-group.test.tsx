@@ -15,6 +15,7 @@ import { PlayButtonGroup } from "@/play/play-button-group";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
+import { summary } from "@/test/fixtures";
 
 // The step log's channel, which needs the app's window.
 vi.mock("@tauri-apps/api/core", () => ({
@@ -26,6 +27,11 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useSeeds.setPath("status", { game: true, targets: [] });
+  useSeeds.setPath("history", {
+    installed: null,
+    entries: [],
+    ap_refresh: false,
+  });
 });
 
 /** Renders the group with targets named `names`. */
@@ -130,7 +136,7 @@ function rebuildAndPlay(
   });
   vi.spyOn(commands, "history").mockResolvedValue({
     status: "ok",
-    data: { installed: null, entries: [] },
+    data: { installed: null, entries: [], ap_refresh: false },
   });
   vi.spyOn(commands, "rebuild").mockResolvedValue(answer);
   const play = vi
@@ -154,6 +160,65 @@ test("a rebuild that leaves the build stale shows why and doesn't play", async (
     "FakeOne's rebuild command finished, but the build still doesn't have the installed hook patch";
   const play = rebuildAndPlay({ status: "error", error: still });
   expect(await screen.findByText(still)).toBeTruthy();
+  expect(play).not.toHaveBeenCalled();
+});
+
+/** An AP seed another version installed, so Play reinstalls it first.
+ * The reinstall answers `answer`, then status reads with FakeOne `after`.
+ * Returns the play spy. */
+function playAfterReinstall(
+  answer: { status: "ok"; data: null } | { status: "error"; error: string },
+  after: Build = { status: { kind: "current" }, text: null, command: true },
+) {
+  vi.spyOn(commands, "install").mockResolvedValue(answer);
+  vi.spyOn(commands, "status").mockResolvedValue({
+    status: "ok",
+    data: {
+      game: true,
+      targets: [
+        {
+          name: "FakeOne",
+          app: true,
+          mod_dir: true,
+          running: false,
+          build: after,
+        },
+      ],
+    },
+  });
+  vi.spyOn(commands, "history").mockResolvedValue({
+    status: "ok",
+    data: { installed: null, entries: [], ap_refresh: false },
+  });
+  const play = vi
+    .spyOn(commands, "play")
+    .mockResolvedValue({ status: "ok", data: null });
+  built({ status: { kind: "current" }, text: null, command: true });
+  useSeeds.setPath("history", {
+    installed: summary({ id: 7, ap_slot: "FakeSlot" }),
+    entries: [],
+    ap_refresh: true,
+  });
+  show("FakeOne");
+  fireEvent.click(screen.getByRole("button", { name: "Play FakeOne" }));
+  return play;
+}
+
+test("Play reinstalls an AP seed another version installed, then plays", async () => {
+  const play = playAfterReinstall({ status: "ok", data: null });
+  await waitFor(() => expect(play).toHaveBeenCalledWith("FakeOne"));
+  expect(commands.install).toHaveBeenCalledWith(7, expect.anything());
+});
+
+test("a reinstall that fails shows why and doesn't play", async () => {
+  const play = playAfterReinstall({ status: "error", error: "FakeReason" });
+  expect(await screen.findByText("FakeReason")).toBeTruthy();
+  expect(play).not.toHaveBeenCalled();
+});
+
+test("a reinstall that leaves the build stale asks to rebuild", async () => {
+  const play = playAfterReinstall({ status: "ok", data: null }, STALE);
+  expect(await screen.findByText("Rebuild FakeOne first?")).toBeTruthy();
   expect(play).not.toHaveBeenCalled();
 });
 

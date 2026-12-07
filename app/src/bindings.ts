@@ -2504,6 +2504,12 @@ export type View = {
 	entries: Summary[],
 	/**  Seeds a newer build saved that this one can't read. */
 	unread?: Unread | null,
+	/**
+	 *  The installed seed is from Archipelago and another version installed
+	 *  it, under the AP contract this one carries on: Play reinstalls it
+	 *  first, so its mod is this version's.
+	 */
+	ap_refresh: boolean,
 };
 
 /**  Link arrived in a map the installed seed's timeline hadn't just had. */

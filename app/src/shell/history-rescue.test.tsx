@@ -16,7 +16,7 @@ const setAside = vi.fn(async () => ({
 const reveal = vi.fn(async () => ({ status: "ok", data: null }));
 const history = vi.fn(async () => ({
   status: "ok",
-  data: { installed: null, entries: [] },
+  data: { installed: null, entries: [], ap_refresh: false },
 }));
 
 vi.mock("@/bindings", () => ({

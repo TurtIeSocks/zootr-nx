@@ -31,7 +31,7 @@ The `.apznx` in the host's `.zip` and the one on the room page are the same seed
 
 ## Updating partway through a game
 
-Each release carries an AP contract number, which changes only when a release changes what a game in progress relies on: its checks, its items or the save. An update with the same number carries your game on. Install it, reinstall your seed from History, and keep playing. An update with another number can't, and the update notice says so before you install it: finish the game first, or keep your version for it.
+Each release carries an AP contract number, which changes only when a release changes what a game in progress relies on: its checks, its items or the save. An update with the same number carries your game on. Install it and press Play: the app reinstalls your seed for the new version first. An update with another number can't, and the update notice says so before you install it: finish the game first, or keep your version for it.
 
 A seed made before releases carried the number opens only on the version that made it.
 

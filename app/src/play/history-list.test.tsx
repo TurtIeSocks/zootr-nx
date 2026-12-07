@@ -55,7 +55,7 @@ const seeds = (
 
 function show(entries: Summary[], installed: Summary | null = null) {
   useConfig.setPath("config", full({}));
-  useSeeds.setPath("history", { installed, entries });
+  useSeeds.setPath("history", { installed, entries, ap_refresh: false });
   useUi.setPath("play", { tab: null, history: "all" });
   render(<HistoryList />);
 }
