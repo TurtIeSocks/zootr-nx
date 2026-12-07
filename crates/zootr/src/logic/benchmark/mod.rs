@@ -16,8 +16,8 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::Romfs;
 
 use super::nothing::{self, Set};
-use crate::rules::rooms::{Overruled, place_of};
-use crate::rules::{Book, Ctx, Have, Need, parse};
+use crate::rules::rooms::{Overruled, Room, place_of};
+use crate::rules::{Book, Ctx, Expr, Have, Need, parse};
 use crate::settings::NewGame;
 use crate::world::Era;
 
@@ -55,6 +55,25 @@ impl Verdict {
             Verdict::Stricter => "stricter",
         }
     }
+
+    /// Looser where derive reaches more anywhere, else stricter where it
+    /// reaches less, else a match.
+    fn of(looser: bool, stricter: bool) -> Verdict {
+        match (looser, stricter) {
+            (true, _) => Verdict::Looser,
+            (false, true) => Verdict::Stricter,
+            (false, false) => Verdict::Match,
+        }
+    }
+
+    /// What derive lacks, from the words as written: none for a match.
+    fn cause(self, hand: &Expr, derived: &Expr) -> Option<Cause> {
+        match self {
+            Verdict::Match => None,
+            Verdict::Looser => Some(Cause::of(hand, derived)),
+            Verdict::Stricter => Some(Cause::of(derived, hand)),
+        }
+    }
 }
 
 /// One hand entry at one leaf, against the derived entry it replaced.
@@ -79,9 +98,20 @@ pub fn ctx(romfs: &Romfs) -> Result<Ctx> {
     Ok(ctx.with_defeats(romfs)?.unwrap_or(ctx))
 }
 
-/// Every row, by place, then key; only `place`'s when it names one.
-pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
-    let mut by_key: BTreeMap<(String, String), Row> = BTreeMap::new();
+/// A hand entry the benchmark judges, with its room.
+struct Judged<'b> {
+    /// Its place's folder under `areas/`.
+    place: String,
+    /// Its leaf's folder and its key there.
+    key: String,
+    room: &'b Room,
+    entry: &'b Overruled,
+}
+
+/// Every hand entry the benchmark judges, room by room; only `place`'s
+/// when it names one.
+fn judged<'b>(book: &'b Book, place: Option<&str>) -> Result<Vec<Judged<'b>>> {
+    let mut out = vec![];
     for room in &book.rooms {
         let folder = (place_of(&book.places, &room.node))
             .with_context(|| format!("{} is in no place", room.leaf))?;
@@ -89,36 +119,48 @@ pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
             continue;
         }
         let leaf = room.leaf.rsplit('/').next().unwrap_or(&room.leaf);
-        let eras = eras(&room.node);
         // Place-level entries are left out.
         let top = format!("{}/", folder.path());
         let rooms = (room.overruled.iter()).filter(|o| {
             let dir = o.origin.path.rsplit_once('/').map_or("", |(d, _)| d);
             format!("{dir}/") != top
         });
-        for o in rooms {
-            let row =
-                row(book, ctx, &eras, o).with_context(|| format!("{}: {}", o.origin, o.key))?;
-            let row = Row {
-                place: folder.folder.clone(),
-                key: format!("{leaf}: {}", o.key),
-                ..row
-            };
-            // A check in two parts is one row: the worse of the two.
-            let slot = (row.place.clone(), row.key.clone());
-            match by_key.get(&slot) {
-                Some(had) if worse(had.verdict) >= worse(row.verdict) => {}
-                _ => {
-                    by_key.insert(slot, row);
-                }
-            }
-        }
+        out.extend(rooms.map(|entry| Judged {
+            place: folder.folder.clone(),
+            key: format!("{leaf}: {}", entry.key),
+            room,
+            entry,
+        }));
     }
     if let Some(p) = place
-        && by_key.is_empty()
+        && out.is_empty()
         && !book.places.iter().any(|q| q.folder == p)
     {
         bail!("no place `{p}` under areas/");
+    }
+    Ok(out)
+}
+
+/// Every row, by place, then key; only `place`'s when it names one.
+pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
+    let mut by_key: BTreeMap<(String, String), Row> = BTreeMap::new();
+    for j in judged(book, place)? {
+        let o = j.entry;
+        let row = row(book, ctx, &eras(&j.room.node), o)
+            .with_context(|| format!("{}: {}", o.origin, o.key))?;
+        let row = Row {
+            place: j.place,
+            key: j.key,
+            ..row
+        };
+        // A check in two parts is one row: the worse of the two.
+        let slot = (row.place.clone(), row.key.clone());
+        match by_key.get(&slot) {
+            Some(had) if worse(had.verdict) >= worse(row.verdict) => {}
+            _ => {
+                by_key.insert(slot, row);
+            }
+        }
     }
     Ok(by_key.into_values().collect())
 }
@@ -148,12 +190,7 @@ fn row(book: &Book, ctx: &Ctx, eras: &[Era], o: &Overruled) -> Result<Row> {
     let verdict = verdict(&hand, &derived, eras)?;
     // Causes read the words as written: `event:` and `beat:`, not the
     // names they stand for.
-    let (hand_words, derived_words) = (parse(&o.needs)?, parse(&o.derived.0)?);
-    let cause = match verdict {
-        Verdict::Match => None,
-        Verdict::Looser => Some(Cause::of(&hand_words, &derived_words)),
-        Verdict::Stricter => Some(Cause::of(&derived_words, &hand_words)),
-    };
+    let cause = verdict.cause(&parse(&o.needs)?, &parse(&o.derived.0)?);
     Ok(Row {
         place: String::new(),
         key: String::new(),
@@ -172,11 +209,7 @@ pub fn verdict(hand: &Need, derived: &Need, eras: &[Era]) -> Result<Verdict> {
         looser |= !implies(derived, hand, era)?;
         stricter |= !implies(hand, derived, era)?;
     }
-    Ok(match (looser, stricter) {
-        (true, _) => Verdict::Looser,
-        (false, true) => Verdict::Stricter,
-        (false, false) => Verdict::Match,
-    })
+    Ok(Verdict::of(looser, stricter))
 }
 
 /// Whether every set that meets `a` at `era` meets `b`. Needs only grow
@@ -257,6 +290,57 @@ fn ways(need: &Need, era: Era) -> Result<Vec<Set>> {
         }
     };
     Ok(out)
+}
+
+/// The least to take from everything so `need` is unmet at `era`: one
+/// thing short of each of its [`ways`]. Each is a set Link holds fewer of
+/// than it counts, and none of its flags.
+fn short_of(need: &Need, era: Era) -> Result<Vec<Set>> {
+    let mut out = vec![Set::default()];
+    for way in ways(need, era)? {
+        let mut next = vec![];
+        for short in out {
+            if misses(&short, &way) {
+                next.push(short);
+                continue;
+            }
+            for (a, &n) in &way.items {
+                let mut more = short.clone();
+                let count = more.items.entry(a.clone()).or_insert(n);
+                *count = (*count).min(n);
+                next.push(more);
+            }
+            for f in &way.flags {
+                let mut more = short.clone();
+                more.flags.insert(f.clone());
+                next.push(more);
+            }
+        }
+        out = vec![];
+        for short in next {
+            if out.iter().any(|o| leaves_more(o, &short)) {
+                continue;
+            }
+            out.retain(|o| !leaves_more(&short, o));
+            out.push(short);
+        }
+        if out.len() > MOST_WAYS {
+            bail!("more than {MOST_WAYS} ways to fall short of it");
+        }
+    }
+    Ok(out)
+}
+
+/// Whether holding short of `short` leaves `way` unmet.
+fn misses(short: &Set, way: &Set) -> bool {
+    let items = (short.items.iter()).any(|(a, n)| way.items.get(a).is_some_and(|m| n <= m));
+    items || !short.flags.is_disjoint(&way.flags)
+}
+
+/// Whether falling short of `a` leaves Link all falling short of `b` does.
+fn leaves_more(a: &Set, b: &Set) -> bool {
+    let items = (a.items.iter()).all(|(x, n)| b.items.get(x).is_some_and(|m| m <= n));
+    items && a.flags.is_subset(&b.flags)
 }
 
 /// Each way to hold `count` of `actors` between them, into `out`.
@@ -469,6 +553,42 @@ mod tests {
             Verdict::Looser,
             "one of each meets derive's alone"
         );
+    }
+
+    #[test]
+    fn falling_short_of_a_need_misses_each_way() {
+        let flag = Need::Flag("#0000002a".into());
+        let need = Need::Any(vec![
+            items(&["Item_FakeA"], 2),
+            Need::All(vec![items(&["Item_FakeB"], 1), flag.clone()]),
+        ]);
+        let shorts = short_of(&need, Era::Child).unwrap();
+        let a_and = |more: Set| {
+            Set {
+                items: BTreeMap::from([("Item_FakeA".into(), 2)]),
+                ..Set::default()
+            }
+            .and(more)
+        };
+        let b = Set {
+            items: BTreeMap::from([("Item_FakeB".into(), 1)]),
+            ..Set::default()
+        };
+        let f = Set {
+            flags: BTreeSet::from(["#0000002a".into()]),
+            ..Set::default()
+        };
+        assert_eq!(shorts, [a_and(b), a_and(f)]);
+        let mut all = Have::default();
+        ["Item_FakeA", "Item_FakeA", "Item_FakeA", "Item_FakeB"]
+            .iter()
+            .for_each(|a| all.add(a));
+        for short in &shorts {
+            let without = crate::logic::bypass::Without::short(&all, short);
+            assert!(!need.met(&without.have, Era::Child));
+            assert_eq!(without.have.items.get("Item_FakeA"), Some(&1));
+        }
+        assert!(short_of(&Need::Always, Era::Child).unwrap().is_empty());
     }
 
     fn fake(key: &str, verdict: Verdict) -> Row {

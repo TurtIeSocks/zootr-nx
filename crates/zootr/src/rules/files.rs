@@ -448,6 +448,31 @@ impl Book {
         self
     }
 
+    /// The book with `expr` as the rule of each link, check and flag keyed
+    /// `key` ([`rooms::Overruled::key`]) in room `room` at `leaf`: one
+    /// entry laid over, for the held-out benchmark.
+    pub fn with_rule(mut self, leaf: &str, room: u32, key: &str, expr: &Expr) -> Result<Self> {
+        use rooms::Entry;
+        let mut laid = false;
+        let at = |r: &&mut rooms::Room| r.leaf == leaf && r.file.room == room;
+        for r in self.rooms.iter_mut().filter(at) {
+            let file = &mut r.file;
+            let links = (file.link.iter_mut()).filter(|e| e.key() == key);
+            let checks = (file.check.iter_mut()).filter(|e| e.key() == key);
+            let flags = (file.flag.iter_mut()).filter(|e| e.key() == key);
+            let rules = (links.map(|e| &mut e.expr))
+                .chain(checks.map(|e| &mut e.expr))
+                .chain(flags.map(|e| &mut e.expr));
+            for rule in rules {
+                rule.clone_from(expr);
+                laid = true;
+            }
+        }
+        ensure!(laid, "no rule `{key}` in room {room} at {leaf}");
+        self.take_room_checks();
+        Ok(self)
+    }
+
     fn add(&mut self, name: &str, text: &str) -> Result<()> {
         let lines = Lines::new(name, text);
         let need = |needs: &str, origin: &Origin| -> Result<Expr> {

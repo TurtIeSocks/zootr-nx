@@ -407,7 +407,8 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             let rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
             print!("{}", logic::benchmark::report(&rows));
             if let Some(dir) = held_out {
-                let held = logic::benchmark::held_out::rows(&dir, &book, &ctx, place.as_deref())?;
+                let held =
+                    logic::benchmark::held_out::rows(romfs, &dir, &book, &ctx, place.as_deref())?;
                 println!("\nHeld out ({}), apart from the baseline:", dir.display());
                 print!("{}", logic::benchmark::report(&held));
             }

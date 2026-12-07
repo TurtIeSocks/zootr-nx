@@ -19,7 +19,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
-use super::nothing::{self, Bare, cheapest};
+use super::nothing::{self, Bare, Set, cheapest};
 use super::scope::{self, Scope};
 use super::{Edge, Gives, Source, World};
 use crate::rules::rooms::room_part;
@@ -201,8 +201,8 @@ impl Finding {
 
 /// Everything but what meets a need: its items, and the sources that
 /// give them or its flags.
-struct Without {
-    have: Have,
+pub(crate) struct Without {
+    pub(crate) have: Have,
     items: BTreeSet<String>,
     flags: BTreeSet<u32>,
 }
@@ -211,17 +211,32 @@ impl Without {
     fn new(everything: &Have, need: &Need) -> Self {
         let mut items = BTreeSet::new();
         need.items(&mut items);
-        let items: BTreeSet<String> = items.into_iter().map(str::to_owned).collect();
-        let mut flags = BTreeSet::new();
-        flags_of(need, &mut flags);
+        let mut short = Set {
+            items: items.into_iter().map(|a| (a.to_owned(), 1)).collect(),
+            ..Set::default()
+        };
+        flags_of(need, &mut short.flags);
+        Self::short(everything, &short)
+    }
+
+    /// `everything` holding fewer of each actor in `short` than it counts
+    /// and none of its flags, and no source that gives one.
+    pub(crate) fn short(everything: &Have, short: &Set) -> Self {
         let mut have = everything.clone();
-        for a in &items {
-            have.items.remove(a);
+        for (a, &n) in &short.items {
+            match have.items.get_mut(a) {
+                Some(held) if n > 1 => *held = (*held).min(n - 1),
+                _ => {
+                    have.items.remove(a);
+                }
+            }
         }
+        let items = short.items.keys().cloned().collect();
+        let flags = short.flags.iter().filter_map(|f| flag_hash(f)).collect();
         Self { have, items, flags }
     }
 
-    fn keeps(&self, s: &Source) -> bool {
+    pub(crate) fn keeps(&self, s: &Source) -> bool {
         match s.gives {
             Gives::Item => !self.items.contains(&s.item),
             Gives::Flag => flag_hash(&s.item).is_none_or(|h| !self.flags.contains(&h)),
@@ -229,10 +244,12 @@ impl Without {
     }
 }
 
-/// Every flag `need` asks, by hash.
-fn flags_of(need: &Need, out: &mut BTreeSet<u32>) {
+/// Every flag `need` asks.
+fn flags_of(need: &Need, out: &mut BTreeSet<String>) {
     match need {
-        Need::Flag(f) => out.extend(flag_hash(f)),
+        Need::Flag(f) => {
+            out.insert(f.clone());
+        }
         Need::All(needs) | Need::Any(needs) => needs.iter().for_each(|n| flags_of(n, out)),
         _ => {}
     }
