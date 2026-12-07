@@ -17,6 +17,14 @@ guess = true
 
 [[link]]
 from = "d"
+to = "h"
+needs = "always"
+via = "jump"
+why = "confirmed: hop from floe to floe off Jabu-Jabu's old altar to the ledge before the Ice Cavern's mouth"
+guess = true
+
+[[link]]
+from = "d"
 to = "l"
 needs = "always"
 via = "jump"

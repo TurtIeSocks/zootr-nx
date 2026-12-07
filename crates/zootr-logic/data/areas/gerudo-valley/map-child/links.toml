@@ -30,3 +30,32 @@ evidence = [
     "both references: Archipelago's Gerudo Valley reaches GV Stream and GV Upper Stream for True",
     "logic explain: the field side's floor at 13.3,97.67,-14.9 is walk floor 1, and the bank at -8.4,46.25,-67.2 is the river's part, which no derived link enters",
 ]
+
+# The Cucco by the bridge, glided across the gorge to the crate ledge's
+# chest.
+[[link]]
+from = "19.0,97.88,10.5"
+to = "-5.732422,90.25391,28.082031"
+needs = "always"
+via = "jump"
+why = "the Cucco by the bridge (Animal Cucco Gerudo Valley at 18.9, 97.7, 10.9) glides Link 7.6 m down across the gorge onto the ledge with the chest"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:355): as a child, glide over with the nearby Cucco",
+    "guide (raw/game8/gerudo-valley.md:50): as child Link, use a Cucco to glide to the ledge with a chest, south of the bridge",
+    "logic explain: the Cucco stands on the bridge side's floor (part b); the ledge (part p, 258 faces) has no arc in or out",
+]
+
+# The Octorok grotto's chest lies 3 m under its pool: Link sinks to it in
+# the Iron Boots to open it.
+[[link]]
+from = "33.497395,-20.210938,39.497395"
+to = "27.876562,-22.684376,39.12969"
+needs = "iron-boots"
+via = "sink"
+why = "from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
+guess = true
+evidence = [
+    "guide (raw/ign/grottos.md:253-257): under the black pillar on the cliff south of the bridge, the Silver Gauntlets' rock; inside, rushing water and three Octoroks, and Iron Boots open the chest under the water",
+    "game data: the chest at 31.2, -22.6, 37.0 and the pool's surface (Land HidingHole WaterPlaneFlowing A 01) at -19.4",
+]

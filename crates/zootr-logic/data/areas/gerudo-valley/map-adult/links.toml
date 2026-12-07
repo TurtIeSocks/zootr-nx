@@ -52,3 +52,32 @@ evidence = [
     "both references: Archipelago's Gerudo Valley reaches GV Stream and GV Upper Stream for True",
     "logic explain: the field side's floor at 13.7,97.67,-14.5 is walk floor 1, and the bank at -7.2,44.86,-65.6 is the river's part, which no derived link enters",
 ]
+
+# The crate ledge's chest, across the gorge from the near side: the
+# Longshot pulls Link over.
+[[link]]
+from = "-12.4,100.33,13.9"
+to = "-4.9160156,90.19922,28.230469"
+needs = "longshot"
+via = "longshot"
+why = "from the near side of the gorge the Longshot pulls Link 18.6 m across to the ledge with the chest"
+guess = true
+evidence = [
+    "guide (raw/thewayfinder/gerudo-valley.md:355-357): a crate sits on a ledge you can't walk to; as an adult, Longshot across. Either age: Cucco (child) or Longshot (adult)",
+    "Archipelago: GV Crate Ledge from the valley asks can_use(Longshot); Ship the same",
+    "logic explain: the bridge side's floor (part b) at -12.4, 100.3, 13.9 is 18.6 m from the ledge (part r, 246 faces), which has no arc in or out",
+]
+
+# The Octorok grotto's chest lies 3 m under its pool: Link sinks to it in
+# the Iron Boots to open it.
+[[link]]
+from = "33.497395,-20.210938,39.497395"
+to = "27.870312,-22.684376,39.109375"
+needs = "iron-boots"
+via = "sink"
+why = "from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
+guess = true
+evidence = [
+    "guide (raw/ign/grottos.md:253-257): under the black pillar on the cliff south of the bridge, the Silver Gauntlets' rock; inside, rushing water and three Octoroks, and Iron Boots open the chest under the water",
+    "game data: the chest at 31.2, -22.6, 37.0 and the pool's surface (Land HidingHole WaterPlaneFlowing A 01) at -19.4",
+]

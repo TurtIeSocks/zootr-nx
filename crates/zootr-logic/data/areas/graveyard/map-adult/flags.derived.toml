@@ -6,3 +6,24 @@ name = "Royal Family Tomb Room00 Cleared"
 needs = "defeat"
 why = "Enemy Keese sets it (8): kill-keese"
 defeats = [3193972059216683298, 9213188893035390530, 9739756561368789338, 12468205951231556872]
+
+[[flag]]
+hash = 0x02ae93da
+name = "Dampe Race Is Appear Treasure Box"
+needs = "push"
+why = "confirmed: Dampe's race sets it when Link wins (MiniGame DampeRace Result, #207) or takes the heart piece chest (#219)"
+guess = true
+
+[[flag]]
+hash = 0x30071ce0
+name = "Dampe Race Treasure Box Opened"
+needs = "push"
+why = "confirmed: Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #294)"
+guess = true
+
+[[flag]]
+hash = 0x5bef01c9
+name = "Under The Grave Dampe Race Treasure Appear"
+needs = "push"
+why = "confirmed: Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #368)"
+guess = true

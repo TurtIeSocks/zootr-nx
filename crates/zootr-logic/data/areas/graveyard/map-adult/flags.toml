@@ -1,0 +1,31 @@
+# Dampe's race, run in his grave, raises the race's two repeat-prize
+# chests (the Blue and Red Rupee) by the graveyard's southwest graves.
+# Its flags are set in the grave's map, where this map's derive can't see
+# them, so the chests' rules name them here, set where the chests rise. The race takes what its
+# Hookshot chest takes (push).
+[[flag]]
+hash = 0x02ae93da
+name = "Dampe Race Is Appear Treasure Box"
+needs = "push"
+at = "6.565625,80.984375,72.842186"
+why = "Dampe's race sets it when Link wins (MiniGame DampeRace Result, #207) or takes the heart piece chest (#219)"
+guess = true
+evidence = ["flagmap writers: MiniGame DampeRace's Result and DampeRace TreasureBoxHeartPiece events set it true; its Start event clears it"]
+
+[[flag]]
+hash = 0x30071ce0
+name = "Dampe Race Treasure Box Opened"
+needs = "push"
+at = "6.565625,80.984375,72.842186"
+why = "Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #294)"
+guess = true
+evidence = ["flagmap writers: MiniGame DampeRace's TreasureBox Appearance event sets it true; TreasureBoxStateReset clears it"]
+
+[[flag]]
+hash = 0x5bef01c9
+name = "Under The Grave Dampe Race Treasure Appear"
+needs = "push"
+at = "6.565625,80.984375,72.842186"
+why = "Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #368)"
+guess = true
+evidence = ["flagmap writers: MiniGame DampeRace's TreasureBox Appearance event sets it true; TreasureBoxStateReset clears it"]

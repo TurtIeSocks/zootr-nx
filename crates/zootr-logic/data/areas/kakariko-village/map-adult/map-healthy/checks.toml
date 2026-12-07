@@ -8,3 +8,41 @@ evidence = [
     "play (playtest 2026-12-06, a slot): from the pen at -41.0, 107.5, 114.9 a Hookshot hit the Skulltula (at -38.7, 114.5, 115.5) and the token count went from 0 to 1",
     "Archipelago: Kak GS Above Impas House in Kak Impas Rooftop, can_use(Hookshot) and at_night; Ship the same",
 ]
+
+# The potion shop's shelves, behind its counter: Link buys from the
+# village floor before the counter, which the shop shares with the village.
+[[check]]
+hash = 12023735427638332018
+part = "b"
+needs = "always"
+why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
+evidence = [
+    "logic explain: the floor before the counter (-29.9, 107.0, 7.3) is the same walk as the village's arrivals (part b); the shelf (-33.8, 108.4, 11.5) stands out of reach behind the counter, so the derive put it in its room's main part, a walk with no way in",
+]
+
+[[check]]
+hash = 11639399395084703081
+part = "b"
+needs = "always"
+why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
+evidence = [
+    "logic explain: the floor before the counter (-29.9, 107.0, 7.3) is the same walk as the village's arrivals (part b); the shelf (-33.8, 108.4, 11.5) stands out of reach behind the counter, so the derive put it in its room's main part, a walk with no way in",
+]
+
+[[check]]
+hash = 3063235766944682979
+part = "b"
+needs = "always"
+why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
+evidence = [
+    "logic explain: the floor before the counter (-29.9, 107.0, 7.3) is the same walk as the village's arrivals (part b); the shelf (-33.8, 108.4, 11.5) stands out of reach behind the counter, so the derive put it in its room's main part, a walk with no way in",
+]
+
+[[check]]
+hash = 9419965511399476345
+part = "b"
+needs = "always"
+why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
+evidence = [
+    "logic explain: the floor before the counter (-29.9, 107.0, 7.3) is the same walk as the village's arrivals (part b); the shelf (-33.8, 108.4, 11.5) stands out of reach behind the counter, so the derive put it in its room's main part, a walk with no way in",
+]

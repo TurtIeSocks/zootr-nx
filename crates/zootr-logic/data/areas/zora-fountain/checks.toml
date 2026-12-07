@@ -156,10 +156,12 @@ name = "ZF GS Hidden Cave"
 [[check]]
 hash = 14131098108744088630
 name = "ZF Hidden Cave Child Pot 1"
+impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 18012345028628492631
 name = "ZF Hidden Cave Child Pot 2"
+impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 12389449717548603491
