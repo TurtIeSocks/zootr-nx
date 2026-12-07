@@ -14,14 +14,14 @@
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::Relaxed;
 
-use super::dev::{self, CHILD, LOADING, PLAYING, get_bool, request_event, single};
+use super::dev::{self, CHILD, LOADING, PLAYING, arrival, get_bool, request_event, single};
 use super::refill::entry;
 use super::rt::memcpy;
 use super::start::go;
 use super::{at, shared};
 use crate::rescue::{
-    ARRIVAL, Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING,
-    RESERVED as CHANGE, STARTS, Seen, Stage, TOLD, Target, decide, target,
+    Act, CHILD as WAS_CHILD, COUNT, Clock, EVENT, FAILED, LAST, PENDING, RESERVED as CHANGE,
+    STARTS, Seen, Stage, TOLD, Target, decide, target,
 };
 use crate::switches::{INT, STRING64, STRING64_SIZE};
 use crate::{NAME, Offsets, Outcome, Table};
@@ -63,7 +63,7 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
     let state = &shared(main).rescue;
     unsafe {
         keep(gd);
-        let name = at(events, ARRIVAL).map(|p| p as *mut u8);
+        let name = arrival(events);
         let seen = Seen {
             reserved: name.is_some_and(|p| *p != 0),
             loading: get_bool(main, o, gd, LOADING) == Some(true),
