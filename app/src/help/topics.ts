@@ -216,7 +216,7 @@ export const GROUP_HELP: Record<string, Topic> = {
   "Logic & Access": {
     title: "Logic & Access",
     body: [
-      "How items are placed, where Link's story starts, what stands open from the start and where each dungeon's door leads.",
+      "How items are placed, where Link's story starts, what stands open from the start, where each dungeon's door leads and which items either Link can use.",
     ],
   },
   Inventory: {

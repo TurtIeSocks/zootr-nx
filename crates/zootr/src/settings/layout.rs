@@ -122,11 +122,7 @@ pub mod place {
         "Gameplay",
         "Changes to what Link can do",
     );
-    pub const BOTH_AGES: Place = rows(
-        group::ENHANCEMENTS,
-        "Both Ages",
-        "Items either Link can use",
-    );
+    pub const BOTH_AGES: Place = rows(group::LOGIC, "Both Ages", "Items either Link can use");
     pub const CUTSCENES: Place = rows(
         group::ENHANCEMENTS,
         "Cutscenes",
@@ -155,6 +151,7 @@ pub mod place {
         WIN_CONDITION,
         AREA_ACCESS,
         ENTRANCES,
+        BOTH_AGES,
         CHECKS,
         ECONOMY,
         BREAKABLES,
@@ -166,7 +163,6 @@ pub mod place {
         ENEMY_KINDS,
         COMFORT,
         GAMEPLAY,
-        BOTH_AGES,
         CUTSCENES,
         CUTSCENE_AREAS,
         START,
