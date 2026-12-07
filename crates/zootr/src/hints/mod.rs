@@ -345,17 +345,19 @@ const PER_PAGE: usize = 2;
 const PAGE: (u16, u16) = (0, 4);
 
 /// `text`'s lines wrapped to [`WIDEST`], [`PER_PAGE`] to a page, a page
-/// break between pages. A line that fits keeps its one page.
+/// break between pages. A line that fits keeps its one page. A blank line
+/// ends the page early, so the sentence after it starts a page of its own.
 pub(crate) fn paged(msbt: &Msbt, text: &str) -> Vec<Part> {
-    let lines: Vec<String> = text.lines().flat_map(wrapped).collect();
-    let pages = lines.chunks(PER_PAGE).map(|p| Part::Text(p.join("\n")));
     let page = msbt.tag(PAGE.0, PAGE.1);
     let mut parts = Vec::new();
-    for p in pages {
-        if !parts.is_empty() {
-            parts.push(page.clone());
+    for block in text.split("\n\n") {
+        let lines: Vec<String> = block.lines().flat_map(wrapped).collect();
+        for p in lines.chunks(PER_PAGE) {
+            if !parts.is_empty() {
+                parts.push(page.clone());
+            }
+            parts.push(Part::Text(p.join("\n")));
         }
-        parts.push(p);
     }
     parts
 }
@@ -544,6 +546,31 @@ mod tests {
         let first = first.join("\n");
         let hides = Part::Text("hides Megaton Hammer.".into());
         assert_eq!(parts, [Part::Text(first), msbt.tag(PAGE.0, PAGE.1), hides]);
+    }
+
+    #[test]
+    fn a_blank_line_starts_a_page() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        let sarc = Sarc::new(&data).unwrap();
+        let msbt = Msbt::parse(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
+        let page = msbt.tag(PAGE.0, PAGE.1);
+        let text = |t: &str| Part::Text(t.into());
+        assert_eq!(
+            paged(
+                &msbt,
+                "\"One in the deep forest.\n\nThe Fake Medallion waits."
+            ),
+            [
+                text("\"One in the deep forest."),
+                page,
+                text("The Fake Medallion waits.")
+            ]
+        );
+        assert_eq!(paged(&msbt, "One.\nTwo."), [text("One.\nTwo.")]);
     }
 
     #[test]

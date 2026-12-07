@@ -672,6 +672,16 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "100 Token Reward Hint",
             "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
         ),
+        unless(
+            DOOR_OF_TIME,
+            DOOR_OPEN_PICK,
+            toggle(
+                ALTAR,
+                place::HINTS,
+                "Altar Legend Hint",
+                "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
+            ),
+        ),
     ]
 }
 

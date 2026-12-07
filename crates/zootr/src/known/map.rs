@@ -72,6 +72,7 @@ pub const SACRED_FOREST_MEADOW_CHILD: &Name = &n!(0xfb431f918dde2b28);
 pub const SHADOW_TEMPLE: &Name = &n!(0xe27391e204e5ef30);
 pub const SPIRIT_TEMPLE: &Name = &n!(0xd60f6e68539fc539);
 pub const SUPPLY_ITEM_RESET_SYSTEM_ACTOR_56CD: &Name = &n!(0x98af5693ad7529c3);
+pub const TIME_TEMPLE: &Name = &n!(0x2d75e73273a7473d);
 pub const TWINROVA_STAGE: &Name = &n!(0x838dd55b0030322d);
 pub const VOLVAGIA_STAGE: &Name = &n!(0x8047dc1b24fbf9b0);
 pub const WATER_TEMPLE: &Name = &n!(0x4be6b8cf4a366761);

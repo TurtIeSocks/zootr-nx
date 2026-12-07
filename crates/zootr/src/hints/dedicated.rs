@@ -5,12 +5,12 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Msbt, messages, replace_file};
+use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::{paged, word};
 use crate::generate::Spot;
-use crate::known::{Name, actor, flow, item};
+use crate::known::{Name, actor, flag, flow, item, map, scene};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::text;
 
@@ -27,26 +27,38 @@ pub enum Names {
     What(&'static str),
 }
 
-/// One line a hint takes over, and what it answers.
+/// How the message file names a line.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Line {
-    pub label: &'static str,
-    pub names: Names,
+pub enum At {
+    /// The label as written, which is how an actor names its own talk.
+    Label(&'static str),
+    /// The label's own part. A cutscene names each of its lines for the
+    /// cutscene, so its file's name goes in front.
+    Scene(&'static str),
 }
 
-/// One hint the game says itself: its setting, the message file and the
-/// lines it takes over, and our wording.
+/// One line a hint takes over: what it answers and how we say it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Line {
+    pub at: At,
+    pub names: Names,
+    /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
+    /// the place with its own preposition, as [`whereabouts`] says it. A
+    /// blank line starts a page, so a hint never splits across two.
+    pub frame: &'static str,
+}
+
+/// One hint the game says itself: its setting and the message file and
+/// lines it takes over.
 #[derive(Debug, PartialEq)]
 pub struct Spec {
     /// Its setting id.
     pub id: &'static str,
     /// The message file it takes its lines from, named by its flow or by
-    /// the actor that speaks them.
+    /// the actor or cutscene that speaks them.
     pub file: &'static Name,
     /// The lines it takes over.
     pub lines: &'static [Line],
-    /// Our English wording, `{item}` and `{area}` filled in.
-    pub frame: &'static str,
 }
 
 /// Every dedicated hint, each beside its own setting.
@@ -56,69 +68,104 @@ pub struct Spec {
 /// so the fifth son is freed at 10, the fourth at 20, the third at 30, the
 /// second at 40 and the first at 50. Each says his own `Talk_00` while
 /// cursed, before he's freed, which is when a token hint is worth reading.
+///
+/// The Temple of Time legend names each sage by where they woke, which says
+/// which medallion that line hints for. The Light Medallion is Rauru's and
+/// stays out of the legend.
 pub const SPECS: &[Spec] = &[
     Spec {
         id: crate::settings::DAMPES_DIARY,
         file: DIARY,
         lines: &[Line {
-            label: "Talk_02",
+            at: At::Label("Talk_02"),
             names: Names::Where(item::HOOKSHOT),
+            frame: "Whoever reads this: my {item}\nwaits {where}. --Dampé",
         }],
-        frame: "Whoever reads this: the {item} I keep waits in {area}.\n--Dampé",
     },
     Spec {
         id: crate::settings::TOKEN_10,
         file: actor::NPC_SKULL_CHILD_005,
         lines: &[Line {
-            label: "Talk_00",
+            at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 10"),
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\n{item}.",
         }],
-        frame: "Yeaaarrgh! I'm cursed!\nBring 10 tokens and my family will give you {item}.",
     },
     Spec {
         id: crate::settings::TOKEN_20,
         file: actor::NPC_SKULL_CHILD_004,
         lines: &[Line {
-            label: "Talk_00",
+            at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 20"),
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 20 tokens:\n{item}.",
         }],
-        frame: "Yeaaarrgh! I'm cursed!\nBring 20 tokens and my family will give you {item}.",
     },
     Spec {
         id: crate::settings::TOKEN_30,
         file: actor::NPC_SKULL_CHILD_003,
         lines: &[Line {
-            label: "Talk_00",
+            at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 30"),
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 30 tokens:\n{item}.",
         }],
-        frame: "Yeaaarrgh! I'm cursed!\nBring 30 tokens and my family will give you {item}.",
     },
     Spec {
         id: crate::settings::TOKEN_40,
         file: actor::NPC_SKULL_CHILD_002,
         lines: &[Line {
-            label: "Talk_00",
+            at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 40"),
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 40 tokens:\n{item}.",
         }],
-        frame: "Yeaaarrgh! I'm cursed!\nBring 40 tokens and my family will give you {item}.",
     },
     Spec {
         id: crate::settings::TOKEN_50,
         file: actor::NPC_SKULL_CHILD_001,
         lines: &[Line {
-            label: "Talk_00",
+            at: At::Label("Talk_00"),
             names: Names::What("House of Skulltula: 50"),
+            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 50 tokens:\n{item}.",
         }],
-        frame: "Yeaaarrgh! I'm cursed!\nBring 50 tokens and my family will give you {item}.",
     },
     Spec {
         id: crate::settings::TOKEN_100,
         file: actor::NPC_SKULL_DAD,
         lines: &[Line {
-            label: "Talk_405",
+            at: At::Label("Talk_405"),
             names: Names::What("House of Skulltula: 100"),
+            frame: "And one last gift for 100 tokens: {item}.",
         }],
-        frame: "And one last gift for 100 tokens: {item}.",
+    },
+    Spec {
+        id: crate::settings::ALTAR,
+        file: scene::TIME_TEMPLE_0055,
+        lines: &[
+            Line {
+                at: At::Scene("0006"),
+                names: Names::Where(item::MEDAL_FOREST),
+                frame: "\"One in the deep forest.\n\nThe {item} waits {where}.",
+            },
+            Line {
+                at: At::Scene("0007"),
+                names: Names::Where(item::MEDAL_FIRE),
+                frame: "\"One on the high mountain.\n\nThe {item} waits {where}.",
+            },
+            Line {
+                at: At::Scene("0008"),
+                names: Names::Where(item::MEDAL_WATER),
+                frame: "\"One beneath the vast lake.\n\nThe {item} waits {where}.",
+            },
+            Line {
+                at: At::Scene("0009"),
+                names: Names::Where(item::MEDAL_SHADOW),
+                frame: "\"One within the dark tomb.\n\nThe {item} waits {where}.",
+            },
+            Line {
+                at: At::Scene("0010"),
+                names: Names::Where(item::MEDAL_SPIRIT),
+                frame: "\"One upon the harsh sands.\n\nThe {item} waits {where}.",
+            },
+        ],
     },
 ];
 
@@ -179,26 +226,59 @@ pub(crate) fn spoken(
 ) -> Result<Vec<u8>> {
     let (pouch, areas) = worded(data, rel)?;
     let mut data = data.to_vec();
+    // One read and one write per message file, however many lines it holds.
+    let mut files: Vec<&Name> = Vec::new();
     for hint in hints {
-        let path = message(hint.spec.file);
-        let file = {
+        if !files.contains(&hint.spec.file) {
+            files.push(hint.spec.file);
+        }
+    }
+    for file in files {
+        let path = message(file);
+        let mut msbt = {
             let sarc = Sarc::new(&data).with_context(|| format!("reading {rel}"))?;
-            (sarc.get_data(&path))
-                .with_context(|| format!("{rel} has no {path}"))?
-                .to_vec()
+            let file = (sarc.get_data(&path)).with_context(|| format!("{rel} has no {path}"))?;
+            Msbt::parse(file)?
         };
-        let mut msbt = Msbt::parse(&file)?;
-        let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
-        let item = (labels.get(hint.item.as_str()))
-            .and_then(|l| word(&pouch, l))
-            .unwrap_or_else(|| pretty(&hint.item));
-        let line = voiced(hint.spec, hint.line, &item, &area, text::is_english(rel));
-        for label in hint.spec.lines.iter().map(|l| l.label) {
-            msbt.set(label, &paged(&msbt, &line))?;
+        for hint in hints.iter().filter(|h| h.spec.file == file) {
+            let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
+            let item = (labels.get(hint.item.as_str()))
+                .and_then(|l| word(&pouch, l))
+                .unwrap_or_else(|| pretty(&hint.item));
+            let english = text::is_english(rel);
+            let place = match english {
+                true => whereabouts(&hint.area, &area),
+                false => area,
+            };
+            let line = voiced(hint.line, &item, &place, english);
+            let at = label(hint.spec.file, hint.line.at);
+            let mut parts = opening(&msbt, &at)?;
+            parts.extend(paged(&msbt, &line));
+            msbt.set(&at, &parts)?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
     }
     Ok(data)
+}
+
+/// The tags `label`'s line opens with, before its first word: the voice
+/// and the face its speaker says it with (Mido's call-out, a cursed son's
+/// groan). Our line keeps them, so the speaker still sounds as the game has
+/// him.
+fn opening(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
+    let parts = msbt.get(label)?.unwrap_or_default();
+    Ok(parts
+        .into_iter()
+        .take_while(|p| matches!(p, Part::Tag(_)))
+        .collect())
+}
+
+/// The label a line's text lives under in `file`'s message file.
+fn label(file: &Name, at: At) -> String {
+    match at {
+        At::Label(label) => label.to_owned(),
+        At::Scene(part) => format!("{file}_{part}"),
+    }
 }
 
 /// A dedicated hint's message file, in an archive.
@@ -206,12 +286,51 @@ fn message(file: &Name) -> String {
     format!("EventFlowMsg/{file}.msbt")
 }
 
+/// The areas the game's English names with "the" in front, as its own
+/// lines do: "the Lost Woods", "the Fire Temple", "the Great Deku Tree".
+const THE: &[&Name] = &[
+    flow::BOTTOM_OF_THE_WELL,
+    flag::DESERT_COLOSSUS,
+    map::DREAM_WORLD,
+    flag::FIRE_TEMPLE,
+    flag::FOREST_TEMPLE,
+    flag::GERUDO_TRAINING_GROUND,
+    flag::GRAVEYARD,
+    flag::HOUNTED_WASTELAND,
+    flag::ICE_CAVERN,
+    flag::INSIDE_THE_DEKU_TREE,
+    flag::LOST_WOOD,
+    flow::SACRED_FOREST_MEADOW,
+    flag::SHADOW_TEMPLE,
+    flag::SPIRIT_TEMPLE,
+    map::TIME_TEMPLE,
+    flag::WATER_TEMPLE,
+    flag::ZORA_RIVER,
+];
+
+/// Where something is in English: area `label`, named `name`, with the
+/// preposition and article its name takes. A name that says "Inside"
+/// already, and the Great Deku Tree, are gone inside.
+fn whereabouts(label: &str, name: &str) -> String {
+    if let Some(rest) = name.strip_prefix("Inside ") {
+        return format!("inside {rest}");
+    }
+    let the = if THE.iter().any(|n| **n == *label) {
+        "the "
+    } else {
+        ""
+    };
+    let inside = *flag::INSIDE_THE_DEKU_TREE == *label;
+    format!("{} {the}{name}", if inside { "inside" } else { "in" })
+}
+
 /// The line a dedicated hint reads: our frame filled in for an English
-/// archive, and the names it answers with, alone, everywhere else.
-fn voiced(spec: &Spec, line: &Line, item: &str, area: &str, english: bool) -> String {
+/// archive, and the names it answers with, alone, everywhere else. `place`
+/// is [`whereabouts`]' phrase in English and the area's name elsewhere.
+fn voiced(line: &Line, item: &str, place: &str, english: bool) -> String {
     match (english, line.names) {
-        (true, _) => spec.frame.replace("{item}", item).replace("{area}", area),
-        (false, Names::Where(_)) => format!("{item}:\n{area}"),
+        (true, _) => line.frame.replace("{item}", item).replace("{where}", place),
+        (false, Names::Where(_)) => format!("{item}:\n{place}"),
         (false, Names::What(_)) => item.to_owned(),
     }
 }
@@ -270,6 +389,28 @@ mod tests {
             .collect()
     }
 
+    /// The five medallions, each in its own area.
+    fn medals() -> Vec<Spot> {
+        // Each one placed somewhere other than its own sage's temple, so a
+        // hint that followed the legend instead of the seed would show.
+        let held = [
+            (item::MEDAL_FOREST, flag::WATER_TEMPLE),
+            (item::MEDAL_FIRE, flag::SPIRIT_TEMPLE),
+            (item::MEDAL_WATER, flag::SHADOW_TEMPLE),
+            (item::MEDAL_SHADOW, flag::FIRE_TEMPLE),
+            (item::MEDAL_SPIRIT, flag::FOREST_TEMPLE),
+        ];
+        held.iter()
+            .enumerate()
+            .map(|(n, (item, area))| Spot {
+                hash: 100 + n as u64,
+                area: area.get().to_string(),
+                item: item.get().to_string(),
+                ..Default::default()
+            })
+            .collect()
+    }
+
     /// Every token hint's setting id.
     fn token_settings() -> BTreeSet<String> {
         [
@@ -310,7 +451,10 @@ mod tests {
         let spots = tokens();
         let answered = dedicated(&spots, &token_settings());
         assert_eq!(answered.len(), 6);
-        for spec in SPECS.iter().skip(1) {
+        for spec in SPECS
+            .iter()
+            .filter(|s| matches!(s.lines[0].names, Names::What(_)))
+        {
             let hint = answered.iter().find(|h| h.spec.id == spec.id).unwrap();
             let giver = match spec.lines[0].names {
                 Names::What(giver) => giver,
@@ -335,42 +479,121 @@ mod tests {
         assert!(named(&answered).is_empty());
     }
 
+    /// The altar's spec.
+    fn altar() -> &'static Spec {
+        SPECS
+            .iter()
+            .find(|s| s.id == crate::settings::ALTAR)
+            .unwrap()
+    }
+
+    #[test]
+    fn the_altar_hint_names_where_each_medallion_is() {
+        needs_names!();
+        let spots = medals();
+        let on = BTreeSet::from([crate::settings::ALTAR.to_owned()]);
+        let answered = dedicated(&spots, &on);
+        assert_eq!(answered.len(), altar().lines.len());
+        for line in altar().lines {
+            let hint = (answered.iter()).find(|h| h.line.at == line.at).unwrap();
+            let item = match line.names {
+                Names::Where(item) => item,
+                _ => panic!("{:?} names no item", line.at),
+            };
+            let spot = (spots.iter()).find(|s| s.item == item.get()).unwrap();
+            assert_eq!(hint.item, item.get(), "{:?}", line.at);
+            assert_eq!(hint.area, spot.area, "{:?}", line.at);
+        }
+        // The forest medallion sits in the Water Temple here, so the hint
+        // followed this seed and not the legend's own home.
+        let forest = (answered.iter())
+            .find(|h| h.item == item::MEDAL_FOREST.get())
+            .unwrap();
+        assert_eq!(forest.area, flag::WATER_TEMPLE.get());
+        // A Where hint keeps its medallions off the stones.
+        assert_eq!(named(&answered).len(), 5);
+        // Off, the legend says nothing, and neither does a seed with no
+        // medallions in its pool.
+        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
+        assert!(dedicated(&tokens(), &on).is_empty());
+    }
+
+    #[test]
+    fn the_altar_frame_keeps_the_legend_and_adds_the_place() {
+        let line = &altar().lines[0];
+        assert_eq!(
+            voiced(line, "Forest Medallion", "in Lake Hylia", true),
+            "\"One in the deep forest.\n\nThe Forest Medallion waits in Lake Hylia."
+        );
+        assert_eq!(
+            voiced(line, "Forest Medallion", "Lake Hylia", false),
+            "Forest Medallion:\nLake Hylia"
+        );
+    }
+
     #[test]
     fn the_diary_frame_names_the_item_and_where_it_is() {
         let spec = &SPECS[0];
         assert_eq!(
-            voiced(spec, &spec.lines[0], "Hookshot", "Kokiri Forest", true),
-            "Whoever reads this: the Hookshot I keep waits in Kokiri Forest.\n--Dampé"
+            voiced(&spec.lines[0], "Hookshot", "in Kokiri Forest", true),
+            "Whoever reads this: my Hookshot\nwaits in Kokiri Forest. --Dampé"
         );
         assert_eq!(
-            voiced(spec, &spec.lines[0], "Hookshot", "Kokiri Forest", false),
+            voiced(&spec.lines[0], "Hookshot", "Kokiri Forest", false),
             "Hookshot:\nKokiri Forest"
         );
+    }
+
+    #[test]
+    fn a_place_takes_the_words_the_game_gives_it() {
+        // Without a dump a label reads as its hash, which names no area.
+        let Some(_) = dev_dump() else { return };
+        let at = |label: &Name, name| whereabouts(label.get(), name);
+        assert_eq!(at(flag::KOKIRI_FOREST, "Kokiri Forest"), "in Kokiri Forest");
+        assert_eq!(
+            at(flag::SPIRIT_TEMPLE, "Spirit Temple"),
+            "in the Spirit Temple"
+        );
+        assert_eq!(
+            at(map::TIME_TEMPLE, "Temple of Time"),
+            "in the Temple of Time"
+        );
+        assert_eq!(
+            at(flag::INSIDE_GANON_CASTLE, "Inside Ganondorf's Castle"),
+            "inside Ganondorf's Castle"
+        );
+        assert_eq!(
+            at(flag::INSIDE_THE_DEKU_TREE, "Great Deku Tree"),
+            "inside the Great Deku Tree"
+        );
+    }
+
+    /// Every English frame, filled with the longest names it can get, keeps
+    /// each page to two lines of [`super::super::WIDEST`]: no hint's
+    /// sentence runs onto a page of its own.
+    #[test]
+    fn every_frame_fits_its_pages() {
+        let place = "in the Gerudo Proving Grounds";
+        for line in SPECS.iter().flat_map(|s| s.lines) {
+            let text = voiced(line, "Shadow Medallion", place, true);
+            for page in text.split("\n\n") {
+                let lines: Vec<_> = page.lines().flat_map(super::super::wrapped).collect();
+                assert!(lines.len() <= super::super::PER_PAGE, "{text:?}");
+            }
+        }
     }
 
     #[test]
     fn a_token_frame_names_the_count_and_the_item() {
         let ten = &SPECS[1];
         assert_eq!(
-            voiced(
-                ten,
-                &ten.lines[0],
-                "Megaton Wallet",
-                "Kakariko Village",
-                true
-            ),
-            "Yeaaarrgh! I'm cursed!\nBring 10 tokens and my family will give you Megaton Wallet."
+            voiced(&ten.lines[0], "Megaton Wallet", "Kakariko Village", true),
+            "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\nMegaton Wallet."
         );
         // A token hint names an item and no place, so a language we can't
         // write speaks the item alone.
         assert_eq!(
-            voiced(
-                ten,
-                &ten.lines[0],
-                "Megaton Wallet",
-                "Kakariko Village",
-                false
-            ),
+            voiced(&ten.lines[0], "Megaton Wallet", "Kakariko Village", false),
             "Megaton Wallet"
         );
     }
@@ -394,13 +617,16 @@ mod tests {
     /// No two dedicated hints take the same line.
     #[test]
     fn no_two_dedicated_hints_take_the_same_line() {
-        let taken: Vec<(&Name, &str)> = SPECS
+        let taken: Vec<(&Name, String)> = SPECS
             .iter()
-            .flat_map(|s| s.lines.iter().map(|l| (s.file, l.label)))
+            .flat_map(|s| s.lines.iter().map(|l| (s.file, label(s.file, l.at))))
             .collect();
-        for (file, label) in &taken {
-            let twice = taken.iter().filter(|t| **t == (file, label)).count();
-            assert_eq!(twice, 1, "{file}:{label}");
+        for (file, name) in &taken {
+            let twice = taken
+                .iter()
+                .filter(|t| t.0 == *file && &t.1 == name)
+                .count();
+            assert_eq!(twice, 1, "{file}:{name}");
         }
     }
 
@@ -416,11 +642,8 @@ mod tests {
                     panic!("{rel} has no readable {path}");
                 };
                 for line in spec.lines {
-                    assert!(
-                        msbt.get(line.label).unwrap().is_some(),
-                        "{rel} has no {}",
-                        line.label
-                    );
+                    let name = label(spec.file, line.at);
+                    assert!(msbt.get(&name).unwrap().is_some(), "{rel} has no {name}");
                 }
             }
         }
@@ -453,6 +676,17 @@ mod tests {
             said(&data, actor::NPC_SKULL_DAD, "Talk_405"),
             "And one last thing for you. Please, take it!"
         );
+        let legend = [
+            "\"One in the deep forest.",
+            "\"One on the high mountain.",
+            "\"One beneath the vast lake.",
+            "\"One within the dark tomb.",
+            "\"One upon the harsh sands.",
+        ];
+        for (line, wrote) in altar().lines.iter().zip(legend) {
+            let name = label(altar().file, line.at);
+            assert_eq!(said(&data, altar().file, &name), wrote, "{name}");
+        }
     }
 
     #[test]
@@ -461,21 +695,15 @@ mod tests {
         let (_, answered) = diary();
         let name = crate::names::name_label(&romfs, item::HOOKSHOT.get()).unwrap();
         let labels = HashMap::from([(item::HOOKSHOT.get(), name.unwrap())]);
-        let want = voiced(
-            &SPECS[0],
-            &SPECS[0].lines[0],
-            "Hookshot",
-            "Kokiri Forest",
-            true,
-        );
+        let want = voiced(&SPECS[0].lines[0], "Hookshot", "in Kokiri Forest", true);
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
-            let label = SPECS[0].lines[0].label;
-            let before = said(&data, DIARY, label);
+            let took = label(SPECS[0].file, SPECS[0].lines[0].at);
+            let before = said(&data, DIARY, &took);
             let after = said(
                 &spoken(&data, &rel, &answered, &labels).unwrap(),
                 DIARY,
-                label,
+                &took,
             );
             assert_ne!(after, before, "{rel}");
             if text::is_english(&rel) {
@@ -483,6 +711,31 @@ mod tests {
                 assert_eq!(flat(&after), flat(&want), "{after}");
             } else {
                 assert!(after.contains('\n'), "{after}");
+            }
+        }
+    }
+
+    /// The five legend lines, in every language, each naming its own
+    /// medallion's place.
+    #[test]
+    fn the_altar_names_each_medallion_in_every_language() {
+        let Some(romfs) = dev_dump() else { return };
+        let on = BTreeSet::from([crate::settings::ALTAR.to_owned()]);
+        let answered = dedicated(&medals(), &on);
+        assert_eq!(answered.len(), 5);
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+            for line in altar().lines {
+                let took = label(altar().file, line.at);
+                let before = said(&data, altar().file, &took);
+                let now = said(&after, altar().file, &took);
+                assert_ne!(now, before, "{rel} {took}");
+                if text::is_english(&rel) {
+                    assert!(now.contains("waits in the "), "{now}");
+                } else {
+                    assert!(now.contains('\n'), "{now}");
+                }
             }
         }
     }
@@ -496,23 +749,29 @@ mod tests {
             .find(|r| r.contains("USen"))
             .unwrap();
         let data = romfs.read(&rel).unwrap();
-        let spots = (tokens()).into_iter().chain(diary().0).collect::<Vec<_>>();
+        let spots = (tokens())
+            .into_iter()
+            .chain(medals())
+            .chain(diary().0)
+            .collect::<Vec<_>>();
         let mut on = token_settings();
         on.insert(crate::settings::DAMPES_DIARY.to_owned());
+        on.insert(crate::settings::ALTAR.to_owned());
         let answered = dedicated(&spots, &on);
-        assert_eq!(answered.len(), 7);
+        assert_eq!(answered.len(), 12);
         let labels = HashMap::new();
         let after = spoken(&data, &rel, &answered, &labels).unwrap();
         for spec in SPECS {
             for line in spec.lines {
-                let before = said(&data, spec.file, line.label);
-                let now = said(&after, spec.file, line.label);
+                let took = label(spec.file, line.at);
+                let before = said(&data, spec.file, &took);
+                let now = said(&after, spec.file, &took);
                 assert_ne!(now, before, "{}", spec.id);
                 // A frame longer than a line turns the page mid-name, so the
                 // names are read with the breaks taken back out.
                 let flat = |s: &str| s.replace(['\n', ' '], "");
                 assert!(
-                    flat(&now).contains(&flat(&answered_item(&answered, spec))),
+                    flat(&now).contains(&flat(&answered_item(&answered, spec.file, line.at))),
                     "{}: {now}",
                     spec.id
                 );
@@ -523,14 +782,35 @@ mod tests {
         assert_eq!(said(&after, kept.0, kept.1), said(&data, kept.0, kept.1));
     }
 
-    /// The item `spec`'s hint names in this seed.
-    fn answered_item(answered: &[Dedicated], spec: &'static Spec) -> String {
+    /// The item the hint taking `file`'s line `at` names in this seed.
+    fn answered_item(answered: &[Dedicated], file: &Name, at: At) -> String {
         let item = (answered.iter())
-            .find(|h| h.spec.id == spec.id)
+            .find(|h| h.spec.file == file && h.line.at == at)
             .unwrap()
             .item
             .clone();
         crate::names::pretty(&item)
+    }
+
+    /// A line that opens with its speaker's voice keeps it: the fourth
+    /// son's groan before "Yeaaarrgh!".
+    #[test]
+    fn a_hint_keeps_the_tags_its_line_opens_with() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        let answered = dedicated(&tokens(), &token_settings());
+        let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+        let son = actor::NPC_SKULL_CHILD_004;
+        let tags = |data: &[u8]| {
+            let sarc = Sarc::new(data).unwrap();
+            let msbt = Msbt::parse(sarc.get_data(&message(son)).unwrap()).unwrap();
+            opening(&msbt, "Talk_00").unwrap()
+        };
+        assert!(!tags(&data).is_empty(), "the game's line opens with a tag");
+        assert_eq!(tags(&after), tags(&data));
     }
 
     #[test]

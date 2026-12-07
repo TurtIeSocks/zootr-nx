@@ -450,6 +450,8 @@ pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
 pub(crate) const DOOR_OPEN: &str = "door-of-time=open";
+/// [`DOOR_OF_TIME`] Open's pick, which greys the Altar Legend Hint out.
+const DOOR_OPEN_PICK: &str = "open";
 pub(crate) const STARTING_AGE: &str = "starting-age";
 pub const GERUDO_FORTRESS: &str = "gerudo-fortress";
 pub const MET_ZELDA: &str = "met-zelda";
@@ -473,6 +475,7 @@ pub(crate) const TOKEN_30: &str = "thirty-token-hint";
 pub(crate) const TOKEN_40: &str = "forty-token-hint";
 pub(crate) const TOKEN_50: &str = "fifty-token-hint";
 pub(crate) const TOKEN_100: &str = "hundred-token-hint";
+pub(crate) const ALTAR: &str = "altar-hint";
 pub const MAPS_COMPASSES: &str = "maps-compasses";
 pub const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";
@@ -862,9 +865,11 @@ mod tests {
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
                 (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
+                (ALTAR, Requires::not(DOOR_OF_TIME, DOOR_OPEN_PICK)),
             ]
         );
         assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
+        assert_eq!(choice_id(DoorOfTime::Open), DOOR_OPEN_PICK);
         assert_eq!(
             (
                 freed.as_str(),
