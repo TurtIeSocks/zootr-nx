@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
-use super::super::{paged, word};
+use super::super::{PAGE, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{Name, flag, flow, map};
 use crate::names::{AREAS, ITEMS, pretty};
@@ -51,8 +51,8 @@ pub(crate) fn spoken(
             };
             let line = voiced(hint.line, &item, &place, english);
             let at = label(hint.spec.file, hint.line.at);
-            let mut parts = opening(&msbt, &at)?;
-            parts.extend(paged(&msbt, &line));
+            let (mut parts, rest) = kept(&msbt, &at, &line)?;
+            parts.extend(paged(&msbt, &rest));
             msbt.set(&at, &parts)?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
@@ -60,16 +60,37 @@ pub(crate) fn spoken(
     Ok(data)
 }
 
-/// The tags `label`'s line opens with, before its first word: the voice
-/// and the face its speaker says it with (Mido's call-out, a cursed son's
-/// groan). Our line keeps them, so the speaker still sounds as the game has
-/// him.
-fn opening(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
+/// What our `line` keeps of the game's line at `label`, and the rest of
+/// it still to page. The tags the game's line opens with stay, so the
+/// speaker sounds as the game has him (Mido's call-out, a cursed son's
+/// groan). Where our first page says the game's first page word for word,
+/// that whole page stays, its colours with it (Mido's "Mr. No Fairy").
+fn kept(msbt: &Msbt, label: &str, line: &str) -> Result<(Vec<Part>, String)> {
     let parts = msbt.get(label)?.unwrap_or_default();
-    Ok(parts
-        .into_iter()
+    let page = msbt.tag(PAGE.0, PAGE.1);
+    let first: Vec<Part> = parts.iter().take_while(|p| **p != page).cloned().collect();
+    let words: String = (first.iter())
+        .filter_map(|p| match p {
+            Part::Text(t) => Some(t.as_str()),
+            Part::Tag(_) => None,
+        })
+        .collect();
+    if let Some((head, rest)) = line.split_once("\n\n")
+        && head == words
+    {
+        let mut first = first;
+        first.push(page);
+        return Ok((first, rest.to_owned()));
+    }
+    Ok((opening(&parts), line.to_owned()))
+}
+
+/// The tags `parts` open with, before their first word.
+fn opening(parts: &[Part]) -> Vec<Part> {
+    (parts.iter())
         .take_while(|p| matches!(p, Part::Tag(_)))
-        .collect())
+        .cloned()
+        .collect()
 }
 
 /// The label a line's text lives under in `file`'s message file.
@@ -548,10 +569,46 @@ mod tests {
         let tags = |data: &[u8]| {
             let sarc = Sarc::new(data).unwrap();
             let msbt = Msbt::parse(sarc.get_data(&message(son)).unwrap()).unwrap();
-            opening(&msbt, "Talk_00").unwrap()
+            opening(&msbt.get("Talk_00").unwrap().unwrap())
         };
         assert!(!tags(&data).is_empty(), "the game's line opens with a tag");
         assert_eq!(tags(&after), tags(&data));
+    }
+
+    /// Mido's first page is the game's own, so "Mr. No Fairy" keeps its
+    /// colour, and our answer follows on the next page.
+    #[test]
+    fn mido_keeps_the_game_s_first_page_whole() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let data = romfs.read(&rel).unwrap();
+        let mut on = token_settings();
+        on.insert(crate::settings::MIDO.to_owned());
+        let answered = dedicated(&swords(), &on);
+        let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+        let mido = spec(crate::settings::MIDO).file;
+        let parts = |data: &[u8]| {
+            let sarc = Sarc::new(data).unwrap();
+            let msbt = Msbt::parse(sarc.get_data(&message(mido)).unwrap()).unwrap();
+            let page = msbt.tag(PAGE.0, PAGE.1);
+            let parts = msbt.get("Talk_00").unwrap().unwrap();
+            let at = parts.iter().position(|p| *p == page).unwrap();
+            (parts[..at].to_vec(), parts[at + 1..].to_vec())
+        };
+        let (game, _) = parts(&data);
+        let (ours, answer) = parts(&after);
+        let tags = |p: &[Part]| p.iter().filter(|p| matches!(p, Part::Tag(_))).count();
+        assert!(
+            tags(&game) > opening(&game).len(),
+            "the game colours a word"
+        );
+        assert_eq!(ours, game);
+        assert!(
+            matches!(&answer[..], [Part::Text(t)] if t.starts_with("The ")),
+            "{answer:?}"
+        );
     }
 
     #[test]
