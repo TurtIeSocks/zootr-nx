@@ -196,7 +196,14 @@ fn opening(
     crate::return_start::branch(romfs, &mut rewrites)?;
     if let Some(spawn) = boot(new_game) {
         let owned = new_game.start.owned();
-        flags.extend(spawn::boot(romfs, all, &mut rewrites, &spawn, &owned)?);
+        flags.extend(spawn::boot(
+            romfs,
+            all,
+            &mut rewrites,
+            &spawn,
+            &owned,
+            &new_game.give,
+        )?);
     }
     Ok((rewrites, flags))
 }

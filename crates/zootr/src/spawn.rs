@@ -115,17 +115,24 @@ fn away(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 }
 
 /// Before the opening's autosave, equip each age's gear from the start
-/// inventory (`owned`), as the pedestal's swap leaves it on a first trip:
-/// child's Kokiri Sword and shield, adult's Master Sword only when held,
-/// and no adult shield.
-fn adult_gear(romfs: &Romfs, rewrites: &mut Rewrites, owned: &[&str]) -> Result<()> {
+/// inventory (`owned`) and the opening's gives (`give`), as the pedestal's
+/// swap leaves it on a first trip: child's Kokiri Sword and shield, adult's
+/// best sword held (Biggoron's, the Giant's Knife, the Master Sword), and
+/// no adult shield.
+fn adult_gear(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    owned: &[&str],
+    give: &[String],
+) -> Result<()> {
     let gear = flows::timeline(romfs, GEAR)?;
     // Adult Link never equips child gear, so a grant can't fill the slots.
-    // The start inventory names each item as it drops, the slots as held.
+    // The start inventory names each item as it drops, a give and the slots
+    // as held.
     let first = |names: &[&'static Name]| {
-        let held = names
-            .iter()
-            .find(|&&n| owned.contains(&starting::chest_item(n).get()));
+        let held = names.iter().find(|&&n| {
+            owned.contains(&starting::chest_item(n).get()) || give.iter().any(|g| g == n.get())
+        });
         held.map_or("", |n| n.get())
     };
     let slots = [
@@ -139,7 +146,11 @@ fn adult_gear(romfs: &Romfs, rewrites: &mut Rewrites, owned: &[&str]) -> Result<
         ),
         (
             flag::PLAYER_STATUS_EQUIP_WEAPON,
-            first(&[actor::WEAPON_SWORD_MASTER]),
+            first(&[
+                actor::WEAPON_SWORD_BIGGORON,
+                actor::WEAPON_SWORD_GIANT,
+                actor::WEAPON_SWORD_MASTER,
+            ]),
         ),
         (flag::PLAYER_STATUS_EQUIP_SHIELD, ""),
     ];
@@ -218,14 +229,15 @@ pub fn check(romfs: &Romfs, spawn: &str) -> Result<()> {
 }
 
 /// Start a new game at `spawn` (`MAP/SPOT`): the file boots there, adult
-/// on an adult map, geared from the start inventory (`owned`).
-/// Returns the GameData edits it needs.
+/// on an adult map, geared from the start inventory (`owned`) and what the
+/// opening hands him (`give`, by actor). Returns the GameData edits it needs.
 pub fn boot(
     romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
     spawn: &str,
     owned: &[&str],
+    give: &[String],
 ) -> Result<Vec<String>> {
     let (map, spot) = spawn.split_once('/').context("a spawn is MAP/SPOT")?;
     check(romfs, spawn)?;
@@ -236,7 +248,7 @@ pub fn boot(
     if !map.ends_with(ADULT) {
         return Ok(vec![]);
     }
-    adult_gear(romfs, rewrites, owned)?;
+    adult_gear(romfs, rewrites, owned, give)?;
     // Child Link first stands in the Temple after a swap, never through its
     // door, so the scene of his first entry would fire on his way out.
     let entered = played_flag(scene::TIME_TEMPLE_0000);
@@ -272,10 +284,15 @@ mod tests {
     use crate::known::field;
 
     /// A spawn's rewrites and GameData edits, for a start holding `owned`.
-    fn booted(romfs: &Romfs, spawn: &str, owned: &[&str]) -> (Rewrites, Vec<String>) {
+    fn booted(
+        romfs: &Romfs,
+        spawn: &str,
+        owned: &[&str],
+        give: &[String],
+    ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
         let flows = Flows::load(romfs).unwrap();
-        let flags = boot(romfs, &flows, &mut rewrites, spawn, owned).unwrap();
+        let flags = boot(romfs, &flows, &mut rewrites, spawn, owned, give).unwrap();
         (rewrites, flags)
     }
 
@@ -290,7 +307,7 @@ mod tests {
             return;
         };
         let spawn = format!("{}/{}", map::GRAVEYARD_CHILD, flag::SHADOW_NOCTURNE);
-        let (rewrites, flags) = booted(&romfs, &spawn, &[]);
+        let (rewrites, flags) = booted(&romfs, &spawn, &[], &[]);
         let root = Graph::parse(&rewrites[&sequence(field::FORMAL_SEQUENCE, "root")]).unwrap();
         let first = node(&root, field::TITLE_MODULE)
             .str(field::FIRST_BANC_PARAM)
@@ -332,12 +349,13 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let opening = |owned: &[&'static Name]| {
+        let opening = |owned: &[&'static Name], give: &[&'static Name]| {
             let owned: Vec<_> = owned
                 .iter()
                 .map(|&n| starting::chest_item(n).get())
                 .collect();
-            let (rewrites, flags) = booted(&romfs, &adult_start(), &owned);
+            let give: Vec<_> = give.iter().map(|n| n.get().to_string()).collect();
+            let (rewrites, flags) = booted(&romfs, &adult_start(), &owned, &give);
             let entered = played_flag(scene::TIME_TEMPLE_0000);
             let map = played_flag(scene::TIME_TEMPLE_0065);
             let edits = [
@@ -368,7 +386,7 @@ mod tests {
             .map(slot)
             .to_vec()
         };
-        let bare = opening(&[]);
+        let bare = opening(&[], &[]);
         assert_eq!(slots(&bare), ["", "", "", ""]);
         // The gear is set before the autosave, and the save ends it.
         let save = flows::only(&bare, starting::AUTOSAVE).unwrap();
@@ -376,12 +394,15 @@ mod tests {
             unreachable!()
         };
         assert_eq!(next, None);
-        let geared = opening(&[
-            actor::WEAPON_SWORD_KOKIRI,
-            actor::WEAPON_SHIELD_HYLIAN,
-            actor::WEAPON_SHIELD_DEKU,
-            actor::WEAPON_SWORD_MASTER,
-        ]);
+        let geared = opening(
+            &[
+                actor::WEAPON_SWORD_KOKIRI,
+                actor::WEAPON_SHIELD_HYLIAN,
+                actor::WEAPON_SHIELD_DEKU,
+                actor::WEAPON_SWORD_MASTER,
+            ],
+            &[],
+        );
         let held = [
             actor::WEAPON_SWORD_KOKIRI.get(),
             actor::WEAPON_SHIELD_DEKU.get(),
@@ -389,6 +410,20 @@ mod tests {
             "",
         ];
         assert_eq!(slots(&geared), held);
+        // A sword the opening hands him is held too, the best one in his
+        // hand: the Master Sword given with a child's gear kept as it was.
+        let kept = [actor::WEAPON_SWORD_KOKIRI, actor::WEAPON_SHIELD_DEKU];
+        let given = opening(&kept, &[actor::WEAPON_SWORD_MASTER]);
+        assert_eq!(slots(&given), held);
+        let given = opening(
+            &kept,
+            &[actor::WEAPON_SWORD_MASTER, actor::WEAPON_SWORD_BIGGORON],
+        );
+        let best = actor::WEAPON_SWORD_BIGGORON.get();
+        assert_eq!(slots(&given)[2], best);
+        // Biggoron's Sword in the start inventory outranks the Master Sword.
+        let both = [actor::WEAPON_SWORD_MASTER, actor::WEAPON_SWORD_BIGGORON];
+        assert_eq!(slots(&opening(&both, &[]))[2], best);
     }
 
     #[test]
@@ -400,7 +435,7 @@ mod tests {
         assert!(known.contains(&adult_start()));
         let flows = Flows::load(&romfs).unwrap();
         let refused = |spawn: &str| {
-            boot(&romfs, &flows, &mut Rewrites::new(), spawn, &[])
+            boot(&romfs, &flows, &mut Rewrites::new(), spawn, &[], &[])
                 .unwrap_err()
                 .to_string()
         };
