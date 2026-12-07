@@ -15,18 +15,18 @@ part = "d"
 [[check]]
 hash = 11141668837643914565
 needs = "always"
-why = "0.5 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.5 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 12389449717548603491
 needs = "always"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "e"
 
 [[check]]
 hash = 9537398183107003742
-needs = "boomerang or hookshot"
+needs = "kill-gold-skulltula-far"
 why = "6.7 m from its room's floor: its token stays there, in each one's range"
 part = "f"
 

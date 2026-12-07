@@ -17,6 +17,14 @@ guess = true
 
 [[link]]
 from = "d"
+to = "l"
+needs = "always"
+via = "jump"
+why = "confirmed: hop from floe to floe off Jabu-Jabu's old altar onto the heart piece's floe"
+guess = true
+
+[[link]]
+from = "d"
 to = "p"
 needs = "swim"
 via = "drop"
@@ -32,9 +40,9 @@ why = "walk, 31 edges; Lift Rock B 01 8128099944573471538: silver-gauntlets; Lif
 [[link]]
 from = "d"
 to = "r"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 32 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 32 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "d"
@@ -153,9 +161,9 @@ why = "gap 1.7 m, falling up to 1.8 m: within a running jump off the edge (3.5 m
 [[link]]
 from = "j"
 to = "r"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "l"
@@ -205,16 +213,16 @@ why = "walk, 11 edges; Lift Rock B 01 15546380048732510520: silver-gauntlets"
 [[link]]
 from = "r"
 to = "d"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 32 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 32 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "r"
 to = "j"
-needs = "explosives or hammer"
+needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 15706960959866666216: explosives or hammer"
+why = "walk, 16 edges; Wall Crack 15706960959866666216: smash"
 
 [[link]]
 from = "t"

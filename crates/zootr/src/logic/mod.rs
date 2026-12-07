@@ -32,6 +32,17 @@ use scan::{Scan, eras_of, places_of};
 mod start;
 mod way;
 
+/// Whether an exit to a map's spot lands in `book`'s live rooms: not on a
+/// live area map without that spot, like the child's Zora's Fountain for
+/// the Ice Cavern's way out.
+pub(crate) fn landings(
+    book: &Book,
+    exits: &BTreeSet<world::Exit>,
+) -> Result<impl Fn(&str, &str) -> bool> {
+    let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+    Ok(move |map: &str, spot: &str| rooms.lands(map, spot))
+}
+
 pub type Place = (String, Era);
 
 /// Where a new file starts at `age`: the child forest, or adult in the

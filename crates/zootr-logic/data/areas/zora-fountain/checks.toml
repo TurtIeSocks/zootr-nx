@@ -15,17 +15,17 @@ needs = "explosives and zeldas-lullaby"
 [[check]]
 hash = 4117475603241592218
 name = "ZF Child Silver Rock 2"
-gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 7870652284690645781
 name = "ZF Child Silver Rock 1"
-gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 [[check]]
 hash = 17232595302518493540
 name = "ZF Child Silver Rock 3"
-gap = "It's in the child's Zora Fountain only, but its need asks for an adult with the Silver Gauntlets. A child copy with an adult need is never met, and there's no adult copy."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
 
 # Zora's Fountain. OoTR's name wherever the remake keeps the spot:
 # matched by position, the arrival points nearby and the remake guides
@@ -80,7 +80,8 @@ name = "ZF Iceberg Freestanding PoH"
 hash = 8030885465575590602
 name = "ZF Bottom Freestanding PoH"
 needs = "iron-boots and zora-tunic"
-setting = "freestanding"
+why = "the hand rule from before the area went live, laid over derive's"
+guess = true
 
 [[check]]
 hash = 4077060633972129211

@@ -801,7 +801,8 @@ pub(super) mod tests {
                 "lost-woods",
                 "market",
                 "sacred-forest-meadow",
-                "zora-domain"
+                "zora-domain",
+                "zora-fountain"
             ]
         );
         assert!(
