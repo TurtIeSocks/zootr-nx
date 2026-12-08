@@ -17,7 +17,7 @@ use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
-use crate::{Res, archipelago, blocking, edit_history, items};
+use crate::{Res, app_log, archipelago, blocking, edit_history, items};
 
 /// One load of the runs at a time, so one's save never drops another's
 /// change and the first load migrates once.
@@ -125,7 +125,8 @@ pub(crate) async fn run_generate(
     seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || next_seed(&app, &id, Some(seed.as_deref()), steps)).await
+    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, Some(seed.as_deref()), steps)))
+        .await
 }
 
 /// Rerolls a run: a new seed from the same draft, then, once it's built,
@@ -138,7 +139,7 @@ pub(crate) async fn run_reroll(
     id: String,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || next_seed(&app, &id, None, steps)).await
+    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, None, steps))).await
 }
 
 /// Installs a run's seed onto its target again in its draft's colors and
@@ -146,7 +147,7 @@ pub(crate) async fn run_reroll(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepEvent>) -> Res<()> {
-    blocking(move || restyle(&app, &id, steps)).await
+    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps))).await
 }
 
 /// Launches a run on its target: its seed installed there unless the
@@ -160,33 +161,35 @@ pub(crate) async fn run_launch(
     id: String,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || {
-        let config = Config::load()?;
-        let name = read(|runs| Ok(runs.get(&id)?.target.clone()))?;
-        let target = (config.targets.iter())
-            .find(|t| t.name == name)
-            .with_context(|| format!("No target named {name}"))?
-            .clone();
-        ensure!(
-            !target.running(),
-            "Close the game first: {} is running",
-            target.name
-        );
-        let args = target.launch_args(config.game.as_deref())?;
-        restyle(&app, &id, steps)?;
-        let save = edit(|runs| runs.lend(&config, &History::load()?, &id, Target::running))?;
-        let env = target.launch_env(save.as_deref())?;
-        target.claim_settings()?;
-        platform::open_game(&target.app, &args, &env, target.control.as_deref())
-            .with_context(|| format!("Couldn't open {}", target.app.display()))?;
-        let run = edit(|runs| Ok(runs.launched(&id)?.clone()))?;
-        let playing = target.clone();
-        zootr::turn::plays(config.turn.clone(), move || playing.running());
-        watch(app.clone(), id, target);
-        let _ = RunsChanged.emit(&app);
-        Ok(run)
-    })
-    .await
+    blocking(move || app_log::for_run(&id, || launch(&app, &id, steps))).await
+}
+
+/// Launches run `id` ([`run_launch`]).
+fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<Playthrough> {
+    let config = Config::load()?;
+    let name = read(|runs| Ok(runs.get(id)?.target.clone()))?;
+    let target = (config.targets.iter())
+        .find(|t| t.name == name)
+        .with_context(|| format!("No target named {name}"))?
+        .clone();
+    ensure!(
+        !target.running(),
+        "Close the game first: {} is running",
+        target.name
+    );
+    let args = target.launch_args(config.game.as_deref())?;
+    restyle(app, id, steps)?;
+    let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
+    let env = target.launch_env(save.as_deref())?;
+    target.claim_settings()?;
+    platform::open_game(&target.app, &args, &env, target.control.as_deref())
+        .with_context(|| format!("Couldn't open {}", target.app.display()))?;
+    let run = edit(|runs| Ok(runs.launched(id)?.clone()))?;
+    let playing = target.clone();
+    zootr::turn::plays(config.turn.clone(), move || playing.running());
+    watch(app.clone(), id.to_owned(), target);
+    let _ = RunsChanged.emit(app);
+    Ok(run)
 }
 
 /// The runs changed with no command asked: a launched run's game quit.
@@ -201,13 +204,15 @@ impl tauri_specta::Event for RunsChanged {
 /// copies a swapped save back, marks the run played and tells the views.
 fn watch(app: AppHandle, id: String, target: Target) {
     std::thread::spawn(move || {
-        zootr::turn::quits(|| target.running());
-        let returned = Config::load()
-            .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
-        if let Err(e) = returned {
-            log::warn!("Couldn't copy run {id}'s save back: {e:#}");
-        }
-        let _ = RunsChanged.emit(&app);
+        app_log::for_run(&id, || {
+            zootr::turn::quits(|| target.running());
+            let returned = Config::load()
+                .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
+            if let Err(e) = returned {
+                log::warn!("Couldn't copy run {id}'s save back: {e:#}");
+            }
+            let _ = RunsChanged.emit(&app);
+        })
     });
 }
 
@@ -226,9 +231,9 @@ pub(crate) fn check_loans() {
 /// Installs run `id`'s seed onto its target in its draft's colors and
 /// audio, unless the target holds it so already.
 fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<()> {
-    let (entry, build, target) = read(|runs| {
+    let (entry, build, target, logs) = read(|runs| {
         let (entry, build) = runs.to_restyle(id, &History::load()?)?;
-        Ok((entry, build, runs.get(id)?.target.clone()))
+        Ok((entry, build, runs.get(id)?.target.clone(), runs.logs(id)?))
     })?;
     let Build {
         seed,
@@ -242,7 +247,7 @@ fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resu
         &settings,
         &extras,
         Place::Reinstall,
-        Some(&target),
+        Some((&target, &logs)),
     );
     let done = built.and_then(|_| {
         edit_history(|history| {
@@ -266,12 +271,12 @@ fn next_seed(
     steps: Channel<StepEvent>,
 ) -> anyhow::Result<Playthrough> {
     let config = Config::load()?;
-    let (build, target) = read(|runs| {
+    let (build, target, logs) = read(|runs| {
         let build = match seed {
             Some(seed) => runs.to_generate(&config, id, seed)?,
             None => runs.to_reroll(&config, id)?,
         };
-        Ok((build, runs.get(id)?.target.clone()))
+        Ok((build, runs.get(id)?.target.clone(), runs.logs(id)?))
     })?;
     let Build {
         seed: number,
@@ -285,7 +290,7 @@ fn next_seed(
         &settings,
         &extras,
         Place::Install,
-        Some(&target),
+        Some((&target, &logs)),
     );
     let done = built.and_then(|report| {
         let report = report.context("a new seed is always built")?;
