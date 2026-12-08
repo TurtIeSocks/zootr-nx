@@ -13,6 +13,7 @@ import { Sidebar } from "@/shell/sidebar";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useLive } from "@/stores/live";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { openSpoiler, useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -114,7 +115,7 @@ afterEach(() => {
   backend.config = CONFIG;
   backend.installed = null;
   backend.running = false;
-  useUi.setPath("tab", "Play");
+  useRoute.setPath("tab", "Play");
   useUi.setPath("welcome.done", false);
   useUi.setPath("getStarted.dismissed", false);
 });
@@ -151,7 +152,7 @@ test("the Live item carries a dot while recording or waiting", () => {
   const live = item(/^Live/);
   expect(live.contains(screen.getByLabelText("recording"))).toBe(true);
   fireEvent.click(live);
-  expect(useUi.getState().tab).toBe("Live");
+  expect(useRoute.getState().tab).toBe("Live");
 });
 
 /** The run group's buttons, found by its heading. */
@@ -222,7 +223,7 @@ test("the Timeline item opens the installed seed's, not the one History opened",
   useShell.setPath("timeline", 3);
   sidebar();
   fireEvent.click(item(/^Timeline/));
-  expect(useUi.getState().tab).toBe("Timeline");
+  expect(useRoute.getState().tab).toBe("Timeline");
   expect(useShell.getState().timeline).toBeUndefined();
 });
 
@@ -234,7 +235,7 @@ test("the Spoiler Log item opens the Spoiler tab", () => {
   });
   sidebar();
   fireEvent.click(item(/^Spoiler Log/));
-  expect(useUi.getState().tab).toBe("Spoiler");
+  expect(useRoute.getState().tab).toBe("Spoiler");
   expect(item(/^Spoiler Log/).getAttribute("aria-current")).toBe("page");
   expect(useShell.getState().spoiler).toBeUndefined();
 });
@@ -269,7 +270,7 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
   vi.mocked(commands.spoiler).mockClear();
   backend.installed = seed;
   backend.running = true;
-  useUi.setPath("tab", "Spoiler");
+  useRoute.setPath("tab", "Spoiler");
   render(<App />);
   const reveal = await screen.findByRole("button", {
     name: "Reveal Spoiler Log",
@@ -278,15 +279,15 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
   fireEvent.click(reveal);
   expect(await screen.findByText(/only its checks show/)).toBeTruthy();
   // It stays revealed for this seed when the tab opens again.
-  act(() => useUi.setPath("tab", "Checks"));
-  act(() => useUi.setPath("tab", "Spoiler"));
+  act(() => useRoute.setPath("tab", "Checks"));
+  act(() => useRoute.setPath("tab", "Spoiler"));
   expect(
     screen.queryByRole("button", { name: "Reveal Spoiler Log" }),
   ).toBeNull();
 });
 
 test("the Spoiler tab says so with no seed installed", async () => {
-  useUi.setPath("tab", "Spoiler");
+  useRoute.setPath("tab", "Spoiler");
   render(<App />);
   expect(await screen.findByText("No seed is installed")).toBeTruthy();
 });
@@ -307,7 +308,7 @@ test("each schema group is an item, marked when it holds changes", () => {
   expect(within(item(/^Cutscenes/)).queryByLabelText("changed")).toBeNull();
   expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
   fireEvent.click(within(list).getByRole("button", { name: /^Cutscenes/ }));
-  expect(useUi.getState()).toMatchObject({
+  expect(useRoute.getState()).toMatchObject({
     tab: "Settings",
     section: "Cutscenes",
   });
@@ -329,8 +330,8 @@ test("the dev panel button shows with developer tools and opens the panel", () =
 });
 
 test("the current page is marked", () => {
-  useUi.setPath("tab", "Settings");
-  useUi.setPath("section", "Cutscenes");
+  useRoute.setPath("tab", "Settings");
+  useRoute.setPath("section", "Cutscenes");
   sidebar();
   expect(item(/^Cutscenes/).getAttribute("aria-current")).toBe("page");
   expect(item(/^Play/).getAttribute("aria-current")).toBeNull();
@@ -353,7 +354,7 @@ test("a first launch shows the welcome, and Skip lands on Play for good", async 
   expect(await screen.findByRole("heading", welcome)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Skip" }));
   expect(screen.queryByRole("heading", welcome)).toBeNull();
-  expect(useUi.getState().tab).toBe("Play");
+  expect(useRoute.getState().tab).toBe("Play");
   cleanup();
   render(<App />);
   expect(await screen.findByText("Get Started")).toBeTruthy();

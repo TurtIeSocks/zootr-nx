@@ -12,6 +12,7 @@ import type { Cell, ItemsState, Section, TrackerOptions } from "@/bindings";
 import { ItemsView } from "@/items/items-view";
 import { TrackerWindow } from "@/items/tracker-window";
 import { init, stop, useItems } from "@/stores/items";
+import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { toasted } from "@/test/toasts";
 
@@ -393,8 +394,8 @@ test("a banner says the icons are zootr-nx's own until dismissed for good", asyn
   showItems();
   const banner = await screen.findByText(/Showing zootr-nx's own icons/);
   fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
-  expect(useUi.getState().tab).toBe("Settings");
-  expect(useUi.getState().section).toBe("settings");
+  expect(useRoute.getState().tab).toBe("Settings");
+  expect(useRoute.getState().section).toBe("settings");
 
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(useUi.getState().items.bannerDismissed).toBe(true);

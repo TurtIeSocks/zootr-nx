@@ -12,6 +12,7 @@ import { commands, type SettingDef, type StartInventory } from "@/bindings";
 import { keep } from "@/lib/api";
 import { type FullConfig, full } from "@/lib/config";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { summary } from "@/test/fixtures";
@@ -655,7 +656,7 @@ test("turning developer tools off on Test setup leaves for the first group", () 
   show({ section: "test", devTools: true });
   expect(screen.getByLabelText("Spawn")).toBeTruthy();
   act(() => useConfig.setPath("config.dev_tools", false));
-  expect(useUi.getState().section).toBe("General");
+  expect(useRoute.getState().section).toBe("General");
   expect(screen.queryByLabelText("Spawn")).toBeNull();
 });
 

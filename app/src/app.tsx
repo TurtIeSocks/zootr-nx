@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChecksView } from "@/checks/checks-view";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { LoadGate } from "@/components/load-gate";
 import { ItemsView } from "@/items/items-view";
+import { ScopeContext, scopeOf } from "@/lib/scope";
 import { timeCommands } from "@/lib/timing";
 import { cn } from "@/lib/utils";
 import { LiveView } from "@/live/live-view";
@@ -24,6 +25,7 @@ import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
+import { useRoute } from "@/stores/route";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
@@ -101,31 +103,37 @@ function First() {
 /** The sidebar, the top bar and the tab's view, with History's spoiler
  * sheet over them. */
 function Shell() {
-  const [tab] = useUi.usePath("tab");
-  const [section] = useUi.usePath("section");
+  const [tab] = useRoute.usePath("tab");
+  const [section] = useRoute.usePath("section");
+  const [run] = useRoute.usePath("run");
+  const scope = useMemo(() => scopeOf(run), [run]);
   const View = VIEWS[tab];
   const where = crumbs(tab, section).at(-1) ?? tab;
   return (
-    <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">
-      <GenerationToasts />
-      <Sidebar />
-      <main className="flex min-h-0 min-w-0 flex-col">
-        <Topbar />
-        <div
-          className={cn(
-            "min-h-0 flex-1 px-8 pt-2",
-            fills(tab, section) ? "flex flex-col pb-6" : "overflow-auto pb-12",
-          )}
-        >
-          {/* A view that breaks leaves the sidebar working, and clears when
+    <ScopeContext.Provider value={scope}>
+      <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">
+        <GenerationToasts />
+        <Sidebar />
+        <main className="flex min-h-0 min-w-0 flex-col">
+          <Topbar />
+          <div
+            className={cn(
+              "min-h-0 flex-1 px-8 pt-2",
+              fills(tab, section)
+                ? "flex flex-col pb-6"
+                : "overflow-auto pb-12",
+            )}
+          >
+            {/* A view that breaks leaves the sidebar working, and clears when
               another view opens. */}
-          <ErrorBoundary label={where} resetKey={`${tab}/${section}`}>
-            <View />
-          </ErrorBoundary>
-        </div>
-      </main>
-      <SpoilerSheet />
-      <Find />
-    </div>
+            <ErrorBoundary label={where} resetKey={`${tab}/${section}`}>
+              <View />
+            </ErrorBoundary>
+          </div>
+        </main>
+        <SpoilerSheet />
+        <Find />
+      </div>
+    </ScopeContext.Provider>
   );
 }

@@ -40,9 +40,10 @@ import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { onMods } from "@/settings/mods";
 import { PaneActions } from "@/settings/reset-button";
-import { useSaveConfig } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
-import { saveConfig, useConfig } from "@/stores/config";
+import { useConfig } from "@/stores/config";
+import { saveDraft, useDraft } from "@/stores/draft";
 import { HudPreview } from "./hud-preview";
 import { Loading } from "./loading";
 import { PreviewPanel } from "./preview-panel";
@@ -132,7 +133,7 @@ function Actions({ palettes }: { palettes: PaletteView[] }) {
   const randomize = (drawNow: boolean) =>
     run(async () => {
       const drawn = drawNow ? await call(commands.colorsDraw(ids)) : {};
-      await saveConfig(
+      await saveDraft(
         setAll(ids, (id) =>
           drawNow ? { hex: drawn[id] ?? "#808080" } : "random",
         ),
@@ -149,17 +150,17 @@ function Actions({ palettes }: { palettes: PaletteView[] }) {
 
 /** The palettes by group, and the preview beside them. */
 function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
-  const [colors] = useConfig.usePath("config.colors");
+  const colors = useDraft((s) => s.config.colors);
   const [art] = useConfig.usePath("config.game_assets");
   const [game] = useConfig.usePath("config.game");
-  const [mods] = useConfig.usePath("config.overlays");
+  const mods = useDraft((s) => s.config.overlays);
   /** The on mods: a change draws every preview again through them. */
   const modded = onMods(mods);
   const [group, setGroup] = useState<Group>("link");
   const [selected, setSelected] = useState<string>();
   /** Colors the pickers hold that haven't saved yet, by palette. */
   const [live, setLive] = useState<Record<string, Picked>>({});
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const timers = useRef<Record<string, number>>({});
 
   // A saved draft (a loaded set, a reset) wins over a held color.
@@ -266,7 +267,7 @@ function PaletteRow({
   onSelect,
   onLive,
 }: PaletteRowProps) {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy, run } = useRequest();
   const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
   const mode = live ? "color" : modeOf(pick);
@@ -283,7 +284,7 @@ function PaletteRow({
       const slots = split
         ? []
         : (await call(commands.colorsFollow(palette.id, picked.hex))).slice(1);
-      await saveConfig(setPick(palette.id, { hex: picked.hex, split: slots }));
+      await saveDraft(setPick(palette.id, { hex: picked.hex, split: slots }));
     });
   const slots = split ? [picked.hex, ...(picked.split ?? [])] : [picked.hex];
   return (
@@ -390,7 +391,7 @@ interface SwatchProps {
 /** One color: the picker with its presets and recent colors, and its
  * code. */
 function Swatch({ hex, name, label, onChange }: SwatchProps) {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const [recents] = useConfig.usePath("config.color_recents");
   return (
     <div className="flex flex-col gap-0.5">

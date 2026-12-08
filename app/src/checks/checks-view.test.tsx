@@ -24,6 +24,7 @@ import { tickedAt } from "@/lib/format";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { useReport } from "@/stores/report";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { summary } from "@/test/fixtures";
@@ -422,11 +423,11 @@ test("each kind of way gets its own group, and picks offer each kind", async () 
 // Last, since it leaves the store without a seed.
 test("with no seed installed, it points to Play", async () => {
   useChecks.setState({ loaded: true, id: null });
-  useUi.setPath("tab", "Checks");
+  useRoute.setPath("tab", "Checks");
   render(<ChecksView />);
   expect(screen.getByText("No seed is installed")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Go to Play" }));
-  expect(useUi.getState().tab).toBe("Play");
+  expect(useRoute.getState().tab).toBe("Play");
 });
 
 test("each check reads Available or Needs N items, never Unavailable", async () => {

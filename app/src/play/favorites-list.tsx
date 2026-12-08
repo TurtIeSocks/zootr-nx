@@ -9,6 +9,7 @@ import type { Source } from "@/lib/drift";
 import { count, when } from "@/lib/format";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { NameDialog } from "@/play/label-dialog";
 import {
@@ -149,8 +150,13 @@ interface UseProps {
 /** Makes `source`'s draft the current one. */
 function Use({ source, tip }: UseProps) {
   const differs = useDiffCount(source);
+  const scope = useScope();
   return (
-    <UseSettings differs={differs} tip={tip} onUse={() => takeDraft(source)} />
+    <UseSettings
+      differs={differs}
+      tip={tip}
+      onUse={() => takeDraft(scope, source)}
+    />
   );
 }
 

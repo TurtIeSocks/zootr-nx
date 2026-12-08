@@ -9,7 +9,7 @@ import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
 import { crumbs } from "@/shell/nav";
 import { closeReport, setReportNote, useReport } from "@/stores/report";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 
 /** What the zip holds, as the dialog lists it. */
 const HOLDS = [
@@ -22,7 +22,7 @@ const HOLDS = [
 
 /** The page the player is on, as the breadcrumb names it. */
 function pageNow() {
-  const { tab, section } = useUi.getState();
+  const { tab, section } = useRoute.getState();
   return crumbs(tab, section).join(" / ");
 }
 

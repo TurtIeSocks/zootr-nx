@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { count, nameOf, when } from "@/lib/format";
+import { currentScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { HISTORY_SHOWS, PAGE } from "@/play/history-filter";
 import { NONE, type Selection, toggled } from "@/play/history-select";
@@ -358,7 +359,7 @@ const HistoryRow = memo(function HistoryRow({
               <UseSettings
                 differs={differs}
                 tip="Use this seed's settings, pins, colors and music for the next one. Flag edits stay behind"
-                onUse={() => takeDraft(e)}
+                onUse={() => takeDraft(currentScope(), e)}
               />
             )}
             <TipButton

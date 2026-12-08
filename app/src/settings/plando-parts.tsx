@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useRequest } from "@/lib/request";
-import { useSaveConfig } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/settings/use-save-config";
 import { useSettingLabel } from "@/settings/use-setting-label";
 
 /** Props for {@link NeedsSetting}. */
@@ -12,7 +12,7 @@ interface NeedsSettingProps {
 /** Says the settings don't deal a check, which one does, and turns it on. */
 export function NeedsSetting({ setting }: NeedsSettingProps) {
   const label = useSettingLabel();
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy } = useRequest();
   return (
     <div className="flex items-center gap-2 text-ink-muted text-xs">

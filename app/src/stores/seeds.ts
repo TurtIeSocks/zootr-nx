@@ -8,6 +8,7 @@ import {
   type End,
   type Label,
   type ModNote,
+  type Scope,
   STEPS,
   type Status,
   type Step,
@@ -28,7 +29,8 @@ import {
 import { count } from "@/lib/format";
 import { type Change, settingsChanges } from "@/lib/settings";
 import { logError, toast } from "@/lib/toast";
-import { saveConfig, useConfig } from "@/stores/config";
+import { useConfig } from "@/stores/config";
+import { saveDraft } from "@/stores/draft";
 import { once } from "@/stores/once";
 
 /** A step of a generate run, as the New Seed card lists it. */
@@ -463,17 +465,20 @@ const PANES = ["colors", "audio", "plando"] as const;
  * colors and music. A pane it says nothing about — a built-in's, or a
  * favorite saved before the panes were kept — stays exactly as it is. `null`
  * is the defaults, everything cleared. Locked palettes keep their picks. */
-export const takeDraft = (source: Source | null) =>
+export const takeDraft = (scope: Scope, source: Source | null) =>
   run(() =>
-    saveConfig((c) => ({
-      settings: source?.settings ?? {},
-      ...Object.assign(
-        {},
-        ...PANES.map((pane) =>
-          resetPane(pane, named(source ?? NO_PANES, c))(c),
+    saveDraft(
+      (c) => ({
+        settings: source?.settings ?? {},
+        ...Object.assign(
+          {},
+          ...PANES.map((pane) =>
+            resetPane(pane, named(source ?? NO_PANES, c))(c),
+          ),
         ),
-      ),
-    })),
+      }),
+      scope,
+    ),
   );
 
 /** A target's build status, for a game that bakes the hook patch in when

@@ -6,6 +6,7 @@ import { call } from "@/lib/api";
 import { DUMP_GONE, NEED_DUMP, NEED_TARGET } from "@/lib/config";
 import type { Section, Tab } from "@/shell/nav";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { type PlayTab, useUi } from "@/stores/ui";
 
 /** The main window's moments: what's open, and what was sent where. */
@@ -36,24 +37,31 @@ interface Shell {
 /** The shell store. Not saved: every launch starts with nothing open. */
 export const useShell = create<Shell>()(dotPath((): Shell => ({})));
 
-/** Opens Settings at `section`, or at the first settings group. */
-export function openSettings(section?: Section) {
-  useUi.setPath(
-    "section",
-    section ?? useConfig.getState().groups[0]?.name ?? "settings",
-  );
-  useUi.setPath("tab", "Settings");
+/** Opens Settings at `section`, or at the first settings group. A run of
+ * null leaves the run open, undefined stays in it. */
+export function openSettings(section?: Section, run?: string | null) {
+  useRoute.setState({
+    section: section ?? useConfig.getState().groups[0]?.name ?? "settings",
+    tab: "Settings",
+    ...(run !== undefined && { run }),
+  });
 }
 
 /** A place in the app a link can open: a settings section, or a tab and,
- * on Play, one of its folders. */
-export type Place = { section: Section } | { tab: Tab; folder?: PlayTab };
+ * on Play, one of its folders. `run` is the playthrough it opens in, the
+ * current one unless said, or null for none. */
+export type Place = ({ section: Section } | { tab: Tab; folder?: PlayTab }) & {
+  run?: string | null;
+};
 
 /** Opens `place`, the way the sidebar does. */
 export function go(place: Place) {
-  if ("section" in place) return openSettings(place.section);
+  if ("section" in place) return openSettings(place.section, place.run);
   if (place.folder) useUi.setPath("play.tab", place.folder);
-  useUi.setPath("tab", place.tab);
+  useRoute.setState({
+    tab: place.tab,
+    ...(place.run !== undefined && { run: place.run }),
+  });
 }
 
 /** Opens Settings with the game dump field focused. */
@@ -90,7 +98,7 @@ export const pageKey = (tab: Tab | "Settings", section: Section) =>
  * and marks the page it shows on. Returns the effect's cleanup, which
  * counts it back out. */
 export function claimFoot() {
-  const { tab, section } = useUi.getState();
+  const { tab, section } = useRoute.getState();
   const key = pageKey(tab, section);
   const bump = (by: number) =>
     useShell.setPath("drafts", (d = {}) => ({

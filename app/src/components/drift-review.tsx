@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { nameOf } from "@/lib/format";
+import { useScope } from "@/lib/scope";
 import {
   DEFAULTS_FROM,
   driftSince,
@@ -33,6 +34,7 @@ export function DriftReview({ children, side }: DriftReviewProps) {
   const [panes] = useSeeds.usePath("paneDrift");
   const base = useDriftBase();
   const from = useDriftFrom();
+  const scope = useScope();
   const restore =
     from === DEFAULTS_FROM ? "Back to the Defaults" : "Back to the Last Seed";
   return (
@@ -50,7 +52,7 @@ export function DriftReview({ children, side }: DriftReviewProps) {
             size="sm"
             onClick={() => {
               setOpen(false);
-              takeDraft(base);
+              takeDraft(scope, base);
             }}
           >
             <RotateCcw />

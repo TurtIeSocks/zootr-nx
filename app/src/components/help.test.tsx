@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Help } from "@/components/help";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -58,6 +58,6 @@ test("its link opens the place it names and closes the card", () => {
   render(<Help topic="control-socket" />);
   fireEvent.click(icon());
   fireEvent.click(screen.getByRole("button", { name: "Open Live" }));
-  expect(useUi.getState().tab).toBe("Live");
+  expect(useRoute.getState().tab).toBe("Live");
   expect(card()).toBeNull();
 });

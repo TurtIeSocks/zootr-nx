@@ -4,6 +4,7 @@ import { commands } from "@/bindings";
 import { full, NEED_DUMP } from "@/lib/config";
 import { Welcome } from "@/shell/welcome";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
@@ -45,7 +46,7 @@ test("Done waits for a dump and a target, then saves the target on Play", async 
     .mockResolvedValue({ status: "ok", data: [] });
   useConfig.setPath("config", full({}));
   useSeeds.setPath("status", { game: false, targets: [] });
-  useUi.setPath("tab", "Settings");
+  useRoute.setPath("tab", "Settings");
   render(<Welcome />);
   type("Name", "PC");
   type("App", "/a.app");
@@ -64,5 +65,5 @@ test("Done waits for a dump and a target, then saves the target on Play", async 
       targets: [expect.objectContaining({ name: "PC", mod_dir: "/m" })],
     }),
   );
-  expect(useUi.getState().tab).toBe("Play");
+  expect(useRoute.getState().tab).toBe("Play");
 });

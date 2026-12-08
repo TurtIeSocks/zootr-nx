@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { changesAnything, NO_PANES, type Pane, resetPane } from "@/lib/drift";
 import { useRequest } from "@/lib/request";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
-import { changeSettings, saveConfig, useConfig } from "@/stores/config";
+import { changeDraft, saveDraft, useDraft } from "@/stores/draft";
 import { useDriftBase, useSeeds } from "@/stores/seeds";
 import { type ResetTo, useUi } from "@/stores/ui";
 
@@ -84,7 +84,7 @@ export interface ResetButtonProps {
 
 /** A settings page's settings back to their defaults or the last seed's. */
 export function ResetButton({ defs }: ResetButtonProps) {
-  const changed = useConfig((s) =>
+  const changed = useDraft((s) =>
     defs.some((d) => isChanged(d, s.config.settings)),
   );
   const base = useDriftBase();
@@ -98,10 +98,10 @@ export function ResetButton({ defs }: ResetButtonProps) {
     <ResetSplit
       resets={{
         defaults: {
-          run: () => changeSettings(defaults(defs)),
+          run: () => changeDraft(defaults(defs)),
           changes: changed,
         },
-        seed: { run: () => changeSettings(seed), changes: drifted },
+        seed: { run: () => changeDraft(seed), changes: drifted },
       }}
       words={{
         defaults: "Every setting here back to its default",
@@ -139,12 +139,12 @@ interface PaneResetButtonProps {
 /** A pane's draft back to none set or to the last seed's. Locked palettes
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
-  const config = useConfig((s) => s.config);
+  const config = useDraft((s) => s.config);
   const base = useDriftBase();
   const reset = (to: typeof NO_PANES): Reset => {
     const change = resetPane(pane, to);
     return {
-      run: () => saveConfig(change),
+      run: () => saveDraft(change),
       changes: changesAnything(change, config),
     };
   };

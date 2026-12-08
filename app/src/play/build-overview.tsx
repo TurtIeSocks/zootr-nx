@@ -29,6 +29,7 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { groupIcon, type Section, shows } from "@/shell/nav";
 import { useConfig, useDevTools } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import {
   driftWords,
   useDriftBase,
@@ -51,11 +52,11 @@ export function BuildOverview() {
 /** The current settings and extras, marked against what drift measures
  * from. */
 function OwnOverview() {
-  const [settings] = useConfig.usePath("config.settings");
+  const settings = useDraft((s) => s.config.settings);
   const [test] = useConfig.usePath("config.test");
   const devTools = useDevTools();
-  const pins = useConfig((s) => Object.keys(s.config.place).length);
-  const name = useConfig((s) => savedAs(s.config));
+  const pins = useDraft((s) => Object.keys(s.config.place).length);
+  const name = useDraft((s) => savedAs(s.config));
   const base = useDriftBase();
   return (
     <div className="flex flex-col gap-2.5">

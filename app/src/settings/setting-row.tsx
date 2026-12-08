@@ -42,7 +42,8 @@ import {
   useUnmet,
 } from "@/settings/setting";
 import { revealSetting } from "@/shell/find/reveal";
-import { changeSettings, useConfig } from "@/stores/config";
+import { useConfig } from "@/stores/config";
+import { changeDraft, useDraft } from "@/stores/draft";
 import {
   DEFAULTS_FROM,
   useDrifted,
@@ -232,7 +233,7 @@ function HeldPicks({ def }: SettingRowProps) {
 /** The row around a setting's control, inside its request. */
 function SettingRowFrame({ def }: SettingRowProps) {
   const parent = useLockedBy(def);
-  const pick = useConfig(
+  const pick = useDraft(
     (s) => forcedPick(def, s.config.settings, s.schema)?.label,
   );
   const needs = useUnmet(def);
@@ -280,7 +281,7 @@ function ResetSetting({ def }: SettingRowProps) {
             : `Back to ${from}'s value`
         }
         variant="ghost"
-        onClick={() => run(() => changeSettings({ [def.id]: value }))}
+        onClick={() => run(() => changeDraft({ [def.id]: value }))}
       >
         <RotateCcw />
       </TipButton>
@@ -369,10 +370,10 @@ function NumberControl({
  * place, a select, or a slider with a number box. */
 function SettingControl({ def }: SettingRowProps) {
   const { run } = useRequest();
-  const on = useConfig((s) => isOn(def, s.config.settings, s.schema));
-  const value = useConfig((s) => chosen(def, s.config.settings)?.id);
+  const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
+  const value = useDraft((s) => chosen(def, s.config.settings)?.id);
   const locked = useLockedBy(def) !== undefined;
-  const forced = useConfig(
+  const forced = useDraft(
     (s) => forcedPick(def, s.config.settings, s.schema)?.id,
   );
   const off = useUnmet(def) !== undefined;
@@ -380,9 +381,9 @@ function SettingControl({ def }: SettingRowProps) {
   // while its stored value waits for the setting it needs. Forced, it
   // shows the forced pick.
   const shown = forced ?? (off ? undefined : value);
-  const number = useConfig((s) => numberOf(def, s.config.settings));
+  const number = useDraft((s) => numberOf(def, s.config.settings));
   const set = (value: boolean | number | string) =>
-    run(() => changeSettings({ [def.id]: value }));
+    run(() => changeDraft({ [def.id]: value }));
   const { kind } = def;
   if (kind.type === "toggle") {
     return (

@@ -13,6 +13,7 @@ import {
   seeds,
   settings,
 } from "@/shell/find/sources";
+import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { summary, toggleDef } from "@/test/fixtures";
 
@@ -143,8 +144,8 @@ test("opening a setting opens its page and its closed section", () => {
   useUi.setPath("settings.closed", ["Shuffles/Fake section", "Other/x"]);
   const [cows] = settings([def()], false);
   cows?.run();
-  expect(useUi.getPath("tab")).toBe("Settings");
-  expect(useUi.getPath("section")).toBe("Shuffles");
+  expect(useRoute.getPath("tab")).toBe("Settings");
+  expect(useRoute.getPath("section")).toBe("Shuffles");
   expect(useUi.getPath("settings.closed")).toEqual(["Other/x"]);
 });
 
@@ -166,22 +167,22 @@ test("Play names its target, and a stale game opens Play to ask", () => {
   expect(play?.run()).toBeInstanceOf(Promise);
   const stale = titled(actions({ ...STATE, stale: true }), "Play Emu");
   expect(stale?.run()).toBeUndefined();
-  expect(useUi.getPath("tab")).toBe("Play");
+  expect(useRoute.getPath("tab")).toBe("Play");
   expect(useUi.getPath("play.tab")).toBe("standard");
 });
 
 test("Map dev mode lists only with Developer Tools on, and opens the map turning on", () => {
   expect(titled(actions(STATE), "Map dev mode")).toBeUndefined();
-  useUi.setPath("tab", "Play");
+  useRoute.setPath("tab", "Play");
   const off = titled(actions({ ...STATE, devTools: true }), "Map dev mode");
   off?.run();
   expect(STATE.toggleMapDev).toHaveBeenCalledTimes(1);
-  expect(useUi.getPath("tab")).toBe("Map");
-  useUi.setPath("tab", "Play");
+  expect(useRoute.getPath("tab")).toBe("Map");
+  useRoute.setPath("tab", "Play");
   const on = actions({ ...STATE, devTools: true, mapDev: true });
   titled(on, "Map dev mode")?.run();
   expect(STATE.toggleMapDev).toHaveBeenCalledTimes(2);
-  expect(useUi.getPath("tab")).toBe("Play");
+  expect(useRoute.getPath("tab")).toBe("Play");
 });
 
 test("seeds by name and note, checks by place and label", () => {

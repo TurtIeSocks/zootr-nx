@@ -29,7 +29,7 @@ import { type Level as MapLevel, WORLD } from "@/map/levels";
 import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import type { SaveTab } from "@/save/tabs";
-import type { Section, Tab } from "@/shell/nav";
+import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
 
 /** Live's resizable columns, in pixels. Change takes whatever is left. */
 export const COLUMNS = { time: 48, name: 360, type: 112 };
@@ -73,7 +73,6 @@ export interface DevStars {
 /** An actor list's order: by name, or nearest Link first. */
 export type ActorSort = "az" | "near";
 
-/** View state, kept in `ui.json` across tabs and restarts. */
 /** Link's arrow on the pause map: its red. */
 export const LINK_RED = "#c62828";
 
@@ -90,10 +89,8 @@ export interface Look {
 }
 
 export interface Ui {
-  /** The view showing. */
-  tab: Tab | "Settings";
-  /** The Settings page showing. */
-  section: Section;
+  /** The page open and the run it is in. */
+  route: Route;
   /** Shared: every window shows the main window's. */
   theme: Theme;
   /** Where this window last sat, in physical pixels, or null for wherever
@@ -261,8 +258,7 @@ export const POP: Ui["pop"] = {
 };
 
 const INITIAL: Ui = {
-  tab: "Play",
-  section: "settings",
+  route: ROUTE,
   theme: "system",
   windowAt: null,
   windowSize: null,
@@ -371,6 +367,7 @@ const UPGRADES: Upgrade[] = [
     const { side: _, ...teleport } = dev.teleport;
     return { ...saved, dev: { ...dev, teleport } };
   },
+  upgradeRoute,
 ];
 
 type Saved = StorageValue<Ui>;
@@ -530,6 +527,8 @@ const file = batched(backend);
 export const useUi = createUi(
   import.meta.env.MODE === "test" ? memory() : file,
 );
+
+mirrorRoute(useUi);
 
 /** Returns once this window's view is in `ui.json`: before another
  * window is built from it. */

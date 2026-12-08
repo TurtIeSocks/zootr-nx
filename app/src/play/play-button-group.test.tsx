@@ -12,8 +12,8 @@ import { full, NEED_TARGET } from "@/lib/config";
 import { RequestProvider } from "@/lib/request-provider";
 import { PlayButtonGroup } from "@/play/play-button-group";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
-import { useUi } from "@/stores/ui";
 import { summary } from "@/test/fixtures";
 import { toasted } from "@/test/toasts";
 
@@ -61,11 +61,11 @@ test("with no target, only a Play that says why shows", async () => {
   fireEvent.focus(button);
   expect((await screen.findByRole("tooltip")).textContent).toBe(NEED_TARGET);
   // A click opens where a target is added, and plays nothing.
-  useUi.setPath("tab", "Play");
+  useRoute.setPath("tab", "Play");
   fireEvent.click(button);
   expect(play).not.toHaveBeenCalled();
-  expect(useUi.getState().tab).toBe("Settings");
-  expect(useUi.getState().section).toBe("targets");
+  expect(useRoute.getState().tab).toBe("Settings");
+  expect(useRoute.getState().section).toBe("targets");
 });
 
 test("with one target, only Play shows", () => {

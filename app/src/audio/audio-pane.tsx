@@ -45,9 +45,10 @@ import { readTracks } from "@/lib/catalogs";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { PaneActions } from "@/settings/reset-button";
-import { useSaveConfig } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import { usePlayer } from "./use-player";
 
 /** The pools the Voices tab stacks, each with its own mode. */
@@ -146,7 +147,7 @@ function useCatalog() {
 
 /** Randomize, and the page's resets. */
 function Actions() {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   return (
     <PaneActions
       pane="audio"
@@ -210,8 +211,8 @@ interface PoolSectionProps {
 
 /** One pool: its mode, then its tracks. */
 function PoolSection({ pool, heading, tracks, player }: PoolSectionProps) {
-  const [draft] = useConfig.usePath("config.audio");
-  const store = useSaveConfig();
+  const draft = useDraft((s) => s.config.audio);
+  const store = useSaveDraft();
   const { busy } = useRequest();
   const mode = poolMode(draft, pool);
   return (
@@ -259,7 +260,7 @@ interface TrackRowProps {
 /** One track: its name, play, Pool, Vanilla or Pick, the picked song and
  * its length. */
 function TrackRow({ track, catalog, draft, player }: TrackRowProps) {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy } = useRequest();
   const mode = trackMode(draft, track.id);
   const songs = songsFor(catalog, track);

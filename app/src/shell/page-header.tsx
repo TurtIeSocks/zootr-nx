@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
 import { crumbs } from "@/shell/nav";
 import { reportBug } from "@/stores/report";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 
 /** The content's drag band, as tall as the title bar: the breadcrumb, and
  * the search centred. */
 export function Topbar() {
-  const [tab] = useUi.usePath("tab");
-  const [section] = useUi.usePath("section");
+  const [tab] = useRoute.usePath("tab");
+  const [section] = useRoute.usePath("section");
   const trail = crumbs(tab, section);
   return (
     <div

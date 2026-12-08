@@ -13,6 +13,7 @@ import { full } from "@/lib/config";
 import { drawTo, PAGE } from "@/play/history-filter";
 import { HistoryList } from "@/play/history-list";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -137,7 +138,7 @@ test("a row's Timeline button opens the Timeline page on that seed", () => {
     within(row("Seed 1")).getByRole("button", { name: "Timeline" }),
   );
   expect(useShell.getState().timeline).toBe(1);
-  expect(useUi.getState().tab).toBe("Timeline");
+  expect(useRoute.getState().tab).toBe("Timeline");
 });
 
 test("seeds a newer build saved are counted, with who saved them", () => {

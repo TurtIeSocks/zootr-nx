@@ -30,7 +30,7 @@ import { useCard } from "@/map/use-card";
 import { ItemDrawer } from "@/settings/plando-drawer";
 import { ItemField } from "@/settings/plando-item-field";
 import { NeedsSetting } from "@/settings/plando-parts";
-import { useSaveConfig } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/settings/use-save-config";
 import { init, useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
@@ -113,7 +113,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   const checkOf = (hash: string | null) =>
     options.checks.find((c) => c.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const [drawer, setDrawer] = useUi.usePath("plando.drawer");
   const [stamp, setStamp] = useState<string | null>(null);
   useEffect(() => {
@@ -267,7 +267,7 @@ interface PinItemProps {
 
 /** The item picker for one check, Pin, and Unpin once pinned. */
 function PinItem({ check, current, options }: PinItemProps) {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy } = useRequest();
   const [item, setItem] = useState(current ?? "");
   const items = useMemo(() => itemLabels(options.items), [options]);
