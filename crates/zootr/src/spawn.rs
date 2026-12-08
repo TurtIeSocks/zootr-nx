@@ -14,7 +14,6 @@ use crate::events::Flows;
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, field, flag, flow, map, scene};
 use crate::starting::{self, OPENING};
-use crate::warp::ADULT;
 use crate::world;
 
 /// The map a new file boots into.
@@ -229,13 +228,14 @@ pub fn check(romfs: &Romfs, spawn: &str) -> Result<()> {
 }
 
 /// Start a new game at `spawn` (`MAP/SPOT`): the file boots there, adult
-/// on an adult map, geared from the start inventory (`owned`) and what the
+/// when `adult`, geared from the start inventory (`owned`) and what the
 /// opening hands him (`give`, by actor). Returns the GameData edits it needs.
 pub fn boot(
     romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
     spawn: &str,
+    adult: bool,
     owned: &[&str],
     give: &[String],
 ) -> Result<Vec<String>> {
@@ -245,7 +245,7 @@ pub fn boot(
     if map != FIRST.get() {
         away(romfs, rewrites)?;
     }
-    if !map.ends_with(ADULT) {
+    if !adult {
         return Ok(vec![]);
     }
     adult_gear(romfs, rewrites, owned, give)?;
@@ -292,7 +292,8 @@ mod tests {
     ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
         let flows = Flows::load(romfs).unwrap();
-        let flags = boot(romfs, &flows, &mut rewrites, spawn, owned, give).unwrap();
+        let adult = crate::warp::era(spawn.split('/').next().unwrap()) == Some(false);
+        let flags = boot(romfs, &flows, &mut rewrites, spawn, adult, owned, give).unwrap();
         (rewrites, flags)
     }
 
@@ -435,7 +436,7 @@ mod tests {
         assert!(known.contains(&adult_start()));
         let flows = Flows::load(&romfs).unwrap();
         let refused = |spawn: &str| {
-            boot(&romfs, &flows, &mut Rewrites::new(), spawn, &[], &[])
+            boot(&romfs, &flows, &mut Rewrites::new(), spawn, false, &[], &[])
                 .unwrap_err()
                 .to_string()
         };
