@@ -307,7 +307,7 @@ pub(super) fn loose_reach(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
@@ -475,7 +475,7 @@ mod tests {
 
     /// The gold skulltula's kill words as derive writes them: a blade and
     /// a bow kill one near, the fetching weapons past a blade's reach.
-    fn gold_words() -> Words {
+    pub(in crate::derive::rooms) fn gold_words() -> Words {
         let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
             word: word.into(),
             reach,

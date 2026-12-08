@@ -938,7 +938,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // A bean leaf's deck where it slows that reaches it takes it
             // from the ride too: logic takes whichever way is open.
             let deck = (skulltula || loose)
-                .then(|| beans::from_deck(&stops, at, skulltula, &whole.kills))
+                .then(|| {
+                    let sees = |deck| beans::sees(&graph, deck, at);
+                    beans::from_deck(&stops, at, skulltula, &whole.kills, sees)
+                })
                 .flatten();
             if let Some((part, needs, why)) = deck {
                 beans::take(

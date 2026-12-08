@@ -493,11 +493,16 @@ why = "derived: a walk of 33 faces"
 
 [[part]]
 key = "cv"
+at = "-203.11719,137.6836,455.6289"
+why = "derived: a walk of 33 faces"
+
+[[part]]
+key = "cw"
 at = "-253.87141,120.41764,142.76563"
 why = "derived: a walk of 17 faces"
 
 [[part]]
-key = "cw"
+key = "cx"
 at = "-184.39485,103.46875,498.44595"
 why = "derived: a walk of 2 faces"
 
@@ -527,7 +532,7 @@ stones = []
 
 [[grotto]]
 mouth = "-258.317,140.866,137.92302"
-parts = ["s", "at", "aw", "bw", "cr", "cu", "cv"]
+parts = ["s", "at", "aw", "bw", "cr", "cu", "cw"]
 checks = [1439274781043171114, 2570611913323957485, 8132480728943356272, 15386075207884711919]
 stones = [12697536996987260408]
 
