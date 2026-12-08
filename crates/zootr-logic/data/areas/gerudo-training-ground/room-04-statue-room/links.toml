@@ -1,4 +1,4 @@
-# Settled by game data.
+# Settled by game data and the guides.
 
 # The north door to the maze's catwalk, on the rim walkway, unlocks once
 # the statue is cleared.
@@ -17,3 +17,17 @@ needs = "flag:#a08ebbb9"
 via = "jump"
 why = "as the walk: the same door"
 evidence = ["as the walk link to room 8"]
+
+# The rim walkway drops to the ring floor: 8 m, past a soft landing, so
+# derive has no drop.
+[[link]]
+from = "-2.4,105.98,-63.0"
+to = "-11.0,97.99,-70.0"
+needs = "always"
+via = "drop"
+why = "down off the rim walkway to the ring floor, a hard landing"
+guess = true
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:116, raw/zeldadungeon/gerudo-training-ground.md:91): in from the walkway's door, Link drops down below and shoots the eye over the door to the hammer room",
+    "game data: the walkway (y 105.98) is 8 m over the ring floor (y 97.98); the drop limit in player/limits.toml is 5 m (LargeLandHeight 5), the deepest drop without a hard landing",
+]

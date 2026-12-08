@@ -202,6 +202,7 @@ gerudo-training-ground	room-03-wolfos-room: flag #9961be86	looser	hazards
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
+gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	blocks
 gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	songs
 gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
