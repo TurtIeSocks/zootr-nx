@@ -7,10 +7,13 @@
 //!   index.json      every run
 //!   <run id>/
 //!     save/         the run's save folder
+//!     save-wiped/   the save the last reroll wiped
 //!     logs/         its logs
 //! ```
 
 mod migrate;
+mod scope;
+mod seed;
 mod store;
 
 use std::collections::BTreeMap;
@@ -23,6 +26,8 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
+pub use scope::Scope;
+pub use seed::Build;
 use store::INDEX;
 pub(crate) use store::held_beside;
 
@@ -393,13 +398,8 @@ impl Runs {
         let folder = self.folder(&run)?;
         self.runs.retain(|r| r.id != run.id);
         self.save()?;
-        let shared = |seed| self.runs.iter().any(|r| r.seed_id() == Some(seed));
-        if let Some(seed) = run
-            .seed_id()
-            .filter(|&s| !shared(s) && history.get(s).is_ok())
-        {
-            history.let_go(seed);
-            history.remove(&[seed])?;
+        if let Some(seed) = run.seed_id() {
+            self.forget_seed(seed, history)?;
         }
         match std::fs::remove_dir_all(&folder) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
@@ -407,6 +407,17 @@ impl Runs {
             }
             _ => Ok(()),
         }
+    }
+
+    /// Removes History entry `seed` from `history`, a run having let go of
+    /// it, unless another run points at it.
+    fn forget_seed(&self, seed: u32, history: &mut History) -> Result<()> {
+        let shared = self.runs.iter().any(|r| r.seed_id() == Some(seed));
+        if shared || history.get(seed).is_err() {
+            return Ok(());
+        }
+        history.let_go(seed);
+        history.remove(&[seed]).map(drop)
     }
 
     /// The target whose running game holds `run`'s save. A save goes on

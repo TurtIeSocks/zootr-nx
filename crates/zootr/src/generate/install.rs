@@ -167,15 +167,36 @@ fn settings_lines(targets: &[Target], run: &Run) -> Result<()> {
 }
 
 /// What tells one seed's mod from another's: the dump and build that
-/// write it, then its share string and whether it leaves the tab out.
+/// write it, then [`seed_stamp`].
 pub fn seed_key(romfs: &Romfs, seed: u64, settings: &Settings, extras: &Extras) -> String {
+    let stamp = seed_stamp(seed, settings, extras);
+    format!("{}\n{stamp}", crate::per_dump::key(romfs))
+}
+
+/// The seed's part of [`seed_key`]: its share string, then what the
+/// share code leaves out but the mod differs by. Its colors, audio and
+/// mods, so two runs of one seed in different looks don't share a stamp,
+/// and whether it leaves the tab out, which changes the patch.
+fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
     let share = crate::share::encode(seed, settings, extras);
-    // The share code leaves the tab out, but the patch differs by it.
+    let looks = Extras {
+        colors: extras.colors.clone(),
+        audio: extras.audio.clone(),
+        overlays: extras.overlays.clone(),
+        ..Default::default()
+    };
+    let looks = match looks.is_empty() {
+        true => String::new(),
+        false => format!(
+            "\nlooks {}",
+            serde_json::to_string(&looks).expect("plain data")
+        ),
+    };
     let tab = match extras.no_randomizer_tab {
         true => "\nno-randomizer-tab",
         false => "",
     };
-    format!("{}\n{share}{tab}", crate::per_dump::key(romfs))
+    format!("{share}{looks}{tab}")
 }
 
 /// Whether every one of `taken`, the targets taking the seed, holds the
@@ -270,6 +291,45 @@ mod tests {
             key(true),
             key(false) + "\nno-randomizer-tab",
             "one with it keeps its stamp"
+        );
+    }
+
+    #[test]
+    fn a_seed_in_other_colors_audio_or_mods_has_its_own_stamp() {
+        let settings = crate::settings::Settings::new();
+        let plain = Extras::default();
+        let stamp = |extras: &Extras| seed_stamp(7, &settings, extras);
+        let colors = Extras::default()
+            .styled(
+                crate::generate::Drafts {
+                    colors: [(
+                        "hair".to_string(),
+                        crate::colors::Pick::Mode(crate::colors::Mode::Random),
+                    )]
+                    .into(),
+                    ..Default::default()
+                },
+                7,
+            )
+            .unwrap();
+        let audio = Extras {
+            audio: [("FakeSlot".to_string(), "FakeTrack".to_string())].into(),
+            ..Default::default()
+        };
+        let mods = Extras {
+            overlays: vec!["/fake/mod".into()],
+            ..Default::default()
+        };
+        let stamps = [&plain, &colors, &audio, &mods].map(stamp);
+        for (i, a) in stamps.iter().enumerate() {
+            for b in &stamps[i + 1..] {
+                assert_ne!(a, b, "two looks, two stamps");
+            }
+        }
+        assert_eq!(
+            stamp(&plain),
+            crate::share::encode(7, &settings, &plain),
+            "a plain seed keeps its stamp"
         );
     }
 

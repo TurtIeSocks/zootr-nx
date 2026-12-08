@@ -13,8 +13,9 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::colors::preview::{Previews, View, sheets};
 use zootr::colors::{self, Group, PALETTES, Picked};
-use zootr::config::Config;
+use zootr::config::{Config, Overlay};
 use zootr::history::History;
+use zootr::playthroughs::Scope;
 
 use crate::{Res, blocking, icon_dump, romfs};
 
@@ -61,16 +62,16 @@ struct Dump {
 type DumpKey = (PathBuf, Vec<PathBuf>);
 
 /// The previews' dump, opened on first use and again when the config
-/// names another, or other mods.
+/// names another, or other mods are asked for.
 #[derive(Default)]
 pub struct ColorPreviews(Mutex<Option<(DumpKey, Arc<Dump>)>>);
 
 impl ColorPreviews {
-    /// Refused while game assets are off, as the icons are.
-    fn dump(&self) -> anyhow::Result<Arc<Dump>> {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let mods: Vec<PathBuf> = (config.draft.overlays.iter())
+    /// The dump read through `overlays`, the ones on. Refused while game
+    /// assets are off, as the icons are.
+    fn dump(&self, config: &Config, overlays: &[Overlay]) -> anyhow::Result<Arc<Dump>> {
+        let game = icon_dump(config)?;
+        let mods: Vec<PathBuf> = (overlays.iter())
             .filter(|m| m.on && m.path.is_dir())
             .map(|m| zootr::overlay::root(&m.path))
             .collect();
@@ -78,7 +79,7 @@ impl ColorPreviews {
         let mut kept = self.0.lock().unwrap();
         if kept.as_ref().is_none_or(|(had, _)| *had != key) {
             let dump = Dump {
-                romfs: romfs(&config)?.layered(mods),
+                romfs: romfs(config)?.layered(mods),
                 previews: Previews::default(),
                 game,
             };
@@ -90,7 +91,8 @@ impl ColorPreviews {
     /// The body for a request's path and query, and its media type.
     pub fn serve(&self, path: &str, query: &str) -> anyhow::Result<(Vec<u8>, &'static str)> {
         let request = Request::parse(path, query)?;
-        let dump = self.dump()?;
+        let config = Config::load()?;
+        let dump = self.dump(&config, &config.draft.overlays)?;
         let (romfs, picked) = (&dump.romfs, request.picked.as_ref());
         let png = |body| Ok((body, "image/png"));
         match request.what {
@@ -172,13 +174,21 @@ impl Request {
     }
 }
 
-/// Every palette, and why this dump can't paint one, read with game
-/// assets on (without them, none is checked).
+/// Every palette, and why this dump can't paint one through the mods of
+/// `scope`'s draft, read with game assets on (without them, none is
+/// checked).
 #[tauri::command]
 #[specta::specta]
-pub async fn colors_catalog(app: AppHandle) -> Res<Vec<PaletteView>> {
+pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView>> {
     blocking(move || {
-        let dump = app.state::<ColorPreviews>().dump().ok();
+        let previews = app.state::<ColorPreviews>();
+        let dump = match Config::load() {
+            Ok(config) => {
+                let draft = crate::runs::scoped(&scope, &config)?;
+                previews.dump(&config, &draft.overlays).ok()
+            }
+            Err(_) => None,
+        };
         let view = |p: &colors::Palette| PaletteView {
             id: p.id.to_owned(),
             label: p.label.to_owned(),
