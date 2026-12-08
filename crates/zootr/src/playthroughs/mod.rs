@@ -12,6 +12,7 @@
 //! ```
 
 mod migrate;
+mod scope;
 mod seed;
 mod store;
 
@@ -25,6 +26,7 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
+pub use scope::Scope;
 pub use seed::Build;
 use store::INDEX;
 pub(crate) use store::held_beside;
