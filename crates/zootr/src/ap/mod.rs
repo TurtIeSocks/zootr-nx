@@ -287,8 +287,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
-/// A price block's range, weights and Affordable: each value would cost
-/// the export its own seeds.
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 
