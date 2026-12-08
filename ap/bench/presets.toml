@@ -24,6 +24,13 @@ kakariko-gate = true
 skip-cutscenes = true
 hints = "always"
 
+# The defaults with Link waking adult in the Temple of Time.
+[adult]
+open-forest = true
+kakariko-gate = true
+skip-cutscenes = true
+starting-age = "adult"
+
 # Every option at its widest: every check kind on. An option the world
 # gains joins here in the same PR (a test checks every one is named).
 [all-on]

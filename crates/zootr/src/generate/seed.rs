@@ -503,10 +503,6 @@ pub fn generate(
         ap.is_none() || !Shuffle::of(&new_game).rolls(),
         "an Archipelago seed can't shuffle entrances yet"
     );
-    ensure!(
-        ap.is_none() || new_game.age == Era::Child,
-        "an Archipelago seed starts as child for now"
-    );
     if let Some(ap) = &ap {
         new_game.foreign = ap.foreign.clone();
         // An AP seed's stones name only what AP picked.
