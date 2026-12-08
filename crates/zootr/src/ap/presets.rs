@@ -34,8 +34,7 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
             let value = match v {
                 toml::Value::Boolean(b) => b.to_string(),
                 toml::Value::Integer(n) => n.to_string(),
-                // AP spells a choice's options as Python names, like its ids.
-                toml::Value::String(s) => s.replace('-', "_"),
+                toml::Value::String(s) => super::option_name(s),
                 // A set's keys are its settings' labels.
                 toml::Value::Array(ids) => {
                     let label = |v: &toml::Value| -> Result<String> {
@@ -169,7 +168,7 @@ mod tests {
         let err = options("everything").unwrap_err().to_string();
         assert_eq!(
             err,
-            "no preset everything: adult, all-on, defaults, hints, progressive-off, shop-prices"
+            "no preset everything: adult, age-random, all-on, defaults, hints, progressive-off, shop-prices"
         );
     }
 }

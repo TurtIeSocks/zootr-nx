@@ -402,6 +402,20 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
     ("starting-age", "random", &["child", "adult"]),
 ];
 
+/// Choice options whose name AP keeps for itself, with the name each
+/// takes: `random` in a YAML is AP's own pick among the others, which
+/// never forces what ours does (the door and the forest, either age).
+const RESERVED: &[(&str, &str)] = &[("random", "roll")];
+
+/// Choice option `option`'s name in AP: a YAML's spelling, a Python name.
+pub fn option_name(option: &str) -> String {
+    let named = RESERVED
+        .iter()
+        .find(|r| r.0 == option)
+        .map_or(option, |r| r.1);
+    named.replace('-', "_")
+}
+
 /// The options `option` of choice `id` rolls among, if the world rolls it.
 pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
     let rolled = ROLLED.iter().find(|r| (r.0, r.1) == (id, option));
@@ -515,6 +529,12 @@ mod tests {
             }
             assert!(among.iter().all(|o| rolls(id, o).is_none()), "{id}");
         }
+    }
+
+    #[test]
+    fn a_choice_option_takes_ap_s_spelling_and_never_its_random() {
+        assert_eq!(super::option_name("by-wallet"), "by_wallet");
+        assert_eq!(super::option_name("random"), "roll");
     }
 
     #[test]
