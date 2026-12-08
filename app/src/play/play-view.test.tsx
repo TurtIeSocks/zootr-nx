@@ -1,5 +1,4 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   cleanup,
   fireEvent,
@@ -15,9 +14,9 @@ import { type FullTest, full } from "@/lib/config";
 import { PlayView } from "@/play/play-view";
 import { stop } from "@/stores/ap";
 import { useConfig } from "@/stores/config";
+import { useReport } from "@/stores/report";
 import { refresh, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { useUpdate } from "@/stores/update";
 import { summary, toggleDef } from "@/test/fixtures";
 
 const picked = vi.fn(async () => "/seeds/AP_1_P1_Link.apznx" as string | null);
@@ -25,8 +24,6 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: () => picked(),
   save: vi.fn(),
 }));
-
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -325,7 +322,7 @@ test("a stored test setup shows in the overview and opens from there", () => {
   expect(useUi.getState()).toMatchObject({ tab: "Settings", section: "test" });
 });
 
-test("a rescue on the installed seed says where Link got stuck and opens a filled-in issue", async () => {
+test("a rescue on the installed seed says where Link got stuck and opens Report a bug with it", () => {
   const issue = {
     title: "Black screen: FakeCastle/FakeEntrance",
     body: "Seed: #6",
@@ -335,41 +332,17 @@ test("a rescue on the installed seed says where Link got stuck and opens a fille
   expect(
     card("Installed").getByText(`Black screen rescue. ${says}`),
   ).toBeTruthy();
-  useUpdate.setState({ current: "1.2.3" });
-  fireEvent.click(button("Report on GitHub"));
-  await waitFor(() => expect(openUrl).toHaveBeenCalled());
-  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
-  expect(url.searchParams.get("title")).toBe(issue.title);
-  expect(url.searchParams.get("body")).toBe(
-    "Seed: #6\nApp version: 1.2.3\n\nWhat happened:\n",
-  );
+  fireEvent.click(button("Report a bug"));
+  expect(useReport.getState()).toEqual({
+    open: true,
+    note: `${issue.title}\n${issue.body}`,
+  });
   openTab("History");
   // The installed card and its history row.
   expect(screen.getAllByText("Black screen")).toHaveLength(2);
   cleanup();
   show(seed);
   expect(screen.queryByText(/Black screen/)).toBeNull();
-});
-
-test("a rescue report too long for a link goes on the clipboard, and the link asks for it", async () => {
-  // An AP seed's settings carry its whole slot: 30 KB, past what GitHub
-  // takes in a link.
-  const body = `Seed: #41\nSettings: ZR2-${"x".repeat(30_000)}`;
-  const issue = { title: "Black screen: FakeCastle/FakeEntrance", body };
-  const writeText = vi.fn(() => Promise.resolve());
-  Object.assign(navigator, { clipboard: { writeText } });
-  show({ ...seed, rescues: [{ time: 100, says: "Stuck.", issue }] });
-  useUpdate.setState({ current: "1.2.3" });
-  fireEvent.click(button("Report on GitHub"));
-  await waitFor(() => expect(openUrl).toHaveBeenCalled());
-  const link = String(vi.mocked(openUrl).mock.calls[0]?.[0]);
-  expect(link.length).toBeLessThan(8000);
-  const url = new URL(link);
-  expect(url.searchParams.get("title")).toBe(issue.title);
-  expect(url.searchParams.get("body")).toContain("paste it here");
-  expect(writeText).toHaveBeenCalledWith(
-    `${body}\nApp version: 1.2.3\n\nWhat happened:\n`,
-  );
 });
 
 test("a plando seed carries its own badge beside a test one", () => {
