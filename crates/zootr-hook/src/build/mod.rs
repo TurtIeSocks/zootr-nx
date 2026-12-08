@@ -257,8 +257,8 @@ pub struct Calls {
     /// The D-pad boots icon's `ldrb` of whether Link is a child, from the
     /// HUD status: a load, not a call, made a `bl` all the same.
     pub gear_hud: u32,
-    /// The pause menu's `ldrb` of whether Link is a child, which greys his
-    /// tunics out.
+    /// The pause menu's `cbz` past the test that greys a child's tunics
+    /// out, on the child byte its prologue reads into w25.
     pub gear_menu: u32,
     /// The equipment cells' child test for the armor's worn mark, a
     /// `ccmp`, and the cells' call to the worn test.
@@ -759,7 +759,7 @@ pub const V131072: Build = Build {
         gear_request: 0x2df_6d84,
         gear_actor: 0x101_4010,
         gear_hud: 0x2d_4998,
-        gear_menu: 0x33b_a4a8,
+        gear_menu: 0x33b_a69c,
         gear_worn: 0xa7_0818,
         gear_mark: 0xa7_05a8,
         gear_create1: 0x101_47c0,

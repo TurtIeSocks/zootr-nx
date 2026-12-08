@@ -617,6 +617,38 @@ fn without_a_table_the_boots_icon_reads_the_games_child_byte() {
     }
 }
 
+// A build that lifts the game's code ahead of time takes a `bl` for a
+// call, which keeps x19 to x28: an answer the pause menu's hook left in
+// w25 never reached its test, so an adult's tunics stayed off.
+#[test]
+fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
+    let grey = |child: u64, category: u64| child != 0 && category == 4;
+    let gift = |category: u64| category.wrapping_sub(9) & 0xffff_ffff <= 1;
+    for mut m in machines() {
+        let site = m.h.build.calls.gear_menu;
+        let name = m.h.release.name();
+        for (child, category) in [(0, 4), (1, 4), (0, 9), (1, 10), (0, 2), (1, 2)] {
+            let what = format!("{name} pause menu, child {child}, category {category}");
+            let mut set = m.set_registers();
+            for (r, v) in &mut set {
+                match r {
+                    R::X25 => *v = child,
+                    R::X1 => *v = category,
+                    _ => continue,
+                }
+                m.uc.reg_write(*r, *v).unwrap();
+            }
+            m.run(at(site), at(site + 4), &what);
+            let w1 = m.uc.reg_read(R::X1).unwrap() & 0xffff_ffff;
+            assert_eq!(w1 == 4, grey(child, category), "{what}: greyed {w1}");
+            assert_eq!(gift(w1), gift(category), "{what}: past the grey test {w1}");
+            let mut others: Vec<R> = INTS.into_iter().filter(|&r| r != R::X1).collect();
+            others.extend(KEPT);
+            assert_eq!(m.changed(&set, &others), [""; 0], "{what}");
+        }
+    }
+}
+
 mod arrows;
 mod progressive_pickups;
 mod swap;

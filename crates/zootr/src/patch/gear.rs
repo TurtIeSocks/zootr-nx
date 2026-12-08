@@ -25,8 +25,10 @@ pub(super) const fn boots(b: &Build) -> (u32, u32) {
 ///   `gear_hud`. A child's icon hides there, so with `CHILD_GEAR` it
 ///   answers that he isn't one. Only the boots icon reads it here: the
 ///   masks share the cross with their own test.
-/// - The pause menu's read of the same, which greys his tunics out, goes
-///   to `gear_menu`, which answers as `gear_hud` does.
+/// - The pause menu's `cbz` on the same byte, past its test that greys
+///   his tunics out, goes to `gear_menu`, which answers as `gear_hud`
+///   does in the category that test reads (w1): a build that lifts the
+///   game's code ahead of time keeps w25 across a `bl`.
 /// - The equipment cells' child test for the armor's worn mark goes to
 ///   `gear_worn`. For a child every Kokiri Tunic cell shows as worn,
 ///   without reading what he wears, so with `CHILD_GEAR` his cells take
@@ -55,8 +57,8 @@ pub(super) const fn sites(b: &Build) -> [(u32, u32); 11] {
 }
 
 /// Checks each gear site in `main` holds the word the patch replaces,
-/// for build `b`: the calls go where the table says, the loads and the
-/// `ccmp` are the words the hook entries stand in for.
+/// for build `b`: the calls go where the table says, the load, the `cbz`
+/// and the `ccmp` are the words the hook entries stand in for.
 #[cfg(test)]
 pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
     let word = |at: u32| u32::from_le_bytes(main[at as usize..][..4].try_into().unwrap());
@@ -66,7 +68,8 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
     assert_eq!(word(at), tbz, "tbz w0, #0, boots_to");
     let (c, f) = (&b.calls, &b.funcs);
     assert_eq!(word(c.gear_hud), 0x3957_0108, "ldrb w8, [x8, #0x5c0]");
-    assert_eq!(word(c.gear_menu), 0x3957_0139, "ldrb w25, [x9, #0x5c0]");
+    assert_eq!(word(c.gear_menu), 0x3400_0179, "cbz w25, +0x2c");
+    assert_eq!(word(c.gear_menu + 4), 0x7100_103f, "cmp w1, #0x4");
     assert_eq!(word(c.gear_worn), 0x7a40_1b80, "ccmp w28, #0x0, #0x0, ne");
     let calls = [
         (c.gear_request, f.childhood),

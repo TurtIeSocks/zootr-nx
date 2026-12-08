@@ -319,32 +319,36 @@ global_asm!(
     "ldr x8, [sp, #0x50]",
     "ldp x29, x30, [sp], #0x60",
     "br x16",
-    // In place of the pause menu's `ldrb w25, [x9, #0x5c0]`, its read of
-    // whether Link is a child, which greys a child's tunics out. Every
-    // register but w25 is the menu's, so all it may hold are kept.
+    // In place of the pause menu's `cbz w25` past its grey test, `cmp w1,
+    // #0x4` on the cell's pouch category, with the child byte in w25.
+    // `gear_menu` answers the category that test takes. A build that lifts
+    // the game's code ahead of time keeps x19 to x28 across a `bl`, so the
+    // answer goes in w1, and every other register the menu may hold is
+    // kept.
     "gear_menu_entry:",
     "stp x29, x30, [sp, #-0xa0]!",
-    "stp x0, x1, [sp, #0x10]",
-    "stp x2, x3, [sp, #0x20]",
-    "stp x4, x5, [sp, #0x30]",
-    "stp x6, x7, [sp, #0x40]",
-    "stp x8, x9, [sp, #0x50]",
-    "stp x10, x11, [sp, #0x60]",
-    "stp x12, x13, [sp, #0x70]",
-    "stp x14, x15, [sp, #0x80]",
-    "stp x16, x17, [sp, #0x90]",
-    "ldrb w0, [x9, #0x5c0]",
-    "bl gear_hud",
-    "mov w25, w0",
-    "ldp x0, x1, [sp, #0x10]",
-    "ldp x2, x3, [sp, #0x20]",
-    "ldp x4, x5, [sp, #0x30]",
-    "ldp x6, x7, [sp, #0x40]",
-    "ldp x8, x9, [sp, #0x50]",
-    "ldp x10, x11, [sp, #0x60]",
-    "ldp x12, x13, [sp, #0x70]",
-    "ldp x14, x15, [sp, #0x80]",
-    "ldp x16, x17, [sp, #0x90]",
+    "stp x0, x2, [sp, #0x10]",
+    "stp x3, x4, [sp, #0x20]",
+    "stp x5, x6, [sp, #0x30]",
+    "stp x7, x8, [sp, #0x40]",
+    "stp x9, x10, [sp, #0x50]",
+    "stp x11, x12, [sp, #0x60]",
+    "stp x13, x14, [sp, #0x70]",
+    "stp x15, x16, [sp, #0x80]",
+    "str x17, [sp, #0x90]",
+    "cmp w25, #0x0",
+    "cset w0, ne",
+    "bl gear_menu",
+    "mov w1, w0",
+    "ldp x0, x2, [sp, #0x10]",
+    "ldp x3, x4, [sp, #0x20]",
+    "ldp x5, x6, [sp, #0x30]",
+    "ldp x7, x8, [sp, #0x40]",
+    "ldp x9, x10, [sp, #0x50]",
+    "ldp x11, x12, [sp, #0x60]",
+    "ldp x13, x14, [sp, #0x70]",
+    "ldp x15, x16, [sp, #0x80]",
+    "ldr x17, [sp, #0x90]",
     "ldp x29, x30, [sp], #0xa0",
     "ret",
     // In place of the equipment cells' `ccmp w28, #0x0, #0x0, ne`, after
@@ -730,6 +734,14 @@ extern "C" fn gear_hud(child: bool) -> bool {
         Some((_, table)) => crate::hud_child(child, table.flags),
         None => child,
     }
+}
+
+/// The pause menu tests a cell's pouch category (`category`) for the
+/// armor it greys out for a child (`child`, the HUD status's byte):
+/// [`crate::menu_category`]. Without a table, the game's own test.
+#[unsafe(no_mangle)]
+extern "C" fn gear_menu(child: bool, category: u32) -> u32 {
+    crate::menu_category(child, category, flags())
 }
 
 /// The equipment menu asks whether every Kokiri Tunic cell shows as worn

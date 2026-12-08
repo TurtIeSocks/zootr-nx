@@ -123,6 +123,23 @@ pub fn hud_child(child: bool, flags: u32) -> bool {
     child && !child_gear(flags)
 }
 
+/// The pouch category the pause menu greys out for a child: the armor.
+pub const MENU_ARMOR: u32 = 4;
+
+/// The pouch category the pause menu tests against [`MENU_ARMOR`] for a
+/// cell of `category`, from the HUD status's child byte (`child`), in a
+/// seed with `flags`. It greys the cell out when that's the armor, as the
+/// game does for a child ([`hud_child`]). For anyone else the armor turns
+/// 0, which the menu's next test takes as it does the armor: only
+/// categories 9 and 10 go their own way there.
+pub fn menu_category(child: bool, category: u32, flags: u32) -> u32 {
+    if category == MENU_ARMOR && !hud_child(child, flags) {
+        0
+    } else {
+        category
+    }
+}
+
 fn child_gear(flags: u32) -> bool {
     flags & CHILD_GEAR != 0
 }
@@ -149,6 +166,18 @@ mod tests {
         assert!(!hud_child(true, CHILD_GEAR));
         assert!(!hud_child(false, 0));
         assert!(!hud_child(false, CHILD_GEAR));
+    }
+
+    #[test]
+    fn the_pause_menu_greys_out_only_a_childs_armor_without_the_flag() {
+        assert_eq!(menu_category(true, MENU_ARMOR, 0), MENU_ARMOR);
+        assert_eq!(menu_category(true, MENU_ARMOR, CHILD_GEAR), 0);
+        assert_eq!(menu_category(false, MENU_ARMOR, 0), 0);
+        for category in [0, 2, 9, 10] {
+            for (child, flags) in [(false, 0), (true, 0), (true, CHILD_GEAR)] {
+                assert_eq!(menu_category(child, category, flags), category);
+            }
+        }
     }
 
     #[test]
