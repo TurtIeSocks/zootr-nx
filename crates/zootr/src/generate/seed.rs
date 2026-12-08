@@ -461,7 +461,11 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
             .map(|ap| ap.rolls.prices.clone().into())
             .unwrap_or_default(),
         spawn: extras.spawn.clone(),
-        door_pins: extras.doors.clone(),
+        // An AP seed's doors are its world's.
+        door_pins: match &extras.ap {
+            Some(ap) => ap.rolls.doors.clone(),
+            None => extras.doors.clone(),
+        },
         random_age,
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
@@ -507,10 +511,15 @@ pub fn generate(
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }
-    ensure!(
-        ap.is_none() || !Shuffle::of(&new_game).rolls(),
-        "an Archipelago seed can't shuffle entrances yet"
-    );
+    if ap.is_some() {
+        let shuffle = Shuffle::of(&new_game);
+        ensure!(
+            !shuffle.spawns,
+            "an Archipelago seed can't shuffle starts yet"
+        );
+        Entrances::all_pinned(&Table::read(romfs)?, shuffle, &new_game.door_pins)
+            .context("an Archipelago seed carries the doors its world rolled")?;
+    }
     if let Some(ap) = &ap {
         new_game.foreign = ap.foreign.clone();
         // An AP seed's stones name only what AP picked.

@@ -313,6 +313,7 @@ impl Sub {
         let world = World {
             places: world.places.clone(),
             edges: back.iter().map(|&i| world.edges[i].clone()).collect(),
+            vias: vec![],
             locations: vec![],
             sources: world.sources.clone(),
             obstacles: BTreeMap::new(),
@@ -629,6 +630,7 @@ mod tests {
                 place("FakeKeep_Child#03"),
             ],
             edges,
+            vias: vec![],
             locations: vec![Location {
                 hash: 1,
                 place: 2,

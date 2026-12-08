@@ -83,6 +83,20 @@ pub struct Edge {
     pub words: Option<Expr>,
 }
 
+/// The door an edge goes through and the target it takes there, by index
+/// in the [`crate::entrances::Table`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Via {
+    /// The edge's index in [`World::edges`].
+    pub edge: usize,
+    pub door: usize,
+    pub target: usize,
+    /// With exits shuffled, its need in two: the door's own (its gate, its
+    /// rule, a silver rupee puzzle before it) and what its target adds (a
+    /// dungeon's inside, an alternative map's rule).
+    pub parts: Option<(Need, Need)>,
+}
+
 /// A check at one place. A dungeon check can be at both eras' copies.
 pub struct Location {
     pub hash: u64,
@@ -112,6 +126,8 @@ pub enum Gives {
 pub struct World {
     pub places: Vec<Place>,
     pub edges: Vec<Edge>,
+    /// Each edge a door of the entrance table makes.
+    pub vias: Vec<Via>,
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
@@ -321,7 +337,7 @@ impl World {
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
-        edges.extend(exits::edges(
+        let (doors, mut vias) = exits::edges(
             book,
             ctx,
             scan,
@@ -331,7 +347,9 @@ impl World {
             &b.rooms,
             &b.regions,
             &at,
-        )?);
+        )?;
+        vias.iter_mut().for_each(|v| v.edge += edges.len());
+        edges.extend(doors);
         edges.extend(b.ride_edges()?);
         edges.extend(b.room_edges()?);
         edges.extend(b.start_edges(&maps)?);
@@ -345,6 +363,7 @@ impl World {
         Ok(Self {
             places,
             edges,
+            vias,
             locations,
             sources,
             obstacles: scan.obstacles.clone(),

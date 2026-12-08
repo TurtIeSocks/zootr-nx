@@ -112,6 +112,10 @@ pub struct Rolls {
     /// hash.
     #[serde(default)]
     pub prices: BTreeMap<u64, i32>,
+    /// Where each shuffled door leads, as `EXIT=TARGET` pins: every one
+    /// the seed's settings shuffle.
+    #[serde(default)]
+    pub doors: Vec<String>,
 }
 
 /// One hint: where one of this slot's items is.
@@ -740,22 +744,30 @@ mod tests {
         refused.unwrap_err().to_string()
     }
 
+    /// The world rolls the doors, so a seed that moves any carries every
+    /// one. It doesn't roll starts yet.
     #[test]
-    fn a_seed_from_ap_refuses_shuffled_entrances() {
+    fn a_seed_from_ap_refuses_doors_its_world_didnt_roll() {
         let Some(romfs) = dev_dump() else { return };
-        for (setting, value) in [
+        for (setting, value, why) in [
             (
                 crate::settings::DUNGEON_ENTRANCES,
                 serde_json::Value::from("on"),
+                "doors its world rolled",
             ),
             (
                 crate::settings::OVERWORLD_ENTRANCES,
                 serde_json::Value::from(true),
+                "doors its world rolled",
             ),
-            (crate::settings::SPAWNS, serde_json::Value::from(true)),
+            (
+                crate::settings::SPAWNS,
+                serde_json::Value::from(true),
+                "can't shuffle starts",
+            ),
         ] {
             let refused = refusal(&romfs, setting, value);
-            assert!(refused.contains("can't shuffle entrances"), "{refused}");
+            assert!(refused.contains(why), "{refused}");
         }
     }
 

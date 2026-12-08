@@ -362,6 +362,7 @@ mod tests {
                 need: cave,
                 words: None,
             }],
+            vias: vec![],
             locations,
             sources,
             obstacles: BTreeMap::new(),

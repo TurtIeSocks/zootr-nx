@@ -74,6 +74,7 @@ pub const OPTIONS: &[&str] = &[
     "jabu-open",
     "open-waterfall",
     "adult-deku-tree",
+    "shuffle-dungeon-entrances",
     "gerudo-fortress",
     "npc-gifts",
     "songs",
@@ -272,7 +273,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("shuffle-spawns", Later(RULES)),
     ("mixed-entrance-pools", Later(RULES)),
@@ -608,7 +608,7 @@ mod tests {
         let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
         assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
-        assert!(matches!(ap("shuffle-dungeon-entrances"), Later(_)));
+        assert!(matches!(ap("shuffle-overworld-entrances"), Later(_)));
     }
 
     #[test]

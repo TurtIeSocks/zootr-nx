@@ -7,7 +7,7 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Spawns, Table, pool};
+use super::{DUNGEONS, Dungeon, Kind, Spawns, Table, pool, public};
 use crate::rng::Rng;
 use crate::settings::{DungeonEntrances, NewGame};
 
@@ -132,6 +132,17 @@ enum Lane {
 impl Entrances {
     /// `shuffle`'s exits rolled, with each of `pins` (`EXIT=TARGET`: exit
     /// leads where target does in vanilla) holding and the rest rolled.
+    /// `pins` alone, which must leave no exit `shuffle` moves to roll.
+    pub fn all_pinned(table: &Table, shuffle: Shuffle, pins: &[String]) -> Result<Self> {
+        let (out, lanes) = Self::pinned(table, shuffle, pins)?;
+        let left: Vec<&str> = (lanes.iter())
+            .flat_map(|l| l.sources())
+            .map(|&e| table.exit(e).id.as_str())
+            .collect();
+        ensure!(left.is_empty(), "no pin for {}", left.join(", "));
+        Ok(out)
+    }
+
     pub fn roll(table: &Table, shuffle: Shuffle, pins: &[String], rng: &mut Rng) -> Result<Self> {
         let (mut out, lanes) = Self::pinned(table, shuffle, pins)?;
         for lane in lanes {
@@ -318,6 +329,17 @@ impl Entrances {
             out.hidden.insert(table.exit(exit).id.clone());
         }
         Ok(out)
+    }
+
+    /// Where each exit `shuffle` places leads, its own target included,
+    /// as `EXIT=TARGET` in [`public`] ids: what [`Self::all_pinned`] takes.
+    pub fn pins(&self, table: &Table, shuffle: Shuffle) -> Result<Vec<String>> {
+        let (_, lanes) = Self::pinned(table, shuffle, &[])?;
+        let pin = |&e: &usize| {
+            let id = &table.exit(e).id;
+            format!("{}={}", public(id), public(self.target(id)))
+        };
+        Ok(lanes.iter().flat_map(Lane::sources).map(pin).collect())
     }
 
     /// The id of the exit whose vanilla destination exit `id` takes.
@@ -539,6 +561,17 @@ pub(super) mod tests {
         dealt.sort();
         assert_eq!(dealt, (0..DUNGEONS.len()).collect::<Vec<_>>());
         assert_coupled(&table, &roll(7));
+    }
+
+    #[test]
+    fn a_rolls_doors_into_dungeons_pin_it_whole_and_nothing_less_does() {
+        let (table, shuffle) = (dungeon_table(), dungeons(DungeonEntrances::On));
+        let rolled = Entrances::roll(&table, shuffle, &[], &mut Rng::new(3)).unwrap();
+        let pins = rolled.pins(&table, shuffle).unwrap();
+        let back = Entrances::all_pinned(&table, shuffle, &pins).unwrap();
+        assert_eq!(behind(&table, &back), behind(&table, &rolled));
+        let short = Entrances::all_pinned(&table, shuffle, &pins[1..]);
+        assert!(short.unwrap_err().to_string().contains("no pin for"));
     }
 
     #[test]

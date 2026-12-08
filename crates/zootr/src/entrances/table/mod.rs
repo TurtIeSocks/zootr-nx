@@ -210,6 +210,15 @@ pub fn kebab(name: &str) -> String {
     out
 }
 
+/// `id` as a world outside the app spells it: the start that tells two
+/// exits apart kebab-cased, so no internal id shows.
+pub fn public(id: &str) -> String {
+    match id.split_once('@') {
+        Some((base, start)) => format!("{base}@{}", kebab(&start.replace('_', ""))),
+        None => id.to_owned(),
+    }
+}
+
 /// Every exit, sorted by id.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {
@@ -371,10 +380,14 @@ impl Table {
         self.exits.binary_search_by(|e| e.id.as_str().cmp(id)).ok()
     }
 
-    /// The exit `name` names: its id, a dungeon's id for its front door, or
-    /// an id without its `@start` when only one exit has it.
+    /// The exit `name` names: its id, its [`public`] id, a dungeon's id for
+    /// its front door, or an id without its `@start` when only one exit has
+    /// it.
     pub fn resolve(&self, name: &str) -> Result<usize> {
         if let Some(i) = self.index(name) {
+            return Ok(i);
+        }
+        if let Some(i) = self.exits.iter().position(|e| public(&e.id) == name) {
             return Ok(i);
         }
         if let Some(d) = DUNGEONS.iter().position(|d| d.id == name) {
@@ -571,6 +584,12 @@ pub(crate) mod tests {
         );
         assert!(table.resolve("fake-hill>fake-vale").is_err(), "two of them");
         assert!(table.resolve("fake-vale>fake-hill").is_ok());
+        // Spelled for a world outside the app, and read back.
+        let side = public("fake-hill>fake-vale@FakeVale_Side");
+        assert_eq!(side, "fake-hill>fake-vale@fake-vale-side");
+        let i = table.resolve(&side).unwrap();
+        assert_eq!(table.exit(i).id, "fake-hill>fake-vale@FakeVale_Side");
+        assert_eq!(public("fake-vale>fake-hill"), "fake-vale>fake-hill");
     }
 
     #[test]

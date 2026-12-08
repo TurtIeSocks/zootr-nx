@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
 
-from .. import VICTORY, prices, split
+from .. import VICTORY, doors, prices, split
 from ..exported import OPTIONS, WORLD, golden
 from ..options import attr
 from . import ZnxTestBase, ap_value
@@ -18,11 +18,13 @@ class TestGolden(ZnxTestBase):
         for n, case in enumerate(golden()):
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
-            # The world takes the prices and parts the app's seed had, not
-            # its own.
+            # The world takes the prices, parts and doors the app's seed
+            # had, not its own.
+            pins = case.get("doors", [])
             with (
                 patch.object(prices, "roll", lambda *_: case["prices"]),
                 patch.object(split, "parts", lambda *_: case["parts"]),
+                patch.object(doors.Doors, "roll", lambda self, *_, **__: self.apply(pins)),
             ):
                 self.world_setup()
             for row in case["rows"]:

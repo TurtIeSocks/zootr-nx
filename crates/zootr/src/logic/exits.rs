@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{Edge, Scan, eras_of};
+use super::{Edge, Scan, Via, eras_of};
 use crate::entrances::{DUNGEONS, Table};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
@@ -32,7 +32,9 @@ pub(super) fn arrival<'a>(
     arrivals.contains(&to).then_some(to)
 }
 
-/// Every exit's edge, for `ctx`'s seed. `at` finds a place's index.
+/// Every exit's edge, for `ctx`'s seed, and each door edge's [`Via`]
+/// (its `edge` counted in the edges given back). `at` finds a place's
+/// index.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn edges(
     book: &Book,
@@ -44,8 +46,8 @@ pub(super) fn edges(
     rooms: &super::rooms::RoomPlaces,
     regions: &super::regions::RegionPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
-) -> Result<Vec<Edge>> {
-    let mut edges = Vec::new();
+) -> Result<(Vec<Edge>, Vec<Via>)> {
+    let (mut edges, mut vias) = (Vec::new(), Vec::new());
     // Exits the data has, each with its rule if the files give one.
     let rule_of = |from: &str, to: &str| book.exits.iter().find(|r| r.from == from && r.to == to);
     let mut ruled = HashSet::new();
@@ -103,6 +105,9 @@ pub(super) fn edges(
         for target in targets {
             let mut need = need.clone();
             let mut words = words.clone();
+            // With exits shuffled, its own part of the need and the
+            // target's, for a world that rolls the doors itself.
+            let (mut own, mut theirs) = (need.clone(), Need::Always);
             let (to_node, to_start, inside, hidden) = match target {
                 Some((t, hidden)) => {
                     let t = table.exit(t);
@@ -121,6 +126,7 @@ pub(super) fn edges(
                 None => (e.to.as_str(), e.to_start.as_str(), None, false),
             };
             if let Some(inside) = inside {
+                theirs = inside.clone();
                 need = Need::All(vec![need, inside]);
                 words = None;
             }
@@ -133,9 +139,21 @@ pub(super) fn edges(
             let behind =
                 |p: &silver::Puzzle| p.map == e.from && room.is_some_and(|r| p.rooms.contains(&r));
             if let Some(rupees) = silver::need_behind(behind, ctx) {
+                own = Need::All(vec![own, rupees.clone()]);
                 need = Need::All(vec![need, rupees]);
                 words = None;
             }
+            // A door left where it is leads to its own target.
+            let mut via = |edge: usize, theirs: Need| {
+                if let Some(door) = exit {
+                    vias.push(Via {
+                        edge,
+                        door,
+                        target: target.map_or(door, |(t, _)| t),
+                        parts: ctx.entrances.is_some().then(|| (own.clone(), theirs)),
+                    });
+                }
+            };
             // Once its rule holds the game loads the _Alternative map
             // instead, which can have a floor at the spot where the plain
             // map has none: the thawed Zora's Domain's way in from the lake,
@@ -165,10 +183,12 @@ pub(super) fn edges(
                 };
                 let alternative = regions.arrive(&alternative, to_start);
                 if let Ok(to) = at(&alternative, e.era) {
+                    let swaps = book.alternative(to_node, ctx)?;
+                    via(edges.len(), Need::All(vec![theirs.clone(), swaps.clone()]));
                     edges.push(Edge {
                         from: Some(from),
                         to,
-                        need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
+                        need: Need::All(vec![need.clone(), swaps]),
                         words: None,
                     });
                 }
@@ -184,6 +204,7 @@ pub(super) fn edges(
             let Ok(to) = at(&lands, e.era) else {
                 continue;
             };
+            via(edges.len(), theirs);
             edges.push(Edge {
                 from: Some(from),
                 to,
@@ -228,7 +249,7 @@ pub(super) fn edges(
             });
         }
     }
-    Ok(edges)
+    Ok((edges, vias))
 }
 
 #[cfg(test)]

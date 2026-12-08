@@ -137,6 +137,7 @@ mod tests {
                 need: Need::Always,
                 words: None,
             }],
+            vias: vec![],
             locations: vec![at(1, Need::Always), at(2, rock)],
             sources: vec![],
             obstacles: BTreeMap::new(),

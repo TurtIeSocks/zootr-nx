@@ -21,13 +21,16 @@ use super::seed::{Dealt, Dump, Everything, Seed, base, domains, open, paired, va
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
+use crate::entrances::{Shuffle, Table};
 use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::Need;
-use crate::settings::{NewGame, PROGRESSIVE, Settings};
+use crate::settings::{DungeonEntrances, NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
+
+mod doors;
 use rows::Ctx;
 
 /// Items that aren't progression but are worth more than filler.
@@ -52,7 +55,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     laps.lap("the game's data");
     let variants = variants()?;
     let domains = domains()?;
-    let (base_seed, built) = built(&dump, &base, &variants)?;
+    let table = Table::read(romfs)?;
+    let (base_seed, built) = built(&dump, &base, &variants, &doors::moved(&table)?)?;
     let slots = crate::shops::slots(romfs)?;
     laps.lap("each option's seed");
     // The base first, then each variant's seed.
@@ -98,7 +102,30 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         variants: &variants,
     };
     let places = cx.places()?;
-    let exits = cx.exits(&mut rules);
+    // A moved door's edges are the door table's, which the world places.
+    let moved = doors::moved(&table)?;
+    let own: BTreeSet<usize> = (w.vias.iter())
+        .filter(|v| moved.contains(&v.door))
+        .map(|v| v.edge)
+        .collect();
+    // What a seed that moves doors adds, under the settings that pick it.
+    let mut added = Vec::new();
+    for (seed, v) in built.iter().zip(&variants) {
+        if Shuffle::of(&seed.dealt.new_game).any() {
+            let picks = v
+                .key
+                .iter()
+                .map(|(id, value)| json!({ "setting": word(id, value) }));
+            let when = all(picks.collect());
+            let edges = added_edges(w, &seed.world, &moved).context("checked as built")?;
+            added.extend(edges.into_iter().map(|e| (e, when.clone())));
+        }
+    }
+    let exits = cx.exits(&mut rules, &own, &added);
+    let shuffled = (built.iter())
+        .find(|s| Shuffle::of(&s.dealt.new_game).dungeons == DungeonEntrances::OnGanon)
+        .context("no seed moves every dungeon's door")?;
+    let doors = doors::doors(&cx, &mut rules, &table, w, &shuffled.world)?;
     let (checks, events) = cx.rows(&mut rules, &seeds, &pooled, &mut ids)?;
     let goal = cx.at(
         &mut rules,
@@ -136,6 +163,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "starts": starts,
         "places": places,
         "exits": exits,
+        "doors": doors,
         "checks": checks,
         "events": events,
         "goal": VICTORY,
@@ -188,8 +216,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
         .collect();
     let golden = par_map(&cases, |&(n, s)| {
-        let seed = Seed::build_in(&dump, s, &Default::default())?;
-        super::golden::case(n, s, &seed, &ids, &item_ids, &slots)
+        let (seed, doors) = Seed::rolled_in(&dump, s, n as u64)?;
+        super::golden::case(n, s, &seed, &doors, &ids, &item_ids, &slots)
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;
@@ -321,6 +349,32 @@ fn same_edges(a: &World, b: &World) -> bool {
     a.edges.len() == b.edges.len() && a.edges.iter().zip(&b.edges).all(same)
 }
 
+/// The edges of `w` but for those `moved`'s doors make, which the world
+/// places itself, each as it reads.
+fn kept_edges(w: &World, moved: &[usize]) -> BTreeMap<String, Edge> {
+    let gone: BTreeSet<usize> = (w.vias.iter())
+        .filter(|v| moved.contains(&v.door))
+        .map(|v| v.edge)
+        .collect();
+    (w.edges.iter().enumerate())
+        .filter(|(i, _)| !gone.contains(i))
+        .map(|(_, e)| (format!("{:?} {} {}", e.from, e.to, e.need), e.clone()))
+        .collect()
+}
+
+/// The edges a seed that moves doors adds beside `base`'s, past those its
+/// moved doors make: a door left where it is may lead an age its map
+/// lacks where its target's map has it. None when it changes or drops one.
+fn added_edges(base: &World, doors: &World, moved: &[usize]) -> Option<Vec<Edge>> {
+    let (base, doors) = (kept_edges(base, moved), kept_edges(doors, moved));
+    (base.keys().all(|k| doors.contains_key(k))).then(|| {
+        (doors.into_iter())
+            .filter(|(k, _)| !base.contains_key(k))
+            .map(|(_, e)| e)
+            .collect()
+    })
+}
+
 /// The event a check the deal leaves vanilla stands for.
 fn vanilla(hash: u64) -> String {
     format!("vanilla-{hash}")
@@ -328,16 +382,29 @@ fn vanilla(hash: u64) -> String {
 
 /// The base seed and each variant's. Each builds on its own, so they
 /// build at once. A variant may not change the base's places or edges,
-/// so only the base keeps its edges: the export holds every seed, and
+/// but for the edges of the doors in `moved`, so only the base and a seed
+/// that moves doors keep their edges: the export holds every seed, and
 /// the edges are most of one.
-fn built(dump: &Dump, base: &Settings, variants: &[Variant]) -> Result<(Seed, Vec<Seed>)> {
+fn built(
+    dump: &Dump,
+    base: &Settings,
+    variants: &[Variant],
+    moved: &[usize],
+) -> Result<(Seed, Vec<Seed>)> {
     let base_seed = Seed::build_in(dump, base, &open())?;
     let w = &base_seed.world;
     let built = par_map(variants, |v| {
         let mut seed = Seed::build_in(dump, &v.settings(), &open())?;
-        let same = seed.world.places == w.places && same_edges(&seed.world, w);
+        let doors = Shuffle::of(&seed.dealt.new_game).any();
+        let same = seed.world.places == w.places
+            && match doors {
+                true => added_edges(w, &seed.world, moved).is_some(),
+                false => same_edges(&seed.world, w),
+            };
         ensure!(same, "{:?} changes the world's places or edges", v.overlay);
-        seed.world.edges = Vec::new();
+        if !doors {
+            seed.world.edges = Vec::new();
+        }
         Ok(seed)
     });
     Ok((base_seed, built.into_iter().collect::<Result<_>>()?))

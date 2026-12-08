@@ -64,6 +64,37 @@
     "label": "Adult Deku Tree"
   },
   {
+    "default": "off",
+    "description": "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
+    "id": "shuffle-dungeon-entrances",
+    "kind": "choice",
+    "label": "Dungeon Entrances",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
+      },
+      {
+        "forces": [
+          "adult-deku-tree"
+        ],
+        "id": "on",
+        "label": "On",
+        "name": "on"
+      },
+      {
+        "forces": [
+          "adult-deku-tree"
+        ],
+        "id": "on-ganon",
+        "label": "On, with Ganon's Castle",
+        "name": "on_ganon"
+      }
+    ]
+  },
+  {
     "default": "normal",
     "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",
