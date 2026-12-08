@@ -13,11 +13,12 @@ needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
 [[link]]
 from = "-4.7,104.64,43.6"
 to = "-4.7,120.98,42.2"
-needs = "always"
-via = "climb"
-why = "the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+needs = "longshot"
+via = "longshot"
+why = "the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
 guess = true
 evidence = [
+    "playtest 2026-12-07 (the healthy map, the same ladder): the bottom rung hangs 3.0 m over the floor below it, with no hold from below; guide IGN bottom-of-the-well.md:33-35 Longshots to the ladder",
     "game data: the burned village keeps the windmill ladder (placement 5561268801915069863 at -5.4, 117.9, 42.7); logic explain finds the windmill's floor (village floor, part 3803) at -5.0, 104.64, 43.8 and the gallery (part 6116) at -4.1, 121.13, 42.3, as in the healthy map",
     "the healthy map's same ladder link (map-healthy/links.toml)",
 ]
