@@ -3,10 +3,11 @@
 [[link]]
 from = "-4.6,100.02,-55.3"
 to = "-4.9,100.0,-94.2"
-needs = "always"
+needs = "swim"
 via = "swim"
-why = "inside the north chain door, the hall's current carries Link down the river to the north platform in room 12"
+why = "inside the north chain door, the hall's current carries a swimming Link down the river to the north platform in room 12; without a scale the water throws him back on the ledge"
 evidence = [
+    "playtest 2026-12-07 (a slot, swimming shuffled, no Bronze Scale): Link walked into the hall's water at -4.7, 99.7, -63.2, the screen went black and he was put back on the ledge at -4.6, 100.0, -61.2; the current never carried him to the north platform",
     "playtest 2026-11-30 (Water round 2, a slot): with the chain door open, after any warp or walk into the hall's water Link ended on the north platform at -4.9, 100.0, -94.2 (room 12) within seconds, seen four times, with no swimming",
     "game data: the hall's water plane 1422046250980934076 is its own flowing plane at -4.5, 99.6, -73.5; the navmesh has no arc from the hall's pool (room 0) to room 12's platform",
 ]

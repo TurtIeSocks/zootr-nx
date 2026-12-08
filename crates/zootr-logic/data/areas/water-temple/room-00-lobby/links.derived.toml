@@ -69,9 +69,9 @@ why = "walk, 2 edges"
 
 [[link]]
 to = 12
-needs = "always"
+needs = "swim"
 via = "swim"
-why = "confirmed: inside the north chain door, the hall's current carries Link down the river to the north platform in room 12"
+why = "confirmed: inside the north chain door, the hall's current carries a swimming Link down the river to the north platform in room 12; without a scale the water throws him back on the ledge"
 
 [[link]]
 to = 17

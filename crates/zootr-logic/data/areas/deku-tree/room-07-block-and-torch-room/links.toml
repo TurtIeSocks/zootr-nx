@@ -1,11 +1,13 @@
-# Settled by playtest.
+# Settled by playtest, game data and the guides.
 
 [[link]]
 to = 8
-needs = "push"
+needs = "push and flag:#f85ceb3f"
 via = "walk"
-why = "the door on to above Gohma stands on the upper floor, up the pushed block"
+why = "the door on to above Gohma stands on the upper floor, up the pushed block, and its shutters open once the torches are lit"
 evidence = [
+    "game data: the door's shutters (Switch Shutter A 01 2821367699546364013 with Switch Shutter A 02 833482588217572877 and 42421867185250506, one each side, at -64.6, 82.3, 33.0) are the ones room 8's walk back waits on, until flag #f85ceb3f",
+    "guides (raw/ign/deku-tree.md:162, raw/game8/deku-tree.md:195-197, raw/zeldadungeon/deku-tree.md:110): lighting the three torches unlocks the gate on the door",
     "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
     "game data: the block (8166616304252972378) on the low floor at y 79.3; the shutter to above Gohma at -64.6, 82.3, 33.0",
 ]

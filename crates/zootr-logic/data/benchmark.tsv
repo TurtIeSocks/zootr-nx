@@ -43,7 +43,11 @@ deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
 deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	looser	enemies
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry
 deku-tree	room-02-slingshot-room: link to 1 by Walk	match	-
-deku-tree	room-03-compass-room: check 13609975487234437568	match	-
+deku-tree	room-03-compass-room: check 11368028582977069031	looser	geometry
+deku-tree	room-03-compass-room: check 13609975487234437568	looser	enemies
+deku-tree	room-03-compass-room: check 1816878459590690022	looser	geometry
+deku-tree	room-03-compass-room: check 1977371275298064713	looser	geometry
+deku-tree	room-03-compass-room: check 9284193025315608699	looser	geometry
 deku-tree	room-04-basement: check 12889104996486369065	stricter	blocks
 deku-tree	room-04-basement: check 16101480770659370603	stricter	enemies
 deku-tree	room-04-basement: check 18075358844331090388	stricter	enemies
@@ -57,7 +61,7 @@ deku-tree	room-06-water-room: link to 7 by Walk	looser	geometry
 deku-tree	room-07-block-and-torch-room: check 16523077681389688437	stricter	other
 deku-tree	room-07-block-and-torch-room: check 2540384747854371104	stricter	other
 deku-tree	room-07-block-and-torch-room: flag #f85ceb3f	looser	blocks
-deku-tree	room-07-block-and-torch-room: link to 8 by Walk	looser	blocks
+deku-tree	room-07-block-and-torch-room: link to 8 by Walk	looser	flags
 deku-tree	room-08-above-gohma: check 17501688996789643983	looser	flags
 deku-tree	room-08-above-gohma: link to 4 by Crawl	match	-
 deku-tree	room-09-scrub-puzzle: check 16597323285320397604	stricter	hazards
@@ -198,6 +202,7 @@ gerudo-training-ground	room-03-wolfos-room: flag #9961be86	looser	hazards
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
+gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	blocks
 gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	songs
 gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
@@ -344,6 +349,7 @@ shadow-temple	room-17-boat-room: link to 16 by Ride	match	-
 shadow-temple	room-17-boat-room: link to 6 by Ride	match	-
 shadow-temple	room-19-boss-key-room: check 9221365632831348137	looser	blocks
 shadow-temple	room-19-boss-key-room: check 9852624243105848451	looser	blocks
+shadow-temple	room-20-skull-pot-alcove: check 10270336409167849808	looser	blocks
 shadow-temple	room-24-bongo-bongo-room: check 17599164808183510748	looser	enemies
 spirit-temple	room-02-child-stalfos-room: check 17242888119418843110	looser	enemies
 spirit-temple	room-02-child-stalfos-room: check 5214952873966346016	looser	enemies
@@ -393,6 +399,7 @@ water-temple	room-03-compass-room: check 4495046968780299020	looser	songs
 water-temple	room-03-compass-room: check 4630615646721664618	looser	songs
 water-temple	room-07-longshot-room: check 18059711820131847165	looser	reach
 water-temple	room-08-shell-blade-room: check 2503861086004941173	looser	songs
+water-temple	room-11-blade-corridor: link to 23 by Jump	looser	songs
 water-temple	room-17-map-room: flag #4b9c4e36	looser	songs
 water-temple	room-17-map-room: link to 25 by Walk	looser	songs
 water-temple	room-20-block-hookshot-room: check 3693930347660122883	looser	enemies

@@ -5,3 +5,4 @@ hash = 0x16cb45c3
 name = "Dodongo Cavern Opened Dodongo Mouth"
 needs = "explosives and (shoot or longshot or hover-boots)"
 why = "confirmed: a bomb dropped from the skull's head onto each eye, cracked walls only a blast breaks"
+part = "b"

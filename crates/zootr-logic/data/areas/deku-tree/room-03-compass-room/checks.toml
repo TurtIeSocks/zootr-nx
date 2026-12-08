@@ -1,10 +1,50 @@
-# Settled by playtest.
+# Settled by playtest and the guides.
 
 [[check]]
 hash = 13609975487234437568
 name = "Deku Tree 3F GS Compass Room"
-needs = "melee or smash or projectile or dins-fire"
-why = "0.8 m from the floor: any damage kills it"
+needs = "jump and (melee or smash or projectile or dins-fire)"
+why = "on the alcove's ledge past the pit, which Link jumps to off the risen platforms; 0.8 m from the floor: any damage kills it"
+guess = true
 evidence = [
     "playtest 2026-11-24, the maintainer: any damage kills it",
+    "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove",
+]
+
+# Past the pit: the floor switch raises three platforms Link jumps
+# across (the guides). Derive walks the whole room as one floor (walk
+# floor 220 runs round both sides of the pit at y 119.5 to 120.4, the
+# pit's floor at 117.5).
+[[check]]
+hash = 9284193025315608699
+needs = "jump"
+why = "on the far side of the pit, too high to climb from its floor: Link jumps across the platforms the floor switch raises"
+guess = true
+evidence = [
+    "guides (raw/ign/deku-tree.md:98-100, raw/game8/deku-tree.md:101, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): the ground in the middle is too low to climb up; step on the stone button and jump across the three risen platforms",
+    "game data: the platforms, Inside The Deku Tree Elevator Lift A 01 to A 03 (8845587744962417302, 13522441830631890706, 18149863825391844125), stand in the pit at -25.4 to -32.7, 114.0 to 114.4, -2.0 to 3.2; the chest at -48.3, 120.4, 0.0",
+]
+
+[[check]]
+hash = 1977371275298064713
+needs = "jump and break-grass"
+why = "behind the Compass Chest, past the pit"
+guess = true
+evidence = ["as the Compass Chest", "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): the grass behind the chest"]
+
+[[check]]
+hash = 1816878459590690022
+needs = "jump and break-grass"
+why = "as Grass 1"
+guess = true
+evidence = ["as Grass 1"]
+
+[[check]]
+hash = 11368028582977069031
+needs = "jump and break-grass"
+why = "past the pit, through the crawlway the grass behind the Compass Chest hides, then up the vines"
+guess = true
+evidence = [
+    "as the Compass Chest",
+    "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): cut the grass behind the chest to reveal a small tunnel, crawl through and climb the vines to the chest",
 ]

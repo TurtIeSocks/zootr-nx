@@ -15,6 +15,14 @@ guess = true
 
 [[link]]
 from = "b"
+to = 4
+needs = "always"
+via = "drop"
+why = "confirmed: down off the rim walkway to the ring floor, a hard landing"
+guess = true
+
+[[link]]
+from = "b"
 to = "3b"
 needs = "always"
 via = "walk"
