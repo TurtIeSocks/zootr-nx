@@ -1,5 +1,17 @@
 # The child's river, until a playtest walks it.
 
+# The river's current: off the near path it carries Link downstream.
+[[link]]
+to = "d"
+needs = "never"
+via = "drop"
+why = "a drop off the near path lands in the current, which carries Link downstream to the map's mouth and out: no drop reaches the far bank past the boulder"
+evidence = [
+    "playtest 2026-12-07, a slot, child, no bombs: stepping off the path near the boulder dropped Link 3 m into the current, which swept him to the map's mouth and on into Hyrule Field",
+    "playtest 2026-12-07, a slot, child, no bombs: a 1.9 m drop off the path (-90, 94, 25), then 8 s swimming upstream toward the vines; the current won and swept him out to Hyrule Field",
+    "guides: the path's boulders take bombs (ign spiritual-stone-of-water-zora-domain-lake-hylia.md:75-77, ign grottos.md:223-227)",
+]
+
 # From the riverbank across the shallows to the foot of the vines that
 # climb to the raised land (the open and fairy grottos). The derive bakes
 # the climb (its part u up to f) but no way onto u from the bank.
