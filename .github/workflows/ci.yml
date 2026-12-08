@@ -209,9 +209,11 @@ jobs:
       github.event_name == 'pull_request' &&
       github.head_ref != 'release' && github.head_ref != 'ap-export' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, X64, zootr-nx]
+    # `light` takes a box's light slot, kept free of long jobs, so the
+    # scan never queues behind a suite or the sweep (TurtIeSocks/runner-hub#16).
+    runs-on: [self-hosted, X64, zootr-nx, light]
     # The scan takes seconds. The rest is for a box that first builds
-    # main's zootr, behind a job of main's chain.
+    # main's zootr.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
