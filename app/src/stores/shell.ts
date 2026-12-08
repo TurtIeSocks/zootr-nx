@@ -37,24 +37,31 @@ interface Shell {
 /** The shell store. Not saved: every launch starts with nothing open. */
 export const useShell = create<Shell>()(dotPath((): Shell => ({})));
 
-/** Opens Settings at `section`, or at the first settings group. */
-export function openSettings(section?: Section) {
-  useRoute.setPath(
-    "section",
-    section ?? useConfig.getState().groups[0]?.name ?? "settings",
-  );
-  useRoute.setPath("tab", "Settings");
+/** Opens Settings at `section`, or at the first settings group. A run of
+ * null leaves the run open, undefined stays in it. */
+export function openSettings(section?: Section, run?: string | null) {
+  useRoute.setState({
+    section: section ?? useConfig.getState().groups[0]?.name ?? "settings",
+    tab: "Settings",
+    ...(run !== undefined && { run }),
+  });
 }
 
 /** A place in the app a link can open: a settings section, or a tab and,
- * on Play, one of its folders. */
-export type Place = { section: Section } | { tab: Tab; folder?: PlayTab };
+ * on Play, one of its folders. `run` is the playthrough it opens in, the
+ * current one unless said, or null for none. */
+export type Place = ({ section: Section } | { tab: Tab; folder?: PlayTab }) & {
+  run?: string | null;
+};
 
 /** Opens `place`, the way the sidebar does. */
 export function go(place: Place) {
-  if ("section" in place) return openSettings(place.section);
+  if ("section" in place) return openSettings(place.section, place.run);
   if (place.folder) useUi.setPath("play.tab", place.folder);
-  useRoute.setPath("tab", place.tab);
+  useRoute.setState({
+    tab: place.tab,
+    ...(place.run !== undefined && { run: place.run }),
+  });
 }
 
 /** Opens Settings with the game dump field focused. */
