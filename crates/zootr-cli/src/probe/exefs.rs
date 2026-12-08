@@ -1,13 +1,14 @@
 //! `zootr probe main`: a build's code, decoded from the dump. `zootr probe
-//! port`: 1.1.1's table mapped into another build.
+//! plain-main`: that code as an NSO stored plain. `zootr probe port`:
+//! 1.1.1's table mapped into another build.
 
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use nup_format::nso::{SEGMENTS, build_id_hex};
+use nup_format::nso::{Nso, SEGMENTS, build_id_hex};
 use zootr_hook::V131072;
 
-use crate::game::{Release, main_image};
+use crate::game::{Release, main_image, main_nso};
 use crate::port::{
     CONFIRMED, Image, LIKE, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls, usual,
 };
@@ -35,6 +36,33 @@ pub(super) fn print_main(game: &Path, build: Release, out: &Path) -> Result<()> 
     std::fs::write(out, &image).with_context(|| format!("writing {}", out.display()))?;
     println!("wrote {} bytes to {}", image.len(), out.display());
     Ok(())
+}
+
+/// Writes `build`'s `main`, unmodified, to `out/exefs/main` as an NSO
+/// stored plain, where a loader taking whole code files finds it.
+pub(super) fn plain_main(game: &Path, build: Release, out: &Path) -> Result<()> {
+    let (nso, plain) = plain(game, build)?;
+    let at = out.join("exefs").join("main");
+    std::fs::create_dir_all(out.join("exefs"))
+        .with_context(|| format!("making {}", out.display()))?;
+    std::fs::write(&at, &plain).with_context(|| format!("writing {}", at.display()))?;
+    let id = build_id_hex(&nso.build_id);
+    println!(
+        "{} build ID {id}: wrote {} bytes to {}",
+        build.name(),
+        plain.len(),
+        at.display()
+    );
+    Ok(())
+}
+
+/// `build`'s `main` from the dump, its header and the file stored plain.
+fn plain(game: &Path, build: Release) -> Result<(Nso, Vec<u8>)> {
+    let file = main_nso(game, build)?;
+    let nso = Nso::parse(&file)?;
+    let image = (nso.image(&file)).with_context(|| format!("decoding {}'s main", build.name()))?;
+    let plain = nso.plain(&file, &image)?;
+    Ok((nso, plain))
 }
 
 /// Maps 1.1.1's table into `to`'s `main`, prints or writes the report, and
@@ -79,4 +107,24 @@ pub(super) fn port(game: &Path, to: Release, report: Option<&Path>, out: &Path) 
         .with_context(|| format!("writing {}", out.display()))?;
     println!("wrote {}", out.display());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_builds_main_written_plain_decodes_to_the_dumps() {
+        let dump = Path::new(crate::game::DEV_DUMP);
+        if !dump.exists() {
+            return;
+        }
+        for build in crate::patch::Hook::all().iter().map(|h| h.release) {
+            let (nso, plain) = plain(dump, build).unwrap();
+            let back = Nso::parse(&plain).unwrap();
+            assert_eq!(back.build_id, nso.build_id, "{}", build.name());
+            let (_, image) = main_image(dump, build).unwrap();
+            assert!(back.image(&plain).unwrap() == image, "{}", build.name());
+        }
+    }
 }

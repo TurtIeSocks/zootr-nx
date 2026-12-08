@@ -172,6 +172,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             within,
         } => nav(romfs, game, &map, types, at, within),
         Probe::Main { build, out } => exefs::print_main(game, build, &out),
+        Probe::PlainMain { release, out } => exefs::plain_main(game, release, &out),
         Probe::Port { to, report, out } => exefs::port(game, to, report.as_deref(), &out),
         Probe::Plan { mix, seed, only } => plan::plan(romfs, mix.as_deref(), seed, only.as_deref()),
         Probe::Unpack { pattern, out } => unpack(romfs, game, &pattern, &out),
