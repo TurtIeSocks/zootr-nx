@@ -39900,7 +39900,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 229
+            "ref": 397
           }
         }
       ],
@@ -39971,7 +39971,7 @@
         {
           "place": "gerudo-training-ground-room-03-adult",
           "rule": {
-            "ref": 229
+            "ref": 397
           }
         }
       ],
@@ -40014,7 +40014,7 @@
                 ]
               },
               {
-                "ref": 229
+                "ref": 397
               }
             ]
           }
@@ -40084,7 +40084,7 @@
         {
           "place": "gerudo-training-ground-room-10-adult",
           "rule": {
-            "ref": 229
+            "ref": 397
           }
         }
       ],
