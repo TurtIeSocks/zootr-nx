@@ -1,7 +1,7 @@
 # Settled by playtest.
 
 # On the ivy that climbs to the lobby, 7.7 m over the basement floor. Its
-# token falls to the floor at the ivy's foot, so the hit is the check.
+# token stays on the ivy, where Link climbs to it.
 [[check]]
 hash = 16101480770659370603
 name = "Deku Tree B1 GS Basement Vines"
