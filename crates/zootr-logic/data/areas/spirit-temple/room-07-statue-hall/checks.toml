@@ -1,12 +1,14 @@
-# Settled by game data and a playtest.
+# Settled by game data, derive and the guides.
 
 [[check]]
 hash = 5086449036385341804
 name = "Spirit Temple 3F GS Lobby"
-needs = "fetch or hover-boots"
-why = "the Skulltula clings 12 m up and its token falls onto a ledge apart from the floor, so a shot alone doesn't take it: the Boomerang or the Hookshot fetches it, or the Hover Boots reach the ledge"
+needs = "longshot or scarecrow or boomerang"
+why = "the Skulltula clings 12 m up, past the Hookshot's 10 m from the floor: the Longshot takes it from there; the adult's route in the guides calls Pierre with the Scarecrow's Song from the statue's west hand and hooks onto its ledge; the child's Boomerang is a playtest away"
 guess = true
 evidence = [
-    "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room",
-    "Ship: the lobby Skulltula's drop needs the Boomerang or Hookshot unless it dies to a jumpslash (logic CanGetEnemyDrop); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang",
+    "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room; Scarecrow Marker B 00 8019879562736786440 and Pierre at -17.8, 129.1, -67.4, 5.4 m from it; probe arsenal: Hookshot range 10, Longshot 20",
+    "derive: 12.0 m from its room's floor, its token stays there: longshot",
+    "guides: the adult plays the Scarecrow's Song from the west hand and hooks Pierre to the Skulltula's ledge (raw/ign/spirit-temple.md:222; raw/game8/spirit-temple.md:243; raw/zeldadungeon/spirit-temple.md:161; raw/nintendolife/spirit-temple.md:186; raw/polygon/spirit-temple.md:119; raw/zeldacentral/spirit-temple.md:155-159); none names the Hover Boots or a Hookshot from the floor",
+    "Ship: the Longshot from the floor, the Hookshot from the inner west hand, any kill from the ledge (RC_SPIRIT_TEMPLE_GS_LOBBY); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang under logic_spirit_lobby_gs",
 ]

@@ -1,14 +1,16 @@
-# Settled by game data.
+# Settled by game data and the guides.
 
 [[flag]]
 hash = 0x0ce90901
 name = "Have Played Event.Sprit Temple Room30 Step Switch"
-needs = "bow and hookshot"
+needs = "bow and hookshot and kill-tricky-door and kill-torch-slug"
 at = "19.8,151.0,-82.2"
 guess = true
-why = "the step switch stands in its own alcove past the fire ring"
+why = "the step switch stands in its own alcove past the fire ring, up the net the eye switch drops; a false door hides the eye, and Torch Slugs guard the room"
 evidence = [
     "game data: Step Switch A 01 (12605117269378206885) at 19.8, 151.0, -82.2 on navmesh part 281, apart from the room's main floor (part 228); Hook Shot Target A 01 (7256894666953913096) at 19.8, 159.0, -72.1 and Eye Switch A 03 (2892647948901405262) at 14.4, 152.7, -76.7 stand between",
     "both references: Bow and Hookshot (Archipelago Boss Key Chest: Lullaby, Bow and Hookshot; Ship FAKE_DOORS_ROOM: hit the eye target and the Hookshot)",
+    "game data: Enemy Tricky Door Spirit Temple 3397735757049010479 at 15.1, 151.0, -76.2 stands 0.8 m before Eye Switch A 03 2892647948901405262 (14.4, 152.7, -76.7); probe hurts: Life 1, hurt only by bombs, the Hammer and a bottle (kill-tricky-door is smash). Enemy Torch Slug 3325801595044868110 and 8516536033946371273 at 22.0, 151.0, -65.1 and 21.2, 151.0, -66.8; arrows hurt them, so the Bow already pays for them",
+    "guides: break the false door with the Hammer or a bomb, then shoot the eye (raw/ign/spirit-temple.md:272, 284; raw/zeldadungeon/spirit-temple.md:195; raw/polygon/spirit-temple.md:151; raw/nintendolife/spirit-temple.md:238; raw/game8/spirit-temple.md:293); the Torch Slugs first (raw/ign/spirit-temple.md:272; raw/game8/spirit-temple.md:291; raw/zeldadungeon/spirit-temple.md:194)",
     "the spot alone left it free: the scorer's Upper Boss Key row read lax 157, strict 0, with no bow or hookshot in ours",
 ]
