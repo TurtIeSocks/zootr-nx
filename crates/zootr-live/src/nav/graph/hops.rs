@@ -153,11 +153,6 @@ impl<'a> Graph<'a> {
         };
         let part = self.walk_parts();
         let hand = |p: [f32; 3]| [p[0], p[1] + HAND, p[2]];
-        let sees = |from: [f32; 3]| {
-            let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
-            let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
-            !self.solid.crosses(from, end)
-        };
         let mesh = self.mesh;
         let mut spots: Vec<(f32, usize, [f32; 3])> = (self.faces_near(at[0], at[2], reach))
             .into_iter()
@@ -178,7 +173,7 @@ impl<'a> Graph<'a> {
                 continue;
             }
             *tries += 1;
-            if sees(hand(p)) {
+            if self.sees(p, at) {
                 done.insert(part[f]);
                 let hop = Hop {
                     from: f,
@@ -190,6 +185,15 @@ impl<'a> Graph<'a> {
             }
         }
         found
+    }
+
+    /// Whether Link on floor `p` sees `at` from his hand, past every
+    /// solid wall: what a shot or a pull from there needs.
+    pub fn sees(&self, p: [f32; 3], at: [f32; 3]) -> bool {
+        let from = [p[0], p[1] + HAND, p[2]];
+        let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
+        let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
+        !self.solid.crosses(from, end)
     }
 
     /// Each gap in the navmesh with no collision under it, inside a piece whose mesh the dump lacks: floor the game data

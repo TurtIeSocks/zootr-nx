@@ -178,15 +178,18 @@ pub(super) fn taken<'k>(
 /// What takes a gold skulltula or a loose pickup at `at` from a bean
 /// leaf's deck where it slows: the part its soil stands in, what it
 /// needs, and why. A skulltula by the weapons whose reach gets there, a
-/// pickup within a walk's grab. Whatever its floor offers too: logic
-/// takes whichever way is open.
+/// pickup within a walk's grab, each from a deck spot that `sees` it
+/// ([`sees`]). Whatever its floor offers too: logic takes whichever way
+/// is open.
 pub(super) fn from_deck(
     stops: &[Stop],
     at: [f32; 3],
     skulltula: bool,
     words: &Words,
+    sees: impl Fn([f32; 3]) -> bool,
 ) -> Option<(u32, String, String)> {
-    let (s, d) = stop_near(stops, at, REACH_MAX)?;
+    let seen: Vec<Stop> = stops.iter().filter(|s| sees(s.at)).copied().collect();
+    let (s, d) = stop_near(&seen, at, REACH_MAX)?;
     let bean = format!("{}{}", rooms::BEAN, s.soil);
     let leaf = format!(
         "bean plant {}'s leaf where it slows, which grows from soil {}",
@@ -200,6 +203,12 @@ pub(super) fn from_deck(
         let why = format!("{d:.1} m from {leaf}, within a walk's grab ({LOOSE_GRAB} m)");
         (s.from, bean, why)
     })
+}
+
+/// Whether Link on a deck spot `deck` sees `at`: past every solid wall,
+/// and not under water, where a shot from above stops at the surface.
+pub(super) fn sees(graph: &Graph, deck: [f32; 3], at: [f32; 3]) -> bool {
+    !graph.sunk(at) && graph.sees(deck, at)
 }
 
 /// Check `hash` taken from the ride as `(needs, why)`, among the checks
@@ -322,6 +331,24 @@ mod tests {
         let (_, far) = taken(&stops, at(reach + 1.0), Holder::SmallChest, "x").unwrap();
         assert!(far.guess);
         assert!(taken(&stops, at(NEAR + 1.0), Holder::SmallChest, "x").is_none());
+    }
+
+    /// A gold skulltula is taken from a deck spot that sees it: one 3 m
+    /// off behind a wall (or over water it lies under) gives way to one
+    /// 6 m off in the open, and with none in sight the ride takes nothing
+    /// (Lake Hylia's lab crate, under the lab's pool, 12 m from the leaf).
+    #[test]
+    fn a_deck_takes_only_the_skulltula_it_sees() {
+        let words = super::super::reach::tests::gold_words();
+        let stops = [stop(1, [3.0, 0.0, 0.0]), stop(2, [6.0, 0.0, 0.0])];
+        let at = [0.0, 0.0, 0.0];
+        let open = |s: [f32; 3]| s[0] > 4.0;
+        let (from, needs, _) = from_deck(&stops, at, true, &words, open).unwrap();
+        assert_eq!(
+            (from, needs.as_str()),
+            (2, "bean:8 and kill-gold-skulltula-far")
+        );
+        assert_eq!(from_deck(&stops, at, true, &words, |_| false), None);
     }
 
     #[test]
