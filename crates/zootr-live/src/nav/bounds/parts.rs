@@ -145,7 +145,8 @@ pub fn every_item(book: &Book, ctx: &Ctx, rooms: &[&Room]) -> Result<Have> {
     for r in rooms {
         let exprs = (r.file.link.iter().map(|l| &l.expr))
             .chain(r.file.flag.iter().map(|f| &f.expr))
-            .chain(r.file.bean.iter().map(|b| &b.expr));
+            .chain(r.file.bean.iter().map(|b| &b.expr))
+            .chain(r.file.rupee.iter().map(|b| &b.expr));
         for e in exprs {
             add(&book.need(e, ctx)?, &mut have);
         }
@@ -154,8 +155,9 @@ pub fn every_item(book: &Book, ctx: &Ctx, rooms: &[&Room]) -> Result<Have> {
 }
 
 /// The parts of `rooms` logic reaches at `era` with `have`, from the parts
-/// their arrivals and exits stand in, over their links. A `[[flag]]` or a
-/// `[[bean]]` is held once its part is reached and its needs are met.
+/// their arrivals and exits stand in, over their links. A `[[flag]]`, a
+/// `[[bean]]` or a `[[rupee]]` is held once its part is reached and its
+/// needs are met.
 pub fn reached(
     book: &Book,
     ctx: &Ctx,
@@ -196,10 +198,12 @@ pub fn reached(
                     have.set(&f.word());
                 }
             }
-            for b in &r.file.bean {
-                let at = (room, part_of(b.part));
-                if reached.contains(&at) && !have.flag(&b.word()) && met(&b.expr, &have)? {
-                    have.set(&b.word());
+            let held = (r.file.bean.iter().map(|b| (b.part, b.word(), &b.expr)))
+                .chain(r.file.rupee.iter().map(|s| (s.part, s.word(), &s.expr)));
+            for (part, word, expr) in held {
+                let at = (room, part_of(part));
+                if reached.contains(&at) && !have.flag(&word) && met(expr, &have)? {
+                    have.set(&word);
                 }
             }
         }

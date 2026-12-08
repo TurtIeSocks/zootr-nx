@@ -51,6 +51,10 @@ pub(crate) struct Entry {
     counter: u64,
     rooms: Vec<u32>,
     checks: Vec<u64>,
+    /// The room Link comes in from when the set appears, for a set the
+    /// room's logic module makes by the door Link came in by.
+    #[serde(default, rename = "appears-from")]
+    appears_from: Option<u32>,
 }
 
 /// One silver rupee puzzle: a counter and the five rupees it links.
@@ -67,6 +71,9 @@ pub struct Puzzle {
     pub checks: Vec<u64>,
     /// Its rule atom's name, after `silver:`.
     pub slug: String,
+    /// The room the set is met from, when the door Link came in by makes
+    /// it appear: derive starts its rupees at that door.
+    pub appears_from: Option<u32>,
 }
 
 impl Puzzle {
@@ -151,6 +158,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
                 counter: e.counter,
                 rooms: e.rooms,
                 checks: e.checks,
+                appears_from: e.appears_from,
             };
             let twice = |p: &Puzzle| p.counter == puzzle.counter || p.slug == puzzle.slug;
             ensure!(!out.iter().any(twice), "{} twice", puzzle.slug);
@@ -231,23 +239,27 @@ pub fn is_copy(item: &str) -> bool {
     copy_of(item).is_some()
 }
 
-/// What puzzle `nn`'s door asks for as `ctx` deals its rupees. With Silver
-/// Rupees left open, each value's ask behind its word ([`Ctx::each_open`]).
-pub fn need(nn: usize, ctx: &Ctx) -> Need {
-    let ask = |mode| asks(nn, mode);
+/// What puzzle `nn`'s door asks for as `ctx` deals its rupees, `taken`
+/// the `rupee:` words of its rupees the rooms place. With Silver Rupees
+/// left open, each value's ask behind its word ([`Ctx::each_open`]).
+pub fn need(nn: usize, ctx: &Ctx, taken: &[String]) -> Need {
+    let ask = |mode| asks(nn, mode, taken);
     ctx.each_open(SILVER_RUPEES, ask)
         .unwrap_or_else(|| ask(ctx.silver))
 }
 
 /// What puzzle `nn`'s door asks for as `mode` deals its rupees. Vanilla
-/// rupees lie in the room before the door, so reaching it reaches them.
-fn asks(nn: usize, mode: SilverRupees) -> Need {
+/// rupees are each taken where its room places it (`taken`); with none
+/// placed they lie in the room before the door, so reaching it reaches
+/// them.
+fn asks(nn: usize, mode: SilverRupees, taken: &[String]) -> Need {
     let items = |actor, count| Need::Items {
         actors: vec![actor],
         count,
     };
     match mode {
-        SilverRupees::Vanilla => Need::Always,
+        SilverRupees::Vanilla if taken.is_empty() => Need::Always,
+        SilverRupees::Vanilla => Need::All(taken.iter().map(|w| Need::Flag(w.clone())).collect()),
         SilverRupees::Shuffled => items(rupee(nn), PER_PUZZLE as u32),
         SilverRupees::Pouches => items(pouch(nn), 1),
     }
@@ -258,7 +270,7 @@ fn asks(nn: usize, mode: SilverRupees) -> Need {
 /// reaching the door reaches.
 pub fn need_behind(behind: impl Fn(&Puzzle) -> bool, ctx: &Ctx) -> Option<Need> {
     let needs: Vec<Need> = (numbered().filter(|(_, p)| behind(p)))
-        .map(|(nn, _)| need(nn, ctx))
+        .map(|(nn, _)| need(nn, ctx, &[]))
         .filter(|n| *n != Need::Always)
         .collect();
     (!needs.is_empty()).then_some(Need::All(needs))
@@ -326,15 +338,19 @@ pub fn pairs(romfs: &Romfs, mode: SilverRupees) -> Result<Vec<(u64, u64)>> {
 /// Each linked rupee, all 85: its map, its placement hash and its spot
 /// copy's.
 pub fn spots(romfs: &Romfs) -> Result<Vec<(&'static str, u64, u64)>> {
+    Ok((sets(romfs)?.into_iter())
+        .map(|(map, _, h)| (map, h, spot_hash(h)))
+        .collect())
+}
+
+/// Each linked rupee, all 85: its map, its puzzle's number and its
+/// placement hash.
+pub fn sets(romfs: &Romfs) -> Result<Vec<(&'static str, usize, u64)>> {
     let mut out = Vec::new();
     for map in MAPS.iter().map(|(m, ..)| m.get()) {
         let doc = load_banc(romfs, &static_banc(map))?;
         let list = crate::checks::actors(&doc.root)?;
-        out.extend(
-            linked(list)?
-                .into_iter()
-                .map(|(.., h)| (map, h, spot_hash(h))),
-        );
+        out.extend(linked(list)?.into_iter().map(|(nn, _, h)| (map, nn, h)));
     }
     ensure!(
         out.len() == PUZZLES.len() * PER_PUZZLE,
@@ -482,14 +498,14 @@ mod tests {
             ..Ctx::for_checks()
         };
         let all = [Vanilla, Shuffled, Pouches];
-        let open = need(3, &ctx(Vanilla, &all));
+        let open = need(3, &ctx(Vanilla, &all), &[]);
         // The same whichever the seed deals, so the export's edge is too.
-        assert_eq!(open, need(3, &ctx(Pouches, &all)));
-        let form = |mode| Need::All(vec![Need::Setting(word(mode)), asks(3, mode)]);
+        assert_eq!(open, need(3, &ctx(Pouches, &all), &[]));
+        let form = |mode| Need::All(vec![Need::Setting(word(mode)), asks(3, mode, &[])]);
         let each = vec![Need::Setting(word(Vanilla)), form(Shuffled), form(Pouches)];
         assert_eq!(open, Need::Any(each));
         // Left closed, the seed's own value.
-        assert_eq!(need(3, &ctx(Pouches, &[])), asks(3, Pouches));
+        assert_eq!(need(3, &ctx(Pouches, &[]), &[]), asks(3, Pouches, &[]));
         assert_eq!(need_behind(|_| true, &ctx(Vanilla, &[])), None);
     }
 
@@ -596,6 +612,30 @@ mod tests {
                 puzzle.slug
             );
         }
+    }
+
+    /// Every linked rupee has a room: the Gerudo Training Ground's two
+    /// sets lie in room 2, the lava room's in 6, the underwater one's in 9.
+    #[test]
+    fn every_counter_s_rupees_have_a_room() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gtg = map::GERUDO_TRAINING_GROUND.get();
+        let mut rooms: BTreeMap<u32, usize> = BTreeMap::new();
+        for map in MAPS.iter().map(|(m, ..)| m.get()) {
+            let doc = load_banc(&romfs, &static_banc(map)).unwrap();
+            let list = crate::checks::actors(&doc.root).unwrap();
+            for (_, nn, h) in sets(&romfs).unwrap().into_iter().filter(|s| s.0 == map) {
+                let rupee = list.iter().find(|a| hash_of(a) == Some(h)).unwrap();
+                let room = crate::checks::room_of(rupee);
+                let room = room.unwrap_or_else(|| panic!("puzzle {nn:02}'s rupee {h} has no room"));
+                if map == gtg {
+                    *rooms.entry(room).or_default() += 1;
+                }
+            }
+        }
+        assert_eq!(rooms, BTreeMap::from([(2, 10), (6, 5), (9, 5)]));
     }
 
     #[test]

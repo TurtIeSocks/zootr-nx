@@ -194,6 +194,9 @@ pub(super) struct Whole {
     /// The placements standing for a check in each map it's in (a shop
     /// slot's goods in each age's), by its hash.
     stand_ins: StandIns,
+    /// Each silver rupee spot's check, by its hash: the rupee it copies,
+    /// which stands for it, and the rupee's puzzle number.
+    copies: HashMap<u64, (u64, usize)>,
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
     /// What breaks each breakable holder, from the damage model.
@@ -204,9 +207,17 @@ pub(super) struct Whole {
 
 impl Whole {
     /// The placements standing for check `hash`: its own, else those of
-    /// its shop slot.
+    /// its shop slot, or the silver rupee its spot copies.
     pub fn placements(&self, hash: u64) -> Vec<u64> {
+        if let Some((rupee, _)) = self.copies.get(&hash) {
+            return vec![*rupee];
+        }
         (self.stand_ins.get(&hash)).map_or_else(|| vec![hash], Vec::clone)
+    }
+
+    /// The silver rupee check `hash` stands at, with its puzzle's number.
+    pub fn rupee(&self, hash: u64) -> Option<(u64, usize)> {
+        self.copies.get(&hash).copied()
     }
 
     /// Whether check `hash` is a shop slot, sold over a counter.
@@ -233,12 +244,16 @@ impl Whole {
         let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
             par_join(logic, rest);
         let (checks, stand_ins) = checks?;
+        let copies = (crate::silver::sets(romfs)?.into_iter())
+            .map(|(_, nn, h)| (crate::silver::spot_hash(h), (h, nn)))
+            .collect();
         Ok(Self {
             shutters: shutters?,
             lifts: lifts?,
             chest_gates: chest_gates?,
             checks,
             stand_ins,
+            copies,
             game_data: game_data?,
             exits: exits?,
             breaks: crate::derive::breakables(romfs)?,

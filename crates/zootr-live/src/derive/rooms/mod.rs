@@ -43,6 +43,7 @@ mod reach;
 mod render;
 mod ride;
 mod seen;
+mod silver;
 mod spots;
 mod tuning;
 mod walks;
@@ -60,8 +61,8 @@ use render::scope_files;
 use render::{CheckOut, Traced, all_of};
 use spots::flat;
 use tuning::{
-    BESIDE, BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
-    PIERRE, PIERRE_BODY, WITH,
+    BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE,
+    PIERRE_BODY, WITH,
 };
 
 /// A straight path between two points, or a link's two ends.
@@ -702,6 +703,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
         let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
+        let hooks: Vec<(u64, [f32; 3])> = (level.placed.iter())
+            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot))
+            .filter_map(|p| Some((p.hash?, p.pose.at)))
+            .collect();
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
             let placements = whole.placements(check.hash);
@@ -758,20 +763,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 .flatten()
                 .and_then(|(h, k, solids)| {
                     let base = confirmed::split(r).0;
-                    let f = (floor::beside(&graph.centers, solids, BESIDE).into_iter())
-                        .filter(|&f| room[f].is_some_and(|n| confirmed::split(n).0 == base))
-                        .min_by(|&a, &b| {
-                            let key = |f: usize| {
-                                let n = room[f].unwrap_or(base);
-                                (
-                                    confirmed::split(n).1 != rooms::MAIN && !entered.contains(&n),
-                                    dist(graph.centers[f], at),
-                                )
-                            };
-                            let (ka, kb) = (key(a), key(b));
-                            ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
-                        })?;
-                    Some((room[f]?, (*h, *k)))
+                    let n = floor::broken_from(&graph.centers, room, solids, (base, at), &entered)?;
+                    Some((n, (*h, *k)))
                 });
             if let Some((beside, _)) = itself {
                 r = beside;
@@ -903,6 +896,13 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 uses.push(UNDER_WATER);
                 why.push_str("; under deep water");
             }
+            let rupee = whole.rupee(check.hash);
+            let spot = rupee.and_then(|_| silver::reach(&graph, in_r, at, &hooks));
+            if let Some(s) = &spot {
+                uses.push(&s.needs);
+                write!(why, "; {}", s.why).unwrap();
+                guess |= s.guess;
+            }
             if let Some(w) = walled {
                 why = format!("on a wall of room {w}, which has no floor; {why}");
                 guess = true;
@@ -933,6 +933,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         guess,
                     });
                 }
+            }
+            if let Some(rupee) = rupee {
+                let to = (&mut traced.rupees, (book, scope.node.as_str()), &sources);
+                silver::taken(to.0, to.1, to.2, rupee, r, (&all_of(&uses), &why, guess));
             }
             let here = traced.checks.entry(r).or_default();
             if !here.iter().any(|c| c.hash == check.hash) {

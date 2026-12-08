@@ -51,6 +51,9 @@ pub(in crate::rules) struct RawFile {
     #[schemars(with = "Vec<super::Bean>")]
     bean: Vec<Spanned<super::Bean>>,
     #[serde(default)]
+    #[schemars(with = "Vec<super::Rupee>")]
+    rupee: Vec<Spanned<super::Rupee>>,
+    #[serde(default)]
     #[schemars(with = "Vec<super::Pushable>")]
     pushable: Vec<Spanned<super::Pushable>>,
     #[serde(default)]
@@ -67,6 +70,7 @@ placed!(
     Part,
     Wall,
     super::Bean,
+    super::Rupee,
     super::Pushable,
     Grotto
 );
@@ -207,6 +211,7 @@ impl RawFile {
             ("part", self.part.is_empty()),
             ("wall", self.wall.is_empty()),
             ("bean", self.bean.is_empty()),
+            ("rupee", self.rupee.is_empty()),
             ("pushable", self.pushable.is_empty()),
             ("grotto", self.grotto.is_empty()),
         ];
@@ -281,6 +286,7 @@ impl RoomFile {
             part,
             wall,
             bean,
+            rupee,
             pushable,
             grotto,
         } = other;
@@ -295,6 +301,7 @@ impl RoomFile {
         self.part.extend(part);
         self.wall.extend(wall);
         self.bean.extend(bean);
+        self.rupee.extend(rupee);
         self.pushable.extend(pushable);
         self.grotto.extend(grotto);
     }
@@ -372,6 +379,7 @@ impl RoomFile {
             part: lines.place(raw.part),
             wall: lines.place(raw.wall),
             bean: lines.place(raw.bean),
+            rupee: lines.place(raw.rupee),
             pushable: lines.place(raw.pushable),
             grotto: lines.place(raw.grotto),
         };

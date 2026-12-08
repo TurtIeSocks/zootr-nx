@@ -52,6 +52,7 @@ pub(super) fn lay_leaf(
     overruled: &mut Vec<Overruled>,
 ) -> Result<()> {
     let (mut by_link, mut by_check, mut by_flag) = (Swapped::new(), Swapped::new(), Swapped::new());
+    let mut by_rupee = Swapped::new();
     // Shallowest first, so the deepest is laid last and wins.
     for layer in tree.yours(leaf).into_iter().rev() {
         let Some(&(path, ..)) = layer.first() else {
@@ -154,6 +155,11 @@ pub(super) fn lay_leaf(
                 );
             }
             out.extend(lay_over(&mut base.flag, flags, &mut by_flag)?);
+            out.extend(lay_over(
+                &mut base.rupee,
+                std::mem::take(&mut file.rupee),
+                &mut by_rupee,
+            )?);
             let mut none = Swapped::new();
             out.extend(lay_over(
                 &mut base.bean,
@@ -180,6 +186,7 @@ pub(super) fn lay_leaf(
     overruled.extend(pair(&base.link, by_link));
     overruled.extend(pair(&base.check, by_check));
     overruled.extend(pair(&base.flag, by_flag));
+    overruled.extend(pair(&base.rupee, by_rupee));
     Ok(())
 }
 

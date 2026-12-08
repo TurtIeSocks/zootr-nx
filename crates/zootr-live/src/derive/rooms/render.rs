@@ -80,6 +80,8 @@ pub(super) struct Traced<'k> {
     pub grottos: Vec<super::grotto::Found>,
     /// Each named gossip stone by its name's hash, with its floor's node.
     pub stones: Vec<(u64, u32)>,
+    /// The silver rupees taken from each node.
+    pub rupees: BTreeMap<u32, Vec<super::silver::RupeeOut>>,
 }
 
 /// Each room file of `scope` and the jumps between them, under
@@ -142,6 +144,11 @@ pub(super) fn room_files(
     placed: &HashMap<u32, (u32, &Flag)>,
 ) -> Written {
     let (mut files, mut jumps) = (vec![], vec![]);
+    let mut sets: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+    for r in traced.rupees.values().flatten() {
+        sets.entry(r.puzzle.clone()).or_default().push(r.rupee);
+    }
+    sets.values_mut().for_each(|v| v.sort_unstable());
     for &room in numbered {
         let leaf = match maps.get(&room) {
             Some(map) => map_leaf(map),
@@ -234,7 +241,7 @@ pub(super) fn room_files(
                 .collect();
             set_here.sort_by_key(|(l, _)| l.hash());
             for (lock, kinds) in set_here {
-                let (needs, why, guess) = flag_rule(lock, kinds);
+                let (needs, why, guess) = flag_rule(lock, kinds, &sets);
                 let mut fields = vec![
                     ("hash", format!("0x{:08x}", lock.hash())),
                     ("name", quote(&crate::derive::words(&lock.name))),
@@ -276,6 +283,18 @@ pub(super) fn room_files(
                 ];
                 in_part(&mut fields);
                 entry("bean", &fields, false);
+            }
+            let mut rupees = traced.rupees.remove(&node).unwrap_or_default();
+            rupees.sort_by_key(|r| r.rupee);
+            for r in rupees {
+                let mut fields = vec![
+                    ("rupee", r.rupee.to_string()),
+                    ("puzzle", quote(&r.puzzle)),
+                    ("needs", quote(&r.needs)),
+                    ("why", quote(&r.why)),
+                ];
+                in_part(&mut fields);
+                entry("rupee", &fields, r.guess);
             }
             for table in ["exit", "arrival"] {
                 for (hash, name) in traced.spots.get(&(node, table)).into_iter().flatten() {

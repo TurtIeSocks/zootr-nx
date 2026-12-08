@@ -516,7 +516,7 @@ impl Build<'_> {
     }
 
     /// A room's flag, set once Link reaches its room and meets its needs,
-    /// and a soil's bean, planted the same way.
+    /// and a soil's bean, planted the same way, and a silver rupee, taken.
     fn room_flags(&self) -> Result<Vec<Source>> {
         let mut sources = Vec::new();
         for room in self.book.rooms.iter().filter(|r| r.live) {
@@ -530,7 +530,15 @@ impl Build<'_> {
                     &b.expr,
                 )
             });
-            for (name, part, item, expr) in flags.chain(beans) {
+            let rupees = (room.file.rupee.iter()).map(|r| {
+                (
+                    format!("Silver rupee {}", r.rupee),
+                    r.part,
+                    r.word(),
+                    &r.expr,
+                )
+            });
+            for (name, part, item, expr) in flags.chain(beans).chain(rupees) {
                 let part = (room.file.room, crate::rules::rooms::part_of(part));
                 let node = self.rooms.node(&room.node, part);
                 let places = (eras_of(&self.scan.places, &room.node).into_iter())

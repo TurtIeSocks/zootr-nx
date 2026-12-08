@@ -51,6 +51,16 @@
     "Entry": {
       "additionalProperties": false,
       "properties": {
+        "appears-from": {
+          "default": null,
+          "description": "The room Link comes in from when the set appears, for a set the\nroom's logic module makes by the door Link came in by.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "checks": {
           "items": {
             "format": "uint64",

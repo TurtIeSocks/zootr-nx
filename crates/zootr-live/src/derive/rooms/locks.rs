@@ -121,8 +121,35 @@ pub(super) fn counter_locks(
         .collect()
 }
 
-/// A flag's needs, why and whether it's a guess, from what sets it.
-pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) {
+/// A flag's needs, why and whether it's a guess, from what sets it. A
+/// silver counter sets it once its puzzle's rupees are taken: `silver:`
+/// its slug, each rupee named from `sets` (each puzzle's, by its slug).
+pub(super) fn flag_rule(
+    lock: &Lock,
+    kinds: &[&Kind],
+    sets: &BTreeMap<String, Vec<u64>>,
+) -> (String, String, bool) {
+    let counters: Vec<&crate::silver::Puzzle> = (crate::silver::PUZZLES.iter())
+        .filter(|p| lock.setters.contains(&p.counter))
+        .collect();
+    if !counters.is_empty() {
+        let each = |p: &&crate::silver::Puzzle| {
+            let rupees: Vec<String> = (sets.get(&p.slug).into_iter().flatten())
+                .map(u64::to_string)
+                .collect();
+            format!(
+                "silver rupee counter {} sets it once its rupees are taken ({})",
+                p.counter,
+                rupees.join(", ")
+            )
+        };
+        let words: Vec<String> = counters
+            .iter()
+            .map(|p| format!("silver:{}", p.slug))
+            .collect();
+        let why = counters.iter().map(each).collect::<Vec<_>>().join("; or ");
+        return (words.join(" or "), why, false);
+    }
     if lock.setters.is_empty() {
         let why = "set by clearing the room: what clears it isn't traced yet".to_owned();
         return (ALWAYS.into(), why, true);
@@ -249,7 +276,10 @@ mod tests {
             ..Lock::default()
         };
         let foe = kind("Fake Foe", "slingshot", "defeat");
-        assert_eq!(flag_rule(&lock, &[&foe, &foe]).0, "slingshot");
+        assert_eq!(
+            flag_rule(&lock, &[&foe, &foe], &BTreeMap::new()).0,
+            "slingshot"
+        );
         let counter = kind("Fake Enemy Counter", ALWAYS, "opens");
         let mut s = Seen::default();
         s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
@@ -261,6 +291,26 @@ mod tests {
         let flag = format!("flag:#{:08x}", lock.hash());
         assert_eq!(link(Via::Walk, (4, 3), &s, &traced).0, flag);
         assert_eq!(link(Via::Walk, (3, 4), &s, &traced).0, ALWAYS);
+    }
+
+    /// A flag a silver counter sets waits on its puzzle's rupees, named.
+    #[test]
+    fn a_lock_a_silver_counter_sets_asks_for_its_rupees() {
+        let lava = crate::silver::by_slug("gerudo-training-ground-lava-room")
+            .unwrap()
+            .1;
+        let lock = Lock {
+            setters: [lava.counter].into(),
+            ..fake_lock(6, false)
+        };
+        let sets = BTreeMap::from([(lava.slug.clone(), vec![11, 12, 13, 14, 15])]);
+        let (needs, why, guess) = flag_rule(&lock, &[], &sets);
+        assert_eq!(needs, "silver:gerudo-training-ground-lava-room");
+        assert!(why.contains("11, 12, 13, 14, 15"), "{why}");
+        assert!(!guess);
+        // Any other setter keeps its own rule.
+        let (needs, ..) = flag_rule(&fake_lock(6, false), &[], &sets);
+        assert_eq!(needs, ALWAYS);
     }
 
     #[test]
