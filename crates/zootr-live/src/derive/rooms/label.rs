@@ -111,9 +111,18 @@ pub(super) fn label(
     let mut back: Vec<Vec<usize>> = vec![vec![]; n];
     // Both ways, a walk or a step with nothing in the way.
     let mut walk: Vec<Vec<usize>> = vec![vec![]; n];
+    // Both ways, anything but a crawl; and each crawl's two ends.
+    let mut beside: Vec<Vec<usize>> = vec![vec![]; n];
+    let mut crawls: Vec<usize> = vec![];
     let mut join = |a: usize, b: usize, way: InWay, walked: bool, crawl: bool| {
         all[a].push(b);
         all[b].push(a);
+        if crawl {
+            crawls.extend([a, b]);
+        } else {
+            beside[a].push(b);
+            beside[b].push(a);
+        }
         let open = !crawl && way == InWay::Clear;
         if open {
             near[a].push(b);
@@ -203,6 +212,14 @@ pub(super) fn label(
     for (f, r) in room.iter_mut().enumerate().skip(first_floor) {
         if !home[f] {
             *r = None;
+        }
+    }
+    // A crawl's end on floor no room took (between a crawl hole's walls)
+    // is the room it leads into, past the hole beside it, so the crawl
+    // joins that room: the Lon Lon silo's is its only way in.
+    for &f in &crawls {
+        if room[f].is_none() {
+            room[f] = beside[f].iter().find_map(|&b| room[b]);
         }
     }
     let part = parts(&near);
@@ -456,5 +473,44 @@ mod tests {
         };
         let labels = label(&g, &placed, &rooms, usize::MAX, between).room;
         assert!(labels[1].is_some() && labels[2].is_some(), "{labels:?}");
+    }
+
+    /// A crawl from floor at x 0 to 2 ends on collision floor at x 10 to 12,
+    /// beside a crawl hole at x 12 with its room past it, as into the Lon
+    /// Lon silo: the crawl's end is that room's.
+    #[test]
+    fn a_crawls_end_is_the_room_it_leads_into() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(12.0, 0.0, 14.0, 2.0, 0.0),
+            quad(10.0, 0.0, 12.0, 2.0, 0.0),
+        ]);
+        let placed = vec![tag(1, [1.0, 0.0, 1.0]), tag(2, [13.0, 0.0, 1.0])];
+        let rooms = HashMap::from([(1, 1), (2, 2)]);
+        let mut g = Graph::build(&m, &placed, graph::step_up());
+        for (from, to, at) in [
+            (0, 2, [[2.0, 0.0, 1.0], [10.0, 0.0, 1.0]]),
+            (2, 0, [[10.0, 0.0, 1.0], [2.0, 0.0, 1.0]]),
+        ] {
+            g.arcs[from].push(Arc {
+                to,
+                cost: 8.0,
+                cross: Cross::Link {
+                    via: Via::Crawl(None),
+                    from: at[0],
+                    to: at[1],
+                },
+            });
+        }
+        let hole = |w: &[[f32; 3]]| {
+            if crosses(w, 12.0) {
+                InWay::Shut
+            } else {
+                InWay::Clear
+            }
+        };
+        let labels = label(&g, &placed, &rooms, 2, hole);
+        assert_eq!(labels.room, [Some(1), Some(2), Some(2)]);
+        assert_ne!(labels.part[1], labels.part[2], "the hole parts it");
     }
 }
