@@ -225,6 +225,7 @@ test("Change Target moves the run to another target", async () => {
       "FakeRun",
       "keep",
       "Native",
+      null,
     ),
   );
 });

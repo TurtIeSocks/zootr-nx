@@ -1,6 +1,6 @@
-import { save as pickSave } from "@tauri-apps/plugin-dialog";
+import { open as pickFile, save as pickSave } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Check, Download, Eye, EyeOff, FileUp } from "lucide-react";
+import { Check, Download, Eye, EyeOff, FileUp, FolderOpen } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { commands, type RunRow, type Summary } from "@/bindings";
 import { InlineError } from "@/components/callout";
@@ -15,17 +15,42 @@ import { useCopied } from "@/lib/use-copied";
 import { ApLog } from "@/play/ap-log";
 import { GenerateSteps } from "@/play/generate-steps";
 import { DeathLinkBadge, RoomStatus } from "@/play/room-status";
+import { useApznxDrop } from "@/play/use-apznx-drop";
 import { roomIn, useAp } from "@/stores/ap";
+import { replaceSlotFile } from "@/stores/runs";
+import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
 import { AP_GUIDE_URL, apworldUrl } from "@/update/release";
 
 /** The slot of an Archipelago run that hasn't started: the `.apznx` it
- * builds from, and its steps below. */
+ * builds from, which a drop or Browse replaces, and its steps below. */
 export function SlotCard({ row }: { row: RunRow }) {
   const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
   const slot = row.seed?.ap_slot;
   const apworld = useApworld();
+  const [busy] = useSeeds.usePath("busy");
+  const why = busy ? "A seed is already being made" : "";
+  const [error, setError] = useState<string>();
+  // A drop turned away shows its reason while it still holds.
+  const [refused, setRefused] = useState(false);
+  if (refused && !why) setRefused(false);
+  const open = (path: string) => {
+    setRefused(!!why);
+    if (why) return;
+    replaceSlotFile(row, path).then(
+      () => setError(undefined),
+      (e: unknown) => setError(message(e)),
+    );
+  };
+  // The drop's listener is set up once: it calls the latest `open`.
+  const over = useApznxDrop(open);
+  const browse = async () => {
+    const path = await pickFile({
+      filters: [{ name: "Archipelago seed", extensions: ["apznx"] }],
+    });
+    if (path) open(path);
+  };
   return (
     <section className="rounded-lg border border-line bg-surface shadow-xs">
       <CardHeader
@@ -34,21 +59,41 @@ export function SlotCard({ row }: { row: RunRow }) {
         action={<ForHosts apworld={apworld} />}
       />
       <div className="flex flex-col gap-3 px-4 pb-4">
-        <div className="flex items-center gap-4 rounded-md bg-surface-sunken p-4">
+        <div
+          data-over={over}
+          className="flex items-center gap-4 rounded-md border-[1.5px] border-control-border border-dashed bg-surface-sunken p-4 transition-colors duration-(--duration-fast) data-[over=true]:border-focus data-[over=true]:border-solid data-[over=true]:bg-primary-soft"
+        >
           <span className="grid size-10 place-items-center rounded-md bg-surface text-ink-muted shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] [&_svg]:size-5">
             <FileUp />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium text-sm">
-              {file ? fileName(file) : "No slot file"}
+              {file ? fileName(file) : "Drop a slot's .apznx here"}
             </p>
             <p className="mt-0.5 text-[12.5px] text-ink-muted leading-[17px]">
               {file
-                ? `It brings its own settings.${slot ? ` Installed now: ${slot}.` : ""}`
-                : `${row.run.name}'s slot file wasn't kept: make a new playthrough from it.`}
+                ? "Drop another .apznx here to replace it. "
+                : `${row.run.name}'s slot file wasn't kept. `}
+              It brings its own settings.
+              {slot && ` Installed now: ${slot}.`}
             </p>
           </div>
+          <TipButton
+            label="Browse…"
+            tip={why || "Pick your slot's .apznx"}
+            variant="secondary"
+            size="default"
+            disabled={!!why}
+            onClick={browse}
+          >
+            <FolderOpen />
+            Browse…
+          </TipButton>
         </div>
+        {refused && why && (
+          <InlineError error={`The file wasn't opened. ${why}`} />
+        )}
+        <InlineError error={error} />
         <GenerateSteps ap />
         <p className="text-[12.5px] text-ink-muted leading-[17px]">
           Your host sends your .apznx and the room's server.{" "}

@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { commands } from "@/bindings";
+import { useRunDrafts } from "@/stores/draft";
 import { ROUTE, useRoute } from "@/stores/route";
 import {
   createRun,
@@ -7,6 +8,7 @@ import {
   listed,
   load,
   nextName,
+  replaceSlotFile,
   useRuns,
 } from "@/stores/runs";
 import { runRow } from "@/test/fixtures";
@@ -91,4 +93,35 @@ test("deleting the run that is open leaves it", async () => {
   useRoute.setState({ ...ROUTE, run: "other" });
   await deleteRun("a");
   expect(useRoute.getState().run).toBe("other");
+});
+
+test("a new slot file goes with the run's name, note and target, and its draft is read again", async () => {
+  const row = at("a", { name: "Mine", note: "keep", target: "FakeTarget" });
+  const update = vi
+    .spyOn(commands, "runUpdate")
+    .mockResolvedValue({ status: "ok", data: row.run });
+  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [row] });
+  useRunDrafts.setState({ drafts: { a: {} as never } });
+  await replaceSlotFile(row, "/fake/New.apznx");
+  expect(update).toHaveBeenCalledWith(
+    "a",
+    "Mine",
+    "keep",
+    "FakeTarget",
+    "/fake/New.apznx",
+  );
+  expect(useRunDrafts.getState().drafts.a).toBeUndefined();
+});
+
+test("a slot file the backend refuses throws why, and keeps the draft", async () => {
+  const row = at("a");
+  vi.spyOn(commands, "runUpdate").mockResolvedValue({
+    status: "error",
+    error: "a seed for Other, not znx",
+  });
+  useRunDrafts.setState({ drafts: { a: {} as never } });
+  await expect(replaceSlotFile(row, "/fake/New.apznx")).rejects.toThrow(
+    "a seed for Other, not znx",
+  );
+  expect(useRunDrafts.getState().drafts.a).toBeDefined();
 });

@@ -373,7 +373,11 @@ impl Runs {
     }
 
     /// Renames run `id` and moves it to `target`. A started run moves only
-    /// to a target of its game version, whose saves it can read.
+    /// to a target of its game version, whose saves it can read. With a
+    /// `file`, an Archipelago run builds from that slot file instead, its
+    /// settings read from it and its pins cleared as when it was made;
+    /// refused once the run has started, or for a standard run. Nothing
+    /// changes when any part is refused.
     pub fn update(
         &mut self,
         config: &Config,
@@ -381,10 +385,52 @@ impl Runs {
         name: &str,
         note: &str,
         target: &str,
+        file: Option<&Path>,
+    ) -> Result<&Playthrough> {
+        self.update_with(config, id, name, note, target, file, &|file| {
+            Ok(crate::ap::ApSeed::read(file)?.full_settings())
+        })
+    }
+
+    /// [`Runs::update`], with `settings` reading a slot file's settings.
+    #[allow(clippy::too_many_arguments)]
+    fn update_with(
+        &mut self,
+        config: &Config,
+        id: &str,
+        name: &str,
+        note: &str,
+        target: &str,
+        file: Option<&Path>,
+        settings: &dyn Fn(&Path) -> Result<crate::settings::Settings>,
     ) -> Result<&Playthrough> {
         let to = find(config, target)?;
         let name = self.name_or_next(name, Some(id));
         let run = self.get_mut(id)?;
+        let slot = match file {
+            None => None,
+            Some(file) => {
+                ensure!(
+                    matches!(run.kind, Kind::Ap { .. }),
+                    "{} isn't an Archipelago run: it has no slot file",
+                    run.name
+                );
+                ensure!(
+                    run.state() != State::Started,
+                    "{} has started: its slot file is locked",
+                    run.name
+                );
+                let draft = Draft {
+                    settings: settings(file)?,
+                    place: Default::default(),
+                    ..run.draft.clone()
+                };
+                let kind = Kind::Ap {
+                    file: file.to_owned(),
+                };
+                Some((kind, draft))
+            }
+        };
         if run.state() == State::Started && run.target != to.name {
             let from = (config.targets.iter()).find(|t| t.name == run.target);
             ensure!(
@@ -393,6 +439,9 @@ impl Runs {
                 run.name,
                 to.name
             );
+        }
+        if let Some((kind, draft)) = slot {
+            (run.kind, run.draft) = (kind, draft);
         }
         (run.name, run.note, run.target) = (name, note.to_owned(), to.name.clone());
         Ok(run)
@@ -605,14 +654,101 @@ mod tests {
             .unwrap()
             .id
             .clone();
-        runs.update(&config, &id, "Mine", "", "FakeOld").unwrap();
+        runs.update(&config, &id, "Mine", "", "FakeOld", None)
+            .unwrap();
         assert_eq!(runs.get(&id).unwrap().target, "FakeOld", "not started");
-        runs.update(&config, &id, "Mine", "", "FakeA").unwrap();
+        runs.update(&config, &id, "Mine", "", "FakeA", None)
+            .unwrap();
         runs.get_mut(&id).unwrap().started = Some(1);
-        assert!(runs.update(&config, &id, "Mine", "", "FakeOld").is_err());
-        runs.update(&config, &id, "", "a note", "FakeB").unwrap();
+        assert!(
+            runs.update(&config, &id, "Mine", "", "FakeOld", None)
+                .is_err()
+        );
+        runs.update(&config, &id, "", "a note", "FakeB", None)
+            .unwrap();
         let run = runs.get(&id).unwrap();
         assert_eq!((run.name.as_str(), run.target.as_str()), ("Run 1", "FakeB"));
+    }
+
+    #[test]
+    fn an_archipelago_run_takes_another_slot_file_only_before_it_starts() {
+        let dir = scratch::dir("zootr-runs-slot");
+        let config = Config {
+            targets: vec![target("FakeA", None)],
+            ..Default::default()
+        };
+        let mut runs = Runs::empty(&dir);
+        let id = (runs.create(&config, "FakeA", "Mine", "", Kind::Standard))
+            .unwrap()
+            .id
+            .clone();
+        let read = |file: &Path| -> Result<crate::settings::Settings> {
+            ensure!(
+                file.exists() || file != Path::new("/fake/gone.apznx"),
+                "no file"
+            );
+            Ok([("slot".to_owned(), file.to_str().unwrap().into())].into())
+        };
+        let swap = |runs: &mut Runs, file: &str| {
+            runs.update_with(
+                &config,
+                &id,
+                "Mine",
+                "",
+                "FakeA",
+                Some(Path::new(file)),
+                &read,
+            )
+            .cloned()
+        };
+        // A standard run has no slot file to take.
+        assert!(swap(&mut runs, "/fake/new.apznx").is_err());
+        let run = runs.get_mut(&id).unwrap();
+        run.kind = Kind::Ap {
+            file: "/fake/old.apznx".into(),
+        };
+        run.draft.place = [(1, "Item_A".into())].into();
+        run.draft.colors = [(
+            "hair".to_owned(),
+            crate::colors::Pick::Mode(crate::colors::Mode::Random),
+        )]
+        .into();
+        // A file that can't be read leaves the run as it was.
+        assert!(swap(&mut runs, "/fake/gone.apznx").is_err());
+        assert_eq!(
+            runs.get(&id).unwrap().kind,
+            Kind::Ap {
+                file: "/fake/old.apznx".into()
+            }
+        );
+        // The new file's settings come in, the pins go, the rest stays.
+        let run = swap(&mut runs, "/fake/new.apznx").unwrap();
+        assert_eq!(
+            run.kind,
+            Kind::Ap {
+                file: "/fake/new.apznx".into()
+            }
+        );
+        assert_eq!(run.draft.settings["slot"], "/fake/new.apznx");
+        assert!(run.draft.place.is_empty());
+        assert_eq!(run.draft.colors.len(), 1);
+        // Once it has started the file is locked, and nothing else changes.
+        runs.get_mut(&id).unwrap().started = Some(1);
+        let refused = swap(&mut runs, "/fake/third.apznx")
+            .unwrap_err()
+            .to_string();
+        assert!(refused.contains("slot file is locked"), "{refused}");
+        assert_eq!(
+            runs.get(&id).unwrap().kind,
+            Kind::Ap {
+                file: "/fake/new.apznx".into()
+            }
+        );
+        // Renaming a started run still works, with no file.
+        let run = runs
+            .update(&config, &id, "Renamed", "", "FakeA", None)
+            .unwrap();
+        assert_eq!(run.name, "Renamed");
     }
 
     #[test]

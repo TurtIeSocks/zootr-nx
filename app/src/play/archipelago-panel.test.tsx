@@ -1,4 +1,4 @@
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import {
   act,
   cleanup,
@@ -17,10 +17,24 @@ import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
 import { runRow, summary } from "@/test/fixtures";
 
+/** The window's file drops, as the slot card last listened for them. */
+const drops = vi.hoisted(() => ({
+  send: (_: unknown) => {},
+}));
+vi.mock("@tauri-apps/api/webview", () => ({
+  getCurrentWebview: () => ({
+    onDragDropEvent: (cb: (e: { payload: unknown }) => void) => {
+      drops.send = (payload) => cb({ payload });
+      return Promise.resolve(() => {});
+    },
+  }),
+}));
+
 const opened = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: opened }));
 const savedTo = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn(), save: savedTo }));
+const picked = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: picked, save: savedTo }));
 
 const slot = summary({ id: 3, seed: "1", ap_slot: "FakeSlot" });
 
@@ -266,17 +280,94 @@ const slotRow = (file = "/f/FakeSlot.apznx", seed: Summary | null = null) =>
 test("the slot card names the file the run builds from, and its slot once made", () => {
   const { rerender } = render(<SlotCard row={slotRow()} />);
   expect(screen.getByText("FakeSlot.apznx")).toBeTruthy();
-  expect(screen.getByText("It brings its own settings.")).toBeTruthy();
+  expect(screen.getByText(/It brings its own settings\./)).toBeTruthy();
   rerender(<SlotCard row={slotRow("/f/FakeSlot.apznx", slot)} />);
   expect(screen.getByText(/Installed now: FakeSlot\./)).toBeTruthy();
 });
 
-test("a run whose file wasn't kept says to make a new one from it", () => {
+test("a run whose file wasn't kept asks for one", () => {
   render(<SlotCard row={slotRow("")} />);
-  expect(screen.getByText("No slot file")).toBeTruthy();
-  expect(
-    screen.getByText(
-      "FakeRun's slot file wasn't kept: make a new playthrough from it.",
+  expect(screen.getByText("Drop a slot's .apznx here")).toBeTruthy();
+  expect(screen.getByText(/slot file wasn't kept/)).toBeTruthy();
+});
+
+/** Spies on the run's update, which the file replaces the slot through. */
+function replacing(result: { status: "error"; error: string } | null = null) {
+  mockIPC(() => {});
+  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
+  vi.spyOn(commands, "status").mockResolvedValue({
+    status: "ok",
+    data: { game: true, targets: [] },
+  });
+  vi.spyOn(commands, "history").mockResolvedValue({
+    status: "ok",
+    data: { installed: null, entries: [], ap_refresh: false },
+  });
+  const row = slotRow();
+  const update = vi
+    .spyOn(commands, "runUpdate")
+    .mockResolvedValue(result ?? { status: "ok", data: row.run });
+  render(<SlotCard row={row} />);
+  return update;
+}
+
+test("an .apznx dropped on the window replaces the run's slot file", async () => {
+  const update = replacing();
+  drops.send({ type: "enter", paths: ["/fake/Other.apznx"] });
+  await waitFor(() =>
+    expect(document.querySelector("[data-over=true]")).not.toBeNull(),
+  );
+  drops.send({
+    type: "drop",
+    paths: ["/fake/notes.txt", "/fake/Other.apznx"],
+  });
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      "fake-run",
+      "FakeRun",
+      "",
+      "FakeTarget",
+      "/fake/Other.apznx",
     ),
-  ).toBeTruthy();
+  );
+});
+
+test("Browse picks the file, and a cancel does nothing", async () => {
+  const update = replacing();
+  picked.mockResolvedValueOnce(null);
+  fireEvent.click(button("Browse…"));
+  await waitFor(() => expect(picked).toHaveBeenCalled());
+  expect(update).not.toHaveBeenCalled();
+  picked.mockResolvedValueOnce("/fake/Other.apznx");
+  fireEvent.click(button("Browse…"));
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledWith(
+      "fake-run",
+      "FakeRun",
+      "",
+      "FakeTarget",
+      "/fake/Other.apznx",
+    ),
+  );
+});
+
+test("a file the backend refuses says why under the card", async () => {
+  replacing({ status: "error", error: "a seed for Other, not znx" });
+  drops.send({ type: "drop", paths: ["/fake/Other.apznx"] });
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "a seed for Other, not znx",
+  );
+});
+
+test("a file dropped while a seed is being made is turned away, and says why", async () => {
+  const update = replacing();
+  act(() => useSeeds.setState({ busy: true }));
+  act(() => drops.send({ type: "drop", paths: ["/fake/Other.apznx"] }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "The file wasn't opened. A seed is already being made",
+  );
+  expect(update).not.toHaveBeenCalled();
+  expect(button("Browse…").getAttribute("aria-disabled")).toBe("true");
+  act(() => useSeeds.setState({ busy: false }));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

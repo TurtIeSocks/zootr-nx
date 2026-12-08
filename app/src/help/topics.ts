@@ -60,7 +60,7 @@ export const TOPICS = {
     at: { tab: "Play" },
     body: [
       "Your slot's file (.apznx) comes from whoever hosts the multiworld.",
-      "Pick it when you make the playthrough, then Generate, Play, and Connect.",
+      "Pick it when you make the playthrough, then Generate, Play, and Connect. Until the playthrough starts, a new file dropped on the slot replaces it.",
     ],
   },
   "ap-room": {
