@@ -13,6 +13,9 @@ use crate::platform;
 /// its cheats run.
 const CRASH_MARK: &str = ".cheats-running-";
 
+/// The file in a mod folder naming the seed an install finished writing.
+pub const STAMP: &str = ".zootr-seed";
+
 /// Where a seed installs and the game runs. Nothing here knows which one it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -124,6 +127,33 @@ impl Target {
         self.running_among(&all, Path::new(platform::PROC))
     }
 
+    /// Write this target's settings lines before its game starts, since
+    /// another target may share the file ([`Target::claim_settings_among`]).
+    pub fn claim_settings(&self) -> Result<()> {
+        if self.settings_file.is_none() {
+            return Ok(());
+        }
+        let all = Config::load_all()?.targets;
+        self.claim_settings_among(&all)
+    }
+
+    /// Set this target's settings lines, its mod's when the mod holds a
+    /// seed and the vanilla ones otherwise, and drop the keys only another
+    /// of `all` sets in the same file. Two builds of one game can share a
+    /// host's file, which holds whichever installed last.
+    pub fn claim_settings_among(&self, all: &[Target]) -> Result<()> {
+        let Some(mine) = &self.settings_file else {
+            return Ok(());
+        };
+        let others: Vec<_> = (all.iter())
+            .filter(|t| t.name != self.name)
+            .filter_map(|t| t.settings_file.as_ref())
+            .collect();
+        let installed = self.mod_dir.join(STAMP).exists();
+        let mod_dir = installed.then_some(self.mod_dir.as_path());
+        mine.claim(mod_dir, self.control.as_deref(), &others)
+    }
+
     /// `args` with `{game}` filled in.
     pub fn launch_args(&self, game: Option<&Path>) -> Result<Vec<String>> {
         self.with_game(&self.args, game)
@@ -200,6 +230,54 @@ pub fn with_save(env: &[(String, String)], save: Option<&Path>) -> Vec<(String, 
 mod tests {
     use super::*;
     use crate::config::tests::{scratch, target};
+
+    /// Two targets sharing `dir/env.txt`, each with its own mod folder.
+    fn sharing(dir: &Path) -> [Target; 2] {
+        let file = dir.join("env.txt");
+        let one = |name: &str, extra: &[&str]| Target {
+            mod_dir: dir.join(name),
+            settings_file: Some(SettingsFile {
+                file: file.clone(),
+                lines: ["ROMFS={romfs}".to_owned(), "FOCUS=1".to_owned()]
+                    .into_iter()
+                    .chain(extra.iter().map(|l| l.to_string()))
+                    .collect(),
+            }),
+            ..target(name, None)
+        };
+        [one("a", &["SAVE=/a"]), one("b", &[])]
+    }
+
+    #[test]
+    fn a_launch_writes_its_own_lines() {
+        let dir = scratch("claim-own");
+        let all @ [a, b] = &sharing(&dir);
+        for t in all {
+            std::fs::create_dir_all(&t.mod_dir).unwrap();
+            std::fs::write(t.mod_dir.join(STAMP), "seed").unwrap();
+        }
+        a.claim_settings_among(all).unwrap();
+        b.claim_settings_among(all).unwrap();
+        let romfs = b.mod_dir.join("romfs");
+        assert_eq!(
+            std::fs::read_to_string(dir.join("env.txt")).unwrap(),
+            format!("ROMFS={}\nFOCUS=1\n", romfs.display())
+        );
+    }
+
+    #[test]
+    fn an_unstamped_target_launches_vanilla() {
+        let dir = scratch("claim-vanilla");
+        let all @ [a, b] = &sharing(&dir);
+        std::fs::create_dir_all(&a.mod_dir).unwrap();
+        std::fs::write(a.mod_dir.join(STAMP), "seed").unwrap();
+        a.claim_settings_among(all).unwrap();
+        b.claim_settings_among(all).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("env.txt")).unwrap(),
+            "FOCUS=1\n"
+        );
+    }
 
     #[test]
     fn launch_args_fill_in_the_game() {

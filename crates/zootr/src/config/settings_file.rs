@@ -39,14 +39,37 @@ fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
 impl SettingsFile {
     /// Set these lines in `file`, replacing lines with the same keys.
     pub fn apply(&self, mod_dir: &Path, control: Option<&Path>) -> Result<()> {
-        self.rewrite(self.filled(mod_dir, control, |_| true)?)
+        self.claim(Some(mod_dir), control, &[])
     }
 
     /// Drop the lines that point into the mod (`{romfs}`, `{cheats}`) from
     /// `file`, and set the rest: the game runs vanilla with them still on.
     pub fn remove(&self, control: Option<&Path>) -> Result<()> {
-        let unmodded = |l: &str| !MOD_PATHS.iter().any(|(from, _)| l.contains(from));
-        self.rewrite(self.filled(Path::new(""), control, unmodded)?)
+        self.claim(None, control, &[])
+    }
+
+    /// Set these lines as [`apply`](Self::apply) does with a mod in
+    /// `mod_dir`, or as [`remove`](Self::remove) does with none, and drop
+    /// every key the `others` naming the same file set and these don't: the
+    /// file then reads as if this target alone wrote it.
+    pub fn claim(
+        &self,
+        mod_dir: Option<&Path>,
+        control: Option<&Path>,
+        others: &[&SettingsFile],
+    ) -> Result<()> {
+        let add = match mod_dir {
+            Some(dir) => self.filled(dir, control, |_| true)?,
+            None => {
+                let unmodded = |l: &str| !MOD_PATHS.iter().any(|(from, _)| l.contains(from));
+                self.filled(Path::new(""), control, unmodded)?
+            }
+        };
+        let mut keys = self.keys()?;
+        for other in others.iter().filter(|o| o.file == self.file) {
+            keys.extend(other.keys()?);
+        }
+        self.rewrite(&keys, add)
     }
 
     /// The lines `keep` passes, with `{romfs}`, `{cheats}` and `{control}`
@@ -74,15 +97,18 @@ impl SettingsFile {
         self.lines.iter().filter(|l| keep(l)).map(fill).collect()
     }
 
-    /// `file` without these lines' keys, plus `add`.
-    fn rewrite(&self, add: Vec<String>) -> Result<()> {
-        let mut keys = vec![];
-        for line in &self.lines {
-            let Some((key, _)) = line.split_once('=') else {
-                bail!("settings line {line:?} has no `=`");
-            };
-            keys.push(format!("{key}="));
-        }
+    /// Each line's `KEY=`.
+    fn keys(&self) -> Result<Vec<String>> {
+        (self.lines.iter())
+            .map(|line| match line.split_once('=') {
+                Some((key, _)) => Ok(format!("{key}=")),
+                None => bail!("settings line {line:?} has no `=`"),
+            })
+            .collect()
+    }
+
+    /// `file` without the lines starting with `keys`, plus `add`.
+    fn rewrite(&self, keys: &[String], add: Vec<String>) -> Result<()> {
         let old = match std::fs::read_to_string(&self.file) {
             Ok(s) => s,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && add.is_empty() => return Ok(()),
@@ -169,6 +195,30 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(&file).unwrap(),
             "A=1\nB=2\nFOCUS=1\nIN=/c/in.txt\n"
+        );
+    }
+
+    #[test]
+    fn a_key_only_another_target_sets_comes_out() {
+        let dir = scratch("claim");
+        let file = dir.join("env.txt");
+        let mine = SettingsFile {
+            file: file.clone(),
+            lines: vec!["KEY={romfs}".into()],
+        };
+        let theirs = SettingsFile {
+            file: file.clone(),
+            lines: vec!["KEY={romfs}".into(), "SAVE=/theirs".into()],
+        };
+        let elsewhere = SettingsFile {
+            file: dir.join("other.txt"),
+            lines: vec!["OTHER=1".into()],
+        };
+        std::fs::write(&file, "A=1\nKEY=/theirs/romfs\nSAVE=/theirs\nOTHER=1\n").unwrap();
+        (mine.claim(Some(Path::new("/m")), None, &[&theirs, &elsewhere])).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            format!("A=1\nOTHER=1\nKEY={}\n", Path::new("/m/romfs").display())
         );
     }
 
