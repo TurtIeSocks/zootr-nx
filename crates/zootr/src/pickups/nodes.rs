@@ -23,9 +23,10 @@
 //! top of a group loads: the Deku Tree's regrowing shrubs in Gohma's room
 //! against Bottom of the Well's (Mac, 2026-11-22).
 //!
-//! Goron City's Deku Stick pot ([`crate::picked::NO_TWIN`]) is left out
-//! too: its copies' nodes hung the city's load though it's top level
-//! (issue #458). Why it differs from Bottom of the Well's is still open.
+//! Goron City's Deku Stick pot and the Gerudo Fortress's fourth cell pot
+//! ([`crate::picked::NO_TWIN`]) are left out too: their copies' nodes hung
+//! their maps' loads though they're top level (issue #458). Why they differ
+//! from Bottom of the Well's is still open.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -350,7 +351,7 @@ mod tests {
         assert!(!gates.contains_key(&14426685265732353862));
         // Goron City's Deku Stick pot's module makes it outright: nothing to
         // read, so its copy keeps its node and its holder stays in NO_TWIN.
-        assert!(!gates.contains_key(&crate::picked::NO_TWIN[0]));
+        assert!(!gates.contains_key(&crate::picked::GORON_STICK_POT));
         // A quiet holder's copy shares its group, so it needs no gate of its
         // own: Bottom of the Well's regrowing pot.
         assert!(!gates.contains_key(&13073030852500161257));
@@ -428,7 +429,7 @@ mod tests {
     /// and no node: they hung the city's load (issue #458).
     #[test]
     fn the_goron_city_stick_pot_takes_no_copies() {
-        let pot = crate::picked::NO_TWIN[0];
+        let pot = crate::picked::GORON_STICK_POT;
         let mut root = group();
         let refs = root
             .as_mut_map()
