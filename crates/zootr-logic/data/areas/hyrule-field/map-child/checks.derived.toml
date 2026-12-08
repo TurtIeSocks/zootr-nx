@@ -51,7 +51,7 @@ why = "it pops out and drops 7.9 m to its room's floor, within a blade's reach"
 [[check]]
 hash = 2730878115209290675
 needs = "kill-gold-skulltula-far"
-why = "8.3 m from its room's floor: its token stays there, in each one's range"
+why = "8.3 m from this part's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 2907799653264284118
@@ -529,7 +529,49 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 part = "cg"
 
 [[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.3 m from this part's floor: its token stays there, in each one's range"
+part = "ch"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.4 m from this part's floor: its token stays there, in each one's range"
+part = "cj"
+
+[[check]]
 hash = 6900843020594897860
 needs = "flag:#8bb7f3ce"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #8bb7f3ce"
-part = "cj"
+part = "cl"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.4 m from this part's floor: its token stays there, in each one's range"
+part = "cq"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.3 m from this part's floor: its token stays there, in each one's range"
+part = "cx"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.4 m from this part's floor: its token stays there, in each one's range"
+part = "cy"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.3 m from this part's floor: its token stays there, in each one's range"
+part = "cz"
+
+[[check]]
+hash = 2730878115209290675
+needs = "kill-gold-skulltula-far"
+why = "8.3 m from its room's floor: its token stays there, in each one's range"
+part = "da"

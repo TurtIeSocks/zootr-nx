@@ -7,12 +7,13 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_map};
 
-use super::label::{self, label};
+use super::label::{self, InWay, label};
 use super::tuning::CATCH;
 use crate::nav::Level;
 use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
 use crate::rules::kinds::{Kind, Sets};
+use crate::tools::is_block;
 
 /// How far round an obstacle's collision a path still meets it, in m.
 const ON: f32 = 0.5;
@@ -96,6 +97,8 @@ pub(super) struct Floor<'k> {
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
     /// The gold skulltulas that drop to the floor when they show.
     pub pops_out: HashSet<u64>,
+    /// The obstacles that are blocks Link moves aside.
+    blocks: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
 }
@@ -123,16 +126,25 @@ impl<'k> Floor<'k> {
             }
         };
         let mut obstacles = vec![];
+        // No collision floor under a shutter or a web: a doorway joins its
+        // rooms through the navmesh, where the obstacle stands on the way.
+        // A block Link moves aside leaves its floor, which a walk crosses
+        // through it.
+        let mut under: Vec<Solid> = vec![];
+        let mut blocks = HashSet::new();
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))
                 && k.sets == Sets::Opens
             {
-                obstacles.push((h, *k, parts_of(romfs, p)?));
+                let solids = parts_of(romfs, p)?;
+                if is_block(&p.name) {
+                    blocks.insert(h);
+                } else {
+                    under.extend(solids.iter().cloned());
+                }
+                obstacles.push((h, *k, solids));
             }
         }
-        // No collision floor under a shutter or a web: a doorway joins its
-        // rooms through the navmesh, where the obstacle stands on the way.
-        let under: Vec<Solid> = obstacles.iter().flat_map(|(_, _, s)| s.clone()).collect();
         let mut level = level.with_floors(romfs, &under)?;
         let area = seed.is_some();
         if area {
@@ -150,6 +162,7 @@ impl<'k> Floor<'k> {
             rooms_of,
             obstacles,
             pops_out: crate::warp::pops_out(romfs, map)?,
+            blocks,
             area,
         })
     }
@@ -179,6 +192,11 @@ impl<'k> Floor<'k> {
             .collect()
     }
 
+    /// Whether obstacle `h` is a block Link moves aside.
+    pub fn is_block(&self, h: u64) -> bool {
+        self.blocks.contains(&h)
+    }
+
     /// Each face's room, labelled over `graph`, nothing crossing a way
     /// `walled` says a confirmed wall stands on.
     pub fn labels(
@@ -188,7 +206,14 @@ impl<'k> Floor<'k> {
     ) -> label::Labels {
         let first = self.level.floors.unwrap_or(usize::MAX);
         label(graph, &self.level.placed, &self.rooms_of, first, |way| {
-            !self.on_way(way).is_empty() || walled(way)
+            let on = self.on_way(way);
+            if walled(way) || on.iter().any(|(h, _)| !self.blocks.contains(h)) {
+                InWay::Shut
+            } else if on.is_empty() {
+                InWay::Clear
+            } else {
+                InWay::Block
+            }
         })
     }
 }

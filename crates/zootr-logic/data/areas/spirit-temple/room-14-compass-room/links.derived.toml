@@ -2,10 +2,9 @@
 
 [[link]]
 to = 0
-needs = "silver-gauntlets"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Movable Box A 04 14772749472426218783: silver-gauntlets"
-guess = true
+why = "walk, 1 edges"
 
 [[link]]
 to = 13

@@ -4,7 +4,7 @@ room = 1
 [[part]]
 key = "b"
 at = "63.667316,107.85026,-59.53255"
-why = "derived: a walk of 5552 faces"
+why = "derived: a walk of 6055 faces"
 
 [[part]]
 key = "c"
@@ -88,37 +88,47 @@ why = "derived: a walk of 193 faces"
 
 [[part]]
 key = "s"
+at = "32.49951,117.17904,-147.45833"
+why = "derived: a walk of 127 faces"
+
+[[part]]
+key = "t"
 at = "20.765625,128.01172,-138.96484"
 why = "derived: a walk of 92 faces"
 
 [[part]]
-key = "t"
+key = "u"
+at = "31.626139,117.18473,-144.8885"
+why = "derived: a walk of 84 faces"
+
+[[part]]
+key = "v"
 at = "37.597656,97.041664,-116.38932"
 why = "derived: a walk of 66 faces"
 
 [[part]]
-key = "u"
+key = "w"
 at = "42.24121,96.770836,-102.992516"
 why = "derived: a walk of 55 faces"
 
 [[part]]
-key = "v"
+key = "x"
 at = "28.552084,96.714195,-102.29362"
 why = "derived: a walk of 51 faces"
 
 [[part]]
-key = "w"
+key = "y"
 at = "36.91634,96.8597,-113.07031"
 why = "derived: a walk of 46 faces"
 
 [[part]]
-key = "x"
+key = "z"
 at = "66.96322,107.740234,-63.443684"
 why = "derived: a walk of 24 faces"
 
 [[grotto]]
 mouth = "35.850994,117.3131,-106.245"
-parts = ["d", "i", "o", "t", "u", "v", "w"]
+parts = ["d", "i", "o", "v", "w", "x", "y"]
 checks = [4993011432510724566, 6050451915923533728, 9162653017526462607]
 stones = [12697542494545401463]
 

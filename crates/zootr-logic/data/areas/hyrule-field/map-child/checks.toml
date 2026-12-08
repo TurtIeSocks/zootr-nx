@@ -55,3 +55,12 @@ evidence = [
     "raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:129: hookshot up to the vines and climb the tower to find a small Treasure Chest with a Business Seed",
     "Played 2026-12-06 (hf-child-open Q2): no ladder, climb or way up for the child; play tools found no route",
 ]
+
+# The silo's heart piece. Derive doesn't model the crates past the silo's
+# walls yet (maintainer's call 2026-12-07: a hand rule rather than the
+# floor cut).
+[[check]]
+hash = 9814903750835309225
+needs = "push"
+why = "the child pushes the silo's crates to reach the heart piece"
+evidence = ["maintainer playtest"]

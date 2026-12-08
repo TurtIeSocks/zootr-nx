@@ -377,6 +377,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 let deep = metric > limits().drop() || graph.deep(path.1);
                 s.wet += usize::from(via == rooms::Via::Drop && deep);
                 let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
+                s.blocked_by((on.iter().map(|(h, _)| *h)).filter(|&h| floor.is_block(h)));
                 let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());
                 // An area's edges are ways round its rocks; a dungeon door's
                 // leaves and locks stand on different edges of one way.

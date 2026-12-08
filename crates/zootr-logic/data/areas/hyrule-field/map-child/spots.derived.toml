@@ -423,86 +423,126 @@ why = "derived: a walk of 135 faces"
 
 [[part]]
 key = "ch"
+at = "-147.93196,150.92474,266.17374"
+why = "derived: a walk of 90 faces"
+
+[[part]]
+key = "ci"
 at = "-258.67822,140.84636,136.15462"
 why = "derived: a walk of 87 faces"
 
 [[part]]
-key = "ci"
+key = "cj"
+at = "-146.13132,150.92474,266.8284"
+why = "derived: a walk of 83 faces"
+
+[[part]]
+key = "ck"
 at = "-240.39973,132.86946,259.68442"
 why = "derived: a walk of 77 faces"
 
 [[part]]
-key = "cj"
+key = "cl"
 at = "-200.98438,98.421875,456.91406"
 why = "derived: a walk of 73 faces"
 
 [[part]]
-key = "ck"
+key = "cm"
 at = "-191.15625,107.6849,512.47394"
 why = "derived: a walk of 72 faces"
 
 [[part]]
-key = "cl"
+key = "cn"
 at = "-254.59888,141.25813,138.3875"
 why = "derived: a walk of 71 faces"
 
 [[part]]
-key = "cm"
+key = "co"
 at = "-242.15202,132.87337,260.3304"
 why = "derived: a walk of 62 faces"
 
 [[part]]
-key = "cn"
+key = "cp"
 at = "-258.60294,140.83716,142.3125"
 why = "derived: a walk of 61 faces"
 
 [[part]]
-key = "co"
+key = "cq"
+at = "-146.03227,150.92474,269.04327"
+why = "derived: a walk of 61 faces"
+
+[[part]]
+key = "cr"
 at = "192.9637,157.6001,38.167156"
 why = "derived: a walk of 58 faces"
 
 [[part]]
-key = "cp"
+key = "cs"
 at = "187.14063,156.76888,47.247395"
 why = "derived: a walk of 53 faces"
 
 [[part]]
-key = "cq"
+key = "ct"
 at = "-261.85233,140.9434,138.15681"
 why = "derived: a walk of 50 faces"
 
 [[part]]
-key = "cr"
+key = "cu"
+at = "-150.00352,150.92474,265.9396"
+why = "derived: a walk of 49 faces"
+
+[[part]]
+key = "cv"
 at = "-257.89615,120.33984,132.33105"
 why = "derived: a walk of 46 faces"
 
 [[part]]
-key = "cs"
+key = "cw"
 at = "-251.05501,132.97102,242.1219"
 why = "derived: a walk of 44 faces"
 
 [[part]]
-key = "ct"
+key = "cx"
+at = "-149.50725,150.95795,267.73392"
+why = "derived: a walk of 44 faces"
+
+[[part]]
+key = "cy"
+at = "-148.91434,150.92474,269.52237"
+why = "derived: a walk of 44 faces"
+
+[[part]]
+key = "cz"
+at = "-147.67548,150.92474,269.49243"
+why = "derived: a walk of 43 faces"
+
+[[part]]
+key = "da"
+at = "-146.92157,150.92474,267.84497"
+why = "derived: a walk of 40 faces"
+
+[[part]]
+key = "db"
 at = "187.88704,157.20686,41.16683"
 why = "derived: a walk of 39 faces"
 
 [[part]]
-key = "cu"
+key = "dc"
 at = "-266.41635,120.2933,142.33235"
 why = "derived: a walk of 33 faces"
 
 [[part]]
-key = "cv"
+key = "dd"
 at = "-203.11719,137.6836,455.6289"
 why = "derived: a walk of 33 faces"
 
 [[part]]
-key = "cw"
+key = "de"
 at = "-253.87141,120.41764,142.76563"
 why = "derived: a walk of 17 faces"
 
 [[part]]
-key = "cx"
+key = "df"
 at = "-184.39485,103.46875,498.44595"
 why = "derived: a walk of 2 faces"
 
@@ -532,7 +572,7 @@ stones = []
 
 [[grotto]]
 mouth = "-258.317,140.866,137.92302"
-parts = ["s", "at", "aw", "bw", "cr", "cu", "cw"]
+parts = ["s", "at", "aw", "bw", "cv", "dc", "de"]
 checks = [1439274781043171114, 2570611913323957485, 8132480728943356272, 15386075207884711919]
 stones = [12697536996987260408]
 
@@ -556,7 +596,7 @@ stones = [12697543594057029674]
 
 [[grotto]]
 mouth = "-204.72789,137.60977,455.47946"
-parts = ["cj"]
+parts = ["cl"]
 checks = [6900843020594897860]
 stones = []
 
@@ -698,4 +738,4 @@ part = "au"
 [[arrival]]
 hash = 0xdb0aec46
 name = "Hyrule Field Child Water Temple Entrance Pos"
-part = "ck"
+part = "cm"

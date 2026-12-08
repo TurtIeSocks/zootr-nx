@@ -31,6 +31,10 @@ pub(super) struct Seen<'k> {
     pub on: BTreeMap<u64, &'k Kind>,
     /// The obstacles on each edge it was seen on: each a way across.
     pub ways: BTreeSet<BTreeSet<u64>>,
+    /// The blocks Link moves aside among `on`.
+    pub blocks: BTreeSet<u64>,
+    /// Whether it was seen once with no block on it: Link goes round them.
+    pub unblocked: bool,
     /// Where it was seen with the least metric: the place to test it.
     pub at: Segment,
     /// The furthest a jump on it falls, in m: 0 for a level gap.
@@ -95,16 +99,36 @@ impl<'k> Seen<'k> {
         self.on.extend(on);
     }
 
-    /// The ways across that ask no more than another does. A way past
-    /// nothing counts only if every way is: an edge beside a thin door
-    /// misses its footprint.
-    fn least_ways(&self) -> Vec<&BTreeSet<u64>> {
-        let past: Vec<&BTreeSet<u64>> = self.ways.iter().filter(|w| !w.is_empty()).collect();
+    /// The blocks on one sighting: none, and Link goes round every one.
+    pub fn blocked_by(&mut self, blocks: impl IntoIterator<Item = u64>) {
+        let mut none = true;
+        for b in blocks {
+            none = false;
+            self.blocks.insert(b);
+        }
+        self.unblocked |= none;
+    }
+
+    /// The obstacles that stand on it: none of its blocks if it was seen
+    /// once with none.
+    fn stands(&self, h: u64) -> bool {
+        !(self.unblocked && self.blocks.contains(&h))
+    }
+
+    /// The ways across that ask no more than another does, each past what
+    /// [`stands`](Self::stands). A way past nothing counts only if every
+    /// way is: an edge beside a thin door misses its footprint.
+    fn least_ways(&self) -> Vec<BTreeSet<u64>> {
+        let ways: BTreeSet<BTreeSet<u64>> = (self.ways.iter())
+            .map(|w| w.iter().copied().filter(|&h| self.stands(h)).collect())
+            .collect();
+        let past: Vec<&BTreeSet<u64>> = ways.iter().filter(|w| !w.is_empty()).collect();
         if past.is_empty() {
-            return self.ways.iter().collect();
+            return ways.into_iter().collect();
         }
         (past.iter().copied())
             .filter(|w| !past.iter().any(|o| o != w && o.is_subset(w)))
+            .cloned()
             .collect()
     }
 }
@@ -272,7 +296,7 @@ pub(super) fn link(
     };
     // Each edge is a way across: any one of them, past all it holds.
     let mut paid: HashMap<u64, Vec<String>> = HashMap::new();
-    for (h, k) in &s.on {
+    for (h, k) in s.on.iter().filter(|(h, _)| s.stands(**h)) {
         pay(h, k, "", paid.entry(*h).or_default());
     }
     let ways = s.least_ways();
@@ -282,7 +306,7 @@ pub(super) fn link(
             .collect()
     };
     match &ways[..] {
-        [] => needs.extend(s.on.keys().flat_map(|h| paid[h].clone())),
+        [] => needs.extend((s.on.keys()).flat_map(|h| paid.get(h).into_iter().flatten().cloned())),
         [one] => needs.extend(all(one)),
         many => {
             let each: Vec<String> = (many.iter())
@@ -481,6 +505,27 @@ mod tests {
         }
         let (needs, ..) = link(rooms::Via::Walk, (1, 2), &door, &Traced::default());
         assert_eq!(needs, "hammer");
+    }
+
+    /// A block on one sighting of a way stands on it only if every
+    /// sighting meets a block: Link walks round one beside a clear way.
+    #[test]
+    fn a_block_beside_a_clear_way_asks_nothing() {
+        let block: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Block\"\nneeds = \"push\"\nsets = \"opens\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.on.insert(7, &block);
+        s.blocked_by([7]);
+        let (needs, ..) = link(rooms::Via::Longshot, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "(longshot) and (push)");
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 1.0]), false);
+        s.blocked_by([]);
+        let (needs, why, _) = link(rooms::Via::Longshot, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "longshot");
+        assert!(!why.contains("Fake Block"), "{why}");
     }
 
     #[test]
