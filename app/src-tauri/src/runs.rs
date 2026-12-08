@@ -114,7 +114,7 @@ pub(crate) async fn run_generate(
     seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || generate(&app, &id, seed.as_deref(), steps)).await
+    blocking(move || next_seed(&app, &id, seed.as_deref(), steps)).await
 }
 
 /// Rerolls a run: its save moves to `save-wiped`, then a new seed from
@@ -129,7 +129,7 @@ pub(crate) async fn run_reroll(
     blocking(move || {
         let config = Config::load()?;
         edit(|runs| runs.wipe(&config, &id))?;
-        generate(&app, &id, None, steps)
+        next_seed(&app, &id, None, steps)
     })
     .await
 }
@@ -174,7 +174,7 @@ pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepE
 
 /// Builds run `id`'s next seed and installs it onto its target, then
 /// points the run at it.
-fn generate(
+fn next_seed(
     app: &AppHandle,
     id: &str,
     seed: Option<&str>,
