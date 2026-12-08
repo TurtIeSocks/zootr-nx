@@ -10,6 +10,7 @@
 //!     logs/         its logs
 //! ```
 
+mod migrate;
 mod store;
 
 use std::collections::BTreeMap;
@@ -148,8 +149,26 @@ pub struct Runs {
 }
 
 impl Runs {
+    /// The runs, migrated from History the first time ([`Runs::open`]).
     pub fn load() -> Result<Self> {
-        Self::load_from(&store::dir()?)
+        let dir = store::dir()?;
+        if dir.join(INDEX).exists() {
+            return Self::load_from(&dir);
+        }
+        Self::open(&dir, &Config::load()?, &History::load()?)
+    }
+
+    /// The runs saved in `dir`. Without an index there, the first load
+    /// makes runs of `history`'s installed and starred seeds
+    /// ([`migrate`]) and saves them, so it happens once.
+    pub fn open(dir: &Path, config: &Config, history: &History) -> Result<Self> {
+        if dir.join(INDEX).exists() {
+            return Self::load_from(dir);
+        }
+        let mut runs = Self::empty(dir);
+        migrate::from_history(&mut runs, config, history)?;
+        runs.save()?;
+        Ok(runs)
     }
 
     /// No runs yet, kept in `dir`.
@@ -216,12 +235,25 @@ impl Runs {
     ) -> Result<&Playthrough> {
         let on = find(config, target)?;
         let draft = kind.draft(&config.draft)?;
+        let run = self.blank(on, name, note, kind, draft);
+        self.add(on, run)
+    }
+
+    /// A new run on `target`, not yet in the list.
+    fn blank(
+        &self,
+        target: &Target,
+        name: &str,
+        note: &str,
+        kind: Kind,
+        draft: Draft,
+    ) -> Playthrough {
         let id = self.new_id();
-        let run = Playthrough {
+        Playthrough {
             name: self.name_or_next(name, None),
             note: note.to_owned(),
             created: now(),
-            target: on.name.clone(),
+            target: target.name.clone(),
             kind,
             draft,
             seed: None,
@@ -231,10 +263,15 @@ impl Runs {
             test: false,
             other: BTreeMap::new(),
             id,
-        };
-        let from = self.carried_from(on);
+        }
+    }
+
+    /// Adds `run` on `target`, its folder made. A save folder of its own
+    /// gets the options and account ([`Runs::carried_from`]).
+    fn add(&mut self, target: &Target, run: Playthrough) -> Result<&Playthrough> {
+        let from = self.carried_from(target);
         self.make_folder(&run)?;
-        if let Some(from) = from {
+        if let Some(from) = from.filter(|_| run.save.is_relative()) {
             carry(&from, &self.save_dir(&run))?;
         }
         self.runs.push(run);
@@ -254,7 +291,8 @@ impl Runs {
 
     /// Makes run `run`'s folder: its logs, and its save when that's its own.
     fn make_folder(&self, run: &Playthrough) -> Result<()> {
-        for dir in [self.save_dir(run), self.folder(run)?.join("logs")] {
+        let own = Some(self.save_dir(run)).filter(|_| run.save.is_relative());
+        for dir in own.into_iter().chain([self.folder(run)?.join("logs")]) {
             std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
         }
         Ok(())
