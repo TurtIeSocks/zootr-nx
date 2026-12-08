@@ -27,9 +27,11 @@ evidence = [
 [[check]]
 hash = 116284582719887989
 name = "Water Temple B1 Behind Gate Pot 1"
-needs = "zeldas-lullaby and explosives and (hookshot or hover-boots)"
-why = "the basement's south side by the gate: reached once the Lullaby lowers the water, past a bombable way"
+needs = "zeldas-lullaby and explosives and hookshot"
+why = "the basement's south side by the gate: reached once the Lullaby, played on the tower's ledge the Hookshot reaches, sets the water, past a bombable way"
+guess = true
 evidence = [
+    "guides (raw/ign/water-temple.md:93, raw/game8/water-temple.md:151-155, raw/zeldadungeon/water-temple.md:66-67): Link Hookshots to the tower's ledge to play the Lullaby before he sinks to the basement, so the Hookshot is needed whatever crosses the gap",
     "game data: Behind Gate Pots 1 to 4 at x 11.0, y 92.3, z -0.5, 1.9, -8.5 and -10.9, under the main water volume (Water Plane A 01 12541865752730803128)",
     "both references: Archipelago's South Basement from Lowered Water Levels on has_explosives and (Iron Boots or a dive) and (Hookshot or Hover Boots); Ship's Near Cage Steps on the low water level and explosives",
 ]
@@ -37,20 +39,23 @@ evidence = [
 [[check]]
 hash = 5604234566446979847
 name = "Water Temple B1 Behind Gate Pot 2"
-needs = "zeldas-lullaby and explosives and (hookshot or hover-boots)"
+needs = "zeldas-lullaby and explosives and hookshot"
 why = "as Behind Gate Pot 1"
+guess = true
 evidence = ["as Behind Gate Pot 1"]
 
 [[check]]
 hash = 16356631288008319500
 name = "Water Temple B1 Behind Gate Pot 3"
-needs = "zeldas-lullaby and explosives and (hookshot or hover-boots)"
+needs = "zeldas-lullaby and explosives and hookshot"
 why = "as Behind Gate Pot 1"
+guess = true
 evidence = ["as Behind Gate Pot 1"]
 
 [[check]]
 hash = 2730270174636576878
 name = "Water Temple B1 Behind Gate Pot 4"
-needs = "zeldas-lullaby and explosives and (hookshot or hover-boots)"
+needs = "zeldas-lullaby and explosives and hookshot"
 why = "as Behind Gate Pot 1"
+guess = true
 evidence = ["as Behind Gate Pot 1"]

@@ -393,6 +393,7 @@ water-temple	room-03-compass-room: check 4495046968780299020	looser	songs
 water-temple	room-03-compass-room: check 4630615646721664618	looser	songs
 water-temple	room-07-longshot-room: check 18059711820131847165	looser	reach
 water-temple	room-08-shell-blade-room: check 2503861086004941173	looser	songs
+water-temple	room-11-blade-corridor: link to 23 by Jump	looser	songs
 water-temple	room-17-map-room: flag #4b9c4e36	looser	songs
 water-temple	room-17-map-room: link to 25 by Walk	looser	songs
 water-temple	room-20-block-hookshot-room: check 3693930347660122883	looser	enemies

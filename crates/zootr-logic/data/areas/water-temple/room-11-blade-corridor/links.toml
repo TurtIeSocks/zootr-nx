@@ -1,0 +1,16 @@
+# Settled by the guides.
+
+# The boss door stands at the top of the blade corridor's slope, entered
+# off the lobby's north ledge at the highest water.
+[[link]]
+to = 23
+needs = "small-key and longshot and iron-boots and zeldas-lullaby"
+via = "jump"
+why = "the way to Morpha's door: the Lullaby raises the water to the top, the Longshot reaches the target over the north doorway, and the Iron Boots hold Link on the slope against the water rushing down it"
+guess = true
+evidence = [
+    "guides (raw/ign/water-temple.md:254-256): raise the water to 3F, Longshot to the far target over the north side to reach the high ledge, then the Iron Boots up the slope with water rushing down",
+    "guides (raw/game8/water-temple.md:371-383): raise the water to the third level with Zelda's Lullaby, Longshot to the target above the north entryway, then up the waterway to the boss door",
+    "the temple's boss exit in its links.toml asks the Longshot, the Iron Boots and the Lullaby too",
+    "game data: derive's own link reaches the boss door over the seam under Door Chain Lock A 02 8150285017328247978 from the corridor's foot, with no level of water modelled",
+]
