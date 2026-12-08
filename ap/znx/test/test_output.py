@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from Fill import distribute_items_restrictive
 from worlds.AutoWorld import call_all
 
-from ..exported import COMPAT, HASHES, ITEM_NAME_TO_ID, OPTIONS, WORLD
-from ..output import STONES, hint, hints
+from ..exported import COMPAT, DEDICATED, HASHES, ITEM_NAME_TO_ID, OPTIONS, WORLD
+from ..output import STONES, dedicated, hint, hints
 from . import ZnxTestBase
 
 
@@ -58,6 +58,7 @@ class TestOutput(ZnxTestBase):
         self.assertIs(seed["death_link"], True)
         self.assertEqual(seed["players"], {str(self.player): self.multiworld.player_name[self.player]})
         self.assertNotIn("hints", seed)
+        self.assertNotIn("dedicated", seed)
 
 
 class TestHints(ZnxTestBase):
@@ -89,6 +90,27 @@ class TestHints(ZnxTestBase):
         location = SimpleNamespace(player=2, name="Fake Pot 3", item=SimpleNamespace(code=5))
         want = {"item": 5, "player": "Zelda", "location": "Fake Pot 3"}
         self.assertEqual(hint(location, 1, {2: "Zelda"}, {}), want)
+
+
+class TestDedicatedHints(ZnxTestBase):
+    # The diary asks where the Hookshot waits. A token reward names what
+    # its own check holds, which the app reads from its placement.
+    options = {"dampes_diary": True, "ten_token_hint": True}
+    run_default_tests = False
+
+    def test_each_line_names_where_this_slot_s_copy_waits(self) -> None:
+        _, seed, placements = apznx(self)
+        [wanted] = DEDICATED["dampes-diary"]
+        [answer] = seed["dedicated"]
+        self.assertIn(self.world.item_id_to_name[answer["item"]], wanted)
+        self.assertEqual(placements[str(answer["own"])], {"own": answer["item"]})
+
+    def test_a_line_answers_once_and_never_for_another_slot(self) -> None:
+        mine = SimpleNamespace(player=2, name="Fake Pot 3", address=1, item=SimpleNamespace(player=1, name="Fake Gem", code=5))
+        theirs = SimpleNamespace(player=1, name="Fake Pot 1", address=1, item=SimpleNamespace(player=2, name="Fake Gem", code=5))
+        asked = [["Fake Gem"], ["Fake Gem", "Progressive Fake Gem"], ["Fake Bow"]]
+        found = dedicated([theirs, mine], 1, {2: "Zelda"}, {}, asked)
+        self.assertEqual(found, [{"item": 5, "player": "Zelda", "location": "Fake Pot 3"}])
 
 
 class TestFillerIsInTheDeal(ZnxTestBase):

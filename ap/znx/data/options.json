@@ -1433,6 +1433,97 @@
   },
   {
     "default": false,
+    "description": "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
+    "id": "dampes-diary",
+    "kind": "toggle",
+    "label": "Dampe's Diary Hint"
+  },
+  {
+    "default": false,
+    "description": "The cursed son freed at 10 tokens names what this seed's 10 token reward is. Off, he reads as in the game",
+    "id": "ten-token-hint",
+    "kind": "toggle",
+    "label": "10 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "The cursed son freed at 20 tokens names what this seed's 20 token reward is. Off, he reads as in the game",
+    "id": "twenty-token-hint",
+    "kind": "toggle",
+    "label": "20 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "The cursed son freed at 30 tokens names what this seed's 30 token reward is. Off, he reads as in the game",
+    "id": "thirty-token-hint",
+    "kind": "toggle",
+    "label": "30 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "The cursed son freed at 40 tokens names what this seed's 40 token reward is. Off, he reads as in the game",
+    "id": "forty-token-hint",
+    "kind": "toggle",
+    "label": "40 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "The cursed son freed at 50 tokens names what this seed's 50 token reward is. Off, he reads as in the game",
+    "id": "fifty-token-hint",
+    "kind": "toggle",
+    "label": "50 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
+    "id": "hundred-token-hint",
+    "kind": "toggle",
+    "label": "100 Token Reward Hint"
+  },
+  {
+    "default": false,
+    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
+    "id": "altar-hint",
+    "kind": "toggle",
+    "label": "Altar Legend Hint"
+  },
+  {
+    "default": false,
+    "description": "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game",
+    "id": "zelda-light-arrows-hint",
+    "kind": "toggle",
+    "label": "Zelda's Light Arrows Hint"
+  },
+  {
+    "default": false,
+    "description": "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game",
+    "id": "ganondorf-hint",
+    "kind": "toggle",
+    "label": "Ganondorf Hint"
+  },
+  {
+    "default": false,
+    "description": "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game",
+    "id": "ocarina-of-time-hint",
+    "kind": "toggle",
+    "label": "Ocarina of Time Hint"
+  },
+  {
+    "default": false,
+    "description": "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game",
+    "id": "mido-hint",
+    "kind": "toggle",
+    "label": "Mido's Kokiri Sword Hint"
+  },
+  {
+    "default": false,
+    "description": "Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game",
+    "id": "biggoron-hint",
+    "kind": "toggle",
+    "label": "Biggoron Hint"
+  },
+  {
+    "default": false,
     "description": "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
     "id": "trick-no-lens",
     "kind": "toggle",

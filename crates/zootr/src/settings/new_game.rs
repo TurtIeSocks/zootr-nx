@@ -177,6 +177,9 @@ pub struct NewGame {
     /// The stones' hints AP picked, in an AP seed that has them: the seed
     /// picks none of its own.
     pub given_hints: Option<Vec<crate::hints::Hint>>,
+    /// Where each item a dedicated hint asks for waits, in an AP seed: in
+    /// any world, as AP placed it.
+    pub given_dedicated: Option<Vec<crate::hints::Hint>>,
     /// The colors the seed paints.
     pub colors: crate::colors::Colors,
     /// The songs the seed plays.
@@ -391,6 +394,7 @@ impl NewGame {
             foreign: vec![],
             players: Default::default(),
             given_hints: None,
+            given_dedicated: None,
             colors: Default::default(),
             overlays: vec![],
             no_randomizer_tab: false,
@@ -651,6 +655,7 @@ mod tests {
                 foreign: vec![],
                 players: Default::default(),
                 given_hints: None,
+                given_dedicated: None,
                 colors: Default::default(),
                 overlays: vec![],
                 no_randomizer_tab: false,

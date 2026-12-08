@@ -81,6 +81,24 @@ def hints(locations: list[Location], player: int, names: dict, hashes: dict, ran
     return [hint(location, player, names, hashes) for location in found[:STONES]]
 
 
+def dedicated(locations: list[Location], player: int, names: dict, hashes: dict, asked: list[list[str]]) -> list[dict]:
+    """Where this slot's copy of each item a dedicated hint asks for waits,
+    in any slot's world: the first by slot and location name, for each line
+    `asked` (the names its item may go by)."""
+    ours = [
+        location
+        for location in locations
+        if location.address is not None and location.item is not None and location.item.player == player
+    ]
+    ours.sort(key=lambda location: (location.player, location.name))
+    found: list[Location] = []
+    for wanted in asked:
+        location = next((location for location in ours if location.item.name in wanted), None)
+        if location is not None and location not in found:
+            found.append(location)
+    return [hint(location, player, names, hashes) for location in found]
+
+
 def hint(location: Location, player: int, names: dict, hashes: dict) -> dict:
     """One stone's hint: our own check by hash, another slot's by name."""
     if location.player == player:

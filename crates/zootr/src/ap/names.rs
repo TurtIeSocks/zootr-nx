@@ -1,7 +1,7 @@
 //! The names the Archipelago world shows players. Ours, never the game's
 //! text: the classic words where the remake's differ.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -398,6 +398,35 @@ pub fn line(actor: &str) -> Result<Option<(&'static str, &'static str)>> {
     key.map(|k| Ok((item(k, true)?, k))).transpose()
 }
 
+/// Each dedicated hint that names where an item waits, by its setting: for
+/// each of its lines, every name the item may go by in a pool (its own,
+/// its line's levels', and the line's). The world finds our copy of one
+/// in the multiworld.
+pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
+    let mut out = BTreeMap::new();
+    for spec in crate::hints::SPECS {
+        let mut lines = Vec::new();
+        for line in spec.lines {
+            let crate::hints::Names::Where(wanted) = line.names else {
+                continue;
+            };
+            let levels = crate::hints::levels(wanted).iter().map(|l| l.0);
+            let mut names = BTreeSet::new();
+            for actor in std::iter::once(wanted).chain(levels) {
+                names.insert(item(actor.get(), false)?);
+                names.insert(item(actor.get(), true)?);
+            }
+            if !lines.contains(&names) {
+                lines.push(names);
+            }
+        }
+        if !lines.is_empty() {
+            out.insert(spec.id, lines);
+        }
+    }
+    Ok(out)
+}
+
 /// Each check's location name, by hash: its hand-written name
 /// (`check_names`), else the area, then where (from `places::fill`), then
 /// the vanilla item, then the holder. Names two checks would share get
@@ -693,5 +722,18 @@ mod tests {
             same(actor::OBJ_RUPEE_PURPLE),
             actor::T_BOX_RUPEE_PURPLE.get()
         );
+    }
+
+    #[test]
+    fn each_dedicated_hint_asks_for_its_item_by_every_name_a_pool_gives_it() {
+        let asked = super::asked().unwrap();
+        // All but the token rewards, which name what their own check holds.
+        assert_eq!(asked.len(), 7);
+        let diary = &asked[crate::settings::DAMPES_DIARY];
+        assert_eq!(diary.len(), 1);
+        assert!(diary[0].contains("Hookshot") && diary[0].contains("Progressive Hookshot"));
+        // Zelda's two lines both ask for the Light Arrows: one ask.
+        assert_eq!(asked[crate::settings::ZELDA_ARROWS].len(), 1);
+        assert_eq!(asked[crate::settings::ALTAR].len(), 5);
     }
 }

@@ -142,6 +142,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "copies": copies(&names)?,
         // Each priced check's sale, which each player's world rolls.
         "priced": super::priced::table(&slots, &seeds),
+        // What each dedicated hint asks the multiworld where it waits.
+        "dedicated": names::asked()?,
         // The AP contract the world's seeds and rooms carry.
         "compat": super::AP_COMPAT,
     });

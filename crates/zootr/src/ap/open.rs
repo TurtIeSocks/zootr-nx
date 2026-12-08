@@ -94,6 +94,10 @@ pub struct ApSeed {
     /// before them have none.
     #[serde(default)]
     pub hints: Vec<ApHint>,
+    /// Where each item a dedicated hint asks for waits, with its hint on.
+    /// Seeds from before them have none.
+    #[serde(default)]
+    pub dedicated: Vec<ApHint>,
     /// What the world rolled beside the placements. Seeds from before it
     /// roll nothing, and the AP contract refuses them.
     #[serde(default)]
@@ -110,7 +114,7 @@ pub struct Rolls {
     pub prices: BTreeMap<u64, i32>,
 }
 
-/// One stone's hint: where one of this slot's items is.
+/// One hint: where one of this slot's items is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ApHint {
@@ -154,6 +158,8 @@ pub struct Resolved {
     /// The start inventory, by actor.
     pub give: Vec<String>,
     pub hints: Vec<Hint>,
+    /// The dedicated hints' answers, as [`ApSeed::dedicated`].
+    pub dedicated: Vec<Hint>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -216,6 +222,8 @@ impl ApSeed {
             #[serde(default)]
             hints: Vec<ApHint>,
             #[serde(default)]
+            dedicated: Vec<ApHint>,
+            #[serde(default)]
             rolls: Rolls,
         }
         let seed: SeedFile = json(&files, "seed.json")?;
@@ -232,6 +240,7 @@ impl ApSeed {
             players: seed.players,
             placements: json(&files, "placements.json")?,
             hints: seed.hints,
+            dedicated: seed.dedicated,
             rolls: seed.rolls,
         })
     }
@@ -342,12 +351,13 @@ impl ApSeed {
                 hash,
             })
         };
-        let hints = self.hints.iter().map(hint).collect::<Result<_>>()?;
+        let hints = |given: &[ApHint]| given.iter().map(hint).collect::<Result<_>>();
         Ok(Resolved {
             fixed,
             foreign,
             give,
-            hints,
+            hints: hints(&self.hints)?,
+            dedicated: hints(&self.dedicated)?,
         })
     }
 }
@@ -540,10 +550,12 @@ mod tests {
 
     #[test]
     fn hints_name_link_s_own_checks_by_area_and_another_slot_s_by_name() {
+        // The stones' hints and the dedicated hints' answers alike.
         let Some(romfs) = dev_dump() else { return };
         let mut seed = two_slots();
         // Written before hints, the fixture has none.
-        assert!(seed.resolve(&romfs).unwrap().hints.is_empty());
+        let before = seed.resolve(&romfs).unwrap();
+        assert!(before.hints.is_empty() && before.dedicated.is_empty());
         let own = |(&hash, p): (&u64, &Placed)| match p {
             Placed::Own(id) => Some((hash, *id)),
             Placed::Foreign(_) => None,
@@ -559,6 +571,7 @@ mod tests {
                 location,
             },
         ];
+        seed.dedicated = seed.hints.clone();
         let resolved = seed.resolve(&romfs).unwrap();
         let dealt = Dealt::new(&romfs, &seed.full_settings()).unwrap();
         let area = dealt
@@ -576,6 +589,7 @@ mod tests {
             hash,
         });
         assert_eq!(resolved.hints, want);
+        assert_eq!(resolved.dedicated, want);
     }
 
     #[test]

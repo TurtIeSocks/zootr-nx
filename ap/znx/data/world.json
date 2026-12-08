@@ -37723,6 +37723,59 @@
     "Water Temple Compass": "Water Temple",
     "Water Temple Map": "Water Temple"
   },
+  "dedicated": {
+    "altar-hint": [
+      [
+        "Forest Medallion"
+      ],
+      [
+        "Fire Medallion"
+      ],
+      [
+        "Water Medallion"
+      ],
+      [
+        "Shadow Medallion"
+      ],
+      [
+        "Spirit Medallion"
+      ]
+    ],
+    "biggoron-hint": [
+      [
+        "Biggoron's Sword"
+      ]
+    ],
+    "dampes-diary": [
+      [
+        "Hookshot",
+        "Longshot",
+        "Progressive Hookshot"
+      ]
+    ],
+    "ganondorf-hint": [
+      [
+        "Light Arrows"
+      ]
+    ],
+    "mido-hint": [
+      [
+        "Kokiri Sword"
+      ]
+    ],
+    "ocarina-of-time-hint": [
+      [
+        "Fairy Ocarina",
+        "Ocarina of Time",
+        "Progressive Ocarina"
+      ]
+    ],
+    "zelda-light-arrows-hint": [
+      [
+        "Light Arrows"
+      ]
+    ]
+  },
   "events": [
     {
       "at": [

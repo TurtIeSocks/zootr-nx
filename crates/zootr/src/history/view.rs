@@ -268,6 +268,7 @@ mod tests {
             players: BTreeMap::new(),
             placements: BTreeMap::new(),
             hints: vec![],
+            dedicated: vec![],
             rolls: Default::default(),
         }
     }

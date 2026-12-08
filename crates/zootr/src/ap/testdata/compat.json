@@ -751,11 +751,13 @@
       "always",
       "after-morpha"
     ],
+    "altar-hint": "toggle",
     "beans": [
       "vanilla",
       "shuffled"
     ],
     "beggar": "toggle",
+    "biggoron-hint": "toggle",
     "bombchus": [
       "bomb-bag",
       "free",
@@ -779,6 +781,7 @@
     "clock": "toggle",
     "cows": "toggle",
     "crates": "toggle",
+    "dampes-diary": "toggle",
     "day-skulltulas": "toggle",
     "door-of-time": [
       "closed",
@@ -791,6 +794,7 @@
       "shuffled"
     ],
     "fast-fishing": "toggle",
+    "fifty-token-hint": "toggle",
     "fishermans-hat": "toggle",
     "fishsanity": "toggle",
     "fortress-keys": [
@@ -800,8 +804,10 @@
       "singles",
       "mixed"
     ],
+    "forty-token-hint": "toggle",
     "freestanding": "toggle",
     "full-wallets": "toggle",
+    "ganondorf-hint": "toggle",
     "ganons-trials": [
       "all-six",
       "done"
@@ -821,6 +827,7 @@
       "mask-truth"
     ],
     "hives": "toggle",
+    "hundred-token-hint": "toggle",
     "hundred-token-reward": "toggle",
     "ice-trap-names": [
       "similar",
@@ -906,9 +913,11 @@
     "merchant-prices-affordable": "toggle",
     "merchants": "toggle",
     "met-zelda": "toggle",
+    "mido-hint": "toggle",
     "no-pickup-texts": "toggle",
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
+    "ocarina-of-time-hint": "toggle",
     "one-tap-songs": "toggle",
     "open-forest": "toggle",
     "open-waterfall": "toggle",
@@ -1047,10 +1056,14 @@
       "adult",
       "random"
     ],
+    "ten-token-hint": "toggle",
+    "thirty-token-hint": "toggle",
     "trade-chain": "toggle",
     "trick-no-goron-tunic": "toggle",
     "trick-no-lens": "toggle",
-    "trick-no-zora-tunic": "toggle"
+    "trick-no-zora-tunic": "toggle",
+    "twenty-token-hint": "toggle",
+    "zelda-light-arrows-hint": "toggle"
   },
   "save": {
     "deaths": "#d30c8e29",
