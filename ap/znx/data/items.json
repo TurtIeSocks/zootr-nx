@@ -410,12 +410,12 @@
     "name": "Gerudo Training Ground Key Ring"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 183,
     "name": "Gerudo Training Ground Silver Rupee (Boulder Room Stalfos Door)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 184,
     "name": "Gerudo Training Ground Silver Rupee (Boulder Room Wolfos Door)"
   },
@@ -430,12 +430,12 @@
     "name": "Gerudo Training Ground Silver Rupee (Underwater Room)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 187,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Stalfos Door)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 188,
     "name": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Wolfos Door)"
   },
