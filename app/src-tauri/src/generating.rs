@@ -1,7 +1,6 @@
 //! A seed being generated: its steps sent to the window as they go, its
 //! Stop, and its log for Copy log.
 
-use std::path::PathBuf;
 use std::sync::Mutex;
 
 use anyhow::Context;
@@ -13,13 +12,10 @@ use zootr::history::History;
 use zootr::progress::{self, About, Run, StepEvent, Stopper};
 use zootr::settings::Settings;
 
-use crate::Res;
-
-/// The run going now, to stop, and the last run's log.
+/// The run going now, to stop.
 #[derive(Default)]
 pub(crate) struct Generating {
     stop: Mutex<Option<Stopper>>,
-    log: Mutex<Option<PathBuf>>,
 }
 
 /// Where [`Generating::build`] puts a seed.
@@ -46,7 +42,6 @@ impl Generating {
         extras: &Extras,
         place: Place,
     ) -> anyhow::Result<Option<Report>> {
-        *self.log.lock().unwrap() = None;
         let config = Config::load()?;
         let game = config.game.as_ref().context("Set the game dump first")?;
         // The tab is this machine's setting: every build takes the current
@@ -67,7 +62,6 @@ impl Generating {
                 Vec::new()
             },
         });
-        *self.log.lock().unwrap() = run.log().map(Into::into);
         let report = self.stoppable(&run, || {
             progress::caught(|| {
                 let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
@@ -150,13 +144,4 @@ pub(crate) fn stop_generate(generating: State<Generating>) {
     if let Some(stop) = &*generating.stop.lock().unwrap() {
         stop.stop();
     }
-}
-
-/// The last generate run's log, to paste into a bug report.
-#[tauri::command]
-#[specta::specta]
-pub(crate) fn generate_log(generating: State<Generating>) -> Res<String> {
-    let log = generating.log.lock().unwrap().clone();
-    let log = log.ok_or("This run wasn't logged")?;
-    std::fs::read_to_string(&log).map_err(|e| format!("Couldn't read {}: {e}", log.display()))
 }

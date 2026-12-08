@@ -49,8 +49,6 @@ export const commands = {
 	 *  checkpoint.
 	 */
 	stopGenerate: () => __TAURI_INVOKE<void>("stop_generate"),
-	/**  The last generate run's log, to paste into a bug report. */
-	generateLog: () => typedError<string, string>(__TAURI_INVOKE("generate_log")),
 	/**  Take the mod off every target so the game runs vanilla. */
 	uninstall: () => typedError<null, string>(__TAURI_INVOKE("uninstall")),
 	history: () => typedError<View, string>(__TAURI_INVOKE("history")),

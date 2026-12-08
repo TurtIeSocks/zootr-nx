@@ -647,7 +647,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             install,
             rebuild,
             generating::stop_generate,
-            generating::generate_log,
             uninstall,
             history,
             delete_seeds,
