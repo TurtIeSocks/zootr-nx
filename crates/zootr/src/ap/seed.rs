@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::ids::Ids;
 use super::when::{Domain, Variant};
-use super::{JOINT, exposed, names, offered, rolls, world_reads};
+use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_of, world_reads};
 use crate::checks::{self, ItemCheck};
 use crate::fill;
 use crate::ice_traps;
@@ -19,7 +19,7 @@ use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
     SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, Scrubs,
-    SettingDef, Settings, choice_id, schema, value_word,
+    Settings, choice_id, part, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -321,7 +321,9 @@ pub(super) fn pinned() -> Settings {
     ])
 }
 
-/// The base settings: the pinned ones, then every other exposed toggle off.
+/// The base settings: the pinned ones, then every other exposed toggle off
+/// and every split's parts at their first value, so a seed at the split's
+/// option deals the same each build.
 pub(super) fn base() -> Settings {
     let defs = schema();
     let mut s = pinned();
@@ -332,7 +334,23 @@ pub(super) fn base() -> Settings {
             s.entry(id).or_insert(Value::Bool(false));
         }
     }
+    for (id, n, among) in parts() {
+        s.insert(part(id, n), among[0].into());
+    }
     s
+}
+
+/// Each [`SPLIT`]'s parts, by choice and number, with what each takes.
+fn parts() -> impl Iterator<Item = (&'static str, usize, &'static [&'static str])> {
+    (SPLIT.iter()).flat_map(|&(id, _, parts, among)| (1..=parts).map(move |n| (id, n, among)))
+}
+
+/// The value setting `id` needs of another: a split's part its option.
+fn needed(id: &str) -> Option<(&'static str, Value)> {
+    match split_of(id) {
+        Some((p, option)) => Some((p, option.into())),
+        None => schema().iter().find(|x| x.id == id)?.needed(),
+    }
 }
 
 impl Variant {
@@ -367,7 +385,7 @@ pub(super) fn values() -> Result<Vec<Settings>> {
 /// The value setting `id` needs of another, when the base doesn't hold it
 /// already (Scrubs, pinned on; a price mode at its default).
 fn parent(id: &str, domains: &[Domain]) -> Option<(&'static str, Value)> {
-    let (p, v) = schema().iter().find(|x| x.id == id)?.needed()?;
+    let (p, v) = needed(id)?;
     let first = domains.iter().find(|d| d.id == p).map(|d| &d.values[0]);
     (first.or(base().get(p)) != Some(&v)).then_some((p, v))
 }
@@ -411,6 +429,11 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
             values,
         });
     }
+    // Each part after its choice, which its seeds are varied from.
+    out.extend(parts().map(|(id, n, among)| Domain {
+        id: part(id, n),
+        values: among.iter().map(|v| Value::from(*v)).collect(),
+    }));
     Ok(out)
 }
 
@@ -419,7 +442,6 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// setting that `requires` another is varied with that one on, from the
 /// seed with it on.
 pub(super) fn variants() -> Result<Vec<Variant>> {
-    let defs = schema();
     let domains = domains()?;
     let domain = |id: &str| domains.iter().find(|d| d.id == id);
     let mut out: Vec<Variant> = Vec::new();
@@ -435,7 +457,7 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
     }
     let joint = |id: &str| JOINT.iter().any(|g| g.contains(&id));
     for d in domains.iter().filter(|d| !joint(&d.id)) {
-        let needed = (defs.iter().find(|x| x.id == d.id)).and_then(SettingDef::needed);
+        let needed = needed(&d.id);
         for value in d.values.iter().skip(1) {
             let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
             let mut key = overlay.clone();
@@ -559,6 +581,9 @@ pub(super) fn open() -> BTreeSet<String> {
             Kind::Inventory { .. } | Kind::Number { .. } => {}
         }
     }
+    out.extend(
+        parts().flat_map(|(id, n, among)| among.iter().map(move |v| value_word(&part(id, n), v))),
+    );
     out
 }
 

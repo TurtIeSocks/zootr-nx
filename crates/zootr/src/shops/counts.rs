@@ -9,6 +9,8 @@ use crate::settings::{NewGame, ShopSlots};
 pub struct Counts {
     slots: Option<ShopSlots>,
     seed: u64,
+    /// Each shop's count where the settings carry it, for Random.
+    parts: [Option<ShopSlots>; SHOPS.len()],
 }
 
 impl Counts {
@@ -19,6 +21,7 @@ impl Counts {
         Self {
             slots: Some(slots),
             seed: 0,
+            parts: [None; SHOPS.len()],
         }
     }
 
@@ -26,6 +29,7 @@ impl Counts {
         Self {
             slots: new_game.shop_slots,
             seed: new_game.seed,
+            parts: new_game.slot_parts,
         }
     }
 
@@ -35,8 +39,11 @@ impl Counts {
             .iter()
             .position(|s| *s == slot.shop)
             .unwrap_or_default();
-        self.slots
-            .is_some_and(|n| slot.number <= n.count(shop, self.seed))
+        let slots = match self.slots {
+            Some(ShopSlots::Random) => self.parts[shop].or(self.slots),
+            slots => slots,
+        };
+        slots.is_some_and(|n| slot.number <= n.count(shop, self.seed))
     }
 }
 
@@ -63,7 +70,8 @@ mod tests {
                 &slots,
                 Counts {
                     slots: None,
-                    seed: 0
+                    seed: 0,
+                    parts: [None; SHOPS.len()],
                 }
             )
             .len(),

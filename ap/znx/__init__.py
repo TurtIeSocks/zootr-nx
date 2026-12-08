@@ -181,12 +181,19 @@ def rolled(values: dict, random) -> dict:
     """`values` with each option the world rolls (its `rolls`) turned to
     one of those, picked by `random`, so the slot's settings carry the
     roll: Fortress Keys Mixed deals Rings or Keysanity, as the app rolls
-    it from the seed."""
+    it from the seed. A split option (its `parts`) stays, and each part
+    gets a word of its own (`keys@3`): rolled under it, else the first of
+    `among`, as the export's base holds it."""
     out = dict(values)
     for entry in OPTIONS:
         picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), None)
         if picked and "rolls" in picked:
             out[entry["id"]] = random.choice(picked["rolls"])
+        split = next((o for o in entry.get("options", []) if "parts" in o), None)
+        if split:
+            among = split["parts"]["among"]
+            for n in range(1, split["parts"]["count"] + 1):
+                out[f"{entry['id']}@{n}"] = random.choice(among) if picked is split else among[0]
     return out
 
 

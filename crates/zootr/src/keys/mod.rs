@@ -210,16 +210,21 @@ pub fn swap_in(
 /// `count` of dungeon `n`'s small keys as its mode deals them: its ring,
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
-/// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]).
+/// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
+/// and under Mixed each of the dungeon's modes behind its part's word.
 fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
+    let own = || rings_of(n, ctx.keys.mode(n).count(count));
+    let mode = |mode: KeyMode| rings_of(n, mode.count(count));
     let ask = |keys| match keys {
         DungeonKeys::Rings => rings_of(n, 1),
+        DungeonKeys::Mixed => {
+            (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
+        }
         _ => rings_of(n, count),
     };
-    let own = || rings_of(n, ctx.keys.mode(n).count(count));
     Some(ctx.each_open(KEYS, ask).unwrap_or_else(own))
 }
 

@@ -5,7 +5,7 @@
 use super::*;
 
 /// How one dungeon's small keys come: as its ring, or one key at a time.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, clap::ValueEnum)]
 pub enum KeyMode {
     /// One copy, which fills the dungeon's counter at once
     Rings,
@@ -66,6 +66,17 @@ impl KeyModes {
             fortress_mode: KeyMode::Singles,
             jailed: FORTRESS.keys,
         }
+    }
+
+    /// These modes with each dungeon `parts` carries in place of Mixed's
+    /// roll. Other settings deal every dungeon alike and ignore them.
+    pub fn with_parts(mut self, parts: &[Option<KeyMode>; DUNGEONS.len()]) -> Self {
+        if self.setting == DungeonKeys::Mixed {
+            for (mode, part) in self.modes.iter_mut().zip(parts) {
+                *mode = part.unwrap_or(*mode);
+            }
+        }
+        self
     }
 
     /// These modes with the temples' boss keys where `bosses` says.

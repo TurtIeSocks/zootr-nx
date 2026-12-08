@@ -37,6 +37,8 @@ pub struct NewGame {
     pub prices: crate::prices::Pricing,
     /// How many check slots each shop has: none with shopsanity off.
     pub shop_slots: Option<ShopSlots>,
+    /// Each shop's count under Random, where the settings carry it.
+    pub slot_parts: [Option<ShopSlots>; crate::shops::SHOPS.len()],
     /// Freestanding heart pieces are checks.
     pub freestanding: bool,
     /// Rupees, hearts and other pickups lying loose are checks.
@@ -65,6 +67,9 @@ pub struct NewGame {
     /// Where every dungeon's small keys are, and Ganon's Castle's boss
     /// key. Unless vanilla, their chests are checks.
     pub keys: DungeonKeys,
+    /// Each dungeon's mode under Mixed, where the settings carry it
+    /// ([`super::part`]) in place of the seed's roll.
+    pub key_parts: [Option<crate::keys::KeyMode>; crate::keys::DUNGEONS.len()],
     /// Where the temples' boss keys are. Unless vanilla, their chests are
     /// checks.
     pub boss_keys: BossKeys,
@@ -210,6 +215,7 @@ impl NewGame {
     pub fn key_modes(&self) -> crate::keys::KeyModes {
         let jailed = crate::carpenters::jailed_count(self.gerudo_fortress);
         crate::keys::KeyModes::roll(self.keys, self.seed)
+            .with_parts(&self.key_parts)
             .with_bosses(self.boss_keys)
             .with_fortress(self.fortress_keys, jailed, self.seed)
     }
@@ -338,6 +344,8 @@ impl NewGame {
             door_pins: vec![],
             entrances: Entrances::default(),
             shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
+            slot_parts: carried(settings, SHOP_SLOTS),
+            key_parts: carried(settings, KEYS),
             seed: 0,
             carried_prices: Default::default(),
             age: match chosen::<StartingAge>(settings, STARTING_AGE) {
@@ -580,6 +588,8 @@ mod tests {
                 plant_beans: false,
                 prices: crate::prices::Pricing::default(),
                 shop_slots: None,
+                slot_parts: Default::default(),
+                key_parts: Default::default(),
                 freestanding: false,
                 loose_items: false,
                 skulltulas: false,

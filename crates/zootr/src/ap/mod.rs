@@ -286,7 +286,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
-const KEYS: &str = "keys";
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 
@@ -371,19 +370,6 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
-    // Each shop's roll changes which slots are locations.
-    (
-        "shop-slots",
-        "random",
-        ". Random rolls 1 to 8 for each shop from the seed",
-        KEYS,
-    ),
-    (
-        "keys",
-        "mixed",
-        " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
-        KEYS,
-    ),
 ];
 
 /// Picks the app hides that the world offers: no enemies for the bench's
@@ -401,6 +387,37 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
     // age it rolls, as `settings::roll_age` does.
     ("starting-age", "random", &["child", "adult"]),
 ];
+
+/// Choice options the world rolls part by part, each part a word of its
+/// own ([`crate::settings::part`]) that the seed file carries: `(id, option,
+/// parts, among)`. Under `option` the world rolls each of the `parts` among
+/// `among`; under any other it writes the first, which the export's base
+/// holds too, so a rule over a part reads the same either way.
+pub const SPLIT: &[(&str, &str, usize, &[&str])] = &[
+    // Each dungeon's small keys come as one ring or one at a time.
+    (
+        "keys",
+        "mixed",
+        crate::keys::DUNGEONS.len(),
+        &["singles", "rings"],
+    ),
+    // Each shop sells 1 to 8 checks.
+    (
+        "shop-slots",
+        "random",
+        crate::shops::SHOPS.len(),
+        &["4", "1", "2", "3", "5", "6", "7", "8"],
+    ),
+];
+
+/// The split `word` is a part of ([`SPLIT`]), as its choice and the
+/// option that rolls it.
+pub(crate) fn split_of(word: &str) -> Option<(&'static str, &'static str)> {
+    let (id, n) = word.split_once('@')?;
+    let (id, option, parts, _) = SPLIT.iter().find(|s| s.0 == id)?;
+    let n: usize = n.parse().ok()?;
+    (1..=*parts).contains(&n).then_some((*id, *option))
+}
 
 /// Choice options whose name AP keeps for itself, with the name each
 /// takes: `random` in a YAML is AP's own pick among the others, which
@@ -425,8 +442,15 @@ pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
 /// The first setting of `settings` still at an option the world rolls,
 /// as `id=option`: a seed file carries the roll, never the option.
 pub fn unrolled(settings: &Settings) -> Option<String> {
-    let at = |r: &&(&str, &str, &[&str])| settings.get(r.0).and_then(|v| v.as_str()) == Some(r.1);
-    ROLLED.iter().find(at).map(|r| format!("{}={}", r.0, r.1))
+    let at = |id: &str, option: &str| settings.get(id).and_then(|v| v.as_str()) == Some(option);
+    let rolled = ROLLED.iter().find(|r| at(r.0, r.1)).map(|r| (r.0, r.1));
+    // A split's option stays, its parts carry the roll: every one of them.
+    let split = SPLIT.iter().find(|(id, option, parts, _)| {
+        at(id, option)
+            && (1..=*parts).any(|n| !settings.contains_key(&crate::settings::part(id, n)))
+    });
+    let (id, option) = rolled.or(split.map(|s| (s.0, s.1)))?;
+    Some(format!("{id}={option}"))
 }
 
 /// Whether the world offers `option` of choice `id`.
