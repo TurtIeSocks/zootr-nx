@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import type { Config } from "@/bindings";
 import { full } from "@/lib/config";
 import { changeSettings, useConfig } from "@/stores/config";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 import { toggleDef } from "@/test/fixtures";
 
 /** Each save waits here until the test lets it finish. */
@@ -35,14 +35,14 @@ test("a second change made while the first saves keeps the first", async () => {
 
 test("a saved section whose panel is gone opens the first panel", () => {
   const def = (id: string, group: string) => toggleDef(id, { group });
-  useUi.setPath("section", "Hints");
+  useRoute.setPath("section", "Hints");
   useConfig.setPath("schema", [def("a", "General"), def("b", "Cutscenes")]);
-  expect(useUi.getState().section).toBe("General");
+  expect(useRoute.getState().section).toBe("General");
   // A panel that's still there, or an app pane, stays.
-  useUi.setPath("section", "Cutscenes");
+  useRoute.setPath("section", "Cutscenes");
   useConfig.setPath("schema", [def("a", "General"), def("b", "Cutscenes")]);
-  expect(useUi.getState().section).toBe("Cutscenes");
-  useUi.setPath("section", "targets");
+  expect(useRoute.getState().section).toBe("Cutscenes");
+  useRoute.setPath("section", "targets");
   useConfig.setPath("schema", [def("c", "General")]);
-  expect(useUi.getState().section).toBe("targets");
+  expect(useRoute.getState().section).toBe("targets");
 });

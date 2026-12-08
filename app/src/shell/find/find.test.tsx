@@ -12,6 +12,7 @@ import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
 import { Topbar } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { checkNow } from "@/stores/update";
 import { toggleDef } from "@/test/fixtures";
@@ -33,7 +34,7 @@ const cows = toggleDef("fake-cows", {
 /** The top bar, the settings page while it's open, and the search. */
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Harness() {
-  const [tab] = useUi.usePath("tab");
+  const [tab] = useRoute.usePath("tab");
   return (
     <>
       <Topbar />

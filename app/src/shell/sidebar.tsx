@@ -24,6 +24,7 @@ import { LiveDot, StatusPill } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useLive } from "@/stores/live";
+import { useRoute } from "@/stores/route";
 import { useGroupDrifted, useSeeds } from "@/stores/seeds";
 import {
   closeTimeline,
@@ -32,7 +33,6 @@ import {
   pageKey,
   useHasDraft,
 } from "@/stores/shell";
-import { useUi } from "@/stores/ui";
 import { ChangelogButton } from "@/update/changelog";
 import { CheckButton } from "@/update/check-button";
 import { UpdateAlert } from "@/update/update-alert";
@@ -97,7 +97,7 @@ interface TabItemProps {
 }
 
 function TabItem({ tab, icon }: TabItemProps) {
-  const [current, setTab] = useUi.usePath("tab");
+  const [current, setTab] = useRoute.usePath("tab");
   return (
     <NavItem
       icon={icon}
@@ -184,8 +184,8 @@ interface SectionItemProps {
 
 /** A Settings page, current when it's the one showing. */
 function SectionItem({ section, label, icon, children }: SectionItemProps) {
-  const [tab] = useUi.usePath("tab");
-  const [current] = useUi.usePath("section");
+  const [tab] = useRoute.usePath("tab");
+  const [current] = useRoute.usePath("section");
   return (
     <NavItem
       icon={icon}

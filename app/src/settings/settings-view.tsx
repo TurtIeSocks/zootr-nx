@@ -11,11 +11,11 @@ import { TargetsPane } from "@/settings/targets-pane";
 import { TestPane } from "@/settings/test-pane";
 import { Page } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
 export function SettingsView() {
-  const [section] = useUi.usePath("section");
+  const [section] = useRoute.usePath("section");
   if (section === "logs") return <LogsView />;
   return (
     <Page wide={WIDE.has(section)}>

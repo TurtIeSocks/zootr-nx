@@ -6,7 +6,7 @@ import { type FullConfig, full, testOn } from "@/lib/config";
 import { type Patch, patched } from "@/lib/settings";
 import { ownPane, shows } from "@/shell/nav";
 import { once } from "@/stores/once";
-import { useUi } from "@/stores/ui";
+import { useRoute } from "@/stores/route";
 
 /** A schema group. Its change dot reads the drift list
  * (`useGroupDrifted`). */
@@ -59,13 +59,13 @@ function derive() {
   useConfig.setPath("groups", keep(groups));
   // A hidden test setup doesn't reach seeds, so it isn't on either.
   useConfig.setPath("testOn", config.dev_tools && testOn(config.test));
-  const { section } = useUi.getState();
+  const { section } = useRoute.getState();
   const gone =
     (groups.length > 0 &&
       !ownPane(section) &&
       !groups.some((g) => g.name === section)) ||
     !shows(section, config.dev_tools);
-  if (gone) useUi.setPath("section", groups[0]?.name ?? "settings");
+  if (gone) useRoute.setPath("section", groups[0]?.name ?? "settings");
 }
 useConfig.subscribePath("schema", derive);
 useConfig.subscribePath("config", derive);

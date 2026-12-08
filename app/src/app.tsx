@@ -24,6 +24,7 @@ import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
+import { useRoute } from "@/stores/route";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
@@ -101,8 +102,8 @@ function First() {
 /** The sidebar, the top bar and the tab's view, with History's spoiler
  * sheet over them. */
 function Shell() {
-  const [tab] = useUi.usePath("tab");
-  const [section] = useUi.usePath("section");
+  const [tab] = useRoute.usePath("tab");
+  const [section] = useRoute.usePath("section");
   const View = VIEWS[tab];
   const where = crumbs(tab, section).at(-1) ?? tab;
   return (

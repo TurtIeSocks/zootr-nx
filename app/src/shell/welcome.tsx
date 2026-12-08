@@ -10,6 +10,7 @@ import { GameDump } from "@/settings/game-dump";
 import { BLANK, FIELDS, problem, toTarget } from "@/settings/targets-draft";
 import { TargetField } from "@/settings/targets-pane";
 import { saveConfig, useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useNoDump } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
@@ -19,7 +20,7 @@ const ASKED = FIELDS.filter((f) => ["name", "app", "mod_dir"].includes(f.key));
 /** Ends the welcome for good, on Play. */
 function finish() {
   useUi.setPath("welcome.done", true);
-  useUi.setPath("tab", "Play");
+  useRoute.setPath("tab", "Play");
 }
 
 /** The first launch's one screen: the game dump, then where you play.

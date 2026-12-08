@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
+import { ROUTE } from "@/stores/route";
 import {
   backend,
   batched,
@@ -49,13 +50,13 @@ test("setPath writes through persist, and a store built from the saved JSON has 
   const storage = memory();
   const first = createUi(storage);
   first.setPath("live.columns.name", 200);
-  first.setPath("tab", "Live");
+  first.setPath("route.tab", "Live");
   expect(storage.saved.get("ui")?.state.live.columns.name).toBe(200);
 
   const second = createUi(storage);
   await second.persist.rehydrate();
   expect(second.getPath("live.columns.name")).toBe(200);
-  expect(second.getPath("tab")).toBe("Live");
+  expect(second.getPath("route.tab")).toBe("Live");
 });
 
 test("a saved shape from an older version is upgraded", async () => {
@@ -65,10 +66,10 @@ test("a saved shape from an older version is upgraded", async () => {
     version: 0,
   });
   const ui = createUi(storage, [
-    ({ page, ...rest }) => ({ ...rest, tab: page }),
+    ({ page, ...rest }) => ({ ...rest, route: { ...ROUTE, tab: page } }),
   ]);
   await ui.persist.rehydrate();
-  expect(ui.getPath("tab")).toBe("Checks");
+  expect(ui.getPath("route.tab")).toBe("Checks");
   expect(ui.getState()).not.toHaveProperty("page");
 });
 
@@ -81,7 +82,24 @@ test("a branch saved before a field existed gets that field's default", async ()
   const ui = createUi(storage);
   await ui.persist.rehydrate();
   expect(ui.getPath("live.columns")).toEqual({ ...COLUMNS, time: 60 });
-  expect(ui.getPath("section")).toBe("settings");
+  expect(ui.getPath("route.section")).toBe("settings");
+});
+
+test("the saved page becomes a route outside every run", async () => {
+  const storage = memory();
+  storage.setItem("ui", {
+    state: { tab: "Settings", section: "Shuffles" } as never,
+    version: 2,
+  });
+  const ui = createUi(storage);
+  await ui.persist.rehydrate();
+  expect(ui.getState().route).toEqual({
+    tab: "Settings",
+    section: "Shuffles",
+    run: null,
+  });
+  expect(ui.getState()).not.toHaveProperty("tab");
+  expect(ui.getState()).not.toHaveProperty("section");
 });
 
 test("Warp's old side goes, and every warp starts at auto", async () => {
@@ -129,14 +147,14 @@ test("batched writes send the first at once, then the last of a beat", async () 
   const setItem = vi.spyOn(storage, "setItem");
   const file = batched(storage);
   const ui = createUi(file);
-  ui.setPath("tab", "Items");
+  ui.setPath("route.tab", "Items");
   expect(setItem).toHaveBeenCalledOnce();
-  ui.setPath("tab", "Live");
-  ui.setPath("tab", "Play");
+  ui.setPath("route.tab", "Live");
+  ui.setPath("route.tab", "Play");
   expect(setItem).toHaveBeenCalledOnce();
   await file.flush();
   expect(setItem).toHaveBeenCalledTimes(2);
-  expect(storage.saved.get("ui")?.state.tab).toBe("Play");
+  expect(storage.saved.get("ui")?.state.route.tab).toBe("Play");
 });
 
 test("a flush waits for a write already on its way", async () => {
@@ -146,7 +164,7 @@ test("a flush waits for a write already on its way", async () => {
     () => new Promise<void>((done) => (land = done)),
   );
   const file = batched(storage);
-  createUi(file).setPath("tab", "Items");
+  createUi(file).setPath("route.tab", "Items");
   let flushed = false;
   const flush = file.flush().then(() => (flushed = true));
   await Promise.resolve();
@@ -163,7 +181,7 @@ test("a steady stream of changes still saves every beat", async () => {
     const setItem = vi.spyOn(storage, "setItem");
     const ui = createUi(batched(storage));
     for (let i = 0; i < 10; i++) {
-      ui.setPath("tab", i % 2 ? "Live" : "Items");
+      ui.setPath("route.tab", i % 2 ? "Live" : "Items");
       await vi.advanceTimersByTimeAsync(100);
     }
     // A debounce would have written nothing while changes kept coming.
@@ -193,7 +211,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     warpSpot: "auto",
   });
   expect(own.state).not.toHaveProperty("theme");
-  expect(own.state.tab).toBe("Play");
+  expect(own.state.route.tab).toBe("Play");
   // Dev mode is one switch for every map window.
   expect(own.state).not.toHaveProperty("mapDev");
 
@@ -203,7 +221,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(await backend.getItem("ui")).toEqual({
     state: { theme: "light" },
-    version: 2,
+    version: 3,
   });
 });
 

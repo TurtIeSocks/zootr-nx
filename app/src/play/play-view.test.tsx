@@ -15,6 +15,7 @@ import { PlayView } from "@/play/play-view";
 import { stop } from "@/stores/ap";
 import { useConfig } from "@/stores/config";
 import { useReport } from "@/stores/report";
+import { useRoute } from "@/stores/route";
 import { refresh, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { summary, toggleDef } from "@/test/fixtures";
@@ -184,7 +185,7 @@ test("Review lists the differences and puts the installed settings back", async 
 test("a group tile opens its settings page", () => {
   show(null);
   fireEvent.click(button(/^g/));
-  expect(useUi.getState()).toMatchObject({ tab: "Settings", section: "g" });
+  expect(useRoute.getState()).toMatchObject({ tab: "Settings", section: "g" });
 });
 
 test("a share code shows its own settings and leaves the person's alone", async () => {
@@ -319,7 +320,10 @@ test("a stored test setup shows in the overview and opens from there", () => {
   expect(tile.getByText("starts at Map/Spot")).toBeTruthy();
   expect(tile.getByText("1 item")).toBeTruthy();
   fireEvent.click(button(/^Test Setup/));
-  expect(useUi.getState()).toMatchObject({ tab: "Settings", section: "test" });
+  expect(useRoute.getState()).toMatchObject({
+    tab: "Settings",
+    section: "test",
+  });
 });
 
 test("a rescue on the installed seed says where Link got stuck and opens Report a bug with it", () => {
@@ -366,7 +370,7 @@ test("the plando draft shows in the overview and opens from there", () => {
   expect(tile.getByText("Hooks")).toBeTruthy();
   expect(tile.getByText("2 checks pinned")).toBeTruthy();
   fireEvent.click(button(/^Plando/));
-  expect(useUi.getState()).toMatchObject({
+  expect(useRoute.getState()).toMatchObject({
     tab: "Settings",
     section: "plando",
   });

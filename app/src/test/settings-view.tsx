@@ -6,8 +6,8 @@ import { commands, type SettingDef, type Summary } from "@/bindings";
 import { type FullConfig, full, type Settings } from "@/lib/config";
 import { SettingsView } from "@/settings/settings-view";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
-import { useUi } from "@/stores/ui";
 import { summary, toggleDef } from "@/test/fixtures";
 
 export const toggle = (
@@ -82,7 +82,7 @@ export function show({
     installed: seed,
     entries: [...(seed ? [seed] : []), ...older],
   });
-  useUi.setPath("section", section);
+  useRoute.setPath("section", section);
   render(<SettingsView />);
   return setConfig;
 }
