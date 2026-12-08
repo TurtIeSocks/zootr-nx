@@ -208,6 +208,18 @@ impl<'a> Dump<'a> {
     }
 }
 
+impl<'a> Dump<'a> {
+    #[cfg(test)]
+    pub fn romfs(&self) -> &'a Romfs {
+        self.romfs
+    }
+
+    /// The deal `settings` make, with no logic built.
+    pub(super) fn deal(&self, settings: &Settings) -> Result<Dealt> {
+        Dealt::of(self.romfs, self.all.clone(), settings)
+    }
+}
+
 impl Seed {
     /// `settings` resolved as a normal seed would, with `open` left open.
     #[cfg(test)]
@@ -218,7 +230,7 @@ impl Seed {
     /// [`Seed::build`] from game data read once.
     pub fn build_in(dump: &Dump, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
         let romfs = dump.romfs;
-        let dealt = Dealt::of(romfs, dump.all.clone(), settings)?;
+        let dealt = dump.deal(settings)?;
         let (new_game, checks) = (&dealt.new_game, &dealt.checks);
         let ctx = Ctx {
             open: open.clone(),
