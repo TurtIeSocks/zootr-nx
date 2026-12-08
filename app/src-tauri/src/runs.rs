@@ -1,13 +1,18 @@
 //! The runs' commands: the list, making, renaming and deleting a run, its
-//! draft, and its seed: generating, rerolling and restyling it.
+//! draft, its seed (generating, rerolling and restyling it), and launching
+//! it.
 
 use std::sync::Mutex;
 
-use anyhow::{Context, anyhow};
+use anyhow::{Context, anyhow, ensure};
+use serde::Serialize;
+use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
+use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Target};
 use zootr::history::{History, Label};
+use zootr::platform;
 use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
@@ -141,37 +146,114 @@ pub(crate) async fn run_reroll(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepEvent>) -> Res<()> {
+    blocking(move || restyle(&app, &id, steps)).await
+}
+
+/// Launches a run on its target: its seed installed there unless the
+/// target holds it in the run's looks already, its save put in place,
+/// then the game. Refused while the game runs. Once the game quits, a save
+/// swapped into the target's folder is copied back.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_launch(
+    app: AppHandle,
+    id: String,
+    steps: Channel<StepEvent>,
+) -> Res<Playthrough> {
     blocking(move || {
-        let (entry, build, target) = read(|runs| {
-            let (entry, build) = runs.to_restyle(&id, &History::load()?)?;
-            Ok((entry, build, runs.get(&id)?.target.clone()))
-        })?;
-        let Build {
-            seed,
-            settings,
-            extras,
-        } = build;
-        let generating = app.state::<Generating>();
-        let built = generating.build(
-            steps,
-            seed,
-            &settings,
-            &extras,
-            Place::Reinstall,
-            Some(&target),
+        let config = Config::load()?;
+        let name = read(|runs| Ok(runs.get(&id)?.target.clone()))?;
+        let target = (config.targets.iter())
+            .find(|t| t.name == name)
+            .with_context(|| format!("No target named {name}"))?
+            .clone();
+        ensure!(
+            !target.running(),
+            "Close the game first: {} is running",
+            target.name
         );
-        let done = built.and_then(|_| {
-            edit_history(|history| {
-                history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
-                history.install(Some(entry));
-                Ok(())
-            })
-            .map_err(|e| anyhow!(e))
-        });
-        changed(&app);
-        done
+        let args = target.launch_args(config.game.as_deref())?;
+        restyle(&app, &id, steps)?;
+        let save = edit(|runs| runs.lend(&config, &History::load()?, &id, Target::running))?;
+        let env = target.launch_env(save.as_deref())?;
+        target.claim_settings()?;
+        platform::open_game(&target.app, &args, &env, target.control.as_deref())
+            .with_context(|| format!("Couldn't open {}", target.app.display()))?;
+        let run = edit(|runs| Ok(runs.launched(&id)?.clone()))?;
+        let playing = target.clone();
+        zootr::turn::plays(config.turn.clone(), move || playing.running());
+        watch(app.clone(), id, target);
+        let _ = RunsChanged.emit(&app);
+        Ok(run)
     })
     .await
+}
+
+/// The runs changed with no command asked: a launched run's game quit.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct RunsChanged;
+
+impl tauri_specta::Event for RunsChanged {
+    const NAME: &'static str = "runs-changed";
+}
+
+/// Waits on its own thread for run `id`'s game on `target` to quit, then
+/// copies a swapped save back, marks the run played and tells the views.
+fn watch(app: AppHandle, id: String, target: Target) {
+    std::thread::spawn(move || {
+        zootr::turn::quits(|| target.running());
+        let returned = Config::load()
+            .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
+        if let Err(e) = returned {
+            log::warn!("Couldn't copy run {id}'s save back: {e:#}");
+        }
+        let _ = RunsChanged.emit(&app);
+    });
+}
+
+/// The app-start check: a save left in a swap target's folder is copied
+/// back to its run, and a swap cut off part-way is finished.
+pub(crate) fn check_loans() {
+    let checked = Config::load().and_then(|config| {
+        let history = History::load()?;
+        edit(|runs| runs.reconcile(&config, &history, Target::running))
+    });
+    if let Err(e) = checked {
+        log::warn!("Checking the runs' saves: {e:#}");
+    }
+}
+
+/// Installs run `id`'s seed onto its target in its draft's colors and
+/// audio, unless the target holds it so already.
+fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<()> {
+    let (entry, build, target) = read(|runs| {
+        let (entry, build) = runs.to_restyle(id, &History::load()?)?;
+        Ok((entry, build, runs.get(id)?.target.clone()))
+    })?;
+    let Build {
+        seed,
+        settings,
+        extras,
+    } = build;
+    let generating = app.state::<Generating>();
+    let built = generating.build(
+        steps,
+        seed,
+        &settings,
+        &extras,
+        Place::Reinstall,
+        Some(&target),
+    );
+    let done = built.and_then(|_| {
+        edit_history(|history| {
+            history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
+            history.install(Some(entry));
+            Ok(())
+        })
+        .map_err(|e| anyhow!(e))
+    });
+    changed(app);
+    done
 }
 
 /// Builds run `id`'s next seed and installs it onto its target, then

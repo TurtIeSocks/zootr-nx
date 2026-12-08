@@ -501,6 +501,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_generate,
             runs::run_reroll,
             runs::run_restyle,
+            runs::run_launch,
             app_log::app_log_state,
             app_log::app_log_write,
             checks::checks_state,
@@ -579,6 +580,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items::ItemsEvent,
             timeline::VisitEvent,
             archipelago::ApEvent,
+            runs::RunsChanged,
             ui::UiShared,
             pop_out::GameFrame,
             pop_out::Arranging,
@@ -689,6 +691,8 @@ pub fn run() -> tauri::Result<()> {
                     log::debug!("Map not read at startup: {e:#}");
                 }
             });
+            // A save a swap left in a target's folder goes back to its run.
+            std::thread::spawn(runs::check_loans);
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })
