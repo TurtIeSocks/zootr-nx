@@ -371,13 +371,6 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
-    // AP's own `random` in a YAML rolls the age, before the fill needs it.
-    (
-        "starting-age",
-        "random",
-        " Random rolls one from the seed, and opens the door and the forest whichever it rolls",
-        KEYS,
-    ),
     // Each shop's roll changes which slots are locations.
     (
         "shop-slots",
@@ -402,7 +395,26 @@ const SHOWN: &[(&str, &str)] = &[("enemies", "none")];
 /// AP's random before anything reads the settings, and the seed file
 /// carries the pick, so AP's fill and `ap open` deal the same. The export
 /// builds no seed for a rolled option: no rule or row ever reads it.
-pub const ROLLED: &[(&str, &str, &[&str])] = &[("fortress-keys", "mixed", &["rings", "singles"])];
+pub const ROLLED: &[(&str, &str, &[&str])] = &[
+    ("fortress-keys", "mixed", &["rings", "singles"]),
+    // What Random forces (the door and the forest) stays forced whichever
+    // age it rolls, as `settings::roll_age` does.
+    ("starting-age", "random", &["child", "adult"]),
+];
+
+/// Choice options whose name AP keeps for itself, with the name each
+/// takes: `random` in a YAML is AP's own pick among the others, which
+/// never forces what ours does (the door and the forest, either age).
+const RESERVED: &[(&str, &str)] = &[("random", "roll")];
+
+/// Choice option `option`'s name in AP: a YAML's spelling, a Python name.
+pub fn option_name(option: &str) -> String {
+    let named = RESERVED
+        .iter()
+        .find(|r| r.0 == option)
+        .map_or(option, |r| r.1);
+    named.replace('-', "_")
+}
 
 /// The options `option` of choice `id` rolls among, if the world rolls it.
 pub fn rolls(id: &str, option: &str) -> Option<&'static [&'static str]> {
@@ -520,6 +532,12 @@ mod tests {
     }
 
     #[test]
+    fn a_choice_option_takes_ap_s_spelling_and_never_its_random() {
+        assert_eq!(super::option_name("by-wallet"), "by_wallet");
+        assert_eq!(super::option_name("random"), "roll");
+    }
+
+    #[test]
     fn a_seed_file_still_at_a_rolled_option_is_named() {
         let at = |v: &str| crate::settings::Settings::from([("fortress-keys".into(), v.into())]);
         assert_eq!(
@@ -527,6 +545,12 @@ mod tests {
             Some("fortress-keys=mixed")
         );
         assert_eq!(unrolled(&at("rings")), None);
+        let age = |v: &str| crate::settings::Settings::from([("starting-age".into(), v.into())]);
+        assert_eq!(
+            unrolled(&age("random")).as_deref(),
+            Some("starting-age=random")
+        );
+        assert_eq!(unrolled(&age("adult")), None);
     }
 
     /// Every setting is offered or left out, never both, never neither.

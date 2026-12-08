@@ -32,6 +32,12 @@ skip-cutscenes = true
 starting-age = "adult"
 
 # Shopsanity with every shelf rolled by wallet: the world rolls each price.
+# Starting Age Random, which the world rolls, opening the door and the forest.
+[age-random]
+kakariko-gate = true
+skip-cutscenes = true
+starting-age = "random"
+
 [shop-prices]
 open-forest = true
 kakariko-gate = true

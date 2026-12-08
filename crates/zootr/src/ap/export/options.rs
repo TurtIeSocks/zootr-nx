@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::super::{JOINT, OPTIONS, SETS, described, offered, rolls};
+use super::super::{JOINT, OPTIONS, SETS, described, offered, option_name, rolls};
 use crate::settings::{Kind, SettingDef, schema};
 
 /// Each exposed option as AP builds it.
@@ -22,7 +22,10 @@ pub(super) fn options() -> Value {
                 "kind": "choice", "default": default,
                 "options": offered(&d.id, &d.kind)
                     .map(|o| {
-                        let mut row = json!({ "id": o.id, "label": o.label, "forces": o.forces });
+                        let mut row = json!({
+                            "id": o.id, "name": option_name(&o.id),
+                            "label": o.label, "forces": o.forces,
+                        });
                         if let Some(among) = rolls(&d.id, &o.id) {
                             row["rolls"] = json!(among);
                         }

@@ -31,12 +31,14 @@
       {
         "forces": [],
         "id": "closed",
-        "label": "Closed"
+        "label": "Closed",
+        "name": "closed"
       },
       {
         "forces": [],
         "id": "open",
-        "label": "Open"
+        "label": "Open",
+        "name": "open"
       }
     ]
   },
@@ -72,17 +74,20 @@
       {
         "forces": [],
         "id": "normal",
-        "label": "Normal"
+        "label": "Normal",
+        "name": "normal"
       },
       {
         "forces": [],
         "id": "fast",
-        "label": "Fast"
+        "label": "Fast",
+        "name": "fast"
       },
       {
         "forces": [],
         "id": "freed",
-        "label": "Freed"
+        "label": "Freed",
+        "name": "freed"
       }
     ]
   },
@@ -147,12 +152,14 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "shuffled",
-        "label": "Shuffled"
+        "label": "Shuffled",
+        "name": "shuffled"
       }
     ]
   },
@@ -173,32 +180,38 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "cheap-balanced",
-        "label": "Cheap Balanced"
+        "label": "Cheap Balanced",
+        "name": "cheap_balanced"
       },
       {
         "forces": [],
         "id": "balanced",
-        "label": "Balanced"
+        "label": "Balanced",
+        "name": "balanced"
       },
       {
         "forces": [],
         "id": "fixed",
-        "label": "Fixed"
+        "label": "Fixed",
+        "name": "fixed"
       },
       {
         "forces": [],
         "id": "range",
-        "label": "Range"
+        "label": "Range",
+        "name": "range"
       },
       {
         "forces": [],
         "id": "by-wallet",
-        "label": "Set By Wallet"
+        "label": "Set By Wallet",
+        "name": "by_wallet"
       }
     ]
   },
@@ -303,42 +316,50 @@
       {
         "forces": [],
         "id": "1",
-        "label": "1"
+        "label": "1",
+        "name": "1"
       },
       {
         "forces": [],
         "id": "2",
-        "label": "2"
+        "label": "2",
+        "name": "2"
       },
       {
         "forces": [],
         "id": "3",
-        "label": "3"
+        "label": "3",
+        "name": "3"
       },
       {
         "forces": [],
         "id": "4",
-        "label": "4"
+        "label": "4",
+        "name": "4"
       },
       {
         "forces": [],
         "id": "5",
-        "label": "5"
+        "label": "5",
+        "name": "5"
       },
       {
         "forces": [],
         "id": "6",
-        "label": "6"
+        "label": "6",
+        "name": "6"
       },
       {
         "forces": [],
         "id": "7",
-        "label": "7"
+        "label": "7",
+        "name": "7"
       },
       {
         "forces": [],
         "id": "8",
-        "label": "8 (every slot)"
+        "label": "8 (every slot)",
+        "name": "8"
       }
     ]
   },
@@ -359,32 +380,38 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "cheap-balanced",
-        "label": "Cheap Balanced"
+        "label": "Cheap Balanced",
+        "name": "cheap_balanced"
       },
       {
         "forces": [],
         "id": "balanced",
-        "label": "Balanced"
+        "label": "Balanced",
+        "name": "balanced"
       },
       {
         "forces": [],
         "id": "fixed",
-        "label": "Fixed"
+        "label": "Fixed",
+        "name": "fixed"
       },
       {
         "forces": [],
         "id": "range",
-        "label": "Range"
+        "label": "Range",
+        "name": "range"
       },
       {
         "forces": [],
         "id": "by-wallet",
-        "label": "Set By Wallet"
+        "label": "Set By Wallet",
+        "name": "by_wallet"
       }
     ]
   },
@@ -518,32 +545,38 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "start",
-        "label": "Start with them"
+        "label": "Start with them",
+        "name": "start"
       },
       {
         "forces": [],
         "id": "own-dungeon",
-        "label": "Own Dungeon"
+        "label": "Own Dungeon",
+        "name": "own_dungeon"
       },
       {
         "forces": [],
         "id": "any-dungeon",
-        "label": "Any Dungeon"
+        "label": "Any Dungeon",
+        "name": "any_dungeon"
       },
       {
         "forces": [],
         "id": "overworld",
-        "label": "Overworld"
+        "label": "Overworld",
+        "name": "overworld"
       },
       {
         "forces": [],
         "id": "anywhere",
-        "label": "Anywhere"
+        "label": "Anywhere",
+        "name": "anywhere"
       }
     ]
   },
@@ -557,22 +590,26 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "start",
-        "label": "Start with them"
+        "label": "Start with them",
+        "name": "start"
       },
       {
         "forces": [],
         "id": "rings",
-        "label": "Key rings"
+        "label": "Key rings",
+        "name": "rings"
       },
       {
         "forces": [],
         "id": "singles",
-        "label": "Keysanity"
+        "label": "Keysanity",
+        "name": "singles"
       }
     ]
   },
@@ -586,17 +623,20 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "start",
-        "label": "Start with them"
+        "label": "Start with them",
+        "name": "start"
       },
       {
         "forces": [],
         "id": "shuffled",
-        "label": "Shuffled"
+        "label": "Shuffled",
+        "name": "shuffled"
       }
     ]
   },
@@ -611,27 +651,32 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "start",
-        "label": "Start with them"
+        "label": "Start with them",
+        "name": "start"
       },
       {
         "forces": [],
         "id": "rings",
-        "label": "Key rings"
+        "label": "Key rings",
+        "name": "rings"
       },
       {
         "forces": [],
         "id": "singles",
-        "label": "Keysanity"
+        "label": "Keysanity",
+        "name": "singles"
       },
       {
         "forces": [],
         "id": "mixed",
         "label": "Rings or Keysanity",
+        "name": "mixed",
         "rolls": [
           "rings",
           "singles"
@@ -649,17 +694,20 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "shuffled",
-        "label": "Shuffled"
+        "label": "Shuffled",
+        "name": "shuffled"
       },
       {
         "forces": [],
         "id": "pouches",
-        "label": "Pouches"
+        "label": "Pouches",
+        "name": "pouches"
       }
     ]
   },
@@ -673,17 +721,20 @@
       {
         "forces": [],
         "id": "bomb-bag",
-        "label": "The bomb bag's"
+        "label": "The bomb bag's",
+        "name": "bomb_bag"
       },
       {
         "forces": [],
         "id": "free",
-        "label": "Their own, 40"
+        "label": "Their own, 40",
+        "name": "free"
       },
       {
         "forces": [],
         "id": "bag",
-        "label": "Bombchu Bags"
+        "label": "Bombchu Bags",
+        "name": "bag"
       }
     ]
   },
@@ -704,17 +755,20 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "small",
-        "label": "All small"
+        "label": "All small",
+        "name": "small"
       },
       {
         "forces": [],
         "id": "matches",
-        "label": "Matches contents"
+        "label": "Matches contents",
+        "name": "matches"
       }
     ]
   },
@@ -763,17 +817,20 @@
       {
         "forces": [],
         "id": "off",
-        "label": "Off"
+        "label": "Off",
+        "name": "off"
       },
       {
         "forces": [],
         "id": "one-time",
-        "label": "One-Time Only"
+        "label": "One-Time Only",
+        "name": "one_time"
       },
       {
         "forces": [],
         "id": "all",
-        "label": "All"
+        "label": "All",
+        "name": "all"
       }
     ]
   },
@@ -843,22 +900,26 @@
       {
         "forces": [],
         "id": "off",
-        "label": "Off"
+        "label": "Off",
+        "name": "off"
       },
       {
         "forces": [],
         "id": "some",
-        "label": "Some (1 in 10)"
+        "label": "Some (1 in 10)",
+        "name": "some"
       },
       {
         "forces": [],
         "id": "lots",
-        "label": "Lots (half)"
+        "label": "Lots (half)",
+        "name": "lots"
       },
       {
         "forces": [],
         "id": "mayhem",
-        "label": "Mayhem (all junk)"
+        "label": "Mayhem (all junk)",
+        "name": "mayhem"
       }
     ]
   },
@@ -872,22 +933,26 @@
       {
         "forces": [],
         "id": "similar",
-        "label": "Similar"
+        "label": "Similar",
+        "name": "similar"
       },
       {
         "forces": [],
         "id": "misspelled",
-        "label": "Misspelled"
+        "label": "Misspelled",
+        "name": "misspelled"
       },
       {
         "forces": [],
         "id": "identical",
-        "label": "Identical"
+        "label": "Identical",
+        "name": "identical"
       },
       {
         "forces": [],
         "id": "revealed",
-        "label": "Revealed"
+        "label": "Revealed",
+        "name": "revealed"
       }
     ]
   },
@@ -985,18 +1050,20 @@
       {
         "forces": [],
         "id": "glitchless",
-        "label": "Glitchless"
+        "label": "Glitchless",
+        "name": "glitchless"
       },
       {
         "forces": [],
         "id": "no-logic",
-        "label": "No logic"
+        "label": "No logic",
+        "name": "no_logic"
       }
     ]
   },
   {
     "default": "child",
-    "description": "How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult.",
+    "description": "How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest whichever it rolls",
     "id": "starting-age",
     "kind": "choice",
     "label": "Starting Age",
@@ -1004,7 +1071,8 @@
       {
         "forces": [],
         "id": "child",
-        "label": "Child"
+        "label": "Child",
+        "name": "child"
       },
       {
         "forces": [
@@ -1012,7 +1080,21 @@
           "open-forest"
         ],
         "id": "adult",
-        "label": "Adult"
+        "label": "Adult",
+        "name": "adult"
+      },
+      {
+        "forces": [
+          "door-of-time=open",
+          "open-forest"
+        ],
+        "id": "random",
+        "label": "Random",
+        "name": "roll",
+        "rolls": [
+          "child",
+          "adult"
+        ]
       }
     ]
   },
@@ -1026,17 +1108,20 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "six-medallions",
-        "label": "Six Medallions"
+        "label": "Six Medallions",
+        "name": "six_medallions"
       },
       {
         "forces": [],
         "id": "open",
-        "label": "Open"
+        "label": "Open",
+        "name": "open"
       }
     ]
   },
@@ -1050,12 +1135,14 @@
       {
         "forces": [],
         "id": "all-six",
-        "label": "All Six"
+        "label": "All Six",
+        "name": "all_six"
       },
       {
         "forces": [],
         "id": "done",
-        "label": "Done"
+        "label": "Done",
+        "name": "done"
       }
     ]
   },
@@ -1077,17 +1164,20 @@
       {
         "forces": [],
         "id": "off",
-        "label": "Off"
+        "label": "Off",
+        "name": "off"
       },
       {
         "forces": [],
         "id": "always",
-        "label": "Always"
+        "label": "Always",
+        "name": "always"
       },
       {
         "forces": [],
         "id": "after-morpha",
-        "label": "After Morpha"
+        "label": "After Morpha",
+        "name": "after_morpha"
       }
     ]
   },
@@ -1115,32 +1205,38 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "cheap-balanced",
-        "label": "Cheap Balanced"
+        "label": "Cheap Balanced",
+        "name": "cheap_balanced"
       },
       {
         "forces": [],
         "id": "balanced",
-        "label": "Balanced"
+        "label": "Balanced",
+        "name": "balanced"
       },
       {
         "forces": [],
         "id": "fixed",
-        "label": "Fixed"
+        "label": "Fixed",
+        "name": "fixed"
       },
       {
         "forces": [],
         "id": "range",
-        "label": "Range"
+        "label": "Range",
+        "name": "range"
       },
       {
         "forces": [],
         "id": "by-wallet",
-        "label": "Set By Wallet"
+        "label": "Set By Wallet",
+        "name": "by_wallet"
       }
     ]
   },
@@ -1231,12 +1327,14 @@
       {
         "forces": [],
         "id": "vanilla",
-        "label": "Vanilla"
+        "label": "Vanilla",
+        "name": "vanilla"
       },
       {
         "forces": [],
         "id": "none",
-        "label": "None"
+        "label": "None",
+        "name": "none"
       }
     ]
   },
@@ -1278,22 +1376,26 @@
       {
         "forces": [],
         "id": "off",
-        "label": "Off"
+        "label": "Off",
+        "name": "off"
       },
       {
         "forces": [],
         "id": "always",
-        "label": "Always"
+        "label": "Always",
+        "name": "always"
       },
       {
         "forces": [],
         "id": "agony-stone",
-        "label": "With the Echo Gem"
+        "label": "With the Echo Gem",
+        "name": "agony_stone"
       },
       {
         "forces": [],
         "id": "mask-truth",
-        "label": "With the Mask of Truth"
+        "label": "With the Mask of Truth",
+        "name": "mask_truth"
       }
     ]
   },

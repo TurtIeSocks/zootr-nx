@@ -1,18 +1,19 @@
 from test.bases import WorldTestBase
 
 from ..exported import OPTIONS
-from ..options import attr
 from ..output import GAME
 
 
 def ap_value(setting: str, value):
     """A setting's value as its AP option takes it: a toggle's or a
-    number's as is, a choice's option id as an attribute name, a set's ids
+    number's as is, a choice's option by its AP name, a set's ids
     as labels."""
     entry = next(e for e in OPTIONS if e["id"] == setting)
     if entry["kind"] == "set":
         return [o["label"] for o in entry["options"] if o["id"] in value]
-    return value if entry["kind"] in ("toggle", "number") else attr(value)
+    if entry["kind"] in ("toggle", "number"):
+        return value
+    return next(o["name"] for o in entry["options"] if o["id"] == value)
 
 
 class ZnxTestBase(WorldTestBase):
