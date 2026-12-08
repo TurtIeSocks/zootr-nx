@@ -1026,6 +1026,11 @@
   },
   {
     "class": "progression",
+    "id": 220,
+    "name": "Roc's Feather"
+  },
+  {
+    "class": "progression",
     "id": 23,
     "name": "Progressive Bomb Bag"
   },

@@ -5,8 +5,10 @@
 //! location id is ticked by the same flag. [`AP_COMPAT`] is its version.
 //!
 //! `testdata/compat.json` keeps the contract as [`AP_COMPAT`] last saw it.
-//! A change to the contract fails its tests until the version goes up and
-//! `zootr ap compat --write` saves it again, which refuses without the bump.
+//! A change to the contract fails its tests until `zootr ap compat --write`
+//! saves it again, which refuses unless the version is past the last
+//! release's (`testdata/released.json`): one bump a release, however many
+//! changes go into it.
 //! Only the settings part reads without the dump: items and the goal go by
 //! game names, and the checks build a seed. A PR checks the settings, and
 //! the rest is checked after the merge.
@@ -79,15 +81,20 @@ impl Contract {
     }
 
     /// `now` to save over `self`, or `None` when nothing changed. Refuses a
-    /// changed contract under the version `self` was saved with.
-    fn refresh(&self, now: Self) -> Result<Option<Self>> {
+    /// changed contract under the version the last release shipped,
+    /// `released`, and a version going back.
+    fn refresh(&self, now: Self, released: u32) -> Result<Option<Self>> {
         if *self == now {
             return Ok(None);
         }
         ensure!(
-            now.compat > self.compat,
-            "the AP contract changed: bump AP_COMPAT in ap/mod.rs past {} first",
+            now.compat >= self.compat,
+            "AP_COMPAT went back below {}, the contract's",
             self.compat
+        );
+        ensure!(
+            now.compat > released,
+            "the AP contract changed: bump AP_COMPAT in ap/mod.rs past {released}, the last release's, first"
         );
         Ok(Some(now))
     }
@@ -158,14 +165,28 @@ fn checks(romfs: &Romfs) -> Result<BTreeMap<u64, String>> {
         .collect())
 }
 
+/// The AP contract the last release shipped, as `testdata/released.json`
+/// keeps it (RELEASING.md refreshes it with each release).
+fn released() -> Result<u32> {
+    #[derive(Deserialize)]
+    struct Released {
+        compat: u32,
+    }
+    let path = snapshot().with_file_name("released.json");
+    let text =
+        std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    Ok(serde_json::from_str::<Released>(&text)?.compat)
+}
+
 /// Save the contract this build keeps over `testdata/compat.json`. Refuses
-/// a changed one until [`AP_COMPAT`] goes up. Whether it changed.
+/// a changed one until [`AP_COMPAT`] is past the last release's. Whether
+/// it changed.
 pub fn write(romfs: &Romfs) -> Result<bool> {
     let path = snapshot();
     let text =
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
     let kept: Contract = serde_json::from_str(&text)?;
-    let Some(now) = kept.refresh(Contract::now(romfs)?)? else {
+    let Some(now) = kept.refresh(Contract::now(romfs)?, released()?)? else {
         return Ok(false);
     };
     std::fs::write(&path, serde_json::to_string_pretty(&now)? + "\n")
@@ -205,8 +226,8 @@ mod tests {
 
     #[test]
     fn a_changed_contract_is_saved_only_under_a_new_version() {
-        let kept = Contract {
-            compat: 3,
+        let at = |compat| Contract {
+            compat,
             ..Default::default()
         };
         let changed = |compat| Contract {
@@ -214,26 +235,37 @@ mod tests {
             save: BTreeMap::from([("FakeInt".into(), "#00000001".into())]),
             ..Default::default()
         };
-        assert!(
-            kept.refresh(Contract {
-                compat: 3,
-                ..Default::default()
-            })
-            .unwrap()
-            .is_none()
-        );
-        let refused = kept.refresh(changed(3)).unwrap_err().to_string();
+        // Released at 3: a change needs 4.
+        assert!(at(3).refresh(at(3), 3).unwrap().is_none());
+        let refused = at(3).refresh(changed(3), 3).unwrap_err().to_string();
         assert!(refused.contains("past 3"), "{refused}");
-        assert_eq!(kept.refresh(changed(4)).unwrap(), Some(changed(4)));
+        assert_eq!(at(3).refresh(changed(4), 3).unwrap(), Some(changed(4)));
         // A bump alone saves too.
-        assert!(
-            kept.refresh(Contract {
-                compat: 4,
-                ..Default::default()
-            })
-            .unwrap()
-            .is_some()
-        );
+        assert!(at(3).refresh(at(4), 3).unwrap().is_some());
+    }
+
+    /// One bump a release: 4 is unreleased, so another change saves under
+    /// it, never under a version going back.
+    #[test]
+    fn an_unreleased_contract_changes_without_another_bump() {
+        let changed = |compat| Contract {
+            compat,
+            save: BTreeMap::from([("FakeInt".into(), "#00000001".into())]),
+            ..Default::default()
+        };
+        let kept = Contract {
+            compat: 4,
+            ..Default::default()
+        };
+        assert_eq!(kept.refresh(changed(4), 3).unwrap(), Some(changed(4)));
+        let back = kept.refresh(changed(3), 2).unwrap_err().to_string();
+        assert!(back.contains("back below 4"), "{back}");
+    }
+
+    #[test]
+    fn the_last_release_s_contract_is_read() {
+        assert!(released().unwrap() >= 1);
+        assert!(released().unwrap() <= AP_COMPAT);
     }
 
     #[test]

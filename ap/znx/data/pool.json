@@ -4108,6 +4108,19 @@
       ],
       "count": 0,
       "item": "Mask of Truth"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-jump"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Roc's Feather"
     }
   ],
   "shares": {

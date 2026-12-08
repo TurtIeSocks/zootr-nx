@@ -71,7 +71,9 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
 6. Refresh `crates/zootr/src/ap/testdata/released.json`, which the
    `ap::released` test holds the world's ids to: each check's name from
    `world.json` and each item's name and class from `items.json`, as the
-   tag has them (`git show vX.Y.Z:ap/znx/data/...`).
+   tag has them (`git show vX.Y.Z:ap/znx/data/...`), and its `compat`
+   from `world.json`. `zootr ap compat --write` asks for a bump only past
+   that one, so a release bumps `AP_COMPAT` once.
 
 Publishing is what tells running copies of the app. Each one asks GitHub
 for the latest release at launch and every 6 hours, and shows its notes
