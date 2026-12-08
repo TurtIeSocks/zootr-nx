@@ -135,6 +135,21 @@ impl Runs {
         failed.map_or(Ok(()), Err)
     }
 
+    /// Where run `id`'s save is now: its target's folder while a loan
+    /// there names it, filled, else its own.
+    pub fn save_now(&self, config: &Config, id: &str) -> Result<PathBuf> {
+        let run = self.get(id)?;
+        let lent = find(config, &run.target).ok().and_then(|target| {
+            let folder = swapped(target)?;
+            let loans = Loans::read(&self.dir).ok()?;
+            let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
+            let mut held = sharing.filter_map(|t| loans.get(&t.name));
+            held.any(|l| l.run == run.id && l.filled)
+                .then(|| folder.to_owned())
+        });
+        Ok(lent.unwrap_or_else(|| self.save_dir(run)))
+    }
+
     /// The target whose running game holds run `run`'s save: one whose
     /// folder a loan names it in.
     pub(super) fn on_loan(
@@ -541,6 +556,24 @@ mod tests {
             .collect();
         all.sort();
         all
+    }
+
+    #[test]
+    fn a_runs_save_is_the_targets_folder_while_on_loan() {
+        let dir = scratch::dir("zootr-swap-save-now");
+        let (config, mut runs, folder) = setup(&dir);
+        let (a, b) = (
+            new(&mut runs, &config, "FakeTarget"),
+            new(&mut runs, &config, "FakeTarget"),
+        );
+        assert_eq!(runs.save_now(&config, &a).unwrap(), save(&runs, &a));
+        lend(&mut runs, &config, &a).unwrap();
+        assert_eq!(runs.save_now(&config, &a).unwrap(), folder);
+        assert_eq!(runs.save_now(&config, &b).unwrap(), save(&runs, &b));
+        lend(&mut runs, &config, &b).unwrap();
+        assert_eq!(runs.save_now(&config, &a).unwrap(), save(&runs, &a));
+        assert_eq!(runs.save_now(&config, &b).unwrap(), folder);
+        assert!(runs.save_now(&config, "0").is_err());
     }
 
     #[test]
