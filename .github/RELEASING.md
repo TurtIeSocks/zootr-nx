@@ -55,7 +55,11 @@ Commit messages pick the version, and `CHANGELOG.md` writes itself.
    and green checks merge it. A merge to `main` in the meantime
    refreshes the PR and starts its CI again, with auto-merge still on.
    If no checks start, run the CI workflow by hand on the `release`
-   branch, from the Actions tab. The merge tags `vX.Y.Z` and calls
+   branch, from the Actions tab. If the PR still reads blocked with
+   every check green, its `pull_request` CI run is held for approval
+   (the release branch is pushed by GITHUB_TOKEN): the dispatch's checks
+   don't count for the merge, so approve the held run
+   (`gh api -X POST repos/OWNER/REPO/actions/runs/ID/approve`). The merge tags `vX.Y.Z` and calls
    `release.yml` with the tag, which builds every platform into a draft
    with the changelog section as its notes.
 4. Each platform builds on its own, and a failed one doesn't stop the
