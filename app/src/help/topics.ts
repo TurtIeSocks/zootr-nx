@@ -81,9 +81,9 @@ export const TOPICS = {
   drift: {
     title: "Changes",
     body: [
-      "Settings save as you change them. The game changes only when you Generate & Install.",
-      "Changes count from the last seed you made, colors, music and pins included. An Archipelago slot doesn't count.",
-      "When only colors or music changed, Apply to Installed Seed paints the seed you have again, with the same shuffle.",
+      "Settings save as you change them. The game changes only when you generate a new seed.",
+      "In a playthrough, changes count from its seed, colors, music and pins included. The defaults for new playthroughs have no seed to count from.",
+      "Once the playthrough has started, only colors and music can change, and Apply to This Run paints its seed again, with the same shuffle.",
     ],
   },
   plando: {

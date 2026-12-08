@@ -49,7 +49,7 @@ import {
   useDrifted,
   useDriftFrom,
   useDriftSettings,
-} from "@/stores/seeds";
+} from "@/stores/scope-drift";
 
 /** Props for {@link SettingRow}. */
 export interface SettingRowProps {

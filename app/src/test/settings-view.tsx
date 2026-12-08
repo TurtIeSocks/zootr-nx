@@ -1,14 +1,22 @@
 /** The settings view's test kit: settings in the shapes the view takes,
  * and the view rendered over them with its stores set. */
 import { render } from "@testing-library/react";
-import { vi } from "vitest";
-import { commands, type SettingDef, type Summary } from "@/bindings";
+import { type Mock, vi } from "vitest";
+import {
+  commands,
+  type RunRow,
+  type SettingDef,
+  type Summary,
+} from "@/bindings";
 import { type FullConfig, full, type Settings } from "@/lib/config";
+import { ScopeContext, scopeOf } from "@/lib/scope";
 import { SettingsView } from "@/settings/settings-view";
 import { useConfig } from "@/stores/config";
+import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
-import { summary, toggleDef } from "@/test/fixtures";
+import { runRow, summary, toggleDef } from "@/test/fixtures";
 
 export const toggle = (
   id: string,
@@ -54,6 +62,7 @@ export function show({
   settings = {},
   section = "General",
   seed = null,
+  state = "ready",
   older = [],
   devTools = false,
   config = {},
@@ -61,16 +70,41 @@ export function show({
   defs?: SettingDef[];
   settings?: Settings;
   section?: string;
+  /** The seed of the run the page is in: with none the page is Global's,
+   * the defaults for new runs. */
   seed?: Summary | null;
+  /** Where the run stands, with a seed. */
+  state?: RunRow["state"];
   /** History's other seeds, newest first. */
   older?: Summary[];
   devTools?: boolean;
   /** The rest of the config: the panes' drafts. */
   config?: Parameters<typeof full>[0];
-} = {}) {
+} = {}): Mock<typeof commands.setConfig> {
   const setConfig = vi
     .spyOn(commands, "setConfig")
     .mockResolvedValue({ status: "ok", data: [] });
+  // What a draft change saved, whether the config or the run's draft.
+  const onChange = vi.fn<(saved: unknown) => unknown>();
+  const row = seed ? runRow({}, { state, seed }) : undefined;
+  if (row) {
+    vi.spyOn(commands, "runSaveDraft").mockImplementation(async (_, d) => {
+      onChange(d);
+      return { status: "ok", data: null };
+    });
+    useRuns.setState({ rows: [row], loaded: true });
+    useRunDrafts.setState({
+      drafts: {
+        [row.run.id]: fullDraft({
+          settings,
+          ...(config.place && { place: config.place }),
+          ...(config.colors && { colors: config.colors }),
+          ...(config.audio && { audio: config.audio }),
+        }),
+      },
+    });
+    useRoute.setPath("run", row.run.id);
+  }
   useConfig.setPath("schema", defs);
   useConfig.setPath(
     "config",
@@ -83,10 +117,14 @@ export function show({
     entries: [...(seed ? [seed] : []), ...older],
   });
   useRoute.setPath("section", section);
-  render(<SettingsView />);
-  return setConfig;
+  render(
+    <ScopeContext.Provider value={scopeOf(row?.run.id ?? null)}>
+      <SettingsView />
+    </ScopeContext.Provider>,
+  );
+  return row ? (onChange as unknown as typeof setConfig) : setConfig;
 }
 
 /** The settings last saved. */
-export const saved = (setConfig: ReturnType<typeof show>) =>
-  (setConfig.mock.lastCall?.[0] as FullConfig | undefined)?.settings;
+export const saved = (onChange: ReturnType<typeof show>) =>
+  (onChange.mock.lastCall?.[0] as FullConfig | undefined)?.settings;

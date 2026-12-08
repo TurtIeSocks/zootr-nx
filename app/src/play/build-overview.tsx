@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 import type { RunRow } from "@/bindings";
-import { DriftReview, type DriftView } from "@/components/drift-review";
+import { DriftReview } from "@/components/drift-review";
 import { Help } from "@/components/help";
 import { SearchInput } from "@/components/search-input";
 import { SwitchField } from "@/components/toggle-field";
@@ -16,7 +16,7 @@ import { APP_FIELDS } from "@/settings/app-fields";
 import { modName } from "@/settings/mods";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
-import { driftWords } from "@/stores/seeds";
+import { type DriftView, driftWords } from "@/stores/scope-drift";
 
 /** What the run builds with, or built with once it started: a tile per
  * settings group, then the extras. Unstarted, a tile opens its page and the

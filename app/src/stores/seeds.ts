@@ -13,21 +13,18 @@ import {
   type Status,
   type Step,
   type StepEvent,
-  type Summary,
   type View,
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
-import { blocked, noDump, type Settings, unbuildable } from "@/lib/config";
+import { blocked, noDump, unbuildable } from "@/lib/config";
 import {
   NO_PANES,
   named,
-  type PaneChange,
   paneChanges,
   resetPane,
   type Source,
 } from "@/lib/drift";
-import { count } from "@/lib/format";
-import { type Change, settingsChanges } from "@/lib/settings";
+import { settingsChanges } from "@/lib/settings";
 import { logError, toast } from "@/lib/toast";
 import { useConfig } from "@/stores/config";
 import { saveDraft, useDraft } from "@/stores/draft";
@@ -92,12 +89,6 @@ interface Seeds {
   unbuildable: string;
   /** A target's game is running. */
   running: boolean;
-  /** The settings that differ from the installed seed's, or from the
-   * defaults with none installed. */
-  drift: Change[];
-  /** The palettes, pools, tracks and pins that differ from the same seed's,
-   * or from none set with none installed. */
-  paneDrift: PaneChange[];
   /** The running or last generate run's steps, or null before the first. */
   steps: Steps | null;
   /** A seed is being generated, so it can be stopped. */
@@ -124,8 +115,6 @@ export const useSeeds = create<Seeds>()(
       blocked: "",
       unbuildable: "",
       running: false,
-      drift: [],
-      paneDrift: [],
       steps: null,
       generating: false,
       stopping: false,
@@ -136,35 +125,9 @@ export const useSeeds = create<Seeds>()(
   ),
 );
 
-/** The seed `drift` is measured from: the installed one, unless it's an
- * Archipelago slot, whose settings came with its file. Then the newest
- * standard seed, or null for the defaults. */
-function driftBase({ installed, entries }: View): Summary | null {
-  if (!installed?.ap_slot) return installed;
-  return entries.find((e) => !e.ap_slot) ?? null;
-}
-
-/** The seed `drift` is measured from, or null for the defaults. */
-export const useDriftBase = () => useSeeds((s) => driftBase(s.history));
-
 /** Whether the target named `name` is running. */
 export const useTargetRunning = (name: string | undefined) =>
   useSeeds((s) => s.status.targets.some((t) => t.name === name && t.running));
-
-/** No settings: the defaults, as a base that keeps its identity. */
-const NONE: Settings = {};
-
-/** The settings `drift` is measured from, `{}` for the defaults. */
-export const useDriftSettings = () =>
-  useSeeds((s) => driftBase(s.history)?.settings ?? NONE);
-
-/** Whether setting `id` is in `drift`: what a change dot marks. */
-export const useDrifted = (id: string) =>
-  useSeeds((s) => s.drift.some((c) => c.def.id === id));
-
-/** Whether group `name` holds a setting in `drift`. */
-export const useGroupDrifted = (name: string) =>
-  useSeeds((s) => s.drift.some((c) => c.def.group === name));
 
 /** How many settings and pane entries differ from the draft `source` keeps:
  * what its row shows, over the panes it names. Worked out in the row, only
@@ -181,48 +144,19 @@ export function useDiffCount(source: Source) {
   );
 }
 
-/** What `drift` is measured from, as `useDriftFrom` words it. */
-export const DEFAULTS_FROM = "the default settings";
-
-/** "since" a seed, "from" the defaults. */
-export const driftSince = (from: string) =>
-  from === DEFAULTS_FROM ? "from" : "since";
-
-/** How many changes, and from what: "3 changes since the last seed". */
-export const driftWords = (n: number, from: string) =>
-  `${count(n, "change")} ${driftSince(from)} ${from}`;
-
-/** How many settings and pane entries drift holds. */
-export const useDriftCount = () =>
-  useSeeds((s) => s.drift.length + s.paneDrift.length);
-
-/** The drift count in words, as the drift bar and Play's pill say it. */
-export const useDriftWords = () => driftWords(useDriftCount(), useDriftFrom());
-
-/** What `drift` is measured from, for its wording. */
-export const useDriftFrom = () =>
-  useSeeds((s) => (driftBase(s.history) ? "the last seed" : DEFAULTS_FROM));
-
-/** Works out `blocked`, `running`, `drift` and `paneDrift` from status,
- * history and the config. */
+/** Works out `blocked`, `unbuildable` and `running` from status and the
+ * config. */
 function derive() {
-  const { schema, config } = useConfig.getState();
-  const { status, history } = useSeeds.getState();
+  const { config } = useConfig.getState();
+  const { status } = useSeeds.getState();
   useSeeds.setPath("blocked", blocked(status, config));
   useSeeds.setPath("unbuildable", unbuildable(status, config));
   useSeeds.setPath(
     "running",
     status.targets.some((t) => t.running),
   );
-  const base = driftBase(history);
-  useSeeds.setPath(
-    "drift",
-    keep(settingsChanges(schema, base?.settings ?? {}, config.settings)),
-  );
-  useSeeds.setPath("paneDrift", keep(paneChanges(base ?? NO_PANES, config)));
 }
 useSeeds.subscribePath("status", derive);
-useSeeds.subscribePath("history", derive);
 useConfig.subscribePath("schema", derive);
 useConfig.subscribePath("config", derive);
 
@@ -424,12 +358,6 @@ export async function refreshAp() {
   if (await install(id, true)) return;
   throw new Error(lastFailure ?? "The reinstall was stopped");
 }
-/** Installs the installed seed again in the Colors and Audio drafts: the
- * same shuffle, painted and scored again. */
-export const applyCosmetics = () =>
-  run(() =>
-    stepping((steps) => call(commands.applyCosmetics(steps)), { total: 1 }),
-  );
 /** Rebuilds a target's game, its output in the step log, and says whether
  * it finished rather than stopped. Throws why it failed, or why the build
  * still lacks the installed hook patch. */

@@ -1,11 +1,10 @@
 import { useMemo } from "react";
 import type { RunRow } from "@/bindings";
-import type { DriftView } from "@/components/drift-review";
 import { NO_PANES, paneChanges } from "@/lib/drift";
 import { settingsChanges } from "@/lib/settings";
 import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
-import { DEFAULTS_FROM } from "@/stores/seeds";
+import { DEFAULTS_FROM, type DriftView } from "@/stores/scope-drift";
 
 /** What the open run's draft differs from its seed in, or from the defaults
  * while it has none. Worked out where it shows, beside the installed seed's
