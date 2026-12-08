@@ -1,6 +1,9 @@
 //! The settings that pick one of several values.
 
 use clap::ValueEnum;
+use serde_json::Value;
+
+use super::Settings;
 
 /// How big each chest is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
@@ -695,4 +698,22 @@ impl EnemyOdds {
             Self::Uniform => "Uniform",
         }
     }
+}
+
+/// The word carrying part `n` (from 1) of choice `id`'s roll: Mixed
+/// keys' dungeon `n`, Random slots' shop `n`. A seed takes a carried part
+/// over its own roll, so the Archipelago world can roll them.
+pub fn part(id: &str, n: usize) -> String {
+    format!("{id}@{n}")
+}
+
+/// Each of `id`'s `N` parts as `settings` carry them.
+pub(super) fn carried<T: ValueEnum, const N: usize>(
+    settings: &Settings,
+    id: &str,
+) -> [Option<T>; N] {
+    std::array::from_fn(|i| {
+        let value = settings.get(&part(id, i + 1)).and_then(Value::as_str)?;
+        T::from_str(value, false).ok()
+    })
 }

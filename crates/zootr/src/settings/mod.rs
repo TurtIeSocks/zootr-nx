@@ -26,7 +26,7 @@ pub use asked::{Asked, favorite, list_names, option_names, read_options, setting
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, Enemies, EnemyOdds, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys,
-    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
 };
 pub use fit::{barred, fit_bottles, fit_start};
 pub use layout::{GROUPS, Place, group, place};
@@ -497,21 +497,6 @@ pub const HIVES: &str = "hives";
 pub const COWS: &str = "cows";
 pub(crate) const FISHSANITY: &str = "fishsanity";
 pub const KEYS: &str = "keys";
-
-/// The word carrying part `n` (from 1) of choice `id`'s roll: Mixed
-/// keys' dungeon `n`, Random slots' shop `n`. A seed takes a carried part
-/// over its own roll, so the Archipelago world can roll them.
-pub fn part(id: &str, n: usize) -> String {
-    format!("{id}@{n}")
-}
-
-/// Each of `id`'s `N` parts as `settings` carry them.
-fn carried<T: ValueEnum, const N: usize>(settings: &Settings, id: &str) -> [Option<T>; N] {
-    std::array::from_fn(|i| {
-        let value = settings.get(&part(id, i + 1)).and_then(Value::as_str)?;
-        T::from_str(value, false).ok()
-    })
-}
 pub(crate) const BOSS_KEYS: &str = "boss-keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";

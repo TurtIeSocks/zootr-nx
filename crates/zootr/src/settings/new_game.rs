@@ -1,6 +1,7 @@
 //! What a seed's settings do to a new save: [`NewGame`], read from the
 //! settings by id.
 
+use super::choices::carried;
 use super::*;
 use crate::world::Era;
 
