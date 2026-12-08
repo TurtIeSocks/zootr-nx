@@ -92,9 +92,15 @@ impl Runs {
     /// Wipes run `id`'s save for a reroll: it moves to `save-wiped` in the
     /// run's folder, in place of the last reroll's, and a fresh save keeps
     /// only the options and account. The run is no longer started.
-    /// Refused while its target's game runs.
+    /// Refused while its target's game runs, and for an Archipelago run,
+    /// whose seed is the multiworld's.
     pub fn wipe(&mut self, config: &Config, id: &str) -> Result<()> {
         let run = self.get(id)?.clone();
+        ensure!(
+            run.kind == Kind::Standard,
+            "{}'s seed is its Archipelago file's: make a new run for another",
+            run.name
+        );
         let target = find(config, &run.target)?;
         ensure!(
             !target.running(),
@@ -283,6 +289,12 @@ mod tests {
         runs.wipe(&config, &run.id).unwrap();
         assert_eq!(read(&wiped).unwrap(), "second", "the last one only");
         assert!(!wiped.with_extension("old").exists());
+        runs.get_mut(&run.id).unwrap().kind = Kind::Ap {
+            file: "/fake/seed.apznx".into(),
+        };
+        slot(&save, "third");
+        assert!(runs.wipe(&config, &run.id).is_err());
+        assert_eq!(read(&save).unwrap(), "third", "an Archipelago run's stays");
     }
 
     #[test]

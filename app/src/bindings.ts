@@ -176,6 +176,22 @@ export const commands = {
 	runDraft: (id: string) => typedError<Draft, string>(__TAURI_INVOKE("run_draft", { id })),
 	/**  Saves a run's draft. A started run takes only new colors and audio. */
 	runSaveDraft: (id: string, draft: Draft) => typedError<null, string>(__TAURI_INVOKE("run_save_draft", { id, draft })),
+	/**
+	 *  Generates a run's seed from its draft and installs it onto its target,
+	 *  in place of the seed it had. A blank seed draws one. Refused once the
+	 *  run has started.
+	 */
+	runGenerate: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_generate", { id, seed, steps })),
+	/**
+	 *  Rerolls a run: its save moves to `save-wiped`, then a new seed from
+	 *  the same draft.
+	 */
+	runReroll: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, steps })),
+	/**
+	 *  Installs a run's seed onto its target again in its draft's colors and
+	 *  audio. A target holding it in those already is left as it is.
+	 */
+	runRestyle: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_restyle", { id, steps })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**

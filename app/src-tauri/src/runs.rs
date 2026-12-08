@@ -1,14 +1,18 @@
-//! The runs' commands: the list, making, renaming and deleting a run, and
-//! its draft.
+//! The runs' commands: the list, making, renaming and deleting a run, its
+//! draft, and its seed: generating, rerolling and restyling it.
 
 use std::sync::Mutex;
 
-use anyhow::anyhow;
+use anyhow::{Context, anyhow};
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager};
 use zootr::config::{Config, Draft};
-use zootr::history::History;
-use zootr::playthroughs::{Kind, Playthrough, Row, Runs};
+use zootr::history::{History, Label};
+use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs};
+use zootr::progress::StepEvent;
 
-use crate::{Res, blocking, edit_history};
+use crate::generating::{Generating, Place};
+use crate::{Res, archipelago, blocking, edit_history, items};
 
 /// One load of the runs at a time, so one's save never drops another's
 /// change and the first load migrates once.
@@ -89,4 +93,123 @@ pub(crate) async fn run_draft(id: String) -> Res<Draft> {
 #[specta::specta]
 pub(crate) async fn run_save_draft(id: String, draft: Draft) -> Res<()> {
     blocking(move || edit(|runs| runs.save_draft(&id, draft))).await
+}
+
+/// Generates a run's seed from its draft and installs it onto its target,
+/// in place of the seed it had. A blank seed draws one. Refused once the
+/// run has started.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_generate(
+    app: AppHandle,
+    id: String,
+    seed: Option<String>,
+    steps: Channel<StepEvent>,
+) -> Res<Playthrough> {
+    blocking(move || generate(&app, &id, seed.as_deref(), steps)).await
+}
+
+/// Rerolls a run: its save moves to `save-wiped`, then a new seed from
+/// the same draft.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_reroll(
+    app: AppHandle,
+    id: String,
+    steps: Channel<StepEvent>,
+) -> Res<Playthrough> {
+    blocking(move || {
+        let config = Config::load()?;
+        edit(|runs| runs.wipe(&config, &id))?;
+        generate(&app, &id, None, steps)
+    })
+    .await
+}
+
+/// Installs a run's seed onto its target again in its draft's colors and
+/// audio. A target holding it in those already is left as it is.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepEvent>) -> Res<()> {
+    blocking(move || {
+        let (entry, build, target) = read(|runs| {
+            let (entry, build) = runs.to_restyle(&id, &History::load()?)?;
+            Ok((entry, build, runs.get(&id)?.target.clone()))
+        })?;
+        let Build {
+            seed,
+            settings,
+            extras,
+        } = build;
+        let generating = app.state::<Generating>();
+        let built = generating.build(
+            steps,
+            seed,
+            &settings,
+            &extras,
+            Place::Reinstall,
+            Some(&target),
+        );
+        let done = built.and_then(|_| {
+            edit_history(|history| {
+                history.restyle(entry, extras.colors, extras.audio, extras.drafts)?;
+                history.install(Some(entry));
+                Ok(())
+            })
+            .map_err(|e| anyhow!(e))
+        });
+        changed(&app);
+        done
+    })
+    .await
+}
+
+/// Builds run `id`'s next seed and installs it onto its target, then
+/// points the run at it.
+fn generate(
+    app: &AppHandle,
+    id: &str,
+    seed: Option<&str>,
+    steps: Channel<StepEvent>,
+) -> anyhow::Result<Playthrough> {
+    let config = Config::load()?;
+    let (build, target) = read(|runs| {
+        let build = runs.to_generate(&config, id, seed)?;
+        Ok((build, runs.get(id)?.target.clone()))
+    })?;
+    let Build {
+        seed,
+        settings,
+        extras,
+    } = build;
+    let generating = app.state::<Generating>();
+    let built = generating.build(
+        steps,
+        seed,
+        &settings,
+        &extras,
+        Place::Install,
+        Some(&target),
+    );
+    let done = built.and_then(|report| {
+        let report = report.context("a new seed is always built")?;
+        let summary = History::record(settings, extras, Label::default(), report, true)?;
+        edit(|runs| {
+            edit_history(|history| {
+                runs.generated(id, summary.id, history)?;
+                runs.save()
+            })
+            .map_err(|e| anyhow!(e))?;
+            Ok(runs.get(id)?.clone())
+        })
+    });
+    changed(app);
+    done
+}
+
+/// Tells the views the installed seed changed. A stopped install that took
+/// the mod off changed it too.
+fn changed(app: &AppHandle) {
+    app.state::<archipelago::Ap>().reset(app);
+    app.state::<items::Items>().emit(app);
 }
