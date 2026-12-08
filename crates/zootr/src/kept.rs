@@ -1,6 +1,6 @@
 //! Kept saves: named save folders under `saves/NAME/` beside the config,
 //! never in the repo. A boot plays a copy of one, so a kept save never
-//! changes.
+//! changes. Also the copies a save folder is moved around with.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -145,25 +145,59 @@ fn copy(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
         "{} holds no slot_NN folder: --from takes the folder the slots are in",
         from.display()
     );
-    let name = to.file_name().context("a kept save's folder has no name")?;
-    let part = to.with_file_name(format!(".{}.part", name.to_string_lossy()));
+    let part = beside(to, "part")?;
     let _ = std::fs::remove_dir_all(&part);
     if let Err(e) = copy_into(from, &part, slot) {
         let _ = std::fs::remove_dir_all(&part);
         return Err(e);
     }
-    swap(&part, to).inspect_err(|_| {
+    swap(&part, to, false).inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&part);
     })
 }
 
+/// Makes `to` a copy of `from`'s save files, as [`copy`] does with every
+/// slot, though `from` may hold none yet. The copy it replaces stays
+/// beside it as `.NAME.old` until the next, and a swap cut off part-way
+/// is healed first ([`heal`]).
+pub fn replace(from: &Path, to: &Path) -> Result<()> {
+    heal(to)?;
+    let part = beside(to, "part")?;
+    let _ = std::fs::remove_dir_all(&part);
+    if let Err(e) = copy_into(from, &part, None) {
+        let _ = std::fs::remove_dir_all(&part);
+        return Err(e);
+    }
+    swap(&part, to, true).inspect_err(|_| {
+        let _ = std::fs::remove_dir_all(&part);
+    })
+}
+
+/// Puts back the old copy of `to` a swap cut off part-way left aside, with
+/// no `to` in its place.
+pub fn heal(to: &Path) -> Result<()> {
+    let old = beside(to, "old")?;
+    if to.symlink_metadata().is_err() && old.is_dir() {
+        std::fs::rename(&old, to)
+            .with_context(|| format!("moving {} back to {}", old.display(), to.display()))?;
+    }
+    Ok(())
+}
+
+/// The hidden folder beside `to` a copy is made in (`part`) or the copy it
+/// replaces is moved to (`old`).
+fn beside(to: &Path, what: &str) -> Result<PathBuf> {
+    let name = to.file_name().context("a save folder has no name")?;
+    Ok(to.with_file_name(format!(".{}.{what}", name.to_string_lossy())))
+}
+
 /// Put the finished `part` in `to`'s place. The old `to` is moved aside
-/// first and deleted only once `part` is in, so a failed swap puts it
-/// back, or names where it's left when that fails too. A leftover old
-/// copy with no `to` is the only one, so it's refused, never deleted.
-fn swap(part: &Path, to: &Path) -> Result<()> {
-    let name = to.file_name().context("a kept save's folder has no name")?;
-    let old = to.with_file_name(format!(".{}.old", name.to_string_lossy()));
+/// first and, unless `keep`, deleted once `part` is in, so a failed swap
+/// puts it back, or names where it's left when that fails too. A
+/// leftover old copy with no `to` is the only one, so it's refused, never
+/// deleted.
+fn swap(part: &Path, to: &Path, keep: bool) -> Result<()> {
+    let old = beside(to, "old")?;
     if old.exists() {
         ensure!(
             to.exists(),
@@ -188,7 +222,10 @@ fn swap(part: &Path, to: &Path) -> Result<()> {
             _ => Err(err),
         };
     }
-    if aside && let Err(e) = std::fs::remove_dir_all(&old) {
+    if aside
+        && !keep
+        && let Err(e) = std::fs::remove_dir_all(&old)
+    {
         log::warn!("removing the old copy {}: {e}", old.display());
     }
     Ok(())
@@ -403,7 +440,10 @@ mod tests {
         let to = root.join("kept");
         std::fs::create_dir_all(&to).unwrap();
         std::fs::write(to.join("option.sav"), "kept before").unwrap();
-        let err = format!("{:#}", swap(&root.join(".kept.part"), &to).unwrap_err());
+        let err = format!(
+            "{:#}",
+            swap(&root.join(".kept.part"), &to, false).unwrap_err()
+        );
         assert!(err.contains("moving the copy"), "{err}");
         assert!(to.join("option.sav").exists());
         assert!(!root.join(".kept.old").exists());
@@ -411,7 +451,7 @@ mod tests {
         let part = root.join(".kept.part");
         std::fs::create_dir_all(&part).unwrap();
         std::fs::write(part.join("account.sav"), "new").unwrap();
-        swap(&part, &to).unwrap();
+        swap(&part, &to, false).unwrap();
         assert!(to.join("account.sav").exists() && !to.join("option.sav").exists());
         assert!(!part.exists() && !root.join(".kept.old").exists());
         std::fs::remove_dir_all(root).unwrap();
@@ -433,6 +473,71 @@ mod tests {
         std::fs::create_dir_all(&to).unwrap();
         copy(&from, &to, None).unwrap();
         assert!(to.join("slot_00/progress.sav").exists() && !old.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_replace_takes_a_save_with_no_slot_and_keeps_the_last_copy_aside() {
+        let root = scratch::dir("zootr-replace");
+        let (from, to, old) = (root.join("game"), root.join("save"), root.join(".save.old"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::write(from.join("option.sav"), "first").unwrap();
+        std::fs::write(from.join("notes.txt"), "not a save").unwrap();
+        replace(&from, &to).unwrap();
+        let read = |at: &Path| std::fs::read_to_string(at.join("option.sav")).ok();
+        assert_eq!(read(&to).as_deref(), Some("first"));
+        assert!(!to.join("notes.txt").exists() && !old.exists());
+        std::fs::write(from.join("option.sav"), "second").unwrap();
+        replace(&from, &to).unwrap();
+        assert_eq!(read(&to).as_deref(), Some("second"));
+        assert_eq!(read(&old).as_deref(), Some("first"), "kept until the next");
+        std::fs::write(from.join("option.sav"), "third").unwrap();
+        replace(&from, &to).unwrap();
+        assert_eq!(read(&old).as_deref(), Some("second"));
+        assert!(replace(&root.join("gone"), &to).is_err());
+        assert_eq!(read(&to).as_deref(), Some("third"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_failed_replace_leaves_the_copy_and_the_one_aside_whole() {
+        let root = scratch::dir("zootr-replace-fail");
+        let (from, to, old) = (root.join("game"), root.join("save"), root.join(".save.old"));
+        std::fs::create_dir_all(from.join("slot_00")).unwrap();
+        std::fs::write(from.join("slot_00/progress.sav"), "before").unwrap();
+        replace(&from, &to).unwrap();
+        replace(&from, &to).unwrap();
+        std::fs::write(from.join("slot_00/progress.sav"), "after").unwrap();
+        std::os::unix::fs::symlink(root.join("gone"), from.join("broken.sav")).unwrap();
+        let err = format!("{:#}", replace(&from, &to).unwrap_err());
+        assert!(err.contains("broken.sav"), "{err}");
+        let read = |at: &Path| std::fs::read_to_string(at.join("slot_00/progress.sav")).ok();
+        assert_eq!(read(&to).as_deref(), Some("before"));
+        assert_eq!(read(&old).as_deref(), Some("before"));
+        assert!(!root.join(".save.part").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_replace_cut_off_mid_swap_is_healed_by_the_next() {
+        // Killed between moving the old copy aside and moving the new one
+        // in: only the copy aside is left.
+        let root = scratch::dir("zootr-replace-heal");
+        let (from, to, old) = (root.join("game"), root.join("save"), root.join(".save.old"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("option.sav"), "only copy").unwrap();
+        std::fs::create_dir_all(root.join(".save.part")).unwrap();
+        heal(&to).unwrap();
+        let read = |at: &Path| std::fs::read_to_string(at.join("option.sav")).ok();
+        assert_eq!(read(&to).as_deref(), Some("only copy"));
+        assert!(!old.exists());
+        std::fs::rename(&to, &old).unwrap();
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::write(from.join("option.sav"), "new").unwrap();
+        replace(&from, &to).unwrap();
+        assert_eq!(read(&to).as_deref(), Some("new"));
+        assert_eq!(read(&old).as_deref(), Some("only copy"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
