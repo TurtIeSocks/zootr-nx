@@ -404,10 +404,8 @@
     {
       "at": [
         {
-          "place": "gerudo-training-ground-room-08-adult",
-          "rule": {
-            "ref": 892
-          }
+          "place": "gerudo-training-ground-room-08r-adult",
+          "rule": true
         }
       ],
       "dungeon": "Gerudo Training Ground",
@@ -3832,10 +3830,8 @@
     {
       "at": [
         {
-          "place": "gerudo-training-ground-room-08-adult",
-          "rule": {
-            "ref": 892
-          }
+          "place": "gerudo-training-ground-room-08r-adult",
+          "rule": true
         }
       ],
       "dungeon": "Gerudo Training Ground",
@@ -24451,10 +24447,8 @@
     {
       "at": [
         {
-          "place": "gerudo-training-ground-room-08-adult",
-          "rule": {
-            "ref": 892
-          }
+          "place": "gerudo-training-ground-room-08r-adult",
+          "rule": true
         }
       ],
       "dungeon": "Gerudo Training Ground",
@@ -44072,10 +44066,8 @@
     {
       "at": [
         {
-          "place": "gerudo-training-ground-room-08-adult",
-          "rule": {
-            "ref": 892
-          }
+          "place": "gerudo-training-ground-room-08r-adult",
+          "rule": true
         }
       ],
       "name": "vanilla-1883068192328530224",
@@ -54166,7 +54158,7 @@
     {
       "from": "gerudo-training-ground-room-06d-adult",
       "rule": true,
-      "to": "gerudo-training-ground-room-08-adult"
+      "to": "gerudo-training-ground-room-08r-adult"
     },
     {
       "from": "gerudo-training-ground-room-07-adult",
@@ -54208,9 +54200,9 @@
     {
       "from": "gerudo-training-ground-room-08-adult",
       "rule": {
-        "ref": 18
+        "ref": 892
       },
-      "to": "gerudo-training-ground-room-06d-adult"
+      "to": "gerudo-training-ground-room-08r-adult"
     },
     {
       "from": "gerudo-training-ground-room-08b-adult",
@@ -54240,6 +54232,23 @@
       "from": "gerudo-training-ground-room-08b-adult",
       "rule": true,
       "to": "gerudo-training-ground-room-08-adult"
+    },
+    {
+      "from": "gerudo-training-ground-room-08r-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "gerudo-training-ground-room-08r-adult",
+      "rule": true,
+      "to": "gerudo-training-ground-adult"
+    },
+    {
+      "from": "gerudo-training-ground-room-08r-adult",
+      "rule": {
+        "ref": 18
+      },
+      "to": "gerudo-training-ground-room-06d-adult"
     },
     {
       "from": "gerudo-training-ground-room-09-adult",
@@ -72564,6 +72573,7 @@
     "gerudo-training-ground-room-07-adult",
     "gerudo-training-ground-room-08-adult",
     "gerudo-training-ground-room-08b-adult",
+    "gerudo-training-ground-room-08r-adult",
     "gerudo-training-ground-room-09-adult",
     "gerudo-training-ground-room-10-adult",
     "gerudo-valley-room-01-adult",
