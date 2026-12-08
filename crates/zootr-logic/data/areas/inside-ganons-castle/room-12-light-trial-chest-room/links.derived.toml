@@ -2,12 +2,12 @@
 
 [[link]]
 to = 1
-needs = "flag:#ce91ac58"
+needs = "(flag:#0a75e11a) and (flag:#ce91ac58)"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 16279602921470609179 shut until flag #ce91ac58"
+why = "walk, 2 edges; Switch Shutter A 02 16279602921470609179 shut until flag #0a75e11a; Switch Shutter A 02 16279602921470609179 shut until flag #ce91ac58"
 
 [[link]]
 to = 13
-needs = "flag:#ce91ac58"
+needs = "(flag:#ce8159c9) and (flag:#ce91ac58)"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 15313139002053248290 shut until flag #ce91ac58; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce91ac58"
+why = "walk, 1 edges; Switch Shutter A 02 15313139002053248290 shut until flag #ce8159c9; Switch Shutter A 02 15313139002053248290 shut until flag #ce91ac58; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce8159c9; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce91ac58"

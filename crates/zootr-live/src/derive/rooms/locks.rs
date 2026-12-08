@@ -1,13 +1,14 @@
 //! The flags a shutter waits on, the rooms that set them, and what
-//! setting each one needs.
+//! setting each one needs, and the enemies an enemy counter waits on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use anyhow::Result;
 use ounce_formats::murmur3;
 
 use super::all_of;
 use super::reach::Reach;
-use crate::derive::ALWAYS;
+use crate::derive::{ALWAYS, ENEMY_COUNTER};
 use crate::enemies::shuffle::shuffles_hash;
 use crate::gates::{Atom, Expr as GateExpr};
 use crate::known::field;
@@ -105,6 +106,21 @@ fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>
     }
 }
 
+/// Each enemy counter among `placed` with its lock's name and the enemies
+/// its links (`links`) name: it stands in its doorway until they're beaten,
+/// with no flag between (the Ice Cavern's Freezard bars), so they set its
+/// lock as they would a flag.
+pub(super) fn counter_locks(
+    placed: &[Placement],
+    links: impl Fn(u64) -> Result<Vec<u64>>,
+) -> Result<Vec<(u64, String, BTreeSet<u64>)>> {
+    let counters = placed.iter().filter(|p| p.name.contains(ENEMY_COUNTER));
+    counters
+        .filter_map(|p| Some((p.hash?, &p.name)))
+        .map(|(h, name)| Ok((h, format!("{name}_{h}"), links(h)?.into_iter().collect())))
+        .collect()
+}
+
 /// A flag's needs, why and whether it's a guess, from what sets it.
 pub(super) fn flag_rule(lock: &Lock, kinds: &[&Kind]) -> (String, String, bool) {
     if lock.setters.is_empty() {
@@ -192,6 +208,59 @@ mod tests {
         let mut found = BTreeMap::new();
         locks_in(&gate, &mut found);
         assert_eq!(found.keys().collect::<Vec<_>>(), ["FakeTemple_Beaten"]);
+    }
+
+    /// A door an enemy counter stands in waits on the enemies it links,
+    /// with no flag between, as a flag their kill sets would.
+    #[test]
+    fn a_door_an_enemy_counter_drives_waits_on_its_enemies_kill() {
+        use super::super::seen::{Seen, link};
+        use crate::derive::rooms::render::Traced;
+        use crate::rules::rooms::Via;
+        let kind = |name: &str, needs: &str, sets: &str| -> Kind {
+            let text = format!(
+                "hash = 1\nname = \"{name}\"\nneeds = \"{needs}\"\nsets = \"{sets}\"\nwhy = \"fake\""
+            );
+            toml::from_str(&text).unwrap()
+        };
+        let place = |name: &str, hash| Placement {
+            name: name.into(),
+            hash: Some(hash),
+            label: None,
+            pose: crate::warp::Pose {
+                at: [0.0; 3],
+                rotate: [0.0; 3],
+                scale: [1.0; 3],
+            },
+            presence: None,
+        };
+        let links = |h| Ok(if h == 7 { vec![11, 12] } else { vec![] });
+        let placed = [place("Obj_FakeEnemyCounter", 7), place("Obj_FakeDoor", 8)];
+        let found = counter_locks(&placed, links).unwrap();
+        let [(7, name, foes)] = &found[..] else {
+            panic!("one counter, its own lock")
+        };
+        assert_eq!(foes, &BTreeSet::from([11, 12]));
+        let lock = Lock {
+            name: name.clone(),
+            setters: foes.clone(),
+            room: Some(4),
+            clears: true,
+            ..Lock::default()
+        };
+        let foe = kind("Fake Foe", "slingshot", "defeat");
+        assert_eq!(flag_rule(&lock, &[&foe, &foe]).0, "slingshot");
+        let counter = kind("Fake Enemy Counter", ALWAYS, "opens");
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.on.insert(7, &counter);
+        let traced = Traced {
+            locks: HashMap::from([(7, vec![lock.clone()])]),
+            ..Traced::default()
+        };
+        let flag = format!("flag:#{:08x}", lock.hash());
+        assert_eq!(link(Via::Walk, (4, 3), &s, &traced).0, flag);
+        assert_eq!(link(Via::Walk, (3, 4), &s, &traced).0, ALWAYS);
     }
 
     #[test]

@@ -7,7 +7,19 @@ needs = "flare-dancer"
 why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
 
 [[flag]]
+hash = 0x521c2158
+name = "Enemy Counter A 01 12146329663906216726"
+needs = "flare-dancer"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
+
+[[flag]]
 hash = 0xbded4a86
 name = "Fire Temple Room03 Event Has Played"
+needs = "flare-dancer"
+why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
+
+[[flag]]
+hash = 0xe3e07ecf
+name = "Enemy Counter A 01 12985018616069240812"
 needs = "flare-dancer"
 why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"

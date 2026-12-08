@@ -10,7 +10,7 @@ why = "walk, 1 edges"
 to = 20
 needs = "always"
 via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 8577396838863388927"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 5075846104240857100, Switch Shutter A 02 8577396838863388927"
 
 [[link]]
 to = 22

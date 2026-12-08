@@ -7,6 +7,20 @@ needs = "defeat"
 why = "Enemy Keese sets it (8): kill-keese"
 defeats = [3495987026022822138, 7106717097204402161, 11198464109964279856, 13304207075257240653]
 
+[[flag]]
+hash = 0x04c3d276
+name = "Enemy Counter A 01 5009924334011152456"
+needs = "defeat"
+why = "Enemy Keese sets it (4): kill-keese"
+defeats = [3495987026022822138, 7106717097204402161, 11198464109964279856, 13304207075257240653]
+
+[[flag]]
+hash = 0x76607250
+name = "Enemy Counter A 01 13751604838518606163"
+needs = "defeat"
+why = "Enemy Keese sets it (4): kill-keese"
+defeats = [3495987026022822138, 7106717097204402161, 11198464109964279856, 13304207075257240653]
+
 [[bean]]
 soil = 17500344509500247365
 needs = "magic-beans"

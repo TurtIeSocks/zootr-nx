@@ -128,6 +128,41 @@ why = "its name; its pack says nothing"
 guess = true
 
 [[kind]]
+hash = 0x5b9d1e03
+name = "Enemy Counter A 01"
+needs = "always"
+sets = "opens"
+why = "no obstacle; name `EnemyCounter`: opens"
+
+[[kind]]
+hash = 0x6f1d3365
+name = "Enemy Counter A 05"
+needs = "always"
+sets = "opens"
+why = "no obstacle; name `EnemyCounter`: opens"
+
+[[kind]]
+hash = 0x0597d01a
+name = "Enemy Counter A 06"
+needs = "always"
+sets = "opens"
+why = "no obstacle; name `EnemyCounter`: opens"
+
+[[kind]]
+hash = 0x0361e1c6
+name = "Enemy Counter A 08"
+needs = "always"
+sets = "opens"
+why = "no obstacle; name `EnemyCounter`: opens"
+
+[[kind]]
+hash = 0xaa839586
+name = "Enemy Counter A 09"
+needs = "always"
+sets = "opens"
+why = "no obstacle; name `EnemyCounter`: opens"
+
+[[kind]]
 hash = 0x99da18c4
 name = "Fire Temple Crack Floor A 01"
 needs = "smash"

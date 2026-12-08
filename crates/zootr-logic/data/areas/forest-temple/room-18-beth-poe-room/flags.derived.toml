@@ -12,3 +12,9 @@ hash = 0xa2befb49
 name = "Forest Temple Room 13 Appear Treasure Chest"
 needs = "kill-poe-amy"
 why = "Enemy Poe Beth sets it (1): kill-poe-amy"
+
+[[flag]]
+hash = 0xa73ee4b5
+name = "Enemy Counter A 01 628670994905503632"
+needs = "kill-poe-amy"
+why = "Enemy Poe Beth sets it (1): kill-poe-amy"

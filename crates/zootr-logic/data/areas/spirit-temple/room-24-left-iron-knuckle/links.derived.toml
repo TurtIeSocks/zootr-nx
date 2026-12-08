@@ -2,12 +2,12 @@
 
 [[link]]
 to = 23
-needs = "flag:#42773288"
+needs = "(flag:#1b406680) and (flag:#42773288)"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 7192247717941907599 shut until flag #42773288"
+why = "walk, 1 edges; Enemy Counter A 09 3993783310141914137 shut until flag #1b406680; Switch Shutter A 06 7192247717941907599 shut until flag #42773288"
 
 [[link]]
 to = 25
-needs = "flag:#42773288"
+needs = "(flag:#006ff06a) and (flag:#42773288)"
 via = "walk"
-why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 948408363354292889 shut until flag #42773288; Switch Shutter A 06 17366538823378763429 shut until flag #42773288"
+why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 948408363354292889 shut until flag #006ff06a; Spirit Temple Switch Shutter A 01 948408363354292889 shut until flag #42773288; Switch Shutter A 06 17366538823378763429 shut until flag #006ff06a; Switch Shutter A 06 17366538823378763429 shut until flag #42773288"

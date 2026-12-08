@@ -362,30 +362,30 @@ guess = true
 [[link]]
 from = "g"
 to = "ah"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 2 edges; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
 
 [[link]]
 from = "g"
 to = "ai"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250"
 
 [[link]]
 from = "g"
 to = "aj"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
 
 [[link]]
 from = "g"
 to = "ak"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333"
+why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333, Enemy Counter A 01 5009924334011152456; Under The Grave Switch Shutter A 01 2007919686233379132 shut until flag #04c3d276; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276; Enemy Counter A 01 5009924334011152456 shut until flag #04c3d276"
 
 [[link]]
 from = "h"
@@ -702,58 +702,58 @@ why = "walk, 7 edges; Wall Crack 9366825990748670811: smash"
 [[link]]
 from = "ah"
 to = "g"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 2 edges; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
 
 [[link]]
 from = "ah"
 to = "ai"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
 
 [[link]]
 from = "ai"
 to = "g"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250"
 
 [[link]]
 from = "ai"
 to = "ah"
-needs = "always"
+needs = "flag:#76607250"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
 
 [[link]]
 from = "aj"
 to = "g"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
 
 [[link]]
 from = "aj"
 to = "ak"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
 
 [[link]]
 from = "ak"
 to = "g"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "jump"
-why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333"
+why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333, Enemy Counter A 01 5009924334011152456; Under The Grave Switch Shutter A 01 2007919686233379132 shut until flag #04c3d276; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276; Enemy Counter A 01 5009924334011152456 shut until flag #04c3d276"
 
 [[link]]
 from = "ak"
 to = "aj"
-needs = "always"
+needs = "flag:#04c3d276"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
 
 [[link]]
 from = "al"

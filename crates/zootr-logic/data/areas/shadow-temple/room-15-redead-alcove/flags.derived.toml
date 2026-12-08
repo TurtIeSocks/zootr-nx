@@ -7,3 +7,11 @@ needs = "defeat"
 why = "Enemy Re Dead sets it (2): kill-gibdo"
 defeats = [628968011018997963, 4902829234918889683]
 guess = true
+
+[[flag]]
+hash = 0x79944d89
+name = "Enemy Counter A 01 15285357470312733009"
+needs = "defeat"
+why = "Enemy Re Dead sets it (2): kill-gibdo"
+defeats = [628968011018997963, 4902829234918889683]
+guess = true

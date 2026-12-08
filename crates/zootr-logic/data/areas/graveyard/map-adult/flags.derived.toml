@@ -8,6 +8,20 @@ why = "Enemy Keese sets it (8): kill-keese"
 defeats = [3193972059216683298, 9213188893035390530, 9739756561368789338, 12468205951231556872]
 
 [[flag]]
+hash = 0x9f2bbfe8
+name = "Enemy Counter A 01 946808150985320938"
+needs = "defeat"
+why = "Enemy Keese sets it (4): kill-keese"
+defeats = [3193972059216683298, 9213188893035390530, 9739756561368789338, 12468205951231556872]
+
+[[flag]]
+hash = 0xe93ad3f6
+name = "Enemy Counter A 01 1416930143214213283"
+needs = "defeat"
+why = "Enemy Keese sets it (4): kill-keese"
+defeats = [3193972059216683298, 9213188893035390530, 9739756561368789338, 12468205951231556872]
+
+[[flag]]
 hash = 0x02ae93da
 name = "Dampe Race Is Appear Treasure Box"
 needs = "push"

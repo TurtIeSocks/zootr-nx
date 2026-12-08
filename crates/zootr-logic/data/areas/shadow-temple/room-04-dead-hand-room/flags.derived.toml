@@ -8,6 +8,13 @@ why = "Enemy Dead Hand sets it (1): kill-dead-hand"
 guess = true
 
 [[flag]]
+hash = 0xb09efab4
+name = "Enemy Counter A 01 17103838573127571753"
+needs = "kill-dead-hand"
+why = "Enemy Dead Hand sets it (1): kill-dead-hand"
+guess = true
+
+[[flag]]
 hash = 0xdcb291f6
 name = "Shadow Temple Level Room B1 F D Defeat Dead Hand"
 needs = "kill-dead-hand"

@@ -2,9 +2,9 @@
 
 [[link]]
 to = 31
-needs = "lens"
+needs = "(flag:#8ad23465) and (lens)"
 via = "walk"
-why = "walk, 1 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
+why = "walk, 1 edges; Shadow Temple Switch Shutter A 03 2090272514033054464 shut until flag #8ad23465; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens; Enemy Counter A 01 16997612116932194352 on the way across the room shut until flag #8ad23465"
 guess = true
 
 [[link]]

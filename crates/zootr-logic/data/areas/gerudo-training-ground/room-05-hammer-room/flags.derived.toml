@@ -13,3 +13,11 @@ hash = 0xa3d05770
 name = "Gerudo Training Ground Dungeon Room05 Eye Switch"
 needs = "projectile"
 why = "Eye Switch A 03 sets it (1): projectile"
+
+[[flag]]
+hash = 0xaf1f50c2
+name = "Enemy Counter A 01 13770965283852828354"
+needs = "defeat"
+why = "Enemy Torch Slug sets it (4): kill-torch-slug; Enemy Keese Fire sets it (4): kill-keese"
+defeats = [6755452948339883936, 12390950219315169688, 13935234899752532283, 16992713854034533303]
+guess = true

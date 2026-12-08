@@ -2,18 +2,18 @@
 
 [[link]]
 to = 21
-needs = "flag:#e9cbbba2"
+needs = "(flag:#bafff1a0) and (flag:#e9cbbba2)"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 02 5685176260213476771 shut until flag #e9cbbba2; Switch Shutter A 02 11571952824815752314 shut until flag #e9cbbba2"
+why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 02 5685176260213476771 shut until flag #bafff1a0; Inside Ganon Castle Switch Shutter A 02 5685176260213476771 shut until flag #e9cbbba2; Enemy Counter A 01 8592781098385848661 shut until flag #bafff1a0; Switch Shutter A 02 11571952824815752314 shut until flag #e9cbbba2"
 
 [[link]]
 to = 23
-needs = "flag:#e9cbbba2"
+needs = "(flag:#15c6f82a) and (flag:#e9cbbba2)"
 via = "walk"
-why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2"
+why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #15c6f82a; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2; Enemy Counter A 01 12834708394585116112 shut until flag #15c6f82a"
 
 [[link]]
 to = 23
-needs = "flag:#e9cbbba2"
+needs = "(flag:#15c6f82a) and (flag:#e9cbbba2)"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 02 629251087997242994, Switch Shutter A 02 1898552333934912677, Switch Shutter A 02 3191636163386851020; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2; Switch Shutter A 02 3191636163386851020 shut until flag #e9cbbba2"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 02 629251087997242994, Switch Shutter A 02 1898552333934912677, Switch Shutter A 02 3191636163386851020, Enemy Counter A 01 12834708394585116112; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #15c6f82a; Inside Ganon Castle Switch Shutter A 02 629251087997242994 shut until flag #e9cbbba2; Switch Shutter A 02 1898552333934912677 shut until flag #e9cbbba2; Switch Shutter A 02 3191636163386851020 shut until flag #15c6f82a; Switch Shutter A 02 3191636163386851020 shut until flag #e9cbbba2; Enemy Counter A 01 12834708394585116112 shut until flag #15c6f82a"

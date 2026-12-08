@@ -10,5 +10,5 @@ why = "walk, 1 edges"
 to = 11
 needs = "small-key"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Door Chain Lock A 01 1089148012550653889, Spirit Temple Switch Shutter A 01 1598277279179137240, Switch Shutter A 06 4096269655935660797; Spirit Temple Door Chain Lock A 01 1089148012550653889: small-key"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Door Chain Lock A 01 1089148012550653889, Spirit Temple Switch Shutter A 01 1598277279179137240, Switch Shutter A 06 4096269655935660797, Enemy Counter A 09 12166311299760632441; Spirit Temple Door Chain Lock A 01 1089148012550653889: small-key"
 guess = true

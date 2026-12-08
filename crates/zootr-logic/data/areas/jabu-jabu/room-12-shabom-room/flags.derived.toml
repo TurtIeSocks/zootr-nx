@@ -11,3 +11,9 @@ hash = 0x76f26ef4
 name = "Insidejabujabu Room12 Cleared"
 needs = "(kill-shabom) and (kill-shabom-far)"
 why = "Enemy Shabom Always Respawn sets it (9): kill-shabom; 2.2 m from its room's floor: what kills it from there; 2.4 m from its room's floor: what kills it from there; 3.5 m from its room's floor: what kills it from there; 3.1 m from its room's floor: what kills it from there; 3.4 m from its room's floor: what kills it from there"
+
+[[flag]]
+hash = 0xdc5ae0e8
+name = "Enemy Counter A 05 9894297572848110478"
+needs = "(kill-shabom) and (kill-shabom-far)"
+why = "Enemy Shabom Always Respawn sets it (9): kill-shabom; 2.2 m from its room's floor: what kills it from there; 2.4 m from its room's floor: what kills it from there; 3.5 m from its room's floor: what kills it from there; 3.1 m from its room's floor: what kills it from there; 3.4 m from its room's floor: what kills it from there"
