@@ -356,7 +356,7 @@ fn play(target: String) -> Res<()> {
         return Err(format!("No target named {target}"));
     };
     let args = t.launch_args(config.game.as_deref()).map_err(text)?;
-    let env = t.launch_env().map_err(text)?;
+    let env = t.launch_env(None).map_err(text)?;
     t.claim_settings().map_err(text)?;
     platform::open_game(&t.app, &args, &env, t.control.as_deref())
         .map_err(|e| format!("Couldn't open {}: {e:#}", t.app.display()))?;
