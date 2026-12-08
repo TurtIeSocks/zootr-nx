@@ -126,7 +126,6 @@ function PopOutButton() {
         </Button>
         <Help topic="items" />
       </div>
-      <InlineError error={popOut.error} />
     </div>
   );
 }

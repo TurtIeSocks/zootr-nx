@@ -1,7 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderOpen } from "lucide-react";
 import type { ComponentProps } from "react";
-import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRequestState } from "@/lib/request";
@@ -51,7 +50,6 @@ export function PathInput({
           <FolderOpen /> Browse
         </Button>
       </div>
-      <InlineError error={browse.error} />
     </div>
   );
 }

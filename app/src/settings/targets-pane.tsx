@@ -54,7 +54,7 @@ export function TargetsPane() {
   // Kept here, since the save that sets them starts the form again.
   const [notes, setNotes] = useState<string[]>([]);
   return (
-    <RequestProvider key={JSON.stringify(targets)}>
+    <RequestProvider key={JSON.stringify(targets)} inline>
       <TargetsForm notes={notes} onSaved={setNotes} />
     </RequestProvider>
   );

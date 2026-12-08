@@ -33,7 +33,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useRequest, useRequestState } from "@/lib/request";
+import { useRequestState } from "@/lib/request";
 import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
 import { fold, isRow, kindsOf, textOf, visible } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
@@ -212,7 +212,7 @@ interface MarkFormProps {
  * the popover, so each opening starts empty. */
 function MarkForm({ onDone }: MarkFormProps) {
   const [what, setWhat] = useState("");
-  const save = useRequestState();
+  const save = useRequestState({ inline: true });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.run(async () => {
@@ -261,11 +261,10 @@ function LiveLogButton() {
   return <OpenLogButton log={log} what="session log" />;
 }
 
-/** Why the page's request or the live store last failed. */
+/** Why the live store last failed. */
 function LiveError() {
-  const { error } = useRequest();
   const [failed] = useLive.usePath("error");
-  return <InlineError error={error ?? failed} className="px-4 pt-2" />;
+  return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
 /** How many older rows went to the session log only. */

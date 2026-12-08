@@ -217,7 +217,6 @@ export function Waterfall({ hash }: { hash: string }) {
         {RULE_LOOKS[fall.rule].label}
         {!disk && <span className="text-ink-faint"> · the built-in copy</span>}
       </p>
-      <InlineError error={acting.error} className="mt-1" />
       <Step n={1} name="Area">
         {fall.place ? (
           <p className="text-ink-muted text-xs">

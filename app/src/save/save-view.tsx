@@ -192,7 +192,7 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const pending = usePending();
   const [slot] = useUi.usePath("save.slot");
   const [stamp, setStamp] = useUi.usePath("save.stamp");
-  const save = useRequestState();
+  const save = useRequestState({ inline: true });
   const [stale, setStale] = useState<number>();
   const n = usePendingCount();
   const [running] = useSeeds.usePath("running");

@@ -1,6 +1,5 @@
 import { memo } from "react";
 import type { SettingDef } from "@/bindings";
-import { RequestError } from "@/components/request-error";
 import { divided } from "@/components/styles";
 import { GROUP_HELP } from "@/help/topics";
 import { useRequest } from "@/lib/request";
@@ -169,12 +168,7 @@ function SubgroupList({ id, title, defs }: SectionProps) {
       title={title}
       {...header}
       allNone={useAllNone(defs)}
-      note={
-        <>
-          <LockedNotes defs={defs} />
-          <RequestError className="mt-1.5" />
-        </>
-      }
+      note={<LockedNotes defs={defs} />}
     >
       {defs.map((d) => (
         <SettingItem key={d.id} def={d} bare={shared} />

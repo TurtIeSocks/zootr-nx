@@ -10,7 +10,6 @@ import {
   Plus,
 } from "lucide-react";
 import { commands, type Placement, type Section } from "@/bindings";
-import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import { type Move, move, TITLES } from "@/items/layout";
 import { call } from "@/lib/api";
@@ -85,7 +84,6 @@ export function SectionToolbar({
       >
         <ExternalLink />
       </Button>
-      <InlineError error={pop.error} className="ml-1" />
     </div>
   );
 }

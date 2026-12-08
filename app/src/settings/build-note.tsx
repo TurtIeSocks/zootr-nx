@@ -46,7 +46,7 @@ export function BuildNote({ name }: { name: string }) {
   const [rebuilt] = useSeeds.usePath("rebuilt");
   const [generating] = useSeeds.usePath("generating");
   const [stopping] = useSeeds.usePath("stopping");
-  const request = useRequestState();
+  const request = useRequestState({ inline: true });
   const running = useTargetRunning(name);
   if (!build) return null;
   const { label, variant } = BADGES[build.status.kind];

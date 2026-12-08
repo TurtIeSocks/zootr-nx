@@ -6,7 +6,6 @@ import { DataTable } from "@/components/data-table";
 import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
-import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +55,6 @@ export function PlandoPane() {
         }}
       />
       <Draft />
-      <RequestError />
     </RequestProvider>
   );
 }

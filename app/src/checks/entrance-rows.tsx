@@ -2,7 +2,6 @@ import { Circle, CircleCheck, Ellipsis } from "lucide-react";
 import type { DoorRow } from "@/bindings";
 import { KINDS, targetName } from "@/checks/doors";
 import { AreaHeading } from "@/checks/table";
-import { RequestError } from "@/components/request-error";
 import { cellClass } from "@/components/styles";
 import { Button } from "@/components/ui/button";
 import {
@@ -97,9 +96,7 @@ function EntranceRow({ door, doors }: DoorProps) {
         <td className={cellClass}>
           <Behind door={door} doors={doors} />
         </td>
-        <td className={cn(cellClass, "text-ink-muted")}>
-          <RequestError />
-        </td>
+        <td className={cellClass} />
         <td className={cn(cellClass, "w-12 text-right")}>
           {!door.found && <PickMenu door={door} doors={doors} />}
         </td>

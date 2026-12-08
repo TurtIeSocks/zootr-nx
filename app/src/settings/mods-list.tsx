@@ -133,7 +133,6 @@ export function ModsList() {
           <Plus /> Add mod
         </Button>
       </div>
-      <InlineError error={save.error} />
     </Field>
   );
 }

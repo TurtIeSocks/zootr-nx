@@ -1,4 +1,5 @@
 import type { StoreApi } from "zustand";
+import { toast } from "@/lib/toast";
 import * as ap from "@/stores/ap";
 import * as appLog from "@/stores/app-log";
 import * as checks from "@/stores/checks";
@@ -35,6 +36,7 @@ const RESETS = [
   reset(ap.useAp, ap.stop),
   reset(appLog.useAppLog, appLog.stop),
   reset(update.useUpdate, update.stop),
+  toast.clear,
 ];
 
 export function resetStores() {

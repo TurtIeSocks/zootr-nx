@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { InlineError } from "@/components/callout";
 import { Field } from "@/components/field";
 import { PathInput, type PathInputProps } from "@/components/path-input";
 import { Button } from "@/components/ui/button";
@@ -52,7 +51,7 @@ export function SavedPath({
           </Button>
         </div>
       </Field>
-      {request.error ? <InlineError error={request.error} /> : status}
+      {status}
     </div>
   );
 }

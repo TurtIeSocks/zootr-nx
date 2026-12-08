@@ -104,14 +104,13 @@ function Synced({ children }: { children: React.ReactNode }) {
   return usePanel((s) => s.synced) ? children : null;
 }
 
-/** Why the map couldn't pop out, or dev mode couldn't draw what it
- * meant to, and dev mode's word that a logic file doesn't load. */
+/** Why dev mode couldn't draw what it meant to, and dev mode's word that a
+ * logic file doesn't load. */
 function PanelErrors() {
-  const popping = useRequest();
   const error = usePanel((s) => s.error);
   return (
     <>
-      <InlineError error={popping.error ?? error} className="px-3 pt-2" />
+      <InlineError error={error} className="px-3 pt-2" />
       <LogicBanner className="px-3 pt-2" />
     </>
   );

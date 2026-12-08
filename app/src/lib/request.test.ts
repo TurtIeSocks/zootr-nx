@@ -1,6 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { useRequestState } from "@/lib/request";
+import { toast } from "@/lib/toast";
+
+vi.mock("@/bindings", () => ({
+  commands: { appLogWrite: () => Promise.resolve() },
+}));
+
+const failed = vi.spyOn(toast, "error");
+afterEach(() => failed.mockClear());
 
 test("a string it returns is what it said", async () => {
   const { result } = renderHook(useRequestState);
@@ -15,8 +23,21 @@ test("anything else says nothing", async () => {
   expect(result.current.said).toBeUndefined();
 });
 
-test("a throw is why it failed, until cleared", async () => {
+test("a throw is a toast, and leaves no error", async () => {
   const { result } = renderHook(useRequestState);
+  const err = new Error("Disk full");
+  await act(() =>
+    result.current.run(async () => {
+      throw err;
+    }),
+  );
+  expect(failed).toHaveBeenCalledExactlyOnceWith(err);
+  expect(result.current.said).toBeUndefined();
+  expect(result.current.error).toBeUndefined();
+});
+
+test("an inline throw is why it failed, until cleared, with no toast", async () => {
+  const { result } = renderHook(() => useRequestState({ inline: true }));
   await act(() =>
     result.current.run(async () => {
       throw new Error("Disk full");
@@ -24,6 +45,7 @@ test("a throw is why it failed, until cleared", async () => {
   );
   expect(result.current.said).toEqual({ ok: false, text: "Disk full" });
   expect(result.current.error).toBe("Disk full");
+  expect(failed).not.toHaveBeenCalled();
   act(() => result.current.clear());
   expect(result.current.error).toBeUndefined();
 });

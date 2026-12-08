@@ -16,6 +16,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
+import { toasted } from "@/test/toasts";
 
 /** The warps asked for: to a check by hash and spot, to a part, and what
  * the next warp to a check answers when not the usual. */
@@ -282,7 +283,7 @@ test("a check's card warps there in dev mode, and a check off the map has no war
   expect(within(card).queryByRole("button", { name: /^Warp here/ })).toBeNull();
 });
 
-test("a hovered check's card stays open until its warp answers, and says why it failed", async () => {
+test("a hovered check's card stays open until its warp answers, and toasts why it failed", async () => {
   let answer: (said: unknown) => void = () => {};
   warps.answer = new Promise((r) => {
     answer = r;
@@ -305,7 +306,7 @@ test("a hovered check's card stays open until its warp answers, and says why it 
   await act(async () =>
     answer({ status: "error", error: "no spot by Near passes" }),
   );
-  await within(card).findByText("no spot by Near passes");
+  await toasted("no spot by Near passes");
   await new Promise((r) => setTimeout(r, 400));
   expect(screen.getByRole("dialog", { name: "Check preview" })).toBe(card);
   fireEvent.pointerEnter(card);

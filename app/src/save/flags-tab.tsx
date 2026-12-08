@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import type { FlagGroup, FlagRow, FlagsView, Info } from "@/bindings";
-import { Callout, InlineError } from "@/components/callout";
+import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { NativeSelect } from "@/components/native-select";
 import { SearchInput } from "@/components/search-input";
@@ -225,7 +225,6 @@ function Row({ row }: { row: FlagRow }) {
           <RotateCcw />
         </TipButton>
       </div>
-      <InlineError error={reset.error} />
       {array && open && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 pl-4">
           {row.values.map((v, i) => (

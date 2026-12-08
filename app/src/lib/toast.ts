@@ -68,6 +68,9 @@ export function logError(e: unknown, context?: string) {
 
 const newId = () => `toast-${next++}`;
 
+/** The toasts on screen now, newest first. */
+export const toasts = () => items;
+
 /** Reads the toasts on screen, newest first. */
 export const useToasts = () =>
   useSyncExternalStore(

@@ -1,7 +1,6 @@
 import type { Stone } from "@/bindings";
 import { ReadButton } from "@/checks/hint-rows";
 import { stoneText } from "@/checks/stones";
-import { RequestError } from "@/components/request-error";
 import { RequestProvider } from "@/lib/request-provider";
 import { MapCard, type MapCardProps } from "@/map/map-card";
 
@@ -27,7 +26,6 @@ export function StoneCard({ stone, ...card }: StoneCardProps) {
           <p className="font-semibold">Gossip stone</p>
         )}
         <ReadButton stone={stone} />
-        <RequestError />
       </RequestProvider>
     </MapCard>
   );

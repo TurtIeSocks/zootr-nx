@@ -17,7 +17,6 @@ import {
   type Picked,
 } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
-import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
@@ -93,7 +92,6 @@ export function ColorsPane() {
         }}
       />
       <Palettes {...catalog} />
-      <RequestError />
     </RequestProvider>
   );
 }

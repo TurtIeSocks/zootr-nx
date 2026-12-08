@@ -49,7 +49,7 @@ export function TestPane() {
 
   return (
     <TestFormContext value={{ form, set, options }}>
-      <RequestProvider>
+      <RequestProvider inline>
         <PageHeader
           title="Test Setup"
           description="Generate starts every new game here, holding these items, until you clear it. Seeds built with it show a test badge in the history."
