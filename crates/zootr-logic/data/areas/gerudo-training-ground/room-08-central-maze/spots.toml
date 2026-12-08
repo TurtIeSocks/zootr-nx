@@ -12,3 +12,15 @@ key = "b"
 at = "-2.3,105.98,-59.1"
 why = "the strip of floor between the door's two shutter leaves, which belongs with the catwalk it opens on"
 evidence = ["logic explain: face 1128 at -2.3, 105.98, -59.1 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 18314542979296415492, with walk arcs to the catwalk (face 432) and through the door to room 4"]
+
+# The maze's right side: the corridor from the lava room's west door, with
+# the three Maze Right chests. It meets the rest of the maze only at the
+# locked door into the room off the maze lobby.
+[[part]]
+key = "r"
+at = "5.5,98.0,-45.5"
+why = "the maze's right side, from the lava room's west door to the locked door off the maze lobby"
+evidence = [
+    "logic explain: faces 1056 (8.4, 98.0, -45.5), 1057 (14.1, 98.0, -52.6) and 1024 (22.8, 98.0, -45.3), under the three Maze Right chests, are walk floor 337, which meets the room off the maze lobby (walk floor 363) only across the locked door at 15.0, 98.0, -38.4 (Gerudo Switch Shutter A 06 9161635131903213609)",
+    "the maintainer, 2026-12-08: 2 keys open the maze lobby off the training ground's lobby; the maze splits left and right there, and the two sides never meet",
+]

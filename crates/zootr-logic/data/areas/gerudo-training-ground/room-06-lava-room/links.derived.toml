@@ -67,7 +67,7 @@ why = "confirmed: from the west ledge down to the lava room's floor"
 
 [[link]]
 from = "d"
-to = 8
+to = "8r"
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "confirmed: through the maze's west door into the maze's right side, which needs nothing"

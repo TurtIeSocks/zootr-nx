@@ -635,6 +635,9 @@ impl Words {
         {
             return (*one).clone();
         }
+        if let Some(said) = keys_word(word) {
+            return said;
+        }
         let bare = ["item:", "event:", "flag:", "setting:"]
             .iter()
             .find_map(|p| word.strip_prefix(p))
@@ -656,6 +659,14 @@ fn unnamed(actor: &str) -> String {
         Some((word, _)) => title(word),
         None => crate::names::pretty(actor),
     }
+}
+
+/// A `keys:<dungeon>:<n>` word as a player says it: `2 Gerudo Training
+/// Ground Small Keys`.
+fn keys_word(word: &str) -> Option<String> {
+    let (n, count) = crate::keys::word(word.strip_prefix("keys:")?).ok()?;
+    let dungeon = keys_of(&crate::key_tints::ring(n))?;
+    Some(format!("{count} {dungeon} Small Keys"))
 }
 
 /// The dungeon whose small key or key ring copy `actor` is, by name.
@@ -817,6 +828,18 @@ mod tests {
     fn items(actors: &[&str]) -> Need {
         let actors = actors.iter().map(|a| (*a).to_owned()).collect();
         Need::Items { actors, count: 1 }
+    }
+
+    #[test]
+    fn a_keys_word_reads_as_its_count_of_its_dungeon_s_small_keys() {
+        // Place words resolve through the dump's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let said = keys_word("keys:gerudo-training-ground:2");
+        assert_eq!(said.as_deref(), Some("2 Gerudo Training Ground Small Keys"));
+        assert_eq!(keys_word("keys:fake-temple:1"), None);
+        assert_eq!(keys_word("item:hookshot"), None);
     }
 
     /// `kill-tricky-door` is only `smash`, which reads as its items: the

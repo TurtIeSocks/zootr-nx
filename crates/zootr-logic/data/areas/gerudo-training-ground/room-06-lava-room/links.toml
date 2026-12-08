@@ -68,3 +68,13 @@ evidence = [
     "playtest 2026-12-08, the maintainer: rupee 1 needs the Hover Boots from all entrances (the Song of Time not required), rupee 5 the Hookshot from all entrances, rupee 4 a jump or the Hover Boots, rupees 2 and 3 nothing or the Hover Boots or the Longshot from the south",
     "game data: silver puzzle 13's counter 17737439470550412326 at 57.3, 94.0, -43.9 at the underwater room's door; rupees 6541266514972286814 (33.5, 95.5, -56.4) inside Fire Wall 33.5, 94.8, -56.4 and 15315598926471599531 (54.3, 100.2, -60.8) beside hook shot targets",
 ]
+
+# The west ledge's door opens on the maze's right side, and nothing more of
+# the maze.
+[[link]]
+from = "30.2,98.00,-45.9"
+to = "5.5,98.0,-45.5"
+needs = "always"
+via = "walk"
+why = "through the maze's west door into the maze's right side, which needs nothing"
+evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
