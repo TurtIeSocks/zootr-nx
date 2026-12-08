@@ -15,9 +15,12 @@ evidence = [
 [[check]]
 hash = 18075358844331090388
 name = "Deku Tree B1 GS Basement Gate"
-needs = "projectile or dins-fire"
-why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb"
+needs = "boomerang or hookshot or ((shoot or dins-fire) and jump)"
+why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb. Its token stays on the gate: the Boomerang or the Hookshot brings it back, anything else needs a jump to the gate"
 evidence = [
+    "playtest 2026-12-07, a slot, child, jumping shuffled with no feather: once the Skulltula died its token stayed on the gate 2 m over the water; no route to it, and a slash, a roll and a held sword from the water missed it",
+    "the guides leap to the gate for the token (raw/ign/deku-tree.md:145, raw/game8/deku-tree.md:155, raw/zeldadungeon/deku-tree.md:91)",
+    "play 2026-12-07, the maintainer (desert-colossus/checks.toml): the Hookshot and the Boomerang each bring a token back",
     "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",
     "dev go finds no floor within 1.5 m of it",
 ]
