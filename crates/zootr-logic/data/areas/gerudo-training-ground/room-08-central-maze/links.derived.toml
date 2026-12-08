@@ -7,10 +7,10 @@ via = "walk"
 why = "walk, 16 edges"
 
 [[link]]
-to = "6d"
-needs = "always"
+to = "r"
+needs = "keys:gerudo-training-ground:2"
 via = "walk"
-why = "walk, 1 edges"
+why = "confirmed: into the maze's right side through its locked doors off the maze lobby: 2 keys"
 
 [[link]]
 from = "b"
@@ -32,3 +32,10 @@ to = "4b"
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 12014808007378132009, Switch Shutter A 02 15883709403725239509, Gerudo Switch Shutter A 04 18314542979296415492"
+
+[[link]]
+from = "r"
+to = "6d"
+needs = "always"
+via = "walk"
+why = "confirmed: out of the maze's right side through the lava room's west door, which needs nothing"

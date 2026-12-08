@@ -4,3 +4,8 @@
 key = "b"
 at = "-2.1,105.76,-56.1"
 why = "confirmed: the catwalk over the maze's north end: its only door is the statue room's north door"
+
+[[part]]
+key = "r"
+at = "5.5,98,-45.5"
+why = "confirmed: the maze's right side, from the lava room's west door to the locked door off the maze lobby"

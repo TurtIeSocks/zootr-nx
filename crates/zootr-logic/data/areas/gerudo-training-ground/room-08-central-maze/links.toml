@@ -21,3 +21,25 @@ needs = "flag:#a08ebbb9"
 via = "jump"
 why = "as the walk: the same door"
 evidence = ["as the walk link to the statue room"]
+
+# The maze's right side (r) opens off the maze lobby on 2 keys, or from the
+# lava room's west ledge (6d) with none.
+[[link]]
+from = "15.0,98.0,-37.6"
+to = "15.0,98.0,-39.2"
+needs = "keys:gerudo-training-ground:2"
+via = "walk"
+why = "into the maze's right side through its locked doors off the maze lobby: 2 keys"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+    "the maintainer, 2026-12-08: 2 keys open the maze lobby off the training ground's lobby; the maze splits left and right there, and the two sides never meet",
+    "game data: the right side's door off the maze's main part is Gerudo Switch Shutter A 06 9161635131903213609 at 15.0, 98.0, -38.4, chain locked",
+]
+
+[[link]]
+from = "5.5,98.0,-45.5"
+to = "30.2,98.00,-45.9"
+needs = "always"
+via = "walk"
+why = "out of the maze's right side through the lava room's west door, which needs nothing"
+evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]

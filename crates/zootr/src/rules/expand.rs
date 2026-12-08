@@ -72,6 +72,10 @@ impl Book {
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
                     crate::silver::need(nn, ctx)
                 }
+                Some(("keys", rest)) => {
+                    let (n, count) = crate::keys::word(rest)?;
+                    crate::keys::smalls(n, count, ctx).unwrap_or(Need::Always)
+                }
                 Some(("flag", hash)) if hash.starts_with('#') => {
                     let hex = &hash[1..];
                     let ok = hex.len() == 8 && u32::from_str_radix(hex, 16).is_ok();
@@ -124,6 +128,43 @@ mod tests {
         assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
         let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
         assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
+    }
+
+    #[test]
+    fn a_keys_word_asks_for_its_dungeon_s_small_keys() {
+        use crate::keys::KeyModes;
+        use crate::settings::DungeonKeys;
+        needs_names!();
+        let book = Book::load().unwrap();
+        let n = crate::keys::dungeon_in(&vocab::node("gerudo-training-ground").unwrap()).unwrap();
+        let ring = crate::key_tints::ring(n);
+        let word = "keys:gerudo-training-ground:2";
+        let at = |keys| {
+            let ctx = Ctx {
+                keys: KeyModes::roll(keys, 0),
+                ..ctx(true, &[])
+            };
+            book.resolve(word, &ctx).unwrap()
+        };
+        let singles = at(DungeonKeys::Singles);
+        assert!(!singles.met(&have(&[]), Era::Adult));
+        assert!(!singles.met(&have(&[&ring]), Era::Adult));
+        assert!(singles.met(&have(&[&ring, &ring]), Era::Adult));
+        assert!(at(DungeonKeys::Rings).met(&have(&[&ring]), Era::Child));
+        // Held from the start, every copy is Link's before he sets out.
+        let start: Vec<&str> = (crate::keys::SINGLES.iter().copied()).collect();
+        assert!(at(DungeonKeys::Start).met(&have(&start), Era::Adult));
+        let none = book.resolve("keys:gerudo-training-ground:0", &ctx(true, &[]));
+        assert_eq!(none.unwrap(), Need::Always);
+        for bad in [
+            "keys:fake-temple:1",
+            "keys:deku-tree:1",
+            "keys:gerudo-training-ground:99",
+            "keys:gerudo-training-ground",
+            "keys:gerudo-training-ground:two",
+        ] {
+            assert!(book.resolve(bad, &ctx(true, &[])).is_err(), "{bad}");
+        }
     }
 
     #[test]

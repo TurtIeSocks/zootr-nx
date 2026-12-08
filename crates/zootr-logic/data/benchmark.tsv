@@ -232,6 +232,9 @@ gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
 gerudo-training-ground	room-08-central-maze: check 10696620323243142689	match	-
 gerudo-training-ground	room-08-central-maze: check 10743352138513225188	match	-
+gerudo-training-ground	room-08-central-maze: check 11683433230229591151	match	-
+gerudo-training-ground	room-08-central-maze: check 1883068192328530224	match	-
+gerudo-training-ground	room-08-central-maze: check 196331300747102419	match	-
 gerudo-training-ground	room-08-central-maze: check 4320448574091221496	looser	hazards
 gerudo-training-ground	room-08-central-maze: check 8186301369655588602	match	-
 gerudo-training-ground	room-08-central-maze: check 9911316961118170383	match	-

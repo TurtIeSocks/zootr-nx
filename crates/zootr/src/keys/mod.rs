@@ -207,12 +207,26 @@ pub fn swap_in(
     Ok(())
 }
 
+/// A `keys:<dungeon>:<n>` word's dungeon, by its number in [`DUNGEONS`],
+/// and its count, from what follows `keys:`: the dungeon's area folder
+/// (`gerudo-training-ground`) and how many of its small keys.
+pub(crate) fn word(rest: &str) -> Result<(usize, u32)> {
+    let (folder, count) = (rest.rsplit_once(':'))
+        .with_context(|| format!("`keys:{rest}` isn't `keys:<dungeon>:<n>`"))?;
+    let node = crate::rules::vocab::node(folder)?;
+    let n = dungeon_in(&node).with_context(|| format!("no dungeon with keys is `{folder}`"))?;
+    let count: u32 = (count.parse()).with_context(|| format!("`{count}` isn't a key count"))?;
+    let all = copies_of(n);
+    anyhow::ensure!(count <= all, "`keys:{rest}`: {count} of {all} keys");
+    Ok((n, count))
+}
+
 /// `count` of dungeon `n`'s small keys as its mode deals them: its ring,
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
 /// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
 /// and under Mixed each of the dungeon's modes behind its part's word.
-fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
+pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }

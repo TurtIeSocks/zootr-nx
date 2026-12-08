@@ -38,3 +38,29 @@ part-at = "-2.1,105.76,-56.1"
 needs = "always"
 why = "on the catwalk, past the statue room's door the Bow opens"
 evidence = ["playtest 2026-12-08, the maintainer: the Near Scarecrow Chest needs the Boulder Room cleared, the heavy block room and the Bow (the eye statues), the Scarecrow optional"]
+
+# The maze's right side: its key count is on the way in from the maze
+# lobby (links.toml), so the lava room's west door opens it with none.
+[[check]]
+hash = 196331300747102419
+part = "r"
+part-at = "5.5,98.0,-45.5"
+needs = "always"
+why = "on the maze's right side, nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
+
+[[check]]
+hash = 11683433230229591151
+part = "r"
+part-at = "5.5,98.0,-45.5"
+needs = "always"
+why = "on the maze's right side, nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
+
+[[check]]
+hash = 1883068192328530224
+part = "r"
+part-at = "5.5,98.0,-45.5"
+needs = "always"
+why = "on the maze's right side, nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
