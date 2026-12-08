@@ -15,6 +15,17 @@ evidence = [
     "game data: Wall Crack 1600448280623797586 stands in front; derive puts the token 3.6 m over the floor and asks the boomerang or the hookshot, not knowing the wall is climbed",
 ]
 
+# The Skulltula in the red rock above Dodongo's Cavern.
+[[check]]
+hash = 17669199296215821346
+needs = "hammer"
+why = "it hides in the red rock above the cavern's door, which only the hammer breaks: the Hookshot from the bean's leaf strikes the rock"
+evidence = [
+    "game data: the Skulltula stands at -31.0, 125.1, -18.0, 0.3 m flat from Broken Rock A 02 8950244213799048861 at -31.2, 123.7, -17.8, read as hammer; derive takes the Skulltula for one in the open",
+    "playtest 2026-12-07, a slot, adult at night with the Hookshot, no Hammer, the bean grown: the leaf stops about 6 m from the Skulltula; the Hookshot aimed at it from the leaf's stop and from the ledge beside it hit the rock face, and the token stayed",
+    "guides: IGN gold-skulltulas.md:671-678, Game8 death-mountain-trail.md:36, Nintendo Life gold-skulltulas.md:296 smash the red boulder with the Megaton Hammer at night",
+]
+
 # The Skulltula in the red rocks on the falling-rocks path.
 [[check]]
 hash = 832677387023638406
