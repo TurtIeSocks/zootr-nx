@@ -33,7 +33,27 @@ use crate::history::{History, Summary};
 pub use scope::Scope;
 pub use seed::Build;
 use store::INDEX;
+pub use store::dir;
 pub(crate) use store::held_beside;
+
+/// The log of a run's own lines, in its logs folder.
+pub const APP_LOG: &str = "app.log";
+
+/// Run `id`'s logs folder in the runs' folder `dir`, refusing an id that
+/// isn't a plain name.
+pub fn logs_in(dir: &Path, id: &str) -> Result<PathBuf> {
+    Ok(folder_in(dir, id)?.join("logs"))
+}
+
+/// Run `id`'s own folder in the runs' folder `dir`, refusing an id that
+/// isn't a plain name.
+fn folder_in(dir: &Path, id: &str) -> Result<PathBuf> {
+    ensure!(
+        !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric()),
+        "{id} isn't a run id"
+    );
+    Ok(dir.join(id))
+}
 
 /// The save files a new run takes from the last one played: the game's
 /// options and account. Slots never carry over.
@@ -305,7 +325,7 @@ impl Runs {
     /// Makes run `run`'s folder: its logs, and its save when that's its own.
     fn make_folder(&self, run: &Playthrough) -> Result<()> {
         let own = run.save.is_relative().then(|| self.save_dir(run));
-        for dir in own.into_iter().chain([self.folder(run)?.join("logs")]) {
+        for dir in own.into_iter().chain([logs_in(&self.dir, &run.id)?]) {
             std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
         }
         Ok(())
@@ -313,12 +333,12 @@ impl Runs {
 
     /// Run `run`'s own folder, refusing an id that isn't a plain name.
     fn folder(&self, run: &Playthrough) -> Result<PathBuf> {
-        ensure!(
-            !run.id.is_empty() && run.id.chars().all(|c| c.is_ascii_alphanumeric()),
-            "{} isn't a run id",
-            run.id
-        );
-        Ok(self.dir.join(&run.id))
+        folder_in(&self.dir, &run.id)
+    }
+
+    /// Run `id`'s logs folder.
+    pub fn logs(&self, id: &str) -> Result<PathBuf> {
+        logs_in(&self.dir, &self.get(id)?.id)
     }
 
     /// A short random id no run has.

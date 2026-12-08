@@ -1391,6 +1391,8 @@ export type Line = {
 	time: string,
 	level: Level,
 	text: string,
+	/**  The run whose work logged it. */
+	run: string | null,
 };
 
 /**  A way out of a map into another, where it stands. */
