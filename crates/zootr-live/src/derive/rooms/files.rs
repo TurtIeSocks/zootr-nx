@@ -143,12 +143,15 @@ mod tests {
     fn derived_areas_maps_match_a_fresh_derive() {
         needs_names!();
         let book = crate::rules::Book::load().unwrap();
-        let areas = (book.places.iter()).filter(|p| p.derived && p.rooms.is_none());
-        for place in areas {
+        let areas: Vec<_> = (book.places.iter())
+            .filter(|p| p.derived && p.rooms.is_none())
             // An area's derive id is its scope's folder, the game's spelling.
-            let (_, map) = &place.maps[0];
-            fresh(&rooms::areas::area(map));
-        }
+            .map(|p| rooms::areas::area(&p.maps[0].1))
+            .collect();
+        // Two at a time: on 8 cores 199 s against 247 s one at a time,
+        // peaking at 9.1 GB against 7.9 (2 glibc arenas, as the dump suite
+        // runs). Three went no faster.
+        par_few(&areas, 2, |id| fresh(id));
     }
 
     /// A made-up dungeon, of one map the game lacks: its derive is empty.
