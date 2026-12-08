@@ -29,7 +29,7 @@ const CORNER: u8 = 3;
 /// How near a wall is to be one of those that corner Link, in m.
 const CLOSE: f32 = 1.0;
 /// How far around Link to look for what a push met, in m.
-const LOOK: f32 = 3.0;
+pub const LOOK: f32 = 3.0;
 /// The longest push `move` holds the stick, in s.
 pub const LONGEST: f32 = 20.0;
 /// How long a `move` takes at most: the map's mesh read, then the push.
@@ -204,6 +204,14 @@ impl fmt::Display for Moved {
     }
 }
 
+/// What `level` holds ahead of Link at `link` facing `yaw`, within
+/// [`LOOK`] and an hour of straight ahead, nearest first: what a walk
+/// that stalled met.
+pub fn ahead(level: &Level, link: [f32; 3], yaw: f32) -> Option<Entry> {
+    let around = scene(&level.map, &level.mesh, &level.placed, link, yaw, LOOK);
+    (around.entries.into_iter()).find(|e| apart(e.hour, 12) <= 1)
+}
+
 /// `hour` when it's a clock hour from Link's facing, 1 to 12.
 pub fn hour(hour: u8) -> Result<u8> {
     ensure!(
@@ -338,6 +346,16 @@ mod tests {
             "{said}"
         );
         assert!(said.ends_with("there: 12:00  wall 0.4 m (tree)"), "{said}");
+    }
+
+    #[test]
+    fn what_is_ahead_is_the_nearest_within_an_hour_of_his_facing() {
+        let level = Level::new("Test", mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]), vec![]);
+        let east = std::f32::consts::FRAC_PI_2;
+        let wall = ahead(&level, [3.6, 0.0, 2.0], east).expect("the east wall");
+        assert_eq!((wall.what.as_str(), wall.hour), ("wall", 12));
+        // Facing west from there, the east wall is behind him.
+        assert!(ahead(&level, [3.6, 0.0, 2.0], -east).is_none());
     }
 
     #[test]

@@ -372,7 +372,7 @@
   },
   {
     "name": "go",
-    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
+    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {

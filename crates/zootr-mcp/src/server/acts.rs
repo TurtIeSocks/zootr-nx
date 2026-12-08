@@ -16,8 +16,10 @@ use zootr_live::dev::{self, Dev, hold};
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::graph::Graph;
 use zootr_live::nav::route::{self, NoRoute};
+use zootr_live::nav::scene::Entry;
 use zootr_live::nav::touched::{self, Touched, Way};
-use zootr_live::nav::went::{Done, Went};
+use zootr_live::nav::went::{Done, Reason, Went};
+use zootr_live::nav::{Level, shove};
 use zootr_live::play::Native;
 use zootr_live::target::Target;
 
@@ -115,7 +117,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
+        description = "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
     )]
     async fn go(
         &self,
@@ -224,11 +226,20 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         touched.unwrap_or_else(|| Err(anyhow!("the use under water never began")))
     };
     let walk = drive::go_using(dev, input, files, hash, &how, warp, using)?;
+    // A stalled walk says what stands ahead, not the route it planned.
+    let in_way = match walk.went.reason {
+        Some(Reason::Blocked) => {
+            let level = Level::read(dev, files.0, files.1)?;
+            shove::ahead(&level, dev.link()?, dev.yaw()?)
+        }
+        _ => None,
+    };
     let walked = Walked {
         went: walk.went,
         warped: walk.warped,
         used: walk.used,
         climb: walk.climb,
+        in_way,
     };
     Ok(Said {
         frame: turn.and_then(Result::ok),
@@ -295,11 +306,24 @@ struct Walked {
     /// The target is a ladder or a climbable wall.
     #[serde(skip)]
     climb: bool,
+    /// For a walk that stalled, what the map holds ahead of Link.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    in_way: Option<Entry>,
 }
 
 impl fmt::Display for Walked {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.went.said(self.climb))?;
+        match (&self.in_way, self.went.reason) {
+            (Some(there), _) => write!(f, "; in the way: {}", there.to_string().trim_start())?,
+            (None, Some(Reason::Blocked)) => write!(
+                f,
+                "; nothing the map holds within {} m ahead: what stopped him is outside \
+                 the route's map, as a closed gate or a live actor is",
+                shove::LOOK
+            )?,
+            _ => {}
+        }
         match &self.used {
             Some(touched) => write!(f, ", then {}", first(touched)),
             None => Ok(()),
@@ -325,6 +349,7 @@ fn walked_said(walked: &Walked) -> Said {
 mod tests {
     use serde_json::{Value, json};
     use zootr_live::dev::collect::Collected;
+    use zootr_live::nav::scene::BorderKind;
     use zootr_live::nav::touched::Outcome;
     use zootr_live::nav::went::{Reason, Went};
     use zootr_live::target::Refused;
@@ -515,6 +540,7 @@ mod tests {
             warped: None,
             used,
             climb: false,
+            in_way: None,
         })
     }
 
@@ -574,6 +600,56 @@ mod tests {
         assert!(planned(Err(anyhow!("the fake game stopped"))).is_err());
     }
 
+    /// A Well run's walk stalled at a barred gate the route went through,
+    /// and said only "blocked" with the metres left.
+    #[test]
+    fn a_stalled_walk_says_what_stands_in_the_way() {
+        let stalled = |in_way| {
+            walked_said(&Walked {
+                went: went(Done::GaveUp, Some(Reason::Blocked)),
+                warped: None,
+                used: None,
+                climb: false,
+                in_way,
+            })
+        };
+        let gate = Entry {
+            hour: 12,
+            what: "wall".into(),
+            border: Some(BorderKind::Wall),
+            distance: 0.4,
+            height: 0.0,
+            name: Some("Obj_FakeGate".into()),
+            hash: Some(HASH),
+            behind_wall: false,
+        };
+        let said = stalled(Some(gate));
+        assert_eq!(said.outcome, "blocked");
+        assert!(
+            said.why
+                .ends_with(", 4.0 m left; in the way: 12:00  wall 0.4 m (Obj_FakeGate)"),
+            "{said}"
+        );
+        let json = said.result().structured_content.unwrap();
+        assert_eq!(json["evidence"]["in_way"]["what"], "wall", "{json}");
+        let unseen = stalled(None);
+        assert!(
+            unseen.why.ends_with(
+                ", 4.0 m left; nothing the map holds within 3 m ahead: what stopped him is \
+                 outside the route's map, as a closed gate or a live actor is"
+            ),
+            "{unseen}"
+        );
+        let arrived = walked_said(&Walked {
+            went: went(Done::Arrived, None),
+            warped: None,
+            used: None,
+            climb: false,
+            in_way: None,
+        });
+        assert!(!arrived.why.contains("in the way"), "{arrived}");
+    }
+
     #[test]
     fn go_with_no_route_to_a_climb_points_to_the_tool_that_rides_it() {
         let walked = |climb, went| Walked {
@@ -581,6 +657,7 @@ mod tests {
             warped: None,
             used: None,
             climb,
+            in_way: None,
         };
         let stopped = went(Done::GaveUp, Some(Reason::NoRoute));
         let said = walked_said(&walked(true, stopped));
