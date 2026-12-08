@@ -5,16 +5,20 @@
 //! ```text
 //! playthroughs/
 //!   index.json      every run
+//!   loans.json      which run's save each swap target's folder holds
+//!   .unowned/       saves found in such a folder that no run held
 //!   <run id>/
 //!     save/         the run's save folder
 //!     save-wiped/   the save the last reroll wiped
 //!     logs/         its logs
 //! ```
 
+mod loans;
 mod migrate;
 mod scope;
 mod seed;
 mod store;
+mod swap;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -389,10 +393,17 @@ impl Runs {
     /// Forgets run `id`: its entry, saving the index, then its seed in
     /// `history` (which the caller saves) unless another run points at it,
     /// then its folder. A save folder outside it, a target's own, is left
-    /// alone.
-    pub fn delete(&mut self, id: &str, history: &mut History) -> Result<()> {
+    /// alone. Refused while its save is on loan to a game `running` says
+    /// runs.
+    pub fn delete(
+        &mut self,
+        config: &Config,
+        id: &str,
+        history: &mut History,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<()> {
         let run = self.get(id)?.clone();
-        if let Some(target) = self.on_loan(&run) {
+        if let Some(target) = self.on_loan(config, &run, running)? {
             bail!("{} is playing on {target}: close the game first", run.name);
         }
         let folder = self.folder(&run)?;
@@ -418,13 +429,6 @@ impl Runs {
         }
         history.let_go(seed);
         history.remove(&[seed]).map(drop)
-    }
-
-    /// The target whose running game holds `run`'s save. A save goes on
-    /// loan to a target that can't be told where its save is, which
-    /// launching does: until it does, none is.
-    fn on_loan(&self, _run: &Playthrough) -> Option<String> {
-        None
     }
 }
 
@@ -618,7 +622,7 @@ mod tests {
         .id;
         assert_eq!(seed, 1);
         assert!(history.remove(&[seed]).is_err(), "its run holds it");
-        runs.delete(&id, &mut history).unwrap();
+        runs.delete(&config, &id, &mut history, |_| false).unwrap();
         assert!(runs.get(&id).is_err() && history.get(seed).is_err());
         assert!(!root.join(&id).exists() && outside.is_dir());
     }

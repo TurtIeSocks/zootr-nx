@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use anyhow::{Context, anyhow};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
-use zootr::config::{Config, Draft};
+use zootr::config::{Config, Draft, Target};
 use zootr::history::{History, Label};
 use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
@@ -81,12 +81,18 @@ pub(crate) async fn run_update(
     .await
 }
 
-/// Deletes a run: its folder and its seed.
+/// Deletes a run: its folder and its seed. Refused while its save is on
+/// loan to a running game.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_delete(id: String) -> Res<()> {
-    blocking(move || edit(|runs| edit_history(|h| runs.delete(&id, h)).map_err(|e| anyhow!(e))))
-        .await
+    blocking(move || {
+        let config = Config::load()?;
+        edit(|runs| {
+            edit_history(|h| runs.delete(&config, &id, h, Target::running)).map_err(|e| anyhow!(e))
+        })
+    })
+    .await
 }
 
 /// A run's draft.
