@@ -12,6 +12,7 @@ import { GenerationToasts } from "@/play/generation-toasts";
 import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
+import { PlaythroughsView } from "@/playthroughs/playthroughs-view";
 import { SaveView } from "@/save/save-view";
 import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
@@ -108,7 +109,8 @@ function First() {
 function Shell() {
   const { tab, section, run } = useLanding();
   const scope = useMemo(() => scopeOf(run), [run]);
-  const View = VIEWS[tab];
+  // Outside a run Play is the page of playthroughs.
+  const View = run === null && tab === "Play" ? PlaythroughsView : VIEWS[tab];
   const where = useTrail().at(-1) ?? tab;
   return (
     <ScopeContext.Provider value={scope}>

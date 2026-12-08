@@ -429,7 +429,9 @@ test("a first launch shows the welcome, and Skip lands on Play for good", async 
   expect(useRoute.getState().tab).toBe("Play");
   cleanup();
   render(<App />);
-  expect(await screen.findByText("Get Started")).toBeTruthy();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+  ).toBeTruthy();
   expect(screen.queryByRole("heading", welcome)).toBeNull();
 });
 
@@ -457,12 +459,36 @@ test("Get started stays gone once a seed was made, even uninstalled", async () =
   expect(screen.queryByText("Get Started")).toBeNull();
 });
 
+test("the app opens on the Playthroughs page, and a card enters the run in its scope", async () => {
+  backend.runs = [run("ready", { name: "Ganon's Gauntlet" })];
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("heading", { name: "Ganon's Gauntlet" }),
+  );
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "fake-run" });
+  // The run's header, and its pages reading the run's draft.
+  expect(
+    await nav().findByRole("button", { name: /^Playthroughs/ }),
+  ).toBeTruthy();
+  expect(screen.getAllByText("Ganon's Gauntlet").length).toBeGreaterThan(0);
+  await waitFor(() =>
+    expect(commands.runDraft).toHaveBeenCalledWith("fake-run"),
+  );
+  // The way back leaves it.
+  fireEvent.click(nav().getByRole("button", { name: /^Playthroughs/ }));
+  expect(useRoute.getState().run).toBeNull();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+  ).toBeTruthy();
+});
+
 test("a run deleted since the route was saved falls back to Playthroughs", async () => {
   useRoute.setState({ ...ROUTE, tab: "Map", run: "gone" });
   render(<App />);
-  await waitFor(() =>
-    expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null }),
-  );
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+  ).toBeTruthy();
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
 });
 
 test("a started run refuses the Randomizer pages: a saved route to one lands on Play", async () => {
