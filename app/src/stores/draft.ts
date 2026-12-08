@@ -1,0 +1,155 @@
+import { useEffect } from "react";
+import { create } from "zustand";
+import type { Scope } from "@/bindings";
+import { commands, type Draft } from "@/bindings";
+import { call } from "@/lib/api";
+import type { FullConfig } from "@/lib/config";
+import { currentScope, runOf, useScope } from "@/lib/scope";
+import { type Patch, patched } from "@/lib/settings";
+import { type ConfigState, saveConfig, useConfig } from "@/stores/config";
+
+/** A draft with every field present. */
+export type FullDraft = Required<Draft>;
+
+/** The config's fields a run keeps a draft of, as `Draft` names them. */
+const DRAFT_KEYS: readonly string[] = [
+  "settings",
+  "place",
+  "colors",
+  "audio",
+  "overlays",
+  "no_randomizer_tab",
+];
+
+/** A draft with its missing fields at their defaults. */
+export const fullDraft = (d: Draft = {}): FullDraft => ({
+  settings: {},
+  place: {},
+  colors: {},
+  audio: {},
+  overlays: [],
+  no_randomizer_tab: false,
+  ...d,
+});
+
+interface RunDrafts {
+  /** Each run's draft, once read, by the run's id. */
+  drafts: Record<string, FullDraft>;
+}
+
+/** The runs' drafts, as the backend last held them. */
+export const useRunDrafts = create<RunDrafts>()(() => ({ drafts: {} }));
+
+const reading = new Map<string, Promise<FullDraft>>();
+
+/** The draft of run `id`, read once and kept. */
+export function loadDraft(id: string): Promise<FullDraft> {
+  const kept = useRunDrafts.getState().drafts[id];
+  if (kept) return Promise.resolve(kept);
+  let read = reading.get(id);
+  if (!read) {
+    read = call(commands.runDraft(id))
+      .then((d) => {
+        const draft = fullDraft(d);
+        useRunDrafts.setState((s) => ({
+          drafts: { ...s.drafts, [id]: draft },
+        }));
+        return draft;
+      })
+      .finally(() => reading.delete(id));
+    reading.set(id, read);
+  }
+  return read;
+}
+
+/** Drops what is kept of run `id`'s draft, so the next read asks again. */
+export const forgetDraft = (id: string) =>
+  useRunDrafts.setState((s) => {
+    const { [id]: _, ...drafts } = s.drafts;
+    return { drafts };
+  });
+
+let overlaid: [FullConfig, FullDraft, FullConfig] | undefined;
+
+/** `config` with `draft` laid over it, the same object for the same pair so
+ * a selector returning it doesn't redraw. */
+function overlay(config: FullConfig, draft: FullDraft): FullConfig {
+  if (overlaid?.[0] !== config || overlaid[1] !== draft)
+    overlaid = [config, draft, { ...config, ...draft }];
+  return overlaid[2];
+}
+
+/** The config state with the draft of a run laid over its config. Outside
+ * a run it is the state itself. */
+function through(s: ConfigState, run: string | null, draft?: FullDraft) {
+  return run === null ? s : { ...s, config: overlay(s.config, draft ?? EMPTY) };
+}
+
+const EMPTY = fullDraft();
+
+/** Reads the draft of the scope around the component, through the config
+ * state: `useDraft((s) => s.config.settings)`. Global is the config's
+ * draft, a run's is read from the backend. */
+export function useDraft<T>(select: (s: ConfigState) => T): T {
+  const run = runOf(useScope());
+  const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
+  useEffect(() => {
+    if (run !== null) void loadDraft(run).catch(() => {});
+  }, [run]);
+  return useConfig((s) => select(through(s, run, draft)));
+}
+
+/** The draft of `scope` as it is now, laid over the config, for code
+ * outside a component. */
+export function draftNow(scope: Scope = currentScope()): FullConfig {
+  const run = runOf(scope);
+  const draft = run === null ? undefined : useRunDrafts.getState().drafts[run];
+  return through(useConfig.getState(), run, draft).config;
+}
+
+/** What a draft change may be: the fields it sets, or worked out from the
+ * draft laid over the config. Fields the draft doesn't keep, like the
+ * saved sets, go to the config whatever the scope. */
+export type DraftChange =
+  | Partial<FullConfig>
+  | ((c: FullConfig) => Partial<FullConfig>);
+
+/** The last run draft save still to finish. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Saves a change to the draft of `scope`, the route's by default. Global
+ * saves the config, as ever. Saves run one after another, and a change
+ * given as a function is worked out from the draft the save before it
+ * left. Returns what saving the config changed on its own, and throws
+ * what saving failed with. */
+export function saveDraft(
+  change: DraftChange,
+  scope: Scope = currentScope(),
+): Promise<string[]> {
+  const id = runOf(scope);
+  if (id === null) return saveConfig(change);
+  const run = async () => {
+    const before = await loadDraft(id);
+    const view = { ...useConfig.getState().config, ...before };
+    const out = typeof change === "function" ? change(view) : change;
+    const mine: Record<string, unknown> = {};
+    const rest: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(out))
+      (DRAFT_KEYS.includes(key) ? mine : rest)[key] = value;
+    if (Object.keys(mine).length > 0) {
+      const draft = { ...before, ...mine } as FullDraft;
+      await call(commands.runSaveDraft(id, draft));
+      useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+    }
+    return Object.keys(rest).length > 0
+      ? saveConfig(rest as Partial<FullConfig>)
+      : [];
+  };
+  const save = queue.then(run);
+  queue = save.catch(() => {});
+  return save;
+}
+
+/** Saves the settings with `patch` laid over them. */
+export const changeDraft = (patch: Patch, scope?: Scope) =>
+  saveDraft((c) => ({ settings: patched(c.settings, patch) }), scope);
