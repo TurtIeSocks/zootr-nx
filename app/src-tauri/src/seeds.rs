@@ -109,7 +109,7 @@ fn record(
     } else {
         Place::Nowhere
     };
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place, None);
     let summary = built.and_then(|r| {
         let r = r.context("a new seed is always built")?;
         History::record(settings, extras, Label::default(), r, install)
@@ -180,7 +180,7 @@ fn reinstall(
     } else {
         Place::Reinstall
     };
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place);
+    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place, None);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         let mut history = History::load()?;
