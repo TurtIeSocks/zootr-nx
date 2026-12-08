@@ -9,6 +9,10 @@ use super::{Config, Rebuild, SettingsFile};
 use crate::game::Release;
 use crate::platform;
 
+/// The start of the mark the game keeps in the cheat folder while
+/// its cheats run.
+const CRASH_MARK: &str = ".cheats-running-";
+
 /// Where a seed installs and the game runs. Nothing here knows which one it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -80,6 +84,35 @@ impl Target {
         (self.settings_file.iter())
             .flat_map(|f| &f.lines)
             .any(|l| l.contains("{cheats}"))
+    }
+
+    /// Whether the game's last run crashed with the cheat on, so its next
+    /// start runs with every cheat off: the game leaves a mark in
+    /// the cheat folder while its cheats run, and a clean exit takes it
+    /// away. Only meaningful while the game isn't running.
+    pub fn hook_held_off(&self) -> bool {
+        !self.crash_marks().is_empty()
+    }
+
+    /// Lets the next start run the cheat again, as a clean exit would.
+    pub fn clear_crash_marks(&self) -> Result<()> {
+        for mark in self.crash_marks() {
+            std::fs::remove_file(&mark).with_context(|| format!("removing {}", mark.display()))?;
+        }
+        Ok(())
+    }
+
+    fn crash_marks(&self) -> Vec<PathBuf> {
+        let Ok(dir) = std::fs::read_dir(self.mod_dir.join("cheats")) else {
+            return vec![];
+        };
+        dir.filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with(CRASH_MARK))
+            })
+            .collect()
     }
 
     /// Whether the game is running: answering on its bridge when it has
@@ -181,6 +214,25 @@ mod tests {
         );
         assert!(t.launch_args(None).is_err());
         assert!(target("b", None).launch_args(None).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_crash_mark_holds_the_hook_off_until_cleared() {
+        let dir = scratch("crash-mark");
+        let t = Target {
+            mod_dir: dir.to_path_buf(),
+            ..target("a", None)
+        };
+        assert!(!t.hook_held_off());
+        let cheats = dir.join("cheats");
+        std::fs::create_dir_all(&cheats).unwrap();
+        std::fs::write(cheats.join("0123456789ABCDEF.txt"), "").unwrap();
+        assert!(!t.hook_held_off());
+        std::fs::write(cheats.join(".cheats-running-0400486024DEC000"), "").unwrap();
+        assert!(t.hook_held_off());
+        t.clear_crash_marks().unwrap();
+        assert!(!t.hook_held_off());
+        assert!(cheats.join("0123456789ABCDEF.txt").exists());
     }
 
     #[test]

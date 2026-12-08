@@ -1,0 +1,37 @@
+import { TriangleAlert } from "lucide-react";
+import { commands } from "@/bindings";
+import { Callout } from "@/components/callout";
+import { linkClass } from "@/components/styles";
+import { call } from "@/lib/api";
+import { useRequest } from "@/lib/request";
+import { refresh } from "@/stores/seeds";
+
+/** A target whose last run crashed, which starts its next run with the
+ * hook off, and the button that turns it back on. */
+export function HookOffNote({ name }: { name: string }) {
+  const request = useRequest();
+  const turnOn = () =>
+    request.run(async () => {
+      await call(commands.turnHookOn(name));
+      await refresh();
+    });
+  return (
+    <Callout
+      tone="gold"
+      icon={TriangleAlert}
+      action={
+        <button
+          type="button"
+          className={linkClass}
+          disabled={request.busy}
+          onClick={() => void turnOn()}
+        >
+          Turn the hook back on
+        </button>
+      }
+    >
+      {name}'s last run crashed, so its next start runs without the hook: no
+      Randomizer tab and no dev panel.
+    </Callout>
+  );
+}

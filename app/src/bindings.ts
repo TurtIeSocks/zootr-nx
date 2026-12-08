@@ -76,6 +76,8 @@ export const commands = {
 	saveTarget: (name: string, file: string) => typedError<null, string>(__TAURI_INVOKE("save_target", { name, file })),
 	/**  A shared target's file, read for Import to show before it adds it. */
 	readTargetFile: (file: string) => typedError<string, string>(__TAURI_INVOKE("read_target_file", { file })),
+	/**  Lets a target's next start run the hook after a crash held it off. */
+	turnHookOn: (name: string) => typedError<null, string>(__TAURI_INVOKE("turn_hook_on", { name })),
 	/**
 	 *  The `zootr shuffle` command that Generate stands for, with the current
 	 *  settings and test setup.
@@ -2404,6 +2406,8 @@ export type TargetStatus = {
 	 *  installed one.
 	 */
 	foreign?: string | null,
+	/**  Its last run crashed, so its next start runs without the hook. */
+	hook_off?: boolean,
 };
 
 /**

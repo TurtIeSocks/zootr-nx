@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { nameOf, shuffled, when } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { summaryParts } from "@/lib/settings";
+import { HookOffNote } from "@/play/hook-off-note";
 import { PlayButtonGroup } from "@/play/play-button-group";
 import { RescueNote } from "@/play/rescue-note";
 import { RoomStatus } from "@/play/room-status";
@@ -79,6 +80,11 @@ export function InstalledSeed() {
             </Meter>
           </div>
         )}
+        {targets
+          .filter((t) => t.hook_off)
+          .map((t) => (
+            <HookOffNote key={t.name} name={t.name} />
+          ))}
         {installed?.rescues.map((r) => (
           <RescueNote key={r.time} rescue={r} />
         ))}
