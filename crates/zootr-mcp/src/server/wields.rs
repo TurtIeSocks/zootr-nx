@@ -28,7 +28,8 @@ pub struct Wielding {
     /// wears. For example `slingshot` or `Iron Boots`.
     pub name: String,
     /// What to aim it at and fire: a placement's hash, a point `x,y,z`, or
-    /// a name Link's map places once. A weapon alone. For example
+    /// a name Link's map places once. A weapon alone, or Din's Fire, cast
+    /// facing it. For example
     /// `-40,118,20`.
     pub at: Option<String>,
 }
@@ -43,7 +44,7 @@ pub struct Playing {
 #[tool_router(router = wields, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was."
+        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire (at a thing's live spot when it's loaded; Din's Fire faces it and casts), and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was."
     )]
     async fn item(
         &self,
@@ -102,9 +103,18 @@ fn wield_said(wielded: &Wielded) -> Said {
 }
 
 /// What a shot was fired at and came to, and how far off the look was. A
-/// hook's says whether it pulled Link: nothing reads whether it fired.
+/// hook's says whether it pulled Link: nothing reads whether it fired. A
+/// spell's has no look: Link faced the target and cast it.
 fn shot(aimed: &Aimed) -> String {
     let [x, y, z] = aimed.target;
+    if aimed.item.cast() {
+        let word = if aimed.hit() {
+            "hit"
+        } else {
+            "no sign of a hit"
+        };
+        return format!("cast {:?} facing {x:.1},{y:.1},{z:.1}: {word}", aimed.item);
+    }
     let fired = match (aimed.item.hook(), aimed.fired) {
         (true, _) => "aimed".into(),
         (false, Some(n)) => format!("fired {n}"),
@@ -191,6 +201,19 @@ mod tests {
         let (client, _world) = playing().await;
         for name in ["iron boots", "Iron Boots", "kokiri-boots", "Kokiri Boots"] {
             let said = call(&client, "item", json!({ "name": name })).await;
+            assert_ne!(said["kind"], "refused", "{name}: {said}");
+        }
+        client.cancel().await.unwrap();
+    }
+
+    /// A Deku Tree run's `item` refused Din's Fire with a target: a cast
+    /// takes the target as where to face, and casts.
+    #[tokio::test]
+    async fn dins_fire_at_a_target_is_cast_not_refused() {
+        let (client, _world) = playing().await;
+        for name in ["Din's Fire", "dins-fire"] {
+            let args = json!({ "name": name, "at": "1,2,3" });
+            let said = call(&client, "item", args).await;
             assert_ne!(said["kind"], "refused", "{name}: {said}");
         }
         client.cancel().await.unwrap();
@@ -320,6 +343,25 @@ mod tests {
                 "hit",
                 "aimed Hookshot at 1.5,2.0,3.0: pulled Link 6.2 m, the look 0.5 deg off in \
                  pitch and 1.0 in yaw"
+            )
+        );
+    }
+
+    #[test]
+    fn a_cast_says_it_was_cast_with_no_look_to_be_off() {
+        let cast = Aimed {
+            item: Weapon::DinsFire,
+            fired: None,
+            changed: vec![],
+            ..aimed(vec![])
+        };
+        let said = wield_said(&wielded(Some(cast), false));
+        assert_eq!(
+            (said.kind, said.outcome.as_str(), said.why.as_str()),
+            (
+                crate::Kind::GaveUp,
+                "no hit",
+                "cast DinsFire facing 1.5,2.0,3.0: no sign of a hit"
             )
         );
     }

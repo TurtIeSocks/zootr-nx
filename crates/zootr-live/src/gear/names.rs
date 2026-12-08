@@ -406,7 +406,7 @@ mod tests {
             panic!("{refused:?}");
         };
         assert_eq!(item, "deku-shield");
-        assert_eq!(aimed.len(), 5);
+        assert_eq!(aimed.len(), 6);
         assert!(aimed.contains(&self::item::LONGSHOT.get().to_owned()));
         assert!(
             refused

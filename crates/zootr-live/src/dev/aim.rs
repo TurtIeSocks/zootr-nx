@@ -8,10 +8,11 @@
 //!
 //! The aim takes the camera's pitch as it enters, and keeps it after: the
 //! stick turns the camera 2 degrees a frame (60 a second) in or out of aim
-//! (other machine, 2026-12-01). A hook fires as ZR is let go, and X fires
-//! one too while ZR is held: a hook's ZR is let go, never X, or a second
-//! shot follows the first. The Bow and the Slingshot fire on X with ZR
-//! held.
+//! (other machine, 2026-12-01). A hook stays in aim once ZR is let go
+//! after the turns, the screen showing "Fire X", and fires on a ZR tap:
+//! three runs' hooks never fired until one (2026-12-07). The Bow and the
+//! Slingshot fire on X with ZR held. Din's Fire aims at nothing: Link
+//! faces the target and a ZR tap casts it.
 
 use std::fmt;
 use std::path::Path;
@@ -53,7 +54,7 @@ const NEARBY: f32 = 8.0;
 /// The least turn, in degrees, that teaches an axis its rate.
 const LEARN: f32 = 1.0;
 
-/// An item that fires on ZR.
+/// An item that fires on ZR, or a spell cast on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum Weapon {
@@ -62,15 +63,18 @@ pub enum Weapon {
     Longshot,
     Slingshot,
     Boomerang,
+    #[serde(rename = "dins-fire")]
+    DinsFire,
 }
 
 impl Weapon {
-    pub(crate) const ALL: [Weapon; 5] = [
+    pub(crate) const ALL: [Weapon; 6] = [
         Weapon::Bow,
         Weapon::Hookshot,
         Weapon::Longshot,
         Weapon::Slingshot,
         Weapon::Boomerang,
+        Weapon::DinsFire,
     ];
 
     /// Its name in the ZR item's Enum ([`gear::on_zr`]).
@@ -81,6 +85,7 @@ impl Weapon {
             Weapon::Longshot => "Longshot",
             Weapon::Slingshot => "SlingShot",
             Weapon::Boomerang => "Boomerang",
+            Weapon::DinsFire => "DinFire",
         }
     }
 
@@ -97,16 +102,17 @@ impl Weapon {
             Weapon::Longshot => item::LONGSHOT,
             Weapon::Slingshot => actor::WEAPON_RANGE_SLING_SHOT,
             Weapon::Boomerang => item::BOOMERANG,
+            Weapon::DinsFire => item::DIN_FIRE,
         }
     }
 
-    /// What each shot spends: arrows or seeds. A hook and the Boomerang
-    /// spend nothing.
+    /// What each shot spends: arrows or seeds. A hook, the Boomerang and
+    /// a spell (its magic isn't counted) spend nothing.
     pub fn ammo(self) -> Option<&'static Name> {
         match self {
             Weapon::Bow => Some(item::ARROW_NORMAL),
             Weapon::Slingshot => Some(item::DEKU_SEED),
-            Weapon::Hookshot | Weapon::Longshot | Weapon::Boomerang => None,
+            Weapon::Hookshot | Weapon::Longshot | Weapon::Boomerang | Weapon::DinsFire => None,
         }
     }
 
@@ -114,11 +120,17 @@ impl Weapon {
         matches!(self, Weapon::Hookshot | Weapon::Longshot)
     }
 
+    /// Whether it's a spell, cast where Link stands with no aim.
+    pub fn cast(self) -> bool {
+        self == Weapon::DinsFire
+    }
+
     /// The control steps that fire it, in aim with the camera turned: X
-    /// with ZR held, or for a hook none, as letting ZR go fires it.
+    /// with ZR held, or for a hook a ZR tap, as it stays in aim once ZR
+    /// is let go. A spell casts on the same tap, out of aim.
     pub fn steps(self) -> Vec<Step> {
-        match self.hook() {
-            true => vec![],
+        match self.hook() || self.cast() {
+            true => vec![Step::Hold("ZR".into(), FIRE)],
             // ZR held on as the shot flies, so letting go doesn't cancel it.
             false => vec![
                 Step::Hold("ZR+X".into(), FIRE),
@@ -132,7 +144,7 @@ impl Weapon {
     fn flight(self) -> f32 {
         match self {
             Weapon::Longshot => 3.0,
-            Weapon::Hookshot | Weapon::Boomerang => 2.5,
+            Weapon::Hookshot | Weapon::Boomerang | Weapon::DinsFire => 2.5,
             Weapon::Bow | Weapon::Slingshot => 1.5,
         }
     }
@@ -407,11 +419,18 @@ pub fn aim<M: Memory, I: Input>(
     item: Option<Weapon>,
 ) -> Result<Aimed> {
     let picked = target.picked(dev, romfs)?;
-    let at = picked.spot(dev, romfs, game)?;
+    let placed = picked.spot(dev, romfs, game)?;
     let hash = match picked {
         Picked::Hash(hash) => Some(hash),
         Picked::Point(_) => None,
     };
+    // Where it stands live when loaded: Morpha's nucleus moves, and every
+    // aim at her placement shot at the same empty point (2026-12-07).
+    let live = || -> Result<[f32; 3]> {
+        let actor = hash.map(|h| evidence::live(dev, h)).transpose()?.flatten();
+        Ok(actor.map_or(placed, |a| a.pos))
+    };
+    let at = live()?;
     let held = Weapon::on_ring(&gear::on_zr(dev, gd)?);
     let item = match (item, held) {
         (Some(want), Some(held)) if want == held => want,
@@ -426,11 +445,15 @@ pub fn aim<M: Memory, I: Input>(
         .context("no camera actor in the game")?
         .at;
     // Facing it first: the aim turns Link to the camera's yaw, and a big
-    // turn by the stick alone swings the camera round him.
+    // turn by the stick alone swings the camera round him. A spell needs
+    // no more.
     Drive::new(dev, input).face(at)?;
     input.press("ZL")?;
     // Near first, out of aim, where a gap between pushes costs nothing.
-    turn_to(dev, input, (camera, None), at)?;
+    if !item.cast() {
+        turn_to(dev, input, (camera, None), at)?;
+    }
+    let at = live()?;
     // The evidence's first looks before aiming: in aim, a hook fires the
     // moment ZR is let go.
     let before = dev.link()?;
@@ -446,8 +469,13 @@ pub fn aim<M: Memory, I: Input>(
     };
     let stocked = ammo(dev)?;
     // Then in aim, whose camera sits over Link's shoulder.
-    input.hold("ZR", (ENTER * 1000.0) as u64)?;
-    let (look, turns) = turn_to(dev, input, (camera, Some("ZR")), at)?;
+    let (look, turns) = match item.cast() {
+        true => (view(dev, camera)?, 0),
+        false => {
+            input.hold("ZR", (ENTER * 1000.0) as u64)?;
+            turn_to(dev, input, (camera, Some("ZR")), at)?
+        }
+    };
     let off = look.off(at);
     let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
     let event = dev.busy()?;
@@ -556,6 +584,7 @@ mod tests {
         assert_eq!(weapon("slingshot"), Some(Weapon::Slingshot));
         assert_eq!(weapon(item::LONGSHOT.get()), Some(Weapon::Longshot));
         assert_eq!(weapon("bow"), Some(Weapon::Bow));
+        assert_eq!(weapon("dins-fire"), Some(Weapon::DinsFire));
         assert_eq!(weapon("deku-shield"), None);
     }
 
@@ -576,9 +605,10 @@ mod tests {
     }
 
     #[test]
-    fn a_hook_fires_on_letting_go_and_the_bow_on_x() {
+    fn a_hook_and_a_spell_fire_on_a_zr_tap_and_the_bow_on_x() {
         let hold = |b: &str, s| Step::Hold(b.into(), s);
-        assert_eq!(Weapon::Longshot.steps(), []);
+        assert_eq!(Weapon::Longshot.steps(), [hold("ZR", FIRE)]);
+        assert_eq!(Weapon::DinsFire.steps(), [hold("ZR", FIRE)]);
         assert_eq!(Weapon::Bow.steps(), [hold("ZR+X", FIRE), hold("ZR", 0.5)]);
     }
 
@@ -586,7 +616,12 @@ mod tests {
     fn the_bow_and_the_slingshot_spend_ammo_the_others_none() {
         assert_eq!(Weapon::Bow.ammo(), Some(item::ARROW_NORMAL));
         assert_eq!(Weapon::Slingshot.ammo(), Some(item::DEKU_SEED));
-        for w in [Weapon::Hookshot, Weapon::Longshot, Weapon::Boomerang] {
+        for w in [
+            Weapon::Hookshot,
+            Weapon::Longshot,
+            Weapon::Boomerang,
+            Weapon::DinsFire,
+        ] {
             assert_eq!(w.ammo(), None, "{w:?}");
         }
     }

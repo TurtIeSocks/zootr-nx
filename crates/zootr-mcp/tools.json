@@ -404,12 +404,12 @@
   },
   {
     "name": "item",
-    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was.",
+    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire (at a thing's live spot when it's loaded; Din's Fire faces it and casts), and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "at": {
-          "description": "What to aim it at and fire: a placement's hash, a point `x,y,z`, or\na name Link's map places once. A weapon alone. For example\n`-40,118,20`.",
+          "description": "What to aim it at and fire: a placement's hash, a point `x,y,z`, or\na name Link's map places once. A weapon alone, or Din's Fire, cast\nfacing it. For example\n`-40,118,20`.",
           "type": [
             "string",
             "null"
