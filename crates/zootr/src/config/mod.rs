@@ -16,6 +16,7 @@ use crate::platform::{Folder, user_dir};
 use crate::progress::Run;
 use crate::shuffle::Fixed;
 
+mod draft;
 mod mods_root;
 mod preset;
 mod rebuild;
@@ -23,6 +24,7 @@ mod settings_file;
 mod slots;
 mod target;
 
+pub use draft::Draft;
 pub use preset::home;
 pub use rebuild::Rebuild;
 pub use settings_file::SettingsFile;
@@ -38,8 +40,10 @@ pub struct Config {
     /// The game dump: a `.nup`, or an extracted romfs folder. The CLI's
     /// `--game` wins over it.
     pub game: Option<PathBuf>,
-    /// Randomizer setting values by id. Missing ids take their default.
-    pub settings: BTreeMap<String, serde_json::Value>,
+    /// The 🌐 Global draft: what a new run starts from, in the config's own
+    /// fields.
+    #[serde(flatten)]
+    pub draft: Draft,
     /// Which defaults `settings` and `favorites` were saved under. Loading
     /// brings both up to date, so the UI never sees it.
     #[serde(default = "SettingsVersion::unwritten")]
@@ -54,36 +58,19 @@ pub struct Config {
     /// Test setups kept by name, to switch between.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub saved_tests: BTreeMap<String, TestSetup>,
-    /// The plando draft the next seed gets: chest hash to the item it must
-    /// hold. The hashes are JSON keys, so strings, and reach the UI whole.
-    #[serde(skip_serializing_if = "Fixed::is_empty")]
-    #[cfg_attr(feature = "specta", specta(type = BTreeMap<String, String>))]
-    pub place: Fixed,
     /// Plandos kept by name, to load into `place`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "specta", specta(type = BTreeMap<String, BTreeMap<String, String>>))]
     pub plandos: BTreeMap<String, Fixed>,
-    /// The Colors pane's draft: palette id to Vanilla, Random or a color.
-    /// Random is drawn when a seed is built.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub colors: crate::colors::Draft,
     /// Color drafts kept by name, to load into `colors`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub color_sets: BTreeMap<String, crate::colors::Draft>,
     /// The color picker's recent colors, as `#rrggbb`, newest first.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub color_recents: Vec<String>,
-    /// The Audio pane's draft: each pool's mode and each track's override.
-    /// Shuffle and Random are dealt when a seed is built.
-    #[serde(skip_serializing_if = "crate::audio::Draft::is_empty")]
-    pub audio: crate::audio::Draft,
     /// Audio drafts kept by name, to load into `audio`.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub audio_sets: BTreeMap<String, crate::audio::Draft>,
-    /// The mods every seed gets, top first: where two change the same
-    /// file or line, the higher wins.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub overlays: Vec<Overlay>,
     /// The palettes Randomize all and Reset all leave alone.
     #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub color_locks: std::collections::BTreeSet<String>,
@@ -119,10 +106,6 @@ pub struct Config {
     /// Don't ask GitHub for a newer release. Inverted so the derived
     /// `Default` leaves checks on.
     pub no_update_check: bool,
-    /// Leave the − menu's Randomizer tab out of every seed's code patch,
-    /// for a game whose other mods hook the same − menu. Inverted so the
-    /// derived `Default` keeps the tab.
-    pub no_randomizer_tab: bool,
 }
 
 /// Where a new game starts and what it holds, for a playtest: what the CLI's
@@ -196,30 +179,26 @@ pub struct Overlay {
 }
 
 impl Config {
-    /// What Generate builds with besides the settings: the test setup,
-    /// while developer tools show it, and the plando draft.
+    /// What Generate builds with besides the settings: the Global draft's
+    /// ([`Draft::extras`]), and the test setup while developer tools show
+    /// it.
     pub fn extras(&self) -> Extras {
         let test = match self.dev_tools {
             true => self.test.extras(),
             false => Extras::default(),
         };
+        let draft = self.draft.extras();
         Extras {
-            place: self.place.clone(),
-            overlays: (self.overlays.iter())
-                .filter(|o| o.on)
-                .map(|o| o.path.clone())
-                .collect(),
-            no_randomizer_tab: self.no_randomizer_tab,
+            place: draft.place,
+            overlays: draft.overlays,
+            no_randomizer_tab: draft.no_randomizer_tab,
             ..test
         }
     }
 
-    /// The Colors and Audio panes' drafts, for [`Extras::styled`].
+    /// The Global draft's colors and audio ([`Draft::drafts`]).
     pub fn drafts(&self) -> crate::generate::Drafts {
-        crate::generate::Drafts {
-            colors: self.colors.clone(),
-            audio: self.audio.clone(),
-        }
+        self.draft.drafts()
     }
 
     /// The game dump: [`Config::game`], else `dump/oot.nup`.
@@ -284,7 +263,7 @@ impl Config {
         }
         let mut config: Self = serde_json::from_value(json)?;
         let from = std::mem::take(&mut config.settings_version);
-        crate::settings::upgrade(&mut config.settings, from);
+        crate::settings::upgrade(&mut config.draft.settings, from);
         for f in &mut config.favorites {
             crate::settings::upgrade(&mut f.settings, from);
         }
@@ -373,17 +352,20 @@ pub(crate) mod tests {
             path: "/fake/mod".into(),
             on: true,
         };
-        assert_eq!(old.overlays, std::slice::from_ref(&one));
+        assert_eq!(old.draft.overlays, std::slice::from_ref(&one));
         let off = Overlay {
             path: "/fake/off".into(),
             on: false,
         };
         let config = Config {
-            overlays: vec![one, off],
+            draft: Draft {
+                overlays: vec![one, off],
+                ..Default::default()
+            },
             ..Default::default()
         };
         let back = Config::parse(&serde_json::to_vec(&config).unwrap()).unwrap();
-        assert_eq!(back.overlays, config.overlays);
+        assert_eq!(back.draft.overlays, config.draft.overlays);
         assert_eq!(config.extras().overlays, [PathBuf::from("/fake/mod")]);
     }
 
@@ -401,7 +383,7 @@ pub(crate) mod tests {
             ..Default::default()
         };
         assert!(config.extras().place.is_empty(), "a saved plando waits");
-        config.place = fixed.clone();
+        config.draft.place = fixed.clone();
         assert_eq!(config.extras().place, fixed);
         assert_eq!(config.extras().give, [item::BOMB], "the test setup stays");
         let json = serde_json::to_value(&config).unwrap();
@@ -584,7 +566,7 @@ pub(crate) mod tests {
         let old = Config::parse(json).unwrap();
         let mut want = randomizer();
         want.insert("chests".into(), false.into());
-        assert_eq!(old.settings, want);
+        assert_eq!(old.draft.settings, want);
         assert_eq!(old.favorites[0].settings, randomizer());
         assert_eq!(old.settings_version, SettingsVersion::CURRENT);
         let saved = serde_json::to_vec(&old).unwrap();
@@ -592,7 +574,7 @@ pub(crate) mod tests {
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
         let chests = crate::settings::Settings::from([("chests".into(), true.into())]);
-        assert_eq!(new.settings, chests);
+        assert_eq!(new.draft.settings, chests);
     }
 
     #[test]
@@ -618,6 +600,38 @@ pub(crate) mod tests {
         assert!(tools(r#"{"test": {"give": ["FakeItem"]}}"#));
         assert!(tools(r#"{"saved_tests": {"FakeTest": {}}}"#));
         assert!(!tools(r#"{"dev_tools": false, "dev_panel": true}"#));
+    }
+
+    /// The Global draft sits in the config's own fields: a saved config
+    /// reads and writes back the same, key for key.
+    #[test]
+    fn a_real_config_keeps_its_shape_around_the_global_draft() {
+        let file = serde_json::json!({
+            "game": "/fake/oot.nup",
+            "settings": { "chests": true, "bridge": "medallions" },
+            "settings_version": SettingsVersion::CURRENT,
+            "targets": [{ "name": "FakeTarget", "app": "/a.app", "mod_dir": "/mods/a" }],
+            "picked": "FakeTarget",
+            "place": { u64::MAX.to_string(): "FakeItem" },
+            "plandos": { "FakePlando": { "7": "FakeItem" } },
+            "colors": { "FakePalette": "random", "FakeOther": { "hex": "#2f8f3a" } },
+            "audio": { "tracks": { "FakeTrack": "vanilla" } },
+            "overlays": [{ "path": "/fake/mod", "on": true }],
+            "favorites": [{ "name": "FakeFavorite", "time": 1, "settings": {} }],
+            "tracker": TrackerOptions::default(),
+            "dev_tools": true,
+            "game_assets": false,
+            "no_update_check": false,
+            "no_randomizer_tab": true,
+        });
+        let config = Config::parse(&serde_json::to_vec(&file).unwrap()).unwrap();
+        assert_eq!(
+            config.draft.place,
+            Fixed::from([(u64::MAX, "FakeItem".into())])
+        );
+        assert!(config.draft.no_randomizer_tab && config.draft.settings.contains_key("chests"));
+        assert_eq!(config.draft.overlays.len(), 1);
+        assert_eq!(serde_json::to_value(&config).unwrap(), file);
     }
 
     #[test]

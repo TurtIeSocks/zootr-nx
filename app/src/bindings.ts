@@ -681,8 +681,6 @@ export type Config = {
 	 *  `--game` wins over it.
 	 */
 	game?: string | null,
-	/**  Randomizer setting values by id. Missing ids take their default. */
-	settings?: { [key in string]: Value },
 	targets?: Target[],
 	/**  Name of the target Play opens. */
 	picked?: string | null,
@@ -690,34 +688,14 @@ export type Config = {
 	test?: TestSetup,
 	/**  Test setups kept by name, to switch between. */
 	saved_tests?: { [key in string]: TestSetup },
-	/**
-	 *  The plando draft the next seed gets: chest hash to the item it must
-	 *  hold. The hashes are JSON keys, so strings, and reach the UI whole.
-	 */
-	place?: { [key in string]: string },
 	/**  Plandos kept by name, to load into `place`. */
 	plandos?: { [key in string]: { [key in string]: string } },
-	/**
-	 *  The Colors pane's draft: palette id to Vanilla, Random or a color.
-	 *  Random is drawn when a seed is built.
-	 */
-	colors?: { [key in string]: Pick },
 	/**  Color drafts kept by name, to load into `colors`. */
 	color_sets?: { [key in string]: { [key in string]: Pick } },
 	/**  The color picker's recent colors, as `#rrggbb`, newest first. */
 	color_recents?: string[],
-	/**
-	 *  The Audio pane's draft: each pool's mode and each track's override.
-	 *  Shuffle and Random are dealt when a seed is built.
-	 */
-	audio?: AudioDraft,
 	/**  Audio drafts kept by name, to load into `audio`. */
 	audio_sets?: { [key in string]: AudioDraft },
-	/**
-	 *  The mods every seed gets, top first: where two change the same
-	 *  file or line, the higher wins.
-	 */
-	overlays?: Overlay[],
 	/**  The palettes Randomize all and Reset all leave alone. */
 	color_locks?: string[],
 	/**  Setting sets kept by name, newest first. */
@@ -745,13 +723,7 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
-	/**
-	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
-	 *  for a game whose other mods hook the same − menu. Inverted so the
-	 *  derived `Default` keeps the tab.
-	 */
-	no_randomizer_tab?: boolean,
-};
+} & Draft;
 
 /**  What a check takes. */
 export type Details = {
@@ -941,6 +913,37 @@ export type DoorRow = {
 /**  The installed seed's doors, once one is revealed or hidden again. */
 export type DoorsEvent = {
 	doors: DoorRow[],
+};
+
+export type Draft = {
+	/**  Randomizer setting values by id. Missing ids take their default. */
+	settings?: { [key in string]: Value },
+	/**
+	 *  The plando draft the next seed gets: chest hash to the item it must
+	 *  hold. The hashes are JSON keys, so strings, and reach the UI whole.
+	 */
+	place?: { [key in string]: string },
+	/**
+	 *  The Colors pane's draft: palette id to Vanilla, Random or a color.
+	 *  Random is drawn when a seed is built.
+	 */
+	colors?: { [key in string]: Pick },
+	/**
+	 *  The Audio pane's draft: each pool's mode and each track's override.
+	 *  Shuffle and Random are dealt when a seed is built.
+	 */
+	audio?: AudioDraft,
+	/**
+	 *  The mods every seed gets, top first: where two change the same
+	 *  file or line, the higher wins.
+	 */
+	overlays?: Overlay[],
+	/**
+	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
+	 *  for a game whose other mods hook the same − menu. Inverted so the
+	 *  derived `Default` keeps the tab.
+	 */
+	no_randomizer_tab?: boolean,
 };
 
 /**  The check the drawer shows, if any, and where it sits by the minimap. */
