@@ -228,8 +228,8 @@ impl Start {
 
     /// What's applied once Link is in play: all of the setup on a kept
     /// save, else what a new game's seed can't carry. That includes the
-    /// Scarecrow's Song's melody, an array no GameData default holds: the
-    /// song is given again in play, and a give in play records it.
+    /// Scarecrow's Song's melody and take, which no GameData default holds:
+    /// the song is given again in play, and a give in play records both.
     pub fn live(&self) -> TestSetup {
         let test = self.setup.test();
         let song = zootr::known::item::MELODY_SCARECROW_SONG.get();

@@ -546,7 +546,7 @@ impl<M: Memory> Dev<M> {
 
     /// Give Link `count` of an item, as `zootr give` does: the game's own
     /// grant once, then the count written over its stock. The Scarecrow's
-    /// Song comes with a melody ([`ocarina::SCARECROW_TUNE`]).
+    /// Song comes with a melody ([`ocarina::SCARECROW_TUNE`]) and its take.
     /// A dungeon key given in its dungeon is also counted there, as a
     /// chest's would be ([`setup::key_counter`]). A line's id
     /// (`Rando_Progressive_Hookshot`) or word gives `count` levels, each the
@@ -621,10 +621,13 @@ impl<M: Memory> Dev<M> {
         };
         self.ask(&request)?;
         *landed = true;
-        // Every path that gives the Scarecrow's Song records its melody.
+        // Every path that gives the Scarecrow's Song records its melody,
+        // and the take the card replays.
         if actor == item::MELODY_SCARECROW_SONG.get() {
             let melody = zootr_hook::ui::songs::SCARECROW_MELODY;
             live::set(&self.game, self.global, melody, ocarina::SCARECROW_TUNE)?;
+            let take = ocarina::SCARECROW_TAKE_HASH;
+            live::set(&self.game, self.global, take, &ocarina::take())?;
         }
         let given = match leveled {
             true => self.given()?,

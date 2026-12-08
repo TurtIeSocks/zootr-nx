@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::Shape::{Inline, List};
+use super::Shape::{Blob, Inline, List};
 use super::{
     COUNT, MAP, MAP_CAP, Memory, Row, TYPES, entries_pointer, items, manager, quad, show, sized,
     table, word,
@@ -428,6 +428,7 @@ pub fn set(mem: &impl Memory, global: u64, hash: u32, value: &str) -> Result<()>
         List(pair, width, 0) if value::input(kind) == value::Input::Number => {
             set_list(mem, kind, &entry, pair, width, value)
         }
+        Blob(copy) => set_blob(mem, at, &entry, copy, value),
         _ => bail!("{hash:#010x} is a {kind}, which isn't written here"),
     }
 }
@@ -457,6 +458,37 @@ fn set_list(
         if quad(e, copy) as usize == len && quad(e, copy + 8) != 0 {
             mem.write(quad(e, copy + 8), &bytes)?;
         }
+    }
+    Ok(())
+}
+
+/// [`set`] for a binary, given as hex: written over both its copies, whose
+/// `(capacity, pointer, size)` sit at `copy` and the 0x18 after it in entry
+/// `e` (at `at`), padded with zeros to fill each, as the game saves one.
+fn set_blob(mem: &impl Memory, at: u64, e: &[u8], copy: usize, value: &str) -> Result<()> {
+    let hex: String = value.split_whitespace().collect();
+    ensure!(
+        hex.len().is_multiple_of(2),
+        "a Binary takes hex, two digits a byte"
+    );
+    let given = (hex.as_bytes().chunks(2))
+        .map(|b| u8::from_str_radix(std::str::from_utf8(b)?, 16).map_err(Into::into))
+        .collect::<Result<Vec<u8>>>()
+        .context("a Binary takes hex")?;
+    let copies = [copy, copy + 0x18];
+    for c in copies {
+        let cap = quad(e, c) as usize;
+        ensure!(
+            given.len() <= cap,
+            "a Binary of {cap} bytes can't take {}",
+            given.len()
+        );
+    }
+    for c in copies {
+        let mut bytes = given.clone();
+        bytes.resize(quad(e, c) as usize, 0);
+        mem.write(quad(e, c + 8), &bytes)?;
+        mem.write(at + c as u64 + 0x10, &quad(e, c).to_le_bytes())?;
     }
     Ok(())
 }
@@ -765,5 +797,29 @@ mod tests {
         assert_eq!(mem.read(0x51000, 32).unwrap(), want);
         let nine = ["1"; 9].join(",");
         assert!(set(&mem, 0x1000, hash(21, 0), &nine).is_err());
+    }
+
+    /// The Scarecrow's recorded take, live: 376 bytes in each copy, both
+    /// sized 0 on a new file.
+    #[test]
+    fn a_binary_is_written_over_both_its_copies_padded_to_fill_them() {
+        let copies: [(usize, &[u8]); 4] = [
+            (0x18, &8u64.to_le_bytes()),
+            (0x20, &0x50000u64.to_le_bytes()),
+            (0x30, &8u64.to_le_bytes()),
+            (0x38, &0x51000u64.to_le_bytes()),
+        ];
+        let heap = [(0x50000, vec![0xee; 8]), (0x51000, vec![0xee; 8])];
+        let mem = game(&[(18, vec![entry(18, &copies)])], &heap);
+        set(&mem, 0x1000, hash(18, 0), "0380 80").unwrap();
+        for at in [0x50000, 0x51000] {
+            assert_eq!(mem.read(at, 8).unwrap(), [3, 0x80, 0x80, 0, 0, 0, 0, 0]);
+        }
+        // The one entry, in the first table: each copy's size.
+        for size in [0x10028, 0x10040] {
+            assert_eq!(mem.read(size, 8).unwrap(), 8u64.to_le_bytes());
+        }
+        assert!(set(&mem, 0x1000, hash(18, 0), &"00".repeat(9)).is_err());
+        assert!(set(&mem, 0x1000, hash(18, 0), "0g").is_err());
     }
 }
