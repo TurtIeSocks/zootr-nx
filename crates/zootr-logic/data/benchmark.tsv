@@ -233,6 +233,7 @@ hyrule-field	map-child: check 15889002414176907668	looser	enemies
 hyrule-field	map-child: check 17445672702269453589	looser	reach
 hyrule-field	map-child: check 2967378296224661060	looser	events
 hyrule-field	map-child: check 474136620438465634	looser	geometry
+hyrule-field	map-child: check 9814903750835309225	looser	blocks
 ice-cavern	room-00-entrance: check 13545259034644162992	match	-
 ice-cavern	room-00-entrance: link to 1 by Walk	stricter	hazards
 ice-cavern	room-01-freezard-corridor: check 15712947819189423505	match	-
