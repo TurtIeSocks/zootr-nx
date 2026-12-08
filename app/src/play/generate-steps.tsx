@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { ModNote } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { linkClass } from "@/components/styles";
-import { message } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { useCopied } from "@/lib/use-copied";
 import {
   generateLog,
@@ -33,14 +33,26 @@ function hint(row: StepRow) {
  * it: Archipelago for a slot (`ap`), Standard for the rest. Why the last
  * job failed shows right under them. */
 export function GenerateSteps({ ap = false }: { ap?: boolean }) {
-  const [error] = useSeeds.usePath("error");
+  const [failure] = useSeeds.usePath("steps.failure");
+  const [runAp] = useSeeds.usePath("steps.ap");
+  useListed(ap);
   return (
     <>
       <StepList ap={ap} />
       {!ap && <ModNotes />}
-      <InlineError error={error} />
+      <InlineError error={!!runAp === ap ? failure : undefined} />
     </>
   );
+}
+
+/** Counts this step list as on screen while it is, so a run of its kind
+ * doesn't toast its progress. */
+function useListed(ap: boolean) {
+  useEffect(() => {
+    const path = ap ? "listed.ap" : "listed.standard";
+    useSeeds.setPath(path, (n) => n + 1);
+    return () => useSeeds.setPath(path, (n) => n - 1);
+  }, [ap]);
 }
 
 /** What the last seed's mods lost to the seed or each other, once it's
@@ -216,7 +228,7 @@ function CopyLog() {
       await navigator.clipboard.writeText(await generateLog());
       flash("log");
     } catch (e) {
-      useSeeds.setPath("error", message(e));
+      toast.error(e);
     }
   };
   return (

@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { toasts } from "@/lib/toast";
 import { generate, useSeeds } from "@/stores/seeds";
 
 const words = "Stopped: the targets are as they were";
@@ -20,5 +21,5 @@ vi.mock("@/bindings", () => ({
 test("a stop answered before its last step event still reads as a stop", async () => {
   await generate(null);
   expect(useSeeds.getState().steps?.stopped).toBe(words);
-  expect(useSeeds.getState().error).not.toBe(words);
+  expect(toasts()).toEqual([]);
 });

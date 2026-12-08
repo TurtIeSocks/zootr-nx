@@ -8,7 +8,6 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useSeeds.setPath("rebuilt", null);
-  useSeeds.setPath("error", undefined);
   useSeeds.setPath("steps", null);
   useSeeds.setPath("generating", false);
   useSeeds.setPath("modNotes", []);
@@ -97,8 +96,7 @@ test("a finished rebuild says so and has no log to copy", () => {
 
 test("why a run failed shows under its steps", () => {
   const end = { kind: "failed", error: "the generator crashed" } as const;
-  useSeeds.setPath("error", "the generator crashed");
-  show({ ...running, end }, false);
+  show({ ...running, end, failure: "the generator crashed" }, false);
   const steps = screen.getByLabelText("Steps");
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain("the generator crashed");
@@ -108,9 +106,10 @@ test("why a run failed shows under its steps", () => {
 });
 
 test("a job that failed before any step still says why", () => {
-  useSeeds.setPath("error", "Already writing a seed");
-  useSeeds.setPath("steps", null);
-  render(<GenerateSteps />);
+  show(
+    { rows: [], end: null, secs: 0, failure: "Already writing a seed" },
+    false,
+  );
   expect(screen.getByRole("alert").textContent).toContain(
     "Already writing a seed",
   );
