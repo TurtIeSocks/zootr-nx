@@ -24,6 +24,7 @@ evidence = [
 [[check]]
 hash = 10364468093017215295
 part = "ad"
+part-at = "43.567707,130.95052,27.744791"
 needs = "event:field-note-07"
 why = "its flow (the business scrub's first talk) asks the field note 7 flag before the password quiz; the note (Hrl Field Note 07, 50.4, 149.4, 18.3) is placed only in the adult's map"
 evidence = [

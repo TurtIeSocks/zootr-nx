@@ -172,7 +172,7 @@ fn write(
 ) -> Result<PathBuf> {
     let missing = || format!("{} has no room {room}", dungeon.label);
     let found = |r: &Room| r.node == dungeon.node.get() && r.file.room == room;
-    write_at(dir, found, missing, kind, |base, text| {
+    write_at(dir, found, missing, kind, |base, _, text| {
         let path = format!("{}/{kind}.toml", base.leaf);
         let confirmed = (!text.is_empty())
             .then(|| RoomFile::piece(&path, text, room, kind).map(|(_, f)| f))
@@ -185,14 +185,15 @@ fn write(
 
 /// Reads the leaf of the room `found` picks under `dir`, has `edit` make
 /// the text of its `kind` file of yours (empty when it has none) from the
-/// room as loaded, then writes it if every file still loads with it.
-/// Returns the file written and its new text.
+/// room as loaded (and every room, for one it names), then writes it if
+/// every file still loads with it. Returns the file written and its new
+/// text.
 fn write_at(
     dir: &Path,
     found: impl Fn(&Room) -> bool,
     missing: impl FnOnce() -> String,
     kind: &str,
-    edit: impl FnOnce(&Room, &str) -> Result<String>,
+    edit: impl FnOnce(&Room, &[Room], &str) -> Result<String>,
 ) -> Result<(PathBuf, String)> {
     let mut files = data::read(dir)?;
     let book = Book::from_tree(&data::pairs(&files))?;
@@ -200,7 +201,7 @@ fn write_at(
     let path = format!("{}/{kind}.toml", base.leaf);
     let at = files.iter().position(|(p, _)| *p == path);
     let text = at.map(|i| files[i].1.clone()).unwrap_or_default();
-    let new = edit(base, &text)?;
+    let new = edit(base, &book.rooms, &text)?;
     match at {
         Some(i) => files[i].1 = new.clone(),
         None => files.push((path.clone(), new.clone())),
@@ -226,7 +227,7 @@ pub fn override_check(dir: &Path, leaf: &str, hash: u64) -> Result<(PathBuf, u32
         |r| r.leaf == leaf,
         missing,
         "checks",
-        |room, text| {
+        |room, _, text| {
             let derived = (room.file.check.iter())
                 .find(|c| c.hash == hash)
                 .with_context(|| format!("{leaf} derives no check {hash}"))?;
@@ -282,7 +283,7 @@ pub fn override_link(
         |r| r.leaf == leaf,
         missing,
         "links",
-        |room, text| {
+        |room, rooms, text| {
             let derived = (room.file.link.iter())
                 .find(|l| (l.from, l.to, l.to_part, l.via) == (from, to, to_part, via))
                 .with_context(|| {
@@ -293,12 +294,19 @@ pub fn override_link(
                 "that link has an entry of yours at {}",
                 derived.origin
             );
+            let pin = |n, part| -> Result<String> {
+                Ok(quote(&super::pins::spot(rooms, room, n, part)?.to_string()))
+            };
             let mut lines = vec![];
             if from != MAIN {
                 lines.push(format!("from = {}", quote(&from.to_string())));
+                lines.push(format!("from-at = {}", pin(room.file.room, from)?));
+            }
+            lines.push(format!("to = {to_text}"));
+            if to_part != MAIN {
+                lines.push(format!("to-at = {}", pin(to, to_part)?));
             }
             lines.extend([
-                format!("to = {to_text}"),
                 format!("needs = {}", quote(&derived.needs)),
                 format!("via = {}", quote(via.word())),
                 format!("why = {}", quote(&derived.why)),

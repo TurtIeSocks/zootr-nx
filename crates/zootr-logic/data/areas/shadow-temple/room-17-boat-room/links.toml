@@ -33,6 +33,7 @@ evidence = [
 
 [[link]]
 from = "b"
+from-at = "-132.9,42.11,-52.8"
 to = 22
 needs = "explosives"
 via = "walk"
@@ -48,6 +49,7 @@ evidence = [
 
 [[link]]
 from = "b"
+from-at = "-132.9,42.11,-52.8"
 to = 22
 needs = "explosives"
 via = "jump"

@@ -260,6 +260,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     super::heat::ask(&mut rooms)?;
     check_named(&rooms, named)?;
     check_beans(&rooms)?;
+    super::pins::check(&rooms)?;
     check_parts(&rooms)?;
     for (file, _) in rooms.values() {
         for f in file.flag.iter().filter(|f| defeat::asks(&f.expr)) {
@@ -379,17 +380,17 @@ pub(super) mod tests {
     }
 
     /// Room 4's derived files, from one whole room's text.
-    fn base(text: &str) -> Vec<(String, String)> {
+    pub(in crate::rules::rooms) fn base(text: &str) -> Vec<(String, String)> {
         split(&leaf(4), true, text)
     }
 
     /// Room 4's files of yours, from one whole room's text.
-    fn mine(text: &str) -> Vec<(String, String)> {
+    pub(in crate::rules::rooms) fn mine(text: &str) -> Vec<(String, String)> {
         split(&leaf(4), false, text)
     }
 
     /// The Deku Tree's rooms from `sets` of files.
-    fn loaded(sets: &[Vec<(String, String)>]) -> Result<Vec<Room>> {
+    pub(in crate::rules::rooms) fn loaded(sets: &[Vec<(String, String)>]) -> Result<Vec<Room>> {
         let mut files = vec![deku_place()];
         files.extend(sets.concat());
         load(&pairs(&files)).map(|(rooms, _)| rooms)
@@ -455,7 +456,7 @@ pub(super) mod tests {
 
     /// Room parts spec: a room of two parts, a check in the second, and
     /// links naming parts as `b` and `0c`.
-    const PARTS: &str = r#"
+    pub(in crate::rules::rooms) const PARTS: &str = r#"
         room = 4
         name = "Room04"
         [[part]]

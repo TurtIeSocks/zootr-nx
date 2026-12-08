@@ -27,6 +27,7 @@ evidence = [
 # ends under its edge.
 [[link]]
 to = "c"
+to-at = "-39.302082,112.734375,33.770832"
 needs = "never"
 via = "hover"
 why = "the Hover Boots' float from the lava room's pillar ends against the platform's rock wall, 3.5 m under its edge"

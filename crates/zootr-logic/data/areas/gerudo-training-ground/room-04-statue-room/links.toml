@@ -4,7 +4,9 @@
 # the statue is cleared.
 [[link]]
 from = "b"
+from-at = "-2.4,105.98,-63"
 to = "8b"
+to-at = "-2.1,105.76,-56.1"
 needs = "flag:#a08ebbb9"
 via = "walk"
 why = "the north door to the catwalk stays locked until the statue's eyes are shot"
@@ -12,7 +14,9 @@ evidence = ["game data: room 4's graph (Room_04_Prefab_5200 #1, #6, #14) locks t
 
 [[link]]
 from = "b"
+from-at = "-2.4,105.98,-63"
 to = "8b"
+to-at = "-2.1,105.76,-56.1"
 needs = "flag:#a08ebbb9"
 via = "jump"
 why = "as the walk: the same door"

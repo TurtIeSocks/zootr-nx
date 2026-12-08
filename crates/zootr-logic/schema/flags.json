@@ -28,6 +28,14 @@
             "null"
           ]
         },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "soil": {
           "description": "The soil's placement, the same in both age maps.",
           "format": "uint64",
@@ -100,6 +108,14 @@
         "part": {
           "description": "The part of the room it's set in, when not [`MAIN`].",
           "pattern": "^[a-z]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
           "type": [
             "string",
             "null"

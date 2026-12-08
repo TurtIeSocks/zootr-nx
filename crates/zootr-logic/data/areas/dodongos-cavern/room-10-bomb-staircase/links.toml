@@ -2,6 +2,7 @@
 
 [[link]]
 to = "b"
+to-at = "-55.5,110.55,-57.2"
 needs = "bomb-flower or dins-fire"
 via = "walk"
 why = "up the broken stair, which drops only when the bomb flowers along it blow: a bomb, a lifted bomb flower, or Din's Fire sets them off"
@@ -15,7 +16,9 @@ evidence = [
 # only derive's terrain floor crosses. The way on is the armos room.
 [[link]]
 from = "b"
+from-at = "-55.5,110.55,-57.2"
 to = "1b"
+to-at = "-1.1,116.1,-5.7"
 needs = "never"
 via = "walk"
 why = "the stair's top reaches the upper walkway only through the armos room and its east door: the walk crosses the wall along the walkway's north side on terrain floor"
@@ -27,7 +30,9 @@ evidence = [
 
 [[link]]
 from = "b"
+from-at = "-55.5,110.55,-57.2"
 to = "1b"
+to-at = "-1.1,116.1,-5.7"
 needs = "never"
 via = "jump"
 why = "as the walk: the jump drops off the stair's top (-40.8, 114.4, -25.2) onto the floor north of the walkway's wall (-39.8, 110.2, -25.2), which joins the walkway only past that wall"

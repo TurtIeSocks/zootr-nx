@@ -5,6 +5,7 @@ hash = 16785682308850448108
 name = "Fire Temple 2F Boulder Maze Shortcut Chest"
 needs = "flag:#7defc137"
 part = "b"
+part-at = "79.1,141.12,0"
 why = "the chest in the Goron's cell opens once he's freed, under the boulder maze's cracked floor"
 evidence = [
     "game data: Treasure Box A 01 16785682308850448108 at 77.4, 141.1, 0.2 waits on Goron 002's flag, on the cell's floor",

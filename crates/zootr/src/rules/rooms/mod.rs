@@ -28,6 +28,7 @@ mod heat;
 pub(in crate::rules) mod labels;
 mod layer;
 mod load;
+mod pins;
 pub(in crate::rules) mod spots;
 pub mod tree;
 pub mod write;
@@ -209,6 +210,9 @@ pub struct Link {
     pub from: Key,
     pub to: u32,
     pub to_part: Key,
+    /// The spots of yours that pin `from` and `to_part` (`pins`).
+    pub from_at: Option<Point>,
+    pub to_at: Option<Point>,
     pub needs: String,
     pub via: Via,
     pub why: String,
@@ -223,6 +227,8 @@ debug_but_origin!(Link {
     from,
     to,
     to_part,
+    from_at,
+    to_at,
     needs,
     via,
     why,
@@ -252,6 +258,10 @@ pub struct Check {
     pub quest_gate_ok: Option<String>,
     /// The part of the room it stands in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
     /// One of yours, laid over the derived entry.
     #[serde(skip)]
     pub confirmed: bool,
@@ -273,6 +283,7 @@ debug_but_origin!(Check {
     evidence,
     quest_gate_ok,
     part,
+    part_at,
     confirmed,
     expr
 } but { name, replaced });
@@ -294,6 +305,10 @@ pub struct Flag {
     pub at: Option<Point>,
     /// The part of the room it's set in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
     /// The enemies among its setters whose kind the seed may draw anew,
     /// by placement: what its rule's `defeat` asks to beat.
     #[serde(default)]
@@ -313,6 +328,7 @@ debug_but_origin!(Flag {
     evidence,
     at,
     part,
+    part_at,
     defeats,
     expr
 });
@@ -364,6 +380,10 @@ pub struct Bean {
     pub evidence: Vec<String>,
     /// The part of the room it's in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
     #[serde(skip, default = "always")]
     pub expr: Expr,
     #[serde(skip)]
@@ -377,6 +397,7 @@ debug_but_origin!(Bean {
     guess,
     evidence,
     part,
+    part_at,
     expr
 });
 
@@ -441,6 +462,10 @@ pub struct Spot {
     pub name: String,
     /// The part of the room it's in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
     #[serde(default)]
     pub evidence: Vec<String>,
     #[serde(skip)]
@@ -451,6 +476,7 @@ debug_but_origin!(Spot {
     hash,
     name,
     part,
+    part_at,
     evidence
 });
 

@@ -13,6 +13,7 @@ evidence = [
 [[check]]
 hash = 13942975907881711341
 part = "bd"
+part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
 why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
 guess = true
@@ -25,6 +26,7 @@ evidence = [
 [[check]]
 hash = 4706627579492125828
 part = "bd"
+part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
 why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
 guess = true
@@ -37,6 +39,7 @@ evidence = [
 [[check]]
 hash = 1921578605840057080
 part = "bd"
+part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
 why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
 guess = true

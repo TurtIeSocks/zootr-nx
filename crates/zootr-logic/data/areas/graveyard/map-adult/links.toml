@@ -18,7 +18,9 @@ evidence = [
 # shutter is the way out to the windmill, which leaves the map.
 [[link]]
 from = "au"
+from-at = "8.800456,80.99414,78.782875"
 to = "c"
+to-at = "140.93906,77.46094,2.459375"
 needs = "never"
 via = "walk"
 why = "past the race end's shutter the walk leaves the map into the windmill: the navmesh's 11 edges run on through a load zone"

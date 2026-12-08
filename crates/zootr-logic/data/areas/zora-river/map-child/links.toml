@@ -3,6 +3,7 @@
 # The river's current: off the near path it carries Link downstream.
 [[link]]
 to = "d"
+to-at = "33.06719,102.95937,-32.625"
 needs = "never"
 via = "drop"
 why = "a drop off the near path lands in the current, which carries Link downstream to the map's mouth and out: no drop reaches the far bank past the boulder"

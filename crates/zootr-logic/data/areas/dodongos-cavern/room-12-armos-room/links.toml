@@ -4,6 +4,7 @@
 # walk slips past them on terrain floor at the doorway's edge.
 [[link]]
 to = "1b"
+to-at = "-1.1,116.1,-5.7"
 needs = "flag:#03061f09"
 via = "walk"
 why = "the way onto the upper walkway is the east door, whose shutters open only once the switch atop the ladder is pressed"

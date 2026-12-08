@@ -5,6 +5,7 @@
 # skipped the locks.
 [[link]]
 to = "9c"
+to-at = "56.9,52.47,48.6"
 needs = "never"
 via = "walk"
 why = "the way back to the pit is the chain-locked south door: the walk leaves from room 12's faces on the pit's side of it, which the room's own floor reaches only through the door"
@@ -15,6 +16,7 @@ evidence = [
 
 [[link]]
 to = "9c"
+to-at = "56.9,52.47,48.6"
 needs = "never"
 via = "jump"
 why = "as the walk: the jump leaves from room 12's faces on the pit's side of the chain-locked door"

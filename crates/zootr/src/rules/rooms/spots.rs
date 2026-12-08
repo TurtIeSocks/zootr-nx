@@ -171,7 +171,11 @@ impl std::str::FromStr for End {
 #[serde(deny_unknown_fields)]
 struct RawLink {
     from: Option<String>,
+    #[serde(rename = "from-at")]
+    from_at: Option<Point>,
     to: To,
+    #[serde(rename = "to-at")]
+    to_at: Option<Point>,
     needs: String,
     via: Via,
     why: String,
@@ -301,7 +305,9 @@ impl RoomFile {
             let (l, origin) = lines.take(l);
             let RawLink {
                 from,
+                from_at,
                 to,
+                to_at,
                 needs,
                 via,
                 why,
@@ -321,6 +327,8 @@ impl RoomFile {
                     from,
                     to: to.unwrap_or(room),
                     to_part,
+                    from_at,
+                    to_at,
                     needs,
                     via,
                     why,
