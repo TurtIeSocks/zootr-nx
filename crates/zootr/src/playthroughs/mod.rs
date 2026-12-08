@@ -137,8 +137,9 @@ impl Kind {
     }
 }
 
-/// Every run, as `index.json` holds them.
-#[derive(Debug, Default)]
+/// Every run, as `index.json` holds them. Made only for a folder, so it
+/// never saves to the working one.
+#[derive(Debug)]
 pub struct Runs {
     pub runs: Vec<Playthrough>,
     /// The folder they live in.
@@ -175,8 +176,10 @@ impl Runs {
     /// No runs yet, kept in `dir`.
     pub fn empty(dir: &Path) -> Self {
         Self {
+            runs: Vec::new(),
             dir: dir.to_owned(),
-            ..Default::default()
+            foreign: Vec::new(),
+            other: serde_json::Map::new(),
         }
     }
 
