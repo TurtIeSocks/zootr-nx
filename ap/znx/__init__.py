@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any
 
 from BaseClasses import CollectionState, Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
+from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
@@ -35,6 +36,16 @@ VICTORY = WORLD["goal"]
 ICE_TRAPS = "ice-traps"
 PROGRESSIVE = "progressive-items"
 STONE_HINTS = "hints"
+MAPS = "maps-compasses"
+# Each map and compass copy's dungeon, by its name.
+COPIES = WORLD["copies"]
+# Whether a pick lets a copy of dungeon `own` land at a check in dungeon
+# `at` (None outside every dungeon), as the app's `narrowing::lands`.
+LANDS = {
+    "own-dungeon": lambda own, at: at == own,
+    "any-dungeon": lambda own, at: at is not None,
+    "overworld": lambda own, at: at is None,
+}
 
 
 
@@ -192,6 +203,8 @@ class ZnxItem(Item):
 
 class ZnxLocation(Location):
     game = GAME
+    # The dungeon the check is in, None outside every dungeon.
+    dungeon: str | None = None
 
 
 class ZnxWeb(WebWorld):
@@ -292,6 +305,7 @@ class ZnxWorld(World):
                 location.progress_type = LocationProgressType.EXCLUDED
             else:
                 location = self.place(check["name"], check["id"], at, regions, origin)
+            location.dungeon = check.get("dungeon")
             if check["forbid"]:
                 forbid = frozenset(check["forbid"])
                 location.item_rule = lambda item, forbid=forbid: (
@@ -339,8 +353,46 @@ class ZnxWorld(World):
         return self.dealt
 
     def create_items(self) -> None:
+        # A copy the maps-compasses pick pins to a region waits for
+        # `pre_fill`, off the pool the main fill deals.
+        pinned = self.setting_values.get(MAPS) in LANDS
+        self.pre_fill_items = []
         for item, count in self.pool().items():
-            self.multiworld.itempool += [self.create_item(item) for _ in range(count)]
+            made = [self.create_item(item) for _ in range(count)]
+            if pinned and item in COPIES:
+                self.pre_fill_items += made
+            else:
+                self.multiworld.itempool += made
+
+    def get_pre_fill_items(self) -> list[Item]:
+        # An item link's group world never creates items.
+        return getattr(self, "pre_fill_items", [])
+
+    def pre_fill(self) -> None:
+        """Each pinned map and compass copy at a check its pick lets it
+        land at: Own Dungeon a dungeon at a time, the others all at once."""
+        lands = LANDS.get(self.setting_values.get(MAPS))
+        if not lands:
+            return
+        state = CollectionState(self.multiworld)
+        for item in self.multiworld.itempool:
+            if item.player == self.player:
+                state.collect(item, True)
+        state.sweep_for_advancements(locations=self.get_locations())
+        own = self.setting_values[MAPS] == "own-dungeon"
+        groups: dict[str | None, list[Item]] = {}
+        for item in self.pre_fill_items:
+            groups.setdefault(COPIES[item.name] if own else None, []).append(item)
+        for dungeon, items in groups.items():
+            spots = [
+                location
+                for location in self.multiworld.get_unfilled_locations(self.player)
+                if location.address is not None and lands(dungeon, location.dungeon)
+            ]
+            self.random.shuffle(spots)
+            fill_restrictive(
+                self.multiworld, state.copy(), spots, items, single_player_placement=True, lock=True, allow_excluded=True
+            )
 
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options

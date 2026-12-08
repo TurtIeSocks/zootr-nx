@@ -283,9 +283,6 @@ const KEYS: &str = "keys";
 const PRICES: &str = "price ranges";
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
-/// Where a map or compass copy may land, which every check row's forbid list
-/// would have to carry per seed.
-const REGIONS: &str = "location item rules";
 
 /// A dedicated hint's line is written from this seed's placement, which the
 /// world would have to answer from its own.
@@ -387,26 +384,6 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         "mixed",
         " With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time.",
         KEYS,
-    ),
-    // Each limits where a map or compass copy may land, which a check row's
-    // forbid list can't say: a row is written by the first seed that holds it.
-    (
-        "maps-compasses",
-        "own-dungeon",
-        " With Own Dungeon each copy turns up at a check in its own dungeon.",
-        REGIONS,
-    ),
-    (
-        "maps-compasses",
-        "any-dungeon",
-        " With Any Dungeon each copy turns up at a check in any dungeon.",
-        REGIONS,
-    ),
-    (
-        "maps-compasses",
-        "overworld",
-        " With Overworld each copy turns up at a check outside every dungeon.",
-        REGIONS,
     ),
 ];
 
