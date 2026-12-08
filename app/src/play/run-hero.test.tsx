@@ -110,17 +110,20 @@ test("the card names the note, the target and its version, and the kind", () => 
   expect(hero().getByText("Archipelago")).toBeTruthy();
 });
 
-test("a started run whose game plays says so", () => {
-  useSeeds.setPath("history", {
-    installed: summary({ id: 4 }),
-    entries: [],
-    ap_refresh: false,
-  });
+test("a started run says it's playing only while its game runs its seed", () => {
   showRun(run("started"));
+  const target = { name: "Emu", app: true, mod_dir: true, running: true };
   act(() =>
     useSeeds.setPath("status", {
       game: true,
-      targets: [{ name: "Emu", app: true, mod_dir: true, running: true }],
+      targets: [{ ...target, foreign: "Another seed" }],
+    }),
+  );
+  expect(hero().queryByText("Playing")).toBeNull();
+  act(() =>
+    useSeeds.setPath("status", {
+      game: true,
+      targets: [{ ...target, run: "fake-run" }],
     }),
   );
   expect(hero().getByText("Playing")).toBeTruthy();

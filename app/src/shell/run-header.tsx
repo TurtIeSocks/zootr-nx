@@ -39,7 +39,6 @@ interface RunHeaderProps {
 export function RunHeader({ row }: RunHeaderProps) {
   const [targets] = useConfig.usePath("config.targets");
   const [status] = useSeeds.usePath("status.targets");
-  const [installed] = useSeeds.usePath("history.installed");
   const version = row && versionOf(row, targets);
   return (
     <div className="mb-4 flex flex-col gap-1">
@@ -57,7 +56,7 @@ export function RunHeader({ row }: RunHeaderProps) {
             <p className="min-w-0 flex-1 truncate font-semibold text-[15px] text-ink">
               {row.run.name}
             </p>
-            {isPlaying(row, status, installed) && <PlayingDot />}
+            {isPlaying(row, status) && <PlayingDot />}
           </div>
           <p className="truncate text-ink-muted text-xs">
             {[`${row.run.target} ${version ?? ""}`.trim(), stateText(row)].join(

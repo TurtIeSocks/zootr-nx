@@ -60,7 +60,6 @@ export function RunHero({ row }: { row: RunRow }) {
   const [schema] = useConfig.usePath("schema");
   const [targets] = useConfig.usePath("config.targets");
   const [status] = useSeeds.usePath("status.targets");
-  const [installed] = useSeeds.usePath("history.installed");
   const { run, seed } = row;
   const version = versionOf(row, targets);
   const played = playedAgo(row);
@@ -80,9 +79,7 @@ export function RunHero({ row }: { row: RunRow }) {
                 </Badge>
               )}
               {seed && <ExtrasBadges entry={seed} />}
-              {isPlaying(row, status, installed) && (
-                <Badge variant="green">Playing</Badge>
-              )}
+              {isPlaying(row, status) && <Badge variant="green">Playing</Badge>}
             </div>
             <h2 className="type-display-lg mt-1.5 truncate">{run.name}</h2>
             {run.note && (

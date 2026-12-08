@@ -2530,10 +2530,9 @@ export type TargetStatus = {
 	 *  build has the installed one.
 	 */
 	build?: Build | null,
-	/**
-	 *  What to warn when its mod folder holds another seed than the
-	 *  installed one.
-	 */
+	/**  The run whose seed its mod holds, by its stamp. */
+	run?: string | null,
+	/**  What to warn when its mod holds a seed no run has. */
 	foreign?: string | null,
 	/**  Its last run crashed, so its next start runs without the hook. */
 	hook_off?: boolean,

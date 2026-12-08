@@ -271,18 +271,17 @@ test("the header's way back opens the Playthroughs page", () => {
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
 });
 
-test("the header shows a dot while the run's game plays", () => {
-  useSeeds.setPath("history", {
-    installed: seed,
-    entries: [seed],
-    ap_refresh: false,
-  });
+test("the header shows a dot while the run's game plays its seed", () => {
   sidebar(run("started"));
   expect(screen.queryByLabelText("playing")).toBeNull();
+  const target = { name: "Emu", app: true, mod_dir: true, running: true };
+  // The game runs, but its mod holds another run's seed.
   act(() =>
-    useSeeds.setPath("status.targets", [
-      { name: "Emu", app: true, mod_dir: true, running: true },
-    ]),
+    useSeeds.setPath("status.targets", [{ ...target, run: "other-run" }]),
+  );
+  expect(screen.queryByLabelText("playing")).toBeNull();
+  act(() =>
+    useSeeds.setPath("status.targets", [{ ...target, run: "fake-run" }]),
   );
   expect(screen.getByLabelText("playing")).toBeTruthy();
 });
