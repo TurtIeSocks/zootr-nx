@@ -17,6 +17,7 @@ from . import prices, rules, split
 from .exported import (
     CLASSES,
     COMPAT,
+    DEDICATED,
     HASHES,
     ITEM_NAME_TO_ID,
     JUNK,
@@ -30,7 +31,7 @@ from .exported import (
     WORLD,
 )
 from .options import ZnxOptions, attr, setting_values
-from .output import GAME, ZnxContainer, hints, placement
+from .output import GAME, ZnxContainer, dedicated, hints, placement
 
 VICTORY = WORLD["goal"]
 ICE_TRAPS = "ice-traps"
@@ -468,10 +469,14 @@ class ZnxWorld(World):
             # What the world rolled, which the app takes instead of rolling.
             "rolls": {"prices": self.prices},
         }
+        locations = list(self.multiworld.get_locations())
         # The stones speak at every pick but Off, which is a name now.
         if self.setting_values.get(STONE_HINTS, "off") != "off":
-            locations = list(self.multiworld.get_locations())
             seed["hints"] = hints(locations, self.player, names, HASHES, self.random)
+        # Each dedicated hint on names where its item waits, in any world.
+        asked = [line for id, lines in DEDICATED.items() if self.setting_values.get(id) for line in lines]
+        if asked:
+            seed["dedicated"] = dedicated(locations, self.player, names, HASHES, asked)
         name = self.multiworld.get_out_file_name_base(self.player)
         ZnxContainer(
             seed,

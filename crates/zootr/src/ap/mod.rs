@@ -170,6 +170,19 @@ pub const OPTIONS: &[&str] = &[
     "no-tutorials",
     "no-pickup-texts",
     "hints",
+    crate::settings::DAMPES_DIARY,
+    crate::settings::TOKEN_10,
+    crate::settings::TOKEN_20,
+    crate::settings::TOKEN_30,
+    crate::settings::TOKEN_40,
+    crate::settings::TOKEN_50,
+    crate::settings::TOKEN_100,
+    crate::settings::ALTAR,
+    crate::settings::ZELDA_ARROWS,
+    crate::settings::GANONDORF,
+    crate::settings::OCARINA_TIME,
+    crate::settings::MIDO,
+    crate::settings::BIGGORON,
     "trick-no-lens",
     "trick-no-goron-tunic",
     "trick-no-zora-tunic",
@@ -269,29 +282,12 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
     ),
-    (crate::settings::DAMPES_DIARY, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_10, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_20, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_30, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_40, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_50, Later(DEDICATED_HINT)),
-    (crate::settings::TOKEN_100, Later(DEDICATED_HINT)),
-    (crate::settings::ALTAR, Later(DEDICATED_HINT)),
-    (crate::settings::ZELDA_ARROWS, Later(DEDICATED_HINT)),
-    (crate::settings::GANONDORF, Later(DEDICATED_HINT)),
-    (crate::settings::OCARINA_TIME, Later(DEDICATED_HINT)),
-    (crate::settings::MIDO, Later(DEDICATED_HINT)),
-    (crate::settings::BIGGORON, Later(DEDICATED_HINT)),
 ];
 
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
-
-/// A dedicated hint's line is written from this seed's placement, which the
-/// world would have to answer from its own.
-const DEDICATED_HINT: &str = "a hint the world would name from its own placement";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)

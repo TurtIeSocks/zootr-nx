@@ -46,6 +46,9 @@ OPTIONS = load("options")
 # The AP contract a game in progress holds the app to: an app with the
 # same carries the game on across an update.
 COMPAT = WORLD["compat"]
+# Each dedicated hint naming where an item waits, by its setting: for each
+# of its lines, every name the item may go by in a pool.
+DEDICATED = WORLD["dedicated"]
 
 ITEM_NAME_TO_ID = {item["name"]: item["id"] for item in ITEMS}
 LOCATION_NAME_TO_ID = {check["name"]: check["id"] for check in WORLD["checks"]}

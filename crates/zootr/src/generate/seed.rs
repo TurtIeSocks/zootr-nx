@@ -202,7 +202,8 @@ pub fn shuffle(
     });
     places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
-    let dedicated = hints::dedicated(&spots, &new_game.on);
+    let given = new_game.given_dedicated.as_deref();
+    let dedicated = hints::dedicated(&spots, &new_game.on, given, &new_game.foreign);
     let hints = match (new_game.stone_hints.on(), &new_game.given_hints, &filled) {
         (false, ..) => vec![],
         (true, Some(given), _) => given.clone(),
@@ -514,6 +515,7 @@ pub fn generate(
         new_game.foreign = ap.foreign.clone();
         // An AP seed's stones name only what AP picked.
         new_game.given_hints = Some(ap.hints.clone());
+        new_game.given_dedicated = Some(ap.dedicated.clone());
         new_game.players = extras
             .ap
             .as_ref()

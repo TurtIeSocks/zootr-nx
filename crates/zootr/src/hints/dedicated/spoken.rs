@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
+use super::super::Place;
 use super::super::{PAGE, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{Name, flag, flow, map};
@@ -40,16 +41,7 @@ pub(crate) fn spoken(
             Msbt::parse(file)?
         };
         for hint in hints.iter().filter(|h| h.spec.file == file) {
-            let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
-            let item = (labels.get(hint.item.as_str()))
-                .and_then(|l| word(&pouch, l))
-                .unwrap_or_else(|| pretty(&hint.item));
-            let english = text::is_english(rel);
-            let place = match english {
-                true => whereabouts(&hint.area, &area),
-                false => area,
-            };
-            let line = voiced(hint.line, &item, &place, english);
+            let line = reads(hint, (&pouch, &areas), labels, text::is_english(rel));
             let at = label(hint.spec.file, hint.line.at);
             let (mut parts, rest) = kept(&msbt, &at, &line)?;
             parts.extend(paged(&msbt, &rest));
@@ -144,6 +136,34 @@ fn whereabouts(label: &str, name: &str) -> String {
     format!("{} {the}{name}", if inside { "inside" } else { "in" })
 }
 
+/// The line `hint` reads in an archive naming items and areas by `words`
+/// (its pouch's and its areas'), English when `english`. Another world's
+/// place and another player's item read as AP names them, in every
+/// language.
+fn reads(
+    hint: &Dedicated,
+    (pouch, areas): (&HashMap<String, String>, &HashMap<String, String>),
+    labels: &HashMap<&str, String>,
+    english: bool,
+) -> String {
+    let item = (hint.named.clone())
+        .or_else(|| (labels.get(hint.item.as_str())).and_then(|l| word(pouch, l)))
+        .unwrap_or_else(|| pretty(&hint.item));
+    let place = match (&hint.place, english) {
+        (Place::Area(id), english) => {
+            let area = word(areas, id).unwrap_or_else(|| pretty(id));
+            if english {
+                whereabouts(id, &area)
+            } else {
+                area
+            }
+        }
+        (Place::Words(words), true) => format!("at {words}"),
+        (Place::Words(words), false) => words.clone(),
+    };
+    voiced(hint.line, &item, &place, english)
+}
+
 /// The line a dedicated hint reads: our frame filled in for an English
 /// archive, and the names it answers with, alone, everywhere else. `place`
 /// is [`whereabouts`]' phrase in English and the area's name elsewhere.
@@ -168,7 +188,7 @@ fn worded(data: &[u8], rel: &str) -> Result<(HashMap<String, String>, HashMap<St
 #[cfg(test)]
 mod tests {
     use super::super::tests::*;
-    use super::super::{DIARY, SPECS, dedicated};
+    use super::super::{DIARY, SPECS};
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{actor, item};
@@ -537,11 +557,7 @@ mod tests {
         let flat = |s: &str| s.replace(['\n', ' '], "");
         for hint in &answered {
             let took = label(hint.spec.file, hint.line.at);
-            let item = (labels.get(hint.item.as_str()))
-                .and_then(|l| word(&pouch, l))
-                .unwrap_or_else(|| pretty(&hint.item));
-            let area = word(&areas, &hint.area).unwrap_or_else(|| pretty(&hint.area));
-            let want = voiced(hint.line, &item, &whereabouts(&hint.area, &area), true);
+            let want = reads(hint, (&pouch, &areas), &labels, true);
             let before = said(&data, hint.spec.file, &took);
             let now = said(&after, hint.spec.file, &took);
             // Wrapping and the page breaks split the frame's lines, so it's
@@ -650,5 +666,20 @@ mod tests {
                 .count();
             assert_eq!(twice, 1, "{file}:{name}");
         }
+    }
+
+    #[test]
+    fn another_worlds_place_and_item_read_as_archipelago_names_them() {
+        let (_, mut answered) = diary();
+        let hint = &mut answered[0];
+        hint.place = Place::Words("Fake Pot 3 (Zelda)".into());
+        hint.named = Some("Fake Gem for Zelda".into());
+        let (none, labels) = (HashMap::new(), HashMap::new());
+        let english = reads(hint, (&none, &none), &labels, true);
+        let want =
+            "Whoever reads this: my Fake Gem for Zelda\nwaits at Fake Pot 3 (Zelda). --Dampé";
+        assert_eq!(english, want);
+        let other = reads(hint, (&none, &none), &labels, false);
+        assert_eq!(other, "Fake Gem for Zelda:\nFake Pot 3 (Zelda)");
     }
 }

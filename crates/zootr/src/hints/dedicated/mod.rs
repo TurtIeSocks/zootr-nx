@@ -4,6 +4,8 @@
 
 use std::collections::BTreeSet;
 
+use super::{Hint, Place};
+use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
 use crate::known::{Name, flow};
 use crate::progressive::{LINES, Level};
@@ -69,52 +71,95 @@ pub struct Dedicated {
     pub spec: &'static Spec,
     pub line: &'static Line,
     pub item: String,
-    pub area: String,
-    /// The spot holding it.
-    pub hash: u64,
+    /// The item's name in every language, where the game has none: another
+    /// player's item, as its game names it.
+    pub named: Option<String>,
+    pub place: Place,
+    /// The spot holding it, when it's in this seed.
+    pub hash: Option<u64>,
 }
 
-/// Each dedicated hint whose setting is on, answered by `spots`. A hint
-/// whose answer isn't in this seed says nothing.
-pub fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
+/// Each dedicated hint whose setting is on, answered by `spots`. An
+/// Archipelago seed answers the lines naming where an item waits from
+/// `given` instead, which may name another world. `foreign` names the
+/// copies a gift may hold. A hint whose answer isn't in this seed says
+/// nothing.
+pub fn dedicated(
+    spots: &[Spot],
+    on: &BTreeSet<String>,
+    given: Option<&[Hint]>,
+    foreign: &[Foreign],
+) -> Vec<Dedicated> {
+    let answer = |spec, line| answer(spots, given, foreign, spec, line);
     SPECS
         .iter()
         .filter(|s| on.contains(s.id))
-        .flat_map(|s| s.lines.iter().filter_map(|l| answer(spots, s, l)))
+        .flat_map(|s| s.lines.iter().filter_map(move |l| answer(s, l)))
         .collect()
 }
 
 /// Every level a seed may deal for `item`, or none when it isn't a line.
 /// An upgrade line is dealt as its first level, so the Fairy Ocarina is what
 /// a seed places for the Ocarina of Time, read as `Progressive Ocarina`.
-fn levels(item: &Name) -> &'static [Level] {
+pub fn levels(item: &Name) -> &'static [Level] {
     (LINES.into_iter())
         .find(|l| (l.iter()).any(|(level, _)| *level == item))
         .unwrap_or(&[])
 }
 
-/// The spot one `spec` line answers for, as a [`Dedicated`].
-fn answer(spots: &[Spot], spec: &'static Spec, line: &'static Line) -> Option<Dedicated> {
-    let spot = match line.names {
-        Names::Where(item) => {
-            let levels = levels(item);
-            (spots.iter()).find(|s| {
-                s.item == item.get()
-                    || (levels.iter()).any(|(level, _)| level.get() == s.item.as_str())
-            })
+/// Whether `actor` answers a line naming `item`: the item, or a level of
+/// its line.
+pub fn answers(item: &Name, actor: &str) -> bool {
+    actor == item.get() || (levels(item).iter()).any(|(level, _)| level.get() == actor)
+}
+
+/// The answer one `spec` line has, as a [`Dedicated`].
+fn answer(
+    spots: &[Spot],
+    given: Option<&[Hint]>,
+    foreign: &[Foreign],
+    spec: &'static Spec,
+    line: &'static Line,
+) -> Option<Dedicated> {
+    let at = |s: &Spot| (s.item.clone(), Place::Area(s.area.clone()), Some(s.hash));
+    let (item, place, hash) = match (line.names, given) {
+        (Names::Where(item), Some(given)) => {
+            let hint = (given.iter()).find(|h| answers(item, &h.item))?;
+            (hint.item.clone(), hint.place.clone(), hint.hash)
         }
-        Names::What(giver) => (spots.iter()).find(|s| s.holder == giver),
-    }?;
-    if line.home.is_some_and(|home| spot.holder == home) {
+        (Names::Where(item), None) => at((spots.iter()).find(|s| answers(item, &s.item))?),
+        (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
+    };
+    let holder = |hash| {
+        (spots.iter())
+            .find(|s| s.hash == hash)
+            .map(|s| s.holder.as_str())
+    };
+    if line
+        .home
+        .is_some_and(|home| hash.and_then(holder) == Some(home))
+    {
         return None;
     }
+    let (item, named) = shown(foreign, item);
     Some(Dedicated {
         spec,
         line,
-        item: spot.item.clone(),
-        area: spot.area.clone(),
-        hash: spot.hash,
+        item,
+        named,
+        place,
+        hash,
     })
+}
+
+/// How a hint names `item`: a trap as the item it passes for, another
+/// player's item as its game names it.
+fn shown(foreign: &[Foreign], item: String) -> (String, Option<String>) {
+    match (foreign.iter()).find(|f| f.actor == item) {
+        Some(f) if matches!(f.owner, Owner::Trap { .. }) => (f.shows.clone(), None),
+        Some(f) => (item, Some(f.name(str::to_owned))),
+        None => (item, None),
+    }
 }
 
 /// The items a dedicated hint already named where it is, which no stone
@@ -135,6 +180,21 @@ pub(crate) use spoken::spoken;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    impl Dedicated {
+        /// The area it names, which a seed of our own always does.
+        pub(in super::super) fn area(&self) -> &str {
+            match &self.place {
+                Place::Area(area) => area,
+                Place::Words(words) => panic!("{} names words: {words}", self.spec.id),
+            }
+        }
+    }
+
+    /// [`super::dedicated`] for a seed of our own, with no copies.
+    pub(super) fn dedicated(spots: &[Spot], on: &BTreeSet<String>) -> Vec<Dedicated> {
+        super::dedicated(spots, on, None, &[])
+    }
     use crate::gifts;
     use crate::known::{flag, item};
 
@@ -215,8 +275,11 @@ mod tests {
         let (spots, answered) = diary();
         assert_eq!(answered.len(), 1);
         assert_eq!(answered[0].item, item::HOOKSHOT.get());
-        assert_eq!(answered[0].area, flag::KOKIRI_FOREST.get());
-        assert_eq!(answered[0].hash, 7);
+        assert_eq!(
+            answered[0].place,
+            Place::Area(flag::KOKIRI_FOREST.to_string())
+        );
+        assert_eq!(answered[0].hash, Some(7));
         assert_eq!(named(&answered), BTreeSet::from([item::HOOKSHOT.get()]));
         // Off, it says nothing.
         assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
@@ -245,7 +308,7 @@ mod tests {
             };
             let want = (spots.iter()).find(|s| s.holder == giver).unwrap();
             assert_eq!(hint.item, want.item, "{}", spec.id);
-            assert_eq!(hint.hash, want.hash, "{}", spec.id);
+            assert_eq!(hint.hash, Some(want.hash), "{}", spec.id);
         }
         // Off, none of them speak.
         assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
@@ -285,14 +348,14 @@ mod tests {
             };
             let spot = (spots.iter()).find(|s| s.item == item.get()).unwrap();
             assert_eq!(hint.item, item.get(), "{:?}", line.at);
-            assert_eq!(hint.area, spot.area, "{:?}", line.at);
+            assert_eq!(hint.area(), spot.area, "{:?}", line.at);
         }
         // The forest medallion sits in the Water Temple here, so the hint
         // followed this seed and not the legend's own home.
         let forest = (answered.iter())
             .find(|h| h.item == item::MEDAL_FOREST.get())
             .unwrap();
-        assert_eq!(forest.area, flag::WATER_TEMPLE.get());
+        assert_eq!(forest.area(), flag::WATER_TEMPLE.get());
         // A Where hint keeps its medallions off the stones.
         assert_eq!(named(&answered).len(), 5);
         // Off, the legend says nothing, and neither does a seed with no
@@ -366,7 +429,7 @@ mod tests {
             } else {
                 flag::FOREST_TEMPLE.get()
             };
-            assert_eq!(hint.area, want, "{}", hint.spec.id);
+            assert_eq!(hint.area(), want, "{}", hint.spec.id);
         }
         // Zelda and Ganondorf each answer for the same item.
         let arrows = (answered.iter())
@@ -403,7 +466,7 @@ mod tests {
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
-        assert_eq!(answered[0].area, flag::WATER_TEMPLE.get());
+        assert_eq!(answered[0].area(), flag::WATER_TEMPLE.get());
         assert_eq!(
             named(&answered),
             BTreeSet::from([item::OCARINA_FAIRY.get()])
@@ -477,7 +540,7 @@ mod tests {
             .find(|h| h.spec.id == crate::settings::MIDO)
             .unwrap();
         assert_eq!(mido.item, item::SWORD_KOKIRI.get());
-        assert_eq!(mido.area, flag::LOST_WOOD.get());
+        assert_eq!(mido.area(), flag::LOST_WOOD.get());
         // Mido's line sits at no check of its own, so it names the sword
         // even where the game left it.
         let home = Spot {
@@ -487,7 +550,7 @@ mod tests {
         };
         let still = dedicated(&[home], &BTreeSet::from([crate::settings::MIDO.to_owned()]));
         assert_eq!(still.len(), 1);
-        assert_eq!(still[0].area, flag::KOKIRI_FOREST.get());
+        assert_eq!(still[0].area(), flag::KOKIRI_FOREST.get());
     }
 
     #[test]
@@ -498,7 +561,7 @@ mod tests {
             .find(|h| h.spec.id == crate::settings::BIGGORON)
             .unwrap();
         assert_eq!(biggoron.item, item::SWORD_BIGGORON.get());
-        assert_eq!(biggoron.area, flag::GANON_CASTLE.get());
+        assert_eq!(biggoron.area(), flag::GANON_CASTLE.get());
         // His own handover is the sword's check, so there he says nothing.
         let home = Spot {
             holder: "Biggoron".to_string(),
@@ -507,5 +570,90 @@ mod tests {
         };
         let on = BTreeSet::from([crate::settings::BIGGORON.to_owned()]);
         assert!(dedicated(&[home], &on).is_empty());
+    }
+
+    /// An Archipelago seed's answer to the diary: the Hookshot, wherever
+    /// AP put it.
+    fn given(place: Place, hash: Option<u64>) -> Vec<Hint> {
+        vec![Hint {
+            place,
+            item: item::HOOKSHOT.to_string(),
+            hash,
+        }]
+    }
+
+    #[test]
+    fn an_archipelago_seed_names_where_its_item_waits_in_any_world() {
+        let (spots, _) = diary();
+        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let words = Place::Words("Fake Pot 3 (Zelda)".into());
+        let theirs = super::dedicated(&spots, &on, Some(&given(words.clone(), None)), &[]);
+        assert_eq!((theirs[0].place.clone(), theirs[0].hash), (words, None));
+        assert_eq!(named(&theirs), BTreeSet::from([item::HOOKSHOT.get()]));
+        // In our own world, it names the area AP put it in, not the seed's
+        // own placement.
+        let fire = Place::Area(flag::FIRE_TEMPLE.to_string());
+        let ours = super::dedicated(&spots, &on, Some(&given(fire.clone(), Some(7))), &[]);
+        assert_eq!((ours[0].place.clone(), ours[0].hash), (fire, Some(7)));
+        // Given nothing for it, the line says nothing.
+        assert!(super::dedicated(&spots, &on, Some(&[]), &[]).is_empty());
+    }
+
+    #[test]
+    fn a_given_answer_at_the_lines_own_check_says_nothing() {
+        let spots = swords();
+        let on = BTreeSet::from([crate::settings::BIGGORON.to_owned()]);
+        let home = Spot {
+            holder: "Biggoron".to_string(),
+            ..spots[1].clone()
+        };
+        let at = |hash| {
+            vec![Hint {
+                place: Place::Area(home.area.clone()),
+                item: item::SWORD_BIGGORON.to_string(),
+                hash,
+            }]
+        };
+        let given = at(Some(home.hash));
+        assert!(super::dedicated(std::slice::from_ref(&home), &on, Some(&given), &[]).is_empty());
+        // In another world, it's never his own.
+        let away = at(None);
+        assert_eq!(super::dedicated(&[home], &on, Some(&away), &[]).len(), 1);
+    }
+
+    #[test]
+    fn a_token_reward_names_another_players_item_and_a_traps_disguise() {
+        let spots = tokens();
+        let mut held = spots.clone();
+        held[0].item = "Obj_RandoAp_0".into();
+        held[1].item = "Obj_RandoAp_1".into();
+        let copy = |actor: &str, owner| Foreign {
+            actor: actor.into(),
+            shows: item::HOOKSHOT.to_string(),
+            model: None,
+            owner,
+        };
+        let foreign = [
+            copy(
+                "Obj_RandoAp_0",
+                Owner::Player {
+                    item: "Fake Gem".into(),
+                    player: "Zelda".into(),
+                    progression: true,
+                },
+            ),
+            copy(
+                "Obj_RandoAp_1",
+                Owner::Trap {
+                    label: "Fake".into(),
+                    trick: crate::ice_traps::Trick::PLAIN,
+                },
+            ),
+        ];
+        let answered = super::dedicated(&held, &token_settings(), None, &foreign);
+        let at = |n: usize| (answered[n].item.as_str(), answered[n].named.as_deref());
+        assert_eq!(at(0), ("Obj_RandoAp_0", Some("Fake Gem for Zelda")));
+        assert_eq!(at(1), (item::HOOKSHOT.get(), None));
+        assert_eq!(at(2), (spots[2].item.as_str(), None));
     }
 }
