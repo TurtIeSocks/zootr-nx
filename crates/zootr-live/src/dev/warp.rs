@@ -93,7 +93,7 @@ fn stayed(at: [f32; 3], here: [f32; 3], before: Option<[f32; 3]>) -> bool {
 mod tests {
     use std::mem::offset_of;
 
-    use zootr_hook::{MAILBOX, Mailbox, Outcome};
+    use zootr_hook::{Mailbox, Outcome};
 
     use super::*;
     use core::f32::consts::FRAC_PI_2;
@@ -116,12 +116,10 @@ mod tests {
 
     #[test]
     fn a_warp_out_of_time_is_not_tried_again() {
-        let dev = Dev {
-            game: Late,
-            global: 0,
-            main: 0,
-            asking: Default::default(),
-        };
+        let dev = Dev::unchecked(
+            Late,
+            crate::dev::tests::fake_main(crate::game::Release::V111),
+        );
         let start = Instant::now();
         assert!(dev.warp([0.0; 3]).unwrap_err().is::<live::OutOfTime>());
         assert!(start.elapsed() < Duration::from_secs(1));
@@ -130,7 +128,7 @@ mod tests {
     #[test]
     fn a_warp_sends_its_facing_and_nan_for_none() {
         let dev = hooked();
-        let mail = dev.main + u64::from(MAILBOX);
+        let mail = dev.mailbox();
         let read = |field: usize, n| dev.game.read(mail + field as u64, n).unwrap();
         let at = [1.0, 2.0, 3.0];
         assert_eq!(

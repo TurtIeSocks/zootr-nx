@@ -7,16 +7,45 @@ use anyhow::{Result, anyhow, bail};
 
 use super::{Bridge, Deadline, Memory, Places, global, in_order, mach, read, set};
 use crate::config::Target;
+use crate::game::Release;
 use crate::gamedata::GameData;
 use crate::known::flag;
-use crate::patch::OFFSETS;
+use crate::patch::Hook;
+use zootr_hook::Build;
 
 /// The running game, attached for reads and writes.
 pub struct Game {
     mem: Backend,
     pub(super) global: u64,
+    release: Release,
     places: Places,
     deadline: Deadline,
+}
+
+/// Where the running game's `main` starts, and the build it is: every
+/// offset into `main` the live tools read comes from that build's table.
+#[derive(Clone, Copy)]
+pub struct Main {
+    pub base: u64,
+    pub build: &'static Build,
+}
+
+impl Main {
+    pub fn new(base: u64, release: Release) -> Self {
+        let build = &Hook::of(release).build;
+        Self { base, build }
+    }
+
+    /// `off` bytes into `main`.
+    pub fn at(&self, off: u32) -> u64 {
+        self.base + u64::from(off)
+    }
+
+    /// Where `field` (an `offset_of!` into [`Shared`](zootr_hook::Shared)) of
+    /// the hook's page sits.
+    pub fn shared(&self, field: usize) -> u64 {
+        self.at(zootr_hook::list(self.build)) + field as u64
+    }
 }
 
 /// How a [`Game`] reaches the game's memory.
@@ -120,26 +149,52 @@ impl Game {
     /// The target's running game: through its bridge when it has one,
     /// else among the processes started from its app.
     pub fn attach(target: &Target) -> Result<Self> {
+        // A target that takes either build has none to fall back on.
+        let release = target.release.unwrap_or_default();
         match &target.bridge {
-            Some(socket) => Self::over(Bridge::connect(socket).map_err(starting)?),
-            None => Self::find(&target.app),
+            Some(socket) => Self::over(Bridge::connect(socket).map_err(starting)?, release),
+            None => Self::find(&target.app, release),
         }
     }
 
-    /// The game behind `bridge`, whose GameData global sits at a
-    /// fixed offset from `main`.
-    pub fn over(bridge: Bridge) -> Result<Self> {
-        let global = NATIVE_MAIN + u64::from(OFFSETS.got.gamedata);
-        bridge.u64(global)?;
-        Ok(Self {
+    /// The game behind `bridge`, whose `main` sits at [`NATIVE_MAIN`], and
+    /// its GameData global at a fixed offset from it. A build whose ID
+    /// doesn't read there is taken to be `release`.
+    pub fn over(bridge: Bridge, release: Release) -> Result<Self> {
+        let mut game = Self {
             deadline: bridge.deadline().clone(),
             mem: Backend::Bridge(bridge),
-            global,
+            global: 0,
+            release,
             places: Places::default(),
-        })
+        };
+        game.release = game.running(|_| NATIVE_MAIN);
+        let main = Main::new(NATIVE_MAIN, game.release);
+        game.global = main.at(main.build.got.gamedata);
+        game.u64(game.global)?;
+        Ok(game)
     }
 
-    fn find(app: &Path) -> Result<Self> {
+    /// The release whose build ID lies in its own `main`, `main_of` saying
+    /// where each build's would start. [`Game::release`] when none does.
+    fn running(&self, main_of: impl Fn(&Build) -> u64) -> Release {
+        let found = Hook::all().iter().find(|h| {
+            let at = main_of(&h.build) + u64::from(h.id_at);
+            self.read(at, h.note().len()).is_ok_and(|id| id == h.note())
+        });
+        found.map_or_else(
+            || {
+                log::warn!(
+                    "no build's ID is in the game: taking it for {}",
+                    self.release.name()
+                );
+                self.release
+            },
+            |h| h.release,
+        )
+    }
+
+    fn find(app: &Path, release: Release) -> Result<Self> {
         let pids = mach::pids(app)?;
         if pids.is_empty() {
             return Err(starting(anyhow!(
@@ -164,12 +219,15 @@ impl Game {
                     continue;
                 }
                 if let Some(global) = global(&code, at) {
-                    return Ok(Self {
+                    let mut game = Self {
                         mem: Backend::Mach(task),
                         global,
+                        release,
                         places: Places::default(),
                         deadline: Deadline::default(),
-                    });
+                    };
+                    game.release = game.running(|b| global - u64::from(b.got.gamedata));
+                    return Ok(game);
                 }
             }
         }
@@ -177,7 +235,7 @@ impl Game {
             return Err(NotSigned { pid }.into());
         }
         Err(starting(anyhow!(
-            "{} wasn't found in the game; is this the 1.1.1 update?",
+            "{} wasn't found in the game",
             flag::GAME_DATA
         )))
     }
@@ -186,6 +244,20 @@ impl Game {
 impl Game {
     pub fn global(&self) -> u64 {
         self.global
+    }
+
+    /// The build that's running, by its ID in `main`.
+    pub fn release(&self) -> Release {
+        self.release
+    }
+
+    /// Where `main` starts: the GameData global sits at a fixed place in it.
+    pub fn main(&self) -> Main {
+        let build = &Hook::of(self.release).build;
+        Main {
+            base: self.global - u64::from(build.got.gamedata),
+            build,
+        }
     }
 
     /// The deadline every read and write ends at. Give a clone to the
@@ -225,6 +297,7 @@ mod tests {
         let game = Game {
             mem: Backend::Mach(0),
             global: 0,
+            release: Release::V111,
             places: Places::default(),
             deadline: Deadline::default(),
         };

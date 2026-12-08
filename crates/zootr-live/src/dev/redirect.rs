@@ -2,11 +2,13 @@
 //! door sends Link (the map, the arrival point, the arrival event), to
 //! learn which of them the load still reads afterwards.
 
+use std::mem::offset_of;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail, ensure};
+use zootr_hook::Shared;
 use zootr_hook::landing::STARTER;
-use zootr_hook::rescue::{PENDING, RESERVED, STAGE};
+use zootr_hook::rescue::{PENDING, RESERVED, Watch};
 
 use super::Dev;
 use crate::live::{self, Memory};
@@ -36,7 +38,9 @@ impl<M: Memory> Dev<M> {
         }
         let seen = start.elapsed();
         // The rescue's `armed` word, which the hook's map load sets.
-        let armed_at = self.main + u64::from(STAGE) - 8;
+        let armed_at = self
+            .main
+            .shared(offset_of!(Shared, rescue) + offset_of!(Watch, armed));
         let armed = |g: &M| g.u32(armed_at).map(|a| a != 0);
         let armed_then = armed(&self.game)?;
         let mut marks = vec![];

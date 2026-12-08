@@ -1,7 +1,7 @@
-//! The struct field offsets the hook reads, from its own source, and which
-//! of them a matched window confirms: a window that matched exactly holds
-//! the same unmasked immediates in both builds, so the fields it reads
-//! are where they were.
+//! The struct field offsets the hook and the live tools read, from their
+//! source, and which of them a matched window confirms: a window that
+//! matched exactly holds the same unmasked immediates in both builds, so the
+//! fields it reads are where they were.
 
 use std::collections::HashSet;
 
@@ -121,12 +121,24 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/switches.rs"),
     ),
     ("traps.rs", include_str!("../../../zootr-hook/src/traps.rs")),
+    (
+        "live/actors.rs",
+        include_str!("../../../zootr-live/src/live/actors.rs"),
+    ),
+    (
+        "live/mod.rs",
+        include_str!("../../../zootr-live/src/live/mod.rs"),
+    ),
+    (
+        "live/swim.rs",
+        include_str!("../../../zootr-live/src/live/swim.rs"),
+    ),
 ];
-/// `usize` consts there that count or size things rather than place a
+/// Consts there that count, size or time things rather than place a
 /// field.
-const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE"];
+const NOT_FIELDS: &[&str] = &["MAX", "STRING64_SIZE", "THAW", "RATE", "BLOCK_LEN"];
 
-/// A field offset the hook reads.
+/// A field offset the hook or the live tools read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Field {
     /// Its const, `NAME.i` for a tuple's `i`th.
@@ -150,7 +162,7 @@ fn number(expr: &str) -> Option<u32> {
         .sum()
 }
 
-/// Every `usize` const in `src`: each a field, or for a type slot's
+/// Every `usize` or `u64` const in `src`: each a field, or for a type slot's
 /// `(slot, stride, offset)` tuple, its stride and offset.
 fn consts(file: &'static str, src: &str) -> Vec<Field> {
     let mut out = Vec::new();
@@ -176,7 +188,7 @@ fn consts(file: &'static str, src: &str) -> Vec<Field> {
             value,
             confirmed: false,
         };
-        if ty == "usize" && !NOT_FIELDS.contains(&name) {
+        if matches!(ty, "usize" | "u64") && !NOT_FIELDS.contains(&name) {
             out.extend(number(expr).map(|v| field(name.to_string(), v)));
         } else if ty.starts_with("(usize") {
             let parts = expr.trim_matches(|c| c == '(' || c == ')').split(',');
@@ -224,6 +236,12 @@ mod tests {
         assert_eq!(value("STRING64.2"), Some(0x74));
         assert_eq!(value("STRING64.0"), None);
         assert_eq!(value("MAX"), None);
+        assert_eq!(value("THAW"), None);
+        assert_eq!(value("PLACEMENT"), Some(0x3d8));
+        assert_eq!(value("BODY"), None, "a sum with a name in it");
+        assert_eq!(value("BLOCK_LEN"), None);
+        assert_eq!(value("FALLING"), Some(0x1dc));
+        assert_eq!(value("MAP_CAP"), Some(0x24));
     }
 
     #[test]

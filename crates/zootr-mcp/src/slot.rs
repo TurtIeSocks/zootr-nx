@@ -193,6 +193,7 @@ impl World for Slot {
         let target = config.target()?;
         let socket =
             (target.bridge.clone()).context("the slot's game has no bridge to reach it by")?;
+        let release = target.release.unwrap_or_default();
         let (app, args) = (
             target.app.clone(),
             target.launch_args(config.game.as_deref())?,
@@ -221,7 +222,7 @@ impl World for Slot {
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
             let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
-            let dev = Dev::new(Game::over(bridge)?)?;
+            let dev = Dev::new(Game::over(bridge, release)?)?;
             let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
             input.obey(deadline.clone());
             Ok(Box::new(Live {

@@ -409,7 +409,7 @@ pub mod swim;
 
 pub use bridge::{Bridge, CLOSED, FULL, GONE, PATIENCE, Refused, Unanswered};
 pub use deadline::{Deadline, GRACE, OutOfTime, is_final};
-pub use game::{Game, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
+pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 // A name's hash is GameData's own: the library below reads it too.
 pub use crate::gamedata::hash;
 pub use lookup::{Places, Unheld, bools, inline, locate, nonzero, read, set, value, value_with};

@@ -13,7 +13,6 @@ use super::CLOCKWISE;
 use super::drive::{Drive, SPEED, Sense};
 use crate::dev::{Dev, State, Switches};
 use crate::live::tests::Fake;
-use crate::patch;
 use crate::play::Input;
 
 /// A push this short or shorter turns Link where he stands.
@@ -102,12 +101,9 @@ pub fn start(at: [f32; 3], yaw: f32) -> (Eyes, Hands) {
 
 /// A dev panel on a game that holds only its hook: any other read fails.
 pub fn dev() -> Dev<Fake> {
-    let main = 0x10_0000;
-    let h = patch::Hook::of(crate::game::Release::V111);
-    let (at, _) = h.into_hook(patch::OFFSETS.entries.link_update).unwrap();
-    let hook = h.site(at).unwrap();
-    let game = Fake::new(vec![(main + u64::from(at), hook)]);
-    Dev::with(game, main + u64::from(patch::OFFSETS.got.gamedata)).unwrap()
+    let release = crate::game::Release::V111;
+    let (game, global) = crate::dev::tests::with_hook(release, true);
+    Dev::with(game, global, release).unwrap()
 }
 
 /// A drive that never waits.

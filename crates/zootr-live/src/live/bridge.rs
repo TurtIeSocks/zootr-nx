@@ -408,7 +408,9 @@ mod tests {
     use std::thread;
 
     use super::*;
-    use crate::live::{OutOfTime, is_final};
+    use crate::game::Release;
+    use crate::live::{Game, Main, NATIVE_MAIN, OutOfTime, is_final};
+    use crate::patch::Hook;
 
     /// A fake game on a fresh socket: `answer` turns each request into its
     /// reply lines, or none to stay silent.
@@ -645,26 +647,44 @@ mod tests {
         assert!(is_final(&err) && !err.is::<OutOfTime>(), "{err:#}");
     }
 
-    #[test]
-    fn a_game_over_the_bridge_reads_its_global_at_main_plus_gamedata() {
-        let global = super::super::NATIVE_MAIN + u64::from(crate::patch::OFFSETS.got.gamedata);
-        let game = fake(move |req| {
-            assert_eq!(req["addr"], address(global));
-            vec![ok(req, json!({"data": "0000001001000000"}))]
+    /// A bridge to a game whose `main` holds `release`'s build ID, if
+    /// any, and whose every other read is `0x1_1000_0000`.
+    fn holding(release: Option<Release>) -> Bridge {
+        let id = release.map(|r| {
+            let h = Hook::of(r);
+            (address(NATIVE_MAIN + u64::from(h.id_at)), hex(h.note()))
         });
-        let game = super::super::Game::over(game).unwrap();
-        assert_eq!(game.global(), global);
-        assert_eq!(game.u64(global).unwrap(), 0x1_1000_0000);
+        fake(move |req| {
+            let data = match &id {
+                Some((at, note)) if req["addr"] == at.as_str() => note.clone(),
+                _ => "0000001001000000".into(),
+            };
+            vec![ok(req, json!({ "data": data }))]
+        })
+    }
+
+    #[test]
+    fn a_game_over_the_bridge_is_the_build_its_id_names() {
+        for release in [Release::V100, Release::V111] {
+            let game = Game::over(holding(Some(release)), Release::default()).unwrap();
+            assert_eq!(game.release(), release);
+            let main = Main::new(NATIVE_MAIN, release);
+            assert_eq!(game.global(), main.at(main.build.got.gamedata));
+            assert_eq!(game.u64(game.global()).unwrap(), 0x1_1000_0000);
+        }
+        let game = Game::over(holding(None), Release::V100).unwrap();
+        assert_eq!(game.release(), Release::V100, "no ID: the target's");
     }
 
     #[test]
     fn a_game_over_the_bridge_shares_its_deadline() {
         let asked = AtomicU32::new(0);
+        // Each build's ID read, then the global's: no ID is there.
         let game = fake(move |req| match asked.fetch_add(1, Ordering::Relaxed) {
-            0 => vec![ok(req, json!({"data": "0000001001000000"}))],
+            0..=2 => vec![ok(req, json!({"data": "0000001001000000"}))],
             _ => vec![],
         });
-        let game = super::super::Game::over(game).unwrap();
+        let game = Game::over(game, Release::default()).unwrap();
         let cancel = game.deadline().clone();
         thread::spawn(move || {
             thread::sleep(Duration::from_millis(200));

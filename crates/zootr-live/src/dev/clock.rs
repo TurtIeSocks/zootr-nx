@@ -8,7 +8,6 @@ use zootr_hook::clock::{SECONDS, WORLD_CLOCK};
 
 use super::{Dev, Request};
 use crate::live::Memory;
-use crate::patch;
 
 /// A day's seconds. The clock wraps midnight, so a live one is under it.
 const DAY: u32 = 86_400;
@@ -53,7 +52,7 @@ impl<M: Memory> Dev<M> {
     /// its clock object, and the seconds in it. Each address comes from the
     /// read before it.
     pub fn clock(&self) -> Result<Clock> {
-        let entry = step(&self.game, self.main + u64::from(patch::OFFSETS.got.world))?;
+        let entry = step(&self.game, self.main.at(self.main.build.got.world))?;
         let world = step(&self.game, entry)?;
         let clock = step(&self.game, world + WORLD_CLOCK as u64)?;
         let secs = self.game.u32(clock + SECONDS as u64)?;
@@ -80,7 +79,8 @@ impl From<u32> for Clock {
 
 #[cfg(test)]
 mod tests {
-    use crate::dev::tests::hooked;
+    use crate::dev::tests::{fake_main, hooked};
+    use crate::game::Release;
     use crate::live::tests::Fake;
 
     use super::*;
@@ -89,25 +89,22 @@ mod tests {
     /// `main + got.world`, the WorldMgr it points at, the clock object at its
     /// `WORLD_CLOCK`, and `secs` at `SECONDS` in that object.
     fn clocked(secs: u32) -> Dev<Fake> {
-        let main = 0x10_0000;
+        clocked_on(secs, Release::V111)
+    }
+
+    /// [`clocked`] on a game built as `release`.
+    fn clocked_on(secs: u32, release: Release) -> Dev<Fake> {
+        let main = fake_main(release);
         let (entry, world, object): (u64, u64, u64) = (0x20_0000, 0x30_0000, 0x40_0000);
         let mut clock = vec![0; 0x60];
         clock[SECONDS..SECONDS + 4].copy_from_slice(&secs.to_le_bytes());
         let fake = Fake::new(vec![
-            (
-                main + u64::from(patch::OFFSETS.got.world),
-                entry.to_le_bytes().to_vec(),
-            ),
+            (main.at(main.build.got.world), entry.to_le_bytes().to_vec()),
             (entry, world.to_le_bytes().to_vec()),
             (world + WORLD_CLOCK as u64, object.to_le_bytes().to_vec()),
             (object, clock),
         ]);
-        Dev {
-            game: fake,
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        }
+        Dev::unchecked(fake, main)
     }
 
     #[test]
@@ -121,6 +118,8 @@ mod tests {
     #[test]
     fn the_clock_reads_the_seconds_in_its_object() {
         assert_eq!(clocked(52_320).clock().unwrap().to_string(), "14:32");
+        let on_1_0_0 = clocked_on(52_320, Release::V100);
+        assert_eq!(on_1_0_0.clock().unwrap().to_string(), "14:32");
         assert_eq!(
             clocked(52_320).clock().unwrap(),
             Clock {
@@ -146,17 +145,12 @@ mod tests {
 
     #[test]
     fn a_chain_that_leads_nowhere_says_so() {
-        let main = 0x10_0000;
+        let main = fake_main(Release::V111);
         let fake = Fake::new(vec![(
-            main + u64::from(patch::OFFSETS.got.world),
+            main.at(main.build.got.world),
             0u64.to_le_bytes().to_vec(),
         )]);
-        let dev = Dev {
-            game: fake,
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        };
+        let dev = Dev::unchecked(fake, main);
         assert_eq!(
             dev.clock().unwrap_err().to_string(),
             "the world's clock isn't up yet"

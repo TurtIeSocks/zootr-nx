@@ -1,23 +1,16 @@
 //! The live actors, walked from the game's actor table (offsets into
-//! `main`, from [`OFFSETS`]), the Life an enemy has left, and hiding an actor's
+//! `main`, from its build's table), the Life an enemy has left, and hiding an actor's
 //! model.
 
 use anyhow::{Context, Result};
 use serde::Serialize;
 
-use super::{Memory, is_final, quad, sized};
-use crate::patch::OFFSETS;
+use super::{Main, Memory, is_final, quad, sized};
 
-/// Where the table's header pointer and its slot count are.
-const TABLE: u64 = OFFSETS.bss.actors_table as u64;
-const CAPACITY: u64 = OFFSETS.bss.actors_capacity as u64;
 /// Where the header's slots start, and how far apart they are. A slot
 /// holds its actor's pointer first.
 const SLOTS: u64 = 0x40;
 const SLOT: usize = 0x60;
-/// An actor's vtable, and a Life component's.
-const ACTOR_VTABLE: u64 = OFFSETS.vtables.player as u64;
-const LIFE_VTABLE: u64 = OFFSETS.vtables.life as u64;
 /// Where an actor keeps its name pointer, its component block, its
 /// position and its placement's record.
 const NAME: usize = 0x260;
@@ -104,10 +97,10 @@ impl Life {
     }
 }
 
-/// Every live actor, `main` being where `main` loads.
-pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
-    let header = mem.u64(main + TABLE)?;
-    let capacity = mem.u64(main + CAPACITY)? as usize;
+/// Every live actor: those whose first word is the actor vtable.
+pub fn actors(mem: &impl Memory, main: Main) -> Result<Vec<Actor>> {
+    let header = mem.u64(main.at(main.build.bss.actors_table))?;
+    let capacity = mem.u64(main.at(main.build.bss.actors_capacity))? as usize;
     let len = capacity.checked_mul(SLOT).context("actor table size")?;
     let slots = mem.read(header + SLOTS, sized("actor table", len)?)?;
     let ptrs: Vec<u64> = (slots.chunks(SLOT).map(|s| quad(s, 0)))
@@ -116,7 +109,7 @@ pub fn actors(mem: &impl Memory, main: u64) -> Result<Vec<Actor>> {
     let bodies = each(mem, ptrs.iter().map(|&p| (p, BODY)).collect())?;
     let bodies: Vec<_> = (ptrs.into_iter().zip(bodies))
         .filter_map(|(at, b)| Some((at, b?)))
-        .filter(|(_, b)| quad(b, 0) == main + ACTOR_VTABLE)
+        .filter(|(_, b)| quad(b, 0) == main.at(main.build.vtables.player))
         .collect();
     // Each actor's name, placement hash and model pointer, in one round.
     let behind = |p: u64, o: u64, len| (p != 0).then_some((p + o, len));
@@ -200,7 +193,7 @@ pub fn hide(mem: &impl Memory, actor: &Actor, on: bool) -> Result<()> {
 impl Actor {
     /// The actor's Life, if it has one: the pointer in its component block
     /// that follows the actor's own and leads to a Life of the actor's.
-    pub fn life(&self, mem: &impl Memory, main: u64) -> Result<Option<Life>> {
+    pub fn life(&self, mem: &impl Memory, main: Main) -> Result<Option<Life>> {
         let block = mem.u64(self.at + BLOCK as u64)?;
         let Some(raw) = or_none(mem.read(block, BLOCK_LEN))? else {
             return Ok(None);
@@ -231,7 +224,7 @@ impl Actor {
                 left: i(LEFT),
                 most: i(MOST),
             };
-            ours.then_some((q(0) != main + LIFE_VTABLE, life))
+            ours.then_some((q(0) != main.at(main.build.vtables.life), life))
         });
         Ok(lives
             .min_by_key(|&(other_kind, _)| other_kind)
@@ -271,6 +264,7 @@ fn each_some(mem: &impl Memory, ranges: Vec<Option<(u64, usize)>>) -> Result<Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::Release;
     use crate::live::tests::Fake;
     use crate::live::{OutOfTime, PATIENCE, Unanswered, is_final};
 
@@ -278,12 +272,23 @@ mod tests {
         b[at as usize..at as usize + v.len()].copy_from_slice(v);
     }
 
-    const MAIN: u64 = 0x1000_0000;
+    /// Where the fakes load `main`, built as `release`.
+    fn image(release: Release) -> Main {
+        Main::new(0x1000_0000, release)
+    }
+
+    fn v111() -> Main {
+        image(Release::V111)
+    }
+
+    /// Where the slot count sits, the table's header pointer right after.
+    fn capacity(main: Main) -> u64 {
+        main.at(main.build.bss.actors_capacity)
+    }
 
     /// A game holding an enemy, a rock and a freed slot, the enemy's Life
     /// and the enemy's model.
-    fn fake() -> (Fake, u64, u64) {
-        let main = MAIN;
+    fn fake(main: Main) -> (Fake, u64, u64) {
         let (header, heap) = (0x2000_0000_u64, 0x3000_0000_u64);
         let (thief, rock, gone) = (heap, heap + 0x1000, heap + 0x2000);
         let (block, life, decoy) = (heap + 0x3000, heap + 0xb000, heap + 0xb100);
@@ -298,7 +303,11 @@ mod tests {
         let names = [(thief, "Enemy_Fake"), (rock, "Obj_FakeRock")];
         for (k, (a, name)) in names.into_iter().enumerate() {
             let at = a - heap;
-            put(&mut h, at, &(main + ACTOR_VTABLE).to_le_bytes());
+            put(
+                &mut h,
+                at,
+                &main.at(main.build.vtables.player).to_le_bytes(),
+            );
             let name_at = heap + 0x800 + k as u64 * 0x40;
             put(&mut h, at + NAME as u64, &name_at.to_le_bytes());
             put(&mut h, name_at - heap, name.as_bytes());
@@ -311,23 +320,31 @@ mod tests {
         // The block names a decoy (another actor's Life) and a component of
         // the thief's that isn't a Life before the real one.
         let other = heap + 0xb180;
-        put(&mut h, other - heap, &(main + 0x50).to_le_bytes());
+        put(&mut h, other - heap, &(main.base + 0x50).to_le_bytes());
         put(&mut h, other - heap + OWNER, &thief.to_le_bytes());
-        put(&mut h, other - heap + ENTRY, &(main + 0x60).to_le_bytes());
+        put(
+            &mut h,
+            other - heap + ENTRY,
+            &(main.base + 0x60).to_le_bytes(),
+        );
         put(
             &mut h,
             other - heap + ENTRY + 0x10,
-            &(main + 0x70).to_le_bytes(),
+            &(main.base + 0x70).to_le_bytes(),
         );
         for (o, p) in [(0x10, decoy), (0x20, other), (0x40, life)] {
             put(&mut h, block - heap + o, &thief.to_le_bytes());
             put(&mut h, block - heap + o + 8, &p.to_le_bytes());
         }
         for (p, owner) in [(life, thief), (decoy, rock)] {
-            put(&mut h, p - heap, &(main + LIFE_VTABLE).to_le_bytes());
+            put(
+                &mut h,
+                p - heap,
+                &main.at(main.build.vtables.life).to_le_bytes(),
+            );
             put(&mut h, p - heap + OWNER, &owner.to_le_bytes());
             for entry in [ENTRY, ENTRY + 0x10] {
-                put(&mut h, p - heap + entry, &(main + 0x40).to_le_bytes());
+                put(&mut h, p - heap + entry, &(main.base + 0x40).to_le_bytes());
             }
             put(&mut h, p - heap + LEFT, &18_i32.to_le_bytes());
             put(&mut h, p - heap + MOST, &18_i32.to_le_bytes());
@@ -341,7 +358,7 @@ mod tests {
             put(&mut h, r - heap + HASH, &hash.to_le_bytes());
         }
         put(&mut h, block - heap + MODEL, &model.to_le_bytes());
-        let mem = Fake::new(vec![(main + CAPACITY, statics), (header, table), (heap, h)]);
+        let mem = Fake::new(vec![(capacity(main), statics), (header, table), (heap, h)]);
         (mem, life, model)
     }
 
@@ -353,8 +370,13 @@ mod tests {
 
     #[test]
     fn walks_the_table_and_finds_an_enemys_life() {
-        let (mem, life, model) = fake();
-        let main = MAIN;
+        for release in [Release::V100, Release::V111] {
+            walks_the_table_on(image(release));
+        }
+    }
+
+    fn walks_the_table_on(main: Main) {
+        let (mem, life, model) = fake(main);
         let found = actors(&mem, main).unwrap();
         let named: Vec<_> = found.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(named, ["Enemy_Fake", "Obj_FakeRock"]);
@@ -373,28 +395,30 @@ mod tests {
     fn a_life_of_its_own_kind_is_found_by_its_entries() {
         // A ReDead's or a Gibdo's Life is a kind of its own, with its own
         // vtable, but the same owner and Life and MaxLife entries.
-        let (mem, life, _) = fake();
-        mem.write(life, &(MAIN + 0x30).to_le_bytes()).unwrap();
-        let thief = actors(&mem, MAIN).unwrap().remove(0);
-        let got = thief.life(&mem, MAIN).unwrap().unwrap();
+        let (mem, life, _) = fake(v111());
+        mem.write(life, &(v111().base + 0x30).to_le_bytes())
+            .unwrap();
+        let thief = actors(&mem, v111()).unwrap().remove(0);
+        let got = thief.life(&mem, v111()).unwrap().unwrap();
         assert_eq!((got.at, got.left, got.most), (life, 18, 18));
     }
 
     #[test]
     fn a_garbage_slot_count_is_an_error() {
-        let (mem, _, _) = fake();
-        mem.write(MAIN + CAPACITY, &u64::MAX.to_le_bytes()).unwrap();
-        assert!(actors(&mem, MAIN).is_err());
-        mem.write(MAIN + CAPACITY, &(1u64 << 40).to_le_bytes())
+        let (mem, _, _) = fake(v111());
+        mem.write(capacity(v111()), &u64::MAX.to_le_bytes())
             .unwrap();
-        assert!(actors(&mem, MAIN).is_err());
+        assert!(actors(&mem, v111()).is_err());
+        mem.write(capacity(v111()), &(1u64 << 40).to_le_bytes())
+            .unwrap();
+        assert!(actors(&mem, v111()).is_err());
     }
 
     #[test]
     fn a_hide_is_our_bit_and_marks_the_mask_dirty_as_it_crosses_zero() {
-        let (mem, _, model) = fake();
-        let thief = actors(&mem, MAIN).unwrap().remove(0);
-        let hidden = || actors(&mem, MAIN).unwrap()[0].hidden;
+        let (mem, _, model) = fake(v111());
+        let thief = actors(&mem, v111()).unwrap().remove(0);
+        let hidden = || actors(&mem, v111()).unwrap()[0].hidden;
         hide(&mem, &thief, true).unwrap();
         assert_eq!(
             (byte(&mem, model + MASK), byte(&mem, model + DIRTY)),
@@ -439,17 +463,17 @@ mod tests {
 
     #[test]
     fn out_of_time_is_no_reason_to_read_one_by_one() {
-        let (mem, _, _) = fake();
-        let err = actors(&Late(mem, vec![]), MAIN).unwrap_err();
+        let (mem, _, _) = fake(v111());
+        let err = actors(&Late(mem, vec![]), v111()).unwrap_err();
         assert!(err.is::<OutOfTime>(), "{err:#}");
     }
 
     #[test]
     fn out_of_time_is_not_an_actor_without_a_life() {
-        let (mem, _, _) = fake();
-        let thief = actors(&mem, MAIN).unwrap().remove(0);
+        let (mem, _, _) = fake(v111());
+        let thief = actors(&mem, v111()).unwrap().remove(0);
         let block = mem.u64(thief.at + BLOCK as u64).unwrap();
-        let err = thief.life(&Late(mem, vec![block]), MAIN).unwrap_err();
+        let err = thief.life(&Late(mem, vec![block]), v111()).unwrap_err();
         assert!(err.is::<OutOfTime>(), "{err:#}");
     }
 
@@ -494,21 +518,21 @@ mod tests {
             let at = 0x3000_0000 + k as u64 * 0x1000;
             put(&mut table, SLOTS + (k * SLOT) as u64, &at.to_le_bytes());
         }
-        let blocks = vec![(MAIN + CAPACITY, statics), (header, table)];
+        let blocks = vec![(capacity(v111()), statics), (header, table)];
         let mem = Stops(Fake::new(blocks), Default::default(), Default::default());
-        let err = actors(&mem, MAIN).unwrap_err();
+        let err = actors(&mem, v111()).unwrap_err();
         assert!(is_final(&err), "{err:#}");
         assert_eq!(mem.2.get(), 1);
     }
 
     #[test]
     fn an_actor_that_cant_be_read_is_skipped() {
-        let (mem, _, _) = fake();
+        let (mem, _, _) = fake(v111());
         // The freed slot's pointer now leads nowhere.
-        let header = mem.u64(MAIN + TABLE).unwrap();
+        let header = mem.u64(v111().at(v111().build.bss.actors_table)).unwrap();
         mem.write(header + SLOTS + SLOT as u64, &0xdead_0000_u64.to_le_bytes())
             .unwrap();
-        let found = actors(&mem, MAIN).unwrap();
+        let found = actors(&mem, v111()).unwrap();
         let named: Vec<_> = found.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(named, ["Enemy_Fake", "Obj_FakeRock"]);
     }

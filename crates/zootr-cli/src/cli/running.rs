@@ -572,8 +572,8 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         MemCommand::Write { .. } | MemCommand::Key { set: Some(_), .. }
     );
     let game = attach(writes)?;
-    let main = game.global() - u64::from(crate::patch::OFFSETS.got.gamedata);
-    let address = |text: &str| address(text, main);
+    let main = game.main();
+    let address = |text: &str| address(text, main.base);
     match cmd {
         MemCommand::Window => unreachable!("answered before attaching"),
         MemCommand::Actors { prefix } => {
@@ -675,7 +675,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
         }
         MemCommand::Watch { ranges, secs } => {
             let ranges = (ranges.iter())
-                .map(|r| range(r, main))
+                .map(|r| range(r, main.base))
                 .collect::<Result<Vec<_>>>()?;
             let start = std::time::Instant::now();
             let mut last = String::new();
