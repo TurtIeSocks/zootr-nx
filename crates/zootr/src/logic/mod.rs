@@ -22,6 +22,7 @@ pub mod benchmark;
 pub mod bypass;
 mod exits;
 mod fewest;
+pub use exits::Via;
 pub use fewest::Fewest;
 mod goal;
 mod locations;
@@ -112,6 +113,8 @@ pub enum Gives {
 pub struct World {
     pub places: Vec<Place>,
     pub edges: Vec<Edge>,
+    /// Each edge a door of the entrance table makes.
+    pub vias: Vec<Via>,
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
@@ -321,7 +324,7 @@ impl World {
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
-        edges.extend(exits::edges(
+        let (doors, mut vias) = exits::edges(
             book,
             ctx,
             scan,
@@ -331,7 +334,9 @@ impl World {
             &b.rooms,
             &b.regions,
             &at,
-        )?);
+        )?;
+        vias.iter_mut().for_each(|v| v.edge += edges.len());
+        edges.extend(doors);
         edges.extend(b.ride_edges()?);
         edges.extend(b.room_edges()?);
         edges.extend(b.start_edges(&maps)?);
@@ -345,6 +350,7 @@ impl World {
         Ok(Self {
             places,
             edges,
+            vias,
             locations,
             sources,
             obstacles: scan.obstacles.clone(),

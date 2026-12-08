@@ -55,6 +55,7 @@ door-of-time = "open"
 jabu-open = true
 open-waterfall = true
 adult-deku-tree = true
+shuffle-dungeon-entrances = "on-ganon"
 gerudo-fortress = "normal"
 npc-gifts = true
 songs = true

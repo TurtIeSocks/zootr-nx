@@ -223,6 +223,7 @@ mod tests {
         let world = World {
             places: vec![place],
             edges: vec![],
+            vias: vec![],
             locations: vec![Location {
                 hash: 1,
                 place: 0,
@@ -275,6 +276,7 @@ mod tests {
                 edge(2, Need::Always),
                 edge(3, Need::Flag(flag.into())),
             ],
+            vias: vec![],
             locations: vec![at(1, 1), at(2, 2), at(3, 1), at(3, 3)],
             sources: (flag_at.iter())
                 .map(|&p| Source {
@@ -317,6 +319,7 @@ mod tests {
                 edge(None, 1),
                 edge(Some(4), 3),
             ],
+            vias: vec![],
             locations: vec![(1, 1), (2, 2), (3, 3)]
                 .into_iter()
                 .map(|(hash, place)| Location {

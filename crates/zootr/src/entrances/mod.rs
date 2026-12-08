@@ -21,7 +21,7 @@ mod table;
 pub use roll::{Entrances, Shuffle};
 pub use spawns::{Pool as SpawnPool, Spawns, Start};
 use table::block_of;
-pub use table::{Block, Exit, Kind, Table, folder, kebab};
+pub use table::{Block, Exit, Kind, Table, folder, kebab, public};
 
 const DOOR_ACTOR: &Name = field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR;
 

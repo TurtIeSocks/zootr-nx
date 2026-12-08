@@ -54,6 +54,14 @@ impl Entrances {
         Ok(Some(out))
     }
 
+    /// Every exit `shuffle` shuffles leading to every target it might
+    /// take: a world that rolls the doors itself reads each one's edges.
+    pub fn opened(table: &Table, shuffle: Shuffle) -> Result<Self> {
+        let (mut out, lanes) = Self::pinned(table, shuffle, &[])?;
+        out.open_up(table, &lanes);
+        Ok(out)
+    }
+
     /// Each exit `lanes` hasn't landed yet leads to every target it still
     /// might take.
     fn open_up(&mut self, table: &Table, lanes: &[Lane]) {
@@ -77,7 +85,7 @@ impl Entrances {
 
 impl Lane {
     /// The exits that pick where they land.
-    fn sources(&self) -> &[usize] {
+    pub(super) fn sources(&self) -> &[usize] {
         match self {
             Lane::OneWay { from, .. } | Lane::TwoWay { from, .. } => from,
             Lane::Pairs(exits) => exits,

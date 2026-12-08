@@ -1037,6 +1037,11 @@
       "random"
     ],
     "shopsanity": "toggle",
+    "shuffle-dungeon-entrances": [
+      "off",
+      "on",
+      "on-ganon"
+    ],
     "shuffle-jump": "toggle",
     "shuffle-kokiri-wallet": "toggle",
     "shuffle-lift": "toggle",

@@ -186,6 +186,7 @@ mod tests {
                 need: glide,
                 words: None,
             }],
+            vias: vec![],
             locations: vec![Location {
                 hash: 1,
                 place: 1,

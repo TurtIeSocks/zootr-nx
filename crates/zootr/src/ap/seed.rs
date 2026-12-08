@@ -11,6 +11,7 @@ use super::ids::Ids;
 use super::when::{Domain, Variant};
 use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_of, world_reads};
 use crate::checks::{self, ItemCheck};
+use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill;
 use crate::ice_traps;
 use crate::logic::{Data, Got, Play, World};
@@ -229,12 +230,42 @@ impl Seed {
 
     /// [`Seed::build`] from game data read once.
     pub fn build_in(dump: &Dump, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
+        // Archipelago rolls the doors, so each shuffled one might lead to
+        // any target its pool has.
+        Self::build_with(dump, settings, open, Entrances::opened)
+    }
+
+    /// [`Seed::build_in`] with its shuffled doors rolled from `seed`, and
+    /// where each leads as `EXIT=TARGET`.
+    pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Vec<String>)> {
+        let mut pins = Vec::new();
+        let built = Self::build_with(dump, settings, &BTreeSet::new(), |table, shuffle| {
+            let doors = Entrances::roll(table, shuffle, &[], &mut crate::rng::Rng::new(seed))?;
+            pins = doors.pins(table, shuffle)?;
+            Ok(doors)
+        })?;
+        Ok((built, pins))
+    }
+
+    /// The seed with `doors` (when any shuffle) leading where they do.
+    fn build_with(
+        dump: &Dump,
+        settings: &Settings,
+        open: &BTreeSet<String>,
+        doors: impl FnOnce(&Table, Shuffle) -> Result<Entrances>,
+    ) -> Result<Self> {
         let romfs = dump.romfs;
         let dealt = dump.deal(settings)?;
         let (new_game, checks) = (&dealt.new_game, &dealt.checks);
+        let shuffle = Shuffle::of(new_game);
+        let entrances = match shuffle.any() {
+            true => Some(doors(&Table::read(romfs)?, shuffle)?),
+            false => None,
+        };
         let ctx = Ctx {
             open: open.clone(),
             lines: lines(new_game, open),
+            entrances,
             // Read for the world's rules, with words left open: each
             // player's world rolls the prices.
             carried_prices: !open.is_empty(),

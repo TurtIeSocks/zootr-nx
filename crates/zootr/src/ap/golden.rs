@@ -74,6 +74,7 @@ pub fn case(
     n: usize,
     settings: &Settings,
     seed: &Seed,
+    doors: &[String],
     ids: &Ids,
     item_ids: &HashMap<&str, u64>,
     slots: &[crate::shops::Slot],
@@ -115,7 +116,14 @@ pub fn case(
             (word, value)
         })
         .collect();
-    Ok(json!({ "settings": changed(settings)?, "prices": prices, "parts": parts, "rows": rows }))
+    let mut case =
+        json!({ "settings": changed(settings)?, "prices": prices, "parts": parts, "rows": rows });
+    // The world rolls its own doors too: a case that moves any takes the
+    // seed's, each as `EXIT=TARGET`.
+    if !doors.is_empty() {
+        case["doors"] = doors.into();
+    }
+    Ok(case)
 }
 
 /// `cases` as golden.json: a JSON array, one case a line.

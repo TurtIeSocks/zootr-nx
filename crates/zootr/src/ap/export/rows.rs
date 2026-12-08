@@ -65,18 +65,32 @@ impl Ctx<'_> {
         Ok(places)
     }
 
-    /// One exit per pair of places, any of the edges between them.
-    pub(super) fn exits(&self, rules: &mut Rules) -> Vec<Value> {
+    /// One exit per pair of places, any of the edges between them, less
+    /// the edges `own` (by index), which the world makes itself, and with
+    /// the edges `added` under the settings beside each.
+    pub(super) fn exits(
+        &self,
+        rules: &mut Rules,
+        own: &BTreeSet<usize>,
+        added: &[(Edge, Value)],
+    ) -> Vec<Value> {
         let (names, places) = (self.names, &self.reach.places);
         let mut pairs: BTreeMap<(String, String), Vec<Value>> = BTreeMap::new();
-        let edges = (self.w.edges.iter())
-            .filter(|e| places.contains(&e.to) && e.from.is_none_or(|f| places.contains(&f)));
-        for e in edges {
+        let edges = (self.w.edges.iter().enumerate())
+            .filter(|(i, _)| !own.contains(i))
+            .map(|(_, e)| (e, None))
+            .chain(added.iter().map(|(e, when)| (e, Some(when))))
+            .filter(|(e, _)| places.contains(&e.to) && e.from.is_none_or(|f| places.contains(&f)));
+        for (e, when) in edges {
             let (from, era) = match e.from {
                 Some(f) => (names.place(f), self.era(f)),
                 None => (Namer::hub(self.era(e.to)), self.era(e.to)),
             };
             let rule = rules.rule(&e.need, era);
+            let rule = match when {
+                Some(when) => all(vec![when.clone(), rule]),
+                None => rule,
+            };
             pairs
                 .entry((from, names.place(e.to)))
                 .or_default()

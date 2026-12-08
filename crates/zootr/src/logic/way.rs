@@ -107,6 +107,7 @@ mod tests {
                 edge(2, 3, Need::Always),
                 edge(0, 3, item(A)),
             ],
+            vias: vec![],
             locations: vec![Location {
                 hash: 1,
                 place: 3,

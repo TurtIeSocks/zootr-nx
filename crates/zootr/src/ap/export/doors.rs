@@ -1,0 +1,110 @@
+//! The doors the world rolls itself: where each one is left from at each
+//! age, where Link lands when another door takes it as its target, and its
+//! own edges while nothing moves.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use anyhow::{Context, Result};
+use serde_json::{Value, json};
+
+use super::Ctx;
+use super::rule::Rules;
+use crate::entrances::{DUNGEONS, Table, pool, public};
+use crate::logic::World;
+use crate::settings::DungeonEntrances;
+
+/// The doors any pick of the dungeon entrance option moves: each dungeon's
+/// door and its way out, Ganon's Castle's last.
+pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
+    let mut out = Vec::new();
+    for d in pool(DungeonEntrances::OnGanon) {
+        out.extend([table.front_of(d)?, table.out_of(d)?]);
+    }
+    Ok(out)
+}
+
+/// Each moved door by id: its pair, whether it leads into a dungeon,
+/// whether it's Ganon's Castle's, and by age the places it's left from
+/// (`leaves`, with the door's own rule) and lands in as a target (`lands`,
+/// with what that target adds), from `shuffled`, whose doors lead to any
+/// target. `vanilla` is its edges in `base`, where nothing moves.
+pub(super) fn doors(
+    cx: &Ctx,
+    rules: &mut Rules,
+    table: &Table,
+    base: &World,
+    shuffled: &World,
+) -> Result<Value> {
+    let moved = moved(table)?;
+    let ganon = [
+        table.front_of(DUNGEONS.len() - 1)?,
+        table.out_of(DUNGEONS.len() - 1)?,
+    ];
+    let fronts: BTreeSet<usize> = (pool(DungeonEntrances::OnGanon))
+        .map(|d| table.front_of(d))
+        .collect::<Result<_>>()?;
+    let (names, reach) = (cx.names, &cx.reach.places);
+    let place = |i: usize| reach.contains(&i).then(|| names.place(i));
+    // By door, then age: each (place, rule) once.
+    type ByAge = BTreeMap<String, BTreeSet<(String, String)>>;
+    let mut leaves: BTreeMap<usize, ByAge> = BTreeMap::new();
+    let mut lands: BTreeMap<usize, ByAge> = BTreeMap::new();
+    for v in shuffled.vias.iter().filter(|v| moved.contains(&v.door)) {
+        let edge = &shuffled.edges[v.edge];
+        let from = edge.from.context("a door's edge leaves from somewhere")?;
+        let (Some(at), Some(to)) = (place(from), place(edge.to)) else {
+            continue;
+        };
+        let (own, theirs) = v.parts.as_ref().context("a moved door's need in parts")?;
+        let era = cx.era(from);
+        // A rule is kept as its text, which sorts.
+        let mut add = |by: &mut BTreeMap<usize, ByAge>, door, place, need| {
+            let rule = rules.rule(need, era).to_string();
+            (by.entry(door)
+                .or_default()
+                .entry(era.to_string())
+                .or_default())
+            .insert((place, rule));
+        };
+        add(&mut leaves, v.door, at, own);
+        if moved.contains(&v.target) {
+            add(&mut lands, v.target, to, theirs);
+        }
+    }
+    let spots = |by: Option<&ByAge>, key: &str| -> Value {
+        let ages = by.into_iter().flatten().map(|(era, spots)| {
+            let spots = spots.iter().map(|(place, rule)| {
+                let rule: Value = serde_json::from_str(rule).expect("a rule's own text");
+                json!({ key: place, "rule": rule })
+            });
+            (era.clone(), Value::Array(spots.collect()))
+        });
+        Value::Object(ages.collect())
+    };
+    let mut out = serde_json::Map::new();
+    for &door in &moved {
+        let exit = table.exit(door);
+        let pair = exit
+            .pair
+            .with_context(|| format!("{} has no way back", exit.id))?;
+        let vanilla = (base.vias.iter().filter(|v| v.door == door))
+            .map(|v| &base.edges[v.edge])
+            .filter_map(|e| {
+                let from = e.from?;
+                let (from_place, to) = (place(from)?, place(e.to)?);
+                Some(json!({ "from": from_place, "to": to, "rule": rules.rule(&e.need, cx.era(from)) }))
+            });
+        out.insert(
+            public(&exit.id),
+            json!({
+                "pair": public(&table.exit(pair).id),
+                "into": fronts.contains(&door),
+                "ganon": ganon.contains(&door),
+                "leaves": spots(leaves.get(&door), "from"),
+                "lands": spots(lands.get(&door), "to"),
+                "vanilla": vanilla.collect::<Vec<_>>(),
+            }),
+        );
+    }
+    Ok(Value::Object(out))
+}

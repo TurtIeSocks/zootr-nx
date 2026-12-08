@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import prices, rules, split
+from . import doors, prices, rules, split
 from .exported import (
     CLASSES,
     COMPAT,
@@ -238,6 +238,7 @@ class ZnxWorld(World):
     location_name_to_id = LOCATION_NAME_TO_ID
     origin_region_name = WORLD["start"]
     topology_present = True
+    victory = VICTORY
 
     setting_values: dict[str, Any]
     # Each priced check's price, by hash, as the world rolled it.
@@ -246,6 +247,8 @@ class ZnxWorld(World):
     words: dict[str, Any]
     dealt: Counter
     levels: dict
+    # The door table's regions, with any door moved.
+    table: "doors.Doors | None" = None
 
     def generate_early(self) -> None:
         values = {}
@@ -297,13 +300,22 @@ class ZnxWorld(World):
         return live
 
     def create_regions(self) -> None:
-        exits = [e for e in WORLD["exits"] if rules.fold(e["rule"], self.words) is not False]
-        live = self.live_places(exits)
-        regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"] if name in live}
+        open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
+        exits = list(filter(open_, WORLD["exits"]))
+        moved = doors.moved(self.setting_values)
+        regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"]}
+        live = self.live_places(exits + list(filter(open_, doors.ways(moved))))
+        regions = {name: region for name, region in regions.items() if name in live}
         self.multiworld.regions.extend(regions.values())
         for exit_ in exits:
             if exit_["from"] in regions:
                 regions[exit_["from"]].connect(regions[exit_["to"]], rule=self.rule(exit_["rule"]))
+        if moved:
+            # Each door left where it is leads to its own target, which
+            # adds what it does with anything moved: a dungeon's inside.
+            self.table = doors.Doors(self, regions, moved)
+        else:
+            doors.vanilla(self, regions)
 
         origin = regions[self.origin_region_name]
         for check in filter(self.holds, WORLD["checks"]):
@@ -413,11 +425,17 @@ class ZnxWorld(World):
 
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY, self.player)
+
+    def connect_entrances(self) -> None:
+        moved = doors.moved(self.setting_values)
+        if self.table and moved:
+            self.table.roll(moved, coupled=True)
+        # Which checks the doors leave a way to, once they lead somewhere.
         self.exclude_unprovable()
 
     def exclude_unprovable(self) -> None:
         """A check our logic doesn't reach with the whole pool in hand gets
-        filler, as our fill gives it. Which checks that is depends on the
+        filler, as our fill gives it, and such an event goes. Which checks that is depends on the
         options together, like a shop slot priced past every wallet the
         pool holds, so it's read here rather than from the export."""
         state = CollectionState(self.multiworld)
@@ -428,9 +446,13 @@ class ZnxWorld(World):
         state.sweep_for_advancements(locations=ours)
         origin = self.multiworld.get_region(self.origin_region_name, self.player)
         for location in ours:
-            if location.address is None or location.can_reach(state):
+            if location.can_reach(state):
                 continue
             location.parent_region.locations.remove(location)
+            if location.address is None:
+                # An event the doors leave no way to, as one with no way in
+                # at these options is never made.
+                continue
             location.parent_region = origin
             origin.locations.append(location)
             location.access_rule = Location.access_rule
@@ -469,6 +491,9 @@ class ZnxWorld(World):
             # What the world rolled, which the app takes instead of rolling.
             "rolls": {"prices": self.prices},
         }
+        moved = doors.moved(self.setting_values)
+        if self.table and moved:
+            seed["rolls"]["doors"] = self.table.pins(moved, coupled=True)
         locations = list(self.multiworld.get_locations())
         # The stones speak at every pick but Off, which is a name now.
         if self.setting_values.get(STONE_HINTS, "off") != "off":
