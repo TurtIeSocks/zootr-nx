@@ -1,0 +1,56 @@
+import { expect, test } from "vitest";
+import { full } from "@/lib/config";
+import { measure, paneWords } from "@/stores/scope-drift";
+import { runRow, summary, toggleDef } from "@/test/fixtures";
+
+const schema = [toggleDef("x")];
+const seed = summary({ settings: {}, colors: {}, place: {} });
+const config = (c: Parameters<typeof full>[0]) => full(c);
+
+test("a draft with no run, or a run with no seed, differs from nothing", () => {
+  const draft = config({ settings: { x: true } });
+  expect(measure(schema, draft, undefined).changes).toEqual([]);
+  expect(measure(schema, draft, runRow({}, { state: "new" })).changes).toEqual(
+    [],
+  );
+});
+
+test("before its start a run counts its settings and every pane from its seed", () => {
+  const view = measure(
+    schema,
+    config({ settings: { x: true }, place: { 1: "Item_A" } }),
+    runRow({}, { state: "ready", seed }),
+  );
+  expect(view.changes).toHaveLength(1);
+  expect(view.panes.map((p) => p.kind)).toEqual(["pin"]);
+  expect(view.base).toBe(seed);
+  expect(view.from).toBe("this seed");
+});
+
+test("a started run counts only its colors and music", () => {
+  const view = measure(
+    schema,
+    config({
+      settings: { x: true },
+      place: { 1: "Item_A" },
+      colors: { hair: { hex: "#112233" } },
+    }),
+    runRow({}, { state: "started", seed }),
+  );
+  expect(view.changes).toEqual([]);
+  expect(view.panes.map((p) => p.kind)).toEqual(["palette"]);
+});
+
+test("the same draft and seed measure once", () => {
+  const draft = config({ settings: { x: true } });
+  const row = runRow({}, { state: "ready", seed });
+  expect(measure(schema, draft, row)).toBe(measure(schema, draft, row));
+});
+
+test("what changed in words: colors, music or both", () => {
+  const palette = { kind: "palette", key: "hair" } as const;
+  const pool = { kind: "pool", key: "area" } as const;
+  expect(paneWords([palette])).toBe("Colors");
+  expect(paneWords([pool])).toBe("Music");
+  expect(paneWords([pool, palette])).toBe("Colors and Music");
+});

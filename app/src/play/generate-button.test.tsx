@@ -6,19 +6,25 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type StepEvent } from "@/bindings";
-import { generateKey } from "@/play/generate";
+import { digits, generateKey } from "@/play/generate";
 import { GenerateButton } from "@/play/generate-button";
+import { useRoute } from "@/stores/route";
 import { stepped, useSeeds } from "@/stores/seeds";
+import { useUi } from "@/stores/ui";
+import { runRow } from "@/test/fixtures";
 
+beforeEach(() => {
+  mockIPC(() => {});
+  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   clearMocks();
   useSeeds.setState({
     blocked: "",
-    unbuildable: "",
     busy: false,
     generating: false,
     stopping: false,
@@ -26,40 +32,54 @@ afterEach(() => {
   });
 });
 
+const row = runRow({ id: "fake-run" }, { state: "new" });
+
 const button = (name: string | RegExp) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 
-/** Spies on generate, answering an error so the run ends at once. Its
- * steps need the IPC. */
-function spyGenerate() {
-  mockIPC(() => {});
-  return vi
-    .spyOn(commands, "generate")
+/** Spies on the run's generate, answering an error so the run ends at
+ * once. */
+const spyGenerate = () =>
+  vi
+    .spyOn(commands, "runGenerate")
     .mockResolvedValue({ status: "error", error: "FakeStop" });
-}
 
-/** Opens the chevron's menu and picks `name`. */
-async function pick(name: RegExp) {
-  fireEvent.keyDown(button("More ways to generate"), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitem", { name }));
-}
-
-test("the button installs, and the menu's Generate only doesn't", async () => {
+test("Generate builds the run's seed, from the digits typed or a random one", async () => {
   const generate = spyGenerate();
-  render(<GenerateButton />);
-  fireEvent.click(button(/Generate & Install/));
+  render(<GenerateButton row={row} />);
+  fireEvent.click(button("Generate"));
   await waitFor(() =>
-    expect(generate).toHaveBeenLastCalledWith(null, true, expect.anything()),
+    expect(generate).toHaveBeenLastCalledWith(
+      "fake-run",
+      null,
+      expect.anything(),
+    ),
   );
   await waitFor(() => expect(useSeeds.getState().busy).toBe(false));
-  await pick(/Generate Only/);
+  useUi.setPath("newSeed.seed", "42");
+  fireEvent.click(button("Generate"));
   await waitFor(() =>
-    expect(generate).toHaveBeenLastCalledWith(null, false, expect.anything()),
+    expect(generate).toHaveBeenLastCalledWith(
+      "fake-run",
+      "42",
+      expect.anything(),
+    ),
   );
 });
 
-test("⌘↵ installs and ⇧⌘↵ only generates", async () => {
+test("a share code is no seed: a run builds with its own settings", () => {
+  expect(digits("ZR1-abc123")).toBe("");
+  expect(digits("4 2x")).toBe("42");
+});
+
+test("a run with a seed already says Generate Again", () => {
+  render(<GenerateButton row={row} again />);
+  expect(button("Generate Again")).toBeTruthy();
+});
+
+test("⌘↵ generates the open run's seed, and Enter alone does nothing", async () => {
   const generate = spyGenerate();
+  useRoute.setState({ run: "fake-run" });
   render(
     // biome-ignore lint/a11y/noStaticElementInteractions: the folder's keys
     <div onKeyDown={generateKey}>
@@ -67,40 +87,39 @@ test("⌘↵ installs and ⇧⌘↵ only generates", async () => {
     </div>,
   );
   const seed = screen.getByRole("textbox", { name: "Seed" });
+  fireEvent.keyDown(seed, { key: "Enter" });
+  expect(generate).not.toHaveBeenCalled();
   fireEvent.keyDown(seed, { key: "Enter", metaKey: true });
   await waitFor(() =>
-    expect(generate).toHaveBeenLastCalledWith(null, true, expect.anything()),
+    expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
   );
-  await waitFor(() => expect(useSeeds.getState().busy).toBe(false));
-  fireEvent.keyDown(seed, { key: "Enter", metaKey: true, shiftKey: true });
-  await waitFor(() =>
-    expect(generate).toHaveBeenLastCalledWith(null, false, expect.anything()),
-  );
-  fireEvent.keyDown(seed, { key: "Enter" });
-  expect(generate).toHaveBeenCalledTimes(2);
 });
 
-test("each part keeps its own blocked reason", async () => {
+test("a blocked Generate stays hoverable, says why, and generates nothing", () => {
   const generate = spyGenerate();
-  useSeeds.setState({ blocked: "Close the game first", unbuildable: "" });
-  render(<GenerateButton />);
-  const go = button(/Generate & Install/);
+  useSeeds.setState({ blocked: "Close the game first" });
+  render(<GenerateButton row={row} />);
+  const go = button("Generate");
   expect(go.getAttribute("aria-disabled")).toBe("true");
   expect(go.disabled).toBe(false);
   fireEvent.click(go);
   expect(generate).not.toHaveBeenCalled();
-  fireEvent.keyDown(button("More ways to generate"), { key: "Enter" });
-  const install = await screen.findByRole("menuitem", {
-    name: /Generate & Install/,
-  });
-  expect(install.textContent).toContain("Close the game first");
-  expect(install.getAttribute("aria-disabled")).toBe("true");
-  const only = screen.getByRole("menuitem", { name: /Generate Only/ });
-  expect(only.getAttribute("aria-disabled")).toBeNull();
 });
 
-test("while generating it shows the step and count, and Stop stops it", () => {
-  const stop = vi.spyOn(commands, "stopGenerate").mockResolvedValue();
+test("an Archipelago run whose file wasn't kept can't generate", () => {
+  const generate = spyGenerate();
+  render(
+    <GenerateButton
+      row={runRow({ kind: { type: "ap", file: "" } }, { state: "new" })}
+    />,
+  );
+  expect(button("Generate").getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(button("Generate"));
+  expect(generate).not.toHaveBeenCalled();
+});
+
+/** A run's job at its second step of seven. */
+function working(run: string) {
   const events: StepEvent[] = [
     { kind: "began", step: "dump" },
     { kind: "ended", step: "dump", detail: "cached", secs: 0.4 },
@@ -111,14 +130,27 @@ test("while generating it shows the step and count, and Stop stops it", () => {
     end: null,
     secs: 0,
     total: 7,
+    of: { run },
   });
   useSeeds.setState({ generating: true, steps });
-  render(<GenerateButton />);
-  const run = button("Stop");
-  expect(run.textContent).toContain("Reading checks…");
-  expect(run.textContent).toContain("2 / 7");
-  expect(button("More ways to generate").disabled).toBe(true);
-  fireEvent.click(run);
+}
+
+test("while its job runs it shows the step and count, and Stop stops it", () => {
+  const stop = vi.spyOn(commands, "stopGenerate").mockResolvedValue();
+  working("fake-run");
+  render(<GenerateButton row={row} />);
+  const job = button("Stop");
+  expect(job.textContent).toContain("Reading checks…");
+  expect(job.textContent).toContain("2 / 7");
+  fireEvent.click(job);
   expect(stop).toHaveBeenCalledOnce();
   expect(button("Stopping").disabled).toBe(true);
+});
+
+test("another run's job leaves this run's button waiting, not stopping", () => {
+  working("another-run");
+  useSeeds.setState({ busy: true });
+  render(<GenerateButton row={row} />);
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  expect(button("Generate").disabled).toBe(true);
 });

@@ -22,7 +22,7 @@ import { StartInventory } from "@/settings/start-inventory";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig, useDevTools } from "@/stores/config";
 import { changeDraft, draftNow, useDraft } from "@/stores/draft";
-import { useSeeds } from "@/stores/seeds";
+import { useDrifted } from "@/stores/scope-drift";
 
 /** Props for {@link GroupPage}. */
 export interface GroupPageProps {
@@ -191,7 +191,7 @@ const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
   const { run } = useRequest();
   const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
   const locked = useLockedBy(def) !== undefined;
-  const changed = useSeeds((s) => s.drift.some((c) => c.def.id === def.id));
+  const changed = useDrifted(def.id);
   const [isUntested, description] = untested(def.description);
   return (
     <ChecklistItem

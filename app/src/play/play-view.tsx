@@ -1,26 +1,49 @@
 import { useEffect } from "react";
-import { GetStarted } from "@/play/get-started";
-import { InstalledSeed } from "@/play/installed-seed";
-import { LabelDialog } from "@/play/label-dialog";
-import { PlayTabs } from "@/play/play-tabs";
+import type { RunRow } from "@/bindings";
+import { RoomCard, SlotCard } from "@/play/archipelago-panel";
+import { RerollCard } from "@/play/reroll-card";
+import { RunHero } from "@/play/run-hero";
+import { RunTabs, StartedTabs } from "@/play/run-tabs";
 import { Page } from "@/shell/page-header";
 import { init } from "@/stores/ap";
-import { useSeeds } from "@/stores/seeds";
+import { useRoute } from "@/stores/route";
+import { useRunRow } from "@/stores/runs";
 
-/** What's installed, then a folder each for a standard seed, an
- * Archipelago slot and every seed before. */
+/** Below the run's card: by its kind and whether it has started. */
+function Below({ row }: { row: RunRow }) {
+  const started = row.state === "started";
+  if (row.run.kind.type === "ap") {
+    return started ? <RoomCard row={row} /> : <SlotCard row={row} />;
+  }
+  return started ? (
+    <>
+      <StartedTabs row={row} />
+      <RerollCard row={row} />
+    </>
+  ) : (
+    <RunTabs row={row} />
+  );
+}
+
+/** The open run's Play page: its card, then what its state and kind leave
+ * to do. Play outside a run is the Playthroughs page. */
 export function PlayView() {
-  // Only an AP slot connects to a room, so only it listens to the client.
-  const ap = useSeeds((s) => !!s.history.installed?.ap_slot);
+  const [run] = useRoute.usePath("run");
+  const row = useRunRow(run);
+  // Only an Archipelago run connects to a room, so only it listens to the
+  // client.
+  const ap = row?.run.kind.type === "ap";
   useEffect(() => {
     if (ap) void init();
   }, [ap]);
   return (
     <Page>
-      <GetStarted />
-      <InstalledSeed />
-      <PlayTabs />
-      <LabelDialog />
+      {row && (
+        <>
+          <RunHero row={row} />
+          <Below row={row} />
+        </>
+      )}
     </Page>
   );
 }

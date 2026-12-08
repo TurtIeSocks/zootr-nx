@@ -2,6 +2,7 @@
 //! draft, its seed (generating, rerolling and restyling it), and launching
 //! it.
 
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use anyhow::{Context, anyhow, ensure};
@@ -70,7 +71,8 @@ pub(crate) async fn run_create(
 }
 
 /// Renames a run and moves it to `target`: a started one only to a target
-/// of its game version.
+/// of its game version. With a `file`, an Archipelago run that hasn't
+/// started builds from that slot file instead.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_update(
@@ -78,10 +80,15 @@ pub(crate) async fn run_update(
     name: String,
     note: String,
     target: String,
+    file: Option<PathBuf>,
 ) -> Res<Playthrough> {
     blocking(move || {
         let config = Config::load()?;
-        edit(|runs| Ok(runs.update(&config, &id, &name, &note, &target)?.clone()))
+        edit(|runs| {
+            Ok(runs
+                .update(&config, &id, &name, &note, &target, file.as_deref())?
+                .clone())
+        })
     })
     .await
 }

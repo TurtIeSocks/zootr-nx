@@ -335,6 +335,8 @@ export function summary(schema: SettingDef[], settings: Settings): string {
 export interface MarkedChip extends Chip {
   mark?: "new" | "gone";
   was?: string;
+  /** A setting at its default, listed with the ones that aren't. */
+  quiet?: boolean;
 }
 
 /** The chips of `defs` under `settings`, each marked against `base`'s, in
@@ -359,6 +361,38 @@ export function markedChips(
     return shown(d, base, schema) === shown(d, settings, schema)
       ? [now]
       : [{ ...now, mark: "new", was: then.value }];
+  });
+}
+
+/** The chips of `defs` as `markedChips` has them, with each setting that's
+ * at its default listed too, quiet, in schema order. A setting that does
+ * nothing, or that another forces, has none. */
+export function allChips(
+  defs: SettingDef[],
+  schema: SettingDef[],
+  settings: Settings,
+  base: Settings | null,
+): MarkedChip[] {
+  const marked = new Map(
+    markedChips(defs, schema, settings, base).map((c) => [c.id, c]),
+  );
+  return defs.flatMap((d): MarkedChip[] => {
+    const chip = marked.get(d.id);
+    if (chip) return [chip];
+    const idle =
+      unmet(d, settings, schema) ||
+      forcedOn(d, settings, schema) ||
+      forcedPick(d, settings, schema);
+    return idle
+      ? []
+      : [
+          {
+            id: d.id,
+            label: d.label,
+            value: shown(d, settings, schema),
+            quiet: true,
+          },
+        ];
   });
 }
 

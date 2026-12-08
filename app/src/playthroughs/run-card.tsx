@@ -1,17 +1,8 @@
-import { Ellipsis } from "lucide-react";
-import { useState } from "react";
 import type { RunRow } from "@/bindings";
 import { Meter } from "@/components/meter";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
-import { DeleteDialog, RenameDialog } from "@/playthroughs/run-dialogs";
+import { RunMenu } from "@/playthroughs/run-menu";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { go } from "@/stores/shell";
@@ -27,38 +18,6 @@ function Done({ row }: { row: RunRow }) {
     <Meter value={done} max={total}>
       {done}/{total}
     </Meter>
-  );
-}
-
-/** The card's menu: Rename and Delete, each in a dialog of its own. */
-function RunMenu({ row }: { row: RunRow }) {
-  const [dialog, setDialog] = useState<"rename" | "delete">();
-  const close = () => setDialog(undefined);
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`${row.run.name} menu`}
-            className="absolute top-2 right-2"
-          >
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDialog("rename")}>
-            Rename
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog("delete")}>
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <RenameDialog row={row} open={dialog === "rename"} onClose={close} />
-      <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
-    </>
   );
 }
 
@@ -98,7 +57,7 @@ export function RunCard({ row }: { row: RunRow }) {
           <Done row={row} />
         </div>
       </button>
-      <RunMenu row={row} />
+      <RunMenu row={row} className="absolute top-2 right-2" />
     </article>
   );
 }

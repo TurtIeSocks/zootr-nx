@@ -30,7 +30,8 @@ import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import { useRunRow } from "@/stores/runs";
-import { useGroupDrifted, useSeeds } from "@/stores/seeds";
+import { useGroupDrifted } from "@/stores/scope-drift";
+import { useSeeds } from "@/stores/seeds";
 import {
   closeTimeline,
   openDev,

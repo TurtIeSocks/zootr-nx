@@ -8,7 +8,7 @@ import { changesAnything, NO_PANES, type Pane, resetPane } from "@/lib/drift";
 import { useRequest } from "@/lib/request";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
 import { changeDraft, saveDraft, useDraft } from "@/stores/draft";
-import { useDriftBase, useSeeds } from "@/stores/seeds";
+import { useDriftBase, useScopeDrift } from "@/stores/scope-drift";
 import { type ResetTo, useUi } from "@/stores/ui";
 
 /** One way to reset: what it runs, and whether it would change anything. */
@@ -88,8 +88,8 @@ export function ResetButton({ defs }: ResetButtonProps) {
     defs.some((d) => isChanged(d, s.config.settings)),
   );
   const base = useDriftBase();
-  const drifted = useSeeds((s) =>
-    s.drift.some((c) => defs.some((d) => d.id === c.def.id)),
+  const drifted = useScopeDrift().changes.some((c) =>
+    defs.some((d) => d.id === c.def.id),
   );
   const seed: Patch = Object.fromEntries(
     defs.map((d) => [d.id, base?.settings[d.id] as Patch[string]]),

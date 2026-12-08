@@ -1,8 +1,8 @@
 import { open as pickFile, save as pickSave } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, Download, Eye, EyeOff, FileUp, FolderOpen } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { commands, type Summary } from "@/bindings";
+import { useEffect, useId, useRef, useState } from "react";
+import { commands, type RunRow, type Summary } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { CardHeader } from "@/components/card";
 import { linkClass } from "@/components/styles";
@@ -17,70 +17,42 @@ import { GenerateSteps } from "@/play/generate-steps";
 import { DeathLinkBadge, RoomStatus } from "@/play/room-status";
 import { useApznxDrop } from "@/play/use-apznx-drop";
 import { roomIn, useAp } from "@/stores/ap";
-import { generateAp, useSeeds } from "@/stores/seeds";
+import { replaceSlotFile } from "@/stores/runs";
+import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
 import { AP_GUIDE_URL, apworldUrl } from "@/update/release";
 
-/** The Archipelago folder: open a multiworld slot, connect the game to its
- * room, and watch what the client does. */
-export function ArchipelagoPanel() {
-  const installed = useSeeds((s) => s.history.installed);
-  const slot = installed?.ap_slot ? installed : null;
-  return (
-    <>
-      <Slot slot={slot?.ap_slot ?? null} />
-      <section className="border-line border-t">
-        <CardHeader
-          title="Room"
-          help="ap-room"
-          description={
-            slot
-              ? `Where ${slot.ap_slot} plays. Kept with this seed.`
-              : undefined
-          }
-          action={slot?.death_link && <DeathLinkBadge />}
-        />
-        <div className="flex flex-col gap-3 px-4 pb-4">
-          {slot ? (
-            <Room entry={slot} />
-          ) : (
-            <p className="text-[13px] text-ink-muted">
-              Install an Archipelago slot to connect to its room
-            </p>
-          )}
-        </div>
-      </section>
-      <ApLog />
-    </>
-  );
-}
-
-/** Opens a slot's `.apznx`, dropped or browsed for, with its steps below. */
-function Slot({ slot }: { slot: string | null }) {
+/** The slot of an Archipelago run that hasn't started: the `.apznx` it
+ * builds from, which a drop or Browse replaces, and its steps below. */
+export function SlotCard({ row }: { row: RunRow }) {
+  const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
+  const slot = row.seed?.ap_slot;
+  const apworld = useApworld();
   const [busy] = useSeeds.usePath("busy");
-  const [blocked] = useSeeds.usePath("blocked");
-  const why = blocked || (busy ? "A seed is already being made" : "");
-  // A drop that was turned away, whose reason shows while it still holds.
+  const why = busy ? "A seed is already being made" : "";
+  const [error, setError] = useState<string>();
+  // A drop turned away shows its reason while it still holds.
   const [refused, setRefused] = useState(false);
   if (refused && !why) setRefused(false);
-  const open = useCallback(
-    (path: string) => {
-      setRefused(!!why);
-      if (!why) void generateAp(path);
-    },
-    [why],
-  );
+  const open = (path: string) => {
+    setRefused(!!why);
+    if (why) return;
+    replaceSlotFile(row, path).then(
+      () => setError(undefined),
+      (e: unknown) => setError(message(e)),
+    );
+  };
+  // The drop's listener is set up once: it calls the latest `open`.
   const over = useApznxDrop(open);
   const browse = async () => {
-    const file = await pickFile({
+    const path = await pickFile({
       filters: [{ name: "Archipelago seed", extensions: ["apznx"] }],
     });
-    if (file) open(file);
+    if (path) open(path);
   };
-  const apworld = useApworld();
   return (
-    <section>
+    <section className="rounded-lg border border-line bg-surface shadow-xs">
       <CardHeader
         title="Slot"
         help="ap-slot"
@@ -95,18 +67,23 @@ function Slot({ slot }: { slot: string | null }) {
             <FileUp />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-medium text-sm">Drop a slot's .apznx here</p>
+            <p className="truncate font-medium text-sm">
+              {file ? fileName(file) : "Drop a slot's .apznx here"}
+            </p>
             <p className="mt-0.5 text-[12.5px] text-ink-muted leading-[17px]">
-              It brings its own settings and replaces the installed seed.
+              {file
+                ? "Drop another .apznx here to replace it. "
+                : `${row.run.name}'s slot file wasn't kept. `}
+              It brings its own settings.
               {slot && ` Installed now: ${slot}.`}
             </p>
           </div>
           <TipButton
             label="Browse…"
-            tip={blocked || "Pick your slot's .apznx"}
+            tip={why || "Pick your slot's .apznx"}
             variant="secondary"
             size="default"
-            disabled={busy || !!blocked}
+            disabled={!!why}
             onClick={browse}
           >
             <FolderOpen />
@@ -116,6 +93,7 @@ function Slot({ slot }: { slot: string | null }) {
         {refused && why && (
           <InlineError error={`The file wasn't opened. ${why}`} />
         )}
+        <InlineError error={error} />
         <GenerateSteps ap />
         <p className="text-[12.5px] text-ink-muted leading-[17px]">
           Your host sends your .apznx and the room's server.{" "}
@@ -130,6 +108,40 @@ function Slot({ slot }: { slot: string | null }) {
         <InlineError error={apworld.error} />
       </div>
     </section>
+  );
+}
+
+/** The last part of a path. */
+const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+/** The room of a started Archipelago run, and the client's log. */
+export function RoomCard({ row }: { row: RunRow }) {
+  const { seed } = row;
+  return (
+    <>
+      <section className="rounded-lg border border-line bg-surface shadow-xs">
+        <CardHeader
+          title="Room"
+          help="ap-room"
+          description={
+            seed
+              ? `Where ${seed.ap_slot} plays. Kept with this seed.`
+              : undefined
+          }
+          action={seed?.death_link && <DeathLinkBadge />}
+        />
+        <div className="flex flex-col gap-3 px-4 pb-4">
+          {seed ? (
+            <Room entry={seed} />
+          ) : (
+            <p className="text-[13px] text-ink-muted">
+              This run's seed is gone from History, so it has no room.
+            </p>
+          )}
+        </div>
+      </section>
+      <ApLog />
+    </>
   );
 }
 

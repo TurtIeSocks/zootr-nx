@@ -13,9 +13,10 @@ import { keep } from "@/lib/api";
 import { type FullConfig, full } from "@/lib/config";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { summary } from "@/test/fixtures";
+import { runRow, summary } from "@/test/fixtures";
 import {
   choice,
   installed,
@@ -118,10 +119,13 @@ test("a checklist item the AP world leaves out is marked", () => {
 
 test("a changed setting can be reset, alone or with its group", async () => {
   const onChange = show({
+    seed: installed({}),
     settings: { "open-forest": true, "chest-size": "all small", other: 1 },
   });
   fireEvent.click(screen.getByRole("button", { name: "Reset Open forest" }));
-  expect(saved(onChange)).toEqual({ "chest-size": "all small", other: 1 });
+  await waitFor(() =>
+    expect(saved(onChange)).toEqual({ "chest-size": "all small", other: 1 }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Reset to Defaults" }));
   await waitFor(() => expect(saved(onChange)).toEqual({ other: 1 }));
   expect(screen.queryByRole("button", { name: "Reset Skip the intro" })).toBe(
@@ -144,16 +148,18 @@ test("dots mark what differs from the last seed, not the defaults", () => {
   expect(dotted("Open forest")).toBe(false);
 });
 
-test("the row reset puts the last seed's value back", () => {
+test("the row reset puts the last seed's value back", async () => {
   const onChange = show({
     settings: { "chest-size": "all small" },
     seed: installed({ "chest-size": "all small", "open-forest": true }),
   });
   fireEvent.click(screen.getByRole("button", { name: "Reset Open forest" }));
-  expect(saved(onChange)).toEqual({
-    "chest-size": "all small",
-    "open-forest": true,
-  });
+  await waitFor(() =>
+    expect(saved(onChange)).toEqual({
+      "chest-size": "all small",
+      "open-forest": true,
+    }),
+  );
 });
 
 const cutscene = (
@@ -214,37 +220,34 @@ test("a list section is a checklist with its count, open until closed", async ()
   expect(saved(onChange)).toEqual({ kokiri: true, field: true, lake: true });
 });
 
-test("the drift bar counts what differs from the last seed", () => {
+test("a run's drift bar counts what differs from its seed", () => {
   show({ seed: installed({}) });
-  expect(screen.queryByText(/since the last seed/)).toBeNull();
+  expect(screen.queryByText(/since this seed/)).toBeNull();
   cleanup();
   show({ seed: installed({}), settings: { "open-forest": true } });
-  expect(screen.getByText("1 change since the last seed")).toBeTruthy();
+  expect(screen.getByText("1 change since this seed")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Generate Again" })).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Generate & Install" }),
-  ).toBeTruthy();
+    screen.queryByRole("button", { name: "Apply to This Run" }),
+  ).toBeNull();
 });
 
-test("with no seed installed, the drift bar counts what differs from the defaults", () => {
-  show();
-  expect(screen.queryByText(/from the default settings/)).toBeNull();
-  cleanup();
+test("the defaults for new runs have no seed to differ from: no bar, no dots", () => {
+  // Even with a seed installed: it is some run's, not these defaults'.
+  show({
+    settings: { "open-forest": true },
+    older: [installed({ "chest-size": "all small" })],
+  });
+  expect(screen.queryByText(/change/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+  expect(dotted("Open forest")).toBe(false);
+});
+
+test("a run with no seed yet has no bar either", () => {
+  const row = runRow({}, { state: "new" });
+  useRuns.setState({ rows: [row], loaded: true });
   show({ settings: { "open-forest": true } });
-  expect(screen.getByText("1 change from the default settings")).toBeTruthy();
-});
-
-test("with an AP slot installed, the drift bar counts from the last standard seed", () => {
-  // The slot's own settings came with its file and never count.
-  const slot = { ...installed({}), id: 2, ap_slot: "FakeSlot" };
-  const standard = installed({ "open-forest": true });
-  show({ seed: slot, older: [standard], settings: { "open-forest": true } });
-  expect(screen.queryByText(/since the last seed/)).toBeNull();
-  cleanup();
-  show({ seed: slot, older: [standard] });
-  expect(screen.getByText(/since the last seed/)).toBeTruthy();
-  cleanup();
-  show({ seed: slot, settings: { "open-forest": true } });
-  expect(screen.getByText(/from the default settings/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
 });
 
 test("a checklist item shows the dot when it differs from the last seed", () => {
@@ -379,8 +382,13 @@ test("with no seed built, the defaults lead, and the menu says why", async () =>
 
 test("the drift bar shows on every settings page, the same as on a group", () => {
   for (const section of ["settings", "targets", "plando", "test"]) {
-    show({ section, devTools: true, settings: { "open-forest": true } });
-    expect(screen.getByText("1 change from the default settings")).toBeTruthy();
+    show({
+      section,
+      devTools: true,
+      seed: installed({}),
+      settings: { "open-forest": true },
+    });
+    expect(screen.getByText("1 change since this seed")).toBeTruthy();
     cleanup();
   }
 });
@@ -392,7 +400,7 @@ test("Review lists the changes and puts the base's settings back", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Review" }));
   fireEvent.click(
-    await screen.findByRole("button", { name: "Back to the Last Seed" }),
+    await screen.findByRole("button", { name: "Back to This Seed" }),
   );
   await waitFor(() =>
     expect(saved(onChange)).toEqual({ "chest-size": "all small" }),
@@ -400,7 +408,12 @@ test("Review lists the changes and puts the base's settings back", async () => {
 });
 
 test("a page's unsaved bar takes the drift bar's place while it shows", () => {
-  show({ section: "test", devTools: true, settings: { "open-forest": true } });
+  show({
+    section: "test",
+    devTools: true,
+    seed: installed({}),
+    settings: { "open-forest": true },
+  });
   fireEvent.change(screen.getByLabelText("Spawn"), {
     target: { value: "Map/Spot" },
   });
@@ -409,7 +422,7 @@ test("a page's unsaved bar takes the drift bar's place while it shows", () => {
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
   expect(screen.getByText("Unsaved changes to the test setup")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Really discard?" }));
-  expect(screen.getByText("1 change from the default settings")).toBeTruthy();
+  expect(screen.getByText("1 change since this seed")).toBeTruthy();
 });
 
 test("a closed section is still closed after leaving the page", () => {
@@ -703,18 +716,34 @@ test("a forced row's reason jumps to the setting forcing it", () => {
   expect(row?.classList.contains("animate-flash")).toBe(true);
 });
 
-test("only colors or music changed: the drift bar applies them to the installed seed", async () => {
-  const seed = summary({ colors: { hair: "random" } });
-  show({ seed, config: { colors: { hair: { hex: "#112233" } } } });
-  expect(screen.getByText("1 change since the last seed")).toBeTruthy();
+const painted = summary({ colors: { hair: "random" } });
+const repainted = { colors: { hair: { hex: "#112233" } } };
+
+test("before its start, a run's colors changed lead to Generate Again", () => {
+  show({ seed: painted, config: repainted });
+  expect(screen.getByText("1 change since this seed")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Generate Again" })).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Apply to This Run" }),
+  ).toBeNull();
+});
+
+test("a started run's colors changed: the bar applies them to the run", async () => {
+  show({ seed: painted, state: "started", config: repainted });
+  expect(screen.getByText("Colors changed")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Generate Again" })).toBeNull();
   // No target here, so nothing could be built: let it through. Its steps
   // come back on a channel, which needs the IPC.
   act(() => useSeeds.setPath("blocked", ""));
   mockIPC(() => {});
-  const apply = vi
-    .spyOn(commands, "applyCosmetics")
+  const restyle = vi
+    .spyOn(commands, "runRestyle")
     .mockResolvedValue({ status: "ok", data: null });
-  // The refresh after it reads the same back.
+  // The refresh after it reads the runs, status and history again.
+  vi.spyOn(commands, "runs").mockResolvedValue({
+    status: "ok",
+    data: useRuns.getState().rows,
+  });
   vi.spyOn(commands, "status").mockResolvedValue({
     status: "ok",
     data: useSeeds.getState().status,
@@ -723,23 +752,46 @@ test("only colors or music changed: the drift bar applies them to the installed 
     status: "ok",
     data: useSeeds.getState().history,
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Apply to Installed Seed" }),
+  fireEvent.click(screen.getByRole("button", { name: "Apply to This Run" }));
+  await waitFor(() =>
+    expect(restyle).toHaveBeenCalledWith("fake-run", expect.anything()),
   );
-  await waitFor(() => expect(apply).toHaveBeenCalled());
+});
+
+test("a started run's bar names what changed: music, or both", () => {
+  const scored = summary({ audio: { pools: { area: "shuffle" } } });
+  show({ seed: scored, state: "started" });
+  expect(screen.getByText("Music changed")).toBeTruthy();
   cleanup();
-  // A pin needs a new shuffle, so Generate leads again.
   show({
-    seed,
-    config: { colors: { hair: { hex: "#112233" } }, place: { 7: "Item_A" } },
+    seed: summary({ audio: { pools: { area: "shuffle" } }, colors: {} }),
+    state: "started",
+    config: repainted,
   });
-  expect(screen.getByText("2 changes since the last seed")).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Generate & Install" }),
-  ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", { name: "Apply to Installed Seed" }),
-  ).toBeNull();
+  expect(screen.getByText("Colors and Music changed")).toBeTruthy();
+});
+
+test("a started run is done with its pins: they never raise the bar", () => {
+  show({
+    seed: painted,
+    state: "started",
+    config: { colors: painted.colors as never, place: { 7: "Item_A" } },
+  });
+  expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
+  cleanup();
+  show({
+    seed: painted,
+    state: "started",
+    config: { ...repainted, place: { 7: "Item_A" } },
+  });
+  expect(screen.getByText("Colors changed")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Review" }));
+  expect(screen.queryByText("Not pinned")).toBeNull();
+});
+
+test("the defaults for new runs raise no bar for colors either", () => {
+  show({ config: repainted });
+  expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
 });
 
 test("Review lists the panes' changes and puts them back, locks kept", async () => {
@@ -760,7 +812,7 @@ test("Review lists the panes' changes and puts them back, locks kept", async () 
   expect(screen.getByText("Shuffle")).toBeTruthy();
   expect(screen.getByText("Not pinned")).toBeTruthy();
   fireEvent.click(
-    await screen.findByRole("button", { name: "Back to the Last Seed" }),
+    await screen.findByRole("button", { name: "Back to This Seed" }),
   );
   await waitFor(() => expect(onChange).toHaveBeenCalled());
   const config = onChange.mock.lastCall?.[0] as FullConfig;

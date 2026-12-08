@@ -174,9 +174,10 @@ export const commands = {
 	runCreate: (target: string, name: string, note: string, kind: RunKind) => typedError<Playthrough, string>(__TAURI_INVOKE("run_create", { target, name, note, kind })),
 	/**
 	 *  Renames a run and moves it to `target`: a started one only to a target
-	 *  of its game version.
+	 *  of its game version. With a `file`, an Archipelago run that hasn't
+	 *  started builds from that slot file instead.
 	 */
-	runUpdate: (id: string, name: string, note: string, target: string) => typedError<Playthrough, string>(__TAURI_INVOKE("run_update", { id, name, note, target })),
+	runUpdate: (id: string, name: string, note: string, target: string, file: string | null) => typedError<Playthrough, string>(__TAURI_INVOKE("run_update", { id, name, note, target, file })),
 	/**
 	 *  Deletes a run: its folder and its seed. Refused while its save is on
 	 *  loan to a running game.

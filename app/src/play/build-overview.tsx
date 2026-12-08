@@ -1,132 +1,78 @@
-import {
-  Check,
-  ChevronRight,
-  FlaskConical,
-  type LucideIcon,
-  Pin,
-  Share2,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { commands } from "@/bindings";
-import { Callout, InlineError } from "@/components/callout";
+import { Check } from "lucide-react";
+import { useState } from "react";
+import type { RunRow } from "@/bindings";
 import { DriftReview } from "@/components/drift-review";
 import { Help } from "@/components/help";
-import { linkClass } from "@/components/styles";
-import { Tip } from "@/components/tip";
+import { SearchInput } from "@/components/search-input";
+import { SwitchField } from "@/components/toggle-field";
 import { ChangedDot } from "@/components/ui/badge";
-import { call } from "@/lib/api";
-import {
-  type FullTest,
-  fullTest,
-  type Settings,
-  testOn,
-  testParts,
-} from "@/lib/config";
-import { count, isShareCode } from "@/lib/format";
+import { type FullTest, testOn, testParts } from "@/lib/config";
+import { count } from "@/lib/format";
 import { savedAs } from "@/lib/plando";
-import { type MarkedChip, markedChips } from "@/lib/settings";
-import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
-import { groupIcon, type Section, shows } from "@/shell/nav";
+import { type ExtraView, Tiles } from "@/play/build-tiles";
+import { useRunDrift } from "@/play/run-drift";
+import { APP_FIELDS } from "@/settings/app-fields";
+import { modName } from "@/settings/mods";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
-import {
-  driftWords,
-  useDriftBase,
-  useDriftFrom,
-  useSeeds,
-} from "@/stores/seeds";
-import { openSettings } from "@/stores/shell";
-import { useUi } from "@/stores/ui";
+import { type DriftView, driftWords } from "@/stores/scope-drift";
 
-/** A tile shows this many chips, then "+N more". */
-const SHOWN = 6;
-
-/** What the next seed builds with: a tile per settings group, then the
- * extras. With a share code in the seed field, the code's own. */
-export function BuildOverview() {
-  const [seed] = useUi.usePath("newSeed.seed");
-  return isShareCode(seed) ? <CodeOverview code={seed} /> : <OwnOverview />;
-}
-
-/** The current settings and extras, marked against what drift measures
- * from. */
-function OwnOverview() {
+/** What the run builds with, or built with once it started: a tile per
+ * settings group, then the extras. Unstarted, a tile opens its page and the
+ * pill counts what changed since its seed. Started, nothing can change, so
+ * the tiles open in place and can be searched. */
+export function BuildOverview({ row }: { row: RunRow }) {
+  const started = row.state === "started";
   const settings = useDraft((s) => s.config.settings);
   const [test] = useConfig.usePath("config.test");
   const devTools = useDevTools();
   const pins = useDraft((s) => Object.keys(s.config.place).length);
   const name = useDraft((s) => savedAs(s.config));
-  const base = useDriftBase();
+  const mods = useDraft((s) => s.config.overlays);
+  const noTab = useDraft((s) => s.config.no_randomizer_tab);
+  const drift = useRunDrift(row);
+  const [query, setQuery] = useState("");
+  const [defaults, setDefaults] = useState(false);
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2">
         <div className="mr-auto flex items-center gap-1.5">
-          <p className="type-overline">Builds With</p>
+          <p className="type-overline">
+            {started ? "Built With" : "Builds With"}
+          </p>
           <Help topic="builds-with" />
         </div>
-        <DriftPill />
+        {!started && <DriftPill drift={drift} />}
       </div>
+      {started && (
+        <div className="flex items-center gap-3">
+          <SearchInput
+            label="Search Settings"
+            boxClassName="w-[260px] max-w-full"
+            value={query}
+            onChange={setQuery}
+          />
+          <SwitchField
+            id="show-defaults"
+            label="Show Defaults Too"
+            checked={defaults}
+            onChange={setDefaults}
+          />
+        </div>
+      )}
       <Tiles
         settings={settings}
-        base={base?.settings ?? {}}
+        base={started ? null : (row.seed?.settings ?? {})}
         plando={plandoView(pins, name)}
+        mods={started ? modsView(mods, noTab) : undefined}
         test={devTools ? testView(test) : null}
+        expanded={started}
+        defaults={defaults}
+        query={query}
       />
     </div>
   );
-}
-
-/** Props for {@link CodeOverview}. */
-interface CodeOverviewProps {
-  code: string;
-}
-
-/** A share code's settings and extras, which leave the person's alone. */
-function CodeOverview({ code }: CodeOverviewProps) {
-  const read = useLoad(readShare, code);
-  return (
-    <div className="flex flex-col gap-2.5">
-      <Callout
-        tone="info"
-        icon={Share2}
-        action={
-          <button
-            type="button"
-            className={linkClass}
-            onClick={() => useUi.setPath("newSeed.seed", "")}
-          >
-            Clear Code
-          </button>
-        }
-      >
-        <b className="font-semibold">Building from the share code.</b> It brings
-        its own settings and extras; yours stay as they are
-      </Callout>
-      {read.status === "error" && <InlineError error={read.error} />}
-      {read.status === "ok" && (
-        <>
-          <p className="type-overline">The Code Builds With</p>
-          <Tiles
-            settings={read.data.settings}
-            base={null}
-            plando={plandoView(read.data.pins, null)}
-            test={testView(fullTest(read.data.test))}
-            offText="Not in this code"
-          />
-        </>
-      )}
-    </div>
-  );
-}
-
-/** Reads a share code into what it builds with. */
-const readShare = (code: string) => call(commands.shareSettings(code));
-
-/** An extra that's on: its tile's count and chips. */
-interface ExtraView {
-  meta: string;
-  chips: string[];
 }
 
 /** The plando's tile: its saved name and how many checks it pins. Null
@@ -139,6 +85,22 @@ const plandoView = (pins: number, name: string | null): ExtraView | null =>
         chips: [...(name ? [name] : []), `${count(pins, "check")} pinned`],
       };
 
+/** The mods' tile: the mods that are on, and whether the in-game Randomizer
+ * tab is. */
+const modsView = (
+  mods: { path: string; on: boolean }[],
+  noTab: boolean,
+): ExtraView => {
+  const on = mods.filter((m) => m.on);
+  return {
+    meta: on.length > 0 ? `${on.length} on` : "None",
+    chips: [
+      ...on.map((m) => modName(m.path)),
+      `${APP_FIELDS.randomizerTab.label}: ${noTab ? "off" : "on"}`,
+    ],
+  };
+};
+
 /** The test setup's tile: where it starts and what it adds. Null while
  * it changes nothing. */
 const testView = (test: FullTest): ExtraView | null =>
@@ -149,187 +111,10 @@ const testView = (test: FullTest): ExtraView | null =>
       }
     : null;
 
-/** Props for {@link Tiles}. */
-interface TilesProps {
-  settings: Settings;
-  /** What the chips are marked against, or null for no marks. */
-  base: Settings | null;
-  plando: ExtraView | null;
-  test: ExtraView | null;
-  /** What an extra that's off says under its name. */
-  offText?: string;
-}
-
-/** A tile per settings group, in schema order, then the extras. */
-function Tiles({ settings, base, plando, test, offText }: TilesProps) {
-  const [schema] = useConfig.usePath("schema");
-  const [groups] = useConfig.usePath("groups");
-  const devTools = useDevTools();
-  // A build that carried a test setup shows it with the tools off too.
-  const extras = (
-    [
-      ["Plando", "plando", Pin, plando],
-      ["Test Setup", "test", FlaskConical, test],
-    ] satisfies [string, Section, LucideIcon, ExtraView | null][]
-  ).filter(([, section, , view]) => view || shows(section, devTools));
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {groups.map(({ name }) => {
-        const defs = schema.filter((d) => d.group === name);
-        const chips = markedChips(defs, schema, settings, base);
-        const on = chips.filter((c) => c.mark !== "gone").length;
-        return (
-          <Tile
-            key={name}
-            icon={groupIcon(name)}
-            name={name}
-            meta={on > 0 ? `${on} on` : undefined}
-            section={name}
-          >
-            {chips.length > 0 ? (
-              <Chips chips={chips} />
-            ) : (
-              <Empty>Defaults</Empty>
-            )}
-          </Tile>
-        );
-      })}
-      <p className="type-overline col-span-full mt-2">Extras</p>
-      {extras.map(([name, section, icon, view]) => (
-        <Tile
-          key={section}
-          icon={icon}
-          name={name}
-          meta={view?.meta ?? "Off"}
-          section={section}
-          off={!view}
-        >
-          {view ? (
-            <Chips chips={view.chips.map((label) => ({ id: label, label }))} />
-          ) : (
-            offText && <Empty>{offText}</Empty>
-          )}
-        </Tile>
-      ))}
-    </div>
-  );
-}
-
-/** Props for {@link Tile}. */
-interface TileProps {
-  icon: LucideIcon;
-  name: string;
-  /** Quiet text at the head's trailing edge: a count, "On" or "Off". */
-  meta?: string;
-  /** The Settings page a click opens. */
-  section: Section;
-  /** An extra that's off: its name reads quieter. */
-  off?: boolean;
-  children: ReactNode;
-}
-
-/** A group or extra at a glance. A click opens its page. */
-function Tile({ icon: Icon, name, meta, section, off, children }: TileProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => openSettings(section)}
-      className="group flex min-h-[92px] min-w-0 cursor-pointer flex-col gap-2 rounded-md border border-line bg-surface p-3 text-left outline-none transition-colors duration-(--duration-fast) ease-out hover:border-line-strong hover:bg-surface-hover focus-visible:border-focus focus-visible:shadow-[0_0_0_1px_var(--focus)]"
-    >
-      <span
-        className={cn(
-          "flex w-full items-center gap-2 font-semibold text-[13px] text-ink",
-          off && "font-medium text-ink-muted",
-        )}
-      >
-        <Icon className="size-[15px] shrink-0 text-ink-muted" />
-        {name}
-        {meta && (
-          <span className="ml-auto font-[450] text-[12px] text-ink-faint tabular-nums">
-            {meta}
-          </span>
-        )}
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "-ml-1 size-3.5 shrink-0 text-ink-faint opacity-0 transition-opacity duration-(--duration-fast) group-hover:opacity-100 group-focus-visible:opacity-100",
-            !meta && "ml-auto",
-          )}
-        />
-      </span>
-      {children}
-    </button>
-  );
-}
-
-/** Quiet words in a tile with no chips. */
-function Empty({ children }: { children: ReactNode }) {
-  return <span className="text-[12.5px] text-ink-faint">{children}</span>;
-}
-
-/** Props for {@link Chips}. */
-interface ChipsProps {
-  chips: MarkedChip[];
-}
-
-/** A tile's first chips, then how many more. */
-function Chips({ chips }: ChipsProps) {
-  const more = chips.length - SHOWN;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {chips.slice(0, SHOWN).map((c) => (
-        <ChipView key={c.id} chip={c} />
-      ))}
-      {more > 0 && (
-        <span className="inline-flex h-[22px] items-center px-1 text-[12px] text-ink-faint">
-          +{more} more
-        </span>
-      )}
-    </span>
-  );
-}
-
-/** A chip: gold with a dot when new, outlined and struck through when
- * gone. A changed choice says on hover what it was. */
-function ChipView({ chip }: { chip: MarkedChip }) {
-  const { label, value, mark, was } = chip;
-  return (
-    <Tip focusable tip={was !== undefined && `Was ${was}`}>
-      <span
-        data-mark={mark}
-        className={cn(
-          "inline-flex min-h-[22px] max-w-full items-center gap-[5px] rounded-sm bg-surface-sunken px-2 py-[5px] text-[12px] text-ink leading-[14px]",
-          mark === "new" && "bg-gold-soft text-gold-ink",
-          mark === "gone" &&
-            "bg-transparent text-ink-faint line-through decoration-ink-faint shadow-[inset_0_0_0_1px_var(--line-strong)]",
-        )}
-      >
-        {mark === "new" && <ChangedDot className="size-[5px] shrink-0" />}
-        <span>
-          {label}
-          {value !== undefined && ":"}
-        </span>
-        {value !== undefined && (
-          <b
-            className={cn(
-              "font-medium",
-              mark === "new" ? "text-gold-ink" : "text-ink-muted",
-            )}
-          >
-            {value}
-          </b>
-        )}
-        {mark && <span className="sr-only"> ({mark})</span>}
-      </span>
-    </Tip>
-  );
-}
-
-/** How many settings differ from what drift measures from, with Review, or
- * that nothing does. */
-function DriftPill() {
-  const [drift] = useSeeds.usePath("drift");
-  const from = useDriftFrom();
+/** How many settings differ from the run's seed, with Review, or that
+ * nothing does. */
+function DriftPill({ drift: view }: { drift: DriftView }) {
+  const { changes: drift, from } = view;
   const pill =
     "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full font-medium text-[12px] [&>svg]:size-[13px] [&>svg]:stroke-2";
   if (drift.length === 0) {
@@ -344,7 +129,7 @@ function DriftPill() {
     <span className={cn(pill, "bg-gold-soft pr-1 pl-2 text-gold-ink")}>
       <ChangedDot />
       {driftWords(drift.length, from)}
-      <DriftReview>
+      <DriftReview drift={view}>
         <button
           type="button"
           className="h-5 cursor-pointer rounded-full px-2 text-gold-ink hover:bg-gold-ink/10 aria-expanded:bg-gold-ink/10"

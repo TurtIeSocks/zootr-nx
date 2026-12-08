@@ -74,7 +74,17 @@ export async function updateRun(
   note: string,
   target: string,
 ) {
-  await call(commands.runUpdate(id, name, note, target));
+  await call(commands.runUpdate(id, name, note, target, null));
+  await load();
+}
+
+/** Makes an Archipelago run that hasn't started build from slot file
+ * `file`: its settings come from the new file, so its draft is read again.
+ * Throws why it couldn't, such as a file this version can't carry on. */
+export async function replaceSlotFile(row: RunRow, file: string) {
+  const { id, name, note, target } = row.run;
+  await call(commands.runUpdate(id, name, note ?? "", target, file));
+  forgetDraft(id);
   await load();
 }
 

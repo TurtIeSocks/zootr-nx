@@ -10,9 +10,11 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "@/app";
 import { type Config, commands, type RunRow, type Summary } from "@/bindings";
+import { ScopeContext, scopeOf } from "@/lib/scope";
 import { Sidebar } from "@/shell/sidebar";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -147,16 +149,25 @@ function open(row: RunRow, tab: "Play" | "Checks" | "Spoiler" = "Play") {
  * open in it when `row` is given. */
 function sidebar(row?: RunRow) {
   if (row) open(row);
+  // The first group's setting is on, where the run's seed had it off.
+  useConfig.setPath("schema", [
+    toggle("fake-speed", "General"),
+    toggle("fake-cutscene", "Cutscenes"),
+  ]);
   useConfig.setPath("groups", [{ name: "General" }, { name: "Cutscenes" }]);
   useSeeds.setPath("status", { game: true, targets: [] });
-  useSeeds.setPath("drift", [
-    {
-      def: toggle("fake-speed", "General"),
-      before: "off",
-      after: "on",
-    },
-  ]);
-  render(<Sidebar />);
+  if (row) {
+    useRunDrafts.setState({
+      drafts: {
+        [row.run.id]: fullDraft({ settings: { "fake-speed": true } }),
+      },
+    });
+  }
+  render(
+    <ScopeContext.Provider value={scopeOf(row?.run.id ?? null)}>
+      <Sidebar />
+    </ScopeContext.Provider>,
+  );
 }
 
 /** The sidebar, whose items share names with the Play page's tiles. */
@@ -361,18 +372,23 @@ test("each schema group is an item, marked when it holds changes", () => {
     entries: [seed],
     ap_refresh: false,
   });
-  useConfig.setPath("config.dev_tools", true);
-  useConfig.setPath("config.test.spawn", "Map/Spot");
-  sidebar();
+  sidebar(run("ready"));
   const list = screen.getByRole("navigation");
   expect(within(item(/^General/)).getByLabelText("changed")).toBeTruthy();
   expect(within(item(/^Cutscenes/)).queryByLabelText("changed")).toBeNull();
-  expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
   fireEvent.click(within(list).getByRole("button", { name: /^Cutscenes/ }));
   expect(useRoute.getState()).toMatchObject({
     tab: "Settings",
     section: "Cutscenes",
   });
+});
+
+test("the defaults for new runs have no changes to mark, and show the test setup", () => {
+  useConfig.setPath("config.dev_tools", true);
+  useConfig.setPath("config.test.spawn", "Map/Spot");
+  sidebar();
+  expect(within(item(/^General/)).queryByLabelText("changed")).toBeNull();
+  expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
 });
 
 test("the Checks item counts the seed's checks done", () => {
@@ -435,27 +451,14 @@ test("a first launch shows the welcome, and Skip lands on Play for good", async 
   expect(screen.queryByRole("heading", welcome)).toBeNull();
 });
 
-test("Play shows Get started with no seed installed, ticking what's done", async () => {
-  open(run("new"));
+test("Play inside a run is its card, then the Build and Favorites folders", async () => {
+  open(run("new", { name: "Ganon's Gauntlet" }));
   render(<App />);
-  expect(await screen.findByText("Get Started")).toBeTruthy();
-  // The mock's status has a dump, and the config a target.
-  expect(screen.getAllByLabelText("done")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-  expect(screen.queryByText("Get Started")).toBeNull();
-});
-
-test("Get started stays gone once a seed was made, even uninstalled", async () => {
-  open(run("new"));
-  render(<App />);
-  await screen.findByText("Get Started");
-  act(() =>
-    useSeeds.setPath("history", {
-      installed: null,
-      entries: [seed],
-      ap_refresh: false,
-    }),
-  );
+  expect(
+    await screen.findByRole("heading", { level: 2, name: "Ganon's Gauntlet" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /^Build/ })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /^Favorites/ })).toBeTruthy();
   expect(screen.queryByText("Get Started")).toBeNull();
 });
 

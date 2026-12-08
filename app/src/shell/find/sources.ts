@@ -3,14 +3,13 @@ import {
   CircleStop,
   History,
   ListChecks,
-  ListPlus,
   type LucideIcon,
   Play,
   RefreshCw,
   Sparkles,
   SunMoon,
 } from "lucide-react";
-import type { Row, SettingDef, Summary } from "@/bindings";
+import type { Row, RunRow, SettingDef, Summary } from "@/bindings";
 import { areaOf, areas, type Filter, placeOf } from "@/checks/rows";
 import type { PaletteItem } from "@/components/palette/palette";
 import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
@@ -288,21 +287,19 @@ export function checks(rows: Row[]): Hit[] {
 
 /** What the actions read: each one's block, or "" when it can run. */
 export interface ActionState {
+  /** The playthrough open, whose seed Generate builds and Play starts. */
+  run?: RunRow;
   /** Why nothing can be installed. */
   blocked: string;
-  /** Why nothing can be built. */
-  unbuildable: string;
   generating: boolean;
   /** Another action is under way. */
   busy: boolean;
-  /** The target Play opens, if any. */
-  picked?: string;
-  /** Why Play can't start it. */
+  /** Why Play can't start the run's target. */
   cantPlay: string;
   /** Its game lacks the installed hook patch: Play asks on its page. */
   stale: boolean;
   theme: string;
-  generate: (install: boolean) => void;
+  generate: () => void;
   stop: () => void;
   play: () => Promise<string | undefined>;
   nextTheme: () => void;
@@ -314,40 +311,32 @@ export interface ActionState {
   toggleMapDev: () => void;
 }
 
-/** The app's actions, each what its button does, under its button's
- * blocks. */
-export function actions(s: ActionState): Hit[] {
+/** Generate, Stop and Play: what the open playthrough can do, by its
+ * state. */
+function runActions(s: ActionState, run: RunRow): Hit[] {
   const toPlay = () => go({ tab: "Play", folder: "standard" });
   const waiting = s.generating
     ? "A seed is generating"
     : s.busy && "Waiting for the last action to finish";
+  const { state } = run;
   return [
-    hit({
-      group: "actions",
-      key: "install",
-      trail: ["Action"],
-      title: "Generate & Install",
-      icon: Sparkles,
-      body: "Builds a seed and installs it to every target",
-      why: waiting || s.blocked,
-      run: () => {
-        s.generate(true);
-        toPlay();
-      },
-    }),
-    hit({
-      group: "actions",
-      key: "generate",
-      trail: ["Action"],
-      title: "Generate Only",
-      icon: ListPlus,
-      body: "Adds a seed to History without installing",
-      why: waiting || s.unbuildable,
-      run: () => {
-        s.generate(false);
-        toPlay();
-      },
-    }),
+    ...(state === "started"
+      ? []
+      : [
+          hit({
+            group: "actions",
+            key: "generate",
+            trail: ["Action"],
+            title: state === "new" ? "Generate" : "Generate Again",
+            icon: Sparkles,
+            body: "Builds this playthrough's seed and installs it",
+            why: waiting || s.blocked,
+            run: () => {
+              s.generate();
+              toPlay();
+            },
+          }),
+        ]),
     ...(s.generating
       ? [
           hit({
@@ -361,19 +350,31 @@ export function actions(s: ActionState): Hit[] {
           }),
         ]
       : []),
-    hit({
-      group: "actions",
-      key: "play",
-      trail: ["Action"],
-      title: s.picked ? `Play ${s.picked}` : "Play",
-      icon: Play,
-      body: s.stale
-        ? "Its game needs a rebuild first: opens Play to ask"
-        : "Starts the game",
-      why: s.cantPlay,
-      pending: "Starting…",
-      run: s.stale ? toPlay : s.play,
-    }),
+    ...(state === "new"
+      ? []
+      : [
+          hit({
+            group: "actions",
+            key: "play",
+            trail: ["Action"],
+            title: "Play",
+            icon: Play,
+            body: s.stale
+              ? "Its game needs a rebuild first: opens Play to ask"
+              : `Starts ${run.run.target}`,
+            why: s.cantPlay,
+            pending: "Starting…",
+            run: s.stale ? toPlay : s.play,
+          }),
+        ]),
+  ];
+}
+
+/** The app's actions, each what its button does, under its button's
+ * blocks. */
+export function actions(s: ActionState): Hit[] {
+  return [
+    ...(s.run ? runActions(s, s.run) : []),
     hit({
       group: "actions",
       key: "theme",

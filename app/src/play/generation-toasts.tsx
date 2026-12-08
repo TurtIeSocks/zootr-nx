@@ -6,10 +6,11 @@ import { go } from "@/stores/shell";
 /** The one toast a run uses, so its result takes its place. */
 const ID = "generate";
 
-/** Where a run started, for a click on its toast. */
+/** Where a run started, for a click on its toast: its playthrough's Play
+ * page, if it ran for one. */
 function open(steps: Steps, rebuilt: string | null) {
   if (rebuilt) go({ section: "targets" });
-  else go({ tab: "Play", folder: steps.ap ? "archipelago" : "standard" });
+  else go({ tab: "Play", run: steps.of?.run });
 }
 
 /** The progress line: "Placing items (3/7)", or just the step. */
@@ -34,7 +35,7 @@ export function GenerationToasts() {
 
   useEffect(() => {
     if (!steps) return;
-    const noun = rebuilt ? "Rebuilding" : "Generating";
+    const noun = rebuilt ? "Rebuilding" : (steps.of?.working ?? "Generating");
     if (generating && !onPage) {
       const done = steps.rows.filter((r) => r.secs !== null).length;
       toast.progress({
@@ -48,10 +49,10 @@ export function GenerationToasts() {
       if (steps.end?.kind === "done") {
         const text = rebuilt
           ? `${rebuilt} rebuilt`
-          : steps.ap
-            ? "Slot installed"
-            : "Seed ready";
-        toast.success(text, { id: ID, onOpen: () => open(steps, rebuilt) });
+          : (steps.of?.done ?? (steps.ap ? "Slot installed" : "Seed ready"));
+        if (text) {
+          toast.success(text, { id: ID, onOpen: () => open(steps, rebuilt) });
+        } else toast.dismiss(ID);
       } else if (steps.stopped) {
         toast.info(steps.stopped, { id: ID });
       } else toast.dismiss(ID);

@@ -142,7 +142,13 @@ test("Rename sets the run's name and note", async () => {
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() =>
-    expect(update).toHaveBeenCalledWith("Gauntlet", "Renamed", "old", "Emu"),
+    expect(update).toHaveBeenCalledWith(
+      "Gauntlet",
+      "Renamed",
+      "old",
+      "Emu",
+      null,
+    ),
   );
 });
 

@@ -1,12 +1,12 @@
 import type { Favorite, Label } from "@/bindings";
 import type { FullConfig } from "@/lib/config";
-import { saveConfig } from "@/stores/config";
+import { saveDraft } from "@/stores/draft";
 
 /** Now, in seconds as History's times. */
 const now = () => Math.floor(Date.now() / 1000);
 
-/** The current draft as a favorite keeps it: its settings, pins, colors and
- * music. Every pane is named, so using the favorite clears what the current
+/** The open draft's — a playthrough's, or the defaults' outside one — as a
+ * favorite keeps it: its settings, pins, colors and music. Every pane is named, so using the favorite clears what the current
  * draft has nothing in. */
 const kept = (c: FullConfig) => ({
   settings: c.settings,
@@ -16,9 +16,9 @@ const kept = (c: FullConfig) => ({
 });
 
 /** Saves the favorites `change` works out from the saved ones and the
- * current draft. Throws why it couldn't, such as a name already taken. */
+ * open draft. Throws why it couldn't, such as a name already taken. */
 const edit = (change: (all: Favorite[], config: FullConfig) => Favorite[]) =>
-  saveConfig((c) => ({ favorites: change(c.favorites, c) }));
+  saveDraft((c) => ({ favorites: change(c.favorites, c) }));
 
 /** The current draft as a new favorite, at the top. */
 export const saveFavorite = ({ name = "", note }: Label) =>
