@@ -76,3 +76,13 @@ mod tests {
         assert!(err.contains("too big"), "{err}");
     }
 }
+
+/// Lets a target's next start run the hook after a crash held it off.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn turn_hook_on(name: String) -> Res<()> {
+    let config = Config::load().map_err(text)?;
+    let target = (config.targets.iter().find(|t| t.name == name))
+        .ok_or_else(|| format!("No target named {name}"))?;
+    target.clear_crash_marks().map_err(text)
+}

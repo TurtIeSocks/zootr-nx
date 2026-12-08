@@ -74,6 +74,9 @@ struct TargetStatus {
     /// installed one.
     #[serde(skip_serializing_if = "Option::is_none")]
     foreign: Option<String>,
+    /// Its last run crashed, so its next start runs without the hook.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    hook_off: bool,
 }
 
 #[derive(Serialize, Type)]
@@ -113,13 +116,17 @@ async fn status() -> Res<Status> {
     blocking(|| {
         let config = Config::load()?;
         let history = History::load().ok();
-        let targets = config.targets.iter().map(|t| TargetStatus {
-            name: t.name.clone(),
-            app: t.app.exists(),
-            mod_dir: t.mod_dir.is_dir(),
-            running: t.running(),
-            build: Build::of(t),
-            foreign: history.as_ref().and_then(|h| h.foreign_mod(t)),
+        let targets = config.targets.iter().map(|t| {
+            let running = t.running();
+            TargetStatus {
+                name: t.name.clone(),
+                app: t.app.exists(),
+                mod_dir: t.mod_dir.is_dir(),
+                running,
+                build: Build::of(t),
+                foreign: history.as_ref().and_then(|h| h.foreign_mod(t)),
+                hook_off: !running && t.hook_held_off(),
+            }
         });
         Ok(Status {
             game: config.game.is_some_and(|g| g.exists()),
@@ -651,6 +658,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             targets::export_target,
             targets::save_target,
             targets::read_target_file,
+            targets::turn_hook_on,
             shuffle_command,
             plando_options,
             colors::colors_catalog,
