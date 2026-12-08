@@ -12,8 +12,21 @@ use crate::derive::ALWAYS;
 use crate::nav::graph::{Graph, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
+use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::MAIN;
 use crate::silver::Puzzle;
+use crate::warp::Placement;
+
+/// Each hookshot target among `placed`, with where it stands.
+pub(super) fn hooks<'k>(
+    placed: &[Placement],
+    kind_at: impl Fn(&Placement) -> Option<&'k Kind>,
+) -> Vec<(u64, [f32; 3])> {
+    (placed.iter())
+        .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot))
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
+        .collect()
+}
 
 /// How far over a rupee a hookshot target hangs, in m, for the pull to it
 /// to carry Link through the rupee, and how far off its plumb line.

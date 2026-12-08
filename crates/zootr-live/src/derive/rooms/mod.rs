@@ -703,10 +703,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
         let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
-        let hooks: Vec<(u64, [f32; 3])> = (level.placed.iter())
-            .filter(|p| kind_at(p).is_some_and(|k| k.sets == Sets::TargetHookshot))
-            .filter_map(|p| Some((p.hash?, p.pose.at)))
-            .collect();
+        let hooks = silver::hooks(&level.placed, kind_at);
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
             let placements = whole.placements(check.hash);
