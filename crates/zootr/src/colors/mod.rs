@@ -21,7 +21,6 @@ use ounce_formats::{
     ModBuilder, material_param, redraw, rename, set_material_param, top_level, vfx,
 };
 
-use crate::game::Release;
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
@@ -219,7 +218,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Err(e) => return Err(e.context(bundle.to_string())),
         }
     }
-    let release = Release::of(builder.romfs().root());
+    let release = crate::game::Release::of(builder.romfs().root());
     for (archive, jobs) in by_archive.iter().filter(|(a, _)| release.has(a)) {
         let game = builder.romfs().read(archive)?;
         match paint_archive(&builder.read(archive)?, &game, jobs) {
@@ -720,7 +719,7 @@ mod tests {
     /// Notes, which that build doesn't have.
     #[test]
     fn the_menu_text_paints_the_base_game_without_the_notes() {
-        let Some(romfs) = crate::game::dev_dump_of(Release::V100) else {
+        let Some(romfs) = crate::game::dev_dump_of(crate::game::Release::V100) else {
             return;
         };
         let dir = scratch::dir("zootr-colors-base");
