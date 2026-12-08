@@ -2,6 +2,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Toaster } from "@/components/ui/toast";
 import { SHOWN_MS, toast } from "@/lib/toast";
+import { useReport } from "@/stores/report";
 
 const appLogWrite = vi.fn((..._: unknown[]) => Promise.resolve());
 vi.mock("@/bindings", () => ({
@@ -80,4 +81,18 @@ test("a progress toast shows its step and is replaced by its result", () => {
   });
   expect(says("Placing items (3/7)")).toBe(false);
   expect(says("Seed ready")).toBe(true);
+});
+
+test("an error toast's Report a bug opens the dialog with its words", () => {
+  useReport.setState({ open: false, note: "" });
+  render(<Toaster />);
+  act(() => {
+    toast.error("It broke");
+  });
+  const button = [
+    ...document.querySelectorAll('[data-slot="toast"] button'),
+  ].find((b) => b.textContent === "Report a bug");
+  act(() => (button as HTMLElement).click());
+  expect(useReport.getState()).toEqual({ open: true, note: "It broke" });
+  expect(says("It broke")).toBe(false);
 });

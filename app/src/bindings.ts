@@ -49,8 +49,6 @@ export const commands = {
 	 *  checkpoint.
 	 */
 	stopGenerate: () => __TAURI_INVOKE<void>("stop_generate"),
-	/**  The last generate run's log, to paste into a bug report. */
-	generateLog: () => typedError<string, string>(__TAURI_INVOKE("generate_log")),
 	/**  Take the mod off every target so the game runs vanilla. */
 	uninstall: () => typedError<null, string>(__TAURI_INVOKE("uninstall")),
 	history: () => typedError<View, string>(__TAURI_INVOKE("history")),
@@ -154,6 +152,10 @@ export const commands = {
 	revealLog: (path: string) => typedError<null, string>(__TAURI_INVOKE("reveal_log", { path })),
 	/**  Show the seed history's folder in the system's file browser. */
 	revealHistory: () => typedError<null, string>(__TAURI_INVOKE("reveal_history")),
+	/**  The report's file name: the installed seed's name, or the app's. */
+	reportName: () => __TAURI_INVOKE<string>("report_name"),
+	/**  Saves the report zip at `path`, then shows it in the file browser. */
+	reportSave: (path: string, page: string, note: string) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note })),
 	/**
 	 *  Move a history this build can't read aside, so the app starts a new
 	 *  one. Gives where it went.

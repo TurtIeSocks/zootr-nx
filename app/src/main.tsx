@@ -12,6 +12,7 @@ import { applyTheme, followSystem } from "@/lib/theme";
 import { MapWindow } from "@/map/map-window";
 import { DrawerWindow } from "@/map/minimap-drawer";
 import { PopOut } from "@/pop-out/pop-out";
+import { ReportDialog } from "@/shell/report-dialog";
 import { init, useUi } from "@/stores/ui";
 import "@/styles/globals.css";
 
@@ -59,6 +60,7 @@ init()
         <StrictMode>
           <ErrorBoundary label="This window">{shown()}</ErrorBoundary>
           <Toaster />
+          <ReportDialog />
         </StrictMode>,
       );
     }

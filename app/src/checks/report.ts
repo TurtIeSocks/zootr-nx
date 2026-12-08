@@ -13,10 +13,9 @@ function ageText({ age, first }: Row) {
   return age ? `${age} only` : "Either age";
 }
 
-/** A new issue's link about one check, filled in from the detail: the
- * check, its standing, what logic says it needs and lacks, and the app's
- * version. Nothing from the machine. */
-export function bugUrl(row: Row, details: Details | null, version: string) {
+/** What a check's report starts with: the check, its standing, and what
+ * logic says it needs and lacks. Nothing from the machine. */
+export function checkNote(row: Row, details: Details | null) {
   const { spot } = row;
   const steps = details?.steps ?? [];
   const way = steps
@@ -34,8 +33,7 @@ export function bugUrl(row: Row, details: Details | null, version: string) {
       : null,
     way ? `Way: ${way}` : null,
   ];
-  const body = lines.filter((l) => l !== null);
-  return issueUrl(`Check: ${nameOf(row)}`, body, version);
+  return lines.filter((l) => l !== null).join("\n");
 }
 
 /** GitHub turns a new issue's link away somewhere past 8 KB: an AP
@@ -48,25 +46,39 @@ const PASTE = [
   "Please paste it here.",
 ];
 
-/** `title` and `body` as a new issue's query. */
-function link(title: string, body: string[]) {
-  return `${ISSUES}?${new URLSearchParams({ title, body: body.join("\n") })}`;
+/** The issue form's link: the form named by `.github/ISSUE_TEMPLATE/bug.yml`
+ * with its fields filled in. */
+function link(title: string, what: string, version: string, page: string) {
+  const query = new URLSearchParams({
+    template: "bug.yml",
+    title,
+    what,
+    version,
+    page,
+  });
+  return `${ISSUES}?${query}`;
 }
 
-/** A new issue's link: `lines`, then the app's version and room to say
- * what happened. When that's too long for a link, `copy` holds the body
- * and the link asks for it pasted. */
-export function issueUrl(title: string, lines: string[], version: string) {
-  const body = [...lines, `App version: ${version}`, "", "What happened:", ""];
-  const url = link(title, body);
+/** The title a note gives its issue: its first line. */
+function titleOf(note: string) {
+  const first = note.split("\n").find((l) => l.trim()) ?? "";
+  return first ? first.trim().slice(0, 80) : "Bug report";
+}
+
+/** A new issue's link: the form with `note` in "what happened". When
+ * that's too long for a link, `copy` holds the note and the link asks for
+ * it pasted. */
+export function reportUrl(note: string, page: string, version: string) {
+  const title = titleOf(note);
+  const url = link(title, note, version, page);
   if (url.length <= MAX_URL) return { url };
-  return { url: link(title, PASTE), copy: body.join("\n") };
+  return { url: link(title, PASTE.join(" "), version, page), copy: note };
 }
 
-/** Opens the issue `make` builds for this build in the browser, its body
+/** Opens the issue `make` builds for this build in the browser, its note
  * on the clipboard first when the link can't carry it. */
 export async function openIssue(
-  make: (version: string) => ReturnType<typeof issueUrl>,
+  make: (version: string) => ReturnType<typeof reportUrl>,
 ) {
   const { url, copy } = make(buildLabel());
   if (copy !== undefined) await navigator.clipboard.writeText(copy);

@@ -185,7 +185,7 @@ export const TOPICS = {
     at: { section: "logs" },
     body: [
       "What the app did and what went wrong, newest at the bottom.",
-      "To report a bug, copy the lines or attach the file from the folder button.",
+      "To report a bug, use Report a bug at the top: it packs the logs with your settings and save.",
     ],
   },
   "save-editor": {

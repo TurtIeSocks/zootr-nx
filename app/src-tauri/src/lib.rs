@@ -41,6 +41,7 @@ mod live_tab;
 mod map;
 mod map_dev;
 mod pop_out;
+mod report;
 mod rescue;
 mod runs;
 mod save_editor;
@@ -651,7 +652,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             install,
             rebuild,
             generating::stop_generate,
-            generating::generate_log,
             uninstall,
             history,
             delete_seeds,
@@ -688,6 +688,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             live_tab::live_mute,
             reveal_log,
             reveal_history,
+            report::report_name,
+            report::report_save,
             history_set_aside,
             runs::runs,
             runs::run_create,

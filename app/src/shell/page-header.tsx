@@ -1,11 +1,13 @@
-import { ChevronRight } from "lucide-react";
+import { Bug, ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
+import { Button } from "@/components/ui/button";
 import type { HelpTopic } from "@/help/topics";
 import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
 import { crumbs } from "@/shell/nav";
+import { reportBug } from "@/stores/report";
 import { useUi } from "@/stores/ui";
 
 /** The content's drag band, as tall as the title bar: the breadcrumb, and
@@ -35,6 +37,11 @@ export function Topbar() {
         ))}
       </p>
       <FindButton />
+      <div data-tauri-drag-region className="flex justify-end">
+        <Button variant="ghost" size="sm" onClick={() => reportBug()}>
+          <Bug /> Report a bug
+        </Button>
+      </div>
     </div>
   );
 }

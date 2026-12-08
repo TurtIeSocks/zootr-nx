@@ -1,4 +1,3 @@
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   act,
   cleanup,
@@ -24,9 +23,9 @@ import { row } from "@/checks/fixture";
 import { tickedAt } from "@/lib/format";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
+import { useReport } from "@/stores/report";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { useUpdate } from "@/stores/update";
 import { summary } from "@/test/fixtures";
 import { toasted } from "@/test/toasts";
 
@@ -98,8 +97,6 @@ const checksPick = vi.fn(
 const liveLabel = vi.fn((_hash: number, _label: string) =>
   Promise.resolve({ status: "ok", data: null }),
 );
-
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
 vi.mock("@/bindings", () => ({
   events: {
@@ -586,32 +583,24 @@ const behindScrub: Details = {
   ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
 };
 
-test("Report a bug opens a filled-in issue naming the check", async () => {
+test("Report a bug opens the dialog with the check's details as its note", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Front left", { status: oneAway }),
   ];
   backend.details = behindScrub;
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
-  useUpdate.setState({ current: "1.2.3" });
   fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
-  await waitFor(() => expect(openUrl).toHaveBeenCalled());
-  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
-  expect(url.origin + url.pathname).toBe(
-    "https://github.com/TurtIeSocks/zootr-nx/issues/new",
-  );
-  expect(url.searchParams.get("title")).toBe("Check: Front left");
-  const body = url.searchParams.get("body") ?? "";
-  expect(body).toContain("Check: Front left");
-  expect(body).toContain("Area: Kokiri Forest");
-  expect(body).toContain("Hash: 1");
-  expect(body).toContain("Needs: beat-deku-scrub");
-  expect(body).toContain(
+  const { open, note } = useReport.getState();
+  expect(open).toBe(true);
+  expect(note).toContain("Check: Front left");
+  expect(note).toContain("Area: Kokiri Forest");
+  expect(note).toContain("Hash: 1");
+  expect(note).toContain("Needs: beat-deku-scrub");
+  expect(note).toContain(
     "Way: Scrub Before Slingshot → Slingshot Room: beat-deku-scrub (lacking)",
   );
-  expect(body).toContain("App version: 1.2.3");
-  expect(body).toContain("What happened:");
-  expect(body).not.toMatch(/\/Users|\\|Item_B/);
+  expect(note).not.toMatch(/\/Users|\\|Item_B/);
 });
 
 test("the detail says what a check takes, and spoilers add what it holds", async () => {
