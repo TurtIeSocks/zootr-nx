@@ -218,7 +218,7 @@ mod tests {
         (mine.claim(Some(Path::new("/m")), None, &[&theirs, &elsewhere])).unwrap();
         assert_eq!(
             std::fs::read_to_string(&file).unwrap(),
-            format!("A=1\nOTHER=1\nKEY={}\n", Path::new("/m/romfs").display())
+            format!("A=1\nOTHER=1\nKEY={}\n", Path::new("/m").join("romfs").display())
         );
     }
 
