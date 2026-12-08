@@ -51,6 +51,17 @@ pub fn is_object(gyaml: &str) -> bool {
     PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml) || gyaml.contains(COVER)
 }
 
+/// A block or crate Link pushes or pulls, by its name.
+const BLOCK: &str = "MovableBox";
+
+/// Whether an actor is a block Link moves aside, which leaves the floor
+/// it stood on free.
+pub fn is_block(gyaml: &str) -> bool {
+    gyaml.contains(BLOCK)
+        && is_object(gyaml)
+        && gyaml != actor::OBJ_MOVABLE_BOX_BASE_POS_ANCHOR.get()
+}
+
 /// The sensor a fake wall's pack holds where Link passes through it.
 const PASS_THROUGH: &str = "PassThroughArea";
 const LENS: &str = "lens";
@@ -79,6 +90,11 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         // gate where it stands (Gerudo Training Ground's heavy block room,
         // the Spirit Temple's adult side) on the silver gauntlets.
         (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
+        // Every other block or crate Link pushes or pulls aside, which
+        // stands in the way until he does: the grip. The anchor a block
+        // puzzle measures from is none.
+        (actor::OBJ_MOVABLE_BOX_BASE_POS_ANCHOR.get(), None),
+        (BLOCK, Some("push")),
         // A gravestone Link pulls back to open the hole under it: the
         // Power Bracelet's grip, like a block (`push`). A 02 is Dampe's,
         // A 03 Lake Hylia's over its grotto (its pack is A 01's grave).
@@ -679,7 +695,7 @@ mod tests {
     }
 
     /// The silver block needs the silver gauntlets; the Forest Temple's
-    /// own A 04, a push block, needs nothing.
+    /// own A 04, a push block, the grip.
     #[test]
     fn the_silver_block_needs_the_silver_gauntlets() {
         let Some(romfs) = dev_dump() else { return };
@@ -689,7 +705,31 @@ mod tests {
         let forest = tools
             .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
             .unwrap();
-        assert_eq!(forest, None);
+        assert_eq!(forest.as_deref(), Some("push"));
+    }
+
+    /// A block or crate Link pushes or pulls aside stands in the way until
+    /// he does: Lon Lon Ranch's milk crates hide the crawlspace to the
+    /// heart piece. The anchor a block's puzzle measures from is no block.
+    #[test]
+    fn a_push_block_needs_the_grip() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        for block in [
+            actor::OBJ_LON_LON_RANCH_MOVABLE_BOX_A_01,
+            actor::OBJ_MOVABLE_BOX_A_01,
+            actor::OBJ_MOVABLE_BOX_A_05,
+            actor::OBJ_FIRE_TEMPLE_MOVABLE_BOX_A_02,
+        ] {
+            let rule = tools.of(&named(block)).unwrap();
+            assert_eq!(rule.as_deref(), Some("push"), "{block}");
+        }
+        let anchor = actor::OBJ_MOVABLE_BOX_BASE_POS_ANCHOR;
+        assert_eq!(tools.of(&named(anchor)).unwrap(), None);
+        assert!(is_block(actor::OBJ_LON_LON_RANCH_MOVABLE_BOX_A_01.get()));
+        assert!(is_block(actor::OBJ_MOVABLE_BOX_A_04.get()));
+        assert!(!is_block(anchor.get()));
+        assert!(!is_block(actor::OBJ_TOMBSTONE_A_01.get()));
     }
 
     /// A gravestone covers its grave's hole until Link pulls it, which takes
