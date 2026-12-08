@@ -3,6 +3,76 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.30.0] - 2026-12-08
+
+### Added
+
+- Audit every derived gate for a way round it
+- List every check reached holding nothing
+- Benchmark derive against the hand rules it was overruled by
+- Tell floor the navmesh leaves out from a pit
+
+### Fixed
+
+- Shut the Dodongo's Cavern leaks the bypass audit found
+- Rederive Goron City's spots after the maze wall
+- Simplify the words a check card shows
+- Shut the Shadow Temple pit door's walk past its locks
+- Shut the Spirit Temple leaks the bypass audit found
+- Shut the Forest Temple leak the bypass audit found
+- Shut the Fire Temple leaks the bypass audit found
+- Wall the Lizalfos room off from the torch room in Dodongo's Cavern
+- Split the Training Ground statue room's walkway from its floor
+- Judge held-out entries by reach
+- The race's end room doesn't walk out into the graveyard
+- Settle Fire's maze chamber locks as ok by play
+- A jump over a pit asks for a jump, and a drop into deep water swims
+- A Cucco glide asks for lift
+- Finish ends the run only for the start that began it
+- Lake Hylia's grave over its grotto is pulled
+- A bean leaf's shot must see its Gold Skulltula
+- Close the Bottom of the Well's lens wall and coffin room leaks
+- Ask for the Forest Trial's silver rupees and the Spirit Trial's Armos
+- Ask for Spirit's Boulder Room song, false door and Lobby climb
+- Close the Water Temple's lobby current, boss door and gate pots
+- Ask a blast for the Shadow Temple's triple skull pot Skulltula
+- Set a placed flag in the part of its room its spot is in
+- Ask the Deku Tree's platform hops and its torch room door
+- Ask the Hammer for the training ground's hidden eye switch
+- Spirit and Deku rules from 2026-12-07 playtests
+- The Deku Tree gate Skulltula's token needs a jump
+- No backflip over the fence to the DMT heart piece
+- No shot from the Forest Temple's hall opens its east grate
+- The Kokiri Forest stream's raised rupees need a jump or a swim
+- A drop into Zora's River doesn't carry Link past the boulder
+- The Fire Temple's near boss pots need the Hookshot
+- The Hover Boots don't reach Goron City's grotto platform
+- The windmill's ladder asks the Longshot
+- The well's coffin room asks Zelda's Lullaby
+- The Skulltula above Dodongo's Cavern asks the hammer
+- Say what move's hour is read from, and why face missed
+- Fire the hook, cast Din's Fire and aim at the live target
+- A stalled go says what stands in the way
+- The card says how Link swims and how a hook fires
+- Din's Fire doesn't reach the Deku gate Skulltula
+- The child's Boomerang doesn't reach the Spirit lobby Skulltula
+- No Hookshot hop from GTG's maze ledge to the hammer room
+- The Shadow Trial's Like Like pots ask the Bow and a fire
+- The Forest Trial's high candle asks an arrow, not the Hookshot
+- The Shadow Trial's core asks the Golden Gauntlets, not the Hammer
+- A use that marks its placement's own check came to something
+- Say which things' checks are already taken
+- A hook says whether it fired, by its tip in flight
+- Turn Link within a few degrees of the target
+- A movable block asks push
+- A block parts its floor, not its room
+- A crawl's end is the room it leads into
+- The silo's heart piece asks push
+- The Gohma Skulltula's count asks the stick bag too
+- Roll each region alike, and Lake Hylia is one
+- Cut the AP export PR from main's tip
+- Cut the export PR again when it conflicts with main
+
 ## [0.29.0] - 2026-12-07
 
 ### Added
