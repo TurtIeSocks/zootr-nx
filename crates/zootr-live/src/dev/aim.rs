@@ -30,7 +30,8 @@ use crate::gear;
 use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
-use crate::nav::drive::Drive;
+use crate::nav::drive::{Drive, TAP_MS};
+use crate::nav::flat_dir;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::{Picked, Target};
@@ -54,6 +55,9 @@ const FIRE: f32 = 0.2;
 const NEARBY: f32 = 8.0;
 /// The least turn, in degrees, that teaches an axis its rate.
 const LEARN: f32 = 1.0;
+/// How far off the camera a look along Link's bearing aims, in m: far
+/// enough that the camera's offset from him turns it by nothing.
+const FAR: f32 = 1000.0;
 /// How long a hook's tip is looked for once ZR lets it go, in s: it flies
 /// out and back within about a second.
 const TIP: f32 = 0.5;
@@ -390,6 +394,31 @@ fn turn_to<M: Memory, I: Input>(
     Ok((look, TURNS))
 }
 
+/// A point [`FAR`] from the camera at `eye` along Link's bearing from
+/// `link` to `at`, at the look's `pitch`: a look at it runs the way he
+/// should face, its pitch kept.
+fn along(eye: [f32; 3], pitch: f32, link: [f32; 3], at: [f32; 3]) -> [f32; 3] {
+    let [ux, uz] = flat_dir(link, at);
+    [
+        eye[0] + ux * FAR,
+        eye[1] + FAR * pitch.tan(),
+        eye[2] + uz * FAR,
+    ]
+}
+
+/// Turn Link to face `at` finer than the stick's eighths can: the right
+/// stick turns the camera to look along his bearing to `at`, then a tap
+/// ahead turns him the way it looks, as the stick goes by the camera.
+pub fn face_fine<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
+    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
+        .context("no camera actor in the game")?
+        .at;
+    let look = view(dev, camera)?;
+    let ahead = along(look.at, look.pitch, dev.link()?, at);
+    turn_to(dev, input, (camera, None), ahead)?;
+    input.stick("up", TAP_MS)
+}
+
 /// Put `want` on ZR through the menu, a second time if the first missed:
 /// the Longshot given over the Hookshot left the Items page's cursor on
 /// the Deku Nuts, and the next give moved it to the Longshot (other
@@ -599,6 +628,21 @@ mod tests {
         let back = View::of(pose([0.0; 3], [0.1f32.sin(), 0.0, -(0.1f32.cos())]));
         let (_, side) = back.off([-(0.1f32.sin()), 0.0, -(0.1f32.cos())]);
         assert!(side.abs() < 12.0, "{side}");
+    }
+
+    #[test]
+    fn a_look_along_links_bearing_keeps_its_pitch() {
+        // The camera behind and above Link, looking 20 degrees down.
+        let (link, at) = ([0.0, 0.0, 0.0], [3.0, 1.0, 4.0]);
+        let pitch = -20f32.to_radians();
+        let eye = [0.5, 2.0, -3.0];
+        let look = View {
+            at: eye,
+            pitch,
+            yaw: 3f32.atan2(4.0),
+        };
+        let (up, side) = look.off(along(eye, pitch, link, at));
+        assert!(up.abs() < 0.01 && side.abs() < 0.01, "{up} {side}");
     }
 
     #[test]

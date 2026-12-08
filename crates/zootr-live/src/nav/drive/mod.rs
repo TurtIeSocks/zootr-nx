@@ -73,7 +73,7 @@ const WAIT: Duration = Duration::from_secs(2);
 /// How often the game is looked at while waiting.
 const TICK: Duration = Duration::from_millis(100);
 /// A stick tap that turns Link without walking him off his spot, in ms.
-pub(super) const TAP_MS: u64 = 80;
+pub(crate) const TAP_MS: u64 = 80;
 /// How far from the way he's asked to face Link may be, in degrees.
 const FACING: f32 = 20.0;
 /// A push that moves Link less than this moved him nowhere, in m.
