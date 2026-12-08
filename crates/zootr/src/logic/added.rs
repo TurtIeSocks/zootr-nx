@@ -10,6 +10,7 @@ use ounce_formats::murmur3;
 use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
+use crate::prices::{self, Seller};
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need};
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
@@ -91,22 +92,49 @@ pub(super) fn cost(
         "shop check {} has no slot",
         check.hash
     );
-    let asks = |prices, vanilla| Some(ctx.prices_on(prices).of(check.hash, vanilla));
-    let rupees = match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
-        (Some(slot), ..) => asks(ctx.prices.shops, slot.vanilla),
-        (_, Some(scrub), _) => asks(ctx.prices.scrubs, scrub.vanilla),
-        (.., Some(vanilla)) => asks(ctx.prices.merchants, vanilla),
-        _ => shops::offering(check.hash),
-    };
-    let Some(rupees) = rupees else {
-        return Ok(None);
+    let need = match sale(check, slot) {
+        // Each player's world rolls the price: a word per check names its
+        // tier, and each tier asks its wallet.
+        Some(_) if ctx.carried_prices => Need::Any(
+            (prices::TIERS.iter().enumerate())
+                .map(|(tier, (_, high))| {
+                    let word = Need::Setting(price_word(check.hash, tier));
+                    Ok(Need::All(vec![word, ctx.wallet(*high)?]))
+                })
+                .collect::<Result<_>>()?,
+        ),
+        Some((seller, vanilla)) => {
+            let asking = ctx.prices_on(ctx.prices.of(seller));
+            ctx.wallet(asking.of(check.hash, vanilla))?
+        }
+        None => match shops::offering(check.hash) {
+            Some(rupees) => ctx.wallet(rupees)?,
+            None => return Ok(None),
+        },
     };
     Ok(Some(added!(
         "a wallet for its price",
         "rules::Ctx::wallet",
         None,
-        ctx.wallet(rupees)?
+        need
     )))
+}
+
+/// Who sells `check` and what its replaced sale asked: a shop slot, a
+/// scrub or a merchant. `None` for a check nobody prices.
+pub(crate) fn sale(check: &ItemCheck, slot: Option<&shops::Slot>) -> Option<(Seller, i32)> {
+    match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
+        (Some(slot), ..) => Some((Seller::Shop, slot.vanilla)),
+        (_, Some(scrub), _) => Some((Seller::Scrub, scrub.vanilla)),
+        (.., Some(vanilla)) => Some((Seller::Merchant, vanilla)),
+        _ => None,
+    }
+}
+
+/// The word naming check `hash`'s price tier ([`prices::TIERS`]), which an
+/// Archipelago world sets once it has rolled the price.
+pub fn price_word(hash: u64, tier: usize) -> String {
+    format!("price@{hash}={tier}")
 }
 
 /// Its kind's word: a scrub's `stun-scrub`, a beehive's, or what breaks

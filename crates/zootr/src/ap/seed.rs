@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::ids::Ids;
 use super::when::{Domain, Variant};
-use super::{JOINT, exposed, names, offered, rolls};
+use super::{JOINT, exposed, names, offered, rolls, world_reads};
 use crate::checks::{self, ItemCheck};
 use crate::fill;
 use crate::ice_traps;
@@ -235,6 +235,9 @@ impl Seed {
         let ctx = Ctx {
             open: open.clone(),
             lines: lines(new_game, open),
+            // Read for the world's rules, with words left open: each
+            // player's world rolls the prices.
+            carried_prices: !open.is_empty(),
             ..Ctx::new(new_game)
         };
         let mut data = dump.data.only(checks);
@@ -374,7 +377,7 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
     let defs = schema();
     let base = base();
     let mut out = Vec::new();
-    for id in &exposed() {
+    for id in exposed().iter().filter(|id| !world_reads(id)) {
         let def = defs.iter().find(|d| d.id == *id);
         let kind = def
             .map(|d| &d.kind)
@@ -540,6 +543,7 @@ pub(super) fn open() -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for def in exposed()
         .iter()
+        .filter(|id| !world_reads(id))
         .filter_map(|id| defs.iter().find(|d| d.id == *id))
     {
         let id = def.id.as_str();
@@ -562,7 +566,6 @@ pub(super) fn open() -> BTreeSet<String> {
 mod tests {
     use super::*;
     use crate::ap::OPTIONS;
-    use crate::prices::{Mode, Part, Seller};
     use crate::rules::settings_read;
 
     /// Every value of each joint member meets every value of each other
@@ -609,39 +612,14 @@ mod tests {
         }
     }
 
-    /// Scrub Prices needs Scrubs, which the base pins on: its variants
-    /// come from the base, not a Scrubs-on seed there's no need for.
+    /// Each player's world rolls the prices, so no price setting changes
+    /// a row: the export builds no seed for one.
     #[test]
-    fn a_setting_whose_parent_the_base_holds_varies_from_the_base() {
-        let variants = variants().unwrap();
-        let mode = Seller::Scrub.id(Part::Mode);
-        let price = (variants.iter()).filter(|v| v.overlay.contains_key(mode));
-        assert!(price.clone().count() > 0);
-        assert!(price.into_iter().all(|v| v.from.is_none()));
-    }
-
-    /// A fixed price counts only under Fixed, so its variants key on that
-    /// pick: from the base for scrubs, Fixed by default, and from the Fixed
-    /// seed for shops, which itself has Shopsanity on.
-    #[test]
-    fn a_fixed_price_varies_only_under_its_mode_s_pick() {
-        let variants = variants().unwrap();
-        let fixed = |seller: Seller| {
-            let id = seller.id(Part::Fixed);
-            (variants.iter()).filter(move |v| v.overlay.contains_key(id))
-        };
-        let pick = |seller: Seller| (seller.id(Part::Mode), Value::from(Mode::Fixed.pick()));
-        let (mode, at) = pick(Seller::Scrub);
-        assert!(fixed(Seller::Scrub).count() > 0);
-        for v in fixed(Seller::Scrub) {
-            assert_eq!((v.key.get(mode), v.from), (Some(&at), None));
-        }
-        let (mode, at) = pick(Seller::Shop);
-        assert!(fixed(Seller::Shop).count() > 0);
-        for v in fixed(Seller::Shop) {
-            let from = &variants[v.from.unwrap()];
-            assert_eq!(from.overlay.get(mode), Some(&at));
-            assert_eq!(v.key.get(crate::settings::SHOPS), Some(&true.into()));
+    fn a_price_setting_builds_no_seed() {
+        let price = |id: &String| super::world_reads(id);
+        assert!(OPTIONS.iter().any(|id| price(&(*id).to_owned())));
+        for v in variants().unwrap() {
+            assert!(!v.overlay.keys().any(price), "{:?}", v.overlay);
         }
     }
 

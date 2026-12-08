@@ -122,7 +122,7 @@ impl Slot {
     }
 
     /// The new actor selling the seed's item here.
-    fn actor(&self) -> String {
+    pub fn actor(&self) -> String {
         format!("{NEW}{:02}", self.index)
     }
 }

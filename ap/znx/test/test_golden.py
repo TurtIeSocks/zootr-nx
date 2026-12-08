@@ -2,11 +2,12 @@
 golden.json holds what Rust reached for each option and item set."""
 
 import unittest
+from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
 
-from .. import VICTORY
-from ..exported import OPTIONS, golden
+from .. import VICTORY, prices
+from ..exported import OPTIONS, WORLD, golden
 from ..options import attr
 from . import ZnxTestBase, ap_value
 
@@ -17,7 +18,9 @@ class TestGolden(ZnxTestBase):
         for n, case in enumerate(golden()):
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
-            self.world_setup()
+            # The world takes the prices the app's seed asked, not its own.
+            with patch.object(prices, "roll", lambda *_: case["prices"]):
+                self.world_setup()
             for row in case["rows"]:
                 with self.subTest(case=n, settings=case["settings"], items=len(row["items"])):
                     state = CollectionState(self.multiworld)
@@ -54,4 +57,6 @@ class TestGoldenCoversWhatItChecks(unittest.TestCase):
             if case["settings"]["progressive-items"] and not base["progressive-items"]:
                 paired |= {k for k, v in case["settings"].items() if v != base[k]}
         want = {entry["id"] for entry in OPTIONS if entry["kind"] != "set"} - {"progressive-items"}
+        # Only the world's draw reads a price setting: no golden seed varies it.
+        want -= set(WORLD["priced"]["settings"])
         self.assertEqual(sorted(want - paired), [])

@@ -19,9 +19,10 @@ pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
         let price = shops.of(seed, slot.hash(), slot.vanilla);
         let rest: Vec<String> = slot.placements[1..].iter().map(u64::to_string).collect();
         println!(
-            "{} {} {} {} {price} (vanilla {}) {}",
+            "{} {} {} {} {} {price} (vanilla {}) {}",
             slot.shop,
             slot.number,
+            slot.actor(),
             slot.hash(),
             slot.goods,
             slot.vanilla,

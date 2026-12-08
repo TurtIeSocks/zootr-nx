@@ -822,7 +822,7 @@ fn every_talk_a_scrub_runs_has_its_event_rows() {
 fn every_sale_asks_the_price_its_spot_passes() {
     let at = [(DMC_HEART, item::BOOMERANG), (HF_BOMBS, item::BOOMERANG)];
     let scrubs = Pricing::on(Pricing::default().shops, 3);
-    let Some((_, after)) = written_at(&at, scrubs) else {
+    let Some((_, after)) = written_at(&at, scrubs.clone()) else {
         return;
     };
     assert_eq!(

@@ -94,6 +94,20 @@ pub struct ApSeed {
     /// before them have none.
     #[serde(default)]
     pub hints: Vec<ApHint>,
+    /// What the world rolled beside the placements. Seeds from before it
+    /// roll nothing, and the AP contract refuses them.
+    #[serde(default)]
+    pub rolls: Rolls,
+}
+
+/// What the world rolls for a seed beside its placements, which the
+/// install takes instead of rolling.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Rolls {
+    /// Each priced check's price (a shop slot, a scrub, a merchant), by
+    /// hash.
+    #[serde(default)]
+    pub prices: BTreeMap<u64, i32>,
 }
 
 /// One stone's hint: where one of this slot's items is.
@@ -201,6 +215,8 @@ impl ApSeed {
             players: BTreeMap<u32, String>,
             #[serde(default)]
             hints: Vec<ApHint>,
+            #[serde(default)]
+            rolls: Rolls,
         }
         let seed: SeedFile = json(&files, "seed.json")?;
         Ok(Self {
@@ -216,6 +232,7 @@ impl ApSeed {
             players: seed.players,
             placements: json(&files, "placements.json")?,
             hints: seed.hints,
+            rolls: seed.rolls,
         })
     }
 
@@ -691,12 +708,17 @@ mod tests {
         let ap = two_slots();
         let mut settings = ap.full_settings();
         settings.insert(id.into(), value.into());
-        let dir = scratch::dir(&format!("zootr-ap-{id}"));
+        refused(romfs, ap, &settings)
+    }
+
+    /// Why `ap` won't install with `settings`.
+    fn refused(romfs: &Romfs, ap: ApSeed, settings: &Settings) -> String {
+        let dir = scratch::dir("zootr-ap-refused");
         let refused = generate(
             romfs,
             &dir,
             ap.seed,
-            &settings,
+            settings,
             &Extras::ap(ap),
             &Run::silent(),
         );
@@ -721,6 +743,16 @@ mod tests {
             let refused = refusal(&romfs, setting, value);
             assert!(refused.contains("can't shuffle entrances"), "{refused}");
         }
+    }
+
+    /// The world rolls the prices, so a seed file carries them.
+    #[test]
+    fn a_seed_from_ap_without_its_prices_is_refused() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut ap = two_slots();
+        ap.rolls.prices.clear();
+        let refused = refused(&romfs, ap.clone(), &ap.full_settings());
+        assert!(refused.contains("prices its world rolled"), "{refused}");
     }
 
     /// The world rolls Fortress Keys Mixed, so a seed file never holds it.

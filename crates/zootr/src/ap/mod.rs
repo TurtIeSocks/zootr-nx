@@ -22,6 +22,7 @@ pub mod names;
 mod notice;
 mod open;
 mod presets;
+mod priced;
 #[cfg(test)]
 mod released;
 pub mod room;
@@ -85,12 +86,26 @@ pub const OPTIONS: &[&str] = &[
     "plant-beans",
     "merchant-prices",
     "merchant-price-fixed",
+    "merchant-price-low",
+    "merchant-price-high",
+    "merchant-price-weight-free",
+    "merchant-price-weight-kokiri",
+    "merchant-price-weight-adult",
+    "merchant-price-weight-giant",
+    "merchant-prices-affordable",
     "master-sword-shuffle",
     "shopsanity",
     "shop-slots",
     "gate-shop-shields",
     "shop-prices",
     "shop-price-fixed",
+    "shop-price-low",
+    "shop-price-high",
+    "shop-price-weight-free",
+    "shop-price-weight-kokiri",
+    "shop-price-weight-adult",
+    "shop-price-weight-giant",
+    "shop-prices-affordable",
     "freestanding",
     "cows",
     "fishsanity",
@@ -142,6 +157,13 @@ pub const OPTIONS: &[&str] = &[
     "breakables-respawn",
     "scrub-prices",
     "scrub-price-fixed",
+    "scrub-price-low",
+    "scrub-price-high",
+    "scrub-price-weight-free",
+    "scrub-price-weight-kokiri",
+    "scrub-price-weight-adult",
+    "scrub-price-weight-giant",
+    "scrub-prices-affordable",
     "enemies",
     "menus",
     "clock",
@@ -207,6 +229,14 @@ impl Set {
     }
 }
 
+/// Whether only the world reads setting `id`: a price block's, which each
+/// player's world rolls its prices from. It changes no row (a priced
+/// check's wallet is a word naming its price's tier), so the export builds
+/// no seed for it.
+pub(super) fn world_reads(id: &str) -> bool {
+    priced::settings().any(|s| s == id)
+}
+
 /// Every setting the world sets: each option, then each set's children.
 pub fn exposed() -> Vec<String> {
     let options = OPTIONS.iter().map(|id| (*id).to_owned());
@@ -229,27 +259,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("shop-price-low", Later(PRICES)),
-    ("shop-price-high", Later(PRICES)),
-    ("shop-price-weight-free", Later(PRICES)),
-    ("shop-price-weight-kokiri", Later(PRICES)),
-    ("shop-price-weight-adult", Later(PRICES)),
-    ("shop-price-weight-giant", Later(PRICES)),
-    ("shop-prices-affordable", Later(PRICES)),
-    ("scrub-price-low", Later(PRICES)),
-    ("scrub-price-high", Later(PRICES)),
-    ("scrub-price-weight-free", Later(PRICES)),
-    ("scrub-price-weight-kokiri", Later(PRICES)),
-    ("scrub-price-weight-adult", Later(PRICES)),
-    ("scrub-price-weight-giant", Later(PRICES)),
-    ("scrub-prices-affordable", Later(PRICES)),
-    ("merchant-price-low", Later(PRICES)),
-    ("merchant-price-high", Later(PRICES)),
-    ("merchant-price-weight-free", Later(PRICES)),
-    ("merchant-price-weight-kokiri", Later(PRICES)),
-    ("merchant-price-weight-adult", Later(PRICES)),
-    ("merchant-price-weight-giant", Later(PRICES)),
-    ("merchant-prices-affordable", Later(PRICES)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("shuffle-spawns", Later(RULES)),
@@ -278,9 +287,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 /// The queue's stages, as the app names them.
 const RULES: &str = "goal and rules";
 const KEYS: &str = "keys";
-/// A price block's range, weights and Affordable: each value would cost
-/// the export its own seeds.
-const PRICES: &str = "price ranges";
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 

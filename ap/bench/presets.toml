@@ -31,6 +31,14 @@ kakariko-gate = true
 skip-cutscenes = true
 starting-age = "adult"
 
+# Shopsanity with every shelf rolled by wallet: the world rolls each price.
+[shop-prices]
+open-forest = true
+kakariko-gate = true
+skip-cutscenes = true
+shopsanity = true
+shop-prices = "by-wallet"
+
 # Every option at its widest: every check kind on. An option the world
 # gains joins here in the same PR (a test checks every one is named).
 [all-on]
@@ -53,11 +61,25 @@ beans = "shuffled"
 plant-beans = true
 merchant-prices = "fixed"
 merchant-price-fixed = 20
+merchant-price-low = 20
+merchant-price-high = 200
+merchant-price-weight-free = 1
+merchant-price-weight-kokiri = 4
+merchant-price-weight-adult = 2
+merchant-price-weight-giant = 1
+merchant-prices-affordable = true
 master-sword-shuffle = true
 shopsanity = true
 shop-slots = "8"
 shop-prices = "by-wallet"
 shop-price-fixed = 40
+shop-price-low = 20
+shop-price-high = 200
+shop-price-weight-free = 1
+shop-price-weight-kokiri = 4
+shop-price-weight-adult = 2
+shop-price-weight-giant = 1
+shop-prices-affordable = true
 gate-shop-shields = true
 freestanding = true
 cows = true
@@ -111,6 +133,13 @@ day-skulltulas = true
 breakables-respawn = true
 scrub-prices = "fixed"
 scrub-price-fixed = 90
+scrub-price-low = 20
+scrub-price-high = 200
+scrub-price-weight-free = 1
+scrub-price-weight-kokiri = 4
+scrub-price-weight-adult = 2
+scrub-price-weight-giant = 1
+scrub-prices-affordable = true
 enemies = "none"
 menus = true
 clock = true

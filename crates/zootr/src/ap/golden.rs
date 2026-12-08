@@ -76,6 +76,7 @@ pub fn case(
     seed: &Seed,
     ids: &Ids,
     item_ids: &HashMap<&str, u64>,
+    slots: &[crate::shops::Slot],
 ) -> Result<Value> {
     let mut rows = Vec::new();
     for share in SHARES {
@@ -105,7 +106,9 @@ pub fn case(
             "goal": goal,
         }));
     }
-    Ok(json!({ "settings": changed(settings)?, "rows": rows }))
+    // The world rolls its own prices: a case takes the seed's instead.
+    let prices = super::priced::asked(slots, &seed.dealt.checks, &seed.dealt.new_game);
+    Ok(json!({ "settings": changed(settings)?, "prices": prices, "rows": rows }))
 }
 
 /// `cases` as golden.json: a JSON array, one case a line.

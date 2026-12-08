@@ -213,6 +213,73 @@
     "step": 5
   },
   {
+    "default": 0,
+    "description": "The cheapest a check can ask",
+    "id": "merchant-price-low",
+    "kind": "number",
+    "label": "Lowest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 100,
+    "description": "The dearest a check can ask. Either end can be the higher",
+    "id": "merchant-price-high",
+    "kind": "number",
+    "label": "Highest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 25,
+    "description": "How often Set By Wallet makes a check free",
+    "id": "merchant-price-weight-free",
+    "kind": "number",
+    "label": "Free Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    "id": "merchant-price-weight-kokiri",
+    "kind": "number",
+    "label": "Kokiri Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    "id": "merchant-price-weight-adult",
+    "kind": "number",
+    "label": "Adult's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    "id": "merchant-price-weight-giant",
+    "kind": "number",
+    "label": "Giant's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": false,
+    "description": "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+    "id": "merchant-prices-affordable",
+    "kind": "toggle",
+    "label": "Affordable"
+  },
+  {
     "default": false,
     "description": "The pedestal holds an item from the pool, and the Master Sword can turn up anywhere. Pulling or returning the sword still travels through time without it. Adult Link without it has no sword",
     "id": "master-sword-shuffle",
@@ -330,6 +397,73 @@
     "max": 1000,
     "min": 0,
     "step": 5
+  },
+  {
+    "default": 0,
+    "description": "The cheapest a check can ask",
+    "id": "shop-price-low",
+    "kind": "number",
+    "label": "Lowest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 100,
+    "description": "The dearest a check can ask. Either end can be the higher",
+    "id": "shop-price-high",
+    "kind": "number",
+    "label": "Highest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 25,
+    "description": "How often Set By Wallet makes a check free",
+    "id": "shop-price-weight-free",
+    "kind": "number",
+    "label": "Free Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    "id": "shop-price-weight-kokiri",
+    "kind": "number",
+    "label": "Kokiri Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    "id": "shop-price-weight-adult",
+    "kind": "number",
+    "label": "Adult's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    "id": "shop-price-weight-giant",
+    "kind": "number",
+    "label": "Giant's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": false,
+    "description": "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+    "id": "shop-prices-affordable",
+    "kind": "toggle",
+    "label": "Affordable"
   },
   {
     "default": false,
@@ -1019,6 +1153,73 @@
     "max": 1000,
     "min": 0,
     "step": 5
+  },
+  {
+    "default": 0,
+    "description": "The cheapest a check can ask",
+    "id": "scrub-price-low",
+    "kind": "number",
+    "label": "Lowest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 100,
+    "description": "The dearest a check can ask. Either end can be the higher",
+    "id": "scrub-price-high",
+    "kind": "number",
+    "label": "Highest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 25,
+    "description": "How often Set By Wallet makes a check free",
+    "id": "scrub-price-weight-free",
+    "kind": "number",
+    "label": "Free Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    "id": "scrub-price-weight-kokiri",
+    "kind": "number",
+    "label": "Kokiri Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    "id": "scrub-price-weight-adult",
+    "kind": "number",
+    "label": "Adult's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    "id": "scrub-price-weight-giant",
+    "kind": "number",
+    "label": "Giant's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": false,
+    "description": "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+    "id": "scrub-prices-affordable",
+    "kind": "toggle",
+    "label": "Affordable"
   },
   {
     "default": "vanilla",

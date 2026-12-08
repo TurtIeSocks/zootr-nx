@@ -99,9 +99,9 @@ pub struct NewGame {
     pub entrances: Entrances,
     /// The seed, for what's rolled while writing.
     pub seed: u64,
-    /// The seed prices roll on: [`Self::seed`], or the export's (0) for an
-    /// Archipelago seed, whose world's rules read the prices rolled there.
-    pub prices_seed: u64,
+    /// Each priced check's price an Archipelago seed file carries, which
+    /// its world rolled and its rules read. Empty for our own seeds.
+    pub carried_prices: crate::prices::Carried,
     /// Link's age on a new file, random already rolled.
     pub age: Era,
     /// Whether `age` was rolled.
@@ -184,7 +184,7 @@ pub struct NewGame {
 impl NewGame {
     /// What `prices`' checks ask on this seed.
     pub fn asking(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
-        crate::prices::Pricing::on(prices, self.prices_seed)
+        crate::prices::Pricing::carried(prices, self.seed, self.carried_prices.clone())
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.
@@ -339,7 +339,7 @@ impl NewGame {
             entrances: Entrances::default(),
             shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
             seed: 0,
-            prices_seed: 0,
+            carried_prices: Default::default(),
             age: match chosen::<StartingAge>(settings, STARTING_AGE) {
                 StartingAge::Adult => Era::Adult,
                 StartingAge::Child | StartingAge::Random => Era::Child,
@@ -606,7 +606,7 @@ mod tests {
                 door_pins: vec![],
                 entrances: Entrances::default(),
                 seed: 0,
-                prices_seed: 0,
+                carried_prices: Default::default(),
                 age: Era::Child,
                 random_age: false,
                 bombchus: Bombchus::BombBag,

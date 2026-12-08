@@ -24,10 +24,15 @@ pub struct Ctx {
     pub lines: crate::progressive::Lines,
     /// Toggles that are on.
     pub on: BTreeSet<String>,
-    /// The seed prices roll on ([`NewGame::prices_seed`]).
+    /// The seed prices roll on.
     pub seed: u64,
     /// What each seller's checks ask, rolled from `seed`.
     pub prices: crate::prices::Pricing,
+    /// The prices an Archipelago seed file carries, asked before any roll.
+    pub carried: crate::prices::Carried,
+    /// Whether each player's world rolls the prices: a priced check's
+    /// wallet is a word naming its price's tier. Only the export sets it.
+    pub carried_prices: bool,
     /// How each dungeon's keys are dealt: as copies, logic asks for them.
     pub keys: crate::keys::KeyModes,
     /// Toggles left open, each a [`Need::Setting`] instead of always or
@@ -70,8 +75,10 @@ impl Ctx {
             progressive: new_game.progressive,
             lines: crate::progressive::Lines::of(new_game),
             on: crate::settings::valued(&new_game.on),
-            seed: new_game.prices_seed,
+            seed: new_game.seed,
             prices: new_game.prices,
+            carried: new_game.carried_prices.clone(),
+            carried_prices: false,
             keys: new_game.key_modes(),
             open: BTreeSet::new(),
             entrances: Shuffle::of(new_game)
@@ -95,6 +102,8 @@ impl Ctx {
             on: BTreeSet::new(),
             seed: 0,
             prices: Default::default(),
+            carried: Default::default(),
+            carried_prices: false,
             keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
             open: BTreeSet::new(),
             entrances: None,
@@ -154,7 +163,7 @@ impl Ctx {
 
     /// A seller's `prices` on this seed.
     pub fn prices_on(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
-        crate::prices::Pricing::on(prices, self.seed)
+        crate::prices::Pricing::carried(prices, self.seed, self.carried.clone())
     }
 
     /// This ctx with the kinds its draw leaves standing, for `defeat` to

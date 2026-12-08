@@ -496,8 +496,8 @@ pub enum Probe {
     /// The RESTBL entry for each romfs path, or `-` where it has none. A
     /// pack's inner files are keyed by their path inside it.
     Restbl { paths: Vec<String> },
-    /// Each shop slot: shop and number, check hash, vanilla goods, the
-    /// price `--seed` rolls and every placement.
+    /// Each shop slot: shop and number, its actor, check hash, vanilla
+    /// goods, the price `--seed` rolls and every placement.
     Shops {
         #[arg(long, default_value_t = 0)]
         seed: u64,
