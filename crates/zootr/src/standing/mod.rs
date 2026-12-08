@@ -345,7 +345,9 @@ mod tests {
     #[test]
     fn a_check_two_items_away_needs_both() {
         // With the stick bag shuffled a lit stick can't open the web, so
-        // the Skulltula past it wants a bomb and the Slingshot.
+        // the Skulltula past it wants a bomb and the Slingshot, and the
+        // stick bag besides: the torch room's door on to it waits for its
+        // torches, which a stick lit at another one lights.
         let skulltulas = Settings::from([
             (crate::settings::SKULLTULAS.into(), true.into()),
             (crate::settings::SHUFFLE_STICK_BAG.into(), true.into()),
@@ -358,7 +360,8 @@ mod tests {
         items.sort();
         let bombs = crate::known::item::BOMB_BAG_SMALL.get();
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
-        assert_eq!(items, [bombs, slingshot]);
+        let sticks = crate::known::item::STICK_BAG_SMALL.get();
+        assert_eq!(items, [bombs, slingshot, sticks]);
     }
 
     /// Times a tracker update on a seed with every check kind dealt, from
