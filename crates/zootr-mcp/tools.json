@@ -372,7 +372,7 @@
   },
   {
     "name": "go",
-    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked, left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
+    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -404,12 +404,12 @@
   },
   {
     "name": "item",
-    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire, and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was.",
+    "description": "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire (at a thing's live spot when it's loaded; Din's Fire faces it and casts), and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "at": {
-          "description": "What to aim it at and fire: a placement's hash, a point `x,y,z`, or\na name Link's map places once. A weapon alone. For example\n`-40,118,20`.",
+          "description": "What to aim it at and fire: a placement's hash, a point `x,y,z`, or\na name Link's map places once. A weapon alone, or Din's Fire, cast\nfacing it. For example\n`-40,118,20`.",
           "type": [
             "string",
             "null"
@@ -428,12 +428,12 @@
   },
   {
     "name": "move",
-    "description": "Push the stick toward HOUR (a clock hour from Link's facing: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have.",
+    "description": "Push the stick toward HOUR (a clock hour from the way Link faces as the call starts: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have. ZL first puts the camera behind him, so the hour is his, not the camera's; he turns to walk the hour's way, so hours keep no fixed heading across calls: `face` a point to set one.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "hour": {
-          "description": "Which way to push the stick: a clock hour from Link's facing, 12\nahead, 3 to his right, 1 to 12. For example `12`.",
+          "description": "Which way to push the stick: a clock hour from the way Link faces\nas the call starts, 12 ahead, 3 to his right, 1 to 12. He turns to\nwalk that way, so the next call's 12 is where this one went. For\nexample `12`.",
           "format": "uint8",
           "maximum": 255,
           "minimum": 0,

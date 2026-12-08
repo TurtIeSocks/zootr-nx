@@ -835,6 +835,10 @@ mod tests {
             "- Left stick: walk",
             "- LS click: nothing.",
             "the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included",
+            "- In water: the stick follows the camera",
+            "Hold A to dive: the on-screen prompt says E",
+            "X dashes",
+            "The Hookshot and the Longshot stay in aim once ZR is let go",
         ] {
             assert!(CARD.contains(row), "the card has no {row:?}");
         }

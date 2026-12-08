@@ -33,8 +33,10 @@ pub(super) const PRESS: Tool = played!(press, Role::Clears, graced(trace::BUDGET
 /// `move`'s arguments.
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Moving {
-    /// Which way to push the stick: a clock hour from Link's facing, 12
-    /// ahead, 3 to his right, 1 to 12. For example `12`.
+    /// Which way to push the stick: a clock hour from the way Link faces
+    /// as the call starts, 12 ahead, 3 to his right, 1 to 12. He turns to
+    /// walk that way, so the next call's 12 is where this one went. For
+    /// example `12`.
     pub hour: u8,
     /// How long to hold it, in s: above zero, at most 20. For example
     /// `1.5`.
@@ -81,7 +83,7 @@ enum Trick {
 impl Server {
     #[tool(
         name = "move",
-        description = "Push the stick toward HOUR (a clock hour from Link's facing: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have."
+        description = "Push the stick toward HOUR (a clock hour from the way Link faces as the call starts: 12 ahead, 3 to his right) for SECS, then judge it: free, slowed, blocked (and by what), dropped, climbed, cornered, left map or voided out, with how far he went of how far he should have. ZL first puts the camera behind him, so the hour is his, not the camera's; he turns to walk the hour's way, so hours keep no fixed heading across calls: `face` a point to set one."
     )]
     async fn move_it(
         &self,
@@ -169,10 +171,32 @@ fn moved(moved: &Moved) -> Said {
     told(done, word, first(moved), moved)
 }
 
-/// `face`'s answer.
+/// How far the taps must turn Link, in degrees, for a miss to be the
+/// ground's or the target's rather than his never turning.
+const TURNED: f32 = 5.0;
+
+/// `face`'s answer. A miss says why: the taps never turned him (sand held
+/// him), or they did and he ended off it (what he stands on moved).
 fn face_said(faced: &Faced) -> Said {
-    let word = if faced.facing { "facing" } else { "not facing" };
-    told(faced.facing, word, first(faced), faced)
+    if faced.facing {
+        return told(true, "facing", first(faced), faced);
+    }
+    let why = match faced.turned < TURNED {
+        true => "the taps never turned him, as when sand or a hold keeps him; `move` turns \
+                 him as he walks"
+            .to_owned(),
+        false => format!(
+            "he turned {:.0} deg and ended off it, as when what he stands on moves or turns \
+             him; face again once it stops, or `move` by the hour",
+            faced.turned
+        ),
+    };
+    told(
+        false,
+        "not facing",
+        format!("{}: {why}", first(faced)),
+        faced,
+    )
 }
 
 /// `act`'s verb: the trick, or the slash at its target's placement.
@@ -428,6 +452,8 @@ mod tests {
             facing,
             off: 2.5,
             swimming: false,
+            turned: 40.0,
+            astray: 5.0,
         };
         let facing = face_said(&faced(true)).result().structured_content.unwrap();
         assert_eq!(
@@ -439,6 +465,33 @@ mod tests {
         assert_eq!(
             (not.kind, not.outcome.as_str()),
             (crate::Kind::GaveUp, "not facing")
+        );
+    }
+
+    /// A run's `face` gave up four times in the Wasteland's sand with no
+    /// word of why, and lagged on moving platforms.
+    #[test]
+    fn face_that_fails_says_plainly_why() {
+        let faced = |turned| Faced {
+            target: "1,2,3".into(),
+            facing: false,
+            off: 18.9,
+            swimming: false,
+            turned,
+            astray: 70.0,
+        };
+        let held = face_said(&faced(1.0));
+        assert_eq!(
+            held.why,
+            "not facing 1,2,3, 18.9 m off, 70 deg off his facing: the taps never turned \
+             him, as when sand or a hold keeps him; `move` turns him as he walks"
+        );
+        let swung = face_said(&faced(35.0));
+        assert_eq!(
+            swung.why,
+            "not facing 1,2,3, 18.9 m off, 70 deg off his facing: he turned 35 deg and \
+             ended off it, as when what he stands on moves or turns him; face again once \
+             it stops, or `move` by the hour"
         );
     }
 

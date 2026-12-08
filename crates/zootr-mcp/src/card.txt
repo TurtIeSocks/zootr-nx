@@ -3,13 +3,13 @@ The control card: what each button does in the game.
 - Left stick: walk. It follows the camera.
 - A: what the on-screen prompt says (Open, Talk, Take, Grab), and the next line of text. While moving: roll. Beside a pot, rock or bush: lift it (hold A about 1.5 s for a rock), even while moving, so start a roll away from pots. While holding something: throw.
 - B: put away what's in hand, bombs too. It doesn't break or drop a pot.
-- X: hop. It fires nothing, aiming or not.
+- X: hop. It fires nothing from the Slingshot or the Bow, aiming or not. A Hookshot or Longshot in aim shows "Fire X".
 - Y: sword. Held: spin attack. It breaks a pot in place.
 - ZL: lock on and raise the shield. Link turns to an enemy in reach. With nothing to lock, the camera swings behind Link.
 - ZL, stick back, A: backflip.
 - ZL, stick left or right, A: side hop.
 - ZL, stick forward, A: jump slash.
-- ZR: use the item on ZR. Held: aim it. Let go: it fires.
+- ZR: use the item on ZR. Held: aim it. Let go: it fires, but a hook stays in aim: tap ZR again.
 - L or R, held: the item ring. Picking on it isn't settled: the item tool equips without it.
 - Plus: pause: Items, Equipment, Collection.
 - Minus: the second menu: Randomizer, Key Items, Threads of Time, Map.
@@ -20,7 +20,8 @@ The control card: what each button does in the game.
 - Hanging from an edge ("Let Go"): B lets go. The stick doesn't.
 - RS click: camera behind Link, no lock.
 - LS click: nothing.
+- In water: the stick follows the camera, and ZL didn't swing it behind Link there, so `move`'s hours read from the camera. Hold A to dive: the on-screen prompt says E, which is no button here. X dashes.
 
-Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not. The Megaton Hammer swings on a short ZR tap.
+Aiming, settled by play: the Slingshot, the Bow and the Boomerang fire when ZR is let go, a short tap included. X hops and fires nothing, aiming or not. The Megaton Hammer swings on a short ZR tap. The Hookshot and the Longshot stay in aim once ZR is let go, under "Fire X": a ZR tap fires them. Din's Fire casts on a ZR tap.
 
 Ending: call finish with start set to the NAME you gave start (finish start=NAME). A different name is refused and leaves that run going. A refused start means your run never began: don't call finish, stop and report the refusal.

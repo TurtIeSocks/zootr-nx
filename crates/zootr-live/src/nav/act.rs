@@ -15,6 +15,7 @@ use super::kinds::{self, Act, Blow};
 use super::route;
 use super::went::{Done, Reason, Went};
 use super::{Level, flat_dir};
+use crate::around::clockwise;
 use crate::dev::Dev;
 use crate::live::Memory;
 use crate::play::Input;
@@ -397,12 +398,19 @@ pub struct Faced {
     pub off: f32,
     /// Link swam at the surface: a stroke found which way he faced first.
     pub swimming: bool,
+    /// How far the taps turned him, in degrees.
+    pub turned: f32,
+    /// How far his facing is off the target after, in degrees.
+    pub astray: f32,
 }
 
 impl fmt::Display for Faced {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let word = if self.facing { "facing" } else { "not facing" };
         write!(f, "{word} {}, {:.1} m off", self.target, self.off)?;
+        if !self.facing {
+            write!(f, ", {:.0} deg off his facing", self.astray)?;
+        }
         match self.swimming {
             true => write!(f, ", swimming"),
             false => Ok(()),
@@ -425,12 +433,18 @@ pub fn faced<M: Memory, I: Input>(
     let level = Level::read(dev, romfs, game)?;
     let mut drive = Drive::new(dev, input);
     let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
+    let before = drive.yaw()?;
     let facing = aim(&mut drive, at)?;
+    let (after, link) = (drive.yaw()?, dev.link()?);
     Ok(Faced {
         target: target.to_string(),
         facing,
-        off: crate::checks::flat(dev.link()?, at),
+        off: crate::checks::flat(link, at),
         swimming,
+        turned: clockwise(after, [0.0; 3], [before.sin(), 0.0, before.cos()])
+            .abs()
+            .to_degrees(),
+        astray: clockwise(after, link, at).abs().to_degrees(),
     })
 }
 
@@ -891,9 +905,14 @@ mod tests {
             facing,
             off: 2.26,
             swimming: false,
+            turned: 10.0,
+            astray: 32.4,
         };
         assert_eq!(faced(true).to_string(), "facing FakeBlock, 2.3 m off");
-        assert_eq!(faced(false).to_string(), "not facing FakeBlock, 2.3 m off");
+        assert_eq!(
+            faced(false).to_string(),
+            "not facing FakeBlock, 2.3 m off, 32 deg off his facing"
+        );
         let swam = Faced {
             swimming: true,
             ..faced(true)
