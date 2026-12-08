@@ -436,14 +436,31 @@ mod tests {
     fn a_name_is_set_where_it_is_written() {
         needs_names!();
         let dir = scratch_tree("zootr-logic-set-name");
+        // Derive rules every check in the data, so one silver rupee's spot
+        // loses its derived rule here: named alone, with no rule.
+        let room = dir.join("areas/ice-cavern/room-03-spinning-blade-room/checks.derived.toml");
+        let text = fs::read_to_string(&room).unwrap();
+        let blocks = text.split("\n\n");
+        let kept: Vec<&str> = blocks
+            .filter(|b| !b.contains("hash = 12272902984026919757\n"))
+            .collect();
+        fs::write(&room, kept.join("\n\n")).unwrap();
         let tree = data::read(&dir).unwrap();
         let book = Book::from_tree(&data::pairs(&tree)).unwrap();
         // A check named alone, with no rule of its own anywhere.
         let (hash, origin) = (crate::check_names::all().keys())
             .filter(|h| book.check(**h).is_none())
-            .find_map(|&h| {
+            .filter_map(|&h| {
                 let o = crate::check_names::origin_in(&data::pairs(&tree), h).unwrap()?;
                 Some((h, o))
+            })
+            .find(|(h, o)| {
+                // Named alone: no `setting` or `impossible` the book drops.
+                let text = fs::read_to_string(dir.join(&o.path)).unwrap();
+                let at = (text.find(&format!("hash = {h}\n")))
+                    .or_else(|| text.find(&format!("hash = {h:#x}\n")));
+                let entry = at.map(|i| text[i..].split("\n\n").next().unwrap().to_owned());
+                entry.is_some_and(|e| e.lines().count() == 2)
             })
             .unwrap();
         let path = dir.join(&origin.path);

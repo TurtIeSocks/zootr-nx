@@ -133,7 +133,8 @@ mod tests {
             };
             book.resolve(word, &ctx).unwrap()
         };
-        assert_eq!(at(SilverRupees::Vanilla), Need::Always);
+        let taken = (book.rupees_of("ice-cavern-block-puzzle").into_iter()).map(Need::Flag);
+        assert_eq!(at(SilverRupees::Vanilla), Need::All(taken.collect()));
         let rupees = at(SilverRupees::Shuffled);
         let four = (0..4).fold(Have::default(), |mut h, _| {
             h.add(&crate::silver::rupee(3));
@@ -190,8 +191,11 @@ mod tests {
         }
         let taken: Vec<Need> = (book.rupees_of(slug).into_iter()).map(Need::Flag).collect();
         assert_eq!(flags, taken);
+        // Every rupee but the fake fifth, the real room's included.
         let mut four = Have::default();
-        (1..=4).for_each(|n| four.set(&format!("rupee:{n}")));
+        (book.rupees_of(slug).iter())
+            .filter(|w| *w != "rupee:5")
+            .for_each(|w| four.set(w));
         assert!(!at(SilverRupees::Vanilla).met(&four, Era::Adult));
         four.set("rupee:5");
         assert!(at(SilverRupees::Vanilla).met(&four, Era::Adult));

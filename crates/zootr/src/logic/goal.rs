@@ -133,9 +133,17 @@ mod tests {
         let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
         // Holding every dungeon key, as keys from the start give: the tower's
         // boss door asks for Ganon's Castle's.
+        // The trials' silver rupees, each taken: vanilla rupees are flags
+        // logic sets once Link reaches them, never items held.
+        let book = crate::rules::Book::load().unwrap();
+        let taken: Vec<String> = (crate::silver::numbered())
+            .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get())
+            .flat_map(|(_, p)| book.rupees_of(&p.slug))
+            .collect();
         let tower = |trials: &str, have: &Have| {
             let mut have = have.clone();
             crate::keys::SINGLES.iter().for_each(|k| have.add(k));
+            taken.iter().for_each(|w| have.set(w));
             let have = &have;
             let on = crate::settings::value_word(crate::settings::TRIALS, trials);
             let world = world(&romfs, &[&on, &chus]);
