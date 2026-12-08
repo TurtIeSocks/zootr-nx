@@ -105,8 +105,11 @@ jobs:
           fi
           # The open PR already holds this export: leave its head, so the CI
           # running on it isn't restarted by a merge that changed nothing.
+          # Unless it conflicts with main: a branch an older run cut keeps
+          # the same export and can't merge, so it's cut again here.
           if [ -n "$pr" ] && git fetch -q --depth=1 origin ap-export &&
-            git diff --quiet FETCH_HEAD -- ap/znx/data; then
+            git diff --quiet FETCH_HEAD -- ap/znx/data &&
+            [ "$(gh pr view "$pr" --json mergeable --jq .mergeable)" != CONFLICTING ]; then
             echo "PR #$pr already has this export"
             exit 0
           fi
