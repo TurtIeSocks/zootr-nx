@@ -122,9 +122,8 @@ impl Catalogue {
         }
         let graphs = crate::gates::wiring(romfs)?.graphs;
         let nodes = graphs.values().flat_map(|g| &g.nodes);
-        let graphed: BTreeSet<String> = played(nodes.flat_map(crate::flagmap::graph_reads))
-            .into_iter()
-            .collect();
+        let reads: Vec<_> = nodes.flat_map(crate::flagmap::graph_reads).collect();
+        let graphed: BTreeSet<String> = played(reads.iter().map(|s| &**s)).into_iter().collect();
         let gd = GameData::load(romfs)?;
         let exps = gd.read_by_exps();
         let mut out = Vec::new();

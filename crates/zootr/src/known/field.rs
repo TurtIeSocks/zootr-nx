@@ -329,6 +329,7 @@ pub const HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER: &Name = &n!(0xd3e544f815f45b1
 pub const HOLD_GAME_DATA_ENUM_CHECK_ORDER: &Name = &n!(0x6a6afae7b47b20ef);
 pub const HOLD_GAME_DATA_GET_BOOL_EXP_SIMPLE: &Name = &n!(0x4e049bd116d4a4f7);
 pub const HOLD_GAME_DATA_GET_BOOL_SIMPLE: &Name = &n!(0x204b06edabd537b8);
+pub const HOLD_GAME_DATA_HAVE_PLAYED_EVENT: &Name = &n!(0x467121d3fa7c031d);
 pub const HOLD_GENERAL_DELAY_BOOL: &Name = &n!(0x6ac2fb3a9473a27b);
 pub const HOLD_IS_CHILDHOOD_OR_ADULTHOOD: &Name = &n!(0x8679d170667947a1);
 pub const HORIZONTAL_SLASH: &Name = &n!(0x80c94d09782f6e7e);

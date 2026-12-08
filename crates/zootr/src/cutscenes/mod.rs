@@ -391,9 +391,15 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     let picked = catalogue.picked(skips);
     let cuts = catalogue.cut(skips, all);
     // A logic graph reading the played flag waits for the scene, so it's
-    // set where the scene would play, as for these.
+    // set where the scene would play, as for these. A scene skipped by name
+    // is skipped whatever it changes: its graph only guards it.
+    let named = |c: &Cutscene| {
+        [&INTRO[..], &SARIA, &OWL, &POSED]
+            .iter()
+            .any(|g| g.iter().any(|x| **x == c.name))
+    };
     let at_end = |c: &Cutscene| {
-        c.graph
+        (c.graph && !named(c))
             || [&FLAG_AT_END[..], &ZELDA, &IMPA]
                 .iter()
                 .any(|g| g.iter().any(|x| **x == c.name))
@@ -995,5 +1001,29 @@ mod tests {
         let all = Flows::load(&romfs).unwrap();
         let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
         assert!(!flags.contains(&played_set(scene::DODONGO_CAVE_0010)));
+    }
+
+    /// The Shadow Trial's graph drops its gold block once the block's scene
+    /// has played, asking for the scene by name, not its flag. Set at new
+    /// game, the block was never there.
+    #[test]
+    fn a_scene_a_graph_asks_for_by_name_isnt_flagged_at_new_game() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let all = Flows::load(&romfs).unwrap();
+        let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
+        for n in [
+            scene::INSIDE_GANON_CASTLE_0007,
+            scene::INSIDE_GANON_CASTLE_0040,
+        ] {
+            assert!(catalogue.get(n).unwrap().graph, "{}", &**n);
+            assert!(!flags.contains(&played_set(n)), "{}", &**n);
+        }
+        // Skipped by name, the intro is flagged all the same: the forest's
+        // control guide only waits for it.
+        assert!(catalogue.get(scene::KOKIRI_0030).unwrap().graph);
+        assert!(flags.contains(&played_set(scene::KOKIRI_0030)));
     }
 }
