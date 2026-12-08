@@ -75,6 +75,9 @@ pub const OPTIONS: &[&str] = &[
     "open-waterfall",
     "adult-deku-tree",
     "shuffle-dungeon-entrances",
+    "shuffle-overworld-entrances",
+    "mixed-entrance-pools",
+    "decoupled-entrances",
     "gerudo-fortress",
     "npc-gifts",
     "songs",
@@ -243,12 +246,20 @@ impl Set {
     }
 }
 
+/// The entrance settings that only pick the pools the world rolls the
+/// doors in: the door table holds every door's ways either way.
+const DOOR_POOLS: [&str; 3] = [
+    crate::settings::OVERWORLD_ENTRANCES,
+    crate::settings::MIXED_ENTRANCES,
+    crate::settings::DECOUPLED_ENTRANCES,
+];
+
 /// Whether only the world reads setting `id`: a price block's, which each
-/// player's world rolls its prices from. It changes no row (a priced
-/// check's wallet is a word naming its price's tier), so the export builds
-/// no seed for it.
+/// player's world rolls its prices from, or a door pool's. It changes no
+/// row (a priced check's wallet is a word naming its price's tier), so the
+/// export builds no seed for it.
 pub(super) fn world_reads(id: &str) -> bool {
-    priced::settings().any(|s| s == id)
+    DOOR_POOLS.contains(&id) || priced::settings().any(|s| s == id)
 }
 
 /// Every setting the world sets: each option, then each set's children.
@@ -273,10 +284,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("shuffle-overworld-entrances", Later(RULES)),
     ("shuffle-spawns", Later(RULES)),
-    ("mixed-entrance-pools", Later(RULES)),
-    ("decoupled-entrances", Later(RULES)),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
     (
         "start-inventory",
@@ -608,7 +616,7 @@ mod tests {
         let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
         assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
-        assert!(matches!(ap("shuffle-overworld-entrances"), Later(_)));
+        assert!(matches!(ap("shuffle-spawns"), Later(_)));
     }
 
     #[test]

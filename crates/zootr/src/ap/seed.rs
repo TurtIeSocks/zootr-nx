@@ -18,7 +18,8 @@ use crate::logic::{Data, Got, Play, World};
 use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
-    BOMBCHUS, CHESTS, IceTraps, Kind, MAGIC_WITH_FIRST_ITEM, NewGame, RUNNING_RACE, SCRUBS,
+    BOMBCHUS, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES, DungeonEntrances, IceTraps, Kind,
+    MAGIC_WITH_FIRST_ITEM, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE, SCRUBS,
     SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, Scrubs,
     Settings, choice_id, part, schema, value_word,
 };
@@ -350,6 +351,38 @@ pub(super) fn pinned() -> Settings {
         (RUNNING_RACE.into(), Value::Bool(true)),
         (starting::SETTING.into(), Value::Object(Default::default())),
     ])
+}
+
+/// The base with `dungeons` picked for the dungeon doors, and each of
+/// `pools`' entrance toggles on.
+fn doors_at(dungeons: DungeonEntrances, pools: &[&str]) -> Settings {
+    let mut s = base();
+    s.insert(DUNGEON_ENTRANCES.into(), choice_id(dungeons).into());
+    s.extend(pools.iter().map(|id| ((*id).to_owned(), Value::Bool(true))));
+    s
+}
+
+/// Every door any entrance option moves leading to every target any pool
+/// gives it: the seed the export reads the doors from.
+pub(super) fn every_door() -> Settings {
+    doors_at(
+        DungeonEntrances::OnGanon,
+        &[OVERWORLD_ENTRANCES, MIXED_ENTRANCES],
+    )
+}
+
+/// The golden's cases for the door pools, which only the world reads, so
+/// no option's seed varies them: each pool, coupled and not.
+pub(super) fn door_cases() -> Vec<Settings> {
+    use DungeonEntrances::{Off, On, OnGanon};
+    let (over, mixed, decoupled) = (OVERWORLD_ENTRANCES, MIXED_ENTRANCES, DECOUPLED_ENTRANCES);
+    vec![
+        doors_at(Off, &[over]),
+        doors_at(Off, &[over, decoupled]),
+        doors_at(On, &[decoupled]),
+        doors_at(On, &[over, mixed]),
+        doors_at(OnGanon, &[over, mixed, decoupled]),
+    ]
 }
 
 /// The base settings: the pinned ones, then every other exposed toggle off

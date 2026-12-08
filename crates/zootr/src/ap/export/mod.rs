@@ -17,7 +17,10 @@ use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, Spot, all, any};
-use super::seed::{Dealt, Dump, Everything, Seed, base, domains, open, paired, values, variants};
+use super::seed::{
+    Dealt, Dump, Everything, Seed, base, domains, door_cases, every_door, open, paired, values,
+    variants,
+};
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
@@ -26,7 +29,7 @@ use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::Need;
-use crate::settings::{DungeonEntrances, NewGame, PROGRESSIVE, Settings};
+use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
 
@@ -66,9 +69,11 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .chain(variants.iter().map(Variant::settings))
         .collect();
     // Only what each reaches is kept: a seed is large, so each drops as
-    // soon as it's read. The golden builds them again below.
+    // soon as it's read. The golden builds them again below. The seed
+    // that moves every door reaches what a door the world rolls might.
+    let reached: Vec<Settings> = settings.iter().cloned().chain([every_door()]).collect();
     let reach = Everything::union(
-        par_map(&settings, |s| {
+        par_map(&reached, |s| {
             Ok(Seed::build_in(&dump, s, &Default::default())?.everything())
         })
         .into_iter()
@@ -122,9 +127,14 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         }
     }
     let exits = cx.exits(&mut rules, &own, &added);
-    let shuffled = (built.iter())
-        .find(|s| Shuffle::of(&s.dealt.new_game).dungeons == DungeonEntrances::OnGanon)
-        .context("no seed moves every dungeon's door")?;
+    // The world rolls the doors, and no option seed moves them all.
+    let shuffled = Seed::build_in(&dump, &every_door(), &open())?;
+    let edges = added_edges(w, &shuffled.world, &moved).context("every door moved")?;
+    ensure!(
+        edges.is_empty(),
+        "moving every door adds {} edges past the doors' own",
+        edges.len()
+    );
     let doors = doors::doors(&cx, &mut rules, &table, w, &shuffled.world)?;
     let (checks, events) = cx.rows(&mut rules, &seeds, &pooled, &mut ids)?;
     let goal = cx.at(
@@ -195,6 +205,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                 .filter(|v| !joint(v) || paired.contains(&v.overlay))
                 .map(Variant::settings),
         )
+        .chain(door_cases())
         .collect();
     // It pairs Progressive Items on with each other case's options too:
     // the base holds it off, and so would every case but the joint

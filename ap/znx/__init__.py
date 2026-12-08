@@ -302,18 +302,18 @@ class ZnxWorld(World):
     def create_regions(self) -> None:
         open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
         exits = list(filter(open_, WORLD["exits"]))
-        moved = doors.moved(self.setting_values)
+        layout = doors.Layout.of(self.setting_values)
         regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"]}
-        live = self.live_places(exits + list(filter(open_, doors.ways(moved))))
+        live = self.live_places(exits + list(filter(open_, doors.ways(layout))))
         regions = {name: region for name, region in regions.items() if name in live}
         self.multiworld.regions.extend(regions.values())
         for exit_ in exits:
             if exit_["from"] in regions:
                 regions[exit_["from"]].connect(regions[exit_["to"]], rule=self.rule(exit_["rule"]))
-        if moved:
+        if layout.moved:
             # Each door left where it is leads to its own target, which
             # adds what it does with anything moved: a dungeon's inside.
-            self.table = doors.Doors(self, regions, moved)
+            self.table = doors.Doors(self, regions, layout)
         else:
             doors.vanilla(self, regions)
 
@@ -427,16 +427,15 @@ class ZnxWorld(World):
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY, self.player)
 
     def connect_entrances(self) -> None:
-        moved = doors.moved(self.setting_values)
-        if self.table and moved:
-            self.table.roll(moved, coupled=True)
+        if self.table:
+            self.table.roll()
         # Which checks the doors leave a way to, once they lead somewhere.
         self.exclude_unprovable()
 
     def exclude_unprovable(self) -> None:
         """A check our logic doesn't reach with the whole pool in hand gets
-        filler, as our fill gives it, and such an event goes. Which checks that is depends on the
-        options together, like a shop slot priced past every wallet the
+        filler, as our fill gives it, and such an event goes. Which checks
+        that is depends on the options together, like a shop slot priced past every wallet the
         pool holds, so it's read here rather than from the export."""
         state = CollectionState(self.multiworld)
         for item in self.multiworld.itempool:
@@ -491,9 +490,8 @@ class ZnxWorld(World):
             # What the world rolled, which the app takes instead of rolling.
             "rolls": {"prices": self.prices},
         }
-        moved = doors.moved(self.setting_values)
-        if self.table and moved:
-            seed["rolls"]["doors"] = self.table.pins(moved, coupled=True)
+        if self.table:
+            seed["rolls"]["doors"] = self.table.pins()
         locations = list(self.multiworld.get_locations())
         # The stones speak at every pick but Off, which is a name now.
         if self.setting_values.get(STONE_HINTS, "off") != "off":

@@ -1,6 +1,7 @@
 //! The doors the world rolls itself: where each one is left from at each
 //! age, where Link lands when another door takes it as its target, and its
-//! own edges while nothing moves.
+//! own edges while nothing moves. Every shuffle's doors: each dungeon's,
+//! and the overworld's.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -9,22 +10,23 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::rule::Rules;
-use crate::entrances::{DUNGEONS, Table, pool, public};
+use crate::entrances::{DUNGEONS, Kind, Table, pool, public};
 use crate::logic::World;
 use crate::settings::DungeonEntrances;
 
-/// The doors any pick of the dungeon entrance option moves: each dungeon's
-/// door and its way out, Ganon's Castle's last.
+/// The doors any entrance option moves: each dungeon's door and its way
+/// out, Ganon's Castle's last, then the overworld's.
 pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     let mut out = Vec::new();
     for d in pool(DungeonEntrances::OnGanon) {
         out.extend([table.front_of(d)?, table.out_of(d)?]);
     }
+    out.extend(table.of_kind(Kind::Overworld));
     Ok(out)
 }
 
-/// Each moved door by id: its pair, whether it leads into a dungeon,
-/// whether it's Ganon's Castle's, and by age the places it's left from
+/// Each moved door by id: its pair, its kind (`into` a dungeon, `out` of
+/// one, or `overworld`), whether it's Ganon's Castle's, and by age the places it's left from
 /// (`leaves`, with the door's own rule) and lands in as a target (`lands`,
 /// with what that target adds), from `shuffled`, whose doors lead to any
 /// target. `vanilla` is its edges in `base`, where nothing moves.
@@ -98,7 +100,11 @@ pub(super) fn doors(
             public(&exit.id),
             json!({
                 "pair": public(&table.exit(pair).id),
-                "into": fronts.contains(&door),
+                "kind": match exit.kind {
+                    Kind::Overworld => "overworld",
+                    _ if fronts.contains(&door) => "into",
+                    _ => "out",
+                },
                 "ganon": ganon.contains(&door),
                 "leaves": spots(leaves.get(&door), "from"),
                 "lands": spots(lands.get(&door), "to"),
