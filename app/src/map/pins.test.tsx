@@ -54,6 +54,31 @@ test("a pin the room hints at wears a purple ring", () => {
   expect(ring(row("2", "Kokiri Forest", "Chest"))).toBeNull();
 });
 
+test("a pin on a spot two checks share names both in its label", () => {
+  const open = row("1", "Fake Hall", "Chest");
+  const done = row("2", "Fake Hall", "Chest", {
+    checked: true,
+    status: "done",
+  });
+  const label = render(
+    <svg>
+      <title>pin</title>
+      <CheckPin
+        row={open}
+        also={[done]}
+        x={0}
+        z={0}
+        r={1}
+        picked={false}
+        onPick={() => {}}
+      />
+    </svg>,
+  )
+    .container.querySelector("[data-pin]")
+    ?.getAttribute("aria-label");
+  expect(label).toBe("Chest, unknown; Chest, Done");
+});
+
 test("a done pin draws what Link found there, named in its label", () => {
   useItems.setState({ art: "game" });
   const pinned = found(hookshot);

@@ -148,7 +148,10 @@ export function MapView({
   // Only the pins drawn push each other aside. A grotto's checks and
   // stones stand at its mouth, so they ring it.
   const place = useMemo(() => placeOf(state), [state]);
-  const shown = pinsOn(state, level).filter((p) => byHash.has(p.hash));
+  // A pin may speak for several checks on its spot (`also`).
+  const rowsAt = (p: Pin, from = byHash) =>
+    [p.hash, ...(p.also ?? [])].flatMap((h) => from.get(h) ?? []);
+  const shown = pinsOn(state, level).filter((p) => rowsAt(p).length > 0);
   const said = stonesOn(state, level).filter((p) =>
     stones.some((s) => s.name === p.name),
   );
@@ -166,7 +169,7 @@ export function MapView({
     [all],
   );
   const rowsOf = (pins: Pin[], from = byHash) =>
-    pins.flatMap((p) => from.get(p.hash) ?? []);
+    pins.flatMap((p) => rowsAt(p, from));
   const note = !frame
     ? "No map art for this area"
     : unseen && area
@@ -315,13 +318,16 @@ export function MapView({
             );
           })}
           {shown.map((p) => {
-            const row = byHash.get(p.hash);
+            // The check still open stands for the pin; its twins ride along.
+            const at = rowsAt(p);
+            const row = at.find((r) => !isDone(r)) ?? at[0];
             if (!row) return null;
             const [x, z] = spread.get(p.hash) ?? xz(p);
             return (
               <CheckPin
                 key={`${p.map}-${p.hash}`}
                 row={row}
+                also={at.filter((r) => r !== row)}
                 x={x}
                 z={z}
                 r={pin}

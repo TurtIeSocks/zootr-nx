@@ -1603,6 +1603,11 @@ export type Picked = {
 /**  A check where it sits. */
 export type Pin = {
 	hash: string,
+	/**
+	 *  Checks standing on this same spot, which this pin speaks for too: the
+	 *  Boulder Room's two puzzles put their rupees on one set of spots.
+	 */
+	also?: string[],
 	/**  The map placing it, by Banc param name. */
 	map: string,
 	/**  x, y (up), z in m. */

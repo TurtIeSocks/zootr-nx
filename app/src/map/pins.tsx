@@ -27,6 +27,8 @@ const ORDER: StatusKind[] = ["in_logic", "needs", "unknown", "done"];
 /** Props for {@link CheckPin}. */
 interface CheckPinProps {
   row: Row;
+  /** The other checks on the same spot: the label names them too. */
+  also?: Row[];
   x: number;
   z: number;
   r: number;
@@ -38,6 +40,8 @@ interface CheckPinProps {
   art?: boolean;
 }
 
+const NONE_ROWS: Row[] = [];
+
 /** How wide a pin's icon is, against its disc's radius. */
 const ICON = 1.35;
 
@@ -48,6 +52,7 @@ const ICON = 1.35;
  * goes, and only the pins whose own props changed redraw with it. */
 export const CheckPin = memo(function CheckPin({
   row,
+  also = NONE_ROWS,
   x,
   z,
   r,
@@ -79,7 +84,7 @@ export const CheckPin = memo(function CheckPin({
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}`}
+      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${statusLabel(statusOf(o)) ?? "unknown"}`).join("")}`}
       data-pin={row.spot.hash}
       data-undealt={undealt || undefined}
       data-rule={rule ?? undefined}
