@@ -22,3 +22,22 @@ evidence = [
     "playtest 2026-12-01, Kokiri Forest round 1, a slot, child, Gohma not beaten: the rock (-45.8,111.8,-27.8) and its twin Lift Rock A 02 6257885313885825332 are linked by Reference to the Kokiri 1144806972662031190 crouching at them; from the south and east the prompt read Talk and A gave his rock tutorial, never a Lift prompt",
     "hand rule (kokiri-forest.toml): beat:gohma, the rock turns liftable once the Kokiri's Emerald quest is done; after Gohma isn't played yet",
 ]
+
+# The stream's two raised rupees sit on rocks in deep water, past the
+# first stepping stone.
+[[check]]
+hash = 11219803099333988363
+needs = "jump or swim"
+why = "a stepping stone's gap and deep water part the rupee's rock from the bank: a jump crosses it, or a swim"
+evidence = [
+    "playtest 2026-12-07, a slot, child, jumping and swimming shuffled, neither held: Link stepped onto the first stone from the south bank (it offers Jump at its edge); every try at the rest ended in deep water and a respawn on the bank, about 8 tries",
+    "playtest 2026-12-07, a slot, child, swimming not shuffled: Link swam to the rupee's rock and took it",
+    "guides: Zelda Central jumps across the pond's stepping stones to the rock; Polygon jumps onto the platform in the water",
+]
+
+[[check]]
+hash = 6079532033038180376
+needs = "jump or swim"
+why = "as the green rupee: it stands on the stream's rocks 4 m from it (-20.0, 110.4, -22.5 by -21.5, 109.8, -18.6), past the same gap and deep water"
+guess = true
+evidence = ["game data: both rupees sit on the stream's raised rocks; the green rupee's playtests (2026-12-07) never reached past the first stone without a jump or a swim"]
