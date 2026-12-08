@@ -930,6 +930,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -951,6 +969,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -1434,6 +1470,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -1443,6 +1497,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -1470,6 +1542,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -1479,6 +1569,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -1627,6 +1735,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -1648,6 +1774,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -1699,6 +1843,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -1720,6 +1882,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -2479,6 +2659,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -2488,6 +2686,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -2567,6 +2783,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -2576,6 +2810,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -3270,6 +3522,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -3291,6 +3561,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -3564,6 +3852,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -3585,6 +3891,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -3732,6 +4056,24 @@
         {
           "count": 1,
           "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "maps-compasses=anywhere"
           }
         }
@@ -3753,6 +4095,24 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=any-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "maps-compasses=overworld"
+          }
+        },
         {
           "count": 1,
           "when": {

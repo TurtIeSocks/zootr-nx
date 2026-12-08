@@ -22,7 +22,7 @@ use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
 use crate::fill;
 use crate::logic::{Edge, World};
-use crate::narrowing::{Let, holds};
+use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::Need;
 use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
@@ -136,6 +136,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "checks": checks,
         "events": events,
         "goal": VICTORY,
+        "copies": copies(&names)?,
         // The AP contract the world's seeds and rooms carry.
         "compat": super::AP_COMPAT,
     });
@@ -426,24 +427,28 @@ impl Ctx<'_> {
                 }
                 let check = (seed.dealt.checks.iter().find(|c| c.hash == hash))
                     .with_context(|| format!("no check {hash}"))?;
-                let open = Let::of(&seed.dealt.new_game);
                 let row = || -> Result<Value> {
-                    // What a check may not hold, in either form, since a row
-                    // holds for both.
+                    // What a check's holder may not give, in either form,
+                    // since a row holds for both. Where the maps-compasses
+                    // pick lets a copy land is the world's, from `dungeon`.
                     let mut forbid = BTreeSet::new();
                     for form in [true, false] {
-                        for actor in pooled.iter().filter(|a| !holds(check, a, form, open)) {
+                        for actor in pooled.iter().filter(|a| !allowed(check, a, form)) {
                             forbid.insert(names.item_in(actor, Some(form))?);
                             forbid.extend(names::ring_name(actor));
                         }
                     }
-                    Ok(json!({
+                    let mut row = json!({
                         "id": ids.location(hash),
                         "hash": hash.to_string(),
                         "name": names.location(hash)?,
                         "unprovable": !reach.checks.contains(&hash),
                         "forbid": forbid,
-                    }))
+                    });
+                    if is_dungeon(&check.area) {
+                        row["dungeon"] = names::area(&check.area)?.into();
+                    }
+                    Ok(row)
                 };
                 let at = self.at(rules, found);
                 Row::add(&mut checks, hash, held, row, at)?;
@@ -603,6 +608,17 @@ fn unique_free(dealt: &[&Dealt]) -> Vec<ItemCheck> {
 
 fn pretty(value: &Value) -> Result<String> {
     Ok(serde_json::to_string_pretty(value)? + "\n")
+}
+
+/// Each map and compass copy's name, with its dungeon's: where the
+/// maps-compasses pick lets it land.
+fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
+    (crate::map_copies::copies())
+        .map(|copy| {
+            let dungeon = crate::map_copies::dungeon(&copy).context("a copy has a dungeon")?;
+            Ok((names.item(&copy)?, names::area(dungeon)?))
+        })
+        .collect()
 }
 
 #[cfg(test)]

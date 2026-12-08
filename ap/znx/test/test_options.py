@@ -9,7 +9,7 @@ from itertools import product
 
 from BaseClasses import LocationProgressType
 from Options import OptionError
-from .. import counted, dealt, rolled, traded, trapped
+from .. import COPIES, LANDS, counted, dealt, rolled, traded, trapped
 from ..exported import JUNK, OPTIONS, SHARES, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
@@ -390,3 +390,37 @@ class TestRolledPicksEachOfItsOptions(unittest.TestCase):
         seen = {rolled({"fortress-keys": "mixed"}, rng)["fortress-keys"] for _ in range(32)}
         self.assertEqual(seen, {"rings", "singles"})
         self.assertEqual(rolled({"fortress-keys": "rings"}, rng)["fortress-keys"], "rings")
+
+
+class MapsCompassesLand:
+    """Each map and compass copy is placed before the main fill, at a check
+    its pick lets it land at."""
+
+    pick = ""
+
+    def test_each_copy_where_its_pick_lets_it(self) -> None:
+        lands = LANDS[self.pick]
+        placed = [
+            location
+            for location in self.multiworld.get_locations(self.player)
+            if location.item and location.item.player == self.player and location.item.name in COPIES
+        ]
+        self.assertEqual(len(placed), len(COPIES))
+        for location in placed:
+            with self.subTest(location.name):
+                self.assertTrue(lands(COPIES[location.item.name], location.dungeon))
+
+
+class TestMapsCompassesOwnDungeon(MapsCompassesLand, ZnxTestBase):
+    pick = "own-dungeon"
+    options = {"maps_compasses": "own_dungeon"}
+
+
+class TestMapsCompassesAnyDungeon(MapsCompassesLand, ZnxTestBase):
+    pick = "any-dungeon"
+    options = {"maps_compasses": "any_dungeon"}
+
+
+class TestMapsCompassesOverworld(MapsCompassesLand, ZnxTestBase):
+    pick = "overworld"
+    options = {"maps_compasses": "overworld"}

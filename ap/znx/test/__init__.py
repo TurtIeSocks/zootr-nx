@@ -43,4 +43,6 @@ class ZnxTestBase(WorldTestBase):
         """Every option's checks and pool grow together, one item a check."""
         checks = [loc for loc in self.multiworld.get_locations(self.player) if loc.address is not None]
         items = [item for item in self.multiworld.itempool if item.player == self.player]
+        # A map or compass a pick pins was placed before the main fill.
+        items += self.world.get_pre_fill_items()
         self.assertEqual(len(items), len(checks))
