@@ -9,7 +9,7 @@
 //! of its own, numbered by [`node`], and writes it as that part.
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 
 use anyhow::{Result, bail, ensure};
 
@@ -74,6 +74,8 @@ struct Entry<'b, T> {
     /// entry's link stands in for a derived arc: `finish` needs it for a
     /// removal.
     hit: AtomicBool,
+    /// For a flag: the node its spot's floor is in, its room or a part.
+    node: AtomicU32,
 }
 
 impl<'b, T> Entry<'b, T> {
@@ -83,6 +85,7 @@ impl<'b, T> Entry<'b, T> {
             it,
             found: AtomicBool::new(false),
             hit: AtomicBool::new(false),
+            node: AtomicU32::new(room),
         }
     }
 }
@@ -355,29 +358,40 @@ impl<'b> Confirmed<'b> {
         Ok(here)
     }
 
-    /// Checks each flag with `at` whose spot is on this map's floor.
+    /// Checks each flag with `at` whose spot is on this map's floor, and
+    /// sets it in the part of its room the spot is in.
     pub fn place_flags(&self, graph: &Graph, labels: &Labels) -> Result<()> {
         for e in &self.flags {
             let Some(at) = e.it.at else { continue };
             let Some(snap) = floor_at(graph, at) else {
                 continue;
             };
-            let r = labels.room[snap.face].map(|n| split(n).0);
+            let n = labels.room[snap.face];
+            let r = n.map(|n| split(n).0);
             ensure!(
                 r == Some(e.room),
                 "confirmed room {}: flag {} at {at} is in room {r:?}, not this file's",
                 e.room,
                 e.it.word()
             );
+            let (n, key) = n.map(|n| (n, split(n).1)).expect("in this file's room");
+            ensure!(
+                e.it.part.is_none_or(|k| k == key),
+                "confirmed room {}: flag {} at {at} is in part {key}, not {}",
+                e.room,
+                e.it.word(),
+                e.it.part.map_or(String::new(), |k| k.to_string())
+            );
+            e.node.store(n, Relaxed);
             e.found.store(true, Relaxed);
         }
         Ok(())
     }
 
-    /// Each flag with `at`, by hash, with its room.
+    /// Each flag with `at`, by hash, with the node it's set in.
     pub fn flags(&self) -> HashMap<u32, (u32, &'b Flag)> {
         (self.flags.iter())
-            .map(|e| (e.it.hash, (e.room, e.it)))
+            .map(|e| (e.it.hash, (e.node.load(Relaxed), e.it)))
             .collect()
     }
 
@@ -402,8 +416,8 @@ impl<'b> Confirmed<'b> {
             let Some(&(r, _)) = placed.get(&lock.hash()) else {
                 continue;
             };
-            if let Some(was) = lock.room.filter(|&was| was != r) {
-                warn(warnings, r, lock.hash(), was);
+            if let Some(was) = lock.room.filter(|&was| split(was).0 != split(r).0) {
+                warn(warnings, split(r).0, lock.hash(), split(was).0);
             }
             lock.room = Some(r);
         }
@@ -764,5 +778,28 @@ mod tests {
         let wrong = [room(1, flag)];
         let c = Confirmed::of(&wrong, "fake-temple", |_| true).unwrap();
         assert!(err(c.place_flags(&g, &labels)).contains("not this file's"));
+    }
+
+    /// A flag set up on a part of its room (a ledge, a walkway) waits for
+    /// that part, not the room's floor.
+    #[test]
+    fn a_placed_flag_is_set_in_its_spots_part() {
+        let (m, mut labels) = row();
+        let g = Graph::build(&m, &[], graph::step_up());
+        let part = "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
+        let flag = |at: &str, extra: &str| {
+            format!(
+                "{part}[[flag]]\nhash = 0x1a2b3c4d\nname = \"Fake Ledge Lit\"\nat = \"{at}\"\nneeds = \"always\"\nwhy = \"fake\"\n{extra}"
+            )
+        };
+        let rooms = [room(1, &flag("3,0,1", ""))];
+        let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
+        c.cut(&g, &mut labels).unwrap();
+        c.place_flags(&g, &labels).unwrap();
+        c.finish().unwrap();
+        assert_eq!(c.flags()[&0x1a2b3c4d].0, node(1, Key(1)));
+        let wrong = [room(1, &flag("1,0,1", "part = \"b\"\n"))];
+        let c = Confirmed::of(&wrong, "fake-temple", |_| true).unwrap();
+        assert!(err(c.place_flags(&g, &labels)).contains("in part a, not b"));
     }
 }

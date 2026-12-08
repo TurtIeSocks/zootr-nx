@@ -260,7 +260,7 @@ pub(super) fn room_files(
                     ("needs", quote(&f.needs)),
                     ("why", quote(&format!("confirmed: {}", f.why))),
                 ];
-                fields.extend(f.part.map(|k| ("part", quote(&k.to_string()))));
+                in_part(&mut fields);
                 entry("flag", &fields, f.guess);
             }
             for soil in traced.beans.get(&node).into_iter().flatten() {

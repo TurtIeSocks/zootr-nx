@@ -12,6 +12,7 @@ hash = 0x02ae93da
 name = "Dampe Race Is Appear Treasure Box"
 needs = "push"
 why = "confirmed: Dampe's race sets it when Link wins (MiniGame DampeRace Result, #207) or takes the heart piece chest (#219)"
+part = "t"
 guess = true
 
 [[flag]]
@@ -19,6 +20,7 @@ hash = 0x30071ce0
 name = "Dampe Race Treasure Box Opened"
 needs = "push"
 why = "confirmed: Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #294)"
+part = "t"
 guess = true
 
 [[flag]]
@@ -26,4 +28,5 @@ hash = 0x5bef01c9
 name = "Under The Grave Dampe Race Treasure Appear"
 needs = "push"
 why = "confirmed: Dampe's race sets it as the race's chests appear (MiniGame DampeRace TreasureBox Appearance, #368)"
+part = "t"
 guess = true
