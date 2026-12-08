@@ -1075,10 +1075,9 @@ why = "walk, 5 edges"
 [[link]]
 from = "bc"
 to = "g"
-needs = "longshot"
+needs = "longshot or hover-boots or (jump and scarecrow)"
 via = "longshot"
-why = "confirmed: from the roof over the jail cell (part bc), the Longshot pulls Link 16.4 m across to the chest's roof (part g)"
-guess = true
+why = "confirmed: from the roof over the jail cell (part bc), the Longshot, Hover Boots, or the jump with the Hookshot to Pierre, reach the chest's roof (part g)"
 
 [[link]]
 from = "bc"
