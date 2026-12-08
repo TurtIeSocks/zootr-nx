@@ -1,0 +1,110 @@
+//! What the next seed builds with: the 🌐 Global defaults in the config,
+//! and each run's own.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+use super::Overlay;
+use crate::generate::{Drafts, Extras};
+use crate::shuffle::Fixed;
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(default)]
+pub struct Draft {
+    /// Randomizer setting values by id. Missing ids take their default.
+    pub settings: BTreeMap<String, serde_json::Value>,
+    /// The plando draft the next seed gets: chest hash to the item it must
+    /// hold. The hashes are JSON keys, so strings, and reach the UI whole.
+    #[serde(skip_serializing_if = "Fixed::is_empty", deserialize_with = "hashes")]
+    #[cfg_attr(feature = "specta", specta(type = BTreeMap<String, String>))]
+    pub place: Fixed,
+    /// The Colors pane's draft: palette id to Vanilla, Random or a color.
+    /// Random is drawn when a seed is built.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub colors: crate::colors::Draft,
+    /// The Audio pane's draft: each pool's mode and each track's override.
+    /// Shuffle and Random are dealt when a seed is built.
+    #[serde(skip_serializing_if = "crate::audio::Draft::is_empty")]
+    pub audio: crate::audio::Draft,
+    /// The mods every seed gets, top first: where two change the same
+    /// file or line, the higher wins.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub overlays: Vec<Overlay>,
+    /// Leave the − menu's Randomizer tab out of every seed's code patch,
+    /// for a game whose other mods hook the same − menu. Inverted so the
+    /// derived `Default` keeps the tab.
+    pub no_randomizer_tab: bool,
+}
+
+impl Draft {
+    /// What Generate builds with besides the settings: the plando draft,
+    /// the mods switched on and the tab.
+    pub fn extras(&self) -> Extras {
+        Extras {
+            place: self.place.clone(),
+            overlays: (self.overlays.iter())
+                .filter(|o| o.on)
+                .map(|o| o.path.clone())
+                .collect(),
+            no_randomizer_tab: self.no_randomizer_tab,
+            ..Default::default()
+        }
+    }
+
+    /// The Colors and Audio panes' drafts, for [`Extras::styled`].
+    pub fn drafts(&self) -> Drafts {
+        Drafts {
+            colors: self.colors.clone(),
+            audio: self.audio.clone(),
+        }
+    }
+
+    /// This draft with `other`'s colors and audio: what a started run may
+    /// still change.
+    pub fn restyled(&self, other: &Draft) -> Draft {
+        Draft {
+            colors: other.colors.clone(),
+            audio: other.audio.clone(),
+            ..self.clone()
+        }
+    }
+}
+
+/// The plando's chest hashes, which a flattened draft hands over as the
+/// strings JSON keeps them in rather than as numbers.
+fn hashes<'de, D: Deserializer<'de>>(d: D) -> Result<Fixed, D::Error> {
+    let raw = BTreeMap::<String, String>::deserialize(d)?;
+    (raw.into_iter())
+        .map(|(hash, item)| match hash.parse() {
+            Ok(hash) => Ok((hash, item)),
+            Err(_) => Err(serde::de::Error::custom(format!(
+                "{hash} isn't a chest hash"
+            ))),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_started_run_takes_only_the_new_looks() {
+        let old = Draft {
+            no_randomizer_tab: true,
+            ..Default::default()
+        };
+        let new = Draft {
+            colors: BTreeMap::from([(
+                "FakePalette".into(),
+                crate::colors::Pick::Mode(crate::colors::Mode::Random),
+            )]),
+            ..Default::default()
+        };
+        let styled = old.restyled(&new);
+        assert_eq!(styled.colors, new.colors);
+        assert!(styled.no_randomizer_tab, "the rest stays the old draft's");
+    }
+}

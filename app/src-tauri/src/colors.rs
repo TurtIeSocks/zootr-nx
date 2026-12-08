@@ -70,7 +70,7 @@ impl ColorPreviews {
     fn dump(&self) -> anyhow::Result<Arc<Dump>> {
         let config = Config::load()?;
         let game = icon_dump(&config)?;
-        let mods: Vec<PathBuf> = (config.overlays.iter())
+        let mods: Vec<PathBuf> = (config.draft.overlays.iter())
             .filter(|m| m.on && m.path.is_dir())
             .map(|m| zootr::overlay::root(&m.path))
             .collect();

@@ -42,6 +42,7 @@ mod map;
 mod map_dev;
 mod pop_out;
 mod rescue;
+mod runs;
 mod save_editor;
 mod targets;
 mod timeline;
@@ -212,7 +213,7 @@ async fn set_config(app: AppHandle, config: Config) -> Res<Vec<String>> {
         };
         favorites::check(&config.favorites)?;
         let mut notes = config.fix_mods_roots();
-        notes.extend(zootr::settings::fit_bottles(&mut config.settings)?);
+        notes.extend(zootr::settings::fit_bottles(&mut config.draft.settings)?);
         if let Some(game) = config
             .game
             .as_ref()
@@ -258,10 +259,10 @@ fn cached<T>(
 #[specta::specta]
 fn shuffle_command() -> Res<String> {
     let config = Config::load().map_err(text)?;
-    let line = zootr_cli::cli::shuffle_command(&config.settings, &config.extras());
-    let colors = zootr::colors::args(&config.colors).into_iter();
+    let line = zootr_cli::cli::shuffle_command(&config.draft.settings, &config.extras());
+    let colors = zootr::colors::args(&config.draft.colors).into_iter();
     let line = colors.fold(line, |line, c| format!("{line} --color {c}"));
-    let audio = zootr::audio::args(&config.audio).into_iter();
+    let audio = zootr::audio::args(&config.draft.audio).into_iter();
     Ok(audio.fold(line, |line, (f, v)| format!("{line} --{f} {v}")))
 }
 
@@ -295,10 +296,10 @@ async fn generate(
                 let shared = share::decode(code)?;
                 (shared.seed, shared.settings, shared.extras)
             }
-            None | Some("") => (generate::time_seed(), config.settings, extras),
+            None | Some("") => (generate::time_seed(), config.draft.settings, extras),
             Some(s) => (
                 s.parse().map_err(|_| anyhow!("A seed is a whole number"))?,
-                config.settings,
+                config.draft.settings,
                 extras,
             ),
         };
@@ -385,7 +386,11 @@ fn record(
 async fn plando_options() -> Res<PlandoOptions> {
     blocking(move || {
         let config = Config::load()?;
-        generate::plando::options(&romfs(&config)?, &config.settings, &config.place)
+        generate::plando::options(
+            &romfs(&config)?,
+            &config.draft.settings,
+            &config.draft.place,
+        )
     })
     .await
 }
@@ -684,6 +689,12 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             reveal_log,
             reveal_history,
             history_set_aside,
+            runs::runs,
+            runs::run_create,
+            runs::run_update,
+            runs::run_delete,
+            runs::run_draft,
+            runs::run_save_draft,
             app_log::app_log_state,
             app_log::app_log_write,
             checks::checks_state,

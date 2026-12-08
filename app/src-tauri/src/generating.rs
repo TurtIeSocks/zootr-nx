@@ -52,7 +52,7 @@ impl Generating {
         // The tab is this machine's setting: every build takes the current
         // one, whatever a share code, an AP file or History says.
         let extras = &Extras {
-            no_randomizer_tab: config.no_randomizer_tab,
+            no_randomizer_tab: config.draft.no_randomizer_tab,
             ..extras.clone()
         };
         let install = place != Place::Nowhere;

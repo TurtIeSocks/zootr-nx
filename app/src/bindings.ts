@@ -159,6 +159,21 @@ export const commands = {
 	 *  one. Gives where it went.
 	 */
 	historySetAside: () => typedError<string, string>(__TAURI_INVOKE("history_set_aside")),
+	/**  Every run with its state, target, seed and last play. */
+	runs: () => typedError<RunRow[], string>(__TAURI_INVOKE("runs")),
+	/**  A new run on `target`, from the Global draft or an Archipelago file's. */
+	runCreate: (target: string, name: string, note: string, kind: RunKind) => typedError<Playthrough, string>(__TAURI_INVOKE("run_create", { target, name, note, kind })),
+	/**
+	 *  Renames a run and moves it to `target`: a started one only to a target
+	 *  of its game version.
+	 */
+	runUpdate: (id: string, name: string, note: string, target: string) => typedError<Playthrough, string>(__TAURI_INVOKE("run_update", { id, name, note, target })),
+	/**  Deletes a run: its folder and its seed. */
+	runDelete: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_delete", { id })),
+	/**  A run's draft. */
+	runDraft: (id: string) => typedError<Draft, string>(__TAURI_INVOKE("run_draft", { id })),
+	/**  Saves a run's draft. A started run takes only new colors and audio. */
+	runSaveDraft: (id: string, draft: Draft) => typedError<null, string>(__TAURI_INVOKE("run_save_draft", { id, draft })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -681,8 +696,6 @@ export type Config = {
 	 *  `--game` wins over it.
 	 */
 	game?: string | null,
-	/**  Randomizer setting values by id. Missing ids take their default. */
-	settings?: { [key in string]: Value },
 	targets?: Target[],
 	/**  Name of the target Play opens. */
 	picked?: string | null,
@@ -690,34 +703,14 @@ export type Config = {
 	test?: TestSetup,
 	/**  Test setups kept by name, to switch between. */
 	saved_tests?: { [key in string]: TestSetup },
-	/**
-	 *  The plando draft the next seed gets: chest hash to the item it must
-	 *  hold. The hashes are JSON keys, so strings, and reach the UI whole.
-	 */
-	place?: { [key in string]: string },
 	/**  Plandos kept by name, to load into `place`. */
 	plandos?: { [key in string]: { [key in string]: string } },
-	/**
-	 *  The Colors pane's draft: palette id to Vanilla, Random or a color.
-	 *  Random is drawn when a seed is built.
-	 */
-	colors?: { [key in string]: Pick },
 	/**  Color drafts kept by name, to load into `colors`. */
 	color_sets?: { [key in string]: { [key in string]: Pick } },
 	/**  The color picker's recent colors, as `#rrggbb`, newest first. */
 	color_recents?: string[],
-	/**
-	 *  The Audio pane's draft: each pool's mode and each track's override.
-	 *  Shuffle and Random are dealt when a seed is built.
-	 */
-	audio?: AudioDraft,
 	/**  Audio drafts kept by name, to load into `audio`. */
 	audio_sets?: { [key in string]: AudioDraft },
-	/**
-	 *  The mods every seed gets, top first: where two change the same
-	 *  file or line, the higher wins.
-	 */
-	overlays?: Overlay[],
 	/**  The palettes Randomize all and Reset all leave alone. */
 	color_locks?: string[],
 	/**  Setting sets kept by name, newest first. */
@@ -745,13 +738,7 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
-	/**
-	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
-	 *  for a game whose other mods hook the same − menu. Inverted so the
-	 *  derived `Default` keeps the tab.
-	 */
-	no_randomizer_tab?: boolean,
-};
+} & Draft;
 
 /**  What a check takes. */
 export type Details = {
@@ -941,6 +928,37 @@ export type DoorRow = {
 /**  The installed seed's doors, once one is revealed or hidden again. */
 export type DoorsEvent = {
 	doors: DoorRow[],
+};
+
+export type Draft = {
+	/**  Randomizer setting values by id. Missing ids take their default. */
+	settings?: { [key in string]: Value },
+	/**
+	 *  The plando draft the next seed gets: chest hash to the item it must
+	 *  hold. The hashes are JSON keys, so strings, and reach the UI whole.
+	 */
+	place?: { [key in string]: string },
+	/**
+	 *  The Colors pane's draft: palette id to Vanilla, Random or a color.
+	 *  Random is drawn when a seed is built.
+	 */
+	colors?: { [key in string]: Pick },
+	/**
+	 *  The Audio pane's draft: each pool's mode and each track's override.
+	 *  Shuffle and Random are dealt when a seed is built.
+	 */
+	audio?: AudioDraft,
+	/**
+	 *  The mods every seed gets, top first: where two change the same
+	 *  file or line, the higher wins.
+	 */
+	overlays?: Overlay[],
+	/**
+	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
+	 *  for a game whose other mods hook the same − menu. Inverted so the
+	 *  derived `Default` keeps the tab.
+	 */
+	no_randomizer_tab?: boolean,
 };
 
 /**  The check the drawer shows, if any, and where it sits by the minimap. */
@@ -1701,6 +1719,35 @@ export type PlandoPins = {
 	pins: Pin[],
 };
 
+/**  One run. */
+export type Playthrough = {
+	/**  A short random id, also its folder's name. */
+	id: string,
+	/**  `Run 3` when left blank. */
+	name: string,
+	note?: string,
+	/**  Unix seconds. */
+	created: number,
+	/**  The name of the target it plays on. */
+	target: string,
+	kind: RunKind,
+	/**  What its next seed builds with. */
+	draft?: Draft,
+	/**  Its History entry's id, once generated. */
+	seed?: string | null,
+	/**  The first launch, in Unix seconds. */
+	started?: number | null,
+	/**  The last launch, in Unix seconds. */
+	played?: number | null,
+	/**
+	 *  Its save folder: `<id>/save` beside the index, or a target's own
+	 *  save folder for the run migrated from its installed seed.
+	 */
+	save: string,
+	/**  Made by the CLI, shown only with developer tools on. */
+	test?: boolean,
+};
+
 /**  A track's kind. Tracks shuffle only within their pool. */
 export type Pool = 
 /**  Looping world music: towns, field, dungeons, houses, fountains. */
@@ -1906,6 +1953,34 @@ export type RuleLine = {
 	yours: boolean,
 	at: At,
 };
+
+/**  What a run's seed is made from. */
+export type RunKind = { type: "standard" } | 
+/**
+ *  An Archipelago seed's file. Blank for a run migrated from an
+ *  Archipelago seed in History, whose file wasn't kept.
+ */
+{ type: "ap"; file: string };
+
+/**  A run as the list shows it: its state and its seed's summary. */
+export type RunRow = {
+	run: Playthrough,
+	state: RunState,
+	/**  Its seed, while History has it. */
+	seed: Summary | null,
+};
+
+/**  Where a run is: what it can still change. */
+export type RunState = 
+/**  No seed yet: everything can change. */
+"new" | 
+/**
+ *  A seed, never launched: everything can change, and a change to
+ *  settings, plando or mods means generate again.
+ */
+"ready" | 
+/**  Launched once: settings, plando and mods are locked. */
+"started";
 
 /**  What saving changed. */
 export type SaveEdit = {
