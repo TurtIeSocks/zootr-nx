@@ -2,6 +2,7 @@
 //! this build can't read is kept as written and saved back untouched, as
 //! History keeps its entries ([`crate::history`]).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -54,4 +55,22 @@ pub(super) fn write(runs: &Runs) -> Result<Vec<u8>> {
     listed.extend(runs.foreign.iter().cloned());
     index.insert("runs".into(), listed.into());
     Ok(serde_json::to_vec_pretty(&index)?)
+}
+
+/// The History entries the runs beside the history folder `history`
+/// point at, the runs this build can't read too: what History's trim
+/// spares. None when there's no index, or one that won't read.
+pub(crate) fn held_beside(history: &Path) -> BTreeSet<u32> {
+    let path = history.with_file_name(FOLDER).join(INDEX);
+    let index: Value = match std::fs::read(&path).map(|b| serde_json::from_slice(&b)) {
+        Ok(Ok(index)) => index,
+        Ok(Err(e)) => {
+            log::warn!("reading {}: {e}", path.display());
+            return BTreeSet::new();
+        }
+        Err(_) => return BTreeSet::new(),
+    };
+    (index["runs"].as_array().into_iter().flatten())
+        .filter_map(|run| run["seed"].as_str()?.parse().ok())
+        .collect()
 }

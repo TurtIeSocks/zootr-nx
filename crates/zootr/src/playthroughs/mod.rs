@@ -23,6 +23,7 @@ use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
 use store::INDEX;
+pub(crate) use store::held_beside;
 
 /// The save files a new run takes from the last one played: the game's
 /// options and account. Slots never carry over.

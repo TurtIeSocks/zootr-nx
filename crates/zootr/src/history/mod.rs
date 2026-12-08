@@ -72,6 +72,10 @@ pub struct History {
     /// keeps the newer one while [`History::foreign`] holds its entries.
     #[serde(default, skip_serializing)]
     written_by: Option<String>,
+    /// The seeds runs point at, which trimming and Clear pass by
+    /// ([`crate::playthroughs`]).
+    #[serde(skip)]
+    held: BTreeSet<u32>,
 }
 
 /// What lists and trimming read of a seed's report, kept in the index so
@@ -194,6 +198,7 @@ impl History {
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
         Ok(Self {
+            held: crate::playthroughs::held_beside(&dir),
             dir: Some(dir),
             ..history
         })
@@ -470,10 +475,11 @@ impl History {
     }
 
     /// The seeds trimming and Clear pass by: every game's installed one,
-    /// and the starred ones.
+    /// the starred ones, and the ones runs point at.
     fn spared(&self) -> impl Iterator<Item = u32> + '_ {
         let starred = self.entries.iter().filter(|e| e.starred).map(|e| e.id);
-        self.in_place().chain(starred)
+        let held = self.held.iter().copied();
+        self.in_place().chain(starred).chain(held)
     }
 
     /// Forget every seed but the spared ones ([`History::spared`]).
@@ -877,6 +883,39 @@ pub mod tests {
         assert_eq!(history.entries[0].id, first);
         assert_eq!(history.entries[1].brief.seed, 7);
         assert!(history.view().installed.is_some());
+    }
+
+    /// A seed a run points at stays through the trim and Clear, read from
+    /// the runs' index beside the history's folder.
+    #[test]
+    fn trimming_spares_the_seeds_runs_point_at() {
+        let dir = store::tests::temp("held");
+        std::fs::create_dir_all(dir.join("playthroughs")).unwrap();
+        std::fs::write(
+            dir.join("playthroughs").join("index.json"),
+            br#"{"runs": [{"seed": "1"}, {"name": "FakeNew"}]}"#,
+        )
+        .unwrap();
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let first = (history.add(
+            Settings::new(),
+            Extras::default(),
+            Label::default(),
+            report(0),
+        ))
+        .id;
+        assert_eq!(first, 1);
+        for seed in 1..=KEEP as u64 + 5 {
+            history.add(
+                Settings::new(),
+                Extras::default(),
+                Label::default(),
+                report(seed),
+            );
+        }
+        assert_eq!(history.entries[0].id, first, "a run points at it");
+        history.clear();
+        assert_eq!(history.entries.len(), 1);
     }
 
     #[test]
