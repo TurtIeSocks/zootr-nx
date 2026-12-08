@@ -309,6 +309,102 @@
               }
             ]
           }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=8"
+              }
+            ]
+          }
         }
       ],
       "count": 1,
@@ -563,6 +659,38 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=2"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "merchants"
@@ -621,6 +749,54 @@
               },
               {
                 "setting": "shop-slots=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=3"
               }
             ]
           }
@@ -685,6 +861,70 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@4=8"
               }
             ]
           }
@@ -762,6 +1002,182 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=8"
               }
             ]
           }
@@ -962,6 +1378,19 @@
           "when": {
             "setting": "keys=rings"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@1=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1027,6 +1456,25 @@
           "count": 2,
           "when": {
             "setting": "keys=singles"
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@1=rings"
+              }
+            ]
           }
         }
       ],
@@ -1200,6 +1648,134 @@
               }
             ]
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=3"
+              }
+            ]
+          }
         }
       ],
       "count": 2,
@@ -1315,6 +1891,134 @@
               }
             ]
           }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=8"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1332,6 +2036,22 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=8"
               }
             ]
           }
@@ -1410,6 +2130,70 @@
               }
             ]
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=8"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1457,6 +2241,38 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@1=8"
               }
             ]
           }
@@ -1767,6 +2583,19 @@
           "when": {
             "setting": "keys=rings"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@3=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1808,6 +2637,25 @@
           "count": 8,
           "when": {
             "setting": "keys=singles"
+          }
+        },
+        {
+          "count": 8,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@3=rings"
+              }
+            ]
           }
         }
       ],
@@ -1875,6 +2723,19 @@
           "when": {
             "setting": "keys=rings"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@2=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1917,6 +2778,25 @@
           "when": {
             "setting": "keys=singles"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@2=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1935,6 +2815,12 @@
           "when": {
             "setting": "keys=singles"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "keys=mixed"
+          }
         }
       ],
       "count": 0,
@@ -1946,6 +2832,19 @@
           "count": 1,
           "when": {
             "setting": "keys=rings"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@8=rings"
+              }
+            ]
           }
         }
       ],
@@ -2055,6 +2954,25 @@
           "when": {
             "setting": "keys=singles"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@8=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -2091,6 +3009,19 @@
           "count": 1,
           "when": {
             "setting": "keys=rings"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@7=rings"
+              }
+            ]
           }
         }
       ],
@@ -2199,6 +3130,25 @@
           "count": 9,
           "when": {
             "setting": "keys=singles"
+          }
+        },
+        {
+          "count": 9,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -9,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@7=rings"
+              }
+            ]
           }
         }
       ],
@@ -2395,6 +3345,54 @@
               },
               {
                 "setting": "shop-slots=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=3"
               }
             ]
           }
@@ -2642,6 +3640,102 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=8"
               }
             ]
           }
@@ -3184,6 +4278,70 @@
               }
             ]
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=1"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3269,6 +4427,97 @@
           "count": 31,
           "when": {
             "setting": "keys=rings"
+          }
+        },
+        {
+          "count": 8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@7=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 7,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@1=rings"
+              }
+            ]
           }
         },
         {
@@ -3370,6 +4619,374 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@7=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@6=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@3=8"
               }
             ]
           }
@@ -3554,6 +5171,19 @@
           "when": {
             "setting": "keys=rings"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@5=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3667,6 +5297,25 @@
           "count": 5,
           "when": {
             "setting": "keys=singles"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@5=rings"
+              }
+            ]
           }
         }
       ],
@@ -3793,6 +5442,118 @@
               }
             ]
           }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=1"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=2"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@5=3"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=5"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@2=8"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3883,6 +5644,19 @@
           "count": 1,
           "when": {
             "setting": "keys=rings"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
           }
         }
       ],
@@ -3998,6 +5772,25 @@
           "when": {
             "setting": "keys=singles"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -4088,6 +5881,19 @@
           "when": {
             "setting": "keys=rings"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -4129,6 +5935,25 @@
           "count": 4,
           "when": {
             "setting": "keys=singles"
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
           }
         }
       ],
@@ -4209,6 +6034,54 @@
               },
               {
                 "setting": "shop-slots=8"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=6"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=7"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "shopsanity"
+              },
+              {
+                "setting": "shop-slots=random"
+              },
+              {
+                "setting": "shop-slots@8=8"
               }
             ]
           }

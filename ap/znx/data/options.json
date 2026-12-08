@@ -308,7 +308,7 @@
   },
   {
     "default": "4",
-    "description": "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did",
+    "description": "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
     "id": "shop-slots",
     "kind": "choice",
     "label": "Shop Slots",
@@ -360,6 +360,25 @@
         "id": "8",
         "label": "8 (every slot)",
         "name": "8"
+      },
+      {
+        "forces": [],
+        "id": "random",
+        "label": "Random (1-8 each shop)",
+        "name": "roll",
+        "parts": {
+          "among": [
+            "4",
+            "1",
+            "2",
+            "3",
+            "5",
+            "6",
+            "7",
+            "8"
+          ],
+          "count": 8
+        }
       }
     ]
   },
@@ -582,7 +601,7 @@
   },
   {
     "default": "vanilla",
-    "description": "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
+    "description": "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
     "id": "keys",
     "kind": "choice",
     "label": "Small Keys",
@@ -610,6 +629,19 @@
         "id": "singles",
         "label": "Keysanity",
         "name": "singles"
+      },
+      {
+        "forces": [],
+        "id": "mixed",
+        "label": "Rings or Keysanity",
+        "name": "mixed",
+        "parts": {
+          "among": [
+            "singles",
+            "rings"
+          ],
+          "count": 8
+        }
       }
     ]
   },
