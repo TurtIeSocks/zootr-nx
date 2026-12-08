@@ -61,6 +61,47 @@ pub const SCARECROW_MELODY: u32 = 0xcc53_5536;
 /// The most notes a song has: Bolero, and any melody the Scarecrow learns.
 pub const MAX_NOTES: usize = 8;
 
+/// GameData's Binary of the take the Scarecrow recorded, which the "You
+/// played" card and Pierre replay: the pad's notes and the frames between
+/// (`main` `0x3296840` writes it, `0x11344e0` reads it). Without it the
+/// card's staff stays blank.
+pub const SCARECROW_TAKE: u32 = 0x3339_df55;
+/// That Binary's size: the game fills it all, zeros past the take.
+pub const TAKE_BYTES: usize = 376;
+
+/// The melody a Scarecrow's Song comes with when no Bonooru taught it (a
+/// seed's start, a give): L R L R L R L R, as [`SCARECROW_MELODY`] holds it.
+pub const GIVEN_MELODY: [u32; MAX_NOTES] = [4, 7, 4, 7, 4, 7, 4, 7];
+
+/// [`GIVEN_MELODY`]'s take, as Bonooru recorded it live (a slot,
+/// 2026-12-08): each note-on word (bit 1 L, bit 2 R) then the frames it's
+/// held, each release then the frames to the next note, both doubled.
+#[rustfmt::skip]
+pub const GIVEN_TAKE: [u32; 30] = [
+    0x0280_8003, 0x18, 0x0180_8001, 0x26,
+    0x0280_8005, 0x18, 0x0180_8001, 0x24,
+    0x0280_8003, 0x18, 0x0180_8001, 0x24,
+    0x0280_8005, 0x18, 0x0180_8001, 0x28,
+    0x0280_8003, 0x18, 0x0180_8001, 0x24,
+    0x0280_8005, 0x18, 0x0180_8001, 0x28,
+    0x0280_8003, 0x18, 0x0180_8001, 0x28,
+    0x0280_8005, 0x18,
+];
+const _: () = assert!(GIVEN_TAKE.len() * 4 <= TAKE_BYTES);
+
+/// Fill `take`, a Binary's bytes, with [`GIVEN_TAKE`] and zeros past it.
+/// False, with `take` untouched, when it doesn't fit.
+pub fn fill_take(take: &mut [u8]) -> bool {
+    if take.len() < GIVEN_TAKE.len() * 4 {
+        return false;
+    }
+    take.fill(0);
+    for (out, word) in take.as_chunks_mut::<4>().0.iter_mut().zip(GIVEN_TAKE) {
+        out.copy_from_slice(&word.to_le_bytes());
+    }
+    true
+}
+
 /// A song's notes. All zeros is no notes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(C)]
@@ -330,6 +371,33 @@ impl OneTap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the card replays: the take's notes, by the buttons its
+    /// note-on words hold (bit 1 L, bit 2 R, `main` `0x3296840`).
+    #[test]
+    fn the_given_take_plays_the_given_melody() {
+        let ons = GIVEN_TAKE.iter().filter(|w| *w & 0x300_0001 == 0x200_0001);
+        let buttons: Vec<_> = ons
+            .map(|w| match w & 0b110 {
+                0b010 => "L",
+                0b100 => "R",
+                _ => "?",
+            })
+            .collect();
+        assert_eq!(buttons, ["L", "R"].repeat(4));
+        let melody = Notes::from_pitches(&GIVEN_MELODY).unwrap();
+        let keys: Vec<_> = (0..MAX_NOTES).map_while(|i| melody.get(i)).collect();
+        assert_eq!(keys, [Note::D4, Note::F4].repeat(4));
+    }
+
+    #[test]
+    fn a_take_fills_its_binary_with_zeros_past_it() {
+        let mut take = [0xee; TAKE_BYTES];
+        assert!(fill_take(&mut take));
+        assert_eq!(take[..8], [3, 0x80, 0x80, 2, 0x18, 0, 0, 0]);
+        assert!(take[GIVEN_TAKE.len() * 4..].iter().all(|&b| b == 0));
+        assert!(!fill_take(&mut [0; 8]));
+    }
 
     const LULLABY: Notes = match Song::ZeldasLullaby.notes() {
         Some(n) => n,

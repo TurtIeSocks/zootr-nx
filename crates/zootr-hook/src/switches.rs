@@ -233,6 +233,9 @@ pub const INT: (usize, usize, usize) = (2, 0x28, 0x1c);
 /// The UIntArray table, the same way, to its current `(u64 length,
 /// pointer)`, the values 4 bytes each.
 pub const UINT_ARRAY: (usize, usize, usize) = (21, 0x40, 0x20);
+/// The Binary table, the same way, to its current `(capacity, pointer,
+/// size)`, the saved copy's the 0x18 after.
+pub const BINARY: (usize, usize, usize) = (18, 0x48, 0x18);
 /// The UInt64Array table, the same way, the values 8 bytes each.
 pub const UINT64_ARRAY: (usize, usize, usize) = (25, 0x48, 0x28);
 /// The String64 table, the same way, to its current text.

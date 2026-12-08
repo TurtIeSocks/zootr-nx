@@ -63,38 +63,16 @@ pub const BUDGET: Duration = OUT
     .saturating_add(SCENE);
 
 /// The melody a given Scarecrow's Song comes with, so Pierre answers it
-/// without a visit to Bonooru: L R L R L R L R, as the pitches
-/// [`songs::SCARECROW_MELODY`] holds.
-pub(super) const SCARECROW_TUNE: &str = "4,7,4,7,4,7,4,7";
+/// without a visit to Bonooru ([`songs::GIVEN_MELODY`]), as [`live::set`]
+/// writes a number array.
+pub(super) fn tune() -> String {
+    songs::GIVEN_MELODY.map(|p| p.to_string()).join(",")
+}
 
-/// GameData's Binary of the take the Scarecrow recorded, which the "You
-/// played" card and Pierre replay: the pad's notes and the frames between
-/// (`main` `0x3296840` writes it, `0x11344e0` reads it). Without it the
-/// card's staff stays blank.
-pub(super) const SCARECROW_TAKE_HASH: u32 = 0x3339_df55;
-/// That Binary's size: the game fills it all, zeros past the take.
-const TAKE_BYTES: usize = 376;
-
-/// The take a given Scarecrow's Song comes with: [`SCARECROW_TUNE`] as
-/// Bonooru recorded it live (a slot, 2026-12-08), each note-on word
-/// (bit 1 L, bit 2 R) then its frames held, each release then the frames
-/// to the next note, both doubled.
-#[rustfmt::skip]
-const SCARECROW_TAKE: [u32; 30] = [
-    0x0280_8003, 0x18, 0x0180_8001, 0x26,
-    0x0280_8005, 0x18, 0x0180_8001, 0x24,
-    0x0280_8003, 0x18, 0x0180_8001, 0x24,
-    0x0280_8005, 0x18, 0x0180_8001, 0x28,
-    0x0280_8003, 0x18, 0x0180_8001, 0x24,
-    0x0280_8005, 0x18, 0x0180_8001, 0x28,
-    0x0280_8003, 0x18, 0x0180_8001, 0x28,
-    0x0280_8005, 0x18,
-];
-const _: () = assert!(SCARECROW_TAKE.len() * 4 <= TAKE_BYTES);
-
-/// [`SCARECROW_TAKE`] as the hex [`live::set`] writes a Binary from.
+/// [`songs::GIVEN_TAKE`], the take the "You played" card replays, as the
+/// hex [`live::set`] writes a Binary from.
 pub(super) fn take() -> String {
-    (SCARECROW_TAKE.iter())
+    (songs::GIVEN_TAKE.iter())
         .flat_map(|w| w.to_le_bytes())
         .map(|b| format!("{b:02x}"))
         .collect()
@@ -369,31 +347,16 @@ mod tests {
 
     use super::*;
 
-    /// What the card replays: the take's notes, by the buttons its
-    /// note-on words hold (bit 1 L, bit 2 R, `main` `0x3296840`).
     #[test]
-    fn the_scarecrow_take_plays_l_r_four_times() {
-        let ons = SCARECROW_TAKE
-            .iter()
-            .filter(|w| *w & 0x300_0001 == 0x200_0001);
-        let buttons: Vec<_> = ons
-            .map(|w| match w & 0b110 {
-                0b010 => "L",
-                0b100 => "R",
-                _ => "?",
-            })
-            .collect();
-        assert_eq!(buttons, ["L", "R"].repeat(4));
+    fn the_given_take_is_written_whole_as_hex() {
         let take = take();
-        assert_eq!(take.len(), SCARECROW_TAKE.len() * 8);
+        assert_eq!(take.len(), songs::GIVEN_TAKE.len() * 8);
         assert!(take.starts_with("03808002"), "{take}");
     }
 
     #[test]
     fn the_scarecrow_tune_is_l_r_four_times() {
-        let pitches: Vec<u32> = (SCARECROW_TUNE.split(','))
-            .map(|p| p.parse().unwrap())
-            .collect();
+        let pitches: Vec<u32> = (tune().split(',')).map(|p| p.parse().unwrap()).collect();
         let notes = songs::Notes::from_pitches(&pitches).unwrap();
         let buttons: Vec<_> = (0..songs::MAX_NOTES)
             .map_while(|i| notes.get(i))
@@ -415,7 +378,7 @@ mod tests {
         assert_eq!(Song::ScarecrowsSong.notes(), None);
         assert_eq!(Song::ScarecrowsSong.hook(), songs::Song::Scarecrow);
         assert_eq!(Song::ScarecrowsSong.item(), item::MELODY_SCARECROW_SONG);
-        let given = format!("[{}]", SCARECROW_TUNE.replace(',', ", "));
+        let given = format!("[{}]", tune().replace(',', ", "));
         let notes = melody(&given).unwrap();
         assert_eq!(buttons(&notes), ["L", "R"].repeat(4));
         let short = melody("[16, 13, 11, 0, 0, 0, 0, 0]").unwrap();
