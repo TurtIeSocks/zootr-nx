@@ -42,6 +42,7 @@ mod map;
 mod map_dev;
 mod pop_out;
 mod rescue;
+mod runs;
 mod save_editor;
 mod targets;
 mod timeline;
@@ -688,6 +689,12 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             reveal_log,
             reveal_history,
             history_set_aside,
+            runs::runs,
+            runs::run_create,
+            runs::run_update,
+            runs::run_delete,
+            runs::run_draft,
+            runs::run_save_draft,
             app_log::app_log_state,
             app_log::app_log_write,
             checks::checks_state,

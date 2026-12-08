@@ -99,6 +99,7 @@ pub enum State {
 /// A run as the list shows it: its state and its seed's summary.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename = "RunRow")]
 pub struct Row {
     pub run: Playthrough,
     pub state: State,
@@ -291,7 +292,7 @@ impl Runs {
 
     /// Makes run `run`'s folder: its logs, and its save when that's its own.
     fn make_folder(&self, run: &Playthrough) -> Result<()> {
-        let own = Some(self.save_dir(run)).filter(|_| run.save.is_relative());
+        let own = run.save.is_relative().then(|| self.save_dir(run));
         for dir in own.into_iter().chain([self.folder(run)?.join("logs")]) {
             std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
         }

@@ -159,6 +159,21 @@ export const commands = {
 	 *  one. Gives where it went.
 	 */
 	historySetAside: () => typedError<string, string>(__TAURI_INVOKE("history_set_aside")),
+	/**  Every run with its state, target, seed and last play. */
+	runs: () => typedError<RunRow[], string>(__TAURI_INVOKE("runs")),
+	/**  A new run on `target`, from the Global draft or an Archipelago file's. */
+	runCreate: (target: string, name: string, note: string, kind: RunKind) => typedError<Playthrough, string>(__TAURI_INVOKE("run_create", { target, name, note, kind })),
+	/**
+	 *  Renames a run and moves it to `target`: a started one only to a target
+	 *  of its game version.
+	 */
+	runUpdate: (id: string, name: string, note: string, target: string) => typedError<Playthrough, string>(__TAURI_INVOKE("run_update", { id, name, note, target })),
+	/**  Deletes a run: its folder and its seed. */
+	runDelete: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_delete", { id })),
+	/**  A run's draft. */
+	runDraft: (id: string) => typedError<Draft, string>(__TAURI_INVOKE("run_draft", { id })),
+	/**  Saves a run's draft. A started run takes only new colors and audio. */
+	runSaveDraft: (id: string, draft: Draft) => typedError<null, string>(__TAURI_INVOKE("run_save_draft", { id, draft })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -1704,6 +1719,35 @@ export type PlandoPins = {
 	pins: Pin[],
 };
 
+/**  One run. */
+export type Playthrough = {
+	/**  A short random id, also its folder's name. */
+	id: string,
+	/**  `Run 3` when left blank. */
+	name: string,
+	note?: string,
+	/**  Unix seconds. */
+	created: number,
+	/**  The name of the target it plays on. */
+	target: string,
+	kind: RunKind,
+	/**  What its next seed builds with. */
+	draft?: Draft,
+	/**  Its History entry's id, once generated. */
+	seed?: string | null,
+	/**  The first launch, in Unix seconds. */
+	started?: number | null,
+	/**  The last launch, in Unix seconds. */
+	played?: number | null,
+	/**
+	 *  Its save folder: `<id>/save` beside the index, or a target's own
+	 *  save folder for the run migrated from its installed seed.
+	 */
+	save: string,
+	/**  Made by the CLI, shown only with developer tools on. */
+	test?: boolean,
+};
+
 /**  A track's kind. Tracks shuffle only within their pool. */
 export type Pool = 
 /**  Looping world music: towns, field, dungeons, houses, fountains. */
@@ -1909,6 +1953,34 @@ export type RuleLine = {
 	yours: boolean,
 	at: At,
 };
+
+/**  What a run's seed is made from. */
+export type RunKind = { type: "standard" } | 
+/**
+ *  An Archipelago seed's file. Blank for a run migrated from an
+ *  Archipelago seed in History, whose file wasn't kept.
+ */
+{ type: "ap"; file: string };
+
+/**  A run as the list shows it: its state and its seed's summary. */
+export type RunRow = {
+	run: Playthrough,
+	state: RunState,
+	/**  Its seed, while History has it. */
+	seed: Summary | null,
+};
+
+/**  Where a run is: what it can still change. */
+export type RunState = 
+/**  No seed yet: everything can change. */
+"new" | 
+/**
+ *  A seed, never launched: everything can change, and a change to
+ *  settings, plando or mods means generate again.
+ */
+"ready" | 
+/**  Launched once: settings, plando and mods are locked. */
+"started";
 
 /**  What saving changed. */
 export type SaveEdit = {
