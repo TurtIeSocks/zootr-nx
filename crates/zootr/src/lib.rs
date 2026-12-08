@@ -120,6 +120,7 @@ pub mod pickups;
 pub mod places;
 pub mod plain;
 pub mod platform;
+pub mod playthroughs;
 pub mod port;
 pub mod power_bracelet;
 pub mod presets;
