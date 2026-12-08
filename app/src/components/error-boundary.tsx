@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { logError } from "@/lib/toast";
 import { useCopied } from "@/lib/use-copied";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export class ErrorBoundary extends Component<
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.setState({ where: info.componentStack ?? undefined });
     console.error(`${this.props.label} hit a problem`, error);
+    logError(error, `${this.props.label} hit a problem`);
   }
 
   componentDidUpdate(before: ErrorBoundaryProps) {
