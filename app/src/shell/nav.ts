@@ -8,6 +8,7 @@ import {
   Globe,
   Heart,
   History,
+  LayoutGrid,
   Lightbulb,
   ListChecks,
   type LucideIcon,
@@ -50,7 +51,7 @@ const TAB_LABELS: Partial<Record<Tab, string>> = {
 /** What the sidebar and breadcrumb call `tab`. */
 export const tabLabel = (tab: Tab) => TAB_LABELS[tab] ?? tab;
 
-/** Play and Save, at the top of the sidebar. */
+/** Play and Save, above the run's views. */
 export const TOP_TABS: [Tab, LucideIcon][] = [
   ["Play", Gamepad2],
   ["Save", Save],
@@ -67,7 +68,7 @@ export const PLAY_FOLDERS: Record<
   favorites: { label: "Favorites", icon: Heart },
 };
 
-/** The installed seed's views, under Installed Seed. */
+/** The run's views, under This Run. */
 export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Checks", ListChecks],
   ["Map", MapIcon],
@@ -76,6 +77,12 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Live", Activity],
   ["Spoiler", ScrollText],
 ];
+
+/** Each tab's icon. */
+export const TAB_ICONS: Record<Tab, LucideIcon> = Object.fromEntries([
+  ...TOP_TABS,
+  ...RUN_TABS,
+]) as Record<Tab, LucideIcon>;
 
 /** A schema group name, or one of the app's own panes. */
 export type Section = string;
@@ -124,11 +131,87 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 
 export const groupIcon = (group: string) => GROUP_ICONS[group] ?? Settings2;
 
-/** Where a page sits, for the topbar. */
-export const crumbs = (tab: Tab | "Settings", section: Section): string[] =>
-  tab !== "Settings"
-    ? [tabLabel(tab)]
-    : [
-        appPane(section) ? "App" : "Randomizer",
-        ownPane(section)?.[1] ?? section,
-      ];
+/** What the sidebar shows: outside every run, or inside one by its state
+ * and kind. */
+export type Mode = "outside" | "unstarted" | "ap-unstarted" | "started";
+
+/** One sidebar item: a tab (the Playthroughs page is Play outside a run),
+ * an own pane, or every schema group. */
+export type Entry =
+  | { tab: Tab; label?: string; icon?: LucideIcon }
+  | { section: Section }
+  | "groups";
+
+/** A titled run of sidebar items. A global one is marked with a globe. */
+export interface Block {
+  title?: string;
+  global?: boolean;
+  entries: Entry[];
+}
+
+const PLAY: Entry = { tab: "Play" };
+const SAVE: Entry = { tab: "Save" };
+const PLAYTHROUGHS: Entry = {
+  tab: "Play",
+  label: "Playthroughs",
+  icon: LayoutGrid,
+};
+const own = (...sections: Section[]): Entry[] =>
+  sections.map((section) => ({ section }));
+const RANDOMIZER: Entry[] = ["groups", ...own("plando")];
+const COSMETICS = own("colors", "audio");
+const LOGS = own("logs");
+
+/** The sidebar's blocks for each mode. */
+export const SIDEBAR: Record<Mode, Block[]> = {
+  outside: [
+    { entries: [PLAYTHROUGHS] },
+    { title: "Global Randomizer", global: true, entries: RANDOMIZER },
+    { title: "Global Cosmetics", global: true, entries: COSMETICS },
+    { title: "App", entries: own("settings", "targets", "logs", "test") },
+  ],
+  unstarted: [
+    { entries: [PLAY] },
+    { title: "Randomizer", entries: RANDOMIZER },
+    { title: "Cosmetics", entries: COSMETICS },
+    { entries: LOGS },
+  ],
+  // The slot file brings its settings and has no plando.
+  "ap-unstarted": [
+    { entries: [PLAY] },
+    { title: "Cosmetics", entries: COSMETICS },
+    { entries: LOGS },
+  ],
+  started: [
+    { entries: [PLAY, SAVE] },
+    { title: "This Run", entries: RUN_TABS.map(([tab]) => ({ tab })) },
+    { title: "Cosmetics", entries: COSMETICS },
+    { entries: LOGS },
+  ],
+};
+
+/** Panes that set the app, not a draft: a run has no version of them. */
+export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
+  "settings",
+  "targets",
+  "test",
+]);
+
+/** Where a page sits, for the topbar: the run's name inside one, else
+ * Global for the draft's pages and App for the app's own. Outside a run,
+ * Play is the Playthroughs page. */
+export function crumbs(
+  tab: Tab | "Settings",
+  section: Section,
+  run: string | null = null,
+): string[] {
+  const page =
+    tab === "Settings"
+      ? (ownPane(section)?.[1] ?? section)
+      : run === null
+        ? "Playthroughs"
+        : tabLabel(tab);
+  if (run !== null) return ["Playthroughs", run, page];
+  if (tab !== "Settings") return [page];
+  return [appPane(section) ? "App" : "Global", page];
+}

@@ -21,16 +21,18 @@ import { APP_FIELDS } from "@/settings/app-fields";
 import { untested } from "@/settings/setting";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
 import { reveal, revealSetting, rowId } from "@/shell/find/reveal";
+import { lists } from "@/shell/mode";
 import {
-  APP_PANES,
   appPane,
+  type Block,
   groupIcon,
+  type Mode,
+  ownPane,
   PLAY_FOLDERS,
-  RANDOMIZER_PANES,
-  RUN_TABS,
   type Section,
+  SIDEBAR,
   shows,
-  TOP_TABS,
+  TAB_ICONS,
   tabLabel,
 } from "@/shell/nav";
 import { go, type Place } from "@/stores/shell";
@@ -119,49 +121,60 @@ function page(
   });
 }
 
-/** Every page the sidebar shows: the tabs (the run's only with a seed
- * installed), Play's folders, the app's panes and the randomizer's groups
- * and panes. */
-export function pages(
-  groups: string[],
-  devTools: boolean,
-  installed: boolean,
-): Hit[] {
-  return [
-    ...TOP_TABS.map(([tab, icon]) =>
-      page(tab, { tab }, [], tabLabel(tab), icon),
-    ),
-    ...Object.entries(PLAY_FOLDERS).map(([folder, { label, icon }]) =>
-      page(
-        `Play/${folder}`,
-        { tab: "Play", folder: folder as keyof typeof PLAY_FOLDERS },
-        ["Play"],
-        label,
-        icon,
-      ),
-    ),
-    ...(installed ? RUN_TABS : []).map(([tab, icon]) =>
-      page(tab, { tab }, [], tabLabel(tab), icon),
-    ),
-    ...APP_PANES.filter(([id]) => shows(id, devTools)).map(
-      ([section, label, icon]) =>
-        page(section, { section }, ["App"], label, icon),
-    ),
-    ...groups.map((g) =>
-      page(
-        g,
-        { section: g },
-        ["Randomizer"],
-        g,
-        groupIcon(g),
-        GROUP_HELP[g] ? [GROUP_HELP[g]] : [],
-      ),
-    ),
-    ...RANDOMIZER_PANES.map(([section, label, icon]) =>
-      page(section, { section }, ["Randomizer"], label, icon),
-    ),
-  ];
+/** What leads a page's trail in a block: Global for the defaults' blocks,
+ * the block's own title for the rest, nothing for the run's views. */
+const trailOf = (b: Block) =>
+  b.global ? ["Global"] : b.title && b.title !== "This Run" ? [b.title] : [];
+
+/** Every page the sidebar shows in `mode`, in its order: the tabs and, after
+ * Play inside a run, its folders, the own panes and the schema's groups. */
+export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
+  const inRun = mode !== "outside";
+  return SIDEBAR[mode].flatMap((block) => {
+    const trail = trailOf(block);
+    return block.entries.flatMap((entry): Hit[] => {
+      if (entry === "groups")
+        return groups.map((g) =>
+          page(
+            g,
+            { section: g },
+            trail,
+            g,
+            groupIcon(g),
+            GROUP_HELP[g] ? [GROUP_HELP[g]] : [],
+          ),
+        );
+      if ("tab" in entry) {
+        const { tab } = entry;
+        const label = entry.label ?? tabLabel(tab);
+        const hit = page(
+          tab,
+          { tab },
+          trail,
+          label,
+          entry.icon ?? TAB_ICONS[tab],
+        );
+        return tab === "Play" && inRun ? [hit, ...folders()] : [hit];
+      }
+      const pane = ownPane(entry.section);
+      if (!pane || !shows(entry.section, devTools)) return [];
+      const [section, label, icon] = pane;
+      return [page(section, { section }, trail, label, icon)];
+    });
+  });
 }
+
+/** Play's folders, as pages. */
+const folders = () =>
+  Object.entries(PLAY_FOLDERS).map(([folder, { label, icon }]) =>
+    page(
+      `Play/${folder}`,
+      { tab: "Play", folder: folder as keyof typeof PLAY_FOLDERS },
+      ["Play"],
+      label,
+      icon,
+    ),
+  );
 
 /** Goes to `place`, then reveals the control `id`. */
 const goReveal = (place: Place, id: string) => () => {
@@ -173,24 +186,30 @@ const goReveal = (place: Place, id: string) => () => {
 const topicText = (id: keyof typeof TOPICS | undefined) =>
   id && said(TOPICS[id]);
 
-/** Every setting: the schema's, by group, and the app's own fields. */
-export function settings(schema: SettingDef[], devTools: boolean): Hit[] {
+/** Every setting `mode`'s sidebar has a page for: the schema's, by group,
+ * and the app's own fields outside a run. */
+export function settings(
+  schema: SettingDef[],
+  devTools: boolean,
+  mode: Mode,
+): Hit[] {
   const icon = (section: Section) => appPane(section)?.[2] ?? ListChecks;
+  const app = lists(mode, "settings");
   return [
     ...schema
-      .filter((d) => devTools || !d.experimental)
+      .filter((d) => lists(mode, d.group) && (devTools || !d.experimental))
       .map((d) =>
         hit({
           group: "settings",
           key: d.id,
-          trail: ["Randomizer", d.group],
+          trail: [mode === "outside" ? "Global" : "Randomizer", d.group],
           title: d.label,
           icon: groupIcon(d.group),
           body: untested(d.description)[1],
           run: () => revealSetting(d),
         }),
       ),
-    ...Object.values(APP_FIELDS).map((f) =>
+    ...Object.values(app ? APP_FIELDS : {}).map((f) =>
       hit({
         group: "settings",
         key: f.id,
@@ -202,7 +221,7 @@ export function settings(schema: SettingDef[], devTools: boolean): Hit[] {
       }),
     ),
     // The first target's card stands for them all.
-    ...shown([...FIELDS, ...ADVANCED_FIELDS], devTools).map((f) =>
+    ...shown(app ? [...FIELDS, ...ADVANCED_FIELDS] : [], devTools).map((f) =>
       hit({
         group: "settings",
         key: `target/${f.key}`,

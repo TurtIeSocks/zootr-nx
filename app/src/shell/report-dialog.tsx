@@ -7,9 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
-import { crumbs } from "@/shell/nav";
+import { trailNow } from "@/shell/trail";
 import { closeReport, setReportNote, useReport } from "@/stores/report";
-import { useRoute } from "@/stores/route";
 
 /** What the zip holds, as the dialog lists it. */
 const HOLDS = [
@@ -21,10 +20,7 @@ const HOLDS = [
 ];
 
 /** The page the player is on, as the breadcrumb names it. */
-function pageNow() {
-  const { tab, section } = useRoute.getState();
-  return crumbs(tab, section).join(" / ");
-}
+const pageNow = () => trailNow().join(" / ");
 
 /** Saves the zip where the player picks, then opens the issue it goes
  * with. Nothing happens if the picker is cancelled. */

@@ -13,9 +13,10 @@ import { Find } from "@/shell/find/find";
 import { Topbar } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 import { useUi } from "@/stores/ui";
 import { checkNow } from "@/stores/update";
-import { toggleDef } from "@/test/fixtures";
+import { runRow, toggleDef } from "@/test/fixtures";
 
 vi.mock("@/stores/update", async (real) => ({
   ...(await real<typeof import("@/stores/update")>()),
@@ -71,6 +72,8 @@ test("⌘K opens it, and the top bar's button too; Esc closes it", () => {
 });
 
 test("with nothing typed it lists the recent picks still there", () => {
+  useRuns.setState({ rows: [runRow({}, { state: "started" })] });
+  useRoute.setPath("run", "fake-run");
   useUi.setPath("find.recent", [
     { group: "pages", key: "Save" },
     { group: "seeds", key: "404" },
@@ -122,4 +125,48 @@ test("Check for Updates stays open and says what it found", async () => {
   expect(checkNow).toHaveBeenCalled();
   await waitFor(() => expect(row().textContent).toContain("Up to date"));
   expect(dialog()).toBeTruthy();
+});
+
+/** The pages the search lists for `query`. */
+function pagesFor(query: string) {
+  find(query);
+  const list = screen.queryByRole("list", { name: "Pages" });
+  return list
+    ? within(list)
+        .getAllByRole("button")
+        .map((b) => b.textContent ?? "")
+    : [];
+}
+
+/** Opens run `fake-run` in the state `state`, as the saved route does. */
+function inRun(state: "new" | "started") {
+  useRuns.setState({ rows: [runRow({}, { state })], loaded: true });
+  useRoute.setPath("run", "fake-run");
+}
+
+test("outside a run it finds the Playthroughs page and the Global pages, and no run's", () => {
+  renderApp();
+  expect(pagesFor("playthroughs")).toHaveLength(1);
+  cleanup();
+  renderApp();
+  expect(pagesFor("shuffles")[0]).toMatch(/^Global › Shuffles/);
+  cleanup();
+  renderApp();
+  expect(pagesFor("save editor")).toEqual([]);
+});
+
+test("in a run not started it finds its settings pages, in a started one its tracker", () => {
+  inRun("new");
+  renderApp();
+  expect(pagesFor("shuffles")[0]).toMatch(/^Randomizer › Shuffles/);
+  cleanup();
+  renderApp();
+  expect(pagesFor("save editor")).toEqual([]);
+  cleanup();
+  inRun("started");
+  renderApp();
+  expect(pagesFor("save editor")).toHaveLength(1);
+  cleanup();
+  renderApp();
+  expect(pagesFor("shuffles")).toEqual([]);
 });

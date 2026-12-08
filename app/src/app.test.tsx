@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -14,10 +15,11 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useLive } from "@/stores/live";
 import { ROUTE, useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { openSpoiler, useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
-import { summary, toggleDef } from "@/test/fixtures";
+import { runRow, summary, toggleDef } from "@/test/fixtures";
 
 const toggle = (id: string, group: string) => toggleDef(id, { group });
 
@@ -88,6 +90,7 @@ vi.mock("@/bindings", () => ({
         },
       }),
     ),
+    runDraft: vi.fn(() => Promise.resolve({ status: "ok", data: {} })),
     runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
     appLogState: () =>
       Promise.resolve({ lines: [], file: null, unsaved: null }),
@@ -124,8 +127,26 @@ afterEach(() => {
   useUi.setPath("getStarted.dismissed", false);
 });
 
-/** The sidebar over stores holding two groups, the first drifted. */
-function sidebar() {
+const TARGET = { name: "Emu" };
+
+/** A run on the target the tests use, with its seed when it has one. */
+const run = (state: RunRow["state"], over: Partial<RunRow["run"]> = {}) =>
+  runRow(
+    { target: TARGET.name, ...over },
+    { state, seed: state === "new" ? null : seed },
+  );
+
+/** Opens `row` in the stores, as the app does with the saved route. */
+function open(row: RunRow, tab: "Play" | "Checks" | "Spoiler" = "Play") {
+  backend.runs = [row];
+  useRuns.setState({ rows: [row], loaded: true });
+  useRoute.setState({ ...ROUTE, tab, run: row.run.id });
+}
+
+/** The sidebar over stores holding two groups, the first drifted. A run is
+ * open in it when `row` is given. */
+function sidebar(row?: RunRow) {
+  if (row) open(row);
   useConfig.setPath("groups", [{ name: "General" }, { name: "Cutscenes" }]);
   useSeeds.setPath("status", { game: true, targets: [] });
   useSeeds.setPath("drift", [
@@ -150,7 +171,7 @@ test("the Live item carries a dot while recording or waiting", () => {
     ap_refresh: false,
   });
   useLive.setPath("status.state", "Waiting");
-  sidebar();
+  sidebar(run("started"));
   expect(screen.getByLabelText("waiting")).toBeTruthy();
   act(() => useLive.setPath("status.state", "Recording"));
   const live = item(/^Live/);
@@ -159,63 +180,100 @@ test("the Live item carries a dot while recording or waiting", () => {
   expect(useRoute.getState().tab).toBe("Live");
 });
 
-/** The run group's buttons, found by its heading. */
-const runItems = (heading: string) =>
-  within(screen.getByText(heading).parentElement as HTMLElement)
+/** The sidebar's buttons in order, then its group titles. */
+const labels = () =>
+  within(screen.getByRole("navigation"))
     .getAllByRole("button")
     .map((b) => b.textContent);
+const titles = () =>
+  [...screen.getByRole("navigation").querySelectorAll(".type-overline")].map(
+    (p) => p.textContent,
+  );
 
-test("Play sits alone above the run group, which holds the seed's views", () => {
-  useSeeds.setPath("history", {
-    installed: seed,
-    entries: [seed],
-    ap_refresh: false,
-  });
+const GROUPS = ["General", "Cutscenes"];
+const COSMETICS = ["Colors", "Audio"];
+
+test("outside a run the sidebar has the Playthroughs page, the Global defaults and the app", () => {
   sidebar();
-  const list = screen.getByRole("navigation");
-  expect(list.querySelector("button")?.textContent).toBe("Play");
-  expect(runItems("Installed Seed")).toEqual([
+  expect(labels()).toEqual([
+    "Playthroughs",
+    ...GROUPS,
+    "Plando",
+    ...COSMETICS,
+    "Settings",
+    "Targets",
+    "Logs",
+  ]);
+  expect(titles()).toEqual(["Global Randomizer", "Global Cosmetics", "App"]);
+  expect(item(/^Playthroughs/).getAttribute("aria-current")).toBe("page");
+});
+
+test("a run not started lists its settings, with the run's header above", () => {
+  sidebar(run("ready", { name: "Ganon's Gauntlet" }));
+  expect(labels()).toEqual([
+    "Playthroughs",
+    "Play",
+    ...GROUPS,
+    "Plando",
+    ...COSMETICS,
+    "Logs",
+  ]);
+  expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
+  expect(screen.getByText("Ganon's Gauntlet")).toBeTruthy();
+  expect(screen.getByText("Emu 1.1.1 · Ready")).toBeTruthy();
+});
+
+test("a run not started and with no seed says New, with no version", () => {
+  sidebar(run("new"));
+  expect(screen.getByText("Emu · New")).toBeTruthy();
+});
+
+test("an AP run not started drops the groups and Plando", () => {
+  sidebar(run("new", { kind: { type: "ap", file: "/a.apznx" } }));
+  expect(labels()).toEqual(["Playthroughs", "Play", ...COSMETICS, "Logs"]);
+  expect(titles()).toEqual(["Cosmetics"]);
+});
+
+test("a run started drops Randomizer, and adds the Save Editor and This Run", () => {
+  const played = Math.floor(Date.now() / 1000) - 2 * 3600;
+  sidebar(run("started", { started: played, played }));
+  expect(labels()).toEqual([
+    "Playthroughs",
+    "Play",
+    "Save Editor",
     "Checks",
     "Map",
     "Items",
     "Timeline",
     "Live",
     "Spoiler Log",
+    ...COSMETICS,
+    "Logs",
   ]);
+  expect(titles()).toEqual(["This Run", "Cosmetics"]);
+  expect(screen.getByText("Emu 1.1.1 · Played 2h ago")).toBeTruthy();
 });
 
-test("the run group is the current run whether or not the game runs", () => {
+test("the header's way back opens the Playthroughs page", () => {
+  sidebar(run("ready"));
+  fireEvent.click(item(/^Playthroughs/));
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
+});
+
+test("the header shows a dot while the run's game plays", () => {
   useSeeds.setPath("history", {
     installed: seed,
     entries: [seed],
     ap_refresh: false,
   });
-  sidebar();
-  expect(runItems("Installed Seed")).toHaveLength(6);
-  act(() => useSeeds.setPath("running", true));
-  expect(runItems("Installed Seed")).toHaveLength(6);
-});
-
-test("the run group is hidden with no seed installed", () => {
-  sidebar();
-  expect(screen.queryByText("Installed Seed")).toBeNull();
-  for (const name of [
-    /^Checks/,
-    /^Map/,
-    /^Items/,
-    /^Timeline/,
-    /^Live/,
-    /^Spoiler Log/,
-  ])
-    expect(screen.queryByRole("button", { name })).toBeNull();
+  sidebar(run("started"));
+  expect(screen.queryByLabelText("playing")).toBeNull();
   act(() =>
-    useSeeds.setPath("history", {
-      installed: seed,
-      entries: [seed],
-      ap_refresh: false,
-    }),
+    useSeeds.setPath("status.targets", [
+      { name: "Emu", app: true, mod_dir: true, running: true },
+    ]),
   );
-  expect(runItems("Installed Seed")).toHaveLength(6);
+  expect(screen.getByLabelText("playing")).toBeTruthy();
 });
 
 test("the Timeline item opens the installed seed's, not the one History opened", () => {
@@ -225,7 +283,7 @@ test("the Timeline item opens the installed seed's, not the one History opened",
     ap_refresh: false,
   });
   useShell.setPath("timeline", 3);
-  sidebar();
+  sidebar(run("started"));
   fireEvent.click(item(/^Timeline/));
   expect(useRoute.getState().tab).toBe("Timeline");
   expect(useShell.getState().timeline).toBeUndefined();
@@ -237,7 +295,7 @@ test("the Spoiler Log item opens the Spoiler tab", () => {
     entries: [seed],
     ap_refresh: false,
   });
-  sidebar();
+  sidebar(run("started"));
   fireEvent.click(item(/^Spoiler Log/));
   expect(useRoute.getState().tab).toBe("Spoiler");
   expect(item(/^Spoiler Log/).getAttribute("aria-current")).toBe("page");
@@ -246,6 +304,7 @@ test("the Spoiler Log item opens the Spoiler tab", () => {
 
 test("the Spoiler tab shows the installed seed's spoiler inline once revealed", async () => {
   backend.installed = seed;
+  open(run("started"));
   render(<App />);
   const list = await screen.findByRole("navigation");
   fireEvent.click(within(list).getByRole("button", { name: /^Spoiler Log/ }));
@@ -274,7 +333,7 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
   vi.mocked(commands.spoiler).mockClear();
   backend.installed = seed;
   backend.running = true;
-  useRoute.setPath("tab", "Spoiler");
+  open(run("started"), "Spoiler");
   render(<App />);
   const reveal = await screen.findByRole("button", {
     name: "Reveal Spoiler Log",
@@ -291,7 +350,7 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
 });
 
 test("the Spoiler tab says so with no seed installed", async () => {
-  useRoute.setPath("tab", "Spoiler");
+  open(run("started"), "Spoiler");
   render(<App />);
   expect(await screen.findByText("No seed is installed")).toBeTruthy();
 });
@@ -302,12 +361,10 @@ test("each schema group is an item, marked when it holds changes", () => {
     entries: [seed],
     ap_refresh: false,
   });
-  useChecks.setState((c) => ({ ...c, id: 7, done: 41, total: 112 }));
   useConfig.setPath("config.dev_tools", true);
   useConfig.setPath("config.test.spawn", "Map/Spot");
   sidebar();
   const list = screen.getByRole("navigation");
-  expect(within(item(/^Checks/)).getByText("41/112")).toBeTruthy();
   expect(within(item(/^General/)).getByLabelText("changed")).toBeTruthy();
   expect(within(item(/^Cutscenes/)).queryByLabelText("changed")).toBeNull();
   expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
@@ -316,6 +373,17 @@ test("each schema group is an item, marked when it holds changes", () => {
     tab: "Settings",
     section: "Cutscenes",
   });
+});
+
+test("the Checks item counts the seed's checks done", () => {
+  useSeeds.setPath("history", {
+    installed: seed,
+    entries: [seed],
+    ap_refresh: false,
+  });
+  useChecks.setState((c) => ({ ...c, id: 7, done: 41, total: 112 }));
+  sidebar(run("started"));
+  expect(within(item(/^Checks/)).getByText("41/112")).toBeTruthy();
 });
 
 test("without developer tools the sidebar has no Test setup or dev panel", () => {
@@ -338,7 +406,7 @@ test("the current page is marked", () => {
   useRoute.setPath("section", "Cutscenes");
   sidebar();
   expect(item(/^Cutscenes/).getAttribute("aria-current")).toBe("page");
-  expect(item(/^Play/).getAttribute("aria-current")).toBeNull();
+  expect(item(/^Playthroughs/).getAttribute("aria-current")).toBeNull();
 });
 
 test("clicking a group in the app opens its page", async () => {
@@ -366,6 +434,7 @@ test("a first launch shows the welcome, and Skip lands on Play for good", async 
 });
 
 test("Play shows Get started with no seed installed, ticking what's done", async () => {
+  open(run("new"));
   render(<App />);
   expect(await screen.findByText("Get Started")).toBeTruthy();
   // The mock's status has a dump, and the config a target.
@@ -375,6 +444,7 @@ test("Play shows Get started with no seed installed, ticking what's done", async
 });
 
 test("Get started stays gone once a seed was made, even uninstalled", async () => {
+  open(run("new"));
   render(<App />);
   await screen.findByText("Get Started");
   act(() =>
@@ -385,4 +455,42 @@ test("Get started stays gone once a seed was made, even uninstalled", async () =
     }),
   );
   expect(screen.queryByText("Get Started")).toBeNull();
+});
+
+test("a run deleted since the route was saved falls back to Playthroughs", async () => {
+  useRoute.setState({ ...ROUTE, tab: "Map", run: "gone" });
+  render(<App />);
+  await waitFor(() =>
+    expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null }),
+  );
+});
+
+test("a started run refuses the Randomizer pages: a saved route to one lands on Play", async () => {
+  backend.runs = [run("started")];
+  useRoute.setState({
+    ...ROUTE,
+    tab: "Settings",
+    section: "General",
+    run: "fake-run",
+  });
+  render(<App />);
+  await waitFor(() =>
+    expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "fake-run" }),
+  );
+  expect(nav().queryByRole("button", { name: /^General/ })).toBeNull();
+});
+
+test("the breadcrumb names the run, or Global outside one", async () => {
+  backend.runs = [run("started", { name: "Ganon's Gauntlet" })];
+  open(run("started", { name: "Ganon's Gauntlet" }), "Checks");
+  render(<App />);
+  const bar = async () => {
+    await screen.findByRole("button", { name: "Search" });
+    return document.querySelector("main p")?.textContent;
+  };
+  expect(await bar()).toBe("PlaythroughsGanon's GauntletChecks");
+  act(() =>
+    useRoute.setState({ ...ROUTE, tab: "Settings", section: "General" }),
+  );
+  expect(await bar()).toBe("GlobalGeneral");
 });

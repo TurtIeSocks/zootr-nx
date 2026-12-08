@@ -7,7 +7,7 @@ interface PingProps {
 }
 
 /** A pulsing ring behind a dot, for things that are live. */
-function Ping({ className }: PingProps) {
+export function Ping({ className }: PingProps) {
   return (
     <span
       aria-hidden
