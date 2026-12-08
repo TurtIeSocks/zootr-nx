@@ -141,6 +141,34 @@ impl Nso {
         Ok(image)
     }
 
+    /// `image`, laid out as [`Nso::image`] gives it (patched or not), as an
+    /// NSO whose segments are all stored plain and hashed. Keeps `file`'s
+    /// header and what lies before its first segment (the module name),
+    /// rewriting only the flags and each segment's file offset, stored size
+    /// and hash. The segments follow in the header's order.
+    pub fn plain(&self, file: &[u8], image: &[u8]) -> Result<Vec<u8>> {
+        let start = self.segments.iter().map(|s| s.offset as usize).min();
+        let start = start.filter(|&s| s >= HEADER).unwrap_or(HEADER);
+        let (name, name_size) = (u32_at(file, 0x1C), u32_at(file, 0x2C));
+        if name_size != 0 && u64::from(name) + u64::from(name_size) > start as u64 {
+            return Err(corrupt("the module name lies past the header's end"));
+        }
+        let mut out = file[..start].to_vec();
+        let flags = (self.flags & !(0b111 | ZBIC)) | 0b111 << 3;
+        put_u32(&mut out, 0x0C, flags);
+        for (i, s) in self.segments.iter().enumerate() {
+            let bytes = (image.get(s.address as usize..))
+                .and_then(|b| b.get(..s.size as usize))
+                .ok_or_else(|| corrupt(format!("{} segment past the image", SEGMENTS[i])))?;
+            let at = u32::try_from(out.len()).map_err(|_| corrupt("an NSO over 4 GiB"))?;
+            put_u32(&mut out, 0x10 + 0x10 * i, at);
+            put_u32(&mut out, 0x60 + 4 * i, s.size);
+            out[0xA0 + 0x20 * i..][..0x20].copy_from_slice(&Sha256::digest(bytes));
+            out.extend_from_slice(bytes);
+        }
+        Ok(out)
+    }
+
     /// Where MOD0 is in `image`, as text's second word names it.
     pub fn mod0(&self, image: &[u8]) -> Result<u32> {
         let text = self.segments[0].address;
@@ -155,6 +183,10 @@ impl Nso {
             _ => Err(corrupt(format!("no MOD0 at {at:#x}"))),
         }
     }
+}
+
+fn put_u32(b: &mut [u8], at: usize, v: u32) {
+    b[at..at + 4].copy_from_slice(&v.to_le_bytes());
 }
 
 /// A build ID in hex, trailing zeros left out: how exefs patches and
@@ -232,6 +264,66 @@ mod tests {
         let nso = Nso::parse(&file).unwrap();
         assert_eq!(nso.segments[1].compression, Compression::Zbic);
         assert_eq!(&nso.image(&file).unwrap()[0x10..0x16], b"ababab");
+    }
+
+    /// `file` with `name` put between its header and its segments, as the
+    /// module name the header points at.
+    fn named(file: &[u8], name: &[u8]) -> Vec<u8> {
+        let mut out = file[..HEADER].to_vec();
+        for i in 0..3 {
+            let at = 0x10 + 0x10 * i;
+            let moved = u32_at(&out, at) + name.len() as u32;
+            put_u32(&mut out, at, moved);
+        }
+        put_u32(&mut out, 0x1C, HEADER as u32);
+        put_u32(&mut out, 0x2C, name.len() as u32);
+        out.extend_from_slice(name);
+        out.extend_from_slice(&file[HEADER..]);
+        out
+    }
+
+    #[test]
+    fn plain_writes_the_image_back_stored_plain_and_hashed() {
+        // rodata as LZ4 ("ababab"), the rest plain, none hashed.
+        let lz4: &[u8] = &[0x20, b'a', b'b', 2, 0, 0x00];
+        let file = named(&build(0b010, [TEXT, lz4, b"data"], [12, 6, 4]), b"main\0");
+        let nso = Nso::parse(&file).unwrap();
+        let mut image = nso.image(&file).unwrap();
+        image[0x10] = b'z';
+
+        let plain = nso.plain(&file, &image).unwrap();
+        let back = Nso::parse(&plain).unwrap();
+        for s in &back.segments {
+            assert_eq!(s.compression, Compression::None);
+            assert!(s.sha256.is_some());
+        }
+        assert_eq!(
+            back.image(&plain).unwrap(),
+            image,
+            "hashes check, the patch kept"
+        );
+        assert_eq!(&plain[HEADER..HEADER + 5], b"main\0", "the module name");
+
+        // Only the flags, file offsets, stored sizes and hashes change.
+        let changed = |at: usize| {
+            at / 4 == 0x0C / 4
+                || [0x10, 0x20, 0x30].contains(&(at & !3))
+                || (0x60..0x6C).contains(&at)
+                || (0xA0..HEADER).contains(&at)
+        };
+        for at in (0..HEADER).filter(|&at| !changed(at)) {
+            assert_eq!(plain[at], file[at], "header byte {at:#x}");
+        }
+        assert_eq!(back.flags, 0b111_000);
+        assert_eq!(back.build_id, nso.build_id);
+        assert_eq!(back.bss, nso.bss);
+    }
+
+    #[test]
+    fn plain_refuses_an_image_short_of_the_segments() {
+        let file = build(0, [TEXT, b"ro", b"data"], [12, 2, 4]);
+        let nso = Nso::parse(&file).unwrap();
+        assert!(nso.plain(&file, &[0; 0x22]).is_err());
     }
 
     #[test]
