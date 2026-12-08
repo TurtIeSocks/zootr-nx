@@ -130,6 +130,7 @@ pub const OPTIONS: &[&str] = &[
     "full-wallets",
     "shuffle-lift",
     "shuffle-swim",
+    "shuffle-jump",
     "magic-with-first-item",
     "logic",
     "starting-age",
@@ -147,6 +148,9 @@ pub const OPTIONS: &[&str] = &[
     "no-tutorials",
     "no-pickup-texts",
     "hints",
+    "trick-no-lens",
+    "trick-no-goron-tunic",
+    "trick-no-zora-tunic",
 ];
 
 /// Settings the world offers together as one AP option, a list.
@@ -225,7 +229,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("shuffle-jump", Later(ROCS_FEATHER)),
     ("shop-price-low", Later(PRICES)),
     ("shop-price-high", Later(PRICES)),
     ("shop-price-weight-free", Later(PRICES)),
@@ -247,9 +250,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     ("merchant-price-weight-adult", Later(PRICES)),
     ("merchant-price-weight-giant", Later(PRICES)),
     ("merchant-prices-affordable", Later(PRICES)),
-    ("trick-no-lens", Later(TRICKS)),
-    ("trick-no-goron-tunic", Later(TRICKS)),
-    ("trick-no-zora-tunic", Later(TRICKS)),
     ("shuffle-dungeon-entrances", Later(RULES)),
     ("shuffle-overworld-entrances", Later(RULES)),
     ("shuffle-spawns", Later(RULES)),
@@ -283,11 +283,6 @@ const KEYS: &str = "keys";
 const PRICES: &str = "price ranges";
 /// Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
-/// Pro's tricks, each a logic word the world's rules would read.
-const TRICKS: &str = "tricks";
-/// Roc's Feather's logic word, once every overworld area's jumps ask for
-/// it.
-const ROCS_FEATHER: &str = "Roc's Feather";
 /// Where a map or compass copy may land, which every check row's forbid list
 /// would have to carry per seed.
 const REGIONS: &str = "location item rules";

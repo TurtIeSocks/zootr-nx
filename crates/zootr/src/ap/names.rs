@@ -155,6 +155,7 @@ const ITEMS: &[(&Name, &str)] = &[
     (item::QUIVER_LARGE, "Biggest Quiver"),
     (item::RANGE_BOW, "Fairy Bow"),
     (item::RANGE_SLING_SHOT, "Fairy Slingshot"),
+    (crate::rocs_feather::FEATHER, "Roc's Feather"),
     (crate::bronze_scale::SCALE, "Bronze Scale"),
     (item::SCALE_SILVER, "Silver Scale"),
     (item::SCALE_GOLD, "Golden Scale"),

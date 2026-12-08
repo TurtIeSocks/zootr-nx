@@ -98,6 +98,7 @@ beggar = true
 fishermans-hat = true
 shuffle-lift = true
 shuffle-swim = true
+shuffle-jump = true
 # At its widest off: the Magic Meter pooled, its line at full length.
 magic-with-first-item = false
 logic = "glitchless"
@@ -116,6 +117,9 @@ clock = true
 no-tutorials = true
 no-pickup-texts = true
 hints = "always"
+trick-no-lens = true
+trick-no-goron-tunic = true
+trick-no-zora-tunic = true
 skipped-cutscenes = ["skip-intro", "skip-kokiri"]
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",
