@@ -305,8 +305,8 @@ inside-ganons-castle	room-08-shadow-trial-room: check 1281722240804523266	looser
 inside-ganons-castle	room-08-shadow-trial-room: check 15694138656577583423	looser	enemies
 inside-ganons-castle	room-08-shadow-trial-room: check 18277713685010400796	stricter	hazards
 inside-ganons-castle	room-08-shadow-trial-room: check 3176226373531822041	looser	enemies
-inside-ganons-castle	room-08-shadow-trial-room: flag #2bd3636f	looser	reach
-inside-ganons-castle	room-08-shadow-trial-room: flag #7126a506	looser	reach
+inside-ganons-castle	room-08-shadow-trial-room: flag #2bd3636f	looser	enemies
+inside-ganons-castle	room-08-shadow-trial-room: flag #7126a506	looser	enemies
 inside-ganons-castle	room-10-fire-trial-room: flag #7a447d5e	looser	hazards
 inside-ganons-castle	room-10-fire-trial-room: link to 11 by Jump	looser	hazards
 inside-ganons-castle	room-10-fire-trial-room: link to 11 by Walk	looser	hazards
