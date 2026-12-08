@@ -56,15 +56,17 @@ evidence = [
 ]
 
 # The coffin room (3) lies past the west end's flooded pit, under a gate:
-# Link dives under it and climbs the mesh wall to the room's door. Derive
-# walks the pit's floor as one part with the room.
+# once Zelda's Lullaby drains the water, Link dives under it and climbs
+# the mesh wall to the room's door. Derive walks the pit's floor as one
+# part with the room.
 [[link]]
 to = 3
-needs = "dive"
+needs = "zeldas-lullaby and dive"
 via = "walk"
-why = "the coffin room's door stands over a flooded pit Link dives across, then a mesh wall he climbs"
-guess = true
+why = "the coffin room's door stands past a barred gate over a flooded pit: with the water drained Link dives under the bars, then climbs a mesh wall"
 evidence = [
+    "playtest 2026-12-07, a slot, child with the Bronze Scale, the water up: Link stopped at the closed barred gate by the west ledge (-23.6, 100.0, -15.3)",
+    "playtest 2026-12-07, a slot, the same set: the only pool at the gate (surface y 99, floor about 94) ends at the bars, which run down into the water; swimming and diving into them moved Link 0 m, and his dive goes about 2.3 m down",
     "guides: dive under the gate and climb the mesh wall (raw/ign/bottom-of-the-well.md:171, after Zelda's Lullaby; raw/polygon/bottom-of-the-well.md:69 and raw/nintendolife/bottom-of-the-well.md:99, with no Lullaby; raw/game8/bottom-of-the-well.md:160 swims)",
     "Ship: the crypt behind the moat on the lowered water and a climb, or the Bronze Scale (RR_BOTW_BEHIND_MOAT); only IGN drains the water first, and it still dives",
     "logic explain bottom-of-the-well --at=-54,100,-15 puts the coffin room and the pit in one part (505): no swim in the graph",

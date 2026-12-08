@@ -23,11 +23,13 @@ evidence = [
 [[link]]
 from = "-4.7,104.64,43.6"
 to = "-4.7,120.98,42.2"
-needs = "always"
-via = "climb"
-why = "the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+needs = "longshot"
+via = "longshot"
+why = "the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
 guess = true
 evidence = [
+    "playtest 2026-12-07, a slot, adult with no Hookshot or Longshot: the ladder's bottom rung hangs 3.0 m over the floor below it, with no hold from below; the planner found no way to it on foot from the village or Dampe's tunnel; from the ladder's foot, its climb, the stairs and the grate floor reach the chest on foot",
+    "guide: IGN bottom-of-the-well.md:33-35, Hookshot the vines on the potion shop roof, then Longshot to the ladder",
     "game data: the windmill ladder (placement 5561268801915069863) stands at -5.4, 117.9, 42.7, between the windmill's floor (y 104.6, part b at -4.7, 104.64, 43.6) and the gallery's lowest floor (part q at -4.7, 120.98, 42.2); logic explain puts the floors at y 120.9, 124.3 and 130.1 around the ladder and the chest (5.6, 130.2, 41.4) in that one part",
     "the child's map gets its own climbs from the derive; this ladder has no arc in the adult's navmesh",
 ]

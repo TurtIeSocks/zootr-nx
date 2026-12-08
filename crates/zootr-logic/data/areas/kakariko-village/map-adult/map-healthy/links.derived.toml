@@ -79,9 +79,9 @@ guess = true
 [[link]]
 from = "b"
 to = "q"
-needs = "always"
-via = "climb"
-why = "confirmed: the ladder inside the windmill's door climbs from its floor to the upper gallery, which runs up to the chest's floor"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
 guess = true
 
 [[link]]
