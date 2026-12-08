@@ -1,25 +1,33 @@
-//! Report a bug: the zip the dialog saves.
+//! Report a bug: the zip the dialog saves, about the app or about a run.
 
 use std::path::PathBuf;
 
 use tauri::AppHandle;
 use zootr::history::History;
 use zootr::platform;
+use zootr::playthroughs::Runs;
 use zootr::report_bundle::{self, Input};
 
 use crate::{Res, app_log, blocking};
 
-/// The report's file name: the installed seed's name, or the app's.
+/// The report's file name: run `run`'s name, else the installed seed's,
+/// else the app's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn report_name() -> String {
-    let seed = History::load()
-        .ok()
-        .and_then(|h| Some(h.installed_entry().ok()?.label.name.clone()));
-    report_bundle::file_name(seed.as_deref())
+pub(crate) fn report_name(run: Option<String>) -> String {
+    let name = match run {
+        Some(id) => Runs::load()
+            .ok()
+            .and_then(|runs| Some(runs.get(&id).ok()?.name.clone())),
+        None => History::load()
+            .ok()
+            .and_then(|h| Some(h.installed_entry().ok()?.label.name.clone())),
+    };
+    report_bundle::file_name(name.as_deref())
 }
 
-/// Saves the report zip at `path`, then shows it in the file browser.
+/// Saves the report zip at `path`, about run `run` when given, then shows
+/// it in the file browser.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn report_save(
@@ -27,16 +35,15 @@ pub(crate) async fn report_save(
     path: PathBuf,
     page: String,
     note: String,
+    run: Option<String>,
 ) -> Res<()> {
     let version = app.package_info().version.to_string();
     blocking(move || {
-        let input = Input::current(
-            version,
-            env!("ZNX_COMMIT").into(),
-            page,
-            note,
-            app_log::current_file(),
-        )?;
+        let commit = env!("ZNX_COMMIT").into();
+        let input = match run {
+            Some(id) => Input::for_run(version, commit, page, note, &id)?,
+            None => Input::current(version, commit, page, note, app_log::current_file())?,
+        };
         report_bundle::write(&input, &path)?;
         // The zip is saved: failing to show it isn't a failure to save.
         if platform::reveal(&path).is_err() {

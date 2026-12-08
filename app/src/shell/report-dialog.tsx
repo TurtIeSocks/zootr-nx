@@ -29,7 +29,7 @@ function pageNow() {
 /** Saves the zip where the player picks, then opens the issue it goes
  * with. Nothing happens if the picker is cancelled. */
 async function send(note: string) {
-  const name = await commands.reportName();
+  const name = await commands.reportName(null);
   const dir = await downloadDir().catch(() => undefined);
   const path = await save({
     defaultPath: dir ? await join(dir, name) : name,
@@ -37,7 +37,7 @@ async function send(note: string) {
   });
   if (!path) return;
   const page = pageNow();
-  await call(commands.reportSave(path, page, note));
+  await call(commands.reportSave(path, page, note, null));
   closeReport();
   await openIssue((v) => reportUrl(note, page, v));
 }

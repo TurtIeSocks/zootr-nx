@@ -14,6 +14,7 @@ use crate::config::{Config, home};
 use crate::game::Release;
 use crate::history::History;
 use crate::logging;
+use crate::playthroughs::{self, Runs};
 
 /// A log over this many bytes keeps its last this many.
 pub const LOG_TAIL: u64 = 5 * 1024 * 1024;
@@ -40,7 +41,10 @@ pub struct Seed {
 pub struct Input {
     pub version: String,
     pub commit: String,
-    /// The picked target's name and game build. Never its paths.
+    /// The run's name, for a run's report.
+    pub run: Option<String>,
+    /// The picked target's name and game build, or the run's. Never its
+    /// paths.
     pub target: Option<(String, Option<Release>)>,
     /// The page the player was on.
     pub page: String,
@@ -93,17 +97,80 @@ impl Input {
 
     fn installed_seed() -> Result<Option<Seed>> {
         let history = History::load()?;
-        if history.installed().id.is_none() {
-            return Ok(None);
+        (history.installed().id)
+            .map(|id| Seed::of(&history, id))
+            .transpose()
+    }
+
+    /// What run `id` gives: its target, its seed, its logs folder and its
+    /// save where it is now. A part that can't be read goes in `problems`
+    /// and the rest still gets in.
+    pub fn for_run(
+        version: String,
+        commit: String,
+        page: String,
+        note: String,
+        id: &str,
+    ) -> Result<Self> {
+        let input = Self {
+            version,
+            commit,
+            page,
+            note,
+            home: home(),
+            ..Self::default()
+        };
+        let config = Config::load()?;
+        let runs = Runs::load()?;
+        let (history, problem) = match History::load() {
+            Ok(h) => (h, None),
+            Err(e) => (History::default(), Some(format!("the history: {e:#}"))),
+        };
+        let mut input = input.with_run(&config, &runs, &history, id)?;
+        input.problems.extend(problem);
+        Ok(input)
+    }
+
+    /// This report made about run `id` of `runs`.
+    fn with_run(
+        mut self,
+        config: &Config,
+        runs: &Runs,
+        history: &History,
+        id: &str,
+    ) -> Result<Self> {
+        let run = runs.get(id)?;
+        let target = (config.targets.iter()).find(|t| t.name == run.target);
+        self.run = Some(run.name.clone());
+        self.target = Some((run.target.clone(), target.and_then(|t| t.release)));
+        self.logs = runs.logs(id)?;
+        let app = self.logs.join(playthroughs::APP_LOG);
+        self.app_log = app.is_file().then_some(app);
+        match runs.save_now(config, id) {
+            Ok(dir) => self.save_dir = Some(dir),
+            Err(e) => self.problems.push(format!("the run's save: {e:#}")),
         }
-        let entry = history.installed_entry()?;
-        Ok(Some(Seed {
+        if let Some(seed) = run.seed_id() {
+            match Seed::of(history, seed) {
+                Ok(seed) => self.seed = Some(seed),
+                Err(e) => self.problems.push(format!("the run's seed: {e:#}")),
+            }
+        }
+        Ok(self)
+    }
+}
+
+impl Seed {
+    /// History entry `id`'s seed.
+    fn of(history: &History, id: u32) -> Result<Self> {
+        let entry = history.get(id)?;
+        Ok(Self {
             name: entry.label.name.clone(),
             share: crate::share::encode(entry.brief.seed, &entry.settings, &entry.extras),
             settings: serde_json::to_value(&entry.settings)?,
             extras: serde_json::to_value(&entry.extras)?,
-            spoiler: serde_json::to_value(history.installed_report()?)?,
-        }))
+            spoiler: serde_json::to_value(history.report(id)?)?,
+        })
     }
 }
 
@@ -178,6 +245,9 @@ fn summary(input: &Input) -> String {
             std::env::consts::ARCH
         ),
     ];
+    if let Some(run) = &input.run {
+        lines.push(format!("- Run: {run}"));
+    }
     if let Some((name, release)) = &input.target {
         let game = release.map_or("any build", Release::name);
         lines.push(format!("- Target: {name}, game {game}"));
@@ -186,6 +256,8 @@ fn summary(input: &Input) -> String {
     if let Some(seed) = &input.seed {
         lines.push(format!("- Seed: {}", seed.name));
         lines.push(format!("- Share: {}", seed.share));
+    } else if input.run.is_some() {
+        lines.push("- Seed: none yet".to_owned());
     } else {
         lines.push("- Seed: none installed".to_owned());
     }
@@ -409,6 +481,105 @@ mod tests {
         let md = read(&out, "report.md");
         assert!(md.contains("see ~/x"));
         assert!(!md.contains(&home));
+    }
+
+    /// A temp root with `FakeTarget` on 1.1.1, its runs and its history.
+    fn runs(root: &Path) -> (Config, Runs, History) {
+        let config = Config {
+            targets: vec![crate::config::Target {
+                release: Some(Release::V111),
+                ..crate::config::tests::target("FakeTarget", None)
+            }],
+            ..Default::default()
+        };
+        let runs = Runs::empty(&root.join("playthroughs"));
+        let history = History::load_from(root.join("history")).unwrap();
+        (config, runs, history)
+    }
+
+    fn new_run(config: &Config, runs: &mut Runs, name: &str) -> String {
+        let kind = crate::playthroughs::Kind::Standard;
+        (runs.create(config, "FakeTarget", name, "", kind))
+            .unwrap()
+            .id
+            .clone()
+    }
+
+    #[test]
+    fn a_runs_report_packs_its_seed_logs_and_save() {
+        let root = scratch::dir("zootr-report-run");
+        let (config, mut runs, mut history) = runs(&root);
+        let id = new_run(&config, &mut runs, "Fake run");
+        let report = crate::history::tests::report(5);
+        let seed = (history.add(
+            Default::default(),
+            Default::default(),
+            Default::default(),
+            report,
+        ))
+        .id;
+        runs.get_mut(&id).unwrap().seed = Some(seed.to_string());
+        let logs = runs.logs(&id).unwrap();
+        put(&logs.join(playthroughs::APP_LOG), b"run line\n");
+        put(&logs.join("generate-2026-01-01-000000.log"), b"built\n");
+        put(
+            &root.join("logs/app-2026-01-01-000000.log"),
+            b"another run\n",
+        );
+        put(
+            &root.join("logs/generate-2026-02-01-000000.log"),
+            b"other\n",
+        );
+        let save = runs.save_dir(runs.get(&id).unwrap());
+        put(&save.join("slot_00/progress.sav"), b"slot");
+        let base = Input {
+            logs: root.join("logs"),
+            ..Input::default()
+        };
+        let input = base.with_run(&config, &runs, &history, &id).unwrap();
+        let out = root.join("out.zip");
+        write(&input, &out).unwrap();
+        assert_eq!(
+            names(&out),
+            [
+                "logs/app.log",
+                "logs/generate-2026-01-01-000000.log",
+                "report.md",
+                "save/slot_00/progress.sav",
+                "settings.json",
+                "spoiler.json",
+            ]
+        );
+        assert_eq!(read(&out, "logs/app.log"), "run line\n");
+        let md = read(&out, "report.md");
+        assert!(md.contains("- Run: Fake run"), "{md}");
+        assert!(md.contains("Target: FakeTarget, game 1.1.1"), "{md}");
+        let spoiler: Value = serde_json::from_str(&read(&out, "spoiler.json")).unwrap();
+        assert_eq!(
+            spoiler,
+            serde_json::to_value(history.report(seed).unwrap()).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_run_with_no_seed_yet_reports_no_seed() {
+        let root = scratch::dir("zootr-report-run-new");
+        let (config, mut runs, history) = runs(&root);
+        let id = new_run(&config, &mut runs, "");
+        let input = Input::default()
+            .with_run(&config, &runs, &history, &id)
+            .unwrap();
+        assert!(input.seed.is_none() && input.app_log.is_none());
+        let md = summary(&input);
+        assert!(
+            md.contains("- Run: Run 1") && md.contains("- Seed: none yet"),
+            "{md}"
+        );
+        assert!(
+            Input::default()
+                .with_run(&config, &runs, &history, "0")
+                .is_err()
+        );
     }
 
     #[test]
