@@ -27,6 +27,9 @@ pub struct Hook {
     /// out, the exefs patch's `@nsobid`, so a build these offsets weren't
     /// found in never loads either.
     pub id: [u8; 32],
+    /// Where `main`'s build ID note holds [`Hook::note`], from the start of
+    /// `main`: the live tools read it to tell which build is running.
+    pub id_at: u32,
     /// Its code, packed into the rooms by `build.rs`.
     linked: Linked,
 }
@@ -57,6 +60,7 @@ static HOOKS: [Hook; 2] = [
             0x33, 0xfa, 0x6c, 0x2c, 0x23, 0x84, 0x82, 0x82, 0xa7, 0x7e, 0x8b, 0x88, 0xa0, 0xa9,
             0x3f, 0x48, 0x87, 0xc5, 0x59, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ],
+        id_at: 0x47e_8240,
         linked: include!(concat!(env!("OUT_DIR"), "/v65536/rooms.rs")),
     },
     Hook {
@@ -66,6 +70,7 @@ static HOOKS: [Hook; 2] = [
             0xe0, 0xf3, 0xcc, 0xfa, 0xf5, 0x00, 0x65, 0xae, 0x4e, 0xa0, 0x1e, 0xb5, 0xae, 0xb1,
             0x3b, 0x1a, 0x45, 0xda, 0x33, 0x48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ],
+        id_at: 0x484_c06c,
         linked: include!(concat!(env!("OUT_DIR"), "/v131072/rooms.rs")),
     },
 ];
@@ -128,6 +133,12 @@ impl Hook {
     /// Every build's hook.
     pub fn all() -> &'static [Self] {
         &HOOKS
+    }
+
+    /// The build ID as `main`'s note holds it: [`Hook::id`] without the
+    /// header's zero padding.
+    pub fn note(&self) -> &[u8] {
+        &self.id[..20]
     }
 
     /// The calls and hooked functions, each branching to its hook entry.
@@ -739,6 +750,17 @@ mod tests {
             for (name, hash) in pins(h) {
                 println!("pin {} {name} {hash:016x}", h.release.name());
             }
+        }
+    }
+
+    #[test]
+    fn each_build_names_where_its_id_lies() {
+        for h in Hook::all() {
+            let Some((_, main)) = crate::game::dumped_main(h.release) else {
+                return;
+            };
+            let at = h.id_at as usize;
+            assert_eq!(&main[at..at + 20], h.note(), "{}", h.release.name());
         }
     }
 

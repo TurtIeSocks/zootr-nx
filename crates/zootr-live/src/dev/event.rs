@@ -162,13 +162,12 @@ impl<M: Memory> Dev<M> {
 mod tests {
     use std::mem::offset_of;
 
-    use zootr_hook::{MAILBOX, Mailbox, NAME};
+    use zootr_hook::{Mailbox, NAME};
 
     use super::*;
     use crate::dev::tests::hooked_with;
     use crate::game::dev_dump;
     use crate::known::scene;
-    use crate::patch;
 
     fn names() -> BTreeSet<String> {
         ["FakeEvent_0010", "FakeEvent_0020"]
@@ -181,7 +180,7 @@ mod tests {
         // The events slot points at a manager with no event list yet,
         // which reads as an event playing.
         let dev = hooked_with(|main| {
-            let slot = main + u64::from(patch::OFFSETS.got.events);
+            let slot = main.at(main.build.got.events);
             vec![
                 (slot, 0x20_0000u64.to_le_bytes().into()),
                 (0x20_0000, vec![0; 8]),
@@ -190,7 +189,7 @@ mod tests {
         let started = (dev.played("Zzz_FakeEvent", || Ok(Arc::new(names())))).unwrap();
         assert!(started.started);
         assert!(started.like.is_empty());
-        let mail = dev.main + u64::from(MAILBOX) + offset_of!(Mailbox, map) as u64;
+        let mail = dev.mailbox() + offset_of!(Mailbox, map) as u64;
         let sent = dev.game.read(mail, NAME).unwrap();
         assert!(sent.starts_with(b"Zzz_FakeEvent\0"));
     }

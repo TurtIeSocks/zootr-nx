@@ -5,8 +5,8 @@ use std::fmt;
 
 use anyhow::{Context, Result};
 
-use super::Memory;
 use super::actors::actors;
+use super::{Main, Memory};
 
 /// Where Link's actor keeps his components, and where among them his
 /// movement component and his restart point sit.
@@ -61,8 +61,8 @@ fn f32s<const N: usize>(mem: &impl Memory, at: u64) -> Result<[f32; N]> {
     }))
 }
 
-/// Read Link's swim state, `main` being where `main` loads.
-pub fn swim(mem: &impl Memory, main: u64) -> Result<Swim> {
+/// Read Link's swim state.
+pub fn swim(mem: &impl Memory, main: Main) -> Result<Swim> {
     let actor = (actors(mem, main)?.into_iter())
         .find(|a| a.name.starts_with("Player_"))
         .context("no Player_ actor: Link isn't in play")?

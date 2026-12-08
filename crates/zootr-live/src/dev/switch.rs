@@ -4,7 +4,9 @@
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use zootr_hook::{SWITCHES, overlay, switches};
+use std::mem::offset_of;
+
+use zootr_hook::{Shared, overlay, switches};
 
 use super::Dev;
 use crate::live::{self, Memory};
@@ -51,14 +53,16 @@ pub struct Stick {
 impl<M: Memory> Dev<M> {
     /// The dev switches the hook holds.
     pub fn switches(&self) -> Result<Switches> {
-        let word = self.game.u32(self.main + u64::from(SWITCHES))?;
+        let word = self
+            .game
+            .u32(self.main.shared(offset_of!(Shared, switches)))?;
         Ok(Switches::from_word(word))
     }
 
     /// Turn the dev switches on or off. The hook reads them on Link's
     /// next update. The minimap's bit, in the same word, stays as it is.
     pub fn set_switches(&self, switches: Switches) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
+        let at = self.main.shared(offset_of!(Shared, switches));
         let keep = self.game.u32(at)? & switches::HIDE_MINIMAP;
         self.game.write(at, &(switches.word() | keep).to_le_bytes())
     }
@@ -66,7 +70,7 @@ impl<M: Memory> Dev<M> {
     /// The left stick's clicks, as the hook counts them for the app's
     /// overlays.
     pub fn stick(&self) -> Result<Stick> {
-        let word = self.game.u32(self.main + u64::from(overlay::STICK))?;
+        let word = self.game.u32(self.main.shared(offset_of!(Shared, stick)))?;
         Ok(Stick {
             clicks: word & !overlay::HELD,
             held: word & overlay::HELD != 0,
@@ -79,7 +83,7 @@ impl<M: Memory> Dev<M> {
     /// nothing, while the Randomizer tab's page holds the controller: it's
     /// the game's own.
     pub fn take(&self, buttons: u32) -> Result<bool> {
-        let at = self.main + u64::from(overlay::TAKES);
+        let at = self.main.shared(offset_of!(Shared, takes));
         let now = self.game.u32(at)?;
         if now != 0 && now & overlay::BY_APP == 0 {
             return Ok(false);
@@ -97,13 +101,13 @@ impl<M: Memory> Dev<M> {
     /// The buttons held as the controller last read while any were taken,
     /// in `nn::hid`'s bit order, the stick's leans among them.
     pub fn held(&self) -> Result<u32> {
-        self.game.u32(self.main + u64::from(overlay::HELD_BUTTONS))
+        self.game.u32(self.main.shared(offset_of!(Shared, held)))
     }
 
     /// Hide the game's minimap (in any seed, held on Link's update) for
     /// the app's own, or show it again.
     pub fn hide_minimap(&self, hide: bool) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
+        let at = self.main.shared(offset_of!(Shared, switches));
         let word = self.game.u32(at)?;
         let next = match hide {
             true => word | switches::HIDE_MINIMAP,
@@ -123,7 +127,7 @@ impl<M: Memory> Dev<M> {
 
     /// Drop Link's hearts to zero on his next update, as a last hit would.
     pub fn kill(&self) -> Result<()> {
-        let at = self.main + u64::from(SWITCHES);
+        let at = self.main.shared(offset_of!(Shared, switches));
         let word = self.game.u32(at)? | switches::KILL;
         self.game.write(at, &word.to_le_bytes())
     }
@@ -132,32 +136,41 @@ impl<M: Memory> Dev<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dev::tests::fake_main;
+    use crate::game::Release;
     use crate::live::tests::Fake;
-    use crate::patch;
 
-    /// A dev over a fake game holding the hook's whole shared page.
+    /// A dev over a fake game, built as `release`, holding the hook's whole
+    /// shared page.
+    fn shared_on(release: Release) -> Dev<Fake> {
+        let main = fake_main(release);
+        let page = vec![0; size_of::<Shared>()];
+        Dev::unchecked(Fake::new(vec![(main.shared(0), page)]), main)
+    }
+
     fn shared() -> Dev<Fake> {
-        let main = 0x10_0000;
-        let page = main + u64::from(zootr_hook::LIST);
-        let fake = Fake::new(vec![(page, vec![0; size_of::<zootr_hook::Shared>()])]);
-        Dev {
-            game: fake,
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        }
+        shared_on(Release::V111)
     }
 
     #[test]
     fn the_dev_switches_leave_the_minimap_hidden() {
-        let dev = shared();
+        for release in [Release::V100, Release::V111] {
+            the_dev_switches_on(release);
+        }
+    }
+
+    fn the_dev_switches_on(release: Release) {
+        let dev = shared_on(release);
         dev.hide_minimap(true).unwrap();
         dev.set_switches(Switches {
             health: true,
             ..Switches::default()
         })
         .unwrap();
-        let word = dev.game.u32(dev.main + u64::from(SWITCHES)).unwrap();
+        let word = dev
+            .game
+            .u32(dev.main.shared(offset_of!(Shared, switches)))
+            .unwrap();
         assert_eq!(word, switches::HEALTH | switches::HIDE_MINIMAP);
         assert!(dev.switches().unwrap().health);
     }
@@ -165,7 +178,7 @@ mod tests {
     #[test]
     fn the_app_takes_marked_and_leaves_the_pages_take_alone() {
         let dev = shared();
-        let at = dev.main + u64::from(overlay::TAKES);
+        let at = dev.main.shared(offset_of!(Shared, takes));
         assert!(dev.take(0b11).unwrap());
         assert_eq!(dev.game.u32(at).unwrap(), 0b11 | overlay::APP_BITS);
         // A read spent some of the lease: the next take renews it.
@@ -184,7 +197,7 @@ mod tests {
     #[test]
     fn the_stick_word_reads_as_clicks_and_held() {
         let dev = shared();
-        let at = dev.main + u64::from(overlay::STICK);
+        let at = dev.main.shared(offset_of!(Shared, stick));
         dev.game
             .write(at, &(3 | overlay::HELD).to_le_bytes())
             .unwrap();

@@ -12,13 +12,14 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
 use zootr_hook::rescue::ARRIVAL;
-use zootr_hook::{Ask, GUARD, MAILBOX, Mailbox, NAME, Notice, Outcome, switches, traps};
+use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared, switches};
 
 use crate::ammo;
 use crate::checks::Swap;
+use crate::game::Release;
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, item, scene};
-use crate::live::{self, Game, Memory};
+use crate::live::{self, Game, Main, Memory};
 use crate::patch;
 
 pub mod aged;
@@ -220,7 +221,7 @@ fn names(texts: [&str; 3]) -> Result<Vec<u8>> {
 pub struct Dev<M = Game> {
     game: M,
     global: u64,
-    main: u64,
+    main: Main,
     /// Held while a request is in the mailbox: the app asks from several
     /// threads (the maps' polls, the dev panel), and two at once would
     /// each count the other's answer as theirs.
@@ -229,30 +230,42 @@ pub struct Dev<M = Game> {
 
 impl Dev<Game> {
     pub fn new(game: Game) -> Result<Self> {
-        let global = game.global();
-        Self::with(game, global)
+        let (global, release) = (game.global(), game.release());
+        Self::with(game, global, release)
     }
 }
 
 impl<M: Memory> Dev<M> {
-    /// The game in `game`, whose GameData global is at `global`.
-    pub fn with(game: M, global: u64) -> Result<Self> {
+    /// The game in `game`, built as `release`, whose GameData global is at
+    /// `global`.
+    pub fn with(game: M, global: u64, release: Release) -> Result<Self> {
+        let hook = patch::Hook::of(release);
         // The GameData global sits at a fixed place in `main`.
-        let main = global - u64::from(patch::OFFSETS.got.gamedata);
-        let hook = patch::Hook::of(crate::game::Release::V111);
-        let (at, _) = (hook.into_hook(patch::OFFSETS.entries.link_update))
+        let main = Main::new(global - u64::from(hook.build.got.gamedata), release);
+        let (at, _) = (hook.into_hook(hook.build.entries.link_update))
             .context("Link's update has no hook")?;
         let want = hook.site(at).context("Link's update has no hook site")?;
         ensure!(
-            game.read(main + u64::from(at), want.len())? == want,
-            "the dev panel's hook isn't in the game. Reinstall the seed, then restart the game"
+            game.read(main.at(at), want.len())? == want,
+            "the dev panel's hook isn't in this {} game. Reinstall the seed, then restart the game",
+            release.name()
         );
-        Ok(Self {
+        Ok(Self::unchecked(game, main))
+    }
+
+    /// The game in `game` with `main` at `main`, its hook taken on trust.
+    fn unchecked(game: M, main: Main) -> Self {
+        Self {
             game,
-            global,
+            global: main.at(main.build.got.gamedata),
             main,
             asking: Mutex::new(()),
-        })
+        }
+    }
+
+    /// Where the hook's mailbox sits.
+    fn mailbox(&self) -> u64 {
+        self.main.shared(offset_of!(Shared, dev))
     }
 
     pub fn game(&self) -> &M {
@@ -369,7 +382,7 @@ impl<M: Memory> Dev<M> {
 
     /// Where `main` keeps the pointer to the event manager's slot.
     fn events_slot(&self) -> u64 {
-        self.main + u64::from(patch::OFFSETS.got.events)
+        self.main.at(self.main.build.got.events)
     }
 
     /// An event plays, or the event manager isn't up yet.
@@ -393,7 +406,7 @@ impl<M: Memory> Dev<M> {
     /// Spring an ice trap on Link: he freezes once he's free to. How many
     /// were waiting before it.
     pub fn freeze(&self) -> Result<u32> {
-        let at = self.main + u64::from(traps::TRAPS);
+        let at = self.main.shared(offset_of!(Shared, traps));
         let waiting = self.game.u32(at)?;
         self.game.write(at, &(waiting + 1).to_le_bytes())?;
         Ok(waiting)
@@ -426,7 +439,7 @@ impl<M: Memory> Dev<M> {
     /// Hand `request` to the hook and wait for its answer.
     fn send(&self, request: &Request) -> Result<Outcome> {
         let _one = self.asking.lock().unwrap_or_else(PoisonError::into_inner);
-        let mail = self.main + u64::from(MAILBOX);
+        let mail = self.mailbox();
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {
             Request::Teleport(p) => (Ask::Teleport, 0, Some([&*p.map, &p.spot, ARRIVE])),
@@ -624,7 +637,7 @@ impl<M: Memory> Dev<M> {
     /// The item a level give gave, as the hook wrote it back, or `None`
     /// when it wrote nothing (a hook from before the write-back).
     fn given(&self) -> Result<Option<String>> {
-        let at = self.main + u64::from(MAILBOX) + offset_of!(Mailbox, arrive) as u64;
+        let at = self.mailbox() + offset_of!(Mailbox, arrive) as u64;
         let raw = self.game.read(at, NAME)?;
         let name = raw.split(|&b| b == 0).next().unwrap_or_default();
         Ok((!name.is_empty()).then(|| String::from_utf8_lossy(name).into_owned()))
@@ -670,7 +683,7 @@ impl<M: Memory> Dev<M> {
     /// Where Link stands.
     pub fn link(&self) -> Result<[f32; 3]> {
         self.ask(&Request::Where)?;
-        let at = self.main + u64::from(MAILBOX) + offset_of!(Mailbox, link) as u64;
+        let at = self.mailbox() + offset_of!(Mailbox, link) as u64;
         Ok(floats(&self.game.read(at, 12)?))
     }
 
@@ -726,7 +739,7 @@ fn wait_while(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::known::{flow, item, map};
     use crate::live::tests::Fake;
@@ -767,6 +780,11 @@ mod tests {
         hooked_with(|_| Vec::new())
     }
 
+    /// Where the fakes load `main`, built as `release`.
+    pub(super) fn fake_main(release: Release) -> Main {
+        Main::new(0x10_0000, release)
+    }
+
     /// [`hooked`] over `game`, a fake game whose GameData global is at
     /// `global`.
     pub(super) fn hooked_game(game: Fake, global: u64) -> Dev<Hook> {
@@ -778,32 +796,58 @@ mod tests {
 
     /// [`hooked`], with the blocks of memory `blocks` gives from `main`
     /// beside the mailbox.
-    pub(super) fn hooked_with(blocks: impl FnOnce(u64) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
-        let main = 0x10_0000;
-        let mail = main + u64::from(MAILBOX);
+    pub(super) fn hooked_with(blocks: impl FnOnce(Main) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
+        hooked_on(Release::V111, blocks)
+    }
+
+    /// [`hooked_with`] on a game built as `release`.
+    fn hooked_on(release: Release, blocks: impl FnOnce(Main) -> Vec<(u64, Vec<u8>)>) -> Dev<Hook> {
+        let main = fake_main(release);
+        let mail = main.shared(offset_of!(Shared, dev));
         let mut blocks = blocks(main);
         blocks.insert(0, (mail, vec![0; size_of::<Mailbox>()]));
-        let fake = Fake::new(blocks);
-        Dev {
-            game: Hook(fake, mail, Default::default()),
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
+        Dev::unchecked(Hook(Fake::new(blocks), mail, Default::default()), main)
+    }
+
+    /// A game holding `release`'s hook at its own site, or zeros there
+    /// without it, and its GameData global.
+    pub(crate) fn with_hook(release: Release, hooked: bool) -> (Fake, u64) {
+        let hook = patch::Hook::of(release);
+        let main = fake_main(release);
+        let (at, _) = hook.into_hook(hook.build.entries.link_update).unwrap();
+        let mut site = hook.site(at).unwrap();
+        if !hooked {
+            site.fill(0);
         }
+        let fake = Fake::new(vec![(main.at(at), site)]);
+        (fake, main.at(hook.build.got.gamedata))
+    }
+
+    #[test]
+    fn a_1_0_0_game_is_read_with_1_0_0s_offsets() {
+        let (fake, global) = with_hook(Release::V100, true);
+        let dev = Dev::with(fake, global, Release::V100).unwrap();
+        assert_eq!(dev.main.base, 0x10_0000);
+        let v100 = &patch::Hook::of(Release::V100).build;
+        assert_eq!(
+            dev.events_slot(),
+            dev.main.base + u64::from(v100.got.events)
+        );
+        let (fake, global) = with_hook(Release::V100, true);
+        assert!(Dev::with(fake, global, Release::V111).is_err());
+    }
+
+    #[test]
+    fn a_game_without_the_hook_names_its_build() {
+        let (fake, global) = with_hook(Release::V100, false);
+        let err = Dev::with(fake, global, Release::V100).err().unwrap();
+        assert!(err.to_string().contains("in this 1.0.0 game"), "{err}");
     }
 
     #[test]
     fn a_request_is_asked_only_once_its_fields_are_in() {
-        let main = 0x10_0000;
-        let mail = main + u64::from(MAILBOX);
-        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
-        let global = main + u64::from(patch::OFFSETS.got.gamedata);
-        let dev = Dev {
-            game: Hook(fake, mail, Default::default()),
-            global,
-            main,
-            asking: Default::default(),
-        };
+        let dev = hooked();
+        let mail = dev.mailbox();
         let give = Request::Give("Item_FakeSword".into(), false);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
@@ -820,15 +864,7 @@ mod tests {
     /// the event manager can't be read), says it landed.
     #[test]
     fn an_error_after_a_grant_runs_says_it_landed() {
-        let main = 0x10_0000;
-        let mail = main + u64::from(MAILBOX);
-        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
-        let dev = Dev {
-            game: Hook(fake, mail, Default::default()),
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        };
+        let dev = hooked();
         let err =
             (dev.grant(vec![Grant::Game("Item_FakeSword".into(), false)], false)).unwrap_err();
         assert!(err.is::<Landed>(), "{err:#}");
@@ -884,15 +920,9 @@ mod tests {
 
     #[test]
     fn a_request_nobody_picks_up_fails_as_unpicked() {
-        let main = 0x10_0000;
-        let mail = main + u64::from(MAILBOX);
-        let game = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
-        let dev = Dev {
-            game,
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        };
+        let main = fake_main(Release::V111);
+        let mail = main.shared(offset_of!(Shared, dev));
+        let dev = Dev::unchecked(Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]), main);
         let err = dev.link().unwrap_err();
         assert!(err.is::<Unpicked>(), "{err:#}");
         assert!(err.to_string().contains("paused or in a menu"), "{err}");
@@ -900,15 +930,14 @@ mod tests {
 
     #[test]
     fn a_give_request_names_its_actor_and_flags_the_equip() {
-        let main = 0x10_0000;
-        let mail = main + u64::from(MAILBOX);
-        let fake = Fake::new(vec![(mail, vec![0; size_of::<Mailbox>()])]);
-        let dev = Dev {
-            game: Hook(fake, mail, Default::default()),
-            global: main + u64::from(patch::OFFSETS.got.gamedata),
-            main,
-            asking: Default::default(),
-        };
+        for release in [Release::V100, Release::V111] {
+            a_give_request_on(release);
+        }
+    }
+
+    fn a_give_request_on(release: Release) {
+        let dev = hooked_on(release, |_| Vec::new());
+        let mail = dev.mailbox();
         let give = Request::Give(item::SWORD_KOKIRI.to_string(), true);
         assert_eq!(dev.send(&give).unwrap(), Outcome::Done);
         let named = dev

@@ -2,10 +2,12 @@
 //! the record every seed keeps in GameData (`zootr_hook::rescue`).
 
 use std::fmt;
+use std::mem::offset_of;
 
 use anyhow::Result;
 use serde::Serialize;
-use zootr_hook::rescue::{COUNT, FAILED, LAST, STAGE};
+use zootr_hook::Shared;
+use zootr_hook::rescue::{COUNT, FAILED, LAST, Watch};
 
 use super::Dev;
 use crate::live::Memory;
@@ -30,7 +32,10 @@ impl Dev {
             Ok(format!("{}/{}", map?, spot?))
         };
         Ok(Some(Rescue {
-            stage: self.game.u32(self.main + u64::from(STAGE))?,
+            stage: self.game.u32(
+                self.main
+                    .shared(offset_of!(Shared, rescue) + offset_of!(Watch, stage)),
+            )?,
             count: i32::from_le_bytes(count[..4].try_into()?),
             last: place([LAST[0], LAST[1]])?,
             failed: place(FAILED)?,
