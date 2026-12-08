@@ -398,6 +398,7 @@ impl Runs {
             .seed_id()
             .filter(|&s| !shared(s) && history.get(s).is_ok())
         {
+            history.let_go(seed);
             history.remove(&[seed])?;
         }
         match std::fs::remove_dir_all(&folder) {
@@ -586,7 +587,17 @@ mod tests {
             targets: vec![target("FakeTarget", None)],
             ..Default::default()
         };
-        let mut history = crate::history::History::default();
+        let root = dir.join("playthroughs");
+        let mut runs = Runs::empty(&root);
+        let id = (runs.create(&config, "FakeTarget", "", "", Kind::Standard))
+            .unwrap()
+            .id
+            .clone();
+        runs.get_mut(&id).unwrap().seed = Some("1".into());
+        runs.get_mut(&id).unwrap().save = outside.clone();
+        runs.save().unwrap();
+        // History as the app loads it: holding the seed for the run.
+        let mut history = crate::history::History::load_from(dir.join("history")).unwrap();
         let seed = (history.add(
             Default::default(),
             Default::default(),
@@ -594,15 +605,10 @@ mod tests {
             crate::history::tests::report(1),
         ))
         .id;
-        let mut runs = Runs::empty(&dir);
-        let id = (runs.create(&config, "FakeTarget", "", "", Kind::Standard))
-            .unwrap()
-            .id
-            .clone();
-        runs.get_mut(&id).unwrap().seed = Some(seed.to_string());
-        runs.get_mut(&id).unwrap().save = outside.clone();
+        assert_eq!(seed, 1);
+        assert!(history.remove(&[seed]).is_err(), "its run holds it");
         runs.delete(&id, &mut history).unwrap();
         assert!(runs.get(&id).is_err() && history.get(seed).is_err());
-        assert!(!dir.join(&id).exists() && outside.is_dir());
+        assert!(!root.join(&id).exists() && outside.is_dir());
     }
 }

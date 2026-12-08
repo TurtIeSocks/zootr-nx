@@ -74,10 +74,10 @@ pub struct History {
     /// keeps the newer one while [`History::foreign`] holds its entries.
     #[serde(default, skip_serializing)]
     written_by: Option<String>,
-    /// The seeds runs point at, which trimming and Clear pass by
-    /// ([`crate::playthroughs`]).
+    /// The seeds runs point at, each with its run's name, which trimming
+    /// and Clear pass by and deleting refuses ([`crate::playthroughs`]).
     #[serde(skip)]
-    held: BTreeSet<u32>,
+    held: BTreeMap<u32, String>,
 }
 
 /// What lists and trimming read of a seed's report, kept in the index so
@@ -180,7 +180,7 @@ impl History {
 
     /// The history in `dir`, an old `history.json` beside it moved in
     /// first.
-    fn load_from(dir: PathBuf) -> Result<Self> {
+    pub(crate) fn load_from(dir: PathBuf) -> Result<Self> {
         store::move_old(&dir)?;
         let path = store::index(&dir);
         let history = match std::fs::read(&path) {
@@ -373,15 +373,24 @@ impl History {
     /// Forget one seed. Not an installed one, any game's.
     /// Forget the seeds `ids`, starred ones too, but not an installed one
     /// (any game's): how many it kept for being installed.
+    /// A seed a run points at is refused, all of them with it.
     pub fn remove(&mut self, ids: &[u32]) -> Result<usize> {
         for &id in ids {
             self.get(id)?;
+            if let Some(run) = self.held.get(&id) {
+                anyhow::bail!("Seed #{id} belongs to the run \"{run}\": delete the run instead");
+            }
         }
         let installed: Vec<u32> = self.in_place().collect();
         let kept = ids.iter().filter(|id| installed.contains(id)).count();
         self.entries
             .retain(|e| !ids.contains(&e.id) || installed.contains(&e.id));
         Ok(kept)
+    }
+
+    /// Lets seed `id` be deleted, its run being deleted.
+    pub(crate) fn let_go(&mut self, id: u32) {
+        self.held.remove(&id);
     }
 
     /// Star the seeds `ids`, or unstar them. Refused whole when it would
@@ -413,7 +422,7 @@ impl History {
     /// the starred ones, and the ones runs point at.
     fn spared(&self) -> impl Iterator<Item = u32> + '_ {
         let starred = self.entries.iter().filter(|e| e.starred).map(|e| e.id);
-        let held = self.held.iter().copied();
+        let held = self.held.keys().copied();
         self.in_place().chain(starred).chain(held)
     }
 
@@ -689,6 +698,33 @@ pub mod tests {
         assert_eq!(history.entries[0].id, first, "a run points at it");
         history.clear();
         assert_eq!(history.entries.len(), 1);
+    }
+
+    /// Deleting a seed a run points at is refused, naming the run, and
+    /// leaves the rest as they were.
+    #[test]
+    fn deleting_a_seed_a_run_points_at_is_refused() {
+        let dir = store::tests::temp("held-delete");
+        std::fs::create_dir_all(dir.join("playthroughs")).unwrap();
+        std::fs::write(
+            dir.join("playthroughs").join("index.json"),
+            br#"{"runs": [{"seed": "1", "name": "FakeRun"}]}"#,
+        )
+        .unwrap();
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        for seed in [1, 2] {
+            history.add(
+                Settings::new(),
+                Extras::default(),
+                Label::default(),
+                report(seed),
+            );
+        }
+        let err = history.remove(&[2, 1]).unwrap_err().to_string();
+        assert!(err.contains("FakeRun"), "{err}");
+        assert_eq!(history.entries.len(), 2, "nothing deleted");
+        history.let_go(1);
+        assert_eq!(history.remove(&[1]).unwrap(), 0, "once its run lets it go");
     }
 
     #[test]
