@@ -21,13 +21,14 @@ pub(in crate::ap) struct Namer {
 impl Namer {
     pub(super) fn new(romfs: &Romfs, seeds: &[&Seed]) -> Result<Self> {
         let seed = seeds[0];
+        let dealt: Vec<_> = seeds.iter().map(|s| &s.dealt).collect();
         let places = (seed.world.places.iter())
             .map(|(node, era)| place_name(node, *era))
             .collect();
         Ok(Self {
             places,
             progressive: seed.dealt.new_game.progressive,
-            locations: names::locations(romfs, &unique_free(seeds))?,
+            locations: names::locations(romfs, &unique_free(&dealt))?,
         })
     }
 

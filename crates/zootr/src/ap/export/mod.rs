@@ -16,7 +16,7 @@ use ounce_formats::{Romfs, par_map};
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, Spot, all, any};
-use super::seed::{Dump, Everything, Seed, base, domains, open, paired, values, variants};
+use super::seed::{Dealt, Dump, Everything, Seed, base, domains, open, paired, values, variants};
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 use crate::checks::ItemCheck;
@@ -71,11 +71,6 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let mut ids: Ids = serde_json::from_str(ids)?;
     let names = Namer::new(romfs, &seeds)?;
     let w = &base_seed.world;
-    let same = |seed: &Seed| seed.world.places == w.places && same_edges(&seed.world, w);
-    if let Some(changed) = par_map(&built, same).iter().position(|same| !same) {
-        let overlay = &variants[changed].overlay;
-        bail!("{overlay:?} changes the world's places or edges");
-    }
     let (flag_settings, item_settings) = option_starts(&base, &base_seed)?;
     let (givers, pooled) = givers(&seeds);
     let levels = lined(&givers)?;
@@ -567,32 +562,42 @@ fn vanilla(hash: u64) -> String {
 }
 
 /// The base seed and each variant's. Each builds on its own, so they
-/// build at once.
+/// build at once. A variant may not change the base's places or edges,
+/// so only the base keeps its edges: the export holds every seed, and
+/// the edges are most of one.
 fn built(dump: &Dump, base: &Settings, variants: &[Variant]) -> Result<(Seed, Vec<Seed>)> {
     let base_seed = Seed::build_in(dump, base, &open())?;
-    let built = par_map(variants, |v| Seed::build_in(dump, &v.settings(), &open()))
-        .into_iter()
-        .collect::<Result<_>>()?;
-    Ok((base_seed, built))
+    let w = &base_seed.world;
+    let built = par_map(variants, |v| {
+        let mut seed = Seed::build_in(dump, &v.settings(), &open())?;
+        let same = seed.world.places == w.places && same_edges(&seed.world, w);
+        ensure!(same, "{:?} changes the world's places or edges", v.overlay);
+        seed.world.edges = Vec::new();
+        Ok(seed)
+    });
+    Ok((base_seed, built.into_iter().collect::<Result<_>>()?))
 }
 
 /// Every check the world has a location for: each one any of its seeds
-/// shuffles.
+/// shuffles. Only their deals, which need no logic.
 pub fn checks(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
-    let (base_seed, built) = built(&Dump::new(romfs)?, &base(), &variants()?)?;
-    let seeds: Vec<&Seed> = std::iter::once(&base_seed).chain(&built).collect();
-    Ok(unique_free(&seeds))
+    let dump = Dump::new(romfs)?;
+    let settings: Vec<Settings> = std::iter::once(base())
+        .chain(variants()?.iter().map(Variant::settings))
+        .collect();
+    let dealt = par_map(&settings, |s| dump.deal(s)).into_iter();
+    Ok(unique_free(
+        &dealt
+            .collect::<Result<Vec<_>>>()?
+            .iter()
+            .collect::<Vec<_>>(),
+    ))
 }
 
-/// Each check any of `seeds` shuffles, once.
-fn unique_free(seeds: &[&Seed]) -> Vec<ItemCheck> {
+/// Each check any of the deals `dealt` shuffles, once.
+fn unique_free(dealt: &[&Dealt]) -> Vec<ItemCheck> {
     let mut seen = BTreeSet::new();
-    let free = (seeds.iter()).flat_map(|s| {
-        s.dealt
-            .checks
-            .iter()
-            .filter(|c| s.dealt.free.contains(&c.hash))
-    });
+    let free = (dealt.iter()).flat_map(|d| d.checks.iter().filter(|c| d.free.contains(&c.hash)));
     free.filter(|c| seen.insert(c.hash)).cloned().collect()
 }
 
@@ -617,12 +622,21 @@ mod tests {
         })
     }
 
+    /// The export's world, expanded, and its pool, read once for every case.
+    fn read(romfs: &Romfs) -> &'static (Value, Value) {
+        static READ: OnceLock<(Value, Value)> = OnceLock::new();
+        READ.get_or_init(|| {
+            let files = exported(romfs);
+            let world = shrink::expand(&serde_json::from_str(&files["world.json"]).unwrap());
+            (world, serde_json::from_str(&files["pool.json"]).unwrap())
+        })
+    }
+
     /// The export's rows kept for `settings` against a seed built with
     /// them: the same checks, events and pool, and one item a check.
-    fn rows_match(romfs: &Romfs, settings: &Settings) -> std::result::Result<(), String> {
-        let files = exported(romfs);
-        let world = shrink::expand(&serde_json::from_str(&files["world.json"]).unwrap());
-        let pool: Value = serde_json::from_str(&files["pool.json"]).unwrap();
+    fn rows_match(dump: &Dump, settings: &Settings) -> std::result::Result<(), String> {
+        let romfs = dump.romfs();
+        let (world, pool) = read(romfs);
         // Every offered option's value, as the world reads them.
         let mut options = Settings::new();
         for d in domains().unwrap() {
@@ -633,7 +647,7 @@ mod tests {
         let rows = |key: &str| -> Vec<&Value> {
             world[key].as_array().unwrap().iter().filter(kept).collect()
         };
-        let seed = Seed::build(romfs, settings, &Default::default()).unwrap();
+        let seed = Seed::build_in(dump, settings, &Default::default()).unwrap();
         let mut want = BTreeSet::new();
         let mut events = BTreeSet::new();
         for l in &seed.world.locations {
@@ -789,8 +803,11 @@ mod tests {
     /// Each case's seed fills on its own, so the cases run in parallel.
     fn assert_rows_match(romfs: &Romfs, cases: impl IntoIterator<Item = Settings>) {
         let cases: Vec<Settings> = cases.into_iter().collect();
+        // One read of the game for every case: each case's seed is large
+        // enough, and a core's worth build at once.
+        let dump = Dump::new(romfs).unwrap();
         let wrong: Vec<String> = par_map(&cases, |settings| {
-            rows_match(romfs, settings).err().map(|e| {
+            rows_match(&dump, settings).err().map(|e| {
                 let mine: Vec<_> = (settings.iter())
                     .filter(|(k, v)| base().get(*k) != Some(v))
                     .collect();

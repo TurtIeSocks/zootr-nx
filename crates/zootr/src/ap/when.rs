@@ -5,6 +5,8 @@
 //! variant those settings match, what that variant changed against the
 //! seed it was varied from. Tests check that sum against real seeds.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
 use super::rule::{all, any};
@@ -89,20 +91,7 @@ fn table<'d>(
     variants: &[Variant],
     counts: &Counts,
 ) -> (Vec<&'d Domain>, Vec<(Vec<usize>, i64)>) {
-    let deltas = deltas(variants, counts);
-    // Only the options of variants that change the row matter.
-    let touched: Vec<&Domain> = (domains.iter())
-        .filter(|d| {
-            (variants.iter().zip(&deltas)).any(|(v, d2)| *d2 != 0 && v.key.contains_key(&d.id))
-        })
-        .collect();
-    // Each variant that changes the row, its key read once: a row most
-    // options touch has thousands of assignments, each asked of every one.
-    // A variant on an option outside `touched` changes nothing here.
-    let changes: Vec<(i64, Key)> = (variants.iter().zip(&deltas))
-        .filter(|(_, d)| **d != 0)
-        .filter_map(|(v, d)| Some((*d, v.key_in(&touched)?)))
-        .collect();
+    let (touched, changes) = changes(domains, variants, counts);
     let count = |at: &[usize]| -> i64 {
         let holds = |key: &Key| key.iter().all(|(d, on)| on.contains(&at[*d]));
         let held = changes.iter().filter(|(_, key)| holds(key));
@@ -115,6 +104,28 @@ fn table<'d>(
         })
         .collect();
     (touched, table)
+}
+
+/// The options of the variants that change the row, and each such
+/// variant's change with its key over them, read once: a row most options
+/// touch has thousands of assignments, each asked of every one. A variant
+/// on an option outside them changes nothing here.
+fn changes<'d>(
+    domains: &'d [Domain],
+    variants: &[Variant],
+    counts: &Counts,
+) -> (Vec<&'d Domain>, Vec<(i64, Key)>) {
+    let deltas = deltas(variants, counts);
+    let touched: Vec<&Domain> = (domains.iter())
+        .filter(|d| {
+            (variants.iter().zip(&deltas)).any(|(v, d2)| *d2 != 0 && v.key.contains_key(&d.id))
+        })
+        .collect();
+    let changes = (variants.iter().zip(&deltas))
+        .filter(|(_, d)| **d != 0)
+        .filter_map(|(v, d)| Some((*d, v.key_in(&touched)?)))
+        .collect();
+    (touched, changes)
 }
 
 /// What each variant changed against the seed it was varied from.
@@ -134,31 +145,56 @@ fn deltas(variants: &[Variant], counts: &Counts) -> Vec<i64> {
 /// options whose effects don't simply add up. Under some settings the
 /// count is the base plus every effect whose rule holds, never below 0:
 /// the same count [`steps`] reads from the same table.
+///
+/// An effect is each assignment's count less what its options add alone
+/// and in smaller sets (inclusion-exclusion over its options off their
+/// base values). Each change adds to it only where its key names every
+/// one of those options: off a change's own options the terms cancel. So
+/// each change adds to the assignments its key spans, never the whole
+/// table, whose size multiplies every touched option's values (eight
+/// shops' slots alone make 8^8).
 pub fn sums(domains: &[Domain], variants: &[Variant], counts: &Counts) -> (i64, Vec<(i64, Value)>) {
-    let (touched, table) = table(domains, variants, counts);
-    let mut effects: Vec<i64> = table.iter().map(|r| r.1).collect();
-    // Each option in turn: an entry with it off its base value keeps only
-    // what it adds over the entry with it at its base value.
-    let sizes: Vec<usize> = touched.iter().map(|d| d.values.len()).collect();
-    for k in 0..sizes.len() {
-        let stride: usize = sizes[k + 1..].iter().product();
-        for at in 0..effects.len() {
-            let value = (at / stride) % sizes[k];
-            if value != 0 {
-                effects[at] -= effects[at - value * stride];
-            }
+    let (touched, changes) = changes(domains, variants, counts);
+    let base = vec![0; touched.len()];
+    // By assignment, in the table's order (the first option slowest).
+    let mut effects: BTreeMap<Vec<usize>, i64> = BTreeMap::from([(base.clone(), 0)]);
+    for (delta, key) in &changes {
+        // Each assignment the key spans, with its weight: an option the key
+        // names, at its base value, if the key allows that; or off it, by
+        // whether the key allows that value less whether it allows the base.
+        let mut spans = vec![(base.clone(), 1)];
+        for (d, on) in key {
+            let at_base = i64::from(on.contains(&0));
+            let off = (1..touched[*d].values.len())
+                .map(|v| (v, i64::from(on.contains(&v)) - at_base))
+                .filter(|(_, w)| *w != 0);
+            let off: Vec<(usize, i64)> = off.collect();
+            spans = (spans.into_iter())
+                .flat_map(|(at, w)| {
+                    let kept = (at_base != 0).then(|| (at.clone(), w * at_base));
+                    let moved = off.iter().map(move |&(v, by)| {
+                        let mut at = at.clone();
+                        at[*d] = v;
+                        (at, w * by)
+                    });
+                    kept.into_iter().chain(moved.collect::<Vec<_>>())
+                })
+                .collect();
+        }
+        for (at, w) in spans {
+            *effects.entry(at).or_default() += delta * w;
         }
     }
-    let adds = (table.iter().zip(&effects).skip(1))
-        .filter(|(_, e)| **e != 0)
-        .map(|((at, _), e)| {
+    let adds = (effects.iter())
+        .filter(|(at, e)| **e != 0 && **at != base)
+        .map(|(at, e)| {
             let words = (touched.iter().zip(at))
                 .filter(|(_, i)| **i != 0)
                 .map(|(d, i)| json!({ "setting": word(&d.id, &d.values[*i]) }));
             (*e, all(words.collect()))
         })
         .collect();
-    (effects[0], adds)
+    (i64::from(counts.base) + effects[&base], adds)
 }
 
 /// Every assignment of a value to each domain, by value index.
