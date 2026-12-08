@@ -55,15 +55,13 @@ evidence = [
     "both references: Central Maze Right to Lava Room free (Ship true; Archipelago True)",
 ]
 
-# The underwater room's door opens on the lava room's five silver rupees:
-# the first, in a ring of fire, takes the Hover Boots from every door, and
-# the fifth, by the hookshot targets, the Hookshot. Those two cover the
-# other three from the south door.
+# The underwater room's door opens on the lava room's five silver rupees,
+# each taken as its `[[rupee]]` in this room's flags says.
 [[link]]
 to = 9
-needs = "hookshot and hover-boots"
+needs = "silver:gerudo-training-ground-lava-room"
 via = "walk"
-why = "the underwater room's door opens once the lava room's five silver rupees are taken: one stands in a ring of fire and one high by the hookshot targets"
+why = "the underwater room's door opens once the lava room's five silver rupees are taken"
 evidence = [
     "playtest 2026-12-08, the maintainer: rupee 1 needs the Hover Boots from all entrances (the Song of Time not required), rupee 5 the Hookshot from all entrances, rupee 4 a jump or the Hover Boots, rupees 2 and 3 nothing or the Hover Boots or the Longshot from the south",
     "game data: silver puzzle 13's counter 17737439470550412326 at 57.3, 94.0, -43.9 at the underwater room's door; rupees 6541266514972286814 (33.5, 95.5, -56.4) inside Fire Wall 33.5, 94.8, -56.4 and 15315598926471599531 (54.3, 100.2, -60.8) beside hook shot targets",

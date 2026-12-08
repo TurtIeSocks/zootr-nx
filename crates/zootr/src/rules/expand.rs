@@ -38,6 +38,18 @@ impl Book {
         })
     }
 
+    /// The `[[rupee]]` entries of the live rooms.
+    fn live_rupees(&self) -> impl Iterator<Item = &super::rooms::Rupee> {
+        (self.rooms.iter().filter(|r| r.live)).flat_map(|r| &r.file.rupee)
+    }
+
+    /// The `rupee:` words of puzzle `slug`'s rupees the live rooms place.
+    pub fn rupees_of(&self, slug: &str) -> Vec<String> {
+        let words = (self.live_rupees()).filter(|r| r.puzzle == slug);
+        let words: std::collections::BTreeSet<String> = words.map(|r| r.word()).collect();
+        words.into_iter().collect()
+    }
+
     fn word(&self, word: &str, ctx: &Ctx) -> Result<Need> {
         if item::names(word) {
             return ctx.progressive(|p| item::word(word, p, ctx.lines));
@@ -70,7 +82,13 @@ impl Book {
                 Some(("silver", slug)) => {
                     let (nn, _) = (crate::silver::by_slug(slug))
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
-                    crate::silver::need(nn, ctx)
+                    crate::silver::need(nn, ctx, &self.rupees_of(slug))
+                }
+                // A silver rupee, taken: a live room's `[[rupee]]` gives it.
+                Some(("rupee", hash)) if hash.parse::<u64>().is_ok() => {
+                    let placed = (self.live_rupees()).any(|r| r.word() == word);
+                    ensure!(placed, "`{word}`: no [[rupee]] in a live room places it");
+                    Need::Flag(word.into())
                 }
                 Some(("keys", rest)) => {
                     let (n, count) = crate::keys::word(rest)?;
@@ -115,7 +133,8 @@ mod tests {
             };
             book.resolve(word, &ctx).unwrap()
         };
-        assert_eq!(at(SilverRupees::Vanilla), Need::Always);
+        let taken = (book.rupees_of("ice-cavern-block-puzzle").into_iter()).map(Need::Flag);
+        assert_eq!(at(SilverRupees::Vanilla), Need::All(taken.collect()));
         let rupees = at(SilverRupees::Shuffled);
         let four = (0..4).fold(Have::default(), |mut h, _| {
             h.add(&crate::silver::rupee(3));
@@ -128,6 +147,75 @@ mod tests {
         assert!(at(SilverRupees::Pouches).met(&have(&[&crate::silver::pouch(3)]), Era::Child));
         let typo = book.resolve("silver:ice-cavern-fake-room", &ctx(true, &[]));
         assert!(format!("{:#}", typo.unwrap_err()).contains("ice-cavern-fake-room"));
+    }
+
+    /// With vanilla rupees a door asks for each of its puzzle's rupees the
+    /// live rooms place, taken; dealt, as before. A `rupee:` word no
+    /// `[[rupee]]` places fails.
+    #[test]
+    fn a_vanilla_silver_door_asks_for_each_rupee_its_rooms_place() {
+        use super::super::rooms::load::tests::{deku_place, hand, placed};
+        use super::super::rooms::tree::tests::split;
+        needs_names!();
+        let slug = "ice-cavern-block-puzzle";
+        let rupee = |n: u64| {
+            format!(
+                "[[rupee]]\nrupee = {n}\npuzzle = \"{slug}\"\nneeds = \"always\"\nwhy = \"fake spot\"\n"
+            )
+        };
+        let text = format!(
+            "room = 4\nname = \"Room04\"\n{}",
+            (1..=5).map(rupee).collect::<String>()
+        );
+        let files = [
+            vec![deku_place()],
+            split("areas/deku-tree/room-04", true, &text),
+        ]
+        .concat();
+        let book = Book::from_parts(&hand(), &placed(&files)).unwrap();
+        let at = |silver| {
+            let ctx = Ctx {
+                silver,
+                ..ctx(true, &[])
+            };
+            book.resolve(&format!("silver:{slug}"), &ctx).unwrap()
+        };
+        let Need::All(flags) = at(SilverRupees::Vanilla) else {
+            panic!("vanilla rupees are each taken");
+        };
+        for n in 1..=5 {
+            assert!(
+                flags.contains(&Need::Flag(format!("rupee:{n}"))),
+                "rupee {n}"
+            );
+        }
+        let taken: Vec<Need> = (book.rupees_of(slug).into_iter()).map(Need::Flag).collect();
+        assert_eq!(flags, taken);
+        // Every rupee but the fake fifth, the real room's included.
+        let mut four = Have::default();
+        (book.rupees_of(slug).iter())
+            .filter(|w| *w != "rupee:5")
+            .for_each(|w| four.set(w));
+        assert!(!at(SilverRupees::Vanilla).met(&four, Era::Adult));
+        four.set("rupee:5");
+        assert!(at(SilverRupees::Vanilla).met(&four, Era::Adult));
+        assert!(matches!(
+            at(SilverRupees::Shuffled),
+            Need::Items { count: 5, .. }
+        ));
+        assert!(matches!(
+            at(SilverRupees::Pouches),
+            Need::Items { count: 1, .. }
+        ));
+        let c = ctx(true, &[]);
+        assert_eq!(
+            book.resolve("rupee:3", &c).unwrap(),
+            Need::Flag("rupee:3".into())
+        );
+        assert!(
+            book.resolve("rupee:6", &c).is_err(),
+            "no [[rupee]] places it"
+        );
     }
 
     #[test]

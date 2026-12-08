@@ -7,10 +7,12 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_map};
 
+use super::confirmed::split;
 use super::label::{self, InWay, label};
-use super::tuning::CATCH;
+use super::tuning::{BESIDE, CATCH};
 use crate::nav::Level;
 use crate::nav::clear::grown;
+use crate::nav::graph::dist;
 use crate::nav::shape::{Solid, inside, parts_of};
 use crate::rules::kinds::{Kind, Sets};
 use crate::tools::is_block;
@@ -60,6 +62,31 @@ pub(super) fn beside(centers: &[[f32; 3]], solids: &[Solid], by: f32) -> Vec<usi
                 && (solids.iter().zip(&rings)).any(|(s, r)| level(s) && inside(r, flat))
         })
         .collect()
+}
+
+/// The node Link breaks `solids` (an area's rock that is itself a check,
+/// at `at`) from: the faces beside it in room `base` (`room` holds each
+/// face's node), a part Link enters (`entered`) before a pocket nothing
+/// leads into, then the nearest.
+pub(super) fn broken_from(
+    centers: &[[f32; 3]],
+    room: &[Option<u32>],
+    solids: &[Solid],
+    (base, at): (u32, [f32; 3]),
+    entered: &HashSet<u32>,
+) -> Option<u32> {
+    let key = |f: usize| {
+        let n = room[f].unwrap_or(base);
+        let pocket = split(n).1 != crate::rules::rooms::MAIN && !entered.contains(&n);
+        (pocket, dist(centers[f], at))
+    };
+    let f = (beside(centers, solids, BESIDE).into_iter())
+        .filter(|&f| room[f].is_some_and(|n| split(n).0 == base))
+        .min_by(|&a, &b| {
+            let (ka, kb) = (key(a), key(b));
+            ka.0.cmp(&kb.0).then(ka.1.total_cmp(&kb.1))
+        })?;
+    room[f]
 }
 
 /// Whether face corners `c` lie round `solid`, flat and in height.

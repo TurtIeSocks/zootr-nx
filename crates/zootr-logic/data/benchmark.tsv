@@ -206,12 +206,17 @@ gerudo-training-ground	room-00-entrance: check 11182647876438515984	match	-
 gerudo-training-ground	room-00-entrance: check 2436665354602612279	match	-
 gerudo-training-ground	room-00-entrance: flag #34525d96	match	-
 gerudo-training-ground	room-01-stalfos-room: flag #d8bd9906	match	-
-gerudo-training-ground	room-02-boulder-room: link to 1 by Jump	match	-
-gerudo-training-ground	room-02-boulder-room: link to 1 by Walk	match	-
+gerudo-training-ground	room-02-boulder-room: link to 1 by Jump	looser	other
+gerudo-training-ground	room-02-boulder-room: link to 1 by Walk	looser	other
 gerudo-training-ground	room-02-boulder-room: link to 3 by Hover	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Jump	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Walk	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3c by Walk	looser	reach
+gerudo-training-ground	room-02-boulder-room: rupee 1041487935715411607	match	-
+gerudo-training-ground	room-02-boulder-room: rupee 16184272864443992469	match	-
+gerudo-training-ground	room-02-boulder-room: rupee 2136711048273783826	match	-
+gerudo-training-ground	room-02-boulder-room: rupee 5383014084010738718	match	-
+gerudo-training-ground	room-02-boulder-room: rupee 8645220969166832948	match	-
 gerudo-training-ground	room-03-wolfos-room: flag #85ec522f	match	-
 gerudo-training-ground	room-03-wolfos-room: flag #9961be86	match	-
 gerudo-training-ground	room-03-wolfos-room: link from c to 2 by Walk	looser	reach
@@ -220,6 +225,11 @@ gerudo-training-ground	room-03-wolfos-room: link to 10 by Walk	match	-
 gerudo-training-ground	room-03-wolfos-room: link to 2 by Hover	looser	reach
 gerudo-training-ground	room-03-wolfos-room: link to 2 by Jump	looser	reach
 gerudo-training-ground	room-03-wolfos-room: link to 2 by Walk	looser	reach
+gerudo-training-ground	room-03-wolfos-room: rupee 10908634349331605464	match	-
+gerudo-training-ground	room-03-wolfos-room: rupee 13198507528048466310	match	-
+gerudo-training-ground	room-03-wolfos-room: rupee 14408488134523816378	match	-
+gerudo-training-ground	room-03-wolfos-room: rupee 15349616442720873517	match	-
+gerudo-training-ground	room-03-wolfos-room: rupee 9877205116342061532	match	-
 gerudo-training-ground	room-04-statue-room: check 11563468890171962383	match	-
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
@@ -227,7 +237,12 @@ gerudo-training-ground	room-04-statue-room: link to 4b by Longshot	stricter	reac
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
 gerudo-training-ground	room-05-hammer-room: flag #88cc699c	match	-
 gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	blocks
-gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	reach
+gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	other
+gerudo-training-ground	room-06-lava-room: rupee 10177426869162686980	match	-
+gerudo-training-ground	room-06-lava-room: rupee 12959055969591917520	looser	reach
+gerudo-training-ground	room-06-lava-room: rupee 15315598926471599531	looser	reach
+gerudo-training-ground	room-06-lava-room: rupee 16756852808516503393	match	-
+gerudo-training-ground	room-06-lava-room: rupee 6541266514972286814	looser	reach
 gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
 gerudo-training-ground	room-08-central-maze: check 10696620323243142689	match	-
@@ -241,6 +256,11 @@ gerudo-training-ground	room-08-central-maze: check 9911316961118170383	match	-
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Jump	looser	flags
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Walk	looser	flags
 gerudo-training-ground	room-09-underwater-room: check 3717705376223508790	looser	songs
+gerudo-training-ground	room-09-underwater-room: rupee 14916358415073176190	looser	hazards
+gerudo-training-ground	room-09-underwater-room: rupee 15974290870850886067	looser	songs
+gerudo-training-ground	room-09-underwater-room: rupee 17242164039040252401	looser	songs
+gerudo-training-ground	room-09-underwater-room: rupee 2227933132469324312	looser	songs
+gerudo-training-ground	room-09-underwater-room: rupee 980294080683028356	looser	songs
 gerudo-training-ground	room-10-like-like-room: check 11754783663699171680	match	-
 gerudo-training-ground	room-10-like-like-room: check 3750231902048775592	looser	blocks
 gerudo-training-ground	room-10-like-like-room: check 5329807728555596183	match	-
@@ -317,7 +337,7 @@ inside-ganons-castle	room-12-light-trial-chest-room: flag #ce91ac58	looser	hazar
 inside-ganons-castle	room-13-light-trial-lullaby-room: check 15320975652699461295	match	-
 inside-ganons-castle	room-13-light-trial-lullaby-room: flag #03384d24	looser	songs
 inside-ganons-castle	room-14-light-trial-boulder-room: flag #1af5aa9e	looser	reach
-inside-ganons-castle	room-16-spirit-trial-armos-room: flag #cf4f16d6	looser	enemies
+inside-ganons-castle	room-16-spirit-trial-armos-room: flag #cf4f16d6	match	-
 inside-ganons-castle	room-17-spirit-trial-mirror-room: flag #d02ce38b	looser	blocks
 inside-ganons-castle	room-17-spirit-trial-mirror-room: link to 18 by Walk	looser	enemies
 jabu-jabu	room-01-moving-floor-hall: link to 2 by Walk	match	-

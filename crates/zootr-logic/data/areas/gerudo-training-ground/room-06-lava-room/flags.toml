@@ -1,0 +1,43 @@
+# Settled by playtest.
+
+# The lava room's five silver rupees (puzzle 13), each from the part it's
+# free or cheapest from: the main floor by the south door, and the north
+# ledge (b) for the third. Room 6's part links carry the rest from each
+# door.
+
+[[rupee]]
+rupee = 6541266514972286814
+puzzle = "gerudo-training-ground-lava-room"
+needs = "hover-boots"
+why = "rupee 1 stands in a ring of fire: the Hover Boots take Link in from every door, the Song of Time only helps"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 1 needs Hover Boots from all entrances; Song of Time not required"]
+
+[[rupee]]
+rupee = 10177426869162686980
+puzzle = "gerudo-training-ground-lava-room"
+needs = "always"
+why = "rupee 2 lies by the south door, free from the south and west doors"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 2 needs nothing from the south, nothing from the west, Hookshot or Hover Boots from the north"]
+
+[[rupee]]
+rupee = 16756852808516503393
+puzzle = "gerudo-training-ground-lava-room"
+needs = "always"
+why = "rupee 3 stands on the north ledge, free there"
+part = "b"
+part-at = "43.8,97.74,-68.7"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 3 needs Hover Boots or Longshot from the south or the west, nothing from the north"]
+
+[[rupee]]
+rupee = 12959055969591917520
+puzzle = "gerudo-training-ground-lava-room"
+needs = "jump or hover-boots"
+why = "rupee 4 takes a jump or the Hover Boots from every door"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 4 needs jump or Hover Boots from all entrances"]
+
+[[rupee]]
+rupee = 15315598926471599531
+puzzle = "gerudo-training-ground-lava-room"
+needs = "hookshot"
+why = "rupee 5 stands high by the hookshot targets: the Hookshot from every door"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 5 needs the Hookshot from all entrances"]

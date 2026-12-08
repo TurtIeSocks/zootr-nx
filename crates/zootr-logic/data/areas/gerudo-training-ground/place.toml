@@ -27,6 +27,11 @@ checks = [
 # rooms beyond open other ways (1 off the entrance, 3 from the Statue
 # Room), so neither puzzle has rooms of its own.
 
+# Which set appears is the room's logic module's call: room 1's graph
+# sets a side flag Link passing it sets, room 2's north shutter the other,
+# and each set's group module is created on its side's flag. Derive reads
+# no module's inputs, so `appears-from` names the room each is met from.
+
 # 10. The set that appears coming in from the Stalfos Room. Its counter
 # stands on the lattice into the Wolfos Room (3).
 [[silver-puzzle]]
@@ -34,6 +39,7 @@ counter = 12823581757598790153
 name = "Boulder Room Wolfos Door"
 rooms = []
 checks = []
+appears-from = 1
 
 # 11. The set that appears coming in from the Wolfos Room. Its counter
 # stands on the lattice into the Stalfos Room (1).
@@ -42,6 +48,7 @@ counter = 6357240931969779658
 name = "Boulder Room Stalfos Door"
 rooms = []
 checks = []
+appears-from = 3
 
 # 12. No door: the rupees under the water make the chest by the counter
 # appear, and the puzzle's unlock scene shows it. The room itself is behind

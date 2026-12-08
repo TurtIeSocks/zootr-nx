@@ -3,5 +3,40 @@
 [[flag]]
 hash = 0x04e5dca5
 name = "Inside Ganon Castle Dungeon Room03 Silver Rupee"
+needs = "silver:inside-ganon-castle-forest-trial-fan-room"
+why = "silver rupee counter 16682450164085901568 sets it once its rupees are taken (7597206279643935976, 8097387562381544300, 10052148868361476941, 11815666052437125601, 13035701009514315398)"
+
+[[rupee]]
+rupee = 7597206279643935976
+puzzle = "inside-ganon-castle-forest-trial-fan-room"
+needs = "song-of-time"
+why = "Song Of Time Block A 01 11362469908826992779 in front: song-of-time; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 8097387562381544300
+puzzle = "inside-ganon-castle-forest-trial-fan-room"
 needs = "always"
-why = "Silver Rupee Counter sets it (1): always"
+why = "in reach from its room; 9.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 10052148868361476941
+puzzle = "inside-ganon-castle-forest-trial-fan-room"
+needs = "jump"
+why = "it stands in a part of its room closed off; by jump: jump; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 11815666052437125601
+puzzle = "inside-ganon-castle-forest-trial-fan-room"
+needs = "always"
+why = "in reach from its room; 2.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 13035701009514315398
+puzzle = "inside-ganon-castle-forest-trial-fan-room"
+needs = "always"
+why = "it stands in a part of its room closed off, but no way there from where Link enters the room; 10.3 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true

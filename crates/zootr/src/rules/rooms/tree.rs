@@ -29,7 +29,7 @@ pub const DERIVED: &str = ".derived.toml";
 pub const KINDS: [(&str, &[&str]); 5] = [
     ("checks", &["check"]),
     ("links", &["link"]),
-    ("flags", &["flag", "bean"]),
+    ("flags", &["flag", "bean", "rupee"]),
     (
         "spots",
         &["part", "arrival", "exit", "wall", "floor", "grotto"],
@@ -410,6 +410,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
         part: vec![],
         wall: vec![],
         bean: vec![],
+        rupee: vec![],
         pushable: vec![],
         grotto: vec![],
     };
@@ -458,7 +459,7 @@ pub fn rooms_in(files: &[(String, String)]) -> Result<Vec<(String, RoomFile)>> {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(in crate::rules) mod tests {
     use super::*;
 
     /// `text`, one whole room as a test writes it, cut into the standard

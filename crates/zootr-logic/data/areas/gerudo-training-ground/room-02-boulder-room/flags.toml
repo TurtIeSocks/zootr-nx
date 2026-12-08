@@ -1,0 +1,42 @@
+# Settled by playtest.
+
+# The set that appears coming in from the Stalfos Room (the wolfos door's,
+# puzzle 10), on the main floor: the fourth hangs under a hookshot target,
+# the rest lie free.
+[[rupee]]
+rupee = 2136711048273783826
+puzzle = "gerudo-training-ground-boulder-room-wolfos-door"
+needs = "always"
+why = "rupee 1 lies free"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing"]
+
+[[rupee]]
+rupee = 8645220969166832948
+puzzle = "gerudo-training-ground-boulder-room-wolfos-door"
+needs = "always"
+why = "rupee 2 lies free"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing"]
+
+[[rupee]]
+rupee = 1041487935715411607
+puzzle = "gerudo-training-ground-boulder-room-wolfos-door"
+needs = "always"
+why = "rupee 3 lies free"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing"]
+
+[[rupee]]
+rupee = 16184272864443992469
+puzzle = "gerudo-training-ground-boulder-room-wolfos-door"
+needs = "hookshot"
+why = "rupee 4 hangs 7.9 m over the floor under a hookshot target: the pull carries Link through it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot",
+    "game data: silver rupee 16184272864443992469 at -47.2, 105.9, -30.0 under Hook Shot Target 6079693776394554858 (-47.2, 109.1, -30.0)",
+]
+
+[[rupee]]
+rupee = 5383014084010738718
+puzzle = "gerudo-training-ground-boulder-room-wolfos-door"
+needs = "always"
+why = "rupee 5 lies free"
+evidence = ["playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing"]

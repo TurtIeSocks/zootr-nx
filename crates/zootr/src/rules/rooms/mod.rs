@@ -27,7 +27,7 @@ pub mod gated;
 mod heat;
 pub(in crate::rules) mod labels;
 mod layer;
-mod load;
+pub(in crate::rules) mod load;
 mod pins;
 pub(in crate::rules) mod spots;
 pub mod tree;
@@ -126,6 +126,8 @@ pub struct RoomFile {
     pub wall: Vec<Wall>,
     /// The soils the child plants a bean in here.
     pub bean: Vec<Bean>,
+    /// The silver rupees Link takes from here.
+    pub rupee: Vec<Rupee>,
     /// What Link pushes or pulls here, recorded by hand.
     pub pushable: Vec<Pushable>,
     /// The grottos under its holes, derived alone.
@@ -411,6 +413,57 @@ impl Bean {
 /// The prefix of a bean's word.
 pub const BEAN: &str = "bean:";
 
+/// A silver rupee a counter links, taken once Link reaches its part and
+/// meets `needs`: what `rupee:<hash>` names, and with vanilla rupees its
+/// puzzle's `silver:<slug>` is its five (silver rupee counters spec).
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Rupee {
+    /// The rupee's placement.
+    pub rupee: u64,
+    /// Its puzzle's slug, as `silver:<slug>` names it.
+    pub puzzle: String,
+    pub needs: String,
+    /// For people: logic reads its needs.
+    pub why: String,
+    #[serde(default)]
+    pub guess: bool,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+    /// The part of the room it's taken from, when not [`MAIN`].
+    pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
+}
+
+debug_but_origin!(Rupee {
+    rupee,
+    puzzle,
+    needs,
+    why,
+    guess,
+    evidence,
+    part,
+    part_at,
+    expr
+});
+
+impl Rupee {
+    /// How rules name it: `rupee:<hash>`.
+    pub fn word(&self) -> String {
+        format!("{RUPEE}{}", self.rupee)
+    }
+}
+
+/// The prefix of a silver rupee's word.
+pub const RUPEE: &str = "rupee:";
+
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
 /// ignores it.
@@ -645,6 +698,28 @@ impl Entry for Bean {
     }
     fn key(&self) -> String {
         format!("bean {}", self.soil)
+    }
+    fn evidence(&self) -> &[String] {
+        &self.evidence
+    }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
+    fn adopt(&mut self, base: &Self) {
+        self.part = self.part.or(base.part);
+    }
+}
+
+impl Entry for Rupee {
+    fn unproven(&mut self) -> Result<()> {
+        self.guess = true;
+        Ok(())
+    }
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
+    }
+    fn key(&self) -> String {
+        format!("rupee {}", self.rupee)
     }
     fn evidence(&self) -> &[String] {
         &self.evidence

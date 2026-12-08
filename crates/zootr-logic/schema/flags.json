@@ -150,6 +150,63 @@
       ],
       "type": "object"
     },
+    "Rupee": {
+      "additionalProperties": false,
+      "description": "A silver rupee a counter links, taken once Link reaches its part and\nmeets `needs`: what `rupee:<hash>` names, and with vanilla rupees its\npuzzle's `silver:<slug>` is its five (silver rupee counters spec).",
+      "properties": {
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "guess": {
+          "default": false,
+          "type": "boolean"
+        },
+        "needs": {
+          "$ref": "#/definitions/needs"
+        },
+        "part": {
+          "description": "The part of the room it's taken from, when not [`MAIN`].",
+          "pattern": "^[a-z]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "puzzle": {
+          "description": "Its puzzle's slug, as `silver:<slug>` names it.",
+          "type": "string"
+        },
+        "rupee": {
+          "description": "The rupee's placement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "why": {
+          "description": "For people: logic reads its needs.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rupee",
+        "puzzle",
+        "needs",
+        "why"
+      ],
+      "type": "object"
+    },
     "SourceRule": {
       "additionalProperties": false,
       "description": "Where Link gets an item that isn't shuffled yet, so logic knows, in\nits place's `flags.toml`. An entry goes the day its source joins the\npool. Rules follow the original game and are on the playtest list.",
@@ -1250,6 +1307,12 @@
     "keeper": {
       "items": {
         "$ref": "#/definitions/KeeperRule"
+      },
+      "type": "array"
+    },
+    "rupee": {
+      "items": {
+        "$ref": "#/definitions/Rupee"
       },
       "type": "array"
     },

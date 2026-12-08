@@ -19,3 +19,42 @@ evidence = [
     "game data: Eye Switch Glass Truth A 02 (10731754838093134223) at -47.3, 109.2, -110.6, behind Gerudo Glass Truth A 02 (11844376349297631037 at -47.3, 107.9, -110.1); room 3's graph (Room_03_Prefab_5a95) sets #9961be86, which opens the door to the Like Like room",
     "play 2026-12-08, room 0's eye: the Boomerang tripped it from 6 m out, the Hookshot from 7 m out (flag reset, then set again). Every eye switch kind shares one hit list: Slingshot seed, arrow, Boomerang, Hookshot",
 ]
+
+# The Boulder Room's set that appears coming in from here (the stalfos
+# door's, puzzle 11): Link stands between the north door's leaves, walled
+# in by fire, and every rupee and the south door take the Hookshot.
+
+[[rupee]]
+rupee = 10908634349331605464
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "rupee 1: Link comes in walled in by fire, which the Hookshot takes him over"
+evidence = ["playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)"]
+
+[[rupee]]
+rupee = 13198507528048466310
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "rupee 2: Link comes in walled in by fire, which the Hookshot takes him over"
+evidence = ["playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)"]
+
+[[rupee]]
+rupee = 14408488134523816378
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "rupee 3: Link comes in walled in by fire, which the Hookshot takes him over"
+evidence = ["playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)"]
+
+[[rupee]]
+rupee = 9877205116342061532
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "rupee 4: Link comes in walled in by fire, which the Hookshot takes him over"
+evidence = ["playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)"]
+
+[[rupee]]
+rupee = 15349616442720873517
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "rupee 5: Link comes in walled in by fire, which the Hookshot takes him over"
+evidence = ["playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)"]

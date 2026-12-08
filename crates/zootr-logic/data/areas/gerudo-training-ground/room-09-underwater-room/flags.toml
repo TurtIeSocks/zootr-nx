@@ -1,0 +1,40 @@
+# Settled by playtest.
+
+# The underwater room's five silver rupees (puzzle 12), deep under the
+# water round the Song of Time blocks: the Iron Boots sink Link, on the
+# drowning timer without the Zora Tunic.
+
+[[rupee]]
+rupee = 17242164039040252401
+puzzle = "gerudo-training-ground-underwater-room"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "rupee 1 lies deep among the Song of Time blocks: the Iron Boots sink Link, and the Zora Tunic holds his breath"
+evidence = ["playtest 2026-12-08, the maintainer: all 5 rupees and the chest need Song of Time and Iron Boots and Zora Tunic"]
+
+[[rupee]]
+rupee = 980294080683028356
+puzzle = "gerudo-training-ground-underwater-room"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "rupee 2 lies deep among the Song of Time blocks: the Iron Boots sink Link, and the Zora Tunic holds his breath"
+evidence = ["playtest 2026-12-08, the maintainer: all 5 rupees and the chest need Song of Time and Iron Boots and Zora Tunic"]
+
+[[rupee]]
+rupee = 2227933132469324312
+puzzle = "gerudo-training-ground-underwater-room"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "rupee 3 lies deep among the Song of Time blocks: the Iron Boots sink Link, and the Zora Tunic holds his breath"
+evidence = ["playtest 2026-12-08, the maintainer: all 5 rupees and the chest need Song of Time and Iron Boots and Zora Tunic"]
+
+[[rupee]]
+rupee = 14916358415073176190
+puzzle = "gerudo-training-ground-underwater-room"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "rupee 4 lies deep among the Song of Time blocks: the Iron Boots sink Link, and the Zora Tunic holds his breath"
+evidence = ["playtest 2026-12-08, the maintainer: all 5 rupees and the chest need Song of Time and Iron Boots and Zora Tunic"]
+
+[[rupee]]
+rupee = 15974290870850886067
+puzzle = "gerudo-training-ground-underwater-room"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "rupee 5 lies deep among the Song of Time blocks: the Iron Boots sink Link, and the Zora Tunic holds his breath"
+evidence = ["playtest 2026-12-08, the maintainer: all 5 rupees and the chest need Song of Time and Iron Boots and Zora Tunic"]

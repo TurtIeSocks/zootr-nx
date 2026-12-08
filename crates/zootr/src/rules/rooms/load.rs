@@ -34,6 +34,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
         let named = (file.check.iter().map(|c| (c.key(), c.part)))
             .chain(file.flag.iter().map(|f| (f.key(), f.part)))
             .chain(file.bean.iter().map(|b| (b.key(), b.part)))
+            .chain(file.rupee.iter().map(|r| (r.key(), r.part)))
             .chain(
                 file.exit
                     .iter()
@@ -108,6 +109,7 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.flag)?;
     unique(&file.knowledge)?;
     unique(&file.bean)?;
+    unique(&file.rupee)?;
     fn at<T: Entry>(e: &T) -> String {
         format!("{}: {}", e.origin(), e.key())
     }
@@ -135,6 +137,9 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for b in &mut file.bean {
         b.expr = rule(&b.needs).with_context(|| at(b))?;
+    }
+    for r in &mut file.rupee {
+        r.expr = rule(&r.needs).with_context(|| at(r))?;
     }
     Ok(())
 }
@@ -317,7 +322,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(in crate::rules) mod tests {
     /// A part key, as a file writes it.
     fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
@@ -343,7 +348,7 @@ pub(super) mod tests {
     use crate::rules::rooms::{Knowledge, Point, Via, place_of};
 
     /// The hand rule files built in.
-    fn hand() -> Vec<(&'static str, &'static str)> {
+    pub(in crate::rules) fn hand() -> Vec<(&'static str, &'static str)> {
         static HAND: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
             crate::rules::files::hand_files(crate::rules::data::BUILT_IN).unwrap()
         });
@@ -352,7 +357,7 @@ pub(super) mod tests {
 
     /// `files` and the built-in room files of every place they leave out,
     /// whose maps the hand rules' folder exits name.
-    fn placed(files: &[(String, String)]) -> Vec<(&str, &str)> {
+    pub(in crate::rules) fn placed(files: &[(String, String)]) -> Vec<(&str, &str)> {
         static ROOMS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(|| {
             let real = |hash| crate::check_names::of(hash).is_some();
             (crate::rules::halves::split(crate::rules::data::BUILT_IN, real).unwrap()).rooms
@@ -369,7 +374,7 @@ pub(super) mod tests {
     }
 
     /// The Deku Tree's place, its rooms made up.
-    fn deku_place() -> (String, String) {
+    pub(in crate::rules) fn deku_place() -> (String, String) {
         let text = "name = \"Deku Tree\"\nderived = true\nrooms = \"deku-tree\"\n";
         ("areas/deku-tree/place.toml".into(), text.into())
     }

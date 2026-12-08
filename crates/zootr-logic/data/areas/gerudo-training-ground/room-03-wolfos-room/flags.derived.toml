@@ -12,3 +12,39 @@ hash = 0x9961be86
 name = "Gerudo Training Ground Dungeon Room03 Step Switch"
 needs = "projectile"
 why = "Eye Switch Glass Truth A 02 sets it (1): projectile"
+
+[[rupee]]
+rupee = 9877205116342061532
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room; 7.9 m from its room's floor, 3.2 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+part = "c"
+
+[[rupee]]
+rupee = 10908634349331605464
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room"
+part = "c"
+
+[[rupee]]
+rupee = 13198507528048466310
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room"
+part = "c"
+
+[[rupee]]
+rupee = 14408488134523816378
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room; 1.8 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+part = "c"
+guess = true
+
+[[rupee]]
+rupee = 15349616442720873517
+puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
+needs = "hookshot"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room"
+part = "c"

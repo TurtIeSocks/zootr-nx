@@ -905,6 +905,7 @@ mod tests {
             tables.extend(f.check.iter().map(|e| (&e.origin, "[[check]]")));
             tables.extend(f.flag.iter().map(|e| (&e.origin, "[[flag]]")));
             tables.extend(f.bean.iter().map(|e| (&e.origin, "[[bean]]")));
+            tables.extend(f.rupee.iter().map(|e| (&e.origin, "[[rupee]]")));
             tables.extend(f.exit.iter().map(|e| (&e.origin, "[[exit]]")));
             tables.extend(f.arrival.iter().map(|e| (&e.origin, "[[arrival]]")));
             tables.extend(f.part.iter().map(|e| (&e.origin, "[[part]]")));

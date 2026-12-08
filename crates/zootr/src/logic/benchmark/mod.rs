@@ -141,12 +141,50 @@ fn judged<'b>(book: &'b Book, place: Option<&str>) -> Result<Vec<Judged<'b>>> {
     Ok(out)
 }
 
+/// What each silver rupee's `rupee:` word stands for: its entry's need,
+/// the hand's and the derived.
+struct Rupees {
+    hand: BTreeMap<String, Need>,
+    derived: BTreeMap<String, Need>,
+}
+
+impl Rupees {
+    fn of(book: &Book, ctx: &Ctx) -> Result<Self> {
+        let (mut hand, mut derived) = (BTreeMap::new(), BTreeMap::new());
+        for room in book.rooms.iter().filter(|r| r.live) {
+            for r in &room.file.rupee {
+                let key = format!("rupee {}", r.rupee);
+                let was = room.overruled.iter().find(|o| o.key == key);
+                let need = book.need(&r.expr, ctx)?;
+                let base = match was {
+                    Some(o) => book.need(&o.derived.1, ctx)?,
+                    None => need.clone(),
+                };
+                hand.insert(r.word(), need);
+                derived.insert(r.word(), base);
+            }
+        }
+        Ok(Self { hand, derived })
+    }
+}
+
+/// `need` with each `rupee:` flag `needs` holds read as its need there.
+fn taken(need: &Need, needs: &BTreeMap<String, Need>) -> Need {
+    match need {
+        Need::Flag(f) => needs.get(f).cloned().unwrap_or_else(|| need.clone()),
+        Need::All(v) => Need::All(v.iter().map(|n| taken(n, needs)).collect()),
+        Need::Any(v) => Need::Any(v.iter().map(|n| taken(n, needs)).collect()),
+        other => other.clone(),
+    }
+}
+
 /// Every row, by place, then key; only `place`'s when it names one.
 pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
     let mut by_key: BTreeMap<(String, String), Row> = BTreeMap::new();
+    let rupees = Rupees::of(book, ctx)?;
     for j in judged(book, place)? {
         let o = j.entry;
-        let row = row(book, ctx, &eras(&j.room.node), o)
+        let row = row(book, ctx, &rupees, &eras(&j.room.node), o)
             .with_context(|| format!("{}: {}", o.origin, o.key))?;
         let row = Row {
             place: j.place,
@@ -184,9 +222,9 @@ fn eras(node: &str) -> Vec<Era> {
     }
 }
 
-fn row(book: &Book, ctx: &Ctx, eras: &[Era], o: &Overruled) -> Result<Row> {
-    let hand = book.need(&o.expr, ctx)?;
-    let derived = book.need(&o.derived.1, ctx)?;
+fn row(book: &Book, ctx: &Ctx, rupees: &Rupees, eras: &[Era], o: &Overruled) -> Result<Row> {
+    let hand = taken(&book.need(&o.expr, ctx)?, &rupees.hand);
+    let derived = taken(&book.need(&o.derived.1, ctx)?, &rupees.derived);
     let verdict = verdict(&hand, &derived, eras)?;
     // Causes read the words as written: `event:` and `beat:`, not the
     // names they stand for.
@@ -504,6 +542,31 @@ mod tests {
             ]),
         ]);
         assert_eq!(verdict(&both, &spread, &Era::BOTH).unwrap(), Verdict::Match);
+    }
+
+    /// With vanilla rupees a door asks for its rupees: each `rupee:` word
+    /// reads as its entry's need, the hand's on the hand side.
+    #[test]
+    fn a_rupee_word_reads_as_its_entry_s_need() {
+        let flag = Need::Flag("#0000002a".into());
+        let door = Need::All(vec![
+            Need::Flag("rupee:1".into()),
+            Need::Any(vec![Need::Flag("rupee:2".into()), flag.clone()]),
+        ]);
+        let needs = BTreeMap::from([
+            ("rupee:1".to_owned(), hook()),
+            ("rupee:2".into(), Need::Never),
+        ]);
+        assert_eq!(
+            taken(&door, &needs),
+            Need::All(vec![hook(), Need::Any(vec![Need::Never, flag])])
+        );
+        let (hand, derived) = (taken(&door, &needs), taken(&door, &BTreeMap::new()));
+        assert_eq!(
+            verdict(&hand, &derived, &Era::BOTH).unwrap(),
+            Verdict::Looser,
+            "a rupee derive takes freely leaks"
+        );
     }
 
     #[test]
