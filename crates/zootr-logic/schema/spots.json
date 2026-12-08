@@ -132,6 +132,14 @@
             "string",
             "null"
           ]
+        },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

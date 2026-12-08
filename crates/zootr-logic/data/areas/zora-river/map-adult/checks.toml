@@ -3,6 +3,7 @@
 [[check]]
 hash = 9450239379321634455
 part = "e"
+part-at = "116.96615,123.20052,-53.322918"
 needs = "kill-gold-skulltula-far"
 why = "from the ledge 4.2 m under the Skulltula (74.9, 125.3, -50.1), a step off the path to the Domain (part e), the Hookshot kills it and brings its token back"
 guess = true

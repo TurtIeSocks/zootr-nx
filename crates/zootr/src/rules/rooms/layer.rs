@@ -60,6 +60,7 @@ pub(super) fn lay_leaf(
         let at = || path.rsplit_once('/').map_or(path, |(d, _)| d).to_owned();
         let (top, mut file) = tree::room(Some(base.room), &layer).with_context(at)?;
         parse_rules(&mut file).with_context(at)?;
+        super::pins::required(&file).with_context(at)?;
         if let Some(hot) = top.hot {
             base.hot = hot;
         }

@@ -4,6 +4,7 @@
 [[check]]
 hash = 12023735427638332018
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -13,6 +14,7 @@ evidence = [
 [[check]]
 hash = 11639399395084703081
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -22,6 +24,7 @@ evidence = [
 [[check]]
 hash = 3063235766944682979
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -31,6 +34,7 @@ evidence = [
 [[check]]
 hash = 9419965511399476345
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [

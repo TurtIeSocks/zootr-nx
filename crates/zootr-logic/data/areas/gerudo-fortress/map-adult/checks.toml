@@ -5,6 +5,7 @@
 [[check]]
 hash = 2056417943849283718
 part = "e"
+part-at = "71.697914,122.4375,-62.85677"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the kitchen: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -17,6 +18,7 @@ evidence = [
 [[check]]
 hash = 18403153827746969167
 part = "e"
+part-at = "71.697914,122.4375,-62.85677"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the kitchen: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -29,6 +31,7 @@ evidence = [
 [[check]]
 hash = 7637566006997697590
 part = "n"
+part-at = "54.39453,120.5,-115.604164"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the break room: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -41,6 +44,7 @@ evidence = [
 [[check]]
 hash = 16326193461159913374
 part = "n"
+part-at = "54.39453,120.5,-115.604164"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the break room: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -53,6 +57,7 @@ evidence = [
 [[check]]
 hash = 1693186935826757463
 part = "n"
+part-at = "54.39453,120.5,-115.604164"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the break room: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -65,6 +70,7 @@ evidence = [
 [[check]]
 hash = 8713486340033920524
 part = "n"
+part-at = "54.39453,120.5,-115.604164"
 needs = "pass-gerudo-guards"
 why = "a patrol guard watches the break room: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -77,6 +83,7 @@ evidence = [
 [[check]]
 hash = 4589862650167016326
 part = "i"
+part-at = "41.526043,118.203125,-63.341145"
 needs = "pass-gerudo-guards"
 why = "the crate stands at 9.5,117.5,-77.0, 5.7 m from a patrol guard on the same floor: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -89,6 +96,7 @@ evidence = [
 [[check]]
 hash = 2299167504535204510
 part = "i"
+part-at = "41.526043,118.203125,-63.341145"
 needs = "pass-gerudo-guards"
 why = "the crate stands at 9.5,117.5,-75.8, 4.6 m from a patrol guard on the same floor: Link passes her with the Gerudo Card, or stuns her with an arrow or the Hookshot"
 evidence = [
@@ -118,6 +126,7 @@ hash = 9362225887419425752
 needs = "hookshot"
 why = "from the roof 10 m below it (part ag), the Hookshot kills the Gold Skulltula on the wall and brings its token back"
 part = "ag"
+part-at = "59.61914,122.10156,-71.44531"
 guess = true
 evidence = [
     "Played 2026-12-06 (gf-roofs2 Q2): from 55.3, 122.1, -70.4 the Hookshot got the token (the token count 0 to 1, f016); the sword hit nothing from there",
@@ -132,6 +141,7 @@ hash = 2817669269036620933
 needs = "pass-gerudo-guards"
 why = "on the roof over the jail cell (part bc), up the ladder 11201043003136177368 from the guarded break room (part n)"
 part = "bc"
+part-at = "9.814733,136.4866,-94.55245"
 guess = true
 evidence = [
     "Played 2026-12-06 (gf-roofs2 Q4): the ladder tops out at the crate's roof at 10.1, 136.5, -103.0, and a running roll broke the crate (f030)",

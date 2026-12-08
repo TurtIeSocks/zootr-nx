@@ -2,6 +2,7 @@
 
 [[link]]
 to = "b"
+to-at = "-28.5,86.84,-42.2"
 needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
 via = "drop"
 why = "into the flooded well: Link floats at the surface unless the Iron Boots sink him or the Golden Scale dives him to the bottom, or the west ledge's switch has drained it"
@@ -13,6 +14,7 @@ evidence = [
 
 [[link]]
 to = "b"
+to-at = "-28.5,86.84,-42.2"
 needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
 via = "climb"
 why = "as the drop: the ladders run down under water"
@@ -32,6 +34,7 @@ evidence = [
 
 [[link]]
 to = "d"
+to-at = "-49.7,107,-17.5"
 needs = "never"
 via = "walk"
 why = "up from the courtyard floor to its upper ledge, 7.9 m higher: no stair or ivy is known to join them"

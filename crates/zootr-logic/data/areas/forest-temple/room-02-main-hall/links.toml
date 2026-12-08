@@ -14,6 +14,7 @@ evidence = [
 # The hall's own floor reaches the courtyard only through the grate.
 [[link]]
 to = "b"
+to-at = "17.1,100,-17.7"
 needs = "never"
 via = "drop"
 why = "the hall's raised NE platform is walled on its east side: no step-off reaches the strip behind the grate"
@@ -54,6 +55,7 @@ evidence = ["playtest 2026-11-29 (Forest round 2): the NE platform is walled on 
 # the pocket keeps its own way on into the courtyard.
 [[link]]
 from = "b"
+from-at = "17.1,100,-17.7"
 to = 14
 needs = "always"
 via = "walk"
@@ -62,6 +64,7 @@ evidence = ["game data: the pocket's floor (face 547 at 17.1, 100.0, -17.7) and 
 
 [[link]]
 from = "b"
+from-at = "17.1,100,-17.7"
 to = 14
 needs = "always"
 via = "drop"
@@ -70,6 +73,7 @@ evidence = ["game data: derive's drop of 1.3 to 1.4 m from the pocket's floor to
 
 [[link]]
 from = "b"
+from-at = "17.1,100,-17.7"
 to = 14
 needs = "hover-boots"
 via = "hover"
@@ -79,6 +83,7 @@ evidence = ["game data: derive's level gap of 3.5 m (limits.toml: running jump 2
 # Through the flooded sewer from the west courtyard's pool.
 [[link]]
 to = "b"
+to-at = "17.1,100,-17.7"
 needs = "never"
 via = "swim"
 why = "the main hall has no water to swim from: the sewer under the courtyards is entered from a courtyard, not the hall"

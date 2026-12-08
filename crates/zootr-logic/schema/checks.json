@@ -36,6 +36,14 @@
             "null"
           ]
         },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "quest-gate-ok": {
           "description": "Why a quest step gate the rule names no word for is always met\nby the time Link reaches it (`zootr logic quest-gates`).",
           "type": [
@@ -4671,6 +4679,14 @@
           "part": {
             "description": "The part of the room it stands in, when not [`MAIN`].",
             "pattern": "^[a-z]+$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "part-at": {
+            "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+            "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
             "type": [
               "string",
               "null"

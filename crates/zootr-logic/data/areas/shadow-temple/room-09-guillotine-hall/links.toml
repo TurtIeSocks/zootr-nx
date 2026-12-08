@@ -86,6 +86,7 @@ evidence = [
 # own navmesh, so derive's walk and jump onto it skipped the locks.
 [[link]]
 from = "c"
+from-at = "56.9,52.47,48.6"
 to = 12
 needs = "never"
 via = "walk"
@@ -98,6 +99,7 @@ evidence = [
 
 [[link]]
 from = "c"
+from-at = "56.9,52.47,48.6"
 to = 12
 needs = "never"
 via = "jump"

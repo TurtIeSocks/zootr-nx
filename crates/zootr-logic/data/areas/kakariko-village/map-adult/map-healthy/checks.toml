@@ -2,6 +2,7 @@
 [[check]]
 hash = 3310819903461047792
 part = "z"
+part-at = "-44.990234,107.67383,114.572266"
 needs = "kill-gold-skulltula-far"
 why = "the Skulltula clings 5.7 m over the cow pen behind Impa's House; from the pen the Hookshot kills it and brings its token back"
 evidence = [
@@ -14,6 +15,7 @@ evidence = [
 [[check]]
 hash = 12023735427638332018
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -23,6 +25,7 @@ evidence = [
 [[check]]
 hash = 11639399395084703081
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -32,6 +35,7 @@ evidence = [
 [[check]]
 hash = 3063235766944682979
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [
@@ -41,6 +45,7 @@ evidence = [
 [[check]]
 hash = 9419965511399476345
 part = "b"
+part-at = "70.19531,114.875,62.23698"
 needs = "always"
 why = "bought at the potion shop's counter, from the floor before it (part b, the village floor)"
 evidence = [

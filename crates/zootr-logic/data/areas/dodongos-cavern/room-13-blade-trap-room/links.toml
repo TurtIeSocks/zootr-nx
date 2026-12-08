@@ -3,6 +3,7 @@
 # The ledge from below: the float or the Longshot.
 [[link]]
 to = "b"
+to-at = "39.1,115.7,-23.4"
 needs = "longshot or hover-boots"
 via = "walk"
 why = "the Far Bridge's ledge is 4.5 m over the blade hall: only the Hover Boots or the Longshot reach it from below, and the cracked wall at its west edge is not in the way"
@@ -13,6 +14,7 @@ evidence = [
 
 [[link]]
 to = "b"
+to-at = "39.1,115.7,-23.4"
 needs = "longshot or hover-boots"
 via = "jump"
 why = "the same ledge by a jump: the pocket by the crack is on the ledge's side, so only the float or the Longshot gets Link up"

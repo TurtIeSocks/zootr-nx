@@ -3,6 +3,7 @@
 [[check]]
 hash = 13389209437182306002
 part = "q"
+part-at = "15.2630205,103.78125,46.242188"
 needs = "fetch"
 why = "the heart piece's alcove sits 5 m over the windmill's stairs, where the child throws the Boomerang to bring it back"
 guess = true
