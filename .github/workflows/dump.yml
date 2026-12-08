@@ -78,7 +78,13 @@ jobs:
       pull-requests: write
       actions: write
     steps:
+      # main as it stands now, not the merge this run exported: an older
+      # export PR can merge while this run waits in the queue, and a branch
+      # cut from the run's own commit then conflicts with it. The export
+      # rewrites ap/znx/data's files, so on main's tip it never conflicts.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -104,7 +110,7 @@ jobs:
             echo "PR #$pr already has this export"
             exit 0
           fi
-          short=$(git rev-parse --short HEAD)
+          short=${GITHUB_SHA::9}
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C ap-export
