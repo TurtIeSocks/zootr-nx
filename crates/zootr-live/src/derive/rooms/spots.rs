@@ -26,7 +26,9 @@ pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
 
 /// Places `map`'s exits and arrivals in `spots`, each in the room
 /// `room_near` gives the placement marking it, and names in `exitless` the
-/// exits nothing places.
+/// exits nothing places. An arrival `floored` refuses, sealed under the
+/// floor, lands nowhere: the frozen Zora's Domain's way in from the lake
+/// stands on the pool's bed, under the ice, and locks Link in it.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn place(
     romfs: &Romfs,
@@ -36,6 +38,7 @@ pub(super) fn place(
     map: &str,
     level: &Level,
     room_near: impl Fn(&Placement) -> Option<u32>,
+    floored: impl Fn(&Placement) -> bool,
     spots: &mut Spots,
     exitless: &mut Vec<String>,
 ) -> Result<()> {
@@ -111,7 +114,7 @@ pub(super) fn place(
             None => exitless.push(name),
         }
     }
-    for p in starts.iter().copied() {
+    for p in starts.iter().copied().filter(|p| floored(p)) {
         if let (Some(label), Some(r)) = (&p.label, room_near(p)) {
             let at = spots.entry((r, "arrival")).or_default();
             at.insert(rooms::spot(map, label), name_of(map, label));

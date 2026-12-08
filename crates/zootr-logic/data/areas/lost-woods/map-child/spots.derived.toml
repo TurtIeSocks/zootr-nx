@@ -94,10 +94,6 @@ parts = ["i"]
 checks = [2214083465643671502, 4328741615941752705]
 stones = []
 
-[[arrival]]
-hash = 0xfe31fbd7
-name = "Lost Wood Child Entrance Pos"
-
 [[exit]]
 hash = 0x2850216e
 name = "Kokiri Forest Child Kokiri Forest Front Of Lost Wood"

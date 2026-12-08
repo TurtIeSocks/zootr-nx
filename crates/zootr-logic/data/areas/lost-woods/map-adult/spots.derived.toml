@@ -84,10 +84,6 @@ parts = ["g"]
 checks = []
 stones = []
 
-[[arrival]]
-hash = 0xd529929a
-name = "Lost Wood Adult Entrance Pos"
-
 [[exit]]
 hash = 0x6347d4e4
 name = "Goron City Adult Goron City Lost Wood Side Before"
