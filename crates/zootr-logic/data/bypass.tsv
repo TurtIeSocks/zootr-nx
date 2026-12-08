@@ -57,11 +57,6 @@ ice-cavern	6080385011425235023	adult	flag:#3e9fae66	10	ok	the shutters lock Link
 ice-cavern	8075604269458561056	adult	flag:#3e9fae66	10	ok	the shutters lock Link in the Iron Boots room until the White Wolfos dies; their links lead back out to the Freezard hall, which Link crosses to get there	guides (raw/game8/ice-cavern.md:158-164, raw/ign/ice-cavern.md:154-156): the Freezard hall's red ice opens the door to the last room, where the White Wolfos fight is; game data: the links citing the shutters that logic takes lead from room 10 to room 9
 ice-cavern	10089091431590063965	adult	flag:#76192f11	10	open		
 ice-cavern	13930176761513686547	adult	flag:#80b64019	1	open		
-inside-ganons-castle	1130372459033636510	adult	flag:#0bb428d4	20	open		
-inside-ganons-castle	2673009987344317179	adult	flag:#0bb428d4	20	open		
-inside-ganons-castle	5685176260213476771	adult	flag:#bafff1a0	22	open		
-inside-ganons-castle	8592781098385848661	adult	flag:#bafff1a0	22	open		
-inside-ganons-castle	10538063082951780243	adult	flag:#0bb428d4	20	open		
 inside-ganons-castle	16279602921470609179	adult	flag:#0a75e11a	12	open		
 jabu-jabu	2585183189913946432	child	flag:#76f26ef4	12	ok	the shutters lock Link in the bubble room until its Shaboms are popped; their link leads back out to the tentacle hub, which Link reaches from Ruto's hole room	guides (raw/zeldadungeon/jabu-jabu.md:100-106, raw/game8/jabu-jabu.md:113): the bubble room is an optional room off the hub's north side, cleared for the Compass; Ship: the bubble room (Fork North West) is left only once its Shaboms die, and the hub (Forked Corridor) is entered from the holes room; game data: the link citing the shutters that logic takes leads from room 12 to room 7
 jabu-jabu	4062573694028313747	child	flag:#5dda96a6	11	open		
