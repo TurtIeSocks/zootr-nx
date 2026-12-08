@@ -515,6 +515,7 @@ pub(super) fn cut(
 
 #[cfg(test)]
 mod tests {
+    use super::super::label::InWay;
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph;
@@ -745,15 +746,15 @@ mod tests {
     fn a_wall_parts_floor_a_jump_across_it_would_join() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
         let g = Graph::build(&m, &[], graph::step_up());
-        let part = |blocked: &(dyn Fn(&[[f32; 3]]) -> bool + Sync)| {
+        let part = |blocked: &(dyn Fn(&[[f32; 3]]) -> InWay + Sync)| {
             super::super::label::label(&g, &[], &HashMap::new(), usize::MAX, blocked).part
         };
-        let open = part(&|_| false);
+        let open = part(&|_| InWay::Clear);
         assert_eq!(open[0], open[1], "a jump joins them");
         let wall = "[[wall]]\nfrom = \"2.5,0,-1\"\nto = \"2.5,0,3\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
         let rooms = [room(2, wall)];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
-        let walled = part(&|w| c.cuts(w));
+        let walled = part(&|w| if c.cuts(w) { InWay::Shut } else { InWay::Clear });
         assert_ne!(walled[0], walled[1]);
         c.finish().unwrap();
     }

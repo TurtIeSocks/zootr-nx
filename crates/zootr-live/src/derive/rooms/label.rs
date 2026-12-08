@@ -49,6 +49,15 @@ pub(super) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     }
 }
 
+/// What stands on a way: nothing, only a block Link moves aside, or a
+/// door's shutter, a web or another obstacle that parts two rooms.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum InWay {
+    Clear,
+    Block,
+    Shut,
+}
+
 /// The path an arc takes: face to face across a shared edge (a shutter in
 /// the doorway sits on it), or a link's own ends.
 pub(super) fn path_of(graph: &Graph, from: usize, arc: &Arc) -> Segment {
@@ -72,19 +81,20 @@ pub(super) struct Labels {
 
 /// Each face's room. A room spreads across anything but a door or a path
 /// `blocked` says an obstacle stands on, so rooms meet at their doors,
-/// shutters and webs.
+/// shutters and webs. A block parts its floor, not its room: the floor
+/// past it is still the room's.
 pub(super) fn label(
     graph: &Graph,
     placed: &[Placement],
     rooms: &HashMap<u64, u32>,
     first_floor: usize,
-    blocked: impl Fn(&[[f32; 3]]) -> bool + Sync,
+    blocked: impl Fn(&[[f32; 3]]) -> InWay + Sync,
 ) -> Labels {
     let n = graph.centers.len();
     // Whether an obstacle stands on each arc's path: asked of every one
     // at once, over the cores, since no answer hangs on another's.
     let faces: Vec<usize> = (0..n).collect();
-    let shut = par_map(&faces, |&from| -> Vec<bool> {
+    let shut = par_map(&faces, |&from| -> Vec<InWay> {
         let shut = |arc| {
             let (a, b) = path_of(graph, from, arc);
             blocked(&[graph.centers[from], a, b, graph.centers[arc.to]])
@@ -92,19 +102,26 @@ pub(super) fn label(
         graph.arcs[from].iter().map(shut).collect()
     });
     // Both ways: a ledge whose only arc is a drop off it is still its room's.
-    // `near` leaves out what an obstacle stands on, `all` keeps it.
-    let (mut near, mut all): (Vec<Vec<usize>>, Vec<Vec<usize>>) =
-        (vec![vec![]; n], vec![vec![]; n]);
-    // One way, against the arc: who gets to each face with nothing in the way.
+    // `near` leaves out what an obstacle stands on, `all` keeps it, and
+    // `roomy` keeps a block's: a room spreads past one.
+    let [mut near, mut all, mut roomy]: [Vec<Vec<usize>>; 3] =
+        std::array::from_fn(|_| vec![vec![]; n]);
+    // One way, against the arc: who gets to each face with nothing but a
+    // block in the way.
     let mut back: Vec<Vec<usize>> = vec![vec![]; n];
     // Both ways, a walk or a step with nothing in the way.
     let mut walk: Vec<Vec<usize>> = vec![vec![]; n];
-    let mut join = |a: usize, b: usize, open: bool, walked: bool| {
+    let mut join = |a: usize, b: usize, way: InWay, walked: bool, crawl: bool| {
         all[a].push(b);
         all[b].push(a);
+        let open = !crawl && way == InWay::Clear;
         if open {
             near[a].push(b);
             near[b].push(a);
+        }
+        if !crawl && way != InWay::Shut {
+            roomy[a].push(b);
+            roomy[b].push(a);
             back[b].push(a);
         }
         if open && walked {
@@ -139,14 +156,14 @@ pub(super) fn label(
                             ..
                         }
                 );
-                join(from, arc.to, !crawl && !shut, walked);
+                join(from, arc.to, shut, walked, crawl);
             }
         }
     }
     let gaps = graph.gaps(GAP);
     let shut = par_map(&gaps, |hop| blocked(&[hop.leave, hop.land]));
     for (hop, shut) in gaps.iter().zip(shut) {
-        join(hop.from, hop.to, !shut, true);
+        join(hop.from, hop.to, shut, true, false);
     }
     let mut best: Vec<Option<(f32, u32)>> = vec![None; n];
     let mut heap = BinaryHeap::new();
@@ -165,7 +182,7 @@ pub(super) fn label(
             heap.push(Reverse((Far(d), snap.face, room)));
         }
     }
-    spread(graph, &near, &mut best, heap, &vec![false; n]);
+    spread(graph, &roomy, &mut best, heap, &vec![false; n]);
     // The floor between two obstacles (Deku hangs shutters in pairs) joins
     // the nearest room past them; a face pass one placed keeps its room.
     // Collision floor takes its room only from the first spread: one no room
@@ -196,7 +213,7 @@ pub(super) fn label(
     let mut pools: HashMap<usize, BTreeSet<u32>> = HashMap::new();
     for hop in graph.plunges() {
         if let (Some(r), None) = (room[hop.from], room[hop.to])
-            && !blocked(&[hop.leave, hop.land])
+            && blocked(&[hop.leave, hop.land]) == InWay::Clear
         {
             pools.entry(part[hop.to]).or_default().insert(r);
         }
@@ -373,8 +390,13 @@ mod tests {
     fn each_floor_takes_the_room_of_the_nearest_tag_by_walking() {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
-        let labels = label(&g, &placed, &rooms, usize::MAX, |_| false).room;
+        let labels = label(&g, &placed, &rooms, usize::MAX, |_| InWay::Clear).room;
         assert_eq!(labels, [Some(1), Some(1), Some(2), Some(2), None]);
+    }
+
+    /// Whether a way crosses x `x`.
+    fn crosses(w: &[[f32; 3]], x: f32) -> bool {
+        (w[0][0] - x) * (w[w.len() - 1][0] - x) < 0.0
     }
 
     /// An obstacle at x 2 holds room 1 back, so the floor past it is room 2's.
@@ -382,9 +404,45 @@ mod tests {
     fn a_room_stops_at_an_obstacle() {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
-        let at_two = |w: &[[f32; 3]]| (w[0][0] - 2.0) * (w[w.len() - 1][0] - 2.0) < 0.0;
+        let at_two = |w: &[[f32; 3]]| {
+            if crosses(w, 2.0) {
+                InWay::Shut
+            } else {
+                InWay::Clear
+            }
+        };
         let labels = label(&g, &placed, &rooms, usize::MAX, at_two).room;
         assert_eq!(labels, [Some(1), Some(2), Some(2), Some(2), None]);
+    }
+
+    /// Navmesh at x 0 to 2, then collision floor past an obstacle at x 2,
+    /// as past the crates in Lon Lon Ranch's store room. Floor past a
+    /// shutter is no room's but by its own navmesh; a block parts its
+    /// floor, not its room.
+    #[test]
+    fn collision_floor_past_a_block_is_its_room() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(2.0, 0.0, 4.0, 2.0, 0.0),
+            quad(4.0, 0.0, 6.0, 2.0, 0.0),
+        ]);
+        let placed = vec![tag(1, [1.0, 0.0, 1.0])];
+        let rooms = HashMap::from([(1, 1)]);
+        let g = Graph::build(&m, &placed, graph::step_up());
+        let labels = |stands| {
+            let at_two = move |w: &[[f32; 3]]| {
+                if crosses(w, 2.0) {
+                    stands
+                } else {
+                    InWay::Clear
+                }
+            };
+            label(&g, &placed, &rooms, 1, at_two)
+        };
+        assert_eq!(labels(InWay::Shut).room, [Some(1), None, None]);
+        let block = labels(InWay::Block);
+        assert_eq!(block.room, [Some(1), Some(1), Some(1)]);
+        assert_ne!(block.part[0], block.part[1], "the block parts it");
     }
 
     /// The floor between two obstacles joins the nearest room past them.
@@ -393,8 +451,8 @@ mod tests {
         let (m, placed, rooms) = row();
         let g = Graph::build(&m, &placed, graph::step_up());
         let between = |w: &[[f32; 3]]| {
-            let (a, b) = (w[0], w[w.len() - 1]);
-            [2.0, 6.0].iter().any(|x| (a[0] - x) * (b[0] - x) < 0.0)
+            let shut = [2.0, 6.0].iter().any(|&x| crosses(w, x));
+            if shut { InWay::Shut } else { InWay::Clear }
         };
         let labels = label(&g, &placed, &rooms, usize::MAX, between).room;
         assert!(labels[1].is_some() && labels[2].is_some(), "{labels:?}");

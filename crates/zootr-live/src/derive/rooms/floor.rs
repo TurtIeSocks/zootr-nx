@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_map};
 
-use super::label::{self, label};
+use super::label::{self, InWay, label};
 use super::tuning::CATCH;
 use crate::nav::Level;
 use crate::nav::clear::grown;
@@ -206,7 +206,14 @@ impl<'k> Floor<'k> {
     ) -> label::Labels {
         let first = self.level.floors.unwrap_or(usize::MAX);
         label(graph, &self.level.placed, &self.rooms_of, first, |way| {
-            !self.on_way(way).is_empty() || walled(way)
+            let on = self.on_way(way);
+            if walled(way) || on.iter().any(|(h, _)| !self.blocks.contains(h)) {
+                InWay::Shut
+            } else if on.is_empty() {
+                InWay::Clear
+            } else {
+                InWay::Block
+            }
         })
     }
 }
