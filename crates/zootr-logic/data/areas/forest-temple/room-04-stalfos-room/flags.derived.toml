@@ -7,3 +7,11 @@ needs = "defeat"
 why = "Enemy Stalfos Weak sets it (2): kill-stalfos"
 defeats = [1639162365107625161, 10526761513561859643]
 guess = true
+
+[[flag]]
+hash = 0xd58a31ca
+name = "Enemy Counter A 01 15168637284126742800"
+needs = "defeat"
+why = "Enemy Stalfos Weak sets it (2): kill-stalfos"
+defeats = [1639162365107625161, 10526761513561859643]
+guess = true

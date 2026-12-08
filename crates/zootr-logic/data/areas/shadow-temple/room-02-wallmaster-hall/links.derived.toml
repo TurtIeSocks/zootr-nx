@@ -16,7 +16,7 @@ why = "walk, 3 edges; Shadow Temple Glass Truth A 06 8186914755257967616 on the 
 to = 3
 needs = "lens"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 5189774182790692684, Shadow Temple Switch Shutter A 04 7274532379203988907, Switch Shutter A 02 9089848814704833811; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 5189774182790692684, Shadow Temple Switch Shutter A 04 7274532379203988907, Switch Shutter A 02 9089848814704833811, Enemy Counter A 01 13681937029525383595; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
 
 [[link]]
 to = 26

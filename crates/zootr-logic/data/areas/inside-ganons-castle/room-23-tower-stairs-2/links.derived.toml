@@ -10,7 +10,7 @@ why = "walk, 1 edges"
 to = 22
 needs = "always"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 02 629251087997242994, Switch Shutter A 02 1898552333934912677, Switch Shutter A 02 3191636163386851020"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 02 629251087997242994, Switch Shutter A 02 1898552333934912677, Switch Shutter A 02 3191636163386851020, Enemy Counter A 01 12834708394585116112"
 
 [[link]]
 to = 24

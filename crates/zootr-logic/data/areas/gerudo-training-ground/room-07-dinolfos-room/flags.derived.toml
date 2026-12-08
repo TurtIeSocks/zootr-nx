@@ -6,3 +6,17 @@ name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
 needs = "defeat"
 why = "Enemy Beamos sets it (3): explosives or hammer or mirror-shield; Enemy Dinolfos sets it (3): kill-dinolfos"
 defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
+
+[[flag]]
+hash = 0x2195565e
+name = "Enemy Counter A 01 9996965408637768995"
+needs = "defeat"
+why = "Enemy Beamos sets it (3): explosives or hammer or mirror-shield; Enemy Dinolfos sets it (3): kill-dinolfos"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
+
+[[flag]]
+hash = 0xb3346289
+name = "Enemy Counter A 01 12560746390455419877"
+needs = "defeat"
+why = "Enemy Beamos sets it (3): explosives or hammer or mirror-shield; Enemy Dinolfos sets it (3): kill-dinolfos"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]

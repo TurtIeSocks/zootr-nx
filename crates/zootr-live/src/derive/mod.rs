@@ -25,6 +25,10 @@ pub mod rooms;
 /// Enemies are kinds too: beating a room's sets the flag that clears it.
 const ENEMY: &str = "Enemy_";
 
+/// An enemy counter: a solid barrier in a doorway (its pack's door front
+/// and shape) that stands until every enemy it links is beaten.
+pub(crate) const ENEMY_COUNTER: &str = "EnemyCounter";
+
 /// Name families that say what a kind does when its pack doesn't, first
 /// match wins, and whether that's a guess a live test should settle.
 const FAMILIES: &[(&str, Sets, bool)] = &[
@@ -42,7 +46,9 @@ const FAMILIES: &[(&str, Sets, bool)] = &[
     ("CandleStick", Sets::Flag, true),
     ("CandleStand", Sets::Flag, true),
     ("RupeeToken", Sets::Flag, true),
-    ("EnemyCounter", Sets::Flag, true),
+    // Its lock is its linked enemies' kill, which derive finds per
+    // placement.
+    (ENEMY_COUNTER, Sets::Opens, false),
     ("MoveFloor", Sets::Platform, true),
     ("RiseFloor", Sets::Platform, true),
     ("SinkFloor", Sets::Platform, true),

@@ -2,6 +2,6 @@
 
 [[link]]
 to = 7
-needs = "always"
+needs = "flag:#5dda96a6"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 4062573694028313747 shut until flag #5dda96a6"

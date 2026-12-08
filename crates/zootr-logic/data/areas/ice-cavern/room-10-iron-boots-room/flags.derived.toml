@@ -6,3 +6,17 @@ name = "Ice Cavern Room04 Unlocked"
 needs = "defeat"
 why = "Enemy Wolfos White sets it (1): melee or smash or shoot or dins-fire"
 defeats = [15472048667451368083]
+
+[[flag]]
+hash = 0x76192f11
+name = "Enemy Counter A 06 10089091431590063965"
+needs = "defeat"
+why = "Enemy Wolfos White sets it (1): melee or smash or shoot or dins-fire"
+defeats = [15472048667451368083]
+
+[[flag]]
+hash = 0x7d5d2b80
+name = "Enemy Counter A 01 6842265258982926303"
+needs = "defeat"
+why = "Enemy Wolfos White sets it (1): melee or smash or shoot or dins-fire"
+defeats = [15472048667451368083]

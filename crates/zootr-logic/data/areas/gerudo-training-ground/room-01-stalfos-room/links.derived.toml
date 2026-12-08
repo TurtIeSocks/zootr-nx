@@ -2,24 +2,24 @@
 
 [[link]]
 to = 0
-needs = "always"
+needs = "flag:#19f45a5b"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Enemy Counter A 01 466413561957553356 shut until flag #19f45a5b; Gerudo Switch Shutter A 04 17271596773795074407 shut until flag #19f45a5b"
 
 [[link]]
 to = 0
-needs = "always"
+needs = "flag:#19f45a5b"
 via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 14285985470192712178, Switch Shutter A 02 14655837537725132952, Gerudo Switch Shutter A 04 17271596773795074407"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 466413561957553356, Switch Shutter A 02 14285985470192712178, Switch Shutter A 02 14655837537725132952, Gerudo Switch Shutter A 04 17271596773795074407; Enemy Counter A 01 466413561957553356 shut until flag #19f45a5b; Switch Shutter A 02 14655837537725132952 shut until flag #19f45a5b; Gerudo Switch Shutter A 04 17271596773795074407 shut until flag #19f45a5b"
 
 [[link]]
 to = 2
-needs = "flag:#d8bd9906"
+needs = "(flag:#cbabd293) and (flag:#d8bd9906)"
 via = "walk"
-why = "walk, 2 edges; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #d8bd9906; Switch Shutter A 02 7470782970757114834 shut until flag #d8bd9906"
+why = "walk, 2 edges; Enemy Counter A 01 2674012026623368213 shut until flag #cbabd293; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #cbabd293; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #d8bd9906; Switch Shutter A 02 7470782970757114834 shut until flag #d8bd9906"
 
 [[link]]
 to = 2
-needs = "flag:#d8bd9906"
+needs = "(flag:#cbabd293) and (flag:#d8bd9906)"
 via = "jump"
-why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 1872414942900130156, Gerudo Switch Shutter A 04 4403590790470660495, Switch Shutter A 02 7470782970757114834; Switch Shutter A 02 1872414942900130156 shut until flag #d8bd9906; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #d8bd9906; Switch Shutter A 02 7470782970757114834 shut until flag #d8bd9906"
+why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 1872414942900130156, Enemy Counter A 01 2674012026623368213, Gerudo Switch Shutter A 04 4403590790470660495, Switch Shutter A 02 7470782970757114834; Switch Shutter A 02 1872414942900130156 shut until flag #cbabd293; Switch Shutter A 02 1872414942900130156 shut until flag #d8bd9906; Enemy Counter A 01 2674012026623368213 shut until flag #cbabd293; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #cbabd293; Gerudo Switch Shutter A 04 4403590790470660495 shut until flag #d8bd9906; Switch Shutter A 02 7470782970757114834 shut until flag #d8bd9906"

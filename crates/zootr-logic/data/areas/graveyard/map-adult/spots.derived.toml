@@ -34,7 +34,7 @@ why = "derived: a walk of 13878 faces"
 [[part]]
 key = "h"
 at = "154.44844,98.28125,7.5375"
-why = "derived: a walk of 7510 faces"
+why = "derived: a walk of 7503 faces"
 
 [[part]]
 key = "i"
@@ -263,8 +263,8 @@ why = "derived: a walk of 41 faces"
 
 [[part]]
 key = "bb"
-at = "86.27279,99.91406,2.4850261"
-why = "derived: a walk of 12 faces"
+at = "86.319336,99.91406,2.8990886"
+why = "derived: a walk of 11 faces"
 
 [[part]]
 key = "bc"

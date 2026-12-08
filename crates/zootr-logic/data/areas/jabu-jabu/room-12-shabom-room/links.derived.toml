@@ -2,6 +2,6 @@
 
 [[link]]
 to = 7
-needs = "flag:#76f26ef4"
+needs = "(flag:#76f26ef4) and (flag:#dc5ae0e8)"
 via = "walk"
-why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 2585183189913946432 shut until flag #76f26ef4"
+why = "walk, 2 edges; Inside Jabu Jabu Switch Shutter A 02 2585183189913946432 shut until flag #76f26ef4; Enemy Counter A 05 9894297572848110478 shut until flag #dc5ae0e8"

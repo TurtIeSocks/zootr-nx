@@ -2,9 +2,9 @@
 
 [[link]]
 to = 9
-needs = "(flag:#3e9fae66) and (blue-fire)"
+needs = "(flag:#3e9fae66) and (flag:#7d5d2b80) and (blue-fire)"
 via = "walk"
-why = "walk, 19 edges; Ice Cave Switch Shutter A 02 6080385011425235023 shut until flag #3e9fae66; Switch Shutter A 02 8075604269458561056 shut until flag #3e9fae66; Red Ice A 04 16134962554615344128: blue-fire"
+why = "walk, 19 edges; Ice Cave Switch Shutter A 02 6080385011425235023 shut until flag #3e9fae66; Ice Cave Switch Shutter A 02 6080385011425235023 shut until flag #7d5d2b80; Switch Shutter A 02 8075604269458561056 shut until flag #3e9fae66; Switch Shutter A 02 8075604269458561056 shut until flag #7d5d2b80; Red Ice A 04 16134962554615344128: blue-fire"
 guess = true
 
 [[link]]
@@ -21,15 +21,15 @@ why = "gap 0.7 to 1.5 m, falling up to 0.7 m: within a running jump off the edge
 
 [[link]]
 to = 11
-needs = "always"
+needs = "flag:#76192f11"
 via = "walk"
-why = "walk, 10 edges"
+why = "walk, 2 edges; Enemy Counter A 06 10089091431590063965 shut until flag #76192f11"
 
 [[link]]
 to = 11
-needs = "jump"
+needs = "flag:#76192f11"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 06 10089091431590063965; Enemy Counter A 06 10089091431590063965 shut until flag #76192f11"
 
 [[link]]
 to = 11

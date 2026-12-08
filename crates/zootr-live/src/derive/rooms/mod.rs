@@ -51,7 +51,7 @@ use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
-use locks::{Lock, locks_in, room_in_name, side_of};
+use locks::{Lock, counter_locks, locks_in, room_in_name, side_of};
 use reach::{
     REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, kill_reach, loose_reach, paid_only,
     skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
@@ -256,19 +256,25 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             };
             (lock, kinds)
         };
-        // Each shutter's flags, and the rooms that set them.
+        // Each shutter's flags, and the rooms that set them, then each enemy
+        // counter's, which its enemies set.
         let gates = whole.shutters.iter().chain(&whole.lifts);
+        let mut found = vec![];
         for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
-            let mut found = BTreeMap::new();
-            locks_in(&gate.expr, &mut found);
-            for (name, setters) in found {
-                let (lock, kinds) = lock_of(&name, setters, side_of(p, rooms_of));
-                traced
-                    .flags
-                    .entry((name, map.to_owned()))
-                    .or_insert((lock.clone(), kinds));
-                traced.locks.entry(gate.hash).or_default().push(lock);
-            }
+            let mut flags = BTreeMap::new();
+            locks_in(&gate.expr, &mut flags);
+            let side = side_of(p, rooms_of);
+            found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
+        }
+        let counters = counter_locks(&level.placed, |h| crate::warp::linked(romfs, map, h, None))?;
+        found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
+        for (h, name, setters, side) in found {
+            let (lock, kinds) = lock_of(&name, setters, side);
+            traced
+                .flags
+                .entry((name, map.to_owned()))
+                .or_insert((lock.clone(), kinds));
+            traced.locks.entry(h).or_default().push(lock);
         }
         // A shutter's leaves wait on its flags, but its frame carries none:
         // an obstacle with no locks of its own shares a locked one's that

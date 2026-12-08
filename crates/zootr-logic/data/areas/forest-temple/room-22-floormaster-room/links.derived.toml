@@ -2,6 +2,6 @@
 
 [[link]]
 to = "12d"
-needs = "flag:#0ad068f9"
+needs = "(flag:#0ad068f9) and (flag:#5e625e34)"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 10409417497029550440 shut until flag #0ad068f9; Forest Temple Switch Shutter A 03 12998759442067131061 shut until flag #0ad068f9"
+why = "walk, 1 edges; Switch Shutter A 02 10409417497029550440 shut until flag #0ad068f9; Switch Shutter A 02 10409417497029550440 shut until flag #5e625e34; Forest Temple Switch Shutter A 03 12998759442067131061 shut until flag #0ad068f9; Forest Temple Switch Shutter A 03 12998759442067131061 shut until flag #5e625e34"

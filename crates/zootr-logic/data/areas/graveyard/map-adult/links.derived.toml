@@ -447,30 +447,30 @@ guess = true
 [[link]]
 from = "h"
 to = "bb"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "h"
 to = "bc"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 10522928542981889764, Switch Shutter A 02 11257198543928872989, Under The Grave Switch Shutter A 01 17782301950454338129"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 946808150985320938, Switch Shutter A 02 10522928542981889764, Switch Shutter A 02 11257198543928872989, Under The Grave Switch Shutter A 01 17782301950454338129; Enemy Counter A 01 946808150985320938 shut until flag #9f2bbfe8; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8; Under The Grave Switch Shutter A 01 17782301950454338129 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "h"
 to = "bd"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Under The Grave Switch Shutter A 01 12410619698467872628 shut until flag #e93ad3f6; Switch Shutter A 02 13873580656575680960 shut until flag #e93ad3f6"
 
 [[link]]
 from = "h"
 to = "be"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Enemy Counter A 01 1416930143214213283 shut until flag #e93ad3f6"
 
 [[link]]
 from = "i"
@@ -992,55 +992,55 @@ why = "gap 1.8 m, falling up to 5.0 m: within a running jump off the edge (4.5 m
 [[link]]
 from = "bb"
 to = "h"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "bb"
 to = "bc"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Enemy Counter A 01 946808150985320938 shut until flag #9f2bbfe8; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "bc"
 to = "h"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "jump"
-why = "gap 0.8 to 2.2 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Switch Shutter A 02 10522928542981889764, Switch Shutter A 02 11257198543928872989, Under The Grave Switch Shutter A 01 17782301950454338129"
+why = "gap 0.8 to 2.2 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Enemy Counter A 01 946808150985320938, Switch Shutter A 02 10522928542981889764, Switch Shutter A 02 11257198543928872989, Under The Grave Switch Shutter A 01 17782301950454338129; Enemy Counter A 01 946808150985320938 shut until flag #9f2bbfe8; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8; Under The Grave Switch Shutter A 01 17782301950454338129 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "bc"
 to = "bb"
-needs = "always"
+needs = "flag:#9f2bbfe8"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Enemy Counter A 01 946808150985320938 shut until flag #9f2bbfe8; Switch Shutter A 02 10522928542981889764 shut until flag #9f2bbfe8"
 
 [[link]]
 from = "bd"
 to = "h"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; Under The Grave Switch Shutter A 01 12410619698467872628 shut until flag #e93ad3f6; Switch Shutter A 02 13873580656575680960 shut until flag #e93ad3f6"
 
 [[link]]
 from = "bd"
 to = "be"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 13873580656575680960 shut until flag #e93ad3f6"
 
 [[link]]
 from = "be"
 to = "h"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Enemy Counter A 01 1416930143214213283 shut until flag #e93ad3f6"
 
 [[link]]
 from = "be"
 to = "bd"
-needs = "always"
+needs = "flag:#e93ad3f6"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 2 edges; Switch Shutter A 02 13873580656575680960 shut until flag #e93ad3f6"
