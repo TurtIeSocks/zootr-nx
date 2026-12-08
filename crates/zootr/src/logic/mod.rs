@@ -22,6 +22,7 @@ pub mod benchmark;
 pub mod bypass;
 mod exits;
 mod fewest;
+pub use exits::Via;
 pub use fewest::Fewest;
 mod goal;
 mod locations;
@@ -81,19 +82,6 @@ pub struct Edge {
     /// the check panel reads it. `None` where `need` is built up (a gate's
     /// flag, a dungeon's inside, its keys).
     pub words: Option<Expr>,
-}
-
-/// Edge `edge` of [`World::edges`] goes through `door` to `target`, by
-/// index in the [`crate::entrances::Table`].
-#[derive(Clone, Debug, PartialEq)]
-pub struct Via {
-    pub edge: usize,
-    pub door: usize,
-    pub target: usize,
-    /// With exits shuffled, its need in two: the door's own (its rule, a
-    /// silver rupee puzzle) and its target's (a dungeon's inside, an
-    /// alternative map's rule).
-    pub parts: Option<(Need, Need)>,
 }
 
 /// A check at one place. A dungeon check can be at both eras' copies.

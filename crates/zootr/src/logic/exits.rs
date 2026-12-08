@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{Edge, Scan, Via, eras_of};
+use super::{Edge, Scan, eras_of};
 use crate::entrances::{DUNGEONS, Table};
 use crate::rules::{Book, Ctx, Need};
 use crate::world::{self, Era};
@@ -30,6 +30,19 @@ pub(super) fn arrival<'a>(
 ) -> Option<(&'a str, &'a str)> {
     let to = t.lands_at(copy, era)?;
     arrivals.contains(&to).then_some(to)
+}
+
+/// Edge `edge` of [`super::World::edges`] goes through `door` to `target`, by
+/// index in the [`crate::entrances::Table`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Via {
+    pub edge: usize,
+    pub door: usize,
+    pub target: usize,
+    /// With exits shuffled, its need in two: the door's own (its rule, a
+    /// silver rupee puzzle) and its target's (a dungeon's inside, an
+    /// alternative map's rule).
+    pub parts: Option<(Need, Need)>,
 }
 
 /// Every exit's edge, for `ctx`'s seed, and each door edge's [`Via`]
