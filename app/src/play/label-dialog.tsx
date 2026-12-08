@@ -60,7 +60,7 @@ export function NameDialog({
       title={heading}
       description={description}
     >
-      <RequestProvider key={formKey}>
+      <RequestProvider key={formKey} inline>
         <NameForm label={label} onSave={onSave} onSaved={onClose} />
       </RequestProvider>
     </BasicDialog>

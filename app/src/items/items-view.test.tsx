@@ -13,6 +13,7 @@ import { ItemsView } from "@/items/items-view";
 import { TrackerWindow } from "@/items/tracker-window";
 import { init, stop, useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
+import { toasted } from "@/test/toasts";
 
 const cell = (label: string, patch: Partial<Cell> = {}): Cell => ({
   section: "Inventory",
@@ -488,11 +489,11 @@ test("the key presets set the background, and the picker shows it", async () => 
   expect(swatch()).toBe("rgb(0, 255, 0)");
 });
 
-test("says why the tracker couldn't pop out", async () => {
+test("toasts why the tracker couldn't pop out", async () => {
   backend.popOutFail = "No window";
   showItems();
   fireEvent.click(await screen.findByRole("button", { name: "Pop Out" }));
-  expect(await screen.findByText("No window")).toBeTruthy();
+  await toasted("No window");
 });
 
 test("each pop out says what it opens: the grid, or one section", async () => {

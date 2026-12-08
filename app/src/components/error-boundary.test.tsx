@@ -8,6 +8,11 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ErrorBoundary } from "@/components/error-boundary";
 
+const appLogWrite = vi.fn((..._: unknown[]) => Promise.resolve());
+vi.mock("@/bindings", () => ({
+  commands: { appLogWrite: (...args: unknown[]) => appLogWrite(...args) },
+}));
+
 let broken = true;
 
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
@@ -25,6 +30,19 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+test("a crash is written to the app log", () => {
+  render(
+    <ErrorBoundary label="Spoiler">
+      <Fragile />
+    </ErrorBoundary>,
+  );
+  expect(appLogWrite).toHaveBeenCalledWith(
+    "error",
+    "Spoiler hit a problem: spots is null",
+    null,
+  );
 });
 
 test("a view that throws shows what broke instead of a blank window", () => {

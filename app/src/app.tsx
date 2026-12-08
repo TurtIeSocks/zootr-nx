@@ -7,6 +7,7 @@ import { timeCommands } from "@/lib/timing";
 import { cn } from "@/lib/utils";
 import { LiveView } from "@/live/live-view";
 import { MapTab } from "@/map/map-tab";
+import { GenerationToasts } from "@/play/generation-toasts";
 import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
@@ -72,7 +73,7 @@ export function App() {
   const [config] = useConfig.usePath("loaded");
   const [seeds] = useSeeds.usePath("loaded");
   const [error] = useConfig.usePath("error");
-  const [failed] = useSeeds.usePath("error");
+  const [failed] = useSeeds.usePath("pollError");
   useEffect(start, []);
   // The config loaded but the history didn't: offer the ways out.
   if (config && !seeds && !error && failed) {
@@ -106,6 +107,7 @@ function Shell() {
   const where = crumbs(tab, section).at(-1) ?? tab;
   return (
     <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">
+      <GenerationToasts />
       <Sidebar />
       <main className="flex min-h-0 min-w-0 flex-col">
         <Topbar />

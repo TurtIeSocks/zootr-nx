@@ -2,7 +2,6 @@ import { ChevronDown, ChevronRight, Circle, CircleCheck } from "lucide-react";
 import { useState } from "react";
 import type { Elsewhere, Stone } from "@/bindings";
 import { type AreaHint, stoneText, unfoundFirst } from "@/checks/stones";
-import { RequestError } from "@/components/request-error";
 import { cellClass } from "@/components/styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -85,9 +84,7 @@ function StoneRow({ stone }: { stone: Stone }) {
             <ReadButton stone={stone} />
           )}
         </td>
-        <td className={cn(cellClass, "text-ink-muted")}>
-          <RequestError />
-        </td>
+        <td className={cellClass} />
         <td className={cn(cellClass, "w-12 text-right")}>
           {stone.read && <ReadButton stone={stone} />}
         </td>

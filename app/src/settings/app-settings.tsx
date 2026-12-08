@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -72,7 +71,7 @@ function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
   const save = useRequestState();
   return (
     <SettingsSection>
-      <Row {...field} under={<InlineError error={save.error} />}>
+      <Row {...field}>
         <Tooltip open={blocked ? undefined : false}>
           <TooltipTrigger asChild>
             {/* A disabled switch takes no hover, so its wrapper says why. */}
@@ -121,7 +120,7 @@ function EditorCommand() {
   };
   return (
     <SettingsSection>
-      <Row {...EDITOR_FIELD} under={<InlineError error={save.error} />}>
+      <Row {...EDITOR_FIELD}>
         <Input
           id={EDITOR_FIELD.id}
           className="w-64 font-mono text-xs"

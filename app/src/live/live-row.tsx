@@ -101,7 +101,7 @@ interface LabelInputProps {
 /** An inline label editor. Enter saves, Esc cancels, empty removes. */
 function LabelInput({ change, onDone }: LabelInputProps) {
   const [text, setText] = useState(change.label ?? "");
-  const save = useRequestState();
+  const save = useRequestState({ inline: true });
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape") onDone();
     if (e.key !== "Enter") return;

@@ -8,7 +8,6 @@ import {
   useState,
 } from "react";
 import type { Requires, SettingDef } from "@/bindings";
-import { RequestError } from "@/components/request-error";
 import { TipButton } from "@/components/tip-button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
@@ -255,7 +254,6 @@ function SettingRowFrame({ def }: SettingRowProps) {
           {parent && <LockedBy parent={parent} pick={pick} />}
           {needs && <Needs needs={needs} />}
           {forced.length > 0 && <Affects forced={forced} />}
-          <RequestError className="mt-1.5" />
         </>
       }
     >

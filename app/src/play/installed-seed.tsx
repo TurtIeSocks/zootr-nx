@@ -2,7 +2,6 @@ import { TriangleAlert } from "lucide-react";
 import { Callout, ErrorWords } from "@/components/callout";
 import { Help } from "@/components/help";
 import { Meter } from "@/components/meter";
-import { RequestError } from "@/components/request-error";
 import { SeedIcons } from "@/components/seed-icons";
 import { Badge } from "@/components/ui/badge";
 import { nameOf, shuffled, when } from "@/lib/format";
@@ -93,7 +92,6 @@ export function InstalledSeed() {
             <ErrorWords text={text} />
           </Callout>
         ))}
-        <RequestError />
       </section>
     </RequestProvider>
   );

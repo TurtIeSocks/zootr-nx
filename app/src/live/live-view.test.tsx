@@ -11,6 +11,7 @@ import type { Event, Numbered, Session, Snapshot } from "@/bindings";
 import { LiveView } from "@/live/live-view";
 import { init } from "@/stores/live";
 import { useUi } from "@/stores/ui";
+import { toasted } from "@/test/toasts";
 
 const session: Session = {
   source: "Live",
@@ -265,11 +266,11 @@ test("a snapshot that fails says why", async () => {
   expect(screen.getByText("no backend")).toBeTruthy();
 });
 
-test("says why the log couldn't be shown", async () => {
+test("toasts why the log couldn't be shown", async () => {
   await recording();
   backend.revealFail = "No such file";
   fireEvent.click(screen.getByRole("button", { name: "Open log" }));
-  expect(await screen.findByText("No such file")).toBeTruthy();
+  await toasted("No such file");
 });
 
 test("a row's Copy and Copy shown put clean lines on the clipboard", async () => {

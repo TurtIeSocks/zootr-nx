@@ -56,5 +56,5 @@ export function useDevMap(state: MapState) {
       view: { ...view, ...more },
     };
   }, [on, pins, state, rows, doors, warping, logic, reload, parts]);
-  return { ...drawn, error: failed ?? unread ?? warping.error ?? unparted };
+  return { ...drawn, error: failed ?? unread ?? unparted };
 }

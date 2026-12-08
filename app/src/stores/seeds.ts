@@ -27,6 +27,7 @@ import {
 } from "@/lib/drift";
 import { count } from "@/lib/format";
 import { type Change, settingsChanges } from "@/lib/settings";
+import { logError, toast } from "@/lib/toast";
 import { saveConfig, useConfig } from "@/stores/config";
 import { once } from "@/stores/once";
 
@@ -60,6 +61,8 @@ export interface Steps {
   ap?: boolean;
   /** What a stop left, in the stop's words. */
   stopped?: string;
+  /** Why the run failed, for the step list to say. */
+  failure?: string;
 }
 
 /** The targets' status, the seed history, and the actions that write them. */
@@ -72,8 +75,12 @@ interface Seeds {
   history: View;
   /** An action is running. */
   busy: boolean;
-  /** Why the last action or refresh failed. */
-  error?: string;
+  /** Why the last status and history read failed, until one works. Shown
+   * only where nothing else can be: the load. A failed action is a toast. */
+  pollError?: string;
+  /** How many step lists are on screen, for an Archipelago slot's and for
+   * the rest. A run's progress toasts while none of its kind shows. */
+  listed: { ap: number; standard: number };
   /** Why nothing can be installed right now, or "" when something can. */
   blocked: string;
   /** Why no seed can be built right now, even for History alone. */
@@ -108,6 +115,7 @@ export const useSeeds = create<Seeds>()(
       status: { game: false, targets: [] },
       history: { installed: null, entries: [], ap_refresh: false },
       busy: false,
+      listed: { ap: 0, standard: 0 },
       blocked: "",
       unbuildable: "",
       running: false,
@@ -213,9 +221,6 @@ useSeeds.subscribePath("history", derive);
 useConfig.subscribePath("schema", derive);
 useConfig.subscribePath("config", derive);
 
-/** What the last refresh failed with, cleared by the next one that works. */
-let failed: string | undefined;
-
 /** Reads status and history again. Unchanged ones keep their identity, so
  * nothing redraws. */
 export async function refresh() {
@@ -227,13 +232,11 @@ export async function refresh() {
     useSeeds.setPath("status", keep(status));
     useSeeds.setPath("history", keep(history));
     useSeeds.setPath("loaded", true);
-    if (failed && useSeeds.getState().error === failed) {
-      useSeeds.setPath("error", undefined);
-    }
-    failed = undefined;
+    useSeeds.setPath("pollError", undefined);
   } catch (e) {
-    failed = message(e);
-    useSeeds.setPath("error", failed);
+    // The log's repeat rule keeps a poll that fails over and over to a line.
+    logError(e, "Couldn't read the status and history");
+    useSeeds.setPath("pollError", message(e));
   }
 }
 
@@ -259,17 +262,30 @@ const started = once(async () => {
 
 export const { init, stop } = started;
 
-/** Runs a write, then reads what it changed. One at a time, sharing one
- * error. Says whether the write worked. */
-async function run(action: () => Promise<unknown>) {
+/** What the last action failed with, for a caller that has to say why. */
+let lastFailure: string | undefined;
+
+/** Failures a step list on screen already says, so they aren't toasted. */
+const listedFailures = new WeakSet<object>();
+
+/** Whether a step list of a run's kind is on screen. */
+export const isListed = (ap: boolean) =>
+  useSeeds.getState().listed[ap ? "ap" : "standard"] > 0;
+
+/** Runs a write, then reads what it changed. Says whether the write
+ * worked. A failure is a toast, unless the run's step list is on screen or
+ * the caller is `quiet` and says why itself. */
+async function run(action: () => Promise<unknown>, quiet = false) {
   useSeeds.setPath("busy", true);
-  useSeeds.setPath("error", undefined);
+  lastFailure = undefined;
   try {
     await action();
     await refresh();
     return true;
   } catch (e) {
-    useSeeds.setPath("error", message(e));
+    lastFailure = message(e);
+    const listed = typeof e === "object" && e && listedFailures.has(e);
+    if (!listed && !quiet) toast.error(e);
     return false;
   } finally {
     useSeeds.setPath("busy", false);
@@ -339,7 +355,11 @@ async function stepping(
     const stopped =
       useSeeds.getState().steps?.end?.kind === "stopped" ||
       text.startsWith("Stopped");
-    if (!stopped) throw e;
+    if (!stopped) {
+      useSeeds.setPath("steps.failure", text);
+      if (isListed(!!ap) && typeof e === "object" && e) listedFailures.add(e);
+      throw e;
+    }
     useSeeds.setPath("steps.stopped", text);
     return false;
   } finally {
@@ -375,7 +395,7 @@ export const generateAp = (path: string) =>
     }),
   );
 /** Installs a history entry to every target. Says whether it finished. */
-export async function install(id: number) {
+export async function install(id: number, quiet = false) {
   useSeeds.setPath("installing", id);
   let done = false;
   try {
@@ -383,7 +403,7 @@ export async function install(id: number) {
       done = await stepping((steps) => call(commands.install(id, steps)), {
         total: 1,
       });
-    });
+    }, quiet);
     return done;
   } finally {
     useSeeds.setPath("installing", null);
@@ -396,8 +416,8 @@ export async function refreshAp() {
   const { history } = useSeeds.getState();
   const id = history.installed?.id;
   if (!history.ap_refresh || id === undefined) return;
-  if (await install(id)) return;
-  throw new Error(useSeeds.getState().error ?? "The reinstall was stopped");
+  if (await install(id, true)) return;
+  throw new Error(lastFailure ?? "The reinstall was stopped");
 }
 /** Installs the installed seed again in the Colors and Audio drafts: the
  * same shuffle, painted and scored again. */

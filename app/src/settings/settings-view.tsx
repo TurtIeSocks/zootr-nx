@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { AudioPane } from "@/audio/audio-pane";
 import { ColorsPane } from "@/colors/colors-pane";
-import { InlineError } from "@/components/callout";
-import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { LogsView } from "@/logs/logs-view";
 import { AppSettings } from "@/settings/app-settings";
@@ -13,7 +11,6 @@ import { TargetsPane } from "@/settings/targets-pane";
 import { TestPane } from "@/settings/test-pane";
 import { Page } from "@/shell/page-header";
 import { useConfig } from "@/stores/config";
-import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
@@ -54,19 +51,11 @@ interface GroupProps {
   group: string;
 }
 
-/** A schema group's page, then why its reset or a seed action failed. */
+/** A schema group's page. */
 function Group({ group }: GroupProps) {
   return (
     <RequestProvider>
       <GroupPage group={group} />
-      <GroupError />
     </RequestProvider>
   );
-}
-
-/** Why the group's reset failed, or else why the last seed action did. */
-function GroupError() {
-  const { error } = useRequest();
-  const [failed] = useSeeds.usePath("error");
-  return <InlineError error={error ?? failed} />;
 }

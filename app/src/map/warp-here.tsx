@@ -1,6 +1,5 @@
 import { Navigation } from "lucide-react";
 import { commands } from "@/bindings";
-import { InlineError } from "@/components/callout";
 import { SpotSplit } from "@/components/spot-split";
 import { call } from "@/lib/api";
 import { usePanel } from "@/map/panel-store";
@@ -27,7 +26,6 @@ export function WarpHere({ hash }: { hash: string }) {
           <span className="text-ink-muted text-xs">{warping.said.text}</span>
         )}
       </div>
-      <InlineError error={warping.error} className="mt-1.5" />
     </div>
   );
 }

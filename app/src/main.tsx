@@ -3,6 +3,7 @@ import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { Toaster } from "@/components/ui/toast";
 import { DevWindow } from "@/dev/dev-window";
 import { sectionOf, TITLES } from "@/items/layout";
 import { SectionWindow } from "@/items/section-window";
@@ -57,6 +58,7 @@ init()
       createRoot(root).render(
         <StrictMode>
           <ErrorBoundary label="This window">{shown()}</ErrorBoundary>
+          <Toaster />
         </StrictMode>,
       );
     }

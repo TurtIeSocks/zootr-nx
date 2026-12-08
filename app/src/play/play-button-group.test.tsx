@@ -8,7 +8,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { type Build, commands } from "@/bindings";
-import { RequestError } from "@/components/request-error";
 import { full, NEED_TARGET } from "@/lib/config";
 import { RequestProvider } from "@/lib/request-provider";
 import { PlayButtonGroup } from "@/play/play-button-group";
@@ -16,6 +15,7 @@ import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { summary } from "@/test/fixtures";
+import { toasted } from "@/test/toasts";
 
 // The step log's channel, which needs the app's window.
 vi.mock("@tauri-apps/api/core", () => ({
@@ -45,7 +45,6 @@ function show(...names: string[]) {
   render(
     <RequestProvider>
       <PlayButtonGroup />
-      <RequestError />
     </RequestProvider>,
   );
 }
@@ -155,11 +154,11 @@ test("Rebuild and Play starts the game once the build is current", async () => {
   expect(commands.rebuild).toHaveBeenCalledWith("FakeOne", expect.anything());
 });
 
-test("a rebuild that leaves the build stale shows why and doesn't play", async () => {
+test("a rebuild that leaves the build stale toasts why and doesn't play", async () => {
   const still =
     "FakeOne's rebuild command finished, but the build still doesn't have the installed hook patch";
   const play = rebuildAndPlay({ status: "error", error: still });
-  expect(await screen.findByText(still)).toBeTruthy();
+  await toasted(still);
   expect(play).not.toHaveBeenCalled();
 });
 
@@ -210,9 +209,9 @@ test("Play reinstalls an AP seed another version installed, then plays", async (
   expect(commands.install).toHaveBeenCalledWith(7, expect.anything());
 });
 
-test("a reinstall that fails shows why and doesn't play", async () => {
+test("a reinstall that fails toasts why and doesn't play", async () => {
   const play = playAfterReinstall({ status: "error", error: "FakeReason" });
-  expect(await screen.findByText("FakeReason")).toBeTruthy();
+  await toasted("FakeReason");
   expect(play).not.toHaveBeenCalled();
 });
 

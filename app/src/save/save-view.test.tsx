@@ -18,6 +18,7 @@ import type {
 import { SaveView } from "@/save/save-view";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
+import { toasted } from "@/test/toasts";
 
 const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
 
@@ -295,7 +296,7 @@ test("a flag row stages its value, and Save writes what's pending", async () => 
   expect(useUi.getPath("save.edits")).toEqual([]);
 });
 
-test("a reset the save refuses says why", async () => {
+test("a reset the save refuses toasts why", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Flags" }));
   fireEvent.click(await screen.findByRole("button", { name: /FakeHill/ }));
@@ -305,7 +306,7 @@ test("a reset the save refuses says why", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: "Reset FakeHill_Door" }),
   );
-  expect(await screen.findByText(/Fake refusal/)).toBeTruthy();
+  await toasted("Fake refusal");
 });
 
 test("the Flags tab says types in plain words and filters by them", async () => {

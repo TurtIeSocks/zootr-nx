@@ -11,7 +11,6 @@ import { Tail } from "@/components/log-view/tail";
 import { useLine } from "@/components/log-view/use-selection";
 import { CutText, Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
-import { useRequest } from "@/lib/request";
 import { cn } from "@/lib/utils";
 import { type AppLog, LEVELS, textOf, visible } from "@/logs/lines";
 import { useAppLog } from "@/stores/app-log";
@@ -85,11 +84,10 @@ function LogsFileButton() {
   return <OpenLogButton log={file} what="app's log" />;
 }
 
-/** Why the page's request or the store last failed. */
+/** Why the store last failed. */
 function LogsError() {
-  const { error } = useRequest();
   const [failed] = useAppLog.usePath("error");
-  return <InlineError error={error ?? failed} className="px-4 pt-2" />;
+  return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
 /** One line: when, how bad, and what. A cut-off line shows whole on

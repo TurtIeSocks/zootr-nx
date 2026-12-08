@@ -1,8 +1,14 @@
 type Result<T> = { status: "ok"; data: T } | { status: "error"; error: string };
-/** A command's data, or its error message thrown. */
+/** What a backend command failed with. The backend has already written it
+ * to the app log, so the toasts don't write it again. */
+export class CommandError extends Error {
+  name = "CommandError";
+}
+
+/** A command's data, or its error as a `CommandError` thrown. */
 export async function call<T>(result: Promise<Result<T>>): Promise<T> {
   const r = await result;
-  if (r.status === "error") throw new Error(r.error);
+  if (r.status === "error") throw new CommandError(r.error);
   return r.data;
 }
 

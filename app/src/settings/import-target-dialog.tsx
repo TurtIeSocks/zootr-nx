@@ -29,7 +29,7 @@ export function ImportTargetDialog({ onImport }: ImportTargetDialogProps) {
         title="Import a Target"
         description="Paste a target someone shared, or open its file. It is added as a new target for you to check, then save."
       >
-        <RequestProvider>
+        <RequestProvider inline>
           <ImportForm
             onImport={(t) => {
               onImport(t);

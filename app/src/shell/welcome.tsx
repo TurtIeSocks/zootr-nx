@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { WhyButton } from "@/components/why-button";
@@ -85,7 +84,6 @@ export function Welcome() {
               </p>
             </div>
           </Card>
-          <InlineError error={save.error} />
           <div className="flex justify-end">
             <WhyButton size="lg" disabled={save.busy} why={why} onClick={done}>
               {save.busy && <Loader2 className="animate-spin" />}

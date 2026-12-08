@@ -27,7 +27,6 @@ export function LogicBanner({ className }: { className?: string }) {
         <p className="select-text whitespace-pre-wrap break-words font-mono text-[11.5px] text-ink-muted">
           {error.message}
         </p>
-        {acting.error && <p className="text-danger-ink">{acting.error}</p>}
       </Callout>
     </div>
   );

@@ -2,7 +2,6 @@ import { Heart, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Favorite, Label } from "@/bindings";
 import { CardHeader } from "@/components/card";
-import { RequestError } from "@/components/request-error";
 import { divided } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
@@ -74,7 +73,6 @@ function Favorites() {
           </Button>
         }
       />
-      <RequestError className="mx-4 mb-2" />
       {mine.length === 0 ? (
         <p className="px-4 pb-2 text-[13px] text-ink-muted">
           No favorites yet. Save what you have now, and Use it any time.

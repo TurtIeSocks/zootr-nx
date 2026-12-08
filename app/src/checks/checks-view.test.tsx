@@ -28,6 +28,7 @@ import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
 import { summary } from "@/test/fixtures";
+import { toasted } from "@/test/toasts";
 
 interface Ok {
   status: "ok";
@@ -306,14 +307,12 @@ test("a label set in Live renames the check too", async () => {
   expect(screen.getByText("By the door")).toBeTruthy();
 });
 
-test("a mark that fails says why in its own row", async () => {
+test("a mark that fails toasts why", async () => {
   await show();
   checksMark.mockResolvedValueOnce({ status: "error", error: "Disk full" });
   await openMenu("Front left");
   fireEvent.click(await screen.findByText("Skip"));
-  const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toBe("Disk full");
-  expect(alert.closest("tr")?.textContent).toContain("Front left");
+  expect((await toasted("Disk full")).kind).toBe("error");
 });
 
 test("a note being typed stays open when its check ticks out of the filter", async () => {

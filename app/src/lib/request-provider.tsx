@@ -1,7 +1,19 @@
 import type { PropsWithChildren } from "react";
-import { RequestContext, useRequestState } from "@/lib/request";
+import {
+  RequestContext,
+  type RequestOptions,
+  useRequestState,
+} from "@/lib/request";
 
-/** Gives its subtree one request to share, read with `useRequest`. */
-export function RequestProvider({ children }: PropsWithChildren) {
-  return <RequestContext value={useRequestState()}>{children}</RequestContext>;
+/** Gives its subtree one request to share, read with `useRequest`. Its
+ * failures are toasts, or with `inline` kept for the subtree to draw. */
+export function RequestProvider({
+  inline,
+  children,
+}: PropsWithChildren<RequestOptions>) {
+  return (
+    <RequestContext value={useRequestState({ inline })}>
+      {children}
+    </RequestContext>
+  );
 }

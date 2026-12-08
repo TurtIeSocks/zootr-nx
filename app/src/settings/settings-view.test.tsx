@@ -23,6 +23,7 @@ import {
   show,
   toggle,
 } from "@/test/settings-view";
+import { toasted } from "@/test/toasts";
 
 afterEach(() => {
   cleanup();
@@ -450,11 +451,11 @@ test("a locked checklist item stays put, and None leaves it on", () => {
   expect(saved(onChange)).toEqual({ [all]: true, kokiri: false });
 });
 
-test("a change that fails to save says why", async () => {
+test("a change that fails to save toasts why", async () => {
   const setConfig = show();
   setConfig.mockResolvedValue({ status: "error", error: "Read-only file" });
   fireEvent.click(screen.getByRole("switch", { name: "Open forest" }));
-  expect(await screen.findByText("Read-only file")).toBeTruthy();
+  await toasted("Read-only file");
 });
 
 /** The made-up grid a starting inventory draws: one Hookshot cell. */

@@ -14,7 +14,6 @@ import {
 import { useEffect, useState } from "react";
 import type { AudioDraft, Pool, PoolMode, TrackView } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
-import { RequestError } from "@/components/request-error";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
@@ -129,7 +128,6 @@ export function AudioPane() {
         }}
       />
       <Pools {...catalog} />
-      <RequestError />
     </RequestProvider>
   );
 }

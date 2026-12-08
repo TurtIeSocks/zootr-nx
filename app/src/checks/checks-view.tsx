@@ -21,7 +21,6 @@ import { Help } from "@/components/help";
 import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
-import { RequestError } from "@/components/request-error";
 import { SearchInput } from "@/components/search-input";
 import { cellClass, tableClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
@@ -85,7 +84,7 @@ function TextDialog({ edit, row }: TextDialogProps) {
       onClose={closeCheckText}
       title={`${edit === "Name" ? "Rename" : "Note on"} ${nameOf(row)}`}
     >
-      <RequestProvider>
+      <RequestProvider inline>
         <TextForm edit={edit} row={row} />
       </RequestProvider>
     </BasicDialog>
@@ -272,7 +271,6 @@ const CheckRow = memo(function CheckRow({ row }: RowProps) {
           {row.spot.given && !row.mark && (
             <Badge shape="square">Given at Start</Badge>
           )}
-          <RequestError />
         </td>
         <td className={cn(cellClass, "w-12 text-right")}>
           <MarkMenu row={row} />
