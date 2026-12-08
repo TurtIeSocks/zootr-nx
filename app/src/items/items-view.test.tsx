@@ -36,6 +36,7 @@ const veils = (tile: HTMLElement) =>
 const backend = {
   listeners: [] as ((e: { payload: ItemsState }) => void)[],
   state: {
+    run: null,
     cells: [
       cell("Bombs", { count: 20 }),
       cell("Hammer", { tier: 0 }),
@@ -163,6 +164,22 @@ test("hidden sections stay hidden", async () => {
   expect(screen.queryByRole("region", { name: "Songs" })).toBeNull();
 });
 
+test("in a run, a grid for another run, the one playing, is dropped", async () => {
+  useRoute.setPath("run", "fake-run");
+  backend.state = { ...backend.state, run: "fake-run" };
+  showItems();
+  await screen.findByRole("img", { name: "Hammer (missing)" });
+  const held = { ...cell("Hammer"), tier: 1 };
+  const other = backend.state.cells.map((c) =>
+    c.label === "Hammer" ? held : c,
+  );
+  backend.send({ ...backend.state, run: "other-run", cells: other });
+  expect(screen.getByRole("img", { name: "Hammer (missing)" })).toBeTruthy();
+  backend.send({ ...backend.state, cells: other });
+  expect(screen.getByRole("img", { name: "Hammer" })).toBeTruthy();
+  useRoute.setPath("run", null);
+});
+
 test("missing items are grey, held ones show counts and tiers", async () => {
   showItems();
   const missing = await screen.findByRole("img", { name: "Hammer (missing)" });
@@ -242,6 +259,7 @@ test("a dungeon's row fills from the backend, names its dungeon and fades what i
   const dungeon = (label: string, patch: Partial<Cell> = {}) =>
     cell(label, { section: "Dungeons", ...patch });
   const state = (keys: number): ItemsState => ({
+    run: null,
     cells: [
       dungeon("Deku Tree Small Keys", {
         tier: 0,

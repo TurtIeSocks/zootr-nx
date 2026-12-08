@@ -34,7 +34,9 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std"
 tauri-nspanel.workspace = true
 
 [dev-dependencies]
+ounce-formats = { workspace = true, features = ["fixture"] }
 scratch.workspace = true
+zootr = { workspace = true, features = ["fixture"] }
 
 [build-dependencies]
 tauri-build.workspace = true

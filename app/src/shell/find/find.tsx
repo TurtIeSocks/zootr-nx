@@ -137,14 +137,14 @@ function useSeedHits(): Hit[] {
   );
 }
 
-/** The installed seed's checks, kept until they change. */
+/** The open run's checks, kept until they change. */
 function useCheckHits(): Hit[] {
-  const installed = useSeeds((s) => !!s.history.installed);
+  const seeded = useChecks((s) => s.id !== null);
   const started = useMode() === "started";
   const [rows] = useChecks.usePath("rows");
   return useMemo(
-    () => (installed && started ? checks(rows) : []),
-    [installed, started, rows],
+    () => (seeded && started ? checks(rows) : []),
+    [seeded, started, rows],
   );
 }
 

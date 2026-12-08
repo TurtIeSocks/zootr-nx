@@ -172,7 +172,7 @@ function LogsDot() {
   );
 }
 
-/** The installed seed's checks done, when one is installed. */
+/** The open run's checks done, once it has a seed. */
 function ChecksCount() {
   const [id] = useChecks.usePath("id");
   const [done] = useChecks.usePath("done");

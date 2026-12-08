@@ -45,6 +45,7 @@ mod seeds;
 mod status;
 mod targets;
 mod timeline;
+mod tracked;
 mod ui;
 mod update;
 

@@ -1,7 +1,7 @@
-//! The Items tab and its pop out: what Link has, from the last save and the
-//! watcher's rows.
+//! The Items tab and its pop out: what Link has in a run, from the live
+//! game while the run plays, else from its last save.
 
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 
 use serde::Serialize;
 use specta::Type;
@@ -11,16 +11,19 @@ use zootr::config::Config;
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
 use zootr::inventory::{self, Cell, Inventory, Section, TrackerOptions};
-use zootr::savefile::{self, Change};
+use zootr::savefile::Change;
 use zootr::tracker::{self, Flag};
 use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
+use crate::tracked::{self, Tracked};
 use crate::{Res, blocking, game_art, romfs};
 
 /// What the Items tab and the pop out draw.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct ItemsState {
+    /// The run it's for, when there's one.
+    run: Option<String>,
     cells: Vec<Cell>,
     options: TrackerOptions,
     /// The icons come from the dump: game assets are on and a dump is set.
@@ -35,42 +38,56 @@ impl tauri_specta::Event for ItemsEvent {
     const NAME: &'static str = "items-event";
 }
 
-/// What Link has, from the last save played since the installed seed went
-/// in and then the watcher's rows. Kept with that install time, so a new
-/// install starts it over.
+/// What Link has: the run playing's grid, kept current by the watcher's
+/// rows, and the last run shown that isn't playing, read from its save.
 #[derive(Default)]
-pub(crate) struct Items(Mutex<Option<Installed>>);
+pub(crate) struct Items(Mutex<Grids>);
 
-/// The grid for one install, and the heart checks that count its hearts.
-struct Installed {
-    since: Option<u32>,
+#[derive(Default)]
+struct Grids {
+    live: Option<Grid>,
+    saved: Option<Grid>,
+}
+
+/// One run's grid, and the heart checks that count its hearts.
+struct Grid {
+    run: Option<String>,
+    seed: Option<u32>,
+    /// The stamp of the save it was read from, for a run not playing.
+    from: Option<u64>,
     inv: Inventory,
     hearts: Hearts,
 }
 
-impl Installed {
-    /// The installed seed's grid and heart checks, filled from the last
-    /// save played since it went in.
-    fn build(app: &AppHandle, config: &Config, history: &History) -> anyhow::Result<Self> {
-        let since = history.installed().at;
+impl Grid {
+    /// `tracked`'s grid and heart checks, filled from its last save (its
+    /// stamp `from`). With no run, an empty grid.
+    fn build(
+        app: &AppHandle,
+        config: &Config,
+        tracked: Option<&Tracked>,
+        from: Option<u64>,
+    ) -> anyhow::Result<Self> {
         let gd = app.state::<Live>().gamedata(config)?;
         let romfs = romfs(config)?;
         let mut inv = Inventory::new(&gd, &romfs)?;
-        let report = (history.installed().id)
-            .map(|id| history.report(id))
-            .transpose()?;
+        let seed = tracked.and_then(|t| t.seed);
+        let report = seed.map(|id| History::load()?.report(id)).transpose()?;
         let (spots, start) = report
             .as_ref()
             .map_or((&[][..], &[][..]), |r| (&r.spots[..], &r.start.items[..]));
         let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
         let listed = report.as_ref().map_or(&[][..], |r| &r.key_rings[..]);
         inv.set_rings(&romfs, listed)?;
-        let mut built = Self { since, inv, hearts };
-        match savefile::newest_since(&config.save_dir()?, since)? {
-            Some(save) => {
-                let save = savefile::load(&save)?;
-                built.fill(tracker::in_save(&save), inventory::in_save(&save));
-            }
+        let mut built = Self {
+            run: tracked.map(|t| t.run.clone()),
+            seed,
+            from,
+            inv,
+            hearts,
+        };
+        match tracked.map(Tracked::last_save).transpose()?.flatten() {
+            Some((_, save)) => built.fill(tracker::in_save(&save), inventory::in_save(&save)),
             None => _ = built.inv.set_counts(built.hearts.counts()),
         }
         Ok(built)
@@ -90,38 +107,52 @@ impl Installed {
         let counted = self.hearts.change(change) && self.inv.set_counts(self.hearts.counts());
         held || counted
     }
+
+    fn state(&self, config: &Config) -> ItemsState {
+        ItemsState {
+            run: self.run.clone(),
+            cells: self.inv.cells(),
+            game_art: game_art(config),
+            options: config.tracker.clone().tidy(),
+        }
+    }
 }
 
 impl Items {
-    /// The grid, built for the installed seed if it isn't yet.
-    fn grid(
-        &self,
-        app: &AppHandle,
-        config: &Config,
-    ) -> anyhow::Result<MutexGuard<'_, Option<Installed>>> {
-        let history = History::load()?;
-        let since = history.installed().at;
-        let mut items = self.0.lock().unwrap();
-        if items.as_ref().is_none_or(|held| held.since != since) {
-            *items = Some(Installed::build(app, config, &history)?);
-        }
-        Ok(items)
-    }
-
-    pub(crate) fn state(&self, app: &AppHandle) -> anyhow::Result<ItemsState> {
+    /// Run `run`'s grid, or with none the run playing's, else the run
+    /// played last's, built if it isn't held yet.
+    pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ItemsState> {
         let config = Config::load()?;
-        let items = self.grid(app, &config)?;
-        Ok(ItemsState {
-            cells: items.as_ref().expect("just built").inv.cells(),
-            game_art: game_art(&config),
-            options: config.tracker.tidy(),
-        })
+        let tracked = tracked::tracked(run)?;
+        let playing = tracked.as_ref().is_some_and(|t| t.playing);
+        let from = (tracked.as_ref())
+            .filter(|t| !t.playing)
+            .and_then(Tracked::save_stamp);
+        let run = tracked.as_ref().map(|t| t.run.clone());
+        let seed = tracked.as_ref().and_then(|t| t.seed);
+        let mut grids = self.0.lock().unwrap();
+        let slot = match playing {
+            true => &mut grids.live,
+            false => &mut grids.saved,
+        };
+        let kept = (slot.as_ref())
+            .is_some_and(|g| g.run == run && g.seed == seed && (playing || g.from == from));
+        if !kept {
+            *slot = Some(Grid::build(app, &config, tracked.as_ref(), from)?);
+        }
+        Ok(slot.as_ref().expect("just built").state(&config))
     }
 
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
-        let changed = (self.0.lock().unwrap().as_mut()).is_some_and(|held| held.change(change));
-        if changed {
-            self.emit(app);
+        let mut grids = self.0.lock().unwrap();
+        let Some(grid) = grids.live.as_mut() else {
+            return;
+        };
+        if !grid.change(change) {
+            return;
+        }
+        if let Ok(config) = Config::load() {
+            let _ = ItemsEvent(grid.state(&config)).emit(app);
         }
     }
 
@@ -130,31 +161,42 @@ impl Items {
     /// no autosave since. At the title screen the game holds defaults, so
     /// the save's grid stays.
     pub(crate) fn attached(&self, app: &AppHandle, base: &Baseline) {
+        if let Err(e) = self.live(app) {
+            log::debug!("Inventory not ready for the game: {e:#}");
+        }
         if !base.in_play {
             return;
         }
-        let Ok(config) = Config::load() else {
-            return;
-        };
-        if let Ok(mut items) = self.grid(app, &config) {
-            (items.as_mut().expect("just built")).fill(base.flags(), |h| base.scalar(h));
-            drop(items);
-            self.emit(app);
+        if let Some(grid) = &mut self.0.lock().unwrap().live {
+            grid.fill(base.flags(), |h| base.scalar(h));
+        }
+        self.emit(app);
+    }
+
+    /// Builds the run playing's grid, if it isn't held already.
+    pub(crate) fn live(&self, app: &AppHandle) -> anyhow::Result<()> {
+        match tracked::playing()? {
+            Some((run, _)) => self.state(app, Some(&run)).map(drop),
+            None => Ok(()),
         }
     }
 
-    /// Tells every window, so the tab and the pop out never disagree.
+    /// Tells every window, so the tab and the pop out never disagree: the
+    /// run playing's grid, else the run played last's.
     pub(crate) fn emit(&self, app: &AppHandle) {
-        if let Ok(state) = self.state(app) {
+        let live = (self.0.lock().unwrap().live.as_ref()).and_then(|g| g.run.clone());
+        if let Ok(state) = self.state(app, live.as_deref()) {
             let _ = ItemsEvent(state).emit(app);
         }
     }
 }
 
+/// Run `run`'s grid, or with none the run playing's, else the run played
+/// last's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn items_state(app: AppHandle) -> Res<ItemsState> {
-    blocking(move || app.state::<Items>().state(&app)).await
+pub(crate) async fn items_state(app: AppHandle, run: Option<String>) -> Res<ItemsState> {
+    blocking(move || app.state::<Items>().state(&app, run.as_deref())).await
 }
 
 #[tauri::command]

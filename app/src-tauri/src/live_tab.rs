@@ -79,10 +79,10 @@ impl Live {
         // first row, so no flip is missed.
         let ready = move || {
             let gd = app.state::<Live>().gamedata(&Config::load()?);
-            if let Err(e) = app.state::<Checks>().state(&app) {
+            if let Err(e) = app.state::<Checks>().live(&app) {
                 log::debug!("Tracker not ready for the game: {e:#}");
             }
-            if let Err(e) = app.state::<Items>().state(&app) {
+            if let Err(e) = app.state::<Items>().live(&app) {
                 log::debug!("Inventory not ready for the game: {e:#}");
             }
             gd
@@ -109,17 +109,17 @@ fn arrived(change: &Change, map: u32) -> Option<&str> {
     (!map.is_empty()).then_some(map)
 }
 
-/// Keeps a visit to the map `change` arrived in, in the installed seed,
-/// and tells the Timeline page when it's a new one.
+/// Keeps a visit to the map `change` arrived in, in the seed of the run
+/// playing, and tells the Timeline page when it's a new one.
 fn visited(app: &AppHandle, change: &Change) {
     let Some(map) = arrived(change, *MAP) else {
         return;
     };
+    let Some(id) = app.state::<Checks>().live_seed() else {
+        return;
+    };
     let at = now();
-    let kept = edit_history(|h| match h.installed().id {
-        Some(id) => h.visit(id, map, at),
-        None => Ok(false),
-    });
+    let kept = edit_history(|h| h.visit(id, map, at));
     match kept {
         Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
         Ok(false) => {}

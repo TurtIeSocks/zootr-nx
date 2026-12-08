@@ -25,15 +25,18 @@ import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { useReport } from "@/stores/report";
 import { useRoute } from "@/stores/route";
-import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { summary } from "@/test/fixtures";
 import { toasted } from "@/test/toasts";
 
 interface Ok {
   status: "ok";
   data: unknown;
 }
+
+/** An event with its seed left to the default. */
+type Seedless<T extends { seed: number }> = Omit<T, "seed"> & {
+  seed?: number;
+};
 
 const ok = (data: unknown): Promise<Ok> =>
   Promise.resolve({ status: "ok", data });
@@ -65,20 +68,21 @@ const backend = {
     | undefined,
   state: fresh(),
   details: { steps: [], ages: [] } as Details,
-  send(payload: ChecksEvent) {
-    act(() => backend.listener?.({ payload }));
+  /** Sends a flip of the seed shown, or of the one it names. */
+  send(event: Seedless<ChecksEvent>) {
+    act(() => backend.listener?.({ payload: { seed: 7, ...event } }));
   },
-  stand(payload: StandingEvent) {
-    act(() => backend.standingListener?.({ payload }));
+  stand(event: Seedless<StandingEvent>) {
+    act(() => backend.standingListener?.({ payload: { seed: 7, ...event } }));
   },
-  hint(payload: RoomHintsEvent) {
-    act(() => backend.hintsListener?.({ payload }));
+  hint(event: Seedless<RoomHintsEvent>) {
+    act(() => backend.hintsListener?.({ payload: { seed: 7, ...event } }));
   },
 };
 
 const checksDetails = vi.fn((_hash: string) => ok(backend.details));
 
-const checksState = vi.fn(() => ok(backend.state));
+const checksState = vi.fn((_run: string | null) => ok(backend.state));
 
 const checksMark = vi.fn(
   (
@@ -128,13 +132,13 @@ vi.mock("@/bindings", () => ({
     stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
-    checksState: () => checksState(),
+    checksState: (run: string | null) => checksState(run),
     checksMark: (id: number, hash: string, mark: Mark | null) =>
       checksMark(id, hash, mark),
     checksPick: (id: number, door: string, dungeon: string | null) =>
       checksPick(id, door, dungeon),
     liveLabel: (hash: number, label: string) => liveLabel(hash, label),
-    checksDetails: (hash: string) => checksDetails(hash),
+    checksDetails: (_id: number, hash: string) => checksDetails(hash),
   },
 }));
 
@@ -149,6 +153,7 @@ afterEach(() => {
   backend.details = { steps: [], ages: [] };
   useChecks.setPath("picked", null);
   useUi.setPath("checks.spoilers", false);
+  useRoute.setPath("run", null);
 });
 
 const openMenu = async (name: string) =>
@@ -181,6 +186,14 @@ test("items stay hidden until checked, and a flip shows them", async () => {
   backend.send({ hash: "1", checked: true, by: null, ticked: 9 });
   expect(screen.getByText("Item in Front left")).toBeTruthy();
   expect(screen.getByText("2/3")).toBeTruthy();
+});
+
+test("a flip of another seed, playing while this run doesn't, is dropped", async () => {
+  await show();
+  await screen.findByText("Kokiri Forest");
+  backend.send({ seed: 8, hash: "1", checked: true, by: null, ticked: 9 });
+  expect(screen.queryByText("Item in Front left")).toBeNull();
+  expect(screen.getByText("1/3")).toBeTruthy();
 });
 
 test("only a check with no flag at all reads as untracked", async () => {
@@ -269,17 +282,18 @@ test("the filter and search are still set after leaving the tab", async () => {
   });
 });
 
-test("a new seed loads its checks, keeping the old ones until they come", async () => {
+test("another run loads its checks, keeping the old ones until they come", async () => {
   await show();
   await screen.findByText("Front left");
+  checksState.mockClear();
   let send = (_: Ok) => {};
   checksState.mockReturnValueOnce(
     new Promise((resolve) => {
       send = resolve;
     }),
   );
-  act(() => useSeeds.setPath("history.installed", summary({ id: 8 })));
-  expect(checksState).toHaveBeenCalledTimes(2);
+  act(() => useRoute.setPath("run", "other-run"));
+  expect(checksState).toHaveBeenCalledExactlyOnceWith("other-run");
   expect(screen.getByText("Front left")).toBeTruthy();
   await act(async () =>
     send({
@@ -366,6 +380,7 @@ test("doors show ? until found, a pick until then, and found over a pick", async
   act(() =>
     backend.doorsListener?.({
       payload: {
+        seed: 7,
         doors: [
           door("deku-tree", "Deku Tree", { found: "fire-temple" }),
           door("fire-temple", "Fire Temple", { pick: "deku-tree" }),

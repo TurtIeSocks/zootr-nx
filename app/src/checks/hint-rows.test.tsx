@@ -159,6 +159,7 @@ test("a stone read in the game shows its hint at once, and can't be unread", asy
   act(() =>
     backend.stoneRead?.({
       payload: {
+        seed: 7,
         name: "FakeStone_01",
         hint: { area: "Fake Hill", item: "Bow", hash: null },
       },
@@ -181,7 +182,7 @@ test("a read hint marks its area, struck through once its spot is checked", asyn
   expect(screen.queryByText(/Bow/)).toBeNull();
   act(() =>
     backend.listener?.({
-      payload: { hash: "1", checked: true, by: null, ticked: 9 },
+      payload: { seed: 7, hash: "1", checked: true, by: null, ticked: 9 },
     }),
   );
   expect(screen.getByText("Hinted: Hookshot").className).toContain(
@@ -208,6 +209,7 @@ test("items elsewhere show once hinted, unfound first, found struck through", as
   act(() =>
     backend.hints?.({
       payload: {
+        seed: 7,
         hints: [],
         elsewhere: [elsewhere("Pot 1", true), elsewhere("Pot 3", false)],
       },

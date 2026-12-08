@@ -423,7 +423,8 @@ function Areas() {
   );
 }
 
-/** Every check in the installed seed, ticked as Link opens them. */
+/** Every check in the open run's seed, ticked as Link opens them while it
+ * plays, else as its last save has them. */
 export function ChecksView() {
   const [loaded] = useChecks.usePath("loaded");
   const [error] = useChecks.usePath("error");
@@ -434,11 +435,11 @@ export function ChecksView() {
   );
 }
 
-/** The loaded checks, or where to make a seed when none is installed. */
+/** The loaded checks, or where to make a seed when the run has none. */
 function Checks() {
-  const installed = useChecks((s) => s.id !== null);
+  const seeded = useChecks((s) => s.id !== null);
   const [error] = useChecks.usePath("error");
-  if (!installed) return <NoSeed />;
+  if (!seeded) return <NoSeed />;
   return (
     <PanelPage
       barClassName="gap-x-4"

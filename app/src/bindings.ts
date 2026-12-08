@@ -218,30 +218,39 @@ export const commands = {
 	 *  the same `key` (its text, when none) within a minute.
 	 */
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
-	/**  The Checks tab's rows for the installed seed. */
-	checksState: () => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state")),
+	/**
+	 *  The Checks tab's rows for run `run`, or with none the run playing,
+	 *  else the run played last.
+	 */
+	checksState: (run: string | null) => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state", { run })),
 	/**  Mark a check in a seed, or clear its mark. Got checks it, for logic too. */
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
 	/**  Mark a seed's gossip stone read, or unread: its hint once read. */
 	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
-	/**  What a check of the installed seed lacks, by logic. */
-	checksDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { hash })),
+	/**  What a check of seed `id` lacks, by logic. */
+	checksDetails: (id: number, hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { id, hash })),
 	/**
-	 *  Seed `id`'s timeline. The installed seed's counts every check its
-	 *  tracker has, those done before the app watched too, beside every kept
-	 *  tick.
+	 *  Seed `id`'s timeline. A seed a tracker holds counts every check it
+	 *  has, those done before the app watched too, beside every kept tick.
 	 */
 	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
-	itemsState: () => typedError<ItemsState, string>(__TAURI_INVOKE("items_state")),
+	/**
+	 *  Run `run`'s grid, or with none the run playing's, else the run played
+	 *  last's.
+	 */
+	itemsState: (run: string | null) => typedError<ItemsState, string>(__TAURI_INVOKE("items_state", { run })),
 	itemsOptions: (options: TrackerOptions) => typedError<null, string>(__TAURI_INVOKE("items_options", { options })),
 	/**  Resolves once the icons are built, so the grid can say it's waiting. */
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out: the whole grid, or one section on its own. */
 	itemsPopOut: (section: Section | null) => typedError<null, string>(__TAURI_INVOKE("items_pop_out", { section })),
-	/**  The map's pictures, pins and doors for the installed seed. */
-	mapState: () => typedError<MapState, string>(__TAURI_INVOKE("map_state")),
+	/**
+	 *  The map's pictures, pins and doors for run `run`'s seed, or with none
+	 *  the run playing's, else the run played last's.
+	 */
+	mapState: (run: string | null) => typedError<MapState, string>(__TAURI_INVOKE("map_state", { run })),
 	/**  Every check a plando can pin, and where each stands on the map. */
 	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
@@ -690,8 +699,10 @@ export type CheckStatus = "done" | "in_logic" |
  */
 "unknown";
 
-/**  A spot checked or unchecked in the installed seed. */
+/**  A spot checked or unchecked in the seed playing. */
 export type ChecksEvent = {
+	/**  The seed's History id. */
+	seed: number,
 	hash: string,
 	checked: boolean,
 	/**  Who checked it, when Link's game didn't. */
@@ -701,7 +712,7 @@ export type ChecksEvent = {
 };
 
 export type ChecksState = {
-	/**  The installed seed's history entry, if one is installed. */
+	/**  The run's seed's history entry, once it has one. */
 	id: number | null,
 	rows: Row[],
 	/**  Its shuffled doors, none with the setting off. */
@@ -963,8 +974,9 @@ export type DoorRow = {
 	pick: string | null,
 };
 
-/**  The installed seed's doors, once one is revealed or hidden again. */
+/**  The playing seed's doors, once one is revealed or hidden again. */
 export type DoorsEvent = {
+	seed: number,
 	doors: DoorRow[],
 };
 
@@ -1318,6 +1330,8 @@ export type ItemsEvent = ItemsState;
 
 /**  What the Items tab and the pop out draw. */
 export type ItemsState = {
+	/**  The run it's for, when there's one. */
+	run: string | null,
 	cells: Cell[],
 	options: TrackerOptions,
 	/**  The icons come from the dump: game assets are on and a dump is set. */
@@ -1476,9 +1490,9 @@ export type MapPart = {
 	landings: Landing[],
 };
 
-/**  What the map draws for the installed seed. */
+/**  What the map draws for a run's seed. */
 export type MapState = {
-	/**  The installed seed's history entry, if one is installed. */
+	/**  The run's seed's history entry, once it has one. */
 	id: number | null,
 	areas: Area[],
 	/**  Each dungeon's floors that have pictures, by its picture name. */
@@ -1918,10 +1932,11 @@ export type RoomHint = {
 };
 
 /**
- *  The Archipelago room's hints at the installed seed's checks, and at
- *  its items in other worlds, all of them.
+ *  The Archipelago room's hints at the playing seed's checks, and at its
+ *  items in other worlds, all of them.
  */
 export type RoomHintsEvent = {
+	seed: number,
 	hints: RoomHint[],
 	elsewhere: Elsewhere[],
 };
@@ -2295,8 +2310,9 @@ export type Staged = {
 	count: number,
 };
 
-/**  Checks of the installed seed whose standing in logic changed. */
+/**  Checks of a seed whose standing in logic changed. */
 export type StandingEvent = {
+	seed: number,
 	statuses: StatusOf[],
 };
 
@@ -2415,8 +2431,9 @@ export type StoneRead = {
 	hash: string | null,
 };
 
-/**  A gossip stone of the installed seed read in the game, and its hint. */
+/**  A gossip stone of the playing seed read in the game, and its hint. */
 export type StoneReadEvent = {
+	seed: number,
 	name: string,
 	hint: StoneRead,
 };
@@ -2660,7 +2677,7 @@ export type View = {
 	ap_refresh: boolean,
 };
 
-/**  Link arrived in a map the installed seed's timeline hadn't just had. */
+/**  Link arrived in a map the playing seed's timeline hadn't just had. */
 export type VisitEvent = string;
 
 /**

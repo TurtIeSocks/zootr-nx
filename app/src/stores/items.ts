@@ -12,6 +12,7 @@ import {
 import { TITLES } from "@/items/layout";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
+import { onTracked, trackedRun } from "@/stores/tracked";
 
 /** Where the tiles' icons come from: zootr-nx's own, the dump's while
  * they build, or the dump's. */
@@ -31,11 +32,14 @@ export const fullOptions = (o: TrackerOptions): Options => ({
   ...o,
 });
 
-/** The grid and its options, kept current by the backend's events. Every
- * window gets the same events, so the tab and the pop out agree. */
+/** The open run's grid and its options: live while it plays, else from
+ * its last save. Every window gets the same events, so the tab and the pop
+ * out agree. */
 interface Items {
   /** The grid has come from the backend. */
   loaded: boolean;
+  /** The run it's for. */
+  run: string | null;
   /** Every tile, in section and grid order. */
   cells: Cell[];
   /** Size, background and the sections' layout. */
@@ -54,6 +58,7 @@ export const useItems = create<Items>()(
   dotPath(
     (): Items => ({
       loaded: false,
+      run: null,
       cells: [],
       options: fullOptions({}),
       hidden: [],
@@ -96,10 +101,11 @@ function showArt(gameArt: boolean) {
 
 /** Takes the backend's whole state. The first one clears why loading
  * failed before it. */
-function put({ cells, options, game_art }: ItemsState) {
+function put({ run, cells, options, game_art }: ItemsState) {
   useItems.setState((s) => ({
     ...s,
     loaded: true,
+    run,
     cells,
     options: fullOptions(options),
     error: s.loaded ? s.error : undefined,
@@ -107,24 +113,36 @@ function put({ cells, options, game_art }: ItemsState) {
   showArt(game_art);
 }
 
-/** Loads the backend's state, unless an event brought it first. The tab
- * calls it again while nothing has loaded, so a failed load at startup
- * doesn't stick. */
-export const load = () =>
-  call(commands.itemsState())
-    .then((s) => useItems.getState().loaded || put(s))
-    .catch(fail);
+/** Whether a state for run `run` is the open run's. Outside a run, the
+ * backend's pick is: the run playing, else the run played last. */
+const ours = (run: string | null) => {
+  const open = trackedRun();
+  return open === null || open === run;
+};
 
-/** Listens for the backend's state and loads it. Each state says whether
- * to build the dump's icons. */
+/** Loads the backend's state for the open run. The tab calls it again
+ * while nothing has loaded, so a failed load at startup doesn't stick. */
+export const load = () => {
+  const asked = trackedRun();
+  return call(commands.itemsState(asked))
+    .then((s) => trackedRun() === asked && put(s))
+    .catch(fail);
+};
+
+/** Listens for the backend's state and loads it, again whenever the open
+ * run, its seed, or whether it plays changes. Each state says whether to
+ * build the dump's icons. A state for another run is dropped. */
 const started = once(async () => {
   wanted = false;
-  // An event carries the whole state, so it wins over a slower load.
-  const unlisten = await events.itemsEvent.listen(({ payload }) =>
-    put(payload),
+  const unlisten = await events.itemsEvent.listen(
+    ({ payload }) => ours(payload.run) && put(payload),
   );
+  const unsubscribe = onTracked(() => void load());
   void load();
-  return unlisten;
+  return () => {
+    unlisten();
+    unsubscribe();
+  };
 });
 
 export const { init, stop } = started;

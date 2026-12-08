@@ -1,0 +1,57 @@
+import { isPlaying } from "@/lib/runs";
+import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
+import { useSeeds } from "@/stores/seeds";
+
+/** The run the tracker views load: the one open, or null outside a run,
+ * which the backend takes as the run playing, else the run played last. */
+export const trackedRun = () => useRoute.getState().run;
+
+/** Whether run `id` is the one playing, by the targets' status. */
+export function playingNow(id: string | null): boolean {
+  const { targets } = useSeeds.getState().status;
+  if (id === null) return targets.some((t) => t.running && !!t.run);
+  const row = useRuns.getState().rows.find((r) => r.run.id === id);
+  return !!row && isPlaying(row, targets);
+}
+
+/** What the tracker views load for, as one string: the run, its seed, and
+ * whether it plays. Outside a run, the run playing. */
+function key(): string {
+  const run = trackedRun();
+  const row = useRuns.getState().rows.find((r) => r.run.id === run);
+  const playing = useSeeds
+    .getState()
+    .status.targets.find((t) => t.running && t.run)?.run;
+  return JSON.stringify([run, row?.run.seed ?? null, playingNow(run), playing]);
+}
+
+/** Calls `load` each time the run the tracker views load for changes, its
+ * seed does, or it starts or stops playing. Returns what stops it. */
+export function onTracked(load: () => void): () => void {
+  let last = key();
+  const check = () => {
+    const now = key();
+    if (now === last) return;
+    last = now;
+    load();
+  };
+  const stops = [
+    useRoute.subscribe(check),
+    useRuns.subscribe(check),
+    useSeeds.subscribe(check),
+  ];
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
+
+/** Whether the run open is the one playing. Outside a run, whether any
+ * run plays. */
+export function usePlaying(): boolean {
+  const run = useRoute((s) => s.run);
+  const row = useRuns((s) => s.rows.find((r) => r.run.id === run));
+  const targets = useSeeds((s) => s.status.targets);
+  if (run === null) return targets.some((t) => t.running && !!t.run);
+  return !!row && isPlaying(row, targets);
+}

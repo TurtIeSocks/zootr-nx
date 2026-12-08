@@ -36,18 +36,19 @@ const link =
 function useDetails(row: Row | undefined) {
   const [details, setDetails] = useState<Details | null>(null);
   const hash = row?.spot.hash;
+  const [id] = useChecks.usePath("id");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new status means new details
   useEffect(() => {
-    if (hash == null) return;
+    if (hash == null || id === null) return;
     let live = true;
-    call(commands.checksDetails(hash)).then(
+    call(commands.checksDetails(id, hash)).then(
       (d) => live && setDetails(d),
       () => live && setDetails(null),
     );
     return () => {
       live = false;
     };
-  }, [hash, row?.status]);
+  }, [hash, id, row?.status]);
   return details;
 }
 
