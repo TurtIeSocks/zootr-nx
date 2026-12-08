@@ -169,6 +169,17 @@ test("Discard puts the saved targets back", () => {
   expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
 });
 
+test("Game Version saves the build the target runs, Either as none", async () => {
+  show();
+  const version = screen.getByLabelText("Game Version") as HTMLSelectElement;
+  expect(version.value).toBe("");
+  fireEvent.change(version, { target: { value: "1.0.0" } });
+  expect(screen.getByText("FakeTarget (1.0.0)")).toBeTruthy();
+  fireEvent.click(button("Save Targets"));
+  await waitFor(() => expect(setConfig).toHaveBeenCalledTimes(1));
+  expect(setConfig.mock.lastCall?.[0]?.targets[0]?.release).toBe("1.0.0");
+});
+
 test("an invalid draft says why in the bar", () => {
   show();
   rename("");
@@ -285,11 +296,17 @@ test("Stop shows while this target rebuilds and stops it", () => {
   expect(button("Stopping").disabled).toBe(true);
 });
 
-test("a card shows four fields, the rest under a closed Advanced", () => {
+test("a card shows five fields, the rest under a closed Advanced", () => {
   show();
   const advanced = screen.getByText("Advanced").closest("details");
   expect(advanced?.open).toBe(false);
-  for (const label of ["Name", "App", "Mod Folder", "Save Folder (Optional)"])
+  for (const label of [
+    "Name",
+    "App",
+    "Game Version",
+    "Mod Folder",
+    "Save Folder (Optional)",
+  ])
     expect(advanced?.contains(screen.getByLabelText(label))).toBe(false);
   expect(
     advanced?.contains(screen.getByLabelText("Launch Arguments (Optional)")),

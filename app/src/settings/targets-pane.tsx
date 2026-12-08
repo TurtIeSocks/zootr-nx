@@ -12,6 +12,7 @@ import { commands, type Target, type TargetStatus } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Field } from "@/components/field";
+import { NativeSelect } from "@/components/native-select";
 import { PathInput } from "@/components/path-input";
 import { TipButton } from "@/components/tip-button";
 import { Button } from "@/components/ui/button";
@@ -335,8 +336,8 @@ interface TargetFieldProps {
   onChange: (value: string) => void;
 }
 
-/** A labelled field: a path with Browse, the settings lines, or a line of
- * text. */
+/** A labelled field: a choice, a path with Browse, the settings lines, or
+ * a line of text. */
 export function TargetField({
   id,
   field,
@@ -344,10 +345,22 @@ export function TargetField({
   warn,
   onChange,
 }: TargetFieldProps) {
-  const { key, label, help, hint, pick, multiline } = field;
+  const { key, label, help, hint, pick, multiline, choices } = field;
   return (
     <Field id={id} label={label} help={help} hint={hint} warn={warn}>
-      {pick ? (
+      {choices ? (
+        <NativeSelect
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </NativeSelect>
+      ) : pick ? (
         <PathInput id={id} pick={pick} value={value} onChange={onChange} />
       ) : multiline ? (
         <Textarea
