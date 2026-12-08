@@ -41,7 +41,9 @@ impl Dev {
         let gd = GameData::installed(romfs)?;
         Ok(self.checks(romfs, &gd, &[hash])?.remove(0))
     }
+}
 
+impl<M: live::Memory> Dev<M> {
     /// [`Dev::checked`] for each of `hashes`, by `gd`, the installed seed's,
     /// the seed's spots read once.
     pub fn checks(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<Vec<Checked>> {
@@ -55,8 +57,10 @@ impl Dev {
             Ok(match ledger::seed_flag(romfs, gd, &spots, hash)? {
                 None => Checked::NoFlag,
                 Some(Flag::Bool(h)) if gd.entry(h).is_none() => Checked::NotInSeed,
-                Some(Flag::Bool(h)) => Checked::Is(game.get(gd, h)? == "true"),
-                Some(Flag::Key(k)) => Checked::Is(live::keys(game, game.global())?.contains(&k)),
+                Some(Flag::Bool(h)) => {
+                    Checked::Is(live::read(game, gd, self.global(), h)? == "true")
+                }
+                Some(Flag::Key(k)) => Checked::Is(live::keys(game, self.global())?.contains(&k)),
             })
         };
         hashes.iter().copied().map(checked).collect()
