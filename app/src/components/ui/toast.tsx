@@ -10,6 +10,7 @@ import {
   useToasts,
 } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { showInLogs } from "@/logs/attention";
 
 /** What each kind shows beside its words. */
 const MARKS: Record<ToastKind, { Icon: typeof Info; className: string }> = {
@@ -38,7 +39,7 @@ export function Toaster() {
 
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
-  const { kind, text, step, fraction, action, onOpen } = item;
+  const { kind, text, step, fraction, action, onOpen, at } = item;
   const [open, setOpen] = useState(false);
   const { Icon, className } = MARKS[kind];
   const { said, details } = errorParts(text);
@@ -96,20 +97,27 @@ function ToastCard({ item }: { item: ToastItem }) {
             />
           </div>
         )}
-        {action && (
-          <ToastPrimitive.Action altText={action.label} asChild>
-            <button
-              type="button"
-              className="w-fit cursor-pointer font-medium text-primary-ink underline underline-offset-2"
-              onClick={(e) => {
-                e.stopPropagation();
-                action.run();
-                toast.dismiss(item.id);
-              }}
-            >
-              {action.label}
-            </button>
-          </ToastPrimitive.Action>
+        {(action || kind === "error") && (
+          <div className="flex gap-3">
+            {action && (
+              <ToastAction
+                label={action.label}
+                run={() => {
+                  action.run();
+                  toast.dismiss(item.id);
+                }}
+              />
+            )}
+            {kind === "error" && (
+              <ToastAction
+                label="Show in Logs"
+                run={() => {
+                  showInLogs(text, at);
+                  toast.dismiss(item.id);
+                }}
+              />
+            )}
+          </div>
         )}
       </div>
       {kind !== "progress" && (
@@ -122,5 +130,23 @@ function ToastCard({ item }: { item: ToastItem }) {
         </ToastPrimitive.Close>
       )}
     </ToastPrimitive.Root>
+  );
+}
+
+/** A toast's text button. */
+function ToastAction({ label, run }: { label: string; run: () => void }) {
+  return (
+    <ToastPrimitive.Action altText={label} asChild>
+      <button
+        type="button"
+        className="w-fit cursor-pointer font-medium text-primary-ink underline underline-offset-2"
+        onClick={(e) => {
+          e.stopPropagation();
+          run();
+        }}
+      >
+        {label}
+      </button>
+    </ToastPrimitive.Action>
   );
 }

@@ -25,6 +25,8 @@ interface Shell {
   checkText?: { hash: string; edit: Edit };
   /** How many unsaved bars show. The drift bar steps aside for them. */
   unsaved?: number;
+  /** How many unsaved bars each page holds, by {@link pageKey}. */
+  drafts?: Record<string, number>;
   /** The search over the whole app is open. */
   find?: boolean;
   /** How many History rows are drawn, a page more each time it's asked. */
@@ -80,12 +82,32 @@ export function fix(why: string): boolean {
   return !!open;
 }
 
-/** Counts an unsaved bar in while it shows, so the drift bar steps aside.
- * Returns the effect's cleanup, which counts it back out. */
+/** A sidebar page's key in `drafts`: a Settings section, or a tab. */
+export const pageKey = (tab: Tab | "Settings", section: Section) =>
+  tab === "Settings" ? `section:${section}` : `tab:${tab}`;
+
+/** Counts an unsaved bar in while it shows, so the drift bar steps aside,
+ * and marks the page it shows on. Returns the effect's cleanup, which
+ * counts it back out. */
 export function claimFoot() {
+  const { tab, section } = useUi.getState();
+  const key = pageKey(tab, section);
+  const bump = (by: number) =>
+    useShell.setPath("drafts", (d = {}) => ({
+      ...d,
+      [key]: (d[key] ?? 0) + by,
+    }));
   useShell.setPath("unsaved", (n = 0) => n + 1);
-  return () => useShell.setPath("unsaved", (n = 0) => n - 1);
+  bump(1);
+  return () => {
+    useShell.setPath("unsaved", (n = 0) => n - 1);
+    bump(-1);
+  };
 }
+
+/** Whether the page under `key` holds an unsaved bar. */
+export const useHasDraft = (key: string) =>
+  useShell((s) => (s.drafts?.[key] ?? 0) > 0);
 
 /** Opens the dev panel in its own window. */
 export const openDev = () => call(commands.devPopOut());

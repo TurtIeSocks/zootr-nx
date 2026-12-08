@@ -24,6 +24,8 @@ export interface ToastItem {
   action?: ToastAction;
   /** A click on the toast itself. */
   onOpen?: () => void;
+  /** When it was shown, in milliseconds. Show in Logs finds its line by it. */
+  at?: number;
 }
 
 /** Most toasts shown at once. The oldest go first. */
@@ -107,7 +109,13 @@ export const toast = {
   error(e: unknown, options: ToastOptions = {}) {
     logError(e);
     const id = options.id ?? newId();
-    return show({ ...options, id, kind: "error", text: message(e) });
+    return show({
+      ...options,
+      id,
+      kind: "error",
+      text: message(e),
+      at: Date.now(),
+    });
   },
   /** Something worked. Written to the app log. */
   success(text: string, options: ToastOptions = {}) {

@@ -8,7 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { commands, type Target, type TargetStatus } from "@/bindings";
+import { commands, type TargetStatus } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Field } from "@/components/field";
@@ -25,6 +25,7 @@ import { RequestProvider } from "@/lib/request-provider";
 import { useCopied } from "@/lib/use-copied";
 import { BuildNote } from "@/settings/build-note";
 import { ImportTargetDialog } from "@/settings/import-target-dialog";
+import { keyed, useCards } from "@/settings/targets-cards";
 import {
   ADVANCED_FIELDS,
   BLANK,
@@ -37,7 +38,6 @@ import {
   namesVariable,
   problem,
   shown,
-  toDraft,
   toTarget,
   VARIABLES,
   worksIn,
@@ -67,21 +67,12 @@ interface TargetsFormProps {
   onSaved: (notes: string[]) => void;
 }
 
-let lastKey = 0;
-
-/** A draft with a key of its own, so its card keeps its state when one
- * before it goes. */
-const keyed = (draft: Draft) => ({ key: ++lastKey, draft });
-
-/** The saved targets as keyed drafts. */
-const cardsOf = (targets: Target[]) => targets.map((t) => keyed(toDraft(t)));
-
 /** The drafts, one card each, with Add and Import in the header, and a bar
  * with Save floating at the foot while they differ from the saved targets.
  * Copying a target and saving them all share the request, one at a time. */
 function TargetsForm({ notes, onSaved }: TargetsFormProps) {
   const [targets] = useConfig.usePath("config.targets");
-  const [cards, setCards] = useState(() => cardsOf(targets));
+  const [cards, setCards, resetCards] = useCards(targets);
   const drafts = cards.map((c) => c.draft);
   /** Why the form couldn't be saved as it was. */
   const [invalid, setInvalid] = useState("");
@@ -164,7 +155,7 @@ function TargetsForm({ notes, onSaved }: TargetsFormProps) {
           saveLabel="Save Targets"
           onDiscard={() => {
             setInvalid("");
-            setCards(cardsOf(targets));
+            resetCards();
           }}
           onSave={save}
         />

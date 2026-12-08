@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo } from "react";
 import type { Level } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
@@ -8,10 +8,12 @@ import { LogPage } from "@/components/log-view/log-page";
 import { LinesCopyButton, LogScope } from "@/components/log-view/log-scope";
 import { GrepInput, OpenLogButton } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
-import { useLine } from "@/components/log-view/use-selection";
+import { useLine, useLogStore } from "@/components/log-view/use-selection";
 import { CutText, Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useAttention } from "@/logs/attention";
 import { type AppLog, LEVELS, textOf, visible } from "@/logs/lines";
 import { useAppLog } from "@/stores/app-log";
 import { useDevTools } from "@/stores/config";
@@ -62,6 +64,49 @@ function LevelsMenu() {
   );
 }
 
+/** The levels Errors only hides. */
+const QUIET: Level[] = ["info", "warn"];
+
+/** A shortcut for hiding info and warn: on while both are hidden. */
+function ErrorsOnly() {
+  const [hidden, setHidden] = useUi.usePath("logs.hidden");
+  const on = QUIET.every((l) => hidden.includes(l));
+  return (
+    <div className="flex items-center gap-2 text-ink-muted text-xs">
+      <Switch
+        aria-label="Errors only"
+        checked={on}
+        onCheckedChange={(next) =>
+          setHidden(
+            next
+              ? [...hidden, ...QUIET.filter((l) => !hidden.includes(l))]
+              : hidden.filter((l) => !QUIET.includes(l)),
+          )
+        }
+      />
+      Errors only
+    </div>
+  );
+}
+
+/** Counts the lines as shown while the page is open, which clears the
+ * sidebar's dot, and brings a line asked for into view and picks it. */
+function Attend() {
+  const store = useLogStore();
+  const [next] = useAppLog.usePath("next");
+  const [reveal, setReveal] = useAttention.usePath("reveal");
+  useEffect(() => useAttention.setPath("seen", next), [next]);
+  useEffect(() => {
+    if (reveal === undefined) return;
+    const row = document.querySelector(`[data-line-id="${reveal}"]`);
+    if (!row) return;
+    store.setState({ ids: new Set([reveal]), anchor: reveal });
+    row.scrollIntoView?.({ block: "center" });
+    setReveal(undefined);
+  }, [reveal, store, setReveal]);
+  return null;
+}
+
 /** Says where the log is written, or why it isn't. */
 function FileNote() {
   const [unsaved] = useAppLog.usePath("unsaved");
@@ -101,6 +146,7 @@ const LogRow = memo(function LogRow({
   return (
     <div
       data-line
+      data-line-id={line.id}
       data-selected={selected || undefined}
       {...pointer}
       className={cn(
@@ -127,12 +173,14 @@ export function LogsView() {
         tools={
           <>
             <LogsGrep />
+            <ErrorsOnly />
             <LevelsMenu />
             <LinesCopyButton<AppLog["lines"][number]> textOf={textOf} />
             <LogsFileButton />
           </>
         }
       >
+        <Attend />
         <LogsError />
         <LogLines />
       </LogPage>

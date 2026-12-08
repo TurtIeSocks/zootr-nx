@@ -6,6 +6,9 @@ import { TipButton } from "@/components/tip-button";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { MAC } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { useLogsDot } from "@/logs/attention";
+import { usePendingCount } from "@/save/tabs";
+import { useTargetsEdited } from "@/settings/targets-cards";
 import {
   APP_PANES,
   groupIcon,
@@ -22,7 +25,13 @@ import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useLive } from "@/stores/live";
 import { useGroupDrifted, useSeeds } from "@/stores/seeds";
-import { closeTimeline, openDev, openSettings } from "@/stores/shell";
+import {
+  closeTimeline,
+  openDev,
+  openSettings,
+  pageKey,
+  useHasDraft,
+} from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { ChangelogButton } from "@/update/changelog";
 import { CheckButton } from "@/update/check-button";
@@ -102,7 +111,48 @@ function TabItem({ tab, icon }: TabItemProps) {
     >
       {tab === "Checks" && <ChecksCount />}
       {tab === "Live" && <LiveState />}
+      <DraftDot page={pageKey(tab, "")} />
     </NavItem>
+  );
+}
+
+/** Whether the page under `page` holds an unsaved draft: the Save Editor's
+ * and the targets' outlive the page, and the other pages' bars show it
+ * while they're open. */
+function useDraftOn(page: string) {
+  const bar = useHasDraft(page);
+  const targets = useTargetsEdited();
+  const save = usePendingCount() > 0;
+  return (
+    bar ||
+    (page === pageKey("Settings", "targets") && targets) ||
+    (page === pageKey("Save", "") && save)
+  );
+}
+
+/** A gold dot while the page under `page` holds an unsaved draft. */
+function DraftDot({ page }: { page: string }) {
+  const held = useDraftOn(page);
+  return (
+    held && (
+      <span role="img" aria-label="unsaved changes">
+        <ChangedDot />
+      </span>
+    )
+  );
+}
+
+/** A red dot on Logs while an error line is newer than the page showed. */
+function LogsDot() {
+  const fresh = useLogsDot();
+  return (
+    fresh && (
+      <span
+        role="img"
+        aria-label="new errors"
+        className="inline-block size-1.5 shrink-0 rounded-full bg-danger"
+      />
+    )
   );
 }
 
@@ -144,6 +194,7 @@ function SectionItem({ section, label, icon, children }: SectionItemProps) {
       onClick={() => openSettings(section)}
     >
       {children}
+      <DraftDot page={pageKey("Settings", section)} />
     </NavItem>
   );
 }
@@ -272,6 +323,7 @@ export function Sidebar() {
             ([id, label, icon]) => (
               <SectionItem key={id} section={id} label={label} icon={icon}>
                 {id === "test" && <TestOn />}
+                {id === "logs" && <LogsDot />}
               </SectionItem>
             ),
           )}

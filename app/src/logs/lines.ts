@@ -62,3 +62,39 @@ export const lineOf = (l: Line) => `${l.time}  ${l.level.padEnd(5)}  ${l.text}`;
 
 /** Lines as text to paste, one each. */
 export const textOf = (lines: Line[]) => lines.map(lineOf).join("\n");
+
+/** Seconds into the day of a line's `HH:MM:SS`. */
+const secondsOf = (time: string) => {
+  const [h = 0, m = 0, s = 0] = time.split(":").map(Number);
+  return h * 3600 + m * 60 + s;
+};
+
+/** The error line a toast of `said` at `at` wrote or came with: among the
+ * error lines that say it (the backend swaps home for `~`, so either may
+ * hold the other), the nearest in time of day, else the newest error line
+ * within a minute. */
+export function lineFor<T extends Line>(
+  lines: T[],
+  said: string,
+  at: number,
+): T | undefined {
+  const d = new Date(at);
+  const now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  const apart = (l: Line) => {
+    const gap = Math.abs(secondsOf(l.time) - now);
+    return Math.min(gap, 86400 - gap);
+  };
+  const errors = lines.filter((l) => l.level === "error");
+  const first = said.split("\n")[0] ?? said;
+  const same = errors.filter(
+    (l) => l.text.includes(first) || first.includes(l.text),
+  );
+  const best = (from: T[]) =>
+    from.reduce<T | undefined>(
+      (b, l) => (!b || apart(l) <= apart(b) ? l : b),
+      undefined,
+    );
+  const found = best(same);
+  if (found) return found;
+  return best(errors.filter((l) => apart(l) <= 60));
+}
