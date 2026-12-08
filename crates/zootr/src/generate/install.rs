@@ -7,6 +7,7 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use crate::config::STAMP;
 use crate::config::Target;
 use crate::game::Release;
 use crate::generate::Extras;
@@ -164,9 +165,6 @@ fn settings_lines(targets: &[Target], run: &Run) -> Result<()> {
     }
     Ok(())
 }
-
-/// The file in a mod folder naming the seed an install finished writing.
-const STAMP: &str = ".zootr-seed";
 
 /// What tells one seed's mod from another's: the dump and build that
 /// write it, then its share string and whether it leaves the tab out.

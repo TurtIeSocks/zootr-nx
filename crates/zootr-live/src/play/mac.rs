@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Closed, Input};
-use crate::config::with_save;
+use crate::config::{Target, with_save};
 use crate::live::{self, Deadline, OutOfTime};
 use crate::platform;
 
@@ -30,6 +30,8 @@ pub struct Mac {
     /// The game's own log, where it writes how a run ended.
     log: Option<PathBuf>,
     deadline: Deadline,
+    /// The target whose settings lines this writes before each launch.
+    claims: Option<Target>,
 }
 
 impl Mac {
@@ -46,6 +48,16 @@ impl Mac {
             control,
             log: None,
             deadline: Deadline::default(),
+            claims: None,
+        }
+    }
+
+    /// This game, writing `target`'s settings lines before each launch:
+    /// another target may share its settings file.
+    pub fn claiming(self, target: &Target) -> Self {
+        Self {
+            claims: Some(target.clone()),
+            ..self
         }
     }
 
@@ -133,6 +145,9 @@ impl Input for Mac {
     }
 
     fn launch(&mut self, save: Option<&Path>) -> Result<()> {
+        if let Some(t) = &self.claims {
+            t.claim_settings()?;
+        }
         let env = with_save(&self.env, save);
         platform::open_game(&self.app, &self.args, &env, self.control.as_deref())
     }
