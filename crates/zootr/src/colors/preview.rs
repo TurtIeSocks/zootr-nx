@@ -255,7 +255,8 @@ impl Previews {
     /// An on mod's files aren't the game's, so they aren't checked: the
     /// build paints them as they are ([`Previews::unpainted`]).
     pub fn check(&self, romfs: &Romfs, palette: &Palette) -> Result<()> {
-        let game = |rel: &str| romfs.layer_of(rel).is_none();
+        let release = crate::game::Release::of(romfs.root());
+        let game = |rel: &str| romfs.layer_of(rel).is_none() && release.has(rel);
         for write in palette.writes {
             match (write.texture(), &write.kind) {
                 (Some(t), _) => {

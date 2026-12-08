@@ -294,6 +294,12 @@ impl Release {
         }
     }
 
+    /// Whether this build's romfs has `file`, one of [`files`]: 1.0.0's
+    /// lacks what came with the update.
+    pub fn has(self, file: &str) -> bool {
+        self == Self::V111 || !crate::colors::UPDATE_ONLY.contains(&file)
+    }
+
     pub const fn name(self) -> &'static str {
         match self {
             Self::V100 => "1.0.0",
@@ -384,9 +390,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
     };
     (SOURCES.lock().unwrap_or_else(|e| e.into_inner())).insert(out.clone(), (path.into(), release));
     let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
-    let wanted: Vec<String> = (SUBTREES.into_iter().chain(files()))
-        .map(|sub| stamped_in(&nup, romfs, sub))
-        .collect();
+    let wanted = wanted(&nup, romfs, release);
     let missing: Vec<&str> = (wanted.iter())
         .map(String::as_str)
         .filter(|sub| !out.join(sub).exists())
@@ -405,6 +409,16 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         fs::write(&marker, [])?;
     }
     Ok(out)
+}
+
+/// Every subtree and single file [`extract`] takes from `release`'s
+/// `romfs`, each under the name its package stamps it with.
+fn wanted(nup: &Nup, romfs: nup_format::Dir, release: Release) -> Vec<String> {
+    (SUBTREES
+        .into_iter()
+        .chain(files().filter(|f| release.has(f))))
+    .map(|sub| stamped_in(nup, romfs, sub))
+    .collect()
 }
 
 /// The folders holding the files [`hashed`] finds.
@@ -649,17 +663,26 @@ fn walk(
 #[cfg(any(test, feature = "fixture"))]
 pub const DEV_DUMP: &str = "../../dump/oot.nup";
 
-/// The dev dump, or `None` without one so tests that need it pass vacuously.
-/// Opened once a process: each test gets a clone, which shares it.
+/// The dev dump's 1.1.1 romfs, or `None` without the dump so tests that
+/// need it pass vacuously.
 #[cfg(any(test, feature = "fixture"))]
 pub fn dev_dump() -> Option<Romfs> {
-    static DUMP: std::sync::OnceLock<Option<Romfs>> = std::sync::OnceLock::new();
-    DUMP.get_or_init(|| {
-        let path = Path::new(DEV_DUMP);
-        path.exists()
-            .then(|| prepare(path, None, &Run::silent()).unwrap())
-    })
-    .clone()
+    dev_dump_of(Release::V111)
+}
+
+/// The dev dump's romfs of `release`, or `None` without the dump. Opened
+/// once a process: each test gets a clone, which shares it.
+#[cfg(any(test, feature = "fixture"))]
+pub fn dev_dump_of(release: Release) -> Option<Romfs> {
+    use std::sync::OnceLock;
+    static DUMPS: [OnceLock<Option<Romfs>>; 2] = [OnceLock::new(), OnceLock::new()];
+    DUMPS[release as usize]
+        .get_or_init(|| {
+            let path = Path::new(DEV_DUMP);
+            path.exists()
+                .then(|| prepare(path, Some(release), &Run::silent()).unwrap())
+        })
+        .clone()
 }
 
 /// Whether this run holds the checks that only need to catch up after a
@@ -754,6 +777,24 @@ mod tests {
         {
             let cache = dir.join("cache");
             (dir, path, cache)
+        }
+    }
+
+    /// The dev dump's romfs of each release holds every subtree and file a
+    /// seed for it reads: one missing stops every seed for that release.
+    #[test]
+    fn each_release_holds_every_file_a_seed_reads() {
+        let path = Path::new(DEV_DUMP);
+        if !path.exists() {
+            return;
+        }
+        let nup = open(path).unwrap();
+        for release in [Release::V100, Release::V111] {
+            let (romfs, _) = romfs(&nup, Some(release)).unwrap();
+            let missing: Vec<String> = (wanted(&nup, romfs, release).into_iter())
+                .filter(|sub| nup.find(romfs, sub).is_none())
+                .collect();
+            assert!(missing.is_empty(), "{} lacks {missing:?}", release.name());
         }
     }
 

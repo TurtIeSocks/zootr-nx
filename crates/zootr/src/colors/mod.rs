@@ -6,7 +6,7 @@ pub mod bodies;
 mod catalog;
 pub mod files;
 mod names;
-pub use files::LAYOUT_ARCHIVES;
+pub use files::{LAYOUT_ARCHIVES, UPDATE_ONLY};
 pub(crate) use oklch::{from_linear, to_linear};
 pub mod model;
 mod oklch;
@@ -21,6 +21,7 @@ use ounce_formats::{
     ModBuilder, material_param, redraw, rename, set_material_param, top_level, vfx,
 };
 
+use crate::game::Release;
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
 use files::Tex;
@@ -218,7 +219,8 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             Err(e) => return Err(e.context(bundle.to_string())),
         }
     }
-    for (archive, jobs) in &by_archive {
+    let release = Release::of(builder.romfs().root());
+    for (archive, jobs) in by_archive.iter().filter(|(a, _)| release.has(a)) {
         let game = builder.romfs().read(archive)?;
         match paint_archive(&builder.read(archive)?, &game, jobs) {
             Ok(data) => builder.write(archive, &data)?,
@@ -712,6 +714,22 @@ mod tests {
     fn a_dark_texture_takes_a_brighter_tint() {
         assert_eq!(brightened([100, 50, 20], 128), [199, 99, 39]);
         assert_eq!(brightened([200, 50, 20], 64), [255, 199, 79]);
+    }
+
+    /// The menu text paints 1.0.0's layouts too, leaving out Zelda's
+    /// Notes, which that build doesn't have.
+    #[test]
+    fn the_menu_text_paints_the_base_game_without_the_notes() {
+        let Some(romfs) = crate::game::dev_dump_of(Release::V100) else {
+            return;
+        };
+        let dir = scratch::dir("zootr-colors-base");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let colors: Colors = [("ui-text".to_owned(), Picked::of([230, 80, 170]))].into();
+        write(&mut builder, &colors, &[]).unwrap();
+        let written = builder.finish().unwrap();
+        assert!(written.iter().any(|w| w == files::COMMON_UI), "{written:?}");
+        assert!(!written.iter().any(|w| w == files::NOTES_UI), "{written:?}");
     }
 
     /// Every palette paints: each texture rewritten in its color, a
