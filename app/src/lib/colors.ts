@@ -3,7 +3,7 @@ import type { FullConfig } from "@/lib/config";
 import { schemeUrl } from "@/lib/platform";
 import { type Change, without } from "@/lib/saved-sets";
 import { modsTag, onMods } from "@/settings/mods";
-import { useConfig } from "@/stores/config";
+import { draftNow } from "@/stores/draft";
 
 /** The picker's preset swatches: plain colors with names, not a mode. */
 export const PRESETS: readonly [name: string, hex: string][] = [
@@ -93,7 +93,7 @@ const digits = (hex: string) => hex.replace(/^#/, "");
  * tagged with the on mods it's drawn through, so the webview never shows
  * another set's cached render. */
 function colorsUrl(path: string) {
-  const tag = modsTag(onMods(useConfig.getState().config.overlays));
+  const tag = modsTag(onMods(draftNow().overlays));
   const tagged = tag
     ? `${path}${path.includes("?") ? "&" : "?"}m=${tag}`
     : path;

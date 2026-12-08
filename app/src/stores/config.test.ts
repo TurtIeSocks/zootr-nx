@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import type { Config } from "@/bindings";
 import { full } from "@/lib/config";
-import { changeSettings, useConfig } from "@/stores/config";
+import { useConfig } from "@/stores/config";
+import { changeDraft } from "@/stores/draft";
 import { useRoute } from "@/stores/route";
 import { toggleDef } from "@/test/fixtures";
 
@@ -22,8 +23,8 @@ vi.mock("@/bindings", () => ({
 
 test("a second change made while the first saves keeps the first", async () => {
   useConfig.setPath("config", full({}));
-  const first = changeSettings({ a: true });
-  const second = changeSettings({ b: true });
+  const first = changeDraft({ a: true });
+  const second = changeDraft({ b: true });
   await vi.waitFor(() => expect(saves).toHaveLength(1));
   saves[0]?.finish();
   await vi.waitFor(() => expect(saves).toHaveLength(2));

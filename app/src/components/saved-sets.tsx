@@ -16,8 +16,8 @@ import {
 import { count } from "@/lib/format";
 import { useRequest } from "@/lib/request";
 import { type SetKinds, sameDraft, savedSets } from "@/lib/saved-sets";
-import { useSaveConfig } from "@/settings/use-save-config";
-import { useConfig } from "@/stores/config";
+import { useSaveDraft } from "@/settings/use-save-config";
+import { useDraft } from "@/stores/draft";
 
 /** What a {@link SavedSets} card calls its sets and what they hold. */
 export interface SetWords {
@@ -49,12 +49,12 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * name. */
 export function SavedSets({ kind, id, words }: SavedSetsProps) {
   const sets = savedSets(kind);
-  const draft = useConfig((s) => sets.draftOf(s.config));
-  const saved = useConfig((s) => sets.setsOf(s.config));
-  const shown = useConfig((s) => sets.savedAs(s.config));
-  const replacing = useConfig((s) => sets.unsaved(s.config));
+  const draft = useDraft((s) => sets.draftOf(s.config));
+  const saved = useDraft((s) => sets.setsOf(s.config));
+  const shown = useDraft((s) => sets.savedAs(s.config));
+  const replacing = useDraft((s) => sets.unsaved(s.config));
   const { busy } = useRequest();
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   /** The name Save keeps the draft as, and Delete drops. */
   const [name, setName] = useState(() => shown ?? "");
   /** The saved set waiting on the replace dialog. */

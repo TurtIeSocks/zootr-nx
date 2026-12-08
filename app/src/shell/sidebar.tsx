@@ -23,6 +23,7 @@ import {
 import { LiveDot, StatusPill } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import { useGroupDrifted, useSeeds } from "@/stores/seeds";
@@ -235,7 +236,7 @@ function GroupItem({ name }: { name: string }) {
 
 /** How many checks the next seed pins, when it pins any. */
 function PlandoOn() {
-  const pins = useConfig((s) => Object.keys(s.config.place).length);
+  const pins = useDraft((s) => Object.keys(s.config.place).length);
   return (
     pins > 0 && (
       <Tip focusable tip={`${pins} pinned`}>

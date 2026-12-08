@@ -3,7 +3,6 @@ import { dotPath } from "zustand-dot";
 import { type BuiltIn, commands, type SettingDef } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { type FullConfig, full, testOn } from "@/lib/config";
-import { type Patch, patched } from "@/lib/settings";
 import { ownPane, shows } from "@/shell/nav";
 import { once } from "@/stores/once";
 import { useRoute } from "@/stores/route";
@@ -135,7 +134,3 @@ export function saveConfig(
   saving = done;
   return save;
 }
-
-/** Saves the settings with `patch` laid over them. */
-export const changeSettings = (patch: Patch) =>
-  saveConfig((c) => ({ settings: patched(c.settings, patch) }));

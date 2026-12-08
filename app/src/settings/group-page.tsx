@@ -20,7 +20,8 @@ import {
 import { LockedBy, SettingRow } from "@/settings/setting-row";
 import { StartInventory } from "@/settings/start-inventory";
 import { PageHeader } from "@/shell/page-header";
-import { changeSettings, useConfig, useDevTools } from "@/stores/config";
+import { useConfig, useDevTools } from "@/stores/config";
+import { changeDraft, draftNow, useDraft } from "@/stores/draft";
 import { useSeeds } from "@/stores/seeds";
 
 /** Props for {@link GroupPage}. */
@@ -86,7 +87,7 @@ interface SectionProps extends DefsProps {
 /** A section's description and count, kept up to date. */
 const useHeader = (defs: SettingDef[]) => ({
   description: defs[0]?.section_about,
-  meta: useConfig((s) => tally(defs, s.config.settings, s.schema)),
+  meta: useDraft((s) => tally(defs, s.config.settings, s.schema)),
 });
 
 /** What All and None do over a section's toggles: whether each would
@@ -94,18 +95,18 @@ const useHeader = (defs: SettingDef[]) => ({
 function useAllNone(defs: SettingDef[]) {
   const { run } = useRequest();
   const patch = (on: boolean) => {
-    const { schema, config } = useConfig.getState();
-    return setToggles(defs, schema, config.settings, on);
+    const { schema } = useConfig.getState();
+    return setToggles(defs, schema, draftNow().settings, on);
   };
-  const all = useConfig(
+  const all = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
   );
-  const none = useConfig(
+  const none = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, false)),
   );
   return {
     would: (on: boolean) => (on ? all : none),
-    onPick: (on: boolean) => run(() => changeSettings(patch(on))),
+    onPick: (on: boolean) => run(() => changeDraft(patch(on))),
   };
 }
 
@@ -139,7 +140,7 @@ function Subgroup(props: SectionProps) {
 /** The settings locking any of `defs` on, each once, by id: a string, so
  * it changes only when the parents do. */
 const useLockingIds = (defs: SettingDef[]) =>
-  useConfig((s) =>
+  useDraft((s) =>
     [
       ...new Set(
         defs.flatMap((d) => lockedBy(d, s.schema, s.config.settings)?.id ?? []),
@@ -188,7 +189,7 @@ interface SettingItemProps {
  * only the items it changes. */
 const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
   const { run } = useRequest();
-  const on = useConfig((s) => isOn(def, s.config.settings, s.schema));
+  const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
   const locked = useLockedBy(def) !== undefined;
   const changed = useSeeds((s) => s.drift.some((c) => c.def.id === def.id));
   const [isUntested, description] = untested(def.description);
@@ -207,7 +208,7 @@ const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
       on={on}
       changed={changed}
       locked={locked}
-      onChange={(on) => run(() => changeSettings({ [def.id]: on }))}
+      onChange={(on) => run(() => changeDraft({ [def.id]: on }))}
     />
   );
 });

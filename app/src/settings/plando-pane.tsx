@@ -21,14 +21,16 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { useScope } from "@/lib/scope";
 import { ItemField } from "@/settings/plando-item-field";
 import { PlandoMap } from "@/settings/plando-map";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { PaneResetButton } from "@/settings/reset-button";
-import { useSaveConfig } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/settings/use-save-config";
 import { useSettingLabel } from "@/settings/use-setting-label";
 import { PageHeader } from "@/shell/page-header";
 import { useConfig, useDevTools } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import { useUi } from "@/stores/ui";
 
 /** The plando draft the next seed gets, and the saved plandos to load into
@@ -60,12 +62,13 @@ export function PlandoPane() {
 }
 
 /** The draft's pins. */
-const usePins = () => useConfig((s) => s.config.place);
+const usePins = () => useDraft((s) => s.config.place);
 
 /** What the draft can pick from with the current settings, kept while a
  * newer read is on its way so the table doesn't blink on each edit. */
 function useOptions(plando: Plando) {
-  const [settings] = useConfig.usePath("config.settings");
+  const settings = useDraft((s) => s.config.settings);
+  const scope = useScope();
   const [game] = useConfig.usePath("config.game");
   const [options, setOptions] = useState<PlandoOptions>();
   const [error, setError] = useState<string>();
@@ -75,7 +78,7 @@ function useOptions(plando: Plando) {
   useEffect(() => {
     let live = true;
     setLoading(true);
-    call(commands.plandoOptions("Global"))
+    call(commands.plandoOptions(scope))
       .then((o) => {
         if (!live) return;
         setOptions(o);
@@ -86,7 +89,7 @@ function useOptions(plando: Plando) {
     return () => {
       live = false;
     };
-  }, [plando, settings, game]);
+  }, [plando, settings, game, scope]);
 
   return { options, error, loading };
 }
@@ -145,7 +148,7 @@ interface AddRowProps {
 /** Pick a check and an item, then Pin. Pinning a check already pinned
  * replaces its item. */
 function AddRow({ options, loading }: AddRowProps) {
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy } = useRequest();
   const label = useSettingLabel();
   const [check, setCheck] = useState("");
@@ -225,7 +228,7 @@ interface PlacementsProps {
  * deal says so. */
 function Placements({ plando, options }: PlacementsProps) {
   const devTools = useDevTools();
-  const store = useSaveConfig();
+  const store = useSaveDraft();
   const { busy } = useRequest();
   const setting = useSettingLabel();
   const checks = new Map(options?.checks.map((c) => [c.hash, c]));

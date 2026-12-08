@@ -20,7 +20,8 @@ import { useLoad } from "@/lib/use-load";
 import { ItemsEditor } from "@/save/items-editor";
 import { AllNone } from "@/settings/checklist";
 import { LockedBy } from "@/settings/setting-row";
-import { changeSettings, useConfig } from "@/stores/config";
+import { useConfig } from "@/stores/config";
+import { changeDraft, draftNow, useDraft } from "@/stores/draft";
 
 /** Props for {@link StartInventory}. */
 export interface StartInventoryProps {
@@ -70,7 +71,7 @@ const TIP = (on: boolean) =>
  * own path shows held and locked, naming the setting, and stays out of the
  * setting's count. */
 export function StartInventory({ def }: StartInventoryProps) {
-  const settings = useConfig((s) => s.config.settings);
+  const settings = useDraft((s) => s.config.settings);
   const schema = useConfig((s) => s.schema);
   const value = settings[def.id];
   const forcers = useMemo(
@@ -98,13 +99,13 @@ export function StartInventory({ def }: StartInventoryProps) {
   const arming = useMemo(() => ({ start, settings }), [start, settings]);
   const armed = useLoad(withArsenal, arming);
   /** The settings as they stand now, read at the moment of a change. */
-  const now = () => useConfig.getState().config.settings;
+  const now = () => draftNow().settings;
   /** Saves `next`, or unsets it at the default. Emptied, it saves `{}`,
    * since unset is the default. */
   const save = async (next: Start) => {
     const kept =
       def.kind.type === "inventory" && sameStart(next, def.kind.default);
-    await changeSettings({ [def.id]: kept ? undefined : next });
+    await changeDraft({ [def.id]: kept ? undefined : next });
   };
   if (view.status === "error") return <DumpError error={view.error} />;
   if (view.status === "loading") {
