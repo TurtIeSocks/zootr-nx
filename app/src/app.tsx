@@ -26,6 +26,7 @@ import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
+import { init as initRuns } from "@/stores/runs";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
@@ -65,6 +66,7 @@ function start() {
   void initLive();
   void initSeeds();
   void initChecks();
+  void initRuns();
   void initItems();
   void initConfig();
   void initUpdate();

@@ -8,12 +8,12 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "@/app";
-import { type Config, commands, type Summary } from "@/bindings";
+import { type Config, commands, type RunRow, type Summary } from "@/bindings";
 import { Sidebar } from "@/shell/sidebar";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useLive } from "@/stores/live";
-import { useRoute } from "@/stores/route";
+import { ROUTE, useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { openSpoiler, useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -37,6 +37,7 @@ const backend = {
   config: CONFIG,
   installed: null as Summary | null,
   running: false,
+  runs: [] as RunRow[],
 };
 
 // Wrapping the commands would hide the spies below.
@@ -52,6 +53,7 @@ vi.mock("@/bindings", () => ({
     roomHintsEvent: { listen: () => Promise.resolve(() => {}) },
     stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
     itemsEvent: { listen: () => Promise.resolve(() => {}) },
+    runsChanged: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
     schema: () =>
@@ -86,6 +88,7 @@ vi.mock("@/bindings", () => ({
         },
       }),
     ),
+    runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
     appLogState: () =>
       Promise.resolve({ lines: [], file: null, unsaved: null }),
     liveState: () =>
@@ -115,7 +118,8 @@ afterEach(() => {
   backend.config = CONFIG;
   backend.installed = null;
   backend.running = false;
-  useRoute.setPath("tab", "Play");
+  backend.runs = [];
+  useRoute.setState(ROUTE);
   useUi.setPath("welcome.done", false);
   useUi.setPath("getStarted.dismissed", false);
 });

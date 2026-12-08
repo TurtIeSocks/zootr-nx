@@ -5,8 +5,10 @@ import * as appLog from "@/stores/app-log";
 import * as checks from "@/stores/checks";
 import * as config from "@/stores/config";
 import * as dev from "@/stores/dev";
+import { useRunDrafts } from "@/stores/draft";
 import * as items from "@/stores/items";
 import * as live from "@/stores/live";
+import * as runs from "@/stores/runs";
 import * as seeds from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -31,6 +33,8 @@ const RESETS = [
   reset(config.useConfig, config.stop),
   reset(seeds.useSeeds, seeds.stop),
   reset(checks.useChecks, checks.stop),
+  reset(runs.useRuns, runs.stop),
+  reset(useRunDrafts),
   reset(useShell),
   reset(dev.useDev, dev.stop),
   reset(ap.useAp, ap.stop),
