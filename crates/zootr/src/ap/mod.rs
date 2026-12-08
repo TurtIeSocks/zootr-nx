@@ -575,6 +575,13 @@ mod tests {
             Some("starting-age=random")
         );
         assert_eq!(unrolled(&age("adult")), None);
+        // A split option stays, so a file names it only missing a part.
+        let mut keys = crate::settings::Settings::from([("keys".into(), "mixed".into())]);
+        assert_eq!(unrolled(&keys).as_deref(), Some("keys=mixed"));
+        for n in 1..=crate::keys::DUNGEONS.len() {
+            keys.insert(crate::settings::part("keys", n), "rings".into());
+        }
+        assert_eq!(unrolled(&keys), None);
     }
 
     /// Every setting is offered or left out, never both, never neither.

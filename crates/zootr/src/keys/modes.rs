@@ -296,4 +296,23 @@ mod tests {
             assert_eq!(modes.rings().len(), rings, "{keys:?}");
         }
     }
+
+    #[test]
+    fn a_carried_part_takes_its_dungeon_over_the_roll_only_under_mixed() {
+        let mut parts = [None; DUNGEONS.len()];
+        parts[1] = Some(KeyMode::Rings);
+        parts[2] = Some(KeyMode::Singles);
+        for seed in 0..16 {
+            let mixed = KeyModes::roll(DungeonKeys::Mixed, seed);
+            let carried = mixed.with_parts(&parts);
+            assert_eq!(
+                (carried.mode(2), carried.mode(3)),
+                (KeyMode::Rings, KeyMode::Singles)
+            );
+            // Every dungeon it doesn't carry keeps the seed's roll.
+            assert!((4..=DUNGEONS.len()).all(|n| carried.mode(n) == mixed.mode(n)));
+        }
+        let singles = KeyModes::roll(DungeonKeys::Singles, 7).with_parts(&parts);
+        assert_eq!(singles.mode(2), KeyMode::Singles);
+    }
 }

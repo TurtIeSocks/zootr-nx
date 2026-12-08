@@ -341,7 +341,7 @@ pub(super) fn base() -> Settings {
 }
 
 /// Each [`SPLIT`]'s parts, by choice and number, with what each takes.
-fn parts() -> impl Iterator<Item = (&'static str, usize, &'static [&'static str])> {
+pub(super) fn parts() -> impl Iterator<Item = (&'static str, usize, &'static [&'static str])> {
     (SPLIT.iter()).flat_map(|&(id, _, parts, among)| (1..=parts).map(move |n| (id, n, among)))
 }
 
