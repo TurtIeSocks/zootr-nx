@@ -14,10 +14,13 @@ evidence = [
 [[flag]]
 hash = 0x2bd3636f
 name = "Inside Ganon Castle Dungeon Room08 Hummer Switch"
-needs = "hammer and (lens or (longshot and hover-boots)) and (fire-arrows or longshot)"
-why = "the rusted switch that opens the core's shutter takes the Megaton Hammer, on the far side of the chest platform"
+needs = "gold-gauntlets and (lens or (longshot and hover-boots)) and (fire-arrows or longshot)"
+why = "a step switch opens the core's shutter, past the gold-marked pillar the Golden Gauntlets lift; despite the flag's name no hammer switch stands in the trial"
 guess = true
 evidence = [
+    "playtest 2026-12-07, a slot, adult with the Hammer: a 40 m scan round the chest platform finds only step switches, pots and shutters; the map's one hammer switch stands at 79, 103, -38.8 by the red ice, outside this trial",
+    "derive: Step Switch A 01 sets the flag",
+    "guides: IGN ganons-castle.md:131-133, Game8 104-116, Zelda Dungeon 40-41, Nintendo Life 57-67, Polygon 33-41, Zelda Central 139-155 lift the gold-marked pillar with the Golden Gauntlets, then step on the far switch; none mentions a Hammer",
     "game data: the flag's own name is the hammer switch (the typo 'Hummer', as room 6's confirmed 'Hmmer'); written only by Room_08 Prefab 4fac and read by Prefab e191 and Prefab 37ce; the core's shutter (Obj InsideGanonCastle SwitchShutter A 01 15970872372384393881 at 62.3, 105.4, -129.8) waits on it",
     "both references: Archipelago's Shadow Trial Ending on the Hammer and (Lens or Longshot with Hover Boots); Ship: rusted switch on the Hammer after the Lens or Hover Boots, the end on the Lens or the Longshot. The chest-platform leg is Ship's (Fire Arrows or Longshot); Archipelago also wants Hover Boots or a fire source with a bare Longshot",
 ]
