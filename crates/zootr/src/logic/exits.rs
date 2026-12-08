@@ -136,40 +136,54 @@ pub(super) fn edges(
                 need = Need::All(vec![need, rupees]);
                 words = None;
             }
+            // Once its rule holds the game loads the _Alternative map
+            // instead, which can have a floor at the spot where the plain
+            // map has none: the thawed Zora's Domain's way in from the lake,
+            // which the frozen one's ice covers.
+            let alternative = (alternatives.contains_key(to_node))
+                .then(|| format!("{to_node}_Alternative"))
+                .filter(|alt| to_node != e.to || rooms.lands(alt, to_start));
+            let lands_here = to_node != e.to || rooms.lands(&e.to, to_start);
+            if !lands_here && alternative.is_none() {
+                continue;
+            }
             // A live dungeon is left from the exit's room and entered in its
             // spot's, unless a moved door leads in at the front. An overworld
             // map is left from the exit's region and entered in the spot's
             // the door leads to, its own or the one it stands in for.
-            if to_node == e.to && !rooms.lands(&e.to, to_start) {
-                continue;
-            }
             let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
             let leaves = regions.leave(&leaves, e.name.as_deref());
-            let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
-                true => rooms.arrive(to_node, to_start)?,
-                false => to_node.to_owned(),
-            };
-            let lands = regions.arrive(&lands, to_start);
-            let (Ok(from), Ok(to)) = (at(&leaves, e.era), at(&lands, e.era)) else {
-                // A dungeon's copy for an era its exit's map doesn't have, like
-                // child Link leaving Ganon's Castle for the adult Market.
+            // A dungeon's copy for an era its exit's map doesn't have, like
+            // child Link leaving Ganon's Castle for the adult Market.
+            let Ok(from) = at(&leaves, e.era) else {
                 continue;
             };
-            // Once its rule holds the game loads the _Alternative map instead.
-            if alternatives.contains_key(to_node) {
-                let alternative = format!("{to_node}_Alternative");
+            if let Some(alternative) = alternative {
                 let alternative = match to_node == e.to {
                     true => rooms.arrive(&alternative, to_start)?,
                     false => alternative,
                 };
                 let alternative = regions.arrive(&alternative, to_start);
-                edges.push(Edge {
-                    from: Some(from),
-                    to: at(&alternative, e.era)?,
-                    need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
-                    words: None,
-                });
+                if let Ok(to) = at(&alternative, e.era) {
+                    edges.push(Edge {
+                        from: Some(from),
+                        to,
+                        need: Need::All(vec![need.clone(), book.alternative(to_node, ctx)?]),
+                        words: None,
+                    });
+                }
             }
+            if !lands_here {
+                continue;
+            }
+            let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
+                true => rooms.arrive(to_node, to_start)?,
+                false => to_node.to_owned(),
+            };
+            let lands = regions.arrive(&lands, to_start);
+            let Ok(to) = at(&lands, e.era) else {
+                continue;
+            };
             edges.push(Edge {
                 from: Some(from),
                 to,
@@ -257,6 +271,33 @@ pub(super) mod tests {
             .filter(|e| world.places[e.to] == to)
             .map(|e| e.need.to_string())
             .collect()
+    }
+
+    /// The frozen Zora's Domain's pool is ice over the tunnel to the lake,
+    /// at both ends: adult dives it only once the domain thaws.
+    #[test]
+    fn adult_dives_the_lakes_tunnel_only_in_the_thawed_domain() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let world = shuffled(&romfs, Entrances::default(), &[]);
+        let between = |from: &Name, to: &Name| -> Vec<String> {
+            let on = |p: usize, map: &Name| {
+                let (node, era) = &world.places[p];
+                *era == Era::Adult && node.split('#').next() == Some(map.get())
+            };
+            (world.edges.iter())
+                .filter(|e| e.from.is_some_and(|f| on(f, from)) && on(e.to, to))
+                .map(|e| e.need.to_string())
+                .collect()
+        };
+        let (lake, frozen) = (map::HYRULE_FIELD_ADULT, map::ZORA_DOMAIN_ADULT);
+        let thawed = map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
+        assert_eq!(between(lake, frozen), Vec::<String>::new(), "into the ice");
+        let open = |needs: Vec<String>| needs.iter().any(|n| !n.contains("never"));
+        assert!(!open(between(frozen, lake)), "out through the ice");
+        assert!(open(between(lake, thawed)), "into the thawed domain");
+        assert!(open(between(thawed, lake)), "out of the thawed domain");
     }
 
     #[test]
