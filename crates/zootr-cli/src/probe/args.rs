@@ -595,6 +595,15 @@ pub enum Probe {
         #[arg(long)]
         out: PathBuf,
     },
+    /// One build's `main` from the dump, unmodified, written to
+    /// `--out`/exefs/main as an NSO stored plain (not ZBIC), for a loader
+    /// that takes a whole replacement `main`: whether a Switch 2 boots it.
+    PlainMain {
+        #[arg(long)]
+        release: crate::game::Release,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// The sweep's plan for one round: each holder kind by how it'd be
     /// swept (open, talk, play, skip), and every skipped spot with why.
     Plan {
