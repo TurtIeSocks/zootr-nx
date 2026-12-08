@@ -31,6 +31,14 @@ kakariko-gate = true
 skip-cutscenes = true
 starting-age = "adult"
 
+# Shopsanity with every shelf rolled by wallet: the world rolls each price.
+[shop-prices]
+open-forest = true
+kakariko-gate = true
+skip-cutscenes = true
+shopsanity = true
+shop-prices = "by-wallet"
+
 # Every option at its widest: every check kind on. An option the world
 # gains joins here in the same PR (a test checks every one is named).
 [all-on]
