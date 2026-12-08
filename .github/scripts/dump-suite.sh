@@ -5,9 +5,14 @@
 # its failing tests' names and its peak memory: the full output quotes
 # game text, so it stays in /logs on the runner's host.
 #
-#   dump-suite.sh        after every merge: the tests this merge owes
-#   dump-suite.sh sweep  every night, for the nightly release: every
-#                        test, then the slow tier
+#   dump-suite.sh SHARD        after every merge: the tests this merge owes
+#   dump-suite.sh sweep SHARD  every night, for the nightly release: every
+#                              test, then the slow tier
+#
+# SHARD is half the tests, each its own job, so the two run at once on
+# the two dump boxes: `zootr`, the zootr library's, or `live`, the
+# zootr-live library's and the command line's. Each about 20 minutes when
+# everything runs. A box keeps a record of each shard on its own.
 #
 # A merge doesn't owe every test. The dump never changes, so a test's
 # answer moves only when code does, and the time sits in few tests: the
@@ -23,47 +28,56 @@
 # with no record, a test with no time) runs.
 set -uo pipefail
 
-mode=${1:-}
+mode=
+[ "${1:-}" = sweep ] && mode=sweep && shift
+shard=${1:-}
+case $shard in
+  zootr) library=zootr ;;
+  live) library=zootr-live ;;
+  *)
+    echo "usage: dump-suite.sh [sweep] zootr|live" >&2
+    exit 2
+    ;;
+esac
 # The slow tier's tests, by the last part of their names. Each returns at
 # once without ZOOTR_NIGHTLY.
 slow=(each_pair_of_options_keeps_its_seeds_rows)
-# Each test's seconds at the last sweep: package, test, seconds.
-times=/cache/test-times.tsv
-# Every source file's hash at the last green run. What differs from it
-# is what changed, however many merges the chain skipped in between.
-manifest=/cache/suite.manifest
+# Each test's seconds at the shard's last sweep on this box: package,
+# test, seconds.
+times=/cache/test-times-$shard.tsv
+# Every source file's hash at the shard's last green run on this box.
+# What differs from it is what changed, however many merges the chain
+# skipped in between, or ran on the other box.
+manifest=/cache/suite-$shard.manifest
+# The records from before the shards, which held both: each shard starts
+# from them rather than from nothing.
+[ -s "$times" ] || [ ! -s /cache/test-times.tsv ] || cp /cache/test-times.tsv "$times"
+[ -s "$manifest" ] || [ ! -s /cache/suite.manifest ] || cp /cache/suite.manifest "$manifest"
 # A test at or over this many seconds waits for its module to change.
 slow_line=1
 # Run after every merge, slow or not: the libraries' tests that have gone
-# red on main, by the last part of their names. The sweep fails on a name
-# no test has, so a rename can't drop one from the list unseen.
-always=(
+# red on main, by the last part of their names, by library. The sweep
+# fails on a name no test has, so a rename can't drop one from the list
+# unseen. Read by name (`owed`).
+# shellcheck disable=SC2034
+always_zootr=(
   gifts_of_one_flow_hold_each_others_items
   the_dump_has_every_name_in_the_catalog
   names_and_dealt_checks_match_one_to_one
   the_files_list_is_fresh
-  an_unreached_check_gives_its_ways_in
-  a_check_without_a_rule_reads_in_ability_words
-  a_rule_in_words_drops_the_age_and_opens_abilities_in_missing
+  an_unreached_check_names_the_steps_it_lacks
+  a_check_without_a_rule_reads_its_compiled_need_in_words
   every_gift_has_a_giver
-  derived_areas_maps_match_a_fresh_derive
-  a_reached_check_says_what_it_lacks
   the_logic_schemas_are_fresh
 )
-
-case $mode in
-  "" | sweep) ;;
-  *)
-    echo "usage: dump-suite.sh [sweep]" >&2
-    exit 2
-    ;;
-esac
+# shellcheck disable=SC2034
+always_zootr_live=(derived_areas_maps_match_a_fresh_derive)
 
 # The build folder and the fixed copy of the checkout to build from
 # (dump-build.sh): CARGO_TARGET_DIR set, in the copy.
 . "$(dirname "$0")/dump-build.sh"
 
-log=/logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT${mode:+-$mode}.log
+log=/logs/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT${mode:+-$mode}-$shard.log
 export CARGO_TERM_COLOR=never
 # The checks that only need to catch up after a merge: the committed
 # derives against fresh ones.
@@ -198,6 +212,11 @@ run_zootr_live=$run_zootr
 [ ${#changed_zootr_live[@]} -gt 0 ] && run_zootr_live=1
 run_cli=$run_zootr_live
 [ -n "$changed_cli" ] && run_cli=1
+# Each shard runs only its own libraries.
+case $shard in
+  zootr) run_zootr_live='' run_cli='' ;;
+  live) run_zootr='' ;;
+esac
 if [ -n "$everything" ]; then
   echo "every test: $everything"
 else
@@ -284,12 +303,15 @@ pass() {
 integration=()
 compgen -G 'crates/zootr/tests/*.rs' > /dev/null && integration=(--test '*')
 
-# Everything builds once: the two libraries' tests and the command
-# line's. Cargo names each test binary as it goes, and a library's is the
-# one named for it.
-targets=(-p zootr -p zootr-live -p zootr-cli --lib --bins "${integration[@]}")
-if [ -z "$run_cli" ]; then
-  echo "nothing a test reads changed"
+# The shard's tests build once: its libraries' and, for `live`, the
+# command line's. Cargo names each test binary as it goes, and a
+# library's is the one named for it.
+case $shard in
+  zootr) targets=(-p zootr --lib "${integration[@]}") ;;
+  live) targets=(-p zootr-live -p zootr-cli --lib --bins) ;;
+esac
+if [ -z "$run_zootr$run_zootr_live$run_cli" ]; then
+  echo "nothing a test of this shard reads changed"
   finish
 fi
 if ! cargo test "${targets[@]}" --no-run > "$log" 2>&1; then
@@ -332,7 +354,7 @@ owed() {
     return
   fi
   if [ -z "$everything" ]; then
-    local -n mods="changed_${package//-/_}"
+    local -n mods="changed_${package//-/_}" always="always_${package//-/_}"
     mapfile -t picked < <(printf '%s\n' "$@" | awk -F '\t' -v package="$package" \
       -v line="$slow_line" -v mods="${mods[*]}" -v always="${always[*]}" '
       BEGIN {
@@ -386,8 +408,12 @@ small() {
   cargo test "$@" > "$out" 2>&1 || red=1
   keep "$out"
 }
-small -p zootr-cli --lib --bins
-[ ${#integration[@]} -eq 0 ] || small -p zootr "${integration[@]}"
+if [ -n "$run_cli" ]; then
+  small -p zootr-cli --lib --bins
+fi
+if [ -n "$run_zootr" ] && [ ${#integration[@]} -gt 0 ]; then
+  small -p zootr "${integration[@]}"
+fi
 # The new times, whole: a test that is gone drops out, and one that failed
 # or never ran has no time, so the next merge runs it.
 if [ -n "$timing" ]; then
@@ -395,11 +421,14 @@ if [ -n "$timing" ]; then
   rm -f "$timing"
 fi
 if [ "$mode" = sweep ]; then
-  for name in "${always[@]}"; do
+  names="always_${library//-/_}[@]"
+  for name in "${!names}"; do
     grep -q "::$name$" <<< "$listed" && continue
     echo "\`always\` names $name, which no test has"
     red=1
   done
+fi
+if [ "$mode" = sweep ] && [ "$shard" = zootr ]; then
   export ZOOTR_NIGHTLY=1
   lib zootr
   mapfile -t picked < <(grep -E "::($(IFS='|' && echo "${slow[*]}"))$" <<< "$tests")
