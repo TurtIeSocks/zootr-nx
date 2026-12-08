@@ -7,6 +7,7 @@ const line = (seq: number, level: Level = "info", text = `l${seq}`): Line => ({
   time: "12:00:00",
   level,
   text,
+  run: null,
 });
 
 test("add skips lines it already holds and keeps the newest", () => {
@@ -60,6 +61,7 @@ describe("lineFor", () => {
     seq,
     time,
     level: "error" as const,
+    run: null,
     text,
   });
 

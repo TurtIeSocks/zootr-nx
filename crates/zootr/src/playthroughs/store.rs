@@ -19,7 +19,7 @@ pub(super) const INDEX: &str = "index.json";
 const FOLDER: &str = "playthroughs";
 
 /// The runs' folder, beside the config.
-pub(super) fn dir() -> Result<PathBuf> {
+pub fn dir() -> Result<PathBuf> {
     Ok(Config::path()?.with_file_name(FOLDER))
 }
 

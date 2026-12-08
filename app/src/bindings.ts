@@ -153,10 +153,16 @@ export const commands = {
 	revealLog: (path: string) => typedError<null, string>(__TAURI_INVOKE("reveal_log", { path })),
 	/**  Show the seed history's folder in the system's file browser. */
 	revealHistory: () => typedError<null, string>(__TAURI_INVOKE("reveal_history")),
-	/**  The report's file name: the installed seed's name, or the app's. */
-	reportName: () => __TAURI_INVOKE<string>("report_name"),
-	/**  Saves the report zip at `path`, then shows it in the file browser. */
-	reportSave: (path: string, page: string, note: string) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note })),
+	/**
+	 *  The report's file name: run `run`'s name, else the installed seed's,
+	 *  else the app's.
+	 */
+	reportName: (run: string | null) => __TAURI_INVOKE<string>("report_name", { run }),
+	/**
+	 *  Saves the report zip at `path`, about run `run` when given, then shows
+	 *  it in the file browser.
+	 */
+	reportSave: (path: string, page: string, note: string, run: string | null) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note, run })),
 	/**
 	 *  Move a history this build can't read aside, so the app starts a new
 	 *  one. Gives where it went.
@@ -1391,6 +1397,8 @@ export type Line = {
 	time: string,
 	level: Level,
 	text: string,
+	/**  The run whose work logged it. */
+	run: string | null,
 };
 
 /**  A way out of a map into another, where it stands. */

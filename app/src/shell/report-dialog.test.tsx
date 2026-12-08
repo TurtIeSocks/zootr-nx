@@ -61,6 +61,7 @@ test("Save Report saves the zip where asked, then opens the issue form", async (
     "/dl/zootr-report-app-x.zip",
     expect.any(String),
     "It broke",
+    null,
   );
   const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
   expect(url.searchParams.get("template")).toBe("bug.yml");

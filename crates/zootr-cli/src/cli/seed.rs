@@ -126,6 +126,7 @@ pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
             args.asked.settings(),
             extras,
             args.install.clone(),
+            None,
         )?;
     }
     Ok(())
@@ -135,16 +136,18 @@ pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
 pub(super) fn ap_open(game: &Path, file: &Path, args: Install) -> Result<()> {
     let ap = crate::ap::ApSeed::read(file)?;
     let extras = generate::Extras::ap(ap.clone());
-    install(game, ap.seed, ap.full_settings(), extras, args)
+    install(game, ap.seed, ap.full_settings(), extras, args, Some(file))
 }
 
 /// Builds the seed and installs it, or writes `--mod-dir`, then records it.
+/// An install also makes it a test run, an Archipelago one of `file`.
 fn install(
     game: &Path,
     seed: u64,
     settings: Settings,
     extras: generate::Extras,
     args: Install,
+    file: Option<&Path>,
 ) -> Result<()> {
     let label = Label {
         name: args.name.clone(),
@@ -155,6 +158,11 @@ fn install(
         generate::place_warned(game, seed, settings, extras, label, args.to(), run)?;
     behind.iter().for_each(|line| eprintln!("{line}"));
     println!("{placed}");
+    if let Some(id) = placed.history.filter(|_| placed.installed)
+        && let Err(e) = crate::playthroughs::record_test(id, file)
+    {
+        eprintln!("Couldn't make it a test run: {e:#}");
+    }
     placed.unrecorded.map_or(Ok(()), Err)
 }
 

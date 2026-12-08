@@ -3,6 +3,7 @@
 //! And the log files a session writes: where they go and how many stay.
 
 use std::fs::File;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -78,6 +79,35 @@ pub fn open(dir: &Path, kind: &str) -> Result<(PathBuf, File)> {
         log::warn!("pruning old logs in {}: {e:#}", dir.display());
     }
     Ok((path, file))
+}
+
+/// A log one run keeps, its `app.log`, past this many bytes drops its
+/// oldest half.
+pub const RUN_LOG_CAP: u64 = 5 * 1024 * 1024;
+
+/// Appends `line` to the log `path`, its folder made. A log that would
+/// pass `cap` first drops its oldest half, from the start of a line.
+pub fn append_capped(path: &Path, line: &str, cap: u64) -> Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+    }
+    let len = std::fs::metadata(path).map_or(0, |m| m.len());
+    if len + line.len() as u64 + 1 > cap {
+        let bytes = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+        let half = &bytes[bytes.len() / 2..];
+        let start = half
+            .iter()
+            .position(|&b| b == b'\n')
+            .map_or(half.len(), |at| at + 1);
+        std::fs::write(path, &half[start..])
+            .with_context(|| format!("writing {}", path.display()))?;
+    }
+    let mut file = File::options()
+        .create(true)
+        .append(true)
+        .open(path)
+        .with_context(|| format!("writing {}", path.display()))?;
+    writeln!(file, "{line}").with_context(|| format!("writing {}", path.display()))
 }
 
 /// Remove all but the `keep` last of `paths` by name (their names start
@@ -157,6 +187,23 @@ mod tests {
         let err = format!("{:#}", keep_newest(paths, 1).unwrap_err());
         assert!(err.contains("live-0.log"), "{err}");
         assert!(!log(1).exists() && log(2).exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_capped_log_drops_its_oldest_half() {
+        let dir = scratch("capped");
+        let path = dir.join("run/logs/app.log");
+        for i in 0..10 {
+            append_capped(&path, &format!("line {i}"), 60).unwrap();
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.len() <= 60, "{text}");
+        assert!(
+            text.starts_with("line ") && text.ends_with("line 9\n"),
+            "{text}"
+        );
+        assert!(!text.contains("line 0"), "{text}");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

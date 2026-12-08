@@ -22,7 +22,7 @@ const backend = {
   held: [] as Line[],
   next: 0,
   line(level: Line["level"], text: string): Line {
-    return { seq: backend.next++, time: "12:00:00", level, text };
+    return { seq: backend.next++, time: "12:00:00", level, text, run: null };
   },
   send(level: Line["level"], text: string) {
     const l = backend.line(level, text);

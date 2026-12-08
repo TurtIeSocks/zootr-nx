@@ -1,6 +1,7 @@
 //! A seed being generated: its steps sent to the window as they go, its
 //! Stop, and its log for Copy log.
 
+use std::path::Path;
 use std::sync::Mutex;
 
 use anyhow::Context;
@@ -32,9 +33,10 @@ pub(crate) enum Place {
 impl Generating {
     /// Build a seed, each step sent to `steps`, and write it where `place`
     /// says: onto every target, or a run's ([`onto`]) when `run` names its
-    /// target. A stop that took the mod off leaves History with nothing
-    /// installed. `None` when a reinstall found the targets holding the
-    /// seed already, nothing built.
+    /// target, the generate log then in the run's logs folder it names. A
+    /// stop that took the mod off leaves History with nothing installed.
+    /// `None` when a reinstall found the targets holding the seed already,
+    /// nothing built.
     pub(crate) fn build(
         &self,
         steps: Channel<StepEvent>,
@@ -42,23 +44,29 @@ impl Generating {
         settings: &Settings,
         extras: &Extras,
         place: Place,
-        run: Option<&str>,
+        run: Option<(&str, &Path)>,
     ) -> anyhow::Result<Option<Report>> {
+        let (target, logs) = run.unzip();
         let config = Config::load()?;
         let game = config.game.as_ref().context("Set the game dump first")?;
-        let targets = &onto(&config.targets, run)?;
+        let targets = &onto(&config.targets, target)?;
         // The tab is this machine's setting: every build takes the current
         // one, whatever a share code, an AP file or History says. A run's
         // comes with its draft.
         let extras = &Extras {
-            no_randomizer_tab: match run {
+            no_randomizer_tab: match target {
                 None => config.draft.no_randomizer_tab,
                 Some(_) => extras.no_randomizer_tab,
             },
             ..extras.clone()
         };
         let install = place != Place::Nowhere;
-        let run = Self::run(steps).logged(&About {
+        let steps = Self::run(steps);
+        let steps = match logs {
+            Some(dir) => steps.logging_in(dir),
+            None => steps,
+        };
+        let run = steps.logged(&About {
             seed,
             settings,
             extras,
