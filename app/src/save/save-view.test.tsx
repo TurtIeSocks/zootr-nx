@@ -16,6 +16,7 @@ import type {
   SlotRow,
 } from "@/bindings";
 import { SaveView } from "@/save/save-view";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { toasted } from "@/test/toasts";
@@ -47,7 +48,7 @@ const stamps = new Map([
   [2, 2_000],
   [0, 1_000],
 ]);
-const saveSlots = vi.fn(() =>
+const saveSlots = vi.fn((_run: string | null) =>
   ok([
     row(2, stamps.get(2) ?? 0, { continues: true }),
     row(0, stamps.get(0) ?? 0),
@@ -162,7 +163,12 @@ const saveStage = vi.fn(
 );
 /** Writes the slot, which moves its stamp on as the file's time would. */
 const saveWrite = vi.fn(
-  (slot: number, { edits }: Pending, _stamp: number): Promise<unknown> => {
+  (
+    slot: number,
+    { edits }: Pending,
+    _stamp: number,
+    _run: string | null,
+  ): Promise<unknown> => {
     stamps.set(slot, (stamps.get(slot) ?? 0) + 500);
     return ok({
       log: edits.map((e) => `#${e.hash}: ${e.value}`),
@@ -173,7 +179,7 @@ const saveWrite = vi.fn(
 
 vi.mock("@/bindings", () => ({
   commands: {
-    saveSlots: () => saveSlots(),
+    saveSlots: (run: string | null) => saveSlots(run),
     saveItems: (s: number, p: Pending) => saveItems(s, p),
     saveClick: (s: number, p: Pending, at: number, i: Intent) =>
       saveClick(s, p, at, i),
@@ -181,13 +187,15 @@ vi.mock("@/bindings", () => ({
     saveStage: (s: number, p: Pending) => saveStage(s, p),
     savePresets: () =>
       Promise.resolve([{ name: "fake-done", label: "Fake done", what: "x" }]),
-    saveWrite: (s: number, p: Pending, stamp: number) => saveWrite(s, p, stamp),
+    saveWrite: (s: number, p: Pending, stamp: number, run: string | null) =>
+      saveWrite(s, p, stamp, run),
   },
 }));
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useRoute.setPath("run", null);
   stamps.set(2, 2_000);
   stamps.set(0, 1_000);
 });
@@ -294,6 +302,19 @@ test("a flag row stages its value, and Save writes what's pending", async () => 
   expect(saveWrite.mock.calls[0]?.[2]).toBe(2_000);
   await waitFor(() => expect(screen.getByText(/Backup at b.bak/)).toBeTruthy());
   expect(useUi.getPath("save.edits")).toEqual([]);
+});
+
+test("in a run, the page reads and writes the run's save", async () => {
+  useRoute.setPath("run", "fake-run");
+  await open();
+  expect(saveSlots).toHaveBeenCalledWith("fake-run");
+  fireEvent.click(screen.getByRole("button", { name: "Flags" }));
+  fireEvent.click(await screen.findByRole("button", { name: /FakeHill/ }));
+  fireEvent.click(await screen.findByRole("switch", { name: "FakeHill_Door" }));
+  await waitFor(() => expect(useUi.getPath("save.edits")).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(saveWrite).toHaveBeenCalled());
+  expect(saveWrite.mock.calls[0]?.[3]).toBe("fake-run");
 });
 
 test("a reset the save refuses toasts why", async () => {

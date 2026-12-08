@@ -109,13 +109,16 @@ export const commands = {
 	applyCosmetics: (steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("apply_cosmetics", { steps })),
 	/**  Every track a seed can change: the fixed pool is left out. */
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
-	/**  Every slot holding a save, newest first. */
-	saveSlots: () => typedError<SlotRow[], string>(__TAURI_INVOKE("save_slots")),
+	/**
+	 *  Every slot holding a save, newest first: run `run`'s, else the picked
+	 *  target's.
+	 */
+	saveSlots: (run: string | null) => typedError<SlotRow[], string>(__TAURI_INVOKE("save_slots", { run })),
 	savePresets: () => __TAURI_INVOKE<SavePreset[]>("save_presets"),
 	/**  The Items tab. */
-	saveItems: (slot: number, pending: Pending) => typedError<ItemsView, string>(__TAURI_INVOKE("save_items", { slot, pending })),
+	saveItems: (slot: number, pending: Pending, run: string | null) => typedError<ItemsView, string>(__TAURI_INVOKE("save_items", { slot, pending, run })),
 	/**  The edits a click on a grid cell makes, to add to the pending ones. */
-	saveClick: (slot: number, pending: Pending, at: number, intent: Intent) => typedError<Edit[], string>(__TAURI_INVOKE("save_click", { slot, pending, at, intent })),
+	saveClick: (slot: number, pending: Pending, at: number, intent: Intent, run: string | null) => typedError<Edit[], string>(__TAURI_INVOKE("save_click", { slot, pending, at, intent, run })),
 	/**
 	 *  The grid and caps of a new game starting with `start`, for the
 	 *  settings' Inventory panel, as a seed with `settings` deals it, with the
@@ -133,14 +136,15 @@ export const commands = {
 	 *  `pending` cut to the edits that change the slot, and how many things
 	 *  they change. Refuses an edit the save won't take.
 	 */
-	saveStage: (slot: number, pending: Pending) => typedError<Staged, string>(__TAURI_INVOKE("save_stage", { slot, pending })),
+	saveStage: (slot: number, pending: Pending, run: string | null) => typedError<Staged, string>(__TAURI_INVOKE("save_stage", { slot, pending, run })),
 	/**  The Flags tab. */
-	saveFlags: (slot: number, pending: Pending, query: FlagQuery) => typedError<FlagsView, string>(__TAURI_INVOKE("save_flags", { slot, pending, query })),
+	saveFlags: (slot: number, pending: Pending, query: FlagQuery, run: string | null) => typedError<FlagsView, string>(__TAURI_INVOKE("save_flags", { slot, pending, query, run })),
 	/**
-	 *  Write the pending edits to a slot, keeping a backup. Refused while the
-	 *  game runs, or when the file changed since `stamp`.
+	 *  Write the pending edits to a slot, run `run`'s or the picked target's,
+	 *  keeping a backup. Refused while the game runs, or when the file changed
+	 *  since `stamp`.
 	 */
-	saveWrite: (slot: number, pending: Pending, stamp: number) => typedError<SaveEdit, string>(__TAURI_INVOKE("save_write", { slot, pending, stamp })),
+	saveWrite: (slot: number, pending: Pending, stamp: number, run: string | null) => typedError<SaveEdit, string>(__TAURI_INVOKE("save_write", { slot, pending, stamp, run })),
 	/**  Where the Live tab picks up after a reload. */
 	liveState: () => __TAURI_INVOKE<Snapshot>("live_state"),
 	/**  Label an unnamed value, or drop its label for an empty one. */
