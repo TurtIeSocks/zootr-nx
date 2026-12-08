@@ -14,6 +14,7 @@ use super::act::{self, Touch, Used};
 use super::kinds::{self, Act};
 use super::{drive, sink};
 use crate::dev::Dev;
+use crate::dev::checked::Checked;
 use crate::dev::collect::{self, Collected, Dismissed};
 use crate::dev::evidence::{self, Watch};
 use crate::gamedata::GameData;
@@ -139,6 +140,14 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
     }
 }
 
+/// Whether the use came to its placement's end: its live actor went, or
+/// its own check went from unmarked to marked by it. A silver boulder
+/// lifted and thrown marked its key, yet with no live actor of it gone
+/// the use said nothing (2026-12-07).
+fn ended(gone: bool, was: Option<Checked>, now: Option<Checked>) -> bool {
+    gone || (was == Some(Checked::Is(false)) && now == Some(Checked::Is(true)))
+}
+
 /// `use` `target`: a pickup is collected, anything else walked to and used,
 /// saving a frame as `shot` when given: a pickup's while its get plays,
 /// else once it is taken. While what it opened is open, `opened` has its
@@ -186,6 +195,9 @@ pub fn touched_in<M: Memory, I: Input>(
         true => Some(dev.shown()?),
         false => None,
     };
+    // Its own check, where the seed gives it one: unread is unknown.
+    let own = || dev.checks(romfs, gd, &[hash]).ok().map(|mut c| c.remove(0));
+    let was = own();
     let mut watch = Watch::start(dev, gd)?;
     let used = match under {
         false => act::used_in(dev, input, &level, hash, shot)?,
@@ -204,6 +216,7 @@ pub fn touched_in<M: Memory, I: Input>(
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
     let gone = live.is_some() && evidence::live(dev, hash)?.is_none();
+    let gone = ended(gone, was, own());
     Ok(Touched {
         outcome: outcome(&name, used.result, used.reached, !flags.is_empty(), gone),
         name,
@@ -286,6 +299,22 @@ mod tests {
         assert_eq!(said(kid, Touch::Nothing, true, true, false), None);
         assert_eq!(said(door, Touch::Event, true, true, false), None);
         assert_eq!(said(pot, Touch::Nothing, true, true, false), None);
+    }
+
+    /// A silver boulder lifted and thrown marked its own key, yet the use
+    /// said nothing (2026-12-07).
+    #[test]
+    fn a_rock_whose_own_check_the_use_marked_broke_though_no_actor_went() {
+        let (no, yes) = (Some(Checked::Is(false)), Some(Checked::Is(true)));
+        assert!(ended(false, no, yes));
+        assert!(!ended(false, yes, yes), "marked before the use");
+        assert!(!ended(false, None, yes), "unread before the use");
+        let none = Some(Checked::NoFlag);
+        assert!(!ended(false, none, none));
+        assert!(ended(true, None, None));
+        let rock = "Obj_FakeLiftRock_B_01";
+        let said = outcome(rock, Touch::Nothing, true, false, ended(false, no, yes));
+        assert_eq!(said, Some(Outcome::Broke));
     }
 
     #[test]

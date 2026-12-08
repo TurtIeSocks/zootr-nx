@@ -103,7 +103,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Swimming at the surface, a short stroke forward first finds which way he faces, as the game's heading is stale in water. Says whether he faces it, how far off it he stands, and whether he swam."
+        description = "Turn Link toward a target, then ZL so the camera sits behind him (or locks on). Swimming at the surface, a short stroke forward first finds which way he faces, as the game's heading is stale in water. The stick turns him by eighths, then the camera turns him finer, until he faces it within 4 degrees. Says whether he faces it, how far off it he stands, how many degrees off his facing it is, and whether he swam."
     )]
     async fn face(
         &self,
@@ -465,6 +465,24 @@ mod tests {
         assert_eq!(
             (not.kind, not.outcome.as_str()),
             (crate::Kind::GaveUp, "not facing")
+        );
+    }
+
+    /// A run's `face` said facing, 0 turned, with Link 17 degrees off, and
+    /// the next `move` went that far astray (2026-12-07).
+    #[test]
+    fn face_says_how_far_off_his_facing_he_stands_even_facing() {
+        let faced = Faced {
+            target: "1,2,3".into(),
+            facing: true,
+            off: 18.9,
+            swimming: false,
+            turned: 12.0,
+            astray: 3.0,
+        };
+        assert_eq!(
+            face_said(&faced).why,
+            "facing 1,2,3, 18.9 m off, 3 deg off his facing"
         );
     }
 

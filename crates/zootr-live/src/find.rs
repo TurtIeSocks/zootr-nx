@@ -74,6 +74,10 @@ pub struct Hit {
     /// A placement's, from Link, in m.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub distance: Option<f32>,
+    /// A placement's check is marked: a pickup taken, though its actor
+    /// may stay.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub taken: bool,
 }
 
 /// What a find gave, best first, and how many more it left out.
@@ -86,6 +90,20 @@ pub struct Found {
     pub searched: Option<Searched>,
     pub hits: Vec<Hit>,
     pub left: usize,
+}
+
+impl Found {
+    /// The placements' hashes, as listed.
+    pub fn hashes(&self) -> Vec<u64> {
+        self.hits.iter().filter_map(|h| h.hash).collect()
+    }
+
+    /// Mark each hit whose hash is `taken`.
+    pub fn mark(&mut self, taken: &BTreeSet<u64>) {
+        for hit in &mut self.hits {
+            hit.taken = hit.hash.is_some_and(|h| taken.contains(&h));
+        }
+    }
 }
 
 /// Where a find of things looked.
@@ -139,9 +157,12 @@ impl fmt::Display for Hit {
         if let Some(hash) = self.hash {
             write!(f, " {hash}")?;
         }
-        match self.distance {
-            Some(d) => write!(f, ", {d:.1} m"),
-            None => Ok(()),
+        if let Some(d) = self.distance {
+            write!(f, ", {d:.1} m")?;
+        }
+        match self.taken {
+            true => write!(f, ", taken"),
+            false => Ok(()),
         }
     }
 }
@@ -232,6 +253,7 @@ fn named<'a>(text: &str, kind: Kind, known: impl IntoIterator<Item = &'a String>
             kind,
             hash: None,
             distance: None,
+            taken: false,
         })
         .collect()
 }
@@ -249,6 +271,7 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
                 kind: Kind::Thing,
                 hash: p.hash,
                 distance: Some(distance(here.link, p.pose.at)),
+                taken: false,
             })
             .collect();
     }
@@ -271,6 +294,7 @@ fn things(text: &str, here: &Here) -> Vec<Hit> {
             kind: Kind::Thing,
             hash: p.hash,
             distance: Some(distance),
+            taken: false,
         })
         .collect()
 }
@@ -453,6 +477,30 @@ mod tests {
             None,
             "only things are anywhere"
         );
+    }
+
+    /// A silver rupee already taken still listed (2026-12-07): a thing
+    /// whose check is marked says so.
+    #[test]
+    fn a_thing_whose_check_is_taken_says_so() {
+        let here = Here {
+            placed: vec![
+                placed(POT, Some(1), [9.0, 0.0, 0.0]),
+                placed(POT, Some(2), [3.0, 0.0, 0.0]),
+            ],
+            link: [0.0; 3],
+            map: "FakeHill_Child".into(),
+        };
+        let mut found = bounded("fakepot", Kind::Thing, things("fakepot", &here), None);
+        assert_eq!(found.hashes(), [2, 1]);
+        found.mark(&[1].into());
+        assert_eq!(
+            found.to_string(),
+            format!("{POT} 2, 3.0 m\n{POT} 1, 9.0 m, taken")
+        );
+        let json = serde_json::to_value(&found).unwrap();
+        assert_eq!(json["hits"][1]["taken"], true);
+        assert!(json["hits"][0].get("taken").is_none());
     }
 
     #[test]

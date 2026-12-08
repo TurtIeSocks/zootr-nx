@@ -16,6 +16,7 @@
 
 use std::fmt;
 use std::path::Path;
+use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
@@ -29,7 +30,8 @@ use crate::gear;
 use crate::known::{Name, actor, item};
 use crate::live::Memory;
 use crate::live::actors;
-use crate::nav::drive::Drive;
+use crate::nav::drive::{Drive, TAP_MS};
+use crate::nav::flat_dir;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
 use crate::target::{Picked, Target};
@@ -53,6 +55,12 @@ const FIRE: f32 = 0.2;
 const NEARBY: f32 = 8.0;
 /// The least turn, in degrees, that teaches an axis its rate.
 const LEARN: f32 = 1.0;
+/// How far off the camera a look along Link's bearing aims, in m: far
+/// enough that the camera's offset from him turns it by nothing.
+const FAR: f32 = 1000.0;
+/// How long a hook's tip is looked for once ZR lets it go, in s: it flies
+/// out and back within about a second.
+const TIP: f32 = 0.5;
 
 /// An item that fires on ZR, or a spell cast on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
@@ -118,6 +126,16 @@ impl Weapon {
 
     pub fn hook(self) -> bool {
         matches!(self, Weapon::Hookshot | Weapon::Longshot)
+    }
+
+    /// A hook's tip, the live actor it fires: what says it fired, as it
+    /// spends no ammo.
+    pub fn tip(self) -> Option<&'static Name> {
+        match self {
+            Weapon::Hookshot => Some(actor::SHOOTABLE_HOOK),
+            Weapon::Longshot => Some(actor::SHOOTABLE_HOOK_LONG),
+            _ => None,
+        }
     }
 
     /// Whether it's a spell, cast where Link stands with no aim.
@@ -271,8 +289,9 @@ pub struct Aimed {
     pub event: bool,
     /// The ammo spent across the aim, from entering it to the end: the
     /// shots fired, less what the shot picked up (a pot of seeds it broke)
-    /// and 0 while the resources switch keeps the ammo full. Absent when
-    /// it can't be known: a weapon that spends none, or ammo with no count.
+    /// and 0 while the resources switch keeps the ammo full. A hook's is 1
+    /// when its tip was seen in flight, else 0. Absent when it can't be
+    /// known: a weapon that spends none, or ammo with no count.
     pub fired: Option<i32>,
 }
 
@@ -328,6 +347,11 @@ impl fmt::Display for Aimed {
     }
 }
 
+/// Whether `tip` is among the live actors of `scene`: a hook in flight.
+fn flew(tip: &Name, scene: &[actors::Actor]) -> bool {
+    scene.iter().any(|a| a.name == tip.get())
+}
+
 /// The ZR item's Enum value.
 /// The camera actor's look now.
 fn view<M: Memory>(dev: &Dev<M>, camera: u64) -> Result<View> {
@@ -368,6 +392,31 @@ fn turn_to<M: Memory, I: Input>(
         look = now;
     }
     Ok((look, TURNS))
+}
+
+/// A point [`FAR`] from the camera at `eye` along Link's bearing from
+/// `link` to `at`, at the look's `pitch`: a look at it runs the way he
+/// should face, its pitch kept.
+fn along(eye: [f32; 3], pitch: f32, link: [f32; 3], at: [f32; 3]) -> [f32; 3] {
+    let [ux, uz] = flat_dir(link, at);
+    [
+        eye[0] + ux * FAR,
+        eye[1] + FAR * pitch.tan(),
+        eye[2] + uz * FAR,
+    ]
+}
+
+/// Turn Link to face `at` finer than the stick's eighths can: the right
+/// stick turns the camera to look along his bearing to `at`, then a tap
+/// ahead turns him the way it looks, as the stick goes by the camera.
+pub fn face_fine<M: Memory, I: Input>(dev: &Dev<M>, input: &mut I, at: [f32; 3]) -> Result<()> {
+    let camera = evidence::named(dev, actor::PLAYER_CAMERA)?
+        .context("no camera actor in the game")?
+        .at;
+    let look = view(dev, camera)?;
+    let ahead = along(look.at, look.pitch, dev.link()?, at);
+    turn_to(dev, input, (camera, None), ahead)?;
+    input.stick("up", TAP_MS)
 }
 
 /// Put `want` on ZR through the menu, a second time if the first missed:
@@ -477,17 +526,40 @@ pub fn aim<M: Memory, I: Input>(
         }
     };
     let off = look.off(at);
-    let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
+    // A hook's tip is looked for between the tap and the flight.
+    let (samples, flown) = match item.tip() {
+        None => {
+            let traced = trace::trace(dev, input, &item.steps(), item.flight(), None)?;
+            (traced.samples, None)
+        }
+        Some(tip) => {
+            let fire = trace::trace(dev, input, &item.steps(), 0.0, None)?;
+            let looked = Instant::now();
+            let mut seen = false;
+            while !seen && looked.elapsed().as_secs_f32() < TIP {
+                seen = flew(tip, &evidence::scene(dev)?);
+            }
+            let flight = [Step::Wait(item.flight())];
+            let rest = trace::trace(dev, input, &flight, 0.0, None)?;
+            (
+                fire.samples.into_iter().chain(rest.samples).collect(),
+                Some(seen),
+            )
+        }
+    };
     let event = dev.busy()?;
-    let fired = stocked.zip(ammo(dev)?).map(|(was, now)| was - now);
+    let fired = match flown {
+        Some(seen) => Some(i32::from(seen)),
+        None => stocked.zip(ammo(dev)?).map(|(was, now)| was - now),
+    };
     let changes = watch.changes()?;
     let after = evidence::scene(dev)?;
     let moved = (evidence::moved(&scene, &after, at, NEARBY).into_iter())
         .filter(|m| !busy.iter().any(|b| b.hash == m.hash))
         .map(|m| m.to_string())
         .collect();
-    ensure!(!traced.samples.is_empty(), "Link's position was never read");
-    let nearest = (traced.samples.iter())
+    ensure!(!samples.is_empty(), "Link's position was never read");
+    let nearest = (samples.iter())
         .map(|s| dist(s.at, at))
         .fold(f32::MAX, f32::min);
     // A target with no live actor of its own (a hook target is part of the
@@ -559,6 +631,21 @@ mod tests {
     }
 
     #[test]
+    fn a_look_along_links_bearing_keeps_its_pitch() {
+        // The camera behind and above Link, looking 20 degrees down.
+        let (link, at) = ([0.0, 0.0, 0.0], [3.0, 1.0, 4.0]);
+        let pitch = -20f32.to_radians();
+        let eye = [0.5, 2.0, -3.0];
+        let look = View {
+            at: eye,
+            pitch,
+            yaw: 3f32.atan2(4.0),
+        };
+        let (up, side) = look.off(along(eye, pitch, link, at));
+        assert!(up.abs() < 0.01 && side.abs() < 0.01, "{up} {side}");
+    }
+
+    #[test]
     fn an_axis_pushes_toward_the_turn_for_as_long_as_its_rate_says() {
         let [pitch, _] = axes();
         assert_eq!(pitch.turn(1.0), None);
@@ -610,6 +697,29 @@ mod tests {
         assert_eq!(Weapon::Longshot.steps(), [hold("ZR", FIRE)]);
         assert_eq!(Weapon::DinsFire.steps(), [hold("ZR", FIRE)]);
         assert_eq!(Weapon::Bow.steps(), [hold("ZR+X", FIRE), hold("ZR", 0.5)]);
+    }
+
+    /// Three runs read a hook's `fired` as null, whether or not it flew
+    /// (2026-12-07): its tip, a live actor of its own, says.
+    #[test]
+    fn a_hook_is_seen_to_fire_by_its_tip_in_flight() {
+        assert_eq!(Weapon::Hookshot.tip(), Some(actor::SHOOTABLE_HOOK));
+        assert_eq!(Weapon::Longshot.tip(), Some(actor::SHOOTABLE_HOOK_LONG));
+        for w in [Weapon::Bow, Weapon::Slingshot, Weapon::DinsFire] {
+            assert_eq!(w.tip(), None, "{w:?}");
+        }
+        let tip = |name: &str| actors::Actor {
+            at: 1,
+            name: name.into(),
+            pos: [0.0; 3],
+            hash: None,
+            model: None,
+            hidden: Default::default(),
+        };
+        let flying = [tip("FakeEffect"), tip(actor::SHOOTABLE_HOOK.get())];
+        assert!(flew(actor::SHOOTABLE_HOOK, &flying));
+        assert!(!flew(actor::SHOOTABLE_HOOK_LONG, &flying));
+        assert!(!flew(actor::SHOOTABLE_HOOK, &flying[..1]));
     }
 
     #[test]

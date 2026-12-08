@@ -44,7 +44,7 @@ pub struct Playing {
 #[tool_router(router = wields, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire (at a thing's live spot when it's loaded; Din's Fire faces it and casts), and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved) and how far off the look was."
+        description = "Put an item Link holds on, from the menu, unless ZR holds it already; it gives nothing he lacks. Says what ZR holds. Boots toggle in the game: naming the pair Link wears changes nothing, `kokiri-boots` takes them off, and the answer says which pair he wears after. With AT, aim the weapon there and fire (at a thing's live spot when it's loaded; Din's Fire faces it and casts), and say whether the evidence shows a hit (flags that moved, a hook's pull, the target gone, something near it moved, an event; a hook's only by its pull, the target gone or something near it moved), whether a hook fired (its tip seen in flight) and pulled Link, and how far off the look was."
     )]
     async fn item(
         &self,
@@ -103,8 +103,8 @@ fn wield_said(wielded: &Wielded) -> Said {
 }
 
 /// What a shot was fired at and came to, and how far off the look was. A
-/// hook's says whether it pulled Link: nothing reads whether it fired. A
-/// spell's has no look: Link faced the target and cast it.
+/// hook's says whether its tip flew and whether it pulled Link. A spell's
+/// has no look: Link faced the target and cast it.
 fn shot(aimed: &Aimed) -> String {
     let [x, y, z] = aimed.target;
     if aimed.item.cast() {
@@ -116,7 +116,9 @@ fn shot(aimed: &Aimed) -> String {
         return format!("cast {:?} facing {x:.1},{y:.1},{z:.1}: {word}", aimed.item);
     }
     let fired = match (aimed.item.hook(), aimed.fired) {
-        (true, _) => "aimed".into(),
+        (true, Some(0)) => "never fired".into(),
+        (true, Some(_)) => "fired".into(),
+        (true, None) => "aimed".into(),
         (false, Some(n)) => format!("fired {n}"),
         (false, None) => "fired".into(),
     };
@@ -344,6 +346,32 @@ mod tests {
                 "aimed Hookshot at 1.5,2.0,3.0: pulled Link 6.2 m, the look 0.5 deg off in \
                  pitch and 1.0 in yaw"
             )
+        );
+    }
+
+    /// A hook's tip seen in flight is a shot fired, and none a shot that
+    /// never left: a run's hook read `fired: null` either way.
+    #[test]
+    fn a_hook_says_whether_it_fired_and_whether_it_pulled() {
+        let hook = |fired, pulled| Aimed {
+            item: Weapon::Hookshot,
+            pulled,
+            fired,
+            ..aimed(vec![])
+        };
+        let why = |aimed| wield_said(&wielded(Some(aimed), false)).why;
+        assert_eq!(
+            why(hook(Some(0), 0.0)),
+            "never fired Hookshot at 1.5,2.0,3.0: Link not pulled, the look 0.5 deg off in \
+             pitch and 1.0 in yaw"
+        );
+        assert_eq!(
+            why(hook(Some(1), 0.0)),
+            "fired Hookshot at 1.5,2.0,3.0: Link not pulled, the look 0.5 deg off in pitch \
+             and 1.0 in yaw"
+        );
+        assert!(
+            why(hook(Some(1), 6.2)).starts_with("fired Hookshot at 1.5,2.0,3.0: pulled Link 6.2 m")
         );
     }
 

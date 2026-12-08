@@ -16,7 +16,7 @@ use super::route;
 use super::went::{Done, Reason, Went};
 use super::{Level, flat_dir};
 use crate::around::clockwise;
-use crate::dev::Dev;
+use crate::dev::{Dev, aim};
 use crate::live::Memory;
 use crate::play::Input;
 use crate::target::Target;
@@ -388,6 +388,17 @@ fn aim<S: Sense, I: Input>(drive: &mut Drive<S, I>, at: [f32; 3]) -> Result<bool
     Ok(faced)
 }
 
+/// How far off `target` `face` may leave Link, in degrees: finer than the
+/// stick's eighths, which turn him by 45.
+const FINE: f32 = 4.0;
+/// How many fine turns `face` makes past the stick's.
+const FINE_TURNS: usize = 2;
+
+/// Whether Link `astray` degrees off a target faces it.
+fn faces(astray: f32) -> bool {
+    astray <= FINE
+}
+
 /// Whether Link faces `target` after [`faced`] aimed at it, and how far
 /// off it he stands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -408,9 +419,7 @@ impl fmt::Display for Faced {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let word = if self.facing { "facing" } else { "not facing" };
         write!(f, "{word} {}, {:.1} m off", self.target, self.off)?;
-        if !self.facing {
-            write!(f, ", {:.0} deg off his facing", self.astray)?;
-        }
+        write!(f, ", {:.0} deg off his facing", self.astray)?;
         match self.swimming {
             true => write!(f, ", swimming"),
             false => Ok(()),
@@ -418,9 +427,11 @@ impl fmt::Display for Faced {
     }
 }
 
-/// [`aim`] at `target`: whether Link faces it, and how far off it is,
-/// flat. Swimming at the surface (not sunk in the Iron Boots, where the
-/// game's heading held), a stroke finds which way he faces first
+/// [`aim`] at `target`, then out of the water, up to [`FINE_TURNS`]
+/// turns by the camera ([`aim::face_fine`]) until he faces it within
+/// [`FINE`] degrees: whether he does, and how far off it is, flat.
+/// Swimming at the surface (not sunk in the Iron Boots, where the game's
+/// heading held), a stroke finds which way he faces first
 /// ([`Drive::afloat`]).
 pub fn faced<M: Memory, I: Input>(
     dev: &Dev<M>,
@@ -434,17 +445,29 @@ pub fn faced<M: Memory, I: Input>(
     let mut drive = Drive::new(dev, input);
     let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
     let before = drive.yaw()?;
-    let facing = aim(&mut drive, at)?;
+    aim(&mut drive, at)?;
+    let astray = |drive: &Drive<Dev<M>, I>| -> Result<f32> {
+        Ok(clockwise(drive.yaw()?, dev.link()?, at).abs().to_degrees())
+    };
+    for _ in 0..FINE_TURNS {
+        if swimming || faces(astray(&drive)?) {
+            break;
+        }
+        aim::face_fine(dev, &mut *drive.input, at)?;
+        // The camera behind him again, so the stick is his.
+        drive.input.press("ZL")?;
+    }
     let (after, link) = (drive.yaw()?, dev.link()?);
+    let astray = astray(&drive)?;
     Ok(Faced {
         target: target.to_string(),
-        facing,
+        facing: faces(astray),
         off: crate::checks::flat(link, at),
         swimming,
         turned: clockwise(after, [0.0; 3], [before.sin(), 0.0, before.cos()])
             .abs()
             .to_degrees(),
-        astray: clockwise(after, link, at).abs().to_degrees(),
+        astray,
     })
 }
 
@@ -502,6 +525,14 @@ mod tests {
             eyes.0.borrow().presses.last().map(String::as_str),
             Some("ZL")
         );
+    }
+
+    /// `face` said facing with Link 17 degrees off: the stick's eighths
+    /// had him within 20 (2026-12-07).
+    #[test]
+    fn facing_is_within_a_few_degrees() {
+        assert!(faces(3.0));
+        assert!(!faces(17.0));
     }
 
     /// An A press starts an event when Link faces -Z.
@@ -900,23 +931,29 @@ mod tests {
 
     #[test]
     fn facing_says_whether_he_does_and_how_far_off() {
-        let faced = |facing| Faced {
+        let faced = |astray| Faced {
             target: "FakeBlock".into(),
-            facing,
+            facing: faces(astray),
             off: 2.26,
             swimming: false,
             turned: 10.0,
-            astray: 32.4,
+            astray,
         };
-        assert_eq!(faced(true).to_string(), "facing FakeBlock, 2.3 m off");
         assert_eq!(
-            faced(false).to_string(),
+            faced(2.4).to_string(),
+            "facing FakeBlock, 2.3 m off, 2 deg off his facing"
+        );
+        assert_eq!(
+            faced(32.4).to_string(),
             "not facing FakeBlock, 2.3 m off, 32 deg off his facing"
         );
         let swam = Faced {
             swimming: true,
-            ..faced(true)
+            ..faced(2.4)
         };
-        assert_eq!(swam.to_string(), "facing FakeBlock, 2.3 m off, swimming");
+        assert_eq!(
+            swam.to_string(),
+            "facing FakeBlock, 2.3 m off, 2 deg off his facing, swimming"
+        );
     }
 }
