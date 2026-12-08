@@ -445,8 +445,6 @@ export async function stopGenerate() {
   useSeeds.setPath("stopping", true);
   await commands.stopGenerate();
 }
-/** The last generate run's log. Throws why it couldn't be read. */
-export const generateLog = () => call(commands.generateLog());
 /** Takes the mod off every target. */
 export const uninstall = () => run(() => call(commands.uninstall()));
 /** Deletes history entries, starred ones too, but never an installed one. */

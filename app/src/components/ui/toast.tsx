@@ -11,6 +11,7 @@ import {
 } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { showInLogs } from "@/logs/attention";
+import { reportBug } from "@/stores/report";
 
 /** What each kind shows beside its words. */
 const MARKS: Record<ToastKind, { Icon: typeof Info; className: string }> = {
@@ -109,13 +110,22 @@ function ToastCard({ item }: { item: ToastItem }) {
               />
             )}
             {kind === "error" && (
-              <ToastAction
-                label="Show in Logs"
-                run={() => {
-                  showInLogs(text, at);
-                  toast.dismiss(item.id);
-                }}
-              />
+              <>
+                <ToastAction
+                  label="Show in Logs"
+                  run={() => {
+                    showInLogs(text, at);
+                    toast.dismiss(item.id);
+                  }}
+                />
+                <ToastAction
+                  label="Report a bug"
+                  run={() => {
+                    reportBug(text);
+                    toast.dismiss(item.id);
+                  }}
+                />
+              </>
             )}
           </div>
         )}

@@ -8,7 +8,7 @@ import {
   type Spot,
 } from "@/bindings";
 import { AgesLine, NeedsLine } from "@/checks/needs";
-import { bugUrl, openIssue } from "@/checks/report";
+import { checkNote } from "@/checks/report";
 import { kindOf, nameOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   whereOf,
 } from "@/play/spoiler/rows";
 import { useChecks } from "@/stores/checks";
+import { reportBug } from "@/stores/report";
 import { useUi } from "@/stores/ui";
 
 const link =
@@ -64,16 +65,15 @@ interface ReportBugProps {
   details: Details | null;
 }
 
-/** Opens a new issue about the check in the browser, filled in from the
- * detail. */
+/** Opens the Report a bug dialog with the check's details as its note. */
 function ReportBug({ row, details }: ReportBugProps) {
-  const report = () => openIssue((v) => bugUrl(row, details, v));
+  const report = () => reportBug(checkNote(row, details));
   return (
     <p className="mt-2 text-xs">
       <button
         type="button"
         className={cn(link, "font-normal text-ink-muted")}
-        onClick={() => void report()}
+        onClick={report}
       >
         Report a bug
       </button>

@@ -1,0 +1,86 @@
+import { save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Topbar } from "@/shell/page-header";
+import { ReportDialog } from "@/shell/report-dialog";
+import { reportBug, useReport } from "@/stores/report";
+
+const reportSave = vi.fn((..._: unknown[]) =>
+  Promise.resolve({ status: "ok", data: null }),
+);
+vi.mock("@/bindings", () => ({
+  commands: {
+    reportName: () => Promise.resolve("zootr-report-app-x.zip"),
+    reportSave: (...args: unknown[]) => reportSave(...args),
+  },
+}));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ save: vi.fn() }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
+vi.mock("@tauri-apps/api/path", () => ({
+  downloadDir: () => Promise.resolve("/dl"),
+  join: (...parts: string[]) => Promise.resolve(parts.join("/")),
+}));
+
+beforeEach(() => {
+  reportSave.mockClear();
+  vi.mocked(openUrl).mockClear();
+  vi.mocked(save).mockReset();
+});
+afterEach(() => {
+  cleanup();
+  useReport.setState({ open: false, note: "" });
+});
+
+test("it lists what the report holds and starts from the note it's given", () => {
+  reportBug("Check: Front left");
+  render(<ReportDialog />);
+  expect(screen.getByText(/The seed's spoiler/)).toBeTruthy();
+  expect(screen.getByDisplayValue("Check: Front left")).toBeTruthy();
+});
+
+test("Save Report saves the zip where asked, then opens the issue form", async () => {
+  vi.mocked(save).mockResolvedValue("/dl/zootr-report-app-x.zip");
+  reportBug();
+  render(<ReportDialog />);
+  fireEvent.change(screen.getByLabelText("What happened"), {
+    target: { value: "It broke" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+  await waitFor(() => expect(openUrl).toHaveBeenCalled());
+  expect(vi.mocked(save).mock.calls[0]?.[0]?.defaultPath).toBe(
+    "/dl/zootr-report-app-x.zip",
+  );
+  expect(reportSave).toHaveBeenCalledWith(
+    "/dl/zootr-report-app-x.zip",
+    expect.any(String),
+    "It broke",
+  );
+  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
+  expect(url.searchParams.get("template")).toBe("bug.yml");
+  expect(url.searchParams.get("what")).toBe("It broke");
+  expect(useReport.getState().open).toBe(false);
+});
+
+test("cancelling the save dialog saves and opens nothing", async () => {
+  vi.mocked(save).mockResolvedValue(null);
+  reportBug("x");
+  render(<ReportDialog />);
+  fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+  await waitFor(() => expect(save).toHaveBeenCalled());
+  expect(reportSave).not.toHaveBeenCalled();
+  expect(openUrl).not.toHaveBeenCalled();
+  expect(useReport.getState().open).toBe(true);
+});
+
+test("the topbar's Report a bug opens the dialog", () => {
+  render(<Topbar />);
+  fireEvent.click(screen.getByRole("button", { name: /Report a bug/ }));
+  expect(useReport.getState()).toEqual({ open: true, note: "" });
+});

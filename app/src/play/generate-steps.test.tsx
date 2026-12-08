@@ -46,7 +46,7 @@ test("a finished run is one line until Details opens its steps", () => {
   show({ ...running, end: { kind: "done" }, secs: 5.3 }, false);
   expect(screen.getByText(/Generated in 5.3 s/)).toBeTruthy();
   expect(screen.queryByText("Reading the dump")).toBeNull();
-  expect(screen.getByText("Copy Log")).toBeTruthy();
+  expect(screen.queryByText("Copy Log")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Details" }));
   expect(screen.getByText("Reading the dump")).toBeTruthy();
 });
@@ -57,7 +57,7 @@ test("a failed run marks the step it failed in", () => {
   expect(label("Failed")).toBeTruthy();
   expect(label("Running")).toBeNull();
   expect(screen.getAllByRole("listitem")[1]?.textContent).not.toMatch(/ s$/);
-  expect(screen.getByText("Copy Log")).toBeTruthy();
+  expect(screen.queryByText("Copy Log")).toBeNull();
 });
 
 test("a failed step shows no time while the run's answer is still on its way", () => {
@@ -73,7 +73,7 @@ test("a stopped run says what the targets hold", () => {
   const stopped = "Stopped: the targets are as they were";
   show({ ...running, end, stopped }, false);
   expect(screen.getByText(stopped)).toBeTruthy();
-  expect(screen.getByText("Copy Log")).toBeTruthy();
+  expect(screen.queryByText("Copy Log")).toBeNull();
 });
 
 test("the step a run stopped in is marked stopped, with no time", () => {
@@ -85,13 +85,12 @@ test("the step a run stopped in is marked stopped, with no time", () => {
   expect(last?.textContent).not.toMatch(/ s$/);
 });
 
-test("a finished rebuild says so and has no log to copy", () => {
+test("a finished rebuild says so", () => {
   useSeeds.setPath("rebuilt", "FakeBuild");
   const rows = [{ kind: "began", step: "rebuilding" }] as StepEvent[];
   const rebuilt = rows.reduce(stepped, { rows: [], end: null, secs: 0 });
   show({ ...rebuilt, end: { kind: "done" }, secs: 840 }, false);
   expect(screen.getByText(/Rebuilt in 840.0 s/)).toBeTruthy();
-  expect(screen.queryByText("Copy Log")).toBeNull();
 });
 
 test("why a run failed shows under its steps", () => {

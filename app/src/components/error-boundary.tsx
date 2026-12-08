@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/toast";
 import { useCopied } from "@/lib/use-copied";
 import { cn } from "@/lib/utils";
+import { reportBug } from "@/stores/report";
 
 /** Props for {@link ErrorBoundary}. */
 interface ErrorBoundaryProps {
@@ -96,8 +97,7 @@ function CrashNotice({
         {label} hit a problem
       </p>
       <p className="text-ink-muted">
-        The rest of zootr-nx still works. Try again, or copy the details for a
-        bug report.
+        The rest of zootr-nx still works. Try again, or report a bug.
       </p>
       <pre className="max-h-32 overflow-auto whitespace-pre-wrap rounded-md bg-surface px-3 py-2 font-mono text-[12px]">
         {String(error)}
@@ -112,6 +112,13 @@ function CrashNotice({
           onClick={() => void copy("details", details)}
         >
           {copied ? "Copied" : "Copy Details"}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => reportBug(details)}
+        >
+          Report a bug
         </Button>
       </div>
     </div>

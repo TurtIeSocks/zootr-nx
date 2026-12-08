@@ -1,26 +1,21 @@
 import { TriangleAlert } from "lucide-react";
 import type { RescueNote as Note } from "@/bindings";
-import { issueUrl, openIssue } from "@/checks/report";
 import { Callout } from "@/components/callout";
 import { linkClass } from "@/components/styles";
+import { reportBug } from "@/stores/report";
 
 /** A black screen rescue the app saw on the seed: where Link got stuck,
- * and a link that opens a filled-in issue about it. */
+ * and a link that opens Report a bug with it. */
 export function RescueNote({ rescue }: { rescue: Note }) {
   const { says, issue } = rescue;
-  const report = () =>
-    openIssue((v) => issueUrl(issue.title, issue.body.split("\n"), v));
+  const report = () => reportBug(`${issue.title}\n${issue.body}`);
   return (
     <Callout
       tone="gold"
       icon={TriangleAlert}
       action={
-        <button
-          type="button"
-          className={linkClass}
-          onClick={() => void report()}
-        >
-          Report on GitHub
+        <button type="button" className={linkClass} onClick={report}>
+          Report a bug
         </button>
       }
     >

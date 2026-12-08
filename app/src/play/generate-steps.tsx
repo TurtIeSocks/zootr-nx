@@ -3,15 +3,7 @@ import { useEffect, useState } from "react";
 import type { ModNote } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { linkClass } from "@/components/styles";
-import { toast } from "@/lib/toast";
-import { useCopied } from "@/lib/use-copied";
-import {
-  generateLog,
-  type StepRow,
-  type Steps,
-  stepName,
-  useSeeds,
-} from "@/stores/seeds";
+import { type StepRow, type Steps, stepName, useSeeds } from "@/stores/seeds";
 
 /** A note naming this many pieces or fewer shows them without a click. */
 const OPEN_UP_TO = 5;
@@ -115,7 +107,6 @@ function StepList({ ap }: { ap: boolean }) {
         >
           Details
         </button>
-        {!rebuilt && <CopyLog />}
       </div>
     );
   }
@@ -131,7 +122,7 @@ function StepList({ ap }: { ap: boolean }) {
           />
         ))}
       </ul>
-      {!generating && <Ending steps={steps} log={!rebuilt} />}
+      {!generating && <Ending steps={steps} />}
     </div>
   );
 }
@@ -208,32 +199,13 @@ function useNow(ticking: boolean) {
   return now;
 }
 
-/** How a run that didn't finish ended, and its log when it has one. */
-function Ending({ steps, log }: { steps: Steps; log: boolean }) {
-  const stopped = steps.end?.kind === "stopped";
+/** How a run that was stopped ended. */
+function Ending({ steps }: { steps: Steps }) {
+  if (steps.end?.kind !== "stopped") return null;
   return (
     <div className="flex items-center gap-2 text-ink-muted">
-      {stopped && <CircleStop className="size-3.5" />}
-      {stopped && <span>{steps.stopped ?? "Stopped"}</span>}
-      {log && <CopyLog />}
+      <CircleStop className="size-3.5" />
+      <span>{steps.stopped ?? "Stopped"}</span>
     </div>
-  );
-}
-
-/** Copies the run's log, for a bug report. */
-function CopyLog() {
-  const { copied, flash } = useCopied();
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(await generateLog());
-      flash("log");
-    } catch (e) {
-      toast.error(e);
-    }
-  };
-  return (
-    <button type="button" className={`${linkClass} ml-auto`} onClick={copy}>
-      {copied ? "Copied" : "Copy Log"}
-    </button>
   );
 }

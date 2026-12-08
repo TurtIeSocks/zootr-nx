@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { useReport } from "@/stores/report";
 
 const appLogWrite = vi.fn((..._: unknown[]) => Promise.resolve());
 vi.mock("@/bindings", () => ({
@@ -109,4 +110,17 @@ test("Copy Details with no clipboard to write to stays put", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Copy Details" }));
   await waitFor(() => expect(writeText).toHaveBeenCalled());
   expect(screen.getByRole("button", { name: "Copy Details" })).toBeTruthy();
+});
+
+test("a crash's Report a bug opens the dialog with its details", () => {
+  useReport.setState({ open: false, note: "" });
+  render(
+    <ErrorBoundary label="Spoiler">
+      <Fragile />
+    </ErrorBoundary>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Report a bug" }));
+  const { open, note } = useReport.getState();
+  expect(open).toBe(true);
+  expect(note).toContain("Spoiler: Error: spots is null");
 });
