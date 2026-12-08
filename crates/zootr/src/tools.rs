@@ -80,9 +80,11 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         // the Spirit Temple's adult side) on the silver gauntlets.
         (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
         // A gravestone Link pulls back to open the hole under it: the
-        // Power Bracelet's grip, like a block (`push`). A 02 is Dampe's.
+        // Power Bracelet's grip, like a block (`push`). A 02 is Dampe's,
+        // A 03 Lake Hylia's over its grotto (its pack is A 01's grave).
         (actor::OBJ_TOMBSTONE_A_01.get(), Some("push")),
         (actor::OBJ_TOMBSTONE_A_02.get(), Some("push")),
+        (actor::OBJ_TOMBSTONE_A_03.get(), Some("push")),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
         (flag::GLASS_TRUTH, Some(LENS)),
         (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
@@ -691,12 +693,17 @@ mod tests {
     }
 
     /// A gravestone covers its grave's hole until Link pulls it, which takes
-    /// the Power Bracelet's grip.
+    /// the Power Bracelet's grip. A 03 is Lake Hylia's, over its grotto.
     #[test]
     fn a_gravestone_needs_the_grip_to_pull() {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
-        for stone in [actor::OBJ_TOMBSTONE_A_01, actor::OBJ_TOMBSTONE_A_02] {
+        let stones = [
+            actor::OBJ_TOMBSTONE_A_01,
+            actor::OBJ_TOMBSTONE_A_02,
+            actor::OBJ_TOMBSTONE_A_03,
+        ];
+        for stone in stones {
             let grave = tools.of(&named(stone)).unwrap();
             assert_eq!(grave.as_deref(), Some("push"), "{stone}");
         }

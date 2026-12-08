@@ -449,26 +449,26 @@ part = "cj"
 hash = 7388645484070660331
 needs = "kill-gold-skulltula-far"
 why = "no floor of its room within 30 m"
-part = "cw"
+part = "cx"
 guess = true
 
 [[check]]
 hash = 9924885918140405518
 needs = "swim or iron-boots"
 why = "in reach from its room; no floor of its room within 30 m; under deep water"
-part = "cw"
+part = "cx"
 guess = true
 
 [[check]]
 hash = 16274291912323313727
 needs = "always"
 why = "in reach from its room; no floor of its room within 30 m: whatever breaks it"
-part = "cw"
+part = "cx"
 guess = true
 
 [[check]]
 hash = 18417667443552316769
 needs = "swim or iron-boots"
 why = "in reach from its room; no floor of its room within 30 m; under deep water"
-part = "cw"
+part = "cx"
 guess = true

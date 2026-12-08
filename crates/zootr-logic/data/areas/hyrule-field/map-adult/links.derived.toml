@@ -140,9 +140,10 @@ why = "drop 2.0 to 4.5 m"
 
 [[link]]
 to = "ai"
-needs = "always"
+needs = "push"
 via = "fall"
-why = "fall"
+why = "fall; Tombstone A 03 5740117119547539168: push"
+guess = true
 
 [[link]]
 to = "aj"
@@ -447,12 +448,26 @@ why = "walk, 23 edges; Lift Rock A 01 12830501860874391361: break-rock"
 
 [[link]]
 to = "cs"
+needs = "push"
+via = "walk"
+why = "walk, 25 edges; Tombstone A 03 5740117119547539168: push"
+guess = true
+
+[[link]]
+to = "cs"
+needs = "(jump) and (push)"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m); Tombstone A 03 5740117119547539168: push"
+guess = true
+
+[[link]]
+to = "ct"
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 03 9149464054892125753: break-rock"
 
 [[link]]
-to = "cw"
+to = "cx"
 needs = "iron-boots"
 via = "sink"
 why = "confirmed: the lab's pool is 9 m deep (its floor 137.8, the bottom 128.4); the Iron Boots sink the adult to the crate and the rupees on its bottom"
@@ -488,21 +503,21 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "q"
-to = "ct"
+to = "cu"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 15704559602069592420: explosives or fire"
 
 [[link]]
 from = "q"
-to = "cu"
+to = "cv"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 21 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
 
 [[link]]
 from = "q"
-to = "cv"
+to = "cw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 12 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
@@ -566,14 +581,14 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "au"
-to = "cv"
+to = "cw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 19 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "au"
-to = "cv"
+to = "cw"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
@@ -651,7 +666,7 @@ guess = true
 
 [[link]]
 from = "bk"
-to = "cu"
+to = "cv"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
@@ -721,7 +736,7 @@ why = "gap 0.7 to 3.0 m, falling up to 5.0 m: within a running jump off the edge
 
 [[link]]
 from = "bx"
-to = "ct"
+to = "cu"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 15704559602069592420: explosives or fire"
@@ -864,61 +879,77 @@ why = "walk, 23 edges; Lift Rock A 01 12830501860874391361: break-rock"
 [[link]]
 from = "cs"
 to = 1
+needs = "push"
+via = "walk"
+why = "walk, 25 edges; Tombstone A 03 5740117119547539168: push"
+guess = true
+
+[[link]]
+from = "cs"
+to = 1
+needs = "(jump) and (push)"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m); Tombstone A 03 5740117119547539168: push"
+guess = true
+
+[[link]]
+from = "ct"
+to = 1
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 03 9149464054892125753: break-rock"
 
 [[link]]
-from = "ct"
+from = "cu"
 to = "q"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 15704559602069592420: explosives or fire"
 
 [[link]]
-from = "ct"
+from = "cu"
 to = "bx"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 15704559602069592420: explosives or fire"
 
 [[link]]
-from = "cu"
+from = "cv"
 to = "q"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 21 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
 
 [[link]]
-from = "cu"
+from = "cv"
 to = "bk"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
 
 [[link]]
-from = "cv"
+from = "cw"
 to = "q"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 12 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "cv"
+from = "cw"
 to = "au"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 19 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "cv"
+from = "cw"
 to = "au"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "cw"
+from = "cx"
 to = 1
 needs = "swim"
 via = "swim"

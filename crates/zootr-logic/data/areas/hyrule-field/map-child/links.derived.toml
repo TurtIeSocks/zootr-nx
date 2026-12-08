@@ -404,9 +404,10 @@ why = "walk, 25 edges; Lift Rock A 03 220530141870229252: break-rock"
 
 [[link]]
 to = "cj"
-needs = "always"
+needs = "push"
 via = "fall"
-why = "fall"
+why = "fall; Tombstone A 03 2719764216293820259: push"
+guess = true
 
 [[link]]
 to = "cl"
@@ -457,7 +458,21 @@ via = "walk"
 why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
 
 [[link]]
-to = "cw"
+to = "cv"
+needs = "push"
+via = "walk"
+why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
+guess = true
+
+[[link]]
+to = "cv"
+needs = "push"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 03 2719764216293820259; Tombstone A 03 2719764216293820259: push"
+guess = true
+
+[[link]]
+to = "cx"
 needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
@@ -563,7 +578,7 @@ why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475
 
 [[link]]
 from = "s"
-to = "cv"
+to = "cw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
@@ -676,7 +691,7 @@ why = "swim 11391839067664544896"
 
 [[link]]
 from = "aw"
-to = "cv"
+to = "cw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
@@ -889,7 +904,7 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 from = "bv"
-to = "cw"
+to = "cx"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
@@ -1071,27 +1086,43 @@ why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475
 
 [[link]]
 from = "cv"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
+guess = true
+
+[[link]]
+from = "cv"
+to = 2
+needs = "push"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 03 2719764216293820259; Tombstone A 03 2719764216293820259: push"
+guess = true
+
+[[link]]
+from = "cw"
 to = "s"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
 
 [[link]]
-from = "cv"
+from = "cw"
 to = "aw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
 
 [[link]]
-from = "cw"
+from = "cx"
 to = 2
 needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
-from = "cw"
+from = "cx"
 to = "bv"
 needs = "always"
 via = "walk"
