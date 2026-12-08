@@ -1,0 +1,10 @@
+# Settled by game data and the guides.
+
+[[check]]
+hash = 10270336409167849808
+needs = "explosives and kill-gold-skulltula"
+why = "the Skulltula hides in one of the three spinning skull pots, which only a blast breaks"
+evidence = [
+    "game data: the Skulltula (-212.3, 41.3, -37.4) pops out on the drop control actor 13325213885650742494, which links it with the three Shadow Temple Skull Pot A 01 (14827905012211129759, 13581338026058906493, 3590084484035431240) round Rotate Floor A 01 17726637562667774730; probe hurts on the pot: Bomb 100, every other hit 0, the Hammer included",
+    "guides (raw/ign/shadow-temple.md:210, raw/game8/shadow-temple.md:66, raw/zeldadungeon/shadow-temple.md:99): bombs thrown into the spinning skulls; one releases the Skulltula",
+]

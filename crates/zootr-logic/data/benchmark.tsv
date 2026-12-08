@@ -344,6 +344,7 @@ shadow-temple	room-17-boat-room: link to 16 by Ride	match	-
 shadow-temple	room-17-boat-room: link to 6 by Ride	match	-
 shadow-temple	room-19-boss-key-room: check 9221365632831348137	looser	blocks
 shadow-temple	room-19-boss-key-room: check 9852624243105848451	looser	blocks
+shadow-temple	room-20-skull-pot-alcove: check 10270336409167849808	looser	blocks
 shadow-temple	room-24-bongo-bongo-room: check 17599164808183510748	looser	enemies
 spirit-temple	room-02-child-stalfos-room: check 17242888119418843110	looser	enemies
 spirit-temple	room-02-child-stalfos-room: check 5214952873966346016	looser	enemies
