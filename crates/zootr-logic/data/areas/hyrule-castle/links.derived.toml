@@ -82,6 +82,14 @@ why = "walk, 75 edges"
 [[link]]
 from = "b"
 to = "s"
+needs = "push"
+via = "walk"
+why = "walk, 28 edges; Lon Lon Ranch Movable Box A 01 16605064529628782428: push"
+guess = true
+
+[[link]]
+from = "b"
+to = "t"
 needs = "courtyard"
 via = "walk"
 why = "confirmed: from Talon's ledge, his crates pushed into the moat, through the drain and up into the courtyard by day; the navmesh stops at the drain's inner end, 9.7 m under the castle door's terrace"
@@ -89,56 +97,64 @@ guess = true
 
 [[link]]
 from = "b"
-to = "x"
+to = "u"
+needs = "push"
+via = "walk"
+why = "walk, 30 edges; Lon Lon Ranch Movable Box A 01 11300427473732780976: push; Lon Lon Ranch Movable Box A 01 16605064529628782428: push"
+guess = true
+
+[[link]]
+from = "b"
+to = "z"
 needs = "smash"
 via = "walk"
 why = "walk, 19 edges; Wall Crack 11346065304694434564: smash"
 
 [[link]]
 from = "d"
-to = "u"
+to = "w"
 needs = "smash"
 via = "walk"
 why = "walk, 17 edges; Wall Crack 6436366916935119749: smash"
 
 [[link]]
 from = "d"
-to = "v"
+to = "x"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "d"
-to = "v"
+to = "x"
 needs = "smash"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "d"
-to = "v"
+to = "x"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "d"
-to = "w"
+to = "y"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "d"
-to = "w"
+to = "y"
 needs = "smash"
 via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
 from = "d"
-to = "w"
+to = "y"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 10716860147301402845: smash"
@@ -187,7 +203,7 @@ why = "swim 17019586035442938106"
 
 [[link]]
 from = "g"
-to = "s"
+to = "t"
 needs = "always"
 via = "walk"
 why = "confirmed: back out through the steel doors to the terrace"
@@ -237,14 +253,14 @@ why = "swim 17019586035442938106"
 
 [[link]]
 from = "i"
-to = "u"
+to = "w"
 needs = "smash"
 via = "walk"
 why = "walk, 20 edges; Wall Crack 6436366916935119749: smash"
 
 [[link]]
 from = "i"
-to = "u"
+to = "w"
 needs = "smash"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 6436366916935119749; Wall Crack 6436366916935119749: smash"
@@ -307,21 +323,21 @@ why = "swim 5661321880509688850"
 
 [[link]]
 from = "o"
-to = "v"
+to = "x"
 needs = "smash"
 via = "walk"
 why = "walk, 11 edges; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "o"
-to = "v"
+to = "x"
 needs = "smash"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
 from = "o"
-to = "v"
+to = "x"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 8898900343028268561: smash"
@@ -349,6 +365,22 @@ why = "walk, 75 edges"
 
 [[link]]
 from = "s"
+to = "b"
+needs = "push"
+via = "walk"
+why = "walk, 28 edges; Lon Lon Ranch Movable Box A 01 16605064529628782428: push"
+guess = true
+
+[[link]]
+from = "s"
+to = "u"
+needs = "push"
+via = "walk"
+why = "walk, 11 edges; Lon Lon Ranch Movable Box A 01 11300427473732780976: push"
+guess = true
+
+[[link]]
+from = "t"
 to = "g"
 needs = "always"
 via = "walk"
@@ -356,119 +388,135 @@ why = "confirmed: through the steel doors from the terrace into the courtyard; d
 guess = true
 
 [[link]]
-from = "t"
-to = "w"
+from = "u"
+to = "b"
+needs = "push"
+via = "walk"
+why = "walk, 30 edges; Lon Lon Ranch Movable Box A 01 11300427473732780976: push; Lon Lon Ranch Movable Box A 01 16605064529628782428: push"
+guess = true
+
+[[link]]
+from = "u"
+to = "s"
+needs = "push"
+via = "walk"
+why = "walk, 11 edges; Lon Lon Ranch Movable Box A 01 11300427473732780976: push"
+guess = true
+
+[[link]]
+from = "v"
+to = "y"
 needs = "smash"
 via = "walk"
 why = "walk, 11 edges; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "t"
-to = "w"
+from = "v"
+to = "y"
 needs = "smash"
 via = "jump"
 why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "u"
+from = "w"
 to = "d"
 needs = "smash"
 via = "walk"
 why = "walk, 17 edges; Wall Crack 6436366916935119749: smash"
 
 [[link]]
-from = "u"
+from = "w"
 to = "i"
 needs = "smash"
 via = "walk"
 why = "walk, 20 edges; Wall Crack 6436366916935119749: smash"
 
 [[link]]
-from = "u"
+from = "w"
 to = "i"
 needs = "smash"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 6436366916935119749; Wall Crack 6436366916935119749: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "d"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "d"
 needs = "smash"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "d"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "o"
 needs = "smash"
 via = "walk"
 why = "walk, 11 edges; Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "o"
 needs = "smash"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 8898900343028268561; Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "v"
+from = "x"
 to = "o"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 8898900343028268561: smash"
 
 [[link]]
-from = "w"
+from = "y"
 to = "d"
 needs = "smash"
 via = "walk"
 why = "walk, 16 edges; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "w"
+from = "y"
 to = "d"
 needs = "smash"
 via = "jump"
 why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "w"
+from = "y"
 to = "d"
 needs = "(hover-boots) and (smash)"
 via = "hover"
 why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "w"
-to = "t"
+from = "y"
+to = "v"
 needs = "smash"
 via = "walk"
 why = "walk, 11 edges; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "w"
-to = "t"
+from = "y"
+to = "v"
 needs = "smash"
 via = "jump"
 why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 10716860147301402845; Wall Crack 10716860147301402845: smash"
 
 [[link]]
-from = "x"
+from = "z"
 to = "b"
 needs = "smash"
 via = "walk"

@@ -52,22 +52,22 @@ part = "i"
 hash = 14678650210325974267
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "s"
+part = "t"
 
 [[check]]
 hash = 17403667611047276834
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "s"
-
-[[check]]
-hash = 9162653017526462607
-needs = "kill-gold-skulltula-far"
-why = "4.1 m from its room's floor: its token stays there, in each one's range"
 part = "t"
 
 [[check]]
 hash = 9162653017526462607
 needs = "kill-gold-skulltula-far"
+why = "4.1 m from its room's floor: its token stays there, in each one's range"
+part = "v"
+
+[[check]]
+hash = 9162653017526462607
+needs = "kill-gold-skulltula-far"
 why = "4.1 m from this part's floor: its token stays there, in each one's range"
-part = "w"
+part = "y"

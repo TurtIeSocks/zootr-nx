@@ -8,15 +8,17 @@ why = "confirmed: push the middle block to the wall with the Goron Bracelet and 
 
 [[link]]
 to = "7b"
-needs = "always"
+needs = "push"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Movable Box A 05 5967897558962041323 on the way across the room: push"
+guess = true
 
 [[link]]
 to = "7b"
-needs = "hover-boots"
+needs = "(hover-boots) and (push)"
 via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Movable Box A 05 5967897558962041323 on the way across the room: push"
+guess = true
 
 [[link]]
 to = "b"

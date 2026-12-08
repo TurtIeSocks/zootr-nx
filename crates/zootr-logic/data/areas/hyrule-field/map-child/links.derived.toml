@@ -392,87 +392,143 @@ why = "swim 11391839067664544896"
 
 [[link]]
 to = "ch"
+needs = "push"
+via = "walk"
+why = "walk, 27 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
+guess = true
+
+[[link]]
+to = "ch"
+needs = "push"
+via = "jump"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1909777832454915926; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
+guess = true
+
+[[link]]
+to = "ci"
 needs = "smash"
 via = "walk"
 why = "walk, 33 edges; Broken Rock A 01 15605814217953065995: smash"
 
 [[link]]
-to = "ci"
+to = "cj"
+needs = "push"
+via = "walk"
+why = "walk, 31 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push"
+guess = true
+
+[[link]]
+to = "ck"
 needs = "break-rock"
 via = "walk"
 why = "walk, 25 edges; Lift Rock A 03 220530141870229252: break-rock"
 
 [[link]]
-to = "cj"
+to = "cl"
 needs = "push"
 via = "fall"
 why = "fall; Tombstone A 03 2719764216293820259: push"
 guess = true
 
 [[link]]
-to = "cl"
+to = "cn"
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 16645699538870768077: break-rock"
 
 [[link]]
-to = "cm"
+to = "co"
 needs = "break-rock"
 via = "walk"
 why = "walk, 27 edges; Lift Rock A 01 14633400672259963744: break-rock"
 
 [[link]]
-to = "cn"
+to = "cp"
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 6105291056585907279: break-rock"
 
 [[link]]
-to = "co"
+to = "cq"
+needs = "push"
+via = "walk"
+why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push"
+guess = true
+
+[[link]]
+to = "cr"
 needs = "break-rock"
 via = "walk"
 why = "walk, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
 
 [[link]]
-to = "cp"
+to = "cs"
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 8040993757853149095: break-rock"
 
 [[link]]
-to = "cq"
+to = "ct"
 needs = "break-rock"
 via = "walk"
 why = "walk, 20 edges; Lift Rock A 01 3817329614376327303: break-rock"
 
 [[link]]
-to = "cs"
+to = "cw"
 needs = "break-rock"
 via = "walk"
 why = "walk, 20 edges; Lift Rock A 01 8033380555144713456: break-rock"
 
 [[link]]
-to = "ct"
+to = "cy"
+needs = "push"
+via = "walk"
+why = "walk, 3 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
+guess = true
+
+[[link]]
+to = "cy"
+needs = "push"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1510133839068195436; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
+guess = true
+
+[[link]]
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 23 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+to = "da"
+needs = "push"
+via = "walk"
+why = "walk, 2 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+to = "db"
 needs = "break-rock"
 via = "walk"
 why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
 
 [[link]]
-to = "cv"
+to = "dd"
 needs = "push"
 via = "walk"
 why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
 guess = true
 
 [[link]]
-to = "cv"
+to = "dd"
 needs = "push"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 03 2719764216293820259; Tombstone A 03 2719764216293820259: push"
 guess = true
 
 [[link]]
-to = "cx"
+to = "df"
 needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
@@ -564,21 +620,21 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "s"
-to = "cr"
+to = "cv"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 18 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591: explosives or fire"
 
 [[link]]
 from = "s"
-to = "cu"
+to = "dc"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
 
 [[link]]
 from = "s"
-to = "cw"
+to = "de"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
@@ -649,7 +705,7 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "at"
-to = "cu"
+to = "dc"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
@@ -691,7 +747,7 @@ why = "swim 11391839067664544896"
 
 [[link]]
 from = "aw"
-to = "cw"
+to = "de"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
@@ -904,14 +960,14 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 from = "bv"
-to = "cx"
+to = "df"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
 from = "bw"
-to = "cr"
+to = "cv"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591: explosives or fire"
@@ -982,110 +1038,284 @@ why = "swim 11391839067664544896"
 [[link]]
 from = "ch"
 to = 2
+needs = "push"
+via = "walk"
+why = "walk, 27 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
+guess = true
+
+[[link]]
+from = "ch"
+to = 2
+needs = "push"
+via = "jump"
+why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1909777832454915926; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
+guess = true
+
+[[link]]
+from = "ch"
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 8 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "ci"
+to = 2
 needs = "smash"
 via = "walk"
 why = "walk, 33 edges; Broken Rock A 01 15605814217953065995: smash"
 
 [[link]]
-from = "ch"
+from = "ci"
 to = "s"
 needs = "smash"
 via = "fall"
 why = "fall; Broken Rock A 01 15605814217953065995: smash"
 
 [[link]]
-from = "ci"
+from = "cj"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 31 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push"
+guess = true
+
+[[link]]
+from = "cj"
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "ck"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 25 edges; Lift Rock A 03 220530141870229252: break-rock"
 
 [[link]]
-from = "cl"
+from = "cn"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 16645699538870768077: break-rock"
 
 [[link]]
-from = "cm"
+from = "co"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 27 edges; Lift Rock A 01 14633400672259963744: break-rock"
 
 [[link]]
-from = "cn"
+from = "cp"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 6105291056585907279: break-rock"
 
 [[link]]
-from = "co"
+from = "cq"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push"
+guess = true
+
+[[link]]
+from = "cq"
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "cr"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
 
 [[link]]
-from = "cp"
+from = "cs"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 23 edges; Lift Rock A 01 8040993757853149095: break-rock"
 
 [[link]]
-from = "cq"
+from = "ct"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 20 edges; Lift Rock A 01 3817329614376327303: break-rock"
 
 [[link]]
-from = "cr"
+from = "cu"
+to = "cx"
+needs = "push"
+via = "walk"
+why = "walk, 7 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "cv"
 to = "s"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 18 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591: explosives or fire"
 
 [[link]]
-from = "cr"
+from = "cv"
 to = "bw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591: explosives or fire"
 
 [[link]]
-from = "cs"
+from = "cw"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 20 edges; Lift Rock A 01 8033380555144713456: break-rock"
 
 [[link]]
-from = "ct"
+from = "cx"
+to = "cu"
+needs = "push"
+via = "walk"
+why = "walk, 7 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "cx"
+to = "cz"
+needs = "always"
+via = "walk"
+why = "walk, 19 edges"
+
+[[link]]
+from = "cy"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 3 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
+guess = true
+
+[[link]]
+from = "cy"
+to = 2
+needs = "push"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1510133839068195436; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
+guess = true
+
+[[link]]
+from = "cy"
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 23 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = "ch"
+needs = "push"
+via = "walk"
+why = "walk, 8 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = "cj"
+needs = "push"
+via = "walk"
+why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = "cq"
+needs = "push"
+via = "walk"
+why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = "cx"
+needs = "always"
+via = "walk"
+why = "walk, 19 edges"
+
+[[link]]
+from = "cz"
+to = "cy"
+needs = "push"
+via = "walk"
+why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "cz"
+to = "da"
+needs = "push"
+via = "walk"
+why = "walk, 18 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "da"
+to = 2
+needs = "push"
+via = "walk"
+why = "walk, 2 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
+guess = true
+
+[[link]]
+from = "da"
+to = "cz"
+needs = "push"
+via = "walk"
+why = "walk, 18 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+guess = true
+
+[[link]]
+from = "db"
 to = 2
 needs = "break-rock"
 via = "walk"
 why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
 
 [[link]]
-from = "cu"
+from = "dc"
 to = "s"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
 
 [[link]]
-from = "cu"
+from = "dc"
 to = "at"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
 
 [[link]]
-from = "cv"
+from = "dd"
 to = 2
 needs = "push"
 via = "walk"
@@ -1093,7 +1323,7 @@ why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
 guess = true
 
 [[link]]
-from = "cv"
+from = "dd"
 to = 2
 needs = "push"
 via = "jump"
@@ -1101,28 +1331,28 @@ why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
-from = "cw"
+from = "de"
 to = "s"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
 
 [[link]]
-from = "cw"
+from = "de"
 to = "aw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
 
 [[link]]
-from = "cx"
+from = "df"
 to = 2
 needs = "always"
 via = "jump"
 why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
 
 [[link]]
-from = "cx"
+from = "df"
 to = "bv"
 needs = "always"
 via = "walk"

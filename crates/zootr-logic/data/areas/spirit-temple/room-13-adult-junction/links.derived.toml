@@ -2,10 +2,9 @@
 
 [[link]]
 to = 0
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Movable Box A 04 1069396631401100563: silver-gauntlets"
-guess = true
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
 
 [[link]]
 to = 14

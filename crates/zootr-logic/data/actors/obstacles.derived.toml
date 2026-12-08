@@ -182,6 +182,22 @@ why = "its name; its pack says nothing"
 guess = true
 
 [[kind]]
+hash = 0x16fb3794
+name = "Fire Temple Movable Box A 01"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x000599b3
+name = "Fire Temple Movable Box A 02"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
 hash = 0x3be221ca
 name = "Fire Temple Switch Shutter A 01"
 needs = "always"
@@ -201,6 +217,46 @@ name = "Fire Temple Switch Shutter A 03"
 needs = "always"
 sets = "opens"
 why = "no obstacle; name `SwitchShutter`: opens"
+
+[[kind]]
+hash = 0x1c94806b
+name = "Forest Temple Movable Box A 01"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x71c1bfd1
+name = "Forest Temple Movable Box A 02"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x166815f5
+name = "Forest Temple Movable Box A 03"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0xcfda5049
+name = "Forest Temple Movable Box A 04"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x8c91aa11
+name = "Forest Temple Movable Box A 05"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
 
 [[kind]]
 hash = 0x156a5ba2
@@ -710,9 +766,33 @@ sets = "opens"
 why = "lift grade High"
 
 [[kind]]
+hash = 0x1a4a7fdb
+name = "Lon Lon Ranch Movable Box A 01"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x3ecdd3a7
+name = "Movable Box A 01"
+needs = "push"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
 hash = 0x2cb9e91f
 name = "Movable Box A 04"
 needs = "silver-gauntlets"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x5f0c119d
+name = "Movable Box A 05"
+needs = "push"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true
@@ -1021,6 +1101,14 @@ why = "full damage from Bomb, Hammer"
 hash = 0x98c2d1c1
 name = "Spirit Temple Door Chain Lock A 01"
 needs = "small-key"
+sets = "opens"
+why = "its name; its pack says nothing"
+guess = true
+
+[[kind]]
+hash = 0x8c06998c
+name = "Spirit Temple Movable Box A 01"
+needs = "push"
 sets = "opens"
 why = "its name; its pack says nothing"
 guess = true

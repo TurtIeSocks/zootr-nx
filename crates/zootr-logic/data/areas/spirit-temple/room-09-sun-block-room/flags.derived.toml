@@ -9,6 +9,6 @@ why = "Silver Rupee Counter 02 sets it (1): always"
 [[flag]]
 hash = 0x834c77fa
 name = "Spirit Temple Room10 Unlocked"
-needs = "light"
-why = "Solar Switch A 01 sets it (2): light; Spirit Temple Movable Box A 01 sets it (2): always"
+needs = "(light) and (push)"
+why = "Solar Switch A 01 sets it (2): light; Spirit Temple Movable Box A 01 sets it (2): push"
 guess = true

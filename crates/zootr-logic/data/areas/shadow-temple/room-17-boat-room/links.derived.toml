@@ -2,9 +2,9 @@
 
 [[link]]
 to = 6
-needs = "always"
+needs = "push"
 via = "ride"
-why = "ride moving floor 1531498091461464828 along its rail: a guess until a playtest"
+why = "ride moving floor 1531498091461464828 along its rail: a guess until a playtest; Movable Box A 05 3873385058732997992 on the way across the room: push"
 guess = true
 
 [[link]]

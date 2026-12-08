@@ -34,5 +34,5 @@ hash = 0x8bb7f3ce
 name = "Lake Hylia Secret Hole Appear Treasure Box"
 needs = "sticks or fire"
 why = "Candle Stick Time Extinguish A 01 sets it (8): sticks or fire"
-part = "cj"
+part = "cl"
 guess = true

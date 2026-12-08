@@ -1032,20 +1032,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x16fb3794
-name = "Fire Temple Movable Box A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x000599b3
-name = "Fire Temple Movable Box A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xfb1ed61f
 name = "Fire Temple Prison Cage A 01"
 needs = "always"
@@ -1258,41 +1244,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0xed6025fa
 name = "Forest Temple Ladder A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x1c94806b
-name = "Forest Temple Movable Box A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x71c1bfd1
-name = "Forest Temple Movable Box A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x166815f5
-name = "Forest Temple Movable Box A 03"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xcfda5049
-name = "Forest Temple Movable Box A 04"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x8c91aa11
-name = "Forest Temple Movable Box A 05"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -2859,29 +2810,8 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x1a4a7fdb
-name = "Lon Lon Ranch Movable Box A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x6f24c2e1
 name = "Lost Wood Target A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x3ecdd3a7
-name = "Movable Box A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x5f0c119d
-name = "Movable Box A 05"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3309,13 +3239,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x25dde96e
 name = "Spirit Temple Mirror A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x8c06998c
-name = "Spirit Temple Movable Box A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
