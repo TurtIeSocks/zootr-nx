@@ -22,7 +22,7 @@ export interface Draft {
   /** One rebuild command argument per row. */
   rebuild_command: string;
   manifest: string;
-  /** The build the target runs, "" for either. Shown, not edited. */
+  /** The build the target runs, "" for either. */
   release: Release | "";
 }
 
@@ -105,6 +105,8 @@ export interface DraftField {
   multiline?: boolean;
   /** Shown only with developer tools on. */
   dev?: boolean;
+  /** Picked from these, each a value and what the picker says. */
+  choices?: { value: string; label: string }[];
 }
 
 /** The entries of `list` that show, with developer tools on or off. */
@@ -117,6 +119,16 @@ export const shown = <T extends { dev?: boolean }>(
 export const FIELDS: DraftField[] = [
   { key: "name", label: "Name", hint: "Shown in Play's picker" },
   { key: "app", label: "App", hint: "What Play opens", pick: "file" },
+  {
+    key: "release",
+    label: "Game Version",
+    hint: "The game build the app runs. A seed is made for the picked target's version, and Install skips targets on the other one",
+    choices: [
+      { value: "", label: "Either: the app picks the patch by build ID" },
+      { value: "1.1.1", label: "1.1.1" },
+      { value: "1.0.0", label: "1.0.0" },
+    ],
+  },
   {
     key: "mod_dir",
     help: "mod-folder",

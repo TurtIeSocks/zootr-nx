@@ -6,14 +6,17 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, bail};
-use nup_format::nso::Nso;
 use nup_format::{Kind, Node, Nup};
 use ounce_formats::{Romfs, files_with_suffix, murmur3, stamped_among};
-use serde::{Deserialize, Serialize};
 
 use crate::plain::Plain;
 use crate::platform::{Folder, user_dir};
 use crate::progress::{Run, Step};
+
+mod release;
+#[cfg(test)]
+pub(crate) use release::dumped_main;
+pub use release::{Release, main_image, main_nso};
 
 /// Ocarina of Time's base title. Its update is `TITLE | 0x800`.
 pub const TITLE: u64 = 0x0400_4860_24DE_C000;
@@ -268,84 +271,6 @@ fn open_anew(path: &Path) -> Result<Nup> {
     })
 }
 
-/// A build of the game: the base package (1.0.0) or the update (1.1.1),
-/// each with its own `main` and romfs. Seeds from before a seed kept its
-/// build were all made for 1.1.1.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub enum Release {
-    #[value(name = "1.0.0")]
-    #[serde(rename = "1.0.0")]
-    V100,
-    #[default]
-    #[value(name = "1.1.1")]
-    #[serde(rename = "1.1.1")]
-    V111,
-}
-
-impl Release {
-    /// The build of the romfs at `root`: 1.0.0's stamps its GameData list
-    /// `Product.100`, where 1.1.1's has its own.
-    pub fn of(root: &Path) -> Self {
-        let list = ounce_formats::stamped(root, crate::gamedata::PATH);
-        match list.contains(".Product.100.") {
-            true => Self::V100,
-            false => Self::V111,
-        }
-    }
-
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::V100 => "1.0.0",
-            Self::V111 => "1.1.1",
-        }
-    }
-
-    /// What a seed made for it should say about it, if anything.
-    pub const fn notice(self) -> Option<&'static str> {
-        match self {
-            Self::V100 => {
-                Some("Base game (1.0.0) support is experimental and not verified in game")
-            }
-            Self::V111 => None,
-        }
-    }
-
-    /// The package that holds it: title and version.
-    pub(crate) const fn package(self) -> (u64, u32) {
-        match self {
-            Self::V100 => (TITLE, BASE),
-            Self::V111 => (TITLE | 0x800, UPDATE),
-        }
-    }
-}
-
-/// `release`'s `exefs/main` as the `.nup` at `path` holds it: an NSO file.
-pub fn main_nso(path: &Path, release: Release) -> Result<Vec<u8>> {
-    let nup = open(path)?;
-    let (title, version) = release.package();
-    let name = release.name();
-    let exefs = (nup.packages().iter())
-        .find(|p| p.title_id == title && p.version == version)
-        .and_then(|p| p.exefs)
-        .with_context(|| {
-            format!("this dump has no {name} exefs (title {title:016X}, version {version})")
-        })?;
-    match nup.find(exefs, "main") {
-        Some(Node::File(main)) => Ok(nup.read(main)?),
-        _ => bail!("{name}'s exefs has no main"),
-    }
-}
-
-/// `release`'s `main` as it lies in memory, and its NSO header.
-pub fn main_image(path: &Path, release: Release) -> Result<(Nso, Vec<u8>)> {
-    let file = main_nso(path, release)?;
-    let nso = Nso::parse(&file)?;
-    let image =
-        (nso.image(&file)).with_context(|| format!("decoding {}'s main", release.name()))?;
-    Ok((nso, image))
-}
-
 /// The romfs folder for `path`: a folder as is, a `.nup` extracted into the
 /// cache first, `release`'s or the dump's build's (see [`romfs`]).
 pub fn folder(path: &Path, release: Option<Release>, run: &Run) -> Result<PathBuf> {
@@ -384,9 +309,7 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
     };
     (SOURCES.lock().unwrap_or_else(|e| e.into_inner())).insert(out.clone(), (path.into(), release));
     let _lock = EXTRACTING.lock().unwrap_or_else(|e| e.into_inner());
-    let wanted: Vec<String> = (SUBTREES.into_iter().chain(files()))
-        .map(|sub| stamped_in(&nup, romfs, sub))
-        .collect();
+    let wanted = wanted(&nup, romfs, release);
     let missing: Vec<&str> = (wanted.iter())
         .map(String::as_str)
         .filter(|sub| !out.join(sub).exists())
@@ -405,6 +328,16 @@ fn extract(path: &Path, release: Option<Release>, cache: &Path, run: &Run) -> Re
         fs::write(&marker, [])?;
     }
     Ok(out)
+}
+
+/// Every subtree and single file [`extract`] takes from `release`'s
+/// `romfs`, each under the name its package stamps it with.
+fn wanted(nup: &Nup, romfs: nup_format::Dir, release: Release) -> Vec<String> {
+    (SUBTREES
+        .into_iter()
+        .chain(files().filter(|f| release.has(f))))
+    .map(|sub| stamped_in(nup, romfs, sub))
+    .collect()
 }
 
 /// The folders holding the files [`hashed`] finds.
@@ -649,17 +582,26 @@ fn walk(
 #[cfg(any(test, feature = "fixture"))]
 pub const DEV_DUMP: &str = "../../dump/oot.nup";
 
-/// The dev dump, or `None` without one so tests that need it pass vacuously.
-/// Opened once a process: each test gets a clone, which shares it.
+/// The dev dump's 1.1.1 romfs, or `None` without the dump so tests that
+/// need it pass vacuously.
 #[cfg(any(test, feature = "fixture"))]
 pub fn dev_dump() -> Option<Romfs> {
-    static DUMP: std::sync::OnceLock<Option<Romfs>> = std::sync::OnceLock::new();
-    DUMP.get_or_init(|| {
-        let path = Path::new(DEV_DUMP);
-        path.exists()
-            .then(|| prepare(path, None, &Run::silent()).unwrap())
-    })
-    .clone()
+    dev_dump_of(Release::V111)
+}
+
+/// The dev dump's romfs of `release`, or `None` without the dump. Opened
+/// once a process: each test gets a clone, which shares it.
+#[cfg(any(test, feature = "fixture"))]
+pub fn dev_dump_of(release: Release) -> Option<Romfs> {
+    use std::sync::OnceLock;
+    static DUMPS: [OnceLock<Option<Romfs>>; 2] = [OnceLock::new(), OnceLock::new()];
+    DUMPS[release as usize]
+        .get_or_init(|| {
+            let path = Path::new(DEV_DUMP);
+            path.exists()
+                .then(|| prepare(path, Some(release), &Run::silent()).unwrap())
+        })
+        .clone()
 }
 
 /// Whether this run holds the checks that only need to catch up after a
@@ -684,18 +626,6 @@ pub(crate) fn read_built(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<u8> {
 #[cfg(any(test, feature = "fixture"))]
 pub fn no_names() -> bool {
     !Path::new(DEV_DUMP).exists()
-}
-
-/// `release`'s `main` from the dev dump as it lies in memory, decoded
-/// once a test run, or `None` without the dump.
-#[cfg(test)]
-pub(crate) fn dumped_main(release: Release) -> Option<&'static (Nso, Vec<u8>)> {
-    use std::sync::OnceLock;
-    static MAINS: [OnceLock<(Nso, Vec<u8>)>; 2] = [OnceLock::new(), OnceLock::new()];
-    let path = Path::new(DEV_DUMP);
-    let read = || main_image(path, release).unwrap();
-    path.exists()
-        .then(|| MAINS[release as usize].get_or_init(read))
 }
 
 /// Every actor pack holding `file`, sorted by name.
@@ -754,6 +684,24 @@ mod tests {
         {
             let cache = dir.join("cache");
             (dir, path, cache)
+        }
+    }
+
+    /// The dev dump's romfs of each release holds every subtree and file a
+    /// seed for it reads: one missing stops every seed for that release.
+    #[test]
+    fn each_release_holds_every_file_a_seed_reads() {
+        let path = Path::new(DEV_DUMP);
+        if !path.exists() {
+            return;
+        }
+        let nup = open(path).unwrap();
+        for release in [Release::V100, Release::V111] {
+            let (romfs, _) = romfs(&nup, Some(release)).unwrap();
+            let missing: Vec<String> = (wanted(&nup, romfs, release).into_iter())
+                .filter(|sub| nup.find(romfs, sub).is_none())
+                .collect();
+            assert!(missing.is_empty(), "{} lacks {missing:?}", release.name());
         }
     }
 
@@ -934,57 +882,5 @@ mod tests {
         assert_eq!(extract(&path, None, &cache, &Run::silent()).unwrap(), out);
         assert_eq!(fs::read(out.join("Logic/new.bin")).unwrap(), b"update");
         assert_eq!(fs::read(out.join("Banc/new.bin")).unwrap(), b"edited");
-    }
-
-    /// The GNU build ID note's header: name size 4, ID size 20, type 3,
-    /// "GNU". The linker puts the ID the NSO header names after it.
-    const NOTE: [u8; 16] = [4, 0, 0, 0, 20, 0, 0, 0, 3, 0, 0, 0, b'G', b'N', b'U', 0];
-
-    #[test]
-    fn each_release_names_its_build_id_and_carries_it() {
-        for release in [Release::V100, Release::V111] {
-            let id = &crate::patch::Hook::of(release).id[..20];
-            let Some((nso, image)) = dumped_main(release) else {
-                return;
-            };
-            assert_eq!(nso.build_id[..20], *id, "{}", release.name());
-            assert!(nso.build_id[20..].iter().all(|&b| b == 0));
-            let note = image.windows(16).position(|w| w == NOTE).unwrap() + 16;
-            assert_eq!(image[note..note + 20], *id, "{}", release.name());
-        }
-    }
-
-    #[test]
-    fn the_item_add_starts_with_a_pacibsp_in_each_release() {
-        // 1.0.0's is sloperinaGZ's, from its per-build table.
-        let adds = [
-            (Release::V111, zootr_hook::OFFSETS.entries.granted),
-            (Release::V100, 0x113_78f0),
-        ];
-        for (release, at) in adds {
-            let Some((_, image)) = dumped_main(release) else {
-                return;
-            };
-            let word = u32::from_le_bytes(image[at as usize..][..4].try_into().unwrap());
-            assert_eq!(word, 0xd503_237f, "{}", release.name());
-        }
-    }
-
-    #[test]
-    fn mod0_and_bss_lie_where_each_release_puts_them() {
-        // 1.1.1's from our notes on `main`, 1.0.0's MOD0 from sloperinaGZ.
-        for (release, at) in [(Release::V111, 0x3c4_705c), (Release::V100, 0x3be_705c)] {
-            let Some((nso, image)) = dumped_main(release) else {
-                return;
-            };
-            assert_eq!(nso.mod0(image).unwrap(), at, "{}", release.name());
-        }
-        let Some((nso, image)) = dumped_main(Release::V111) else {
-            return;
-        };
-        // MOD0's fourth word: how far past it bss ends.
-        let mod0 = nso.mod0(image).unwrap() as usize;
-        let to_end = i32::from_le_bytes(image[mod0 + 12..][..4].try_into().unwrap());
-        assert_eq!(mod0 as i64 + i64::from(to_end), 0x4e9_a4c8);
     }
 }

@@ -374,15 +374,18 @@ impl<'a> ModBuilder<'a> {
     }
 
     /// Account for a file inside a changed pack, which has its own RESTBL
-    /// entry.
+    /// entry. Like every RESTBL call here, a stamped name sizes the game's
+    /// own stamp ([`stamped`]), as [`Self::write`] does.
     pub fn resize(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
-        self.restbl.resize(path, old_size, new_size)
+        let path = self.romfs.resolve(path);
+        self.restbl.resize(&path, old_size, new_size)
     }
 
     /// Account for a byml inside a changed pack that gained nodes: see
     /// [`Restbl::scale`].
     pub fn scale(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
-        self.restbl.scale(path, old_size, new_size)
+        let path = self.romfs.resolve(path);
+        self.restbl.scale(&path, old_size, new_size)
     }
 
     /// Account for a file inside a changed pack that took on parts of
@@ -397,15 +400,17 @@ impl<'a> ModBuilder<'a> {
         like: &str,
         like_size: usize,
     ) -> Result<()> {
-        self.restbl.resize(path, old_size, new_size)?;
+        self.resize(path, old_size, new_size)?;
         self.floor(path, like, like_size, new_size)
     }
 
     /// Raise `path`'s entry to at least what `like`, `like_size` bytes,
     /// would need at `new_size`.
     fn floor(&mut self, path: &str, like: &str, like_size: usize, new_size: usize) -> Result<()> {
-        let floor = self.restbl.like(like, like_size, new_size)?;
-        self.restbl.raise(path, floor)
+        let floor = self
+            .restbl
+            .like(&self.romfs.resolve(like), like_size, new_size)?;
+        self.raise(path, floor)
     }
 
     /// Rewrite `param` with `edit` in each actor pack of `packs`, and size
@@ -435,7 +440,8 @@ impl<'a> ModBuilder<'a> {
 
     /// Raise `path`'s RESTBL entry to at least `size`.
     pub fn raise(&mut self, path: &str, size: u32) -> Result<()> {
-        self.restbl.raise(path, size)
+        let path = self.romfs.resolve(path);
+        self.restbl.raise(&path, size)
     }
 
     /// Whether `path` has a RESTBL entry: a shipped file the game sizes.
@@ -445,7 +451,7 @@ impl<'a> ModBuilder<'a> {
 
     /// `path`'s RESTBL entry.
     pub fn entry(&self, path: &str) -> Option<u32> {
-        self.restbl.get(path)
+        self.restbl.get(&self.romfs.resolve(path))
     }
 
     /// Give a new file inside a pack its RESTBL entry, sized from `like`, a
@@ -457,7 +463,9 @@ impl<'a> ModBuilder<'a> {
         like_size: usize,
         new_size: usize,
     ) -> Result<()> {
-        let size = self.restbl.like(like, like_size, new_size)?;
+        let size = self
+            .restbl
+            .like(&self.romfs.resolve(like), like_size, new_size)?;
         self.restbl.add(path, size)
     }
 

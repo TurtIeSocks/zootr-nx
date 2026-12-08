@@ -313,6 +313,9 @@ pub const TITLE_UI: &str = layouts!("Title");
 pub const NOTES_UI: &str = layouts!("ZeldaNotes");
 /// Every UI layout archive.
 pub const LAYOUT_ARCHIVES: [&str; 4] = [COMMON_UI, TITLE_UI, NOTES_UI, layouts!("Boot")];
+/// The files Colors reads that only the 1.1.1 update has: Zelda's Notes
+/// came with it, so 1.0.0's romfs has no layouts for them.
+pub const UPDATE_ONLY: [&str; 1] = [NOTES_UI];
 
 /// A heart on the HUD, full or part full or empty: the low health pulse
 /// is a palette entry in each one's layout.

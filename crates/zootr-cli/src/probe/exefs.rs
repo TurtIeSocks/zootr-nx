@@ -1,5 +1,6 @@
 //! `zootr probe main`: a build's code, decoded from the dump. `zootr probe
-//! port`: 1.1.1's table mapped into another build.
+//! port`: 1.1.1's table mapped into another build. `zootr probe addr`: code
+//! addresses mapped between the builds.
 
 use std::path::Path;
 
@@ -9,7 +10,8 @@ use zootr_hook::V131072;
 
 use crate::game::{Release, main_image};
 use crate::port::{
-    CONFIRMED, Image, LIKE, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls, usual,
+    CONFIRMED, Image, LIKE, Matcher, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls,
+    usual,
 };
 
 /// Writes `build`'s `main` flat to `out` and prints its build ID, where
@@ -78,5 +80,49 @@ pub(super) fn port(game: &Path, to: Release, report: Option<&Path>, out: &Path) 
     std::fs::write(out, base_source(&build))
         .with_context(|| format!("writing {}", out.display()))?;
     println!("wrote {}", out.display());
+    Ok(())
+}
+
+/// Prints where each of `addrs` in `from`'s `main` lies in the other
+/// build's: its function there, matched as the port matches a table row.
+pub(super) fn map_addrs(game: &Path, from: Release, addrs: &[String]) -> Result<()> {
+    let to = match from {
+        Release::V100 => Release::V111,
+        Release::V111 => Release::V100,
+    };
+    let (from_nso, from_bytes) = main_image(game, from)?;
+    let (to_nso, to_bytes) = main_image(game, to)?;
+    let src = Image::new(&from_nso, &from_bytes).context("reading the first main")?;
+    let dst = Image::new(&to_nso, &to_bytes).context("reading the second main")?;
+    let mut matcher = Matcher::new(&src, &dst);
+    println!(
+        "{:<10} {:<10} {:<10} {:<8} {:<7} note",
+        from.name(),
+        "function",
+        to.name(),
+        "method",
+        "conf"
+    );
+    for text in addrs {
+        let at = u32::from_str_radix(text.trim_start_matches("0x"), 16)
+            .with_context(|| format!("{text} isn't a hex offset"))?;
+        let Some(func) = src.function(at) else {
+            println!("{at:<#10x} not in a function");
+            continue;
+        };
+        let into = at - func.start;
+        let found = matcher.code(&[func.start], true).remove(0);
+        match found {
+            Ok(f) => println!(
+                "{at:<#10x} {:<#10x} {:<#10x} {:<8} {:<7} {}",
+                func.start,
+                f.value + into,
+                f.method.name(),
+                f.confidence.name(),
+                f.note
+            ),
+            Err(why) => println!("{at:<#10x} {:<#10x} -          {why}", func.start),
+        }
+    }
     Ok(())
 }
