@@ -1,5 +1,5 @@
 {
-  "compat": 1,
+  "compat": 2,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -739,6 +739,9 @@
       "name": "Bronze Scale",
       "line": "Progressive Scale",
       "level": 1
+    },
+    "220": {
+      "name": "Roc's Feather"
     }
   },
   "settings": {
@@ -932,6 +935,7 @@
       "random"
     ],
     "shopsanity": "toggle",
+    "shuffle-jump": "toggle",
     "shuffle-kokiri-wallet": "toggle",
     "shuffle-lift": "toggle",
     "shuffle-masks": "toggle",
@@ -950,7 +954,10 @@
       "adult",
       "random"
     ],
-    "trade-chain": "toggle"
+    "trade-chain": "toggle",
+    "trick-no-goron-tunic": "toggle",
+    "trick-no-lens": "toggle",
+    "trick-no-zora-tunic": "toggle"
   },
   "save": {
     "deaths": "#d30c8e29",
