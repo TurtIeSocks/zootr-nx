@@ -43,7 +43,11 @@ deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
 deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	looser	enemies
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry
 deku-tree	room-02-slingshot-room: link to 1 by Walk	match	-
-deku-tree	room-03-compass-room: check 13609975487234437568	match	-
+deku-tree	room-03-compass-room: check 11368028582977069031	looser	geometry
+deku-tree	room-03-compass-room: check 13609975487234437568	looser	enemies
+deku-tree	room-03-compass-room: check 1816878459590690022	looser	geometry
+deku-tree	room-03-compass-room: check 1977371275298064713	looser	geometry
+deku-tree	room-03-compass-room: check 9284193025315608699	looser	geometry
 deku-tree	room-04-basement: check 12889104996486369065	stricter	blocks
 deku-tree	room-04-basement: check 16101480770659370603	stricter	enemies
 deku-tree	room-04-basement: check 18075358844331090388	stricter	enemies
@@ -57,7 +61,7 @@ deku-tree	room-06-water-room: link to 7 by Walk	looser	geometry
 deku-tree	room-07-block-and-torch-room: check 16523077681389688437	stricter	other
 deku-tree	room-07-block-and-torch-room: check 2540384747854371104	stricter	other
 deku-tree	room-07-block-and-torch-room: flag #f85ceb3f	looser	blocks
-deku-tree	room-07-block-and-torch-room: link to 8 by Walk	looser	blocks
+deku-tree	room-07-block-and-torch-room: link to 8 by Walk	looser	flags
 deku-tree	room-08-above-gohma: check 17501688996789643983	looser	flags
 deku-tree	room-08-above-gohma: link to 4 by Crawl	match	-
 deku-tree	room-09-scrub-puzzle: check 16597323285320397604	stricter	hazards
