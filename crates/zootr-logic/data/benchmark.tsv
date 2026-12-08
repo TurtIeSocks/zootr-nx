@@ -48,7 +48,7 @@ deku-tree	room-00-lobby: check 185722044654914961	looser	enemies
 deku-tree	room-00-lobby: link to 1 by Hover	looser	geometry
 deku-tree	room-00-lobby: link to 3 by Jump	looser	geometry
 deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
-deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	looser	enemies
+deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	match	-
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry
 deku-tree	room-02-slingshot-room: link to 1 by Walk	match	-
 deku-tree	room-03-compass-room: check 11368028582977069031	looser	geometry
@@ -75,7 +75,7 @@ deku-tree	room-08-above-gohma: link to 4 by Crawl	match	-
 deku-tree	room-09-scrub-puzzle: check 16597323285320397604	stricter	hazards
 deku-tree	room-09-scrub-puzzle: check 2222711177065858733	stricter	hazards
 deku-tree	room-09-scrub-puzzle: check 729508615351641392	stricter	hazards
-deku-tree	room-09-scrub-puzzle: flag #d2f46f66	looser	enemies
+deku-tree	room-09-scrub-puzzle: flag #d2f46f66	match	-
 deku-tree	room-10-gohma-room: check 17948245526767051747	looser	enemies
 dodongos-cavern	room-01-main-hall: check 7524527082521156886	match	-
 dodongos-cavern	room-01-main-hall: link from b to 10b by Walk	looser	geometry
@@ -348,12 +348,12 @@ kakariko-village	map-healthy: check 3063235766944682979	match	-
 kakariko-village	map-healthy: check 3310819903461047792	match	-
 kakariko-village	map-healthy: check 9419965511399476345	match	-
 kokiri-forest	map-adult: check 4349272251343787229	looser	geometry
-kokiri-forest	map-adult: flag #79c4cccf	looser	enemies
+kokiri-forest	map-adult: flag #79c4cccf	match	-
 kokiri-forest	map-child: check 11219803099333988363	looser	geometry
 kokiri-forest	map-child: check 2661037609348760452	looser	blocks
 kokiri-forest	map-child: check 4349272251343787229	looser	geometry
 kokiri-forest	map-child: check 6079532033038180376	looser	geometry
-kokiri-forest	map-child: flag #79c4cccf	looser	enemies
+kokiri-forest	map-child: flag #79c4cccf	match	-
 lost-woods	map-adult: check 17479747339356189279	match	-
 lost-woods	map-child: check 17479747339356189279	looser	geometry
 market	map-child: check 16881481538337649070	looser	hazards
