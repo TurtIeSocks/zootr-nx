@@ -3,5 +3,35 @@
 [[flag]]
 hash = 0xcf4f16d6
 name = "Inside Ganon Castle Dungeon Room16 Silver Rupee"
+needs = "silver:inside-ganon-castle-spirit-trial-armos-room"
+why = "silver rupee counter 1049310672076278794 sets it once its rupees are taken (1147072597743544245, 4589048204522226052, 14789842768175616537, 17115775210154037982, 17436329256518407226)"
+
+[[rupee]]
+rupee = 1147072597743544245
+puzzle = "inside-ganon-castle-spirit-trial-armos-room"
 needs = "always"
-why = "Silver Rupee Counter sets it (1): always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 4589048204522226052
+puzzle = "inside-ganon-castle-spirit-trial-armos-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 14789842768175616537
+puzzle = "inside-ganon-castle-spirit-trial-armos-room"
+needs = "hookshot"
+why = "in reach from its room; 3.0 m from its room's floor, 2.2 m under hookshot target 15807087930812391182: the pull to it carries Link through it"
+
+[[rupee]]
+rupee = 17115775210154037982
+puzzle = "inside-ganon-castle-spirit-trial-armos-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 17436329256518407226
+puzzle = "inside-ganon-castle-spirit-trial-armos-room"
+needs = "always"
+why = "in reach from its room"

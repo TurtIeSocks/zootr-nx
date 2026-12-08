@@ -3,5 +3,37 @@
 [[flag]]
 hash = 0xdc943ffa
 name = "Spirit Temple Room16 Unlocked"
+needs = "silver:spirit-temple-boulder-room"
+why = "silver rupee counter 10267692997410785041 sets it once its rupees are taken (1681889284201919375, 1765482613674183927, 3904832257620837571, 12362704350673057082, 15070843842809664744)"
+
+[[rupee]]
+rupee = 1681889284201919375
+puzzle = "spirit-temple-boulder-room"
 needs = "always"
-why = "Silver Rupee Counter 02 sets it (1): always"
+why = "in reach from its room; 3.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 1765482613674183927
+puzzle = "spirit-temple-boulder-room"
+needs = "song-of-time"
+why = "it stands in a part of its room closed off; Song Of Time Block A 01 816426928096534912 in front: song-of-time"
+guess = true
+
+[[rupee]]
+rupee = 3904832257620837571
+puzzle = "spirit-temple-boulder-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 12362704350673057082
+puzzle = "spirit-temple-boulder-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 15070843842809664744
+puzzle = "spirit-temple-boulder-room"
+needs = "always"
+why = "in reach from its room"

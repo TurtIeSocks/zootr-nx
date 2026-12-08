@@ -3,8 +3,8 @@
 [[flag]]
 hash = 0x168522b6
 name = "Spirit Temple Room10 Candle On"
-needs = "always"
-why = "Silver Rupee Counter 02 sets it (1): always"
+needs = "silver:spirit-temple-sun-block-room"
+why = "silver rupee counter 17521946004381847443 sets it once its rupees are taken (214106747135770468, 1110857443116301647, 6649609210305770572, 7292221357286126633, 17202018390712786066)"
 
 [[flag]]
 hash = 0x834c77fa
@@ -12,3 +12,35 @@ name = "Spirit Temple Room10 Unlocked"
 needs = "(light) and (push)"
 why = "Solar Switch A 01 sets it (2): light; Spirit Temple Movable Box A 01 sets it (2): push"
 guess = true
+
+[[rupee]]
+rupee = 214106747135770468
+puzzle = "spirit-temple-sun-block-room"
+needs = "always"
+why = "in reach from its room; 2.6 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 1110857443116301647
+puzzle = "spirit-temple-sun-block-room"
+needs = "always"
+why = "in reach from its room; 2.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 6649609210305770572
+puzzle = "spirit-temple-sun-block-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 7292221357286126633
+puzzle = "spirit-temple-sun-block-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 17202018390712786066
+puzzle = "spirit-temple-sun-block-room"
+needs = "always"
+why = "in reach from its room"

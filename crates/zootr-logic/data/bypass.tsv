@@ -62,7 +62,6 @@ inside-ganons-castle	2673009987344317179	adult	flag:#0bb428d4	20	open
 inside-ganons-castle	5685176260213476771	adult	flag:#bafff1a0	22	open		
 inside-ganons-castle	8592781098385848661	adult	flag:#bafff1a0	22	open		
 inside-ganons-castle	10538063082951780243	adult	flag:#0bb428d4	20	open		
-inside-ganons-castle	13270606936311844433	adult	small-key	63	ok	the walk past the lock reaches the tower's escape room, which holds no check and no exit and leads only back: nothing is kept behind the lock	game data: room 62 has no check, arrival or exit, and its only links lead back to room 63; the lock stands at 0.1, 171.0, -7.0, 4.3 m from the spot Link starts at once Ganon falls (0.0, 171.1, -11.3)
 inside-ganons-castle	16279602921470609179	adult	flag:#0a75e11a	12	open		
 jabu-jabu	2585183189913946432	child	flag:#76f26ef4	12	ok	the shutters lock Link in the bubble room until its Shaboms are popped; their link leads back out to the tentacle hub, which Link reaches from Ruto's hole room	guides (raw/zeldadungeon/jabu-jabu.md:100-106, raw/game8/jabu-jabu.md:113): the bubble room is an optional room off the hub's north side, cleared for the Compass; Ship: the bubble room (Fork North West) is left only once its Shaboms die, and the hub (Forked Corridor) is entered from the holes room; game data: the link citing the shutters that logic takes leads from room 12 to room 7
 jabu-jabu	4062573694028313747	child	flag:#5dda96a6	11	open		

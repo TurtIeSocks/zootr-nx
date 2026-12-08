@@ -4,3 +4,29 @@
 hash = 3717705376223508790
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+
+[[check]]
+hash = 4848750683706652384
+needs = "swim or iron-boots"
+why = "in reach from its room; under deep water"
+
+[[check]]
+hash = 7081832400545952953
+needs = "swim or iron-boots"
+why = "in reach from its room; under deep water"
+
+[[check]]
+hash = 11173738815177823867
+needs = "swim or iron-boots"
+why = "in reach from its room; under deep water"
+
+[[check]]
+hash = 15033911767537537068
+needs = "swim or iron-boots"
+why = "in reach from its room; under deep water"
+
+[[check]]
+hash = 16697926999004944220
+needs = "(song-of-time) and (swim or iron-boots)"
+why = "Song Of Time Block A 01 5952412939597589656 in front: song-of-time; under deep water"
+guess = true

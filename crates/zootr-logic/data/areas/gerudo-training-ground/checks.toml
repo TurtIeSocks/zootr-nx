@@ -109,11 +109,9 @@ hash = 3750231902048775592
 name = "Gerudo Training Ground Heavy Block Fourth Chest" # guess: OoTR's order unknown here, taken west to east
 
 # Silver rupees, numbered west to east, then south to north (`zootr probe
-# silver`). Each rule is what the maintainer's play (2026-12-08) asked in
-# its room; a rupee she found free there has none. Derive places no silver
-# rupee in its room yet, so a rupee stands at the dungeon's door: its rule
-# doesn't carry the way to its room. Where it depends on the door Link
-# came in by, the rule is the south door's.
+# silver`). Derive places each spot's check where its rupee lies, and each
+# rupee's need is its room's `[[rupee]]` (the maintainer's play,
+# 2026-12-08, by hand).
 # Boulder Room Wolfos Door: silver rupee spots, by their copy's hash. Both
 # sets lie on the same spots: the fourth hangs under a hookshot target, the
 # rest lie free.
@@ -132,8 +130,6 @@ name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3"
 [[check]]
 hash = 4054698303206481466
 name = "Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 4"
-setting = "silver-rupees"
-needs = "hookshot"
 
 [[check]]
 hash = 6921854117581717250
@@ -156,8 +152,6 @@ name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 3"
 [[check]]
 hash = 4218416340058423109
 name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 4"
-setting = "silver-rupees"
-needs = "hookshot"
 
 [[check]]
 hash = 6087088908881183668
@@ -169,32 +163,22 @@ name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 5"
 [[check]]
 hash = 4848750683706652384
 name = "Gerudo Training Ground Underwater Room Silver Rupee 1"
-setting = "silver-rupees"
-needs = "song-of-time and iron-boots and zora-tunic"
 
 [[check]]
 hash = 15033911767537537068
 name = "Gerudo Training Ground Underwater Room Silver Rupee 2"
-setting = "silver-rupees"
-needs = "song-of-time and iron-boots and zora-tunic"
 
 [[check]]
 hash = 11173738815177823867
 name = "Gerudo Training Ground Underwater Room Silver Rupee 3"
-setting = "silver-rupees"
-needs = "song-of-time and iron-boots and zora-tunic"
 
 [[check]]
 hash = 16697926999004944220
 name = "Gerudo Training Ground Underwater Room Silver Rupee 4"
-setting = "silver-rupees"
-needs = "song-of-time and iron-boots and zora-tunic"
 
 [[check]]
 hash = 7081832400545952953
 name = "Gerudo Training Ground Underwater Room Silver Rupee 5"
-setting = "silver-rupees"
-needs = "song-of-time and iron-boots and zora-tunic"
 
 # Lava Room: silver rupee spots, by their copy's hash. The first, in a ring
 # of fire, takes the Hover Boots from every door (the Song of Time only
@@ -204,8 +188,6 @@ needs = "song-of-time and iron-boots and zora-tunic"
 [[check]]
 hash = 11087196331772080142
 name = "Gerudo Training Ground Lava Room Silver Rupee 1"
-setting = "silver-rupees"
-needs = "hover-boots"
 
 [[check]]
 hash = 10612919987963674108
@@ -218,11 +200,7 @@ name = "Gerudo Training Ground Lava Room Silver Rupee 3"
 [[check]]
 hash = 3438876188776749212
 name = "Gerudo Training Ground Lava Room Silver Rupee 4"
-setting = "silver-rupees"
-needs = "jump or hover-boots"
 
 [[check]]
 hash = 2368579369146395445
 name = "Gerudo Training Ground Lava Room Silver Rupee 5"
-setting = "silver-rupees"
-needs = "hookshot"

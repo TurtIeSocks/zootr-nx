@@ -3,5 +3,36 @@
 [[flag]]
 hash = 0x1af5aa9e
 name = "Inside Ganon Castle Dungeon Room14 Silver Rupee"
+needs = "silver:inside-ganon-castle-light-trial-boulder-room"
+why = "silver rupee counter 17875820752556747042 sets it once its rupees are taken (7766186285350213443, 8437066945828664269, 11173621843222054502, 12211581836782090940, 12932474451250284286)"
+
+[[rupee]]
+rupee = 7766186285350213443
+puzzle = "inside-ganon-castle-light-trial-boulder-room"
 needs = "always"
-why = "Silver Rupee Counter sets it (1): always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 8437066945828664269
+puzzle = "inside-ganon-castle-light-trial-boulder-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 11173621843222054502
+puzzle = "inside-ganon-castle-light-trial-boulder-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 12211581836782090940
+puzzle = "inside-ganon-castle-light-trial-boulder-room"
+needs = "always"
+why = "in reach from its room"
+
+[[rupee]]
+rupee = 12932474451250284286
+puzzle = "inside-ganon-castle-light-trial-boulder-room"
+needs = "always"
+why = "in reach from its room; 3.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
