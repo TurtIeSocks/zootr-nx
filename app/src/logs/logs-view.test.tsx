@@ -3,11 +3,13 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AppLogState, Line } from "@/bindings";
+import { showInLogs, useAttention, useLogsDot } from "@/logs/attention";
 import { LogsView } from "@/logs/logs-view";
 import { init } from "@/stores/app-log";
 import { useConfig } from "@/stores/config";
@@ -58,6 +60,7 @@ afterEach(() => {
   cleanup();
   writeText.mockClear();
   useUi.setPath("logs", { grep: "", hidden: [] });
+  useAttention.setState({ seen: 0, reveal: undefined });
 });
 
 /** Renders once the page has its snapshot, with the run's first lines. */
@@ -116,4 +119,50 @@ test("the filter narrows, and Copy takes what's shown or what's selected", async
   await waitFor(() =>
     expect(writeText).toHaveBeenLastCalledWith("12:00:00  info   late"),
   );
+});
+
+test("Errors only hides info and warn, and shows them again", async () => {
+  await loaded();
+  backend.send("warn", "careful");
+  const sw = screen.getByRole("switch", { name: "Errors only" });
+  fireEvent.click(sw);
+  expect(screen.queryByText("careful")).toBeNull();
+  expect(screen.queryByText("late")).toBeNull();
+  expect(screen.getByText("Install failed: no dump")).toBeTruthy();
+  fireEvent.click(sw);
+  expect(screen.getByText("careful")).toBeTruthy();
+});
+
+test("the dot shows for an error the page hasn't shown, and opening Logs clears it", async () => {
+  await loaded();
+  const dot = renderHook(() => useLogsDot());
+  expect(dot.result.current).toBe(false);
+  // The page counts what it drew as seen; a line after it is new.
+  cleanup();
+  const closed = renderHook(() => useLogsDot());
+  backend.send("info", "fine");
+  expect(closed.result.current).toBe(false);
+  backend.send("error", "It broke");
+  expect(closed.result.current).toBe(true);
+  render(<LogsView />);
+  expect(closed.result.current).toBe(false);
+});
+
+test("Show in Logs finds the line, clears what hides it and picks it", async () => {
+  await loaded();
+  cleanup();
+  useUi.setPath("logs", { grep: "nothing", hidden: ["error"] });
+  showInLogs("Install failed: no dump");
+  expect(useUi.getState().logs).toEqual({ grep: "", hidden: [] });
+  render(<LogsView />);
+  await waitFor(() =>
+    expect(
+      document
+        .querySelector("[data-line-id]:not([data-selected])")
+        ?.getAttribute("data-line-id"),
+    ).toBeTruthy(),
+  );
+  const picked = document.querySelector("[data-selected]");
+  expect(picked?.textContent).toContain("Install failed: no dump");
+  expect(useAttention.getState().reveal).toBeUndefined();
 });

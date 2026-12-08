@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Level, Line } from "@/bindings";
-import { add, CAP, EMPTY, textOf, visible } from "@/logs/lines";
+import { add, CAP, EMPTY, lineFor, textOf, visible } from "@/logs/lines";
 
 const line = (seq: number, level: Level = "info", text = `l${seq}`): Line => ({
   seq,
@@ -52,4 +52,29 @@ test("copied lines read like the file", () => {
   expect(textOf([line(0, "warn", "x"), line(1, "error", "y")])).toBe(
     "12:00:00  warn   x\n12:00:00  error  y",
   );
+});
+
+describe("lineFor", () => {
+  const at = new Date(2026, 11, 8, 12, 0, 10).getTime();
+  const err = (seq: number, time: string, text: string) => ({
+    seq,
+    time,
+    level: "error" as const,
+    text,
+  });
+
+  test("takes the line that says it, nearest the toast in time", () => {
+    const lines = [
+      err(1, "09:00:00", "Install failed: no dump"),
+      err(2, "12:00:11", "Install failed: no dump"),
+      err(3, "12:00:10", "Something else"),
+    ];
+    expect(lineFor(lines, "Install failed: no dump", at)?.seq).toBe(2);
+  });
+
+  test("falls back to a recent error line, and to none", () => {
+    const lines = [err(1, "12:00:12", "~/x failed"), err(2, "03:00:00", "old")];
+    expect(lineFor(lines, "/home/me/x failed", at)?.seq).toBe(1);
+    expect(lineFor([err(2, "03:00:00", "old")], "nope", at)).toBeUndefined();
+  });
 });
