@@ -79,9 +79,13 @@ fn taken(lies: bool, item: &str) -> bool {
     lies && asks(item)
 }
 
-/// Holders whose twin hangs their map's load: Goron City's Deku Stick
-/// pot, made by the city's logic module (issue #458).
-pub const NO_TWIN: [u64; 1] = [16954699510563627060];
+/// Goron City's Deku Stick pot, made by the city's logic module.
+pub const GORON_STICK_POT: u64 = 16954699510563627060;
+
+/// Holders whose twin hangs their map's load (issue #458): the pot in the
+/// Gerudo Fortress's fourth cell, which the cell's logic module watches,
+/// hung the fortress's load from the Haunted Wasteland. By hash, in order.
+pub const NO_TWIN: [u64; 2] = [crate::carpenters::CELLS[3].pot, GORON_STICK_POT];
 
 /// The kinds whose holders stand until picked.
 const KINDS: [&Kind; 8] = [
@@ -593,10 +597,24 @@ mod tests {
     /// it: a twin hung the city's load (issue #458).
     #[test]
     fn the_goron_city_stick_pot_stands_alone() {
+        stands_alone(GORON_STICK_POT);
+    }
+
+    /// The pot in the Gerudo Fortress's fourth cell stands until picked with
+    /// no twin beside it: a twin hung the fortress's load from the Haunted
+    /// Wasteland.
+    #[test]
+    fn the_fortress_cell_pot_stands_alone() {
+        stands_alone(crate::carpenters::CELLS[3].pot);
+    }
+
+    /// The pot `hash` stands until picked, gated on its own take, with no
+    /// twin beside it.
+    fn stands_alone(hash: u64) {
         let Some(romfs) = dev_dump() else { return };
         let pieces = pickups::POTS.checks(&romfs).unwrap();
         let holders = holders(&pieces, &moved(&pieces));
-        let pot = pieces.iter().find(|c| c.hash == NO_TWIN[0]).unwrap();
+        let pot = pieces.iter().find(|c| c.hash == hash).unwrap();
         let mut doc = checks::load_banc(&romfs, &pot.file).unwrap();
         let before = checks::actors(&doc.root).unwrap().len();
         place(&mut doc.root, &holders).unwrap();
