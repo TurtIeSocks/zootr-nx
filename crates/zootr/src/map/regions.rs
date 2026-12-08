@@ -71,6 +71,16 @@ impl Regions {
         Ok(out)
     }
 
+    /// `map`'s areas, when it holds more than one.
+    pub fn of_map(romfs: &Romfs, map: &str) -> Result<Option<Regions>> {
+        let rels: Vec<String> = (banc_files(romfs)?.into_iter())
+            .filter(|rel| map_of(rel) == map)
+            .collect();
+        let regions = Self::of(romfs, &rels)?;
+        let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
+        Ok((names.len() > 1).then_some(regions))
+    }
+
     /// The volumes and anchors placed in one map's banc files.
     fn of(romfs: &Romfs, rels: &[String]) -> Result<Self> {
         let mut regions = Vec::new();

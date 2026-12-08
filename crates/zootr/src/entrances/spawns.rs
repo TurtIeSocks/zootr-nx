@@ -4,7 +4,7 @@
 //! arrivals, warp song pads, owl landings and the vanilla starts, on the
 //! overworld's maps.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Result, ensure};
 use ounce_formats::Romfs;
@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 use super::{Kind, Table, folder};
 use crate::known::{field, flag, map};
 use crate::logic::WARP_SONGS;
+use crate::map::art::drawn;
+use crate::map::regions::Regions;
 use crate::names::Names;
 use crate::rng::Rng;
 use crate::rules::Book;
@@ -38,7 +40,7 @@ impl Start {
     }
 
     /// Its map's area, either era's copy.
-    fn area(&self) -> &str {
+    pub fn area(&self) -> &str {
         folder(&self.map)
     }
 }
@@ -86,8 +88,13 @@ impl Spawns {
     }
 }
 
-/// The starts a spawn can roll, each with the age it serves.
-pub struct Pool(Vec<(Era, Start)>);
+/// The starts a spawn can roll, each with the age it serves and the area
+/// it lands in, by the game's own map: the field's map holds Lake Hylia
+/// and Lon Lon Ranch too.
+pub struct Pool {
+    starts: Vec<(Era, Start)>,
+    regions: HashMap<(String, String), String>,
+}
 
 impl Pool {
     /// Every arrival point on an overworld map that an exit lands at, a
@@ -143,21 +150,40 @@ impl Pool {
                 warp,
                 name: String::new(),
             };
-            let name = name_of(&start, &names);
-            out.push((era, Start { name, ..start }));
+            out.push((era, start));
         }
-        Ok(Self(out))
+        let regions = regions_of(romfs, &out)?;
+        for (_, start) in &mut out {
+            let region = regions.get(&(start.map.clone(), start.spot.clone()));
+            let region = region.map_or_else(|| start.area().to_owned(), String::clone);
+            start.name = name_of(start, &region, &names);
+        }
+        Ok(Self {
+            starts: out,
+            regions,
+        })
+    }
+
+    /// The area `start` lands in: its region on a map of several, else its
+    /// map's area.
+    pub fn region<'a>(&'a self, start: &'a Start) -> &'a str {
+        (self.regions.get(&(start.map.clone(), start.spot.clone())))
+            .map_or(start.area(), String::as_str)
     }
 
     /// Each age's start, at random: its own age's, in an area the other's
-    /// isn't, as Ship keeps two one-way entrances out of one scene.
+    /// isn't, as Ship keeps two one-way entrances out of one scene. Each
+    /// region is as likely as another, then each start in it, so an area
+    /// with many ways in comes up no more often than one with a single way.
     pub fn roll(&self, rng: &mut Rng) -> Result<Spawns> {
         let pick = |era: Era, rng: &mut Rng, not: Option<&str>| {
-            let of: Vec<&Start> = (self.0.iter())
-                .filter(|(e, s)| *e == era && Some(s.area()) != not)
-                .map(|(_, s)| s)
-                .collect();
-            ensure!(!of.is_empty(), "no {era} start to roll");
+            let mut by_region: BTreeMap<&str, Vec<&Start>> = BTreeMap::new();
+            for (_, s) in (self.starts.iter()).filter(|(e, s)| *e == era && Some(s.area()) != not) {
+                by_region.entry(self.region(s)).or_default().push(s);
+            }
+            let regions: Vec<Vec<&Start>> = by_region.into_values().collect();
+            ensure!(!regions.is_empty(), "no {era} start to roll");
+            let of = &regions[rng.below(regions.len() as u64) as usize];
             Ok(of[rng.below(of.len() as u64) as usize].clone())
         };
         let child = pick(Era::Child, rng, None)?;
@@ -165,16 +191,16 @@ impl Pool {
         Ok(Spawns { child, adult })
     }
 
-    #[cfg(test)]
-    pub(crate) fn starts(&self) -> &[(Era, Start)] {
-        &self.0
+    /// Every start a roll picks from, each with its age.
+    pub fn starts(&self) -> &[(Era, Start)] {
+        &self.starts
     }
 
     /// Each age's start with the longest names, the most the table holds.
     #[cfg(test)]
     pub(crate) fn longest(&self) -> Spawns {
         let of = |era: Era| {
-            let starts = self.0.iter().filter(|(e, _)| *e == era);
+            let starts = self.starts.iter().filter(|(e, _)| *e == era);
             let longest = starts.max_by_key(|(_, s)| s.map.len() + s.spot.len());
             longest.expect("a start for each age").1.clone()
         };
@@ -185,14 +211,38 @@ impl Pool {
     }
 }
 
+/// Each start's region, on the maps that hold more than one, by where its
+/// spot stands.
+fn regions_of(romfs: &Romfs, starts: &[(Era, Start)]) -> Result<HashMap<(String, String), String>> {
+    let maps: BTreeSet<&str> = starts.iter().map(|(_, s)| s.map.as_str()).collect();
+    let mut out = HashMap::new();
+    for map in maps {
+        let Some(regions) = Regions::of_map(romfs, drawn(map))? else {
+            continue;
+        };
+        let placed = crate::warp::placements_in(romfs, map)?;
+        for (_, s) in starts.iter().filter(|(_, s)| s.map == map) {
+            let at = placed
+                .iter()
+                .find(|p| p.label.as_deref() == Some(s.spot.as_str()));
+            let region = at.and_then(|p| regions.at(p.pose.at)).or(regions.main());
+            if let Some(region) = region {
+                out.insert((s.map.clone(), s.spot.clone()), region.to_owned());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// What the warp's prompt and the spoiler call `start`: a vanilla start
-/// by its own name, wherever it stands in either era, else its area.
-fn name_of(start: &Start, names: &Names) -> String {
+/// by its own name, wherever it stands in either era, else its region's
+/// (Lake Hylia, not the field whose map holds it).
+fn name_of(start: &Start, region: &str, names: &Names) -> String {
     let vanilla =
         (VANILLA.iter()).find(|(_, m, s)| folder(m.get()) == start.area() && s.get() == start.spot);
     match vanilla {
         Some((name, ..)) => (*name).into(),
-        None => names.area(start.area()),
+        None => names.area(region),
     }
 }
 
@@ -268,5 +318,42 @@ mod tests {
             }
             assert_eq!(spawns, pool.roll(&mut Rng::new(seed)).unwrap());
         }
+    }
+
+    #[test]
+    fn lake_hylia_is_a_region_of_its_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pool = pool(&romfs);
+        let lake = (pool.starts().iter())
+            .find(|(_, s)| s.spot == "OutsideOfWaterTemple")
+            .expect("the Water Temple's door is a start");
+        assert_eq!(pool.region(&lake.1), "LakeHylia");
+        assert_eq!(lake.1.name, "Lake Hylia");
+    }
+
+    #[test]
+    fn a_region_with_many_ways_in_rolls_as_often_as_any() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pool = pool(&romfs);
+        let regions: BTreeSet<&str> = (pool.starts().iter())
+            .filter(|(e, _)| *e == Era::Child)
+            .map(|(_, s)| pool.region(s))
+            .collect();
+        let rolls = 4000;
+        let field = (0..rolls)
+            .map(|seed| pool.roll(&mut Rng::new(seed)).unwrap().child)
+            .filter(|s| pool.region(s) == "HyruleField")
+            .count();
+        // The field has the most ways in; by start it rolled 16%, by region
+        // it rolls one in as many regions as there are.
+        let fair = rolls as f64 / regions.len() as f64;
+        assert!(
+            (field as f64 - fair).abs() < fair * 0.25,
+            "{field} of {rolls}, fair {fair:.0}"
+        );
     }
 }

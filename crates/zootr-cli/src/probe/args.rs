@@ -521,6 +521,9 @@ pub enum Probe {
     /// them: each spot's check hash and name, numbered west to east, then
     /// south to north.
     Silver,
+    /// The shuffled spawns' pool: each age's starts, counted by area, with
+    /// each area's chance of being rolled.
+    SpawnPool,
     /// A map's rooms: its navmesh's faces joined without a locked door,
     /// with the chests and locks in each.
     Rooms {
