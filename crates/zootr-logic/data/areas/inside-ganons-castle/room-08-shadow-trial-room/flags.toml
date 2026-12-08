@@ -1,12 +1,12 @@
-# Settled by a playtest and both references.
+# Settled by the maintainer's playtest (2026-12-08), a slot playtest and game data.
 
 [[flag]]
 hash = 0x7126a506
 name = "Inside Ganon Castle Dungeon Room08 Step Switch"
-needs = "fire-arrows or (longshot and (lens or hover-boots))"
-why = "the step switch that makes the gauntlets chest appear is on a lower ledge past the chest platform, which the references reach by Fire Arrows or the Longshot, then the Lens or Hover Boots"
-guess = true
+needs = "lens and (fire-arrows or longshot or (bow and hover-boots))"
+why = "the step switch that makes the gauntlets chest appear is on a lower ledge past the chest platform, across invisible glass: an arrow lit at the door's lit torch lights the far one and the Hover Boots cross, or Fire Arrows or the Longshot as the references; the Lens shows the way to the switch"
 evidence = [
+    "playtest 2026-12-08, the maintainer: both chests with only the Bow (a lit torch to shoot the other torch with) and the Hover Boots; the Longshot is a nicety, not needed; the switch that makes the gauntlets chest appear wants the Lens (or the no-Lens trick)",
     "game data: Step Switch A 01 11416148787841069828 at 63.6, 102.9, -110.3 on navmesh parts 78 and 1932 (y 103.1 and 102.9), joined to the chest platform (part 96) only through Glass Truth A 04 14610213252588439493 at 55.5, 103.9, -96.5; the gauntlets chest 17657623307936361670 waits on this flag, written by Room_08 Prefab 2137",
     "Ship: the chest needs LATE_CHEST, from the lower switch on Fire Arrows, the Lens or Hover Boots, reached from the chest platform by Fire Arrows or the Longshot; the same as the hand rule in ganons-castle.toml. Archipelago has the chest at its Second Gap on Hover Boots or a fire source, after First Gap, with no switch",
 ]
@@ -14,10 +14,11 @@ evidence = [
 [[flag]]
 hash = 0x2bd3636f
 name = "Inside Ganon Castle Dungeon Room08 Hummer Switch"
-needs = "gold-gauntlets and (lens or (longshot and hover-boots)) and (fire-arrows or longshot)"
-why = "a step switch opens the core's shutter, past the gold-marked pillar the Golden Gauntlets lift; despite the flag's name no hammer switch stands in the trial"
-guess = true
+needs = "gold-gauntlets and lens and (fire-arrows or longshot or (bow and hover-boots))"
+why = "a step switch past the gold block opens the core's shutter, across invisible glass the Lens shows; no hammer switch stands in the trial"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the Bow and the Hover Boots carry Link across, the Longshot a nicety; clearing the trial wants the Lens (or the no-Lens trick). The gold block, there in the vanilla game, was missing on her seed (a seed bug under investigation), so the Golden Gauntlets leg stands on the guides",
+    "game data: the trial's gold block, Obj LiftRock C 05 8144266723486145695, at 40.6, 103.9, -106.8 in room 8",
     "playtest 2026-12-07, a slot, adult with the Hammer: a 40 m scan round the chest platform finds only step switches, pots and shutters; the map's one hammer switch stands at 79, 103, -38.8 by the red ice, outside this trial",
     "derive: Step Switch A 01 sets the flag",
     "guides: IGN ganons-castle.md:131-133, Game8 104-116, Zelda Dungeon 40-41, Nintendo Life 57-67, Polygon 33-41, Zelda Central 139-155 lift the gold-marked pillar with the Golden Gauntlets, then step on the far switch; none mentions a Hammer",
