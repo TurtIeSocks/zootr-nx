@@ -3,6 +3,9 @@
 //! input reads them each frame the ocarina is out, and the controller
 //! reads take the last sighting. The songbook's guide strip shows the
 //! tap's button. See `ui::songs` and `docs/research/songbook.md`.
+//!
+//! A Scarecrow's Song no Bonooru taught (a seed's start, a give) gets a
+//! melody and its take the first time the ocarina comes out.
 
 use core::slice;
 
@@ -11,9 +14,10 @@ use super::refill::{entry, get_int};
 use super::start::Y;
 use super::znx::{Text, line};
 use super::{func, hooked, shared};
-use crate::switches::{INT, UINT_ARRAY};
+use crate::switches::{BINARY, INT, UINT_ARRAY};
 use crate::ui::songs::{
-    Book, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY, Seen, Song, TAP,
+    Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, SCARECROW_MELODY,
+    SCARECROW_TAKE, Seen, Song, TAKE_BYTES, TAP, fill_take,
 };
 use crate::{ONE_TAP_SONGS, Table};
 
@@ -54,6 +58,8 @@ pub(super) fn now() -> u64 {
 #[unsafe(no_mangle)]
 extern "C" fn ocarina_input(ocarina: usize) {
     hooked(|main, table| {
+        // SAFETY: the game hands its live ocarina.
+        unsafe { teach_scarecrow(main, table, ocarina) };
         if table.flags & ONE_TAP_SONGS == 0 {
             return;
         }
@@ -127,4 +133,58 @@ unsafe fn scarecrow(gd: usize) -> Option<Notes> {
     }
     let pitches = unsafe { slice::from_raw_parts(values, len.min(MAX_NOTES)) };
     Notes::from_pitches(pitches)
+}
+
+/// With the Scarecrow's Song owned and no take on the save, as after a
+/// seed's start or a give, record [`GIVEN_MELODY`] and its take over both
+/// copies, so Pierre answers it and the "You played" card shows its notes.
+/// A take Bonooru recorded is left alone.
+///
+/// # Safety
+/// `ocarina` is the game's ocarina.
+unsafe fn teach_scarecrow(main: usize, table: &Table, ocarina: usize) {
+    let owned = unsafe { *((ocarina + OWNED + Song::Scarecrow as usize) as *const u8) };
+    if owned != 1 {
+        return;
+    }
+    let Some(gd) = (unsafe { single(main, table.offsets.gamedata) }) else {
+        return;
+    };
+    let (Some(take), Some(melody)) = (unsafe {
+        (
+            entry(gd, BINARY, SCARECROW_TAKE),
+            entry(gd, UINT_ARRAY, SCARECROW_MELODY),
+        )
+    }) else {
+        return;
+    };
+    // `(capacity, pointer, size)`, then the saved copy's.
+    let copies = [take, take + 0x18];
+    let blob = |at: usize, off: usize| unsafe { (at + off) as *mut usize };
+    if unsafe { *blob(take, 0x10) } != 0 {
+        return;
+    }
+    let bufs = copies.map(|at| unsafe { (*blob(at, 8) as *mut u8, *blob(at, 0)) });
+    if bufs
+        .iter()
+        .any(|&(bytes, cap)| bytes.is_null() || !(GIVEN_TAKE.len() * 4..=TAKE_BYTES).contains(&cap))
+    {
+        return;
+    }
+    for (bytes, cap) in bufs {
+        if !fill_take(unsafe { slice::from_raw_parts_mut(bytes, cap) }) {
+            return;
+        }
+    }
+    // `(length, pointer)`, then the saved copy's.
+    for at in [melody, melody + 0x10] {
+        let (len, values) = unsafe { (*blob(at, 0), *blob(at, 8) as *mut u32) };
+        if values.is_null() || len != MAX_NOTES {
+            continue;
+        }
+        unsafe { slice::from_raw_parts_mut(values, len) }.copy_from_slice(&GIVEN_MELODY);
+    }
+    for at in copies {
+        unsafe { *blob(at, 0x10) = *blob(at, 0) };
+    }
 }

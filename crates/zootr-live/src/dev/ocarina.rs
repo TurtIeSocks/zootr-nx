@@ -63,9 +63,20 @@ pub const BUDGET: Duration = OUT
     .saturating_add(SCENE);
 
 /// The melody a given Scarecrow's Song comes with, so Pierre answers it
-/// without a visit to Bonooru: L R L R L R L R, as the pitches
-/// [`songs::SCARECROW_MELODY`] holds.
-pub(super) const SCARECROW_TUNE: &str = "4,7,4,7,4,7,4,7";
+/// without a visit to Bonooru ([`songs::GIVEN_MELODY`]), as [`live::set`]
+/// writes a number array.
+pub(super) fn tune() -> String {
+    songs::GIVEN_MELODY.map(|p| p.to_string()).join(",")
+}
+
+/// [`songs::GIVEN_TAKE`], the take the "You played" card replays, as the
+/// hex [`live::set`] writes a Binary from.
+pub(super) fn take() -> String {
+    (songs::GIVEN_TAKE.iter())
+        .flat_map(|w| w.to_le_bytes())
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
 
 /// How long the game gets to close the prompt after the last note.
 const fn heard(in_songbook: bool) -> Duration {
@@ -337,10 +348,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_given_take_is_written_whole_as_hex() {
+        let take = take();
+        assert_eq!(take.len(), songs::GIVEN_TAKE.len() * 8);
+        assert!(take.starts_with("03808002"), "{take}");
+    }
+
+    #[test]
     fn the_scarecrow_tune_is_l_r_four_times() {
-        let pitches: Vec<u32> = (SCARECROW_TUNE.split(','))
-            .map(|p| p.parse().unwrap())
-            .collect();
+        let pitches: Vec<u32> = (tune().split(',')).map(|p| p.parse().unwrap()).collect();
         let notes = songs::Notes::from_pitches(&pitches).unwrap();
         let buttons: Vec<_> = (0..songs::MAX_NOTES)
             .map_while(|i| notes.get(i))
@@ -362,7 +378,7 @@ mod tests {
         assert_eq!(Song::ScarecrowsSong.notes(), None);
         assert_eq!(Song::ScarecrowsSong.hook(), songs::Song::Scarecrow);
         assert_eq!(Song::ScarecrowsSong.item(), item::MELODY_SCARECROW_SONG);
-        let given = format!("[{}]", SCARECROW_TUNE.replace(',', ", "));
+        let given = format!("[{}]", tune().replace(',', ", "));
         let notes = melody(&given).unwrap();
         assert_eq!(buttons(&notes), ["L", "R"].repeat(4));
         let short = melody("[16, 13, 11, 0, 0, 0, 0, 0]").unwrap();
