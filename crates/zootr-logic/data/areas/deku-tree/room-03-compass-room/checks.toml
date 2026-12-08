@@ -5,8 +5,8 @@ hash = 13609975487234437568
 name = "Deku Tree 3F GS Compass Room"
 needs = "jump and (melee or smash or projectile or dins-fire)"
 why = "on the alcove's ledge past the pit, which Link jumps to off the risen platforms; 0.8 m from the floor: any damage kills it"
-guess = true
 evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
     "playtest 2026-11-24, the maintainer: any damage kills it",
     "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove",
 ]
@@ -19,8 +19,8 @@ evidence = [
 hash = 9284193025315608699
 needs = "jump"
 why = "on the far side of the pit, too high to climb from its floor: Link jumps across the platforms the floor switch raises"
-guess = true
 evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
     "guides (raw/ign/deku-tree.md:98-100, raw/game8/deku-tree.md:101, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): the ground in the middle is too low to climb up; step on the stone button and jump across the three risen platforms",
     "game data: the platforms, Inside The Deku Tree Elevator Lift A 01 to A 03 (8845587744962417302, 13522441830631890706, 18149863825391844125), stand in the pit at -25.4 to -32.7, 114.0 to 114.4, -2.0 to 3.2; the chest at -48.3, 120.4, 0.0",
 ]
@@ -29,14 +29,12 @@ evidence = [
 hash = 1977371275298064713
 needs = "jump and break-grass"
 why = "behind the Compass Chest, past the pit"
-guess = true
 evidence = ["as the Compass Chest", "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): the grass behind the chest"]
 
 [[check]]
 hash = 1816878459590690022
 needs = "jump and break-grass"
 why = "as Grass 1"
-guess = true
 evidence = ["as Grass 1"]
 
 [[check]]

@@ -5,10 +5,10 @@
 [[flag]]
 hash = 0xdc943ffa
 name = "Spirit Temple Room16 Unlocked"
-needs = "song-of-time"
-why = "the fifth rupee lies inside the Song of Time block, which the song moves; the floating one is taken by a jump off the ledge"
-guess = true
+needs = "song-of-time and (hover-boots or jump)"
+why = "the fifth rupee lies inside the Song of Time block, which the song moves; the floating one hangs 2.1 m past the ledge's end, so Link jumps or hovers to it"
 evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled, no feather and no Hover Boots: the central ledge ends 2.1 m short of the floating rupee; runs off it, a roll and a jump attack all fell 4.5 m to the floor and left the rupee; from the floor it is out of reach",
     "game data: Silver Rupee Counter 02 10267692997410785041 links five Rupee Token Silvers: 1765482613674183927 at 41.0, 102.9, -54.6, 0.6 m from Song Of Time Block A 01 816426928096534912 (40.4, 102.8, -54.6); 1681889284201919375 at 48.9, 105.2, -46.4, 2.3 m over the floor; the rest on the floor at 56.8, -58.6, 56.8, -50.5 and 41.0, -46.5",
     "guides: the Song of Time moves the block off the last rupee (raw/ign/spirit-temple.md:196; raw/game8/spirit-temple.md:201; raw/polygon/spirit-temple.md:99; raw/nintendolife/spirit-temple.md:149); the floating one by a jump (raw/game8/spirit-temple.md:201; raw/zeldadungeon/spirit-temple.md:145; raw/polygon/spirit-temple.md:99) or the Hover Boots (raw/ign/spirit-temple.md:192; raw/nintendolife/spirit-temple.md:145)",
     "Ship and Archipelago leave the song out, for the original game's room (Ship: the floating rupee on the Hover Boots, a jumpslash, the Longshot or the Bunny Hood, the other four free)",
