@@ -93,9 +93,10 @@ export RUST_TEST_THREADS=4
 own_zootr=(ap)
 own_zootr_live=(derive nav)
 # A pass that peaks over this fails, in kB. Growth then shows as a red run
-# with a number, long before the kernel kills the job: the box has 15 GB
-# and no swap.
-ceiling=$((8 * 1024 * 1024))
+# with a number, before the kernel kills the job: a box has 15.6 GB, no
+# swap, and about 1.5 GB held by others. Each box runs one job at a time
+# (the build folder's lock), so a pass has the rest.
+ceiling=$((13 * 1024 * 1024))
 # glibc gives each thread's allocations an arena of their own and keeps
 # what's freed there, so a parallel pass held every thread's high water at
 # once: derive's 94 tests peaked at 7458 MB, 5790 MB with two arenas, in
