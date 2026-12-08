@@ -88,8 +88,8 @@ pub use build::{
 };
 pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, child_armor,
-    every_kokiri_worn, gear_through, hud_child, kokiri_worn,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, MENU_ARMOR,
+    child_armor, every_kokiri_worn, gear_through, hud_child, kokiri_worn, menu_category,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,

@@ -20,6 +20,7 @@ mod feather;
 mod fish;
 mod freeze;
 mod full_wallets;
+mod gear;
 mod landing;
 mod look;
 mod menu;
@@ -37,9 +38,6 @@ mod zr;
 use chests::{Count, drop_value, level_for, owned, record, recreate, rewrite};
 
 type Childhood = unsafe extern "C" fn(usize) -> bool;
-/// The equipment menu's test of whether the cell named by its second
-/// argument is worn.
-type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 type Setter = unsafe extern "C" fn(*mut u8, *const *const u8, *const *const u8);
 /// The game's name hash, as the nock and the chest list use it.
 type Hash = unsafe extern "C" fn(*const u8, u32) -> u32;
@@ -319,32 +317,36 @@ global_asm!(
     "ldr x8, [sp, #0x50]",
     "ldp x29, x30, [sp], #0x60",
     "br x16",
-    // In place of the pause menu's `ldrb w25, [x9, #0x5c0]`, its read of
-    // whether Link is a child, which greys a child's tunics out. Every
-    // register but w25 is the menu's, so all it may hold are kept.
+    // In place of the pause menu's `cbz w25` past its grey test, `cmp w1,
+    // #0x4` on the cell's pouch category, with the child byte in w25.
+    // `gear_menu` answers the category that test takes. A build that lifts
+    // the game's code ahead of time keeps x19 to x28 across a `bl`, so the
+    // answer goes in w1, and every other register the menu may hold is
+    // kept.
     "gear_menu_entry:",
     "stp x29, x30, [sp, #-0xa0]!",
-    "stp x0, x1, [sp, #0x10]",
-    "stp x2, x3, [sp, #0x20]",
-    "stp x4, x5, [sp, #0x30]",
-    "stp x6, x7, [sp, #0x40]",
-    "stp x8, x9, [sp, #0x50]",
-    "stp x10, x11, [sp, #0x60]",
-    "stp x12, x13, [sp, #0x70]",
-    "stp x14, x15, [sp, #0x80]",
-    "stp x16, x17, [sp, #0x90]",
-    "ldrb w0, [x9, #0x5c0]",
-    "bl gear_hud",
-    "mov w25, w0",
-    "ldp x0, x1, [sp, #0x10]",
-    "ldp x2, x3, [sp, #0x20]",
-    "ldp x4, x5, [sp, #0x30]",
-    "ldp x6, x7, [sp, #0x40]",
-    "ldp x8, x9, [sp, #0x50]",
-    "ldp x10, x11, [sp, #0x60]",
-    "ldp x12, x13, [sp, #0x70]",
-    "ldp x14, x15, [sp, #0x80]",
-    "ldp x16, x17, [sp, #0x90]",
+    "stp x0, x2, [sp, #0x10]",
+    "stp x3, x4, [sp, #0x20]",
+    "stp x5, x6, [sp, #0x30]",
+    "stp x7, x8, [sp, #0x40]",
+    "stp x9, x10, [sp, #0x50]",
+    "stp x11, x12, [sp, #0x60]",
+    "stp x13, x14, [sp, #0x70]",
+    "stp x15, x16, [sp, #0x80]",
+    "str x17, [sp, #0x90]",
+    "cmp w25, #0x0",
+    "cset w0, ne",
+    "bl gear_menu",
+    "mov w1, w0",
+    "ldp x0, x2, [sp, #0x10]",
+    "ldp x3, x4, [sp, #0x20]",
+    "ldp x5, x6, [sp, #0x30]",
+    "ldp x7, x8, [sp, #0x40]",
+    "ldp x9, x10, [sp, #0x50]",
+    "ldp x11, x12, [sp, #0x60]",
+    "ldp x13, x14, [sp, #0x70]",
+    "ldp x15, x16, [sp, #0x80]",
+    "ldr x17, [sp, #0x90]",
     "ldp x29, x30, [sp], #0xa0",
     "ret",
     // In place of the equipment cells' `ccmp w28, #0x0, #0x0, ne`, after
@@ -647,124 +649,6 @@ pub unsafe extern "C" fn pickup_count(
         let count: Count = func(main(), OFFSETS.funcs.count);
         count(manager, got, a, b)
     }
-}
-
-/// The equipment slots' child test, at both of its gates (the equip
-/// request and the actor it makes), each with the slot in `w20`: whether
-/// Link counts as a child for `slot`. Not for the boots in a seed with
-/// [`crate::CHILD_GEAR`], so they're made on him. Otherwise the game's own
-/// answer, as it gave it.
-///
-/// # Safety
-/// Only the game calls this, from the rewritten call sites.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_child(link: usize, slot: u32) -> bool {
-    if table().is_some_and(|(_, table)| crate::gear_through(slot, table.flags)) {
-        return false;
-    }
-    unsafe {
-        let child: Childhood = func(main(), OFFSETS.funcs.childhood);
-        child(link)
-    }
-}
-
-/// What a creation call made on Link's equipment goes on with: where the
-/// actor's name is read from, and the creator.
-#[repr(C)]
-pub struct Created {
-    name: *const *const u8,
-    create: usize,
-}
-
-/// Where an actor's creation params keep its owner: Link, for his
-/// equipment.
-const PARAMS_OWNER: usize = 0x70;
-
-/// The equipment code hands an actor's name (`name`, read through) and its
-/// creation params to the game's creator. For a child's tunic in a seed
-/// with [`crate::CHILD_GEAR`], the name read is the seed's armor for him
-/// ([`crate::child_armor`]) instead: every way the game puts armor on him
-/// (the menu, the equip refresh, a map load, the menu's Link) goes through
-/// one of these calls.
-///
-/// # Safety
-/// Only the game calls this, from a rewritten creation call, with `name`
-/// pointing at a name and `params` at its creation params.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> Created {
-    unsafe {
-        let main = main();
-        let create = main + OFFSETS.funcs.make_actor as usize;
-        let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
-        if let Some(name) = bracelet::worn(main, worn) {
-            return Created { name, create };
-        }
-        let renamed = table().and_then(|(_, table)| {
-            let at = crate::child_armor(worn, table.flags)?;
-            let link = *((params + PARAMS_OWNER) as *const usize);
-            let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            (link != 0 && child(link)).then_some(at)
-        });
-        let Some(at) = renamed else {
-            return Created { name, create };
-        };
-        let cell = &shared(main).child_armor[at];
-        cell.store(
-            crate::CHILD_ARMOR[at].name().as_ptr() as usize,
-            core::sync::atomic::Ordering::Relaxed,
-        );
-        Created {
-            name: cell.as_ptr().cast(),
-            create,
-        }
-    }
-}
-
-/// The D-pad's boots icon reads whether Link is a child from the HUD
-/// status (`child`), and hides itself for one. Not in a seed with
-/// [`crate::CHILD_GEAR`], where he wears them. Without a table, the
-/// game's own answer.
-#[unsafe(no_mangle)]
-extern "C" fn gear_hud(child: bool) -> bool {
-    match table() {
-        Some((_, table)) => crate::hud_child(child, table.flags),
-        None => child,
-    }
-}
-
-/// The equipment menu asks whether every Kokiri Tunic cell shows as worn
-/// rather than testing each cell, for no armor worn (`empty`) and the
-/// game's child answer: [`crate::every_kokiri_worn`].
-#[unsafe(no_mangle)]
-extern "C" fn gear_worn(empty: bool, child: bool) -> bool {
-    crate::every_kokiri_worn(empty, child, flags())
-}
-
-/// The equipment menu tests whether the cell named `cell` is worn: the
-/// game's test, or [`crate::kokiri_worn`] with `worn` the armor slot's
-/// name.
-///
-/// # Safety
-/// Only the game calls this, from the rewritten call, with `cell` and
-/// `worn` pointing at names.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn gear_mark(menu: usize, cell: *const *const u8, worn: *const u8) -> bool {
-    unsafe {
-        let test: WornTest = func(main(), OFFSETS.funcs.worn);
-        if test(menu, cell) {
-            return true;
-        }
-        let (Some(cell), Some(worn)) = (name(*cell), name(worn)) else {
-            return false;
-        };
-        crate::kokiri_worn(cell, worn, flags())
-    }
-}
-
-/// The table's flags, none without a table.
-#[inline(always)]
-fn flags() -> u32 {
-    table().map_or(0, |(_, table)| table.flags)
 }
 
 /// The game makes the resident actors (the player of an age, the

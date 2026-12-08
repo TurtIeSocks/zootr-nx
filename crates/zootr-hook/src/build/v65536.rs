@@ -101,7 +101,7 @@ pub const V65536: Build = Build {
         gear_request: 0x2da_27f4,
         gear_actor: 0xb1_5670,
         gear_hud: 0x2f_6728,
-        gear_menu: 0x335_a6e8,
+        gear_menu: 0x335_a8dc,
         gear_worn: 0xa0_c1d8,
         gear_mark: 0xa0_bf68,
         gear_create1: 0xb1_5e20,
