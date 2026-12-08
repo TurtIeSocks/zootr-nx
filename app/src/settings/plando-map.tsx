@@ -108,7 +108,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     }),
     [base, pinned, listed],
   );
-  const onMap = new Set(state.pins.map((p) => p.hash));
+  const onMap = new Set(state.pins.flatMap((p) => [p.hash, ...(p.also ?? [])]));
   const off = options.checks.filter((c) => !onMap.has(c.hash)).length;
   const checkOf = (hash: string | null) =>
     options.checks.find((c) => c.hash === hash);

@@ -1,7 +1,7 @@
 //! A seed's checks placed on the map, each dungeon's front door on the map
 //! outside it, and the floor each dungeon check sits on.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -29,6 +29,15 @@ pub struct Pin {
     #[serde(with = "crate::generate::u64_text")]
     #[cfg_attr(feature = "specta", specta(type = String))]
     pub hash: u64,
+    /// Checks standing on this same spot, which this pin speaks for too: the
+    /// Boulder Room's two puzzles put their rupees on one set of spots.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        with = "crate::generate::u64_text::many"
+    )]
+    #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
+    pub also: Vec<u64>,
     /// The map placing it, by Banc param name.
     pub map: String,
     /// x, y (up), z in m.
@@ -82,9 +91,11 @@ pub fn pins_on(
     spots: &[Spot],
 ) -> Result<Vec<Pin>> {
     let mut stand_ins = super::givers::givers(romfs)?;
-    for (_, rupee, copy) in crate::silver::spots(romfs)? {
+    let silver = crate::silver::spots(romfs)?;
+    for &(_, rupee, copy) in &silver {
         stand_ins.insert(copy, vec![rupee]);
     }
+    let silver: HashSet<u64> = silver.iter().map(|s| s.2).collect();
     let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
     spots
         .iter()
@@ -105,11 +116,22 @@ pub fn pins_on(
                 if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
                     continue;
                 }
+                // Two puzzles can stand their rupees on the same spots (the
+                // Boulder Room's two doors): one pin speaks for both checks.
+                if silver.contains(&spot.hash)
+                    && let Some(twin) = (out.iter_mut()).find(|p: &&mut Pin| {
+                        silver.contains(&p.hash) && p.map == map && stacked(p.at, pose.at)
+                    })
+                {
+                    twin.also.push(spot.hash);
+                    continue;
+                }
                 let floor = (floors.get(map)).map(|f| {
                     named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, pose.at[1]))
                 });
                 out.push(Pin {
                     hash: spot.hash,
+                    also: Vec::new(),
                     map: map.to_owned(),
                     at: pose.at,
                     floor,
@@ -119,6 +141,11 @@ pub fn pins_on(
         }
     }
     Ok(out)
+}
+
+/// Whether two points are one spot to the eye: a hand's width apart at most.
+fn stacked(a: [f32; 3], b: [f32; 3]) -> bool {
+    (0..3).all(|i| (a[i] - b[i]).abs() < 0.5)
 }
 
 /// Every named gossip stone, once in each map placing it: most stand in a
@@ -429,13 +456,45 @@ mod tests {
         let floors = dungeon_floors(&romfs, game).unwrap();
         let pinned: std::collections::HashSet<u64> = (pins_on(&romfs, &floors, &checks).unwrap())
             .into_iter()
-            .map(|p| p.hash)
+            .flat_map(|p| std::iter::once(p.hash).chain(p.also))
             .collect();
         let lost: Vec<u64> = (spots.iter())
             .map(|s| s.2)
             .filter(|h| !pinned.contains(h))
             .collect();
         assert!(lost.is_empty(), "no pin: {lost:?}");
+    }
+
+    #[test]
+    fn stacked_silver_rupees_share_a_pin() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let spots = crate::silver::spots(&romfs).unwrap();
+        let checks: Vec<Spot> = (spots.iter())
+            .map(|&(map, _, copy)| Spot {
+                hash: copy,
+                area: map.to_owned(),
+                ..Spot::default()
+            })
+            .collect();
+        let floors = dungeon_floors(&romfs, game).unwrap();
+        let pins = pins_on(&romfs, &floors, &checks).unwrap();
+        for (i, p) in pins.iter().enumerate() {
+            let twin = pins[..i]
+                .iter()
+                .find(|q| q.map == p.map && stacked(q.at, p.at));
+            assert!(twin.is_none(), "two pins at {:?}", p.at);
+        }
+        // Every check is on a pin, and only the Boulder Room's share one.
+        let on: Vec<u64> = (pins.iter())
+            .flat_map(|p| std::iter::once(p.hash).chain(p.also.iter().copied()))
+            .collect();
+        assert!(spots.iter().all(|s| on.contains(&s.2)));
+        let shared: Vec<&Pin> = pins.iter().filter(|p| !p.also.is_empty()).collect();
+        assert_eq!(shared.len(), crate::silver::PER_PUZZLE);
+        assert!(shared.iter().all(|p| p.also.len() == 1));
     }
 
     #[test]

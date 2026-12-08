@@ -191,7 +191,7 @@ pub(super) fn off(romfs: &Romfs, game: &Path) -> Result<()> {
     let pinned: std::collections::HashSet<u64> =
         (with_plans::pins(romfs, game, &pins::every_check(romfs)?)?)
             .into_iter()
-            .map(|p| p.hash)
+            .flat_map(|p| std::iter::once(p.hash).chain(p.also))
             .collect();
     let unpinned: Vec<_> = dealt.iter().filter(|c| !pinned.contains(&c.hash)).collect();
     println!("no pin: {}", unpinned.len());
