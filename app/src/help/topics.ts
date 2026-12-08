@@ -27,7 +27,7 @@ export const TOPICS = {
     at: { tab: "Play", folder: "standard" },
     body: [
       "The same seed and settings always make the same game.",
-      "Paste a friend's share code here to build exactly their seed.",
+      "Leave it blank to draw a random one.",
     ],
   },
   "builds-with": {
@@ -37,17 +37,9 @@ export const TOPICS = {
       "The settings the next seed uses, a tile per group. Gold marks what changed since the last seed.",
     ],
   },
-  installed: {
-    title: "Installed",
-    at: { tab: "Play" },
-    body: [
-      "The seed in the game now. The meter counts the chests this seed gave a different item.",
-      "If the game brought Link back from a black screen, it says where he got stuck, with a link to report it. The app has to be open when it happens.",
-    ],
-  },
   history: {
     title: "History",
-    at: { tab: "Play", folder: "history" },
+    at: { tab: "Play" },
     body: [
       "Every seed you've made, newest first. Install any of them again, or open its Spoiler Log.",
       "Star a seed to keep it: the oldest seeds make way for new ones, and Clear deletes every seed but the installed and starred ones.",
@@ -65,15 +57,15 @@ export const TOPICS = {
   },
   "ap-slot": {
     title: "Slot",
-    at: { tab: "Play", folder: "archipelago" },
+    at: { tab: "Play" },
     body: [
       "Your slot's file (.apznx) comes from whoever hosts the multiworld.",
-      "Open it here, Install, start the game, then Connect.",
+      "Pick it when you make the playthrough, then Generate, Play, and Connect.",
     ],
   },
   "ap-room": {
     title: "Room",
-    at: { tab: "Play", folder: "archipelago" },
+    at: { tab: "Play" },
     body: [
       "The server address and password come from whoever hosts. Your slot name is in the slot file.",
     ],

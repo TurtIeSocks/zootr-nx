@@ -5,9 +5,8 @@ import {
   FileText,
   FlaskConical,
   Gamepad2,
-  Globe,
+  Hammer,
   Heart,
-  History,
   LayoutGrid,
   Lightbulb,
   ListChecks,
@@ -26,7 +25,6 @@ import {
   Shuffle,
   SlidersHorizontal,
   Sparkles,
-  Swords,
 } from "lucide-react";
 
 import type { PlayTab } from "@/stores/ui";
@@ -57,14 +55,13 @@ export const TOP_TABS: [Tab, LucideIcon][] = [
   ["Save", Save],
 ];
 
-/** The Play page's folders, in order: each one's label and icon. */
+/** A run's Play folders, in order: each one's label and icon. Build is a
+ * standard run's seed and its settings. */
 export const PLAY_FOLDERS: Record<
-  PlayTab,
+  Extract<PlayTab, "standard" | "favorites">,
   { label: string; icon: LucideIcon }
 > = {
-  standard: { label: "Standard", icon: Swords },
-  archipelago: { label: "Archipelago", icon: Globe },
-  history: { label: "History", icon: History },
+  standard: { label: "Build", icon: Hammer },
   favorites: { label: "Favorites", icon: Heart },
 };
 

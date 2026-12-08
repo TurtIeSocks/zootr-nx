@@ -1,57 +1,49 @@
-import { CircleAlert, CircleOff, Dices } from "lucide-react";
+import { CircleAlert, Dices } from "lucide-react";
+import type { RunRow } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { CardHeader } from "@/components/card";
 import { FixLink } from "@/components/fix-link";
 import { TipButton } from "@/components/tip-button";
 import { Input } from "@/components/ui/input";
-import { CLOSE_GAME } from "@/lib/config";
-import { seedOrCode } from "@/lib/format";
 import { BuildOverview } from "@/play/build-overview";
-import { generateKey } from "@/play/generate";
+import { digits, generateKey } from "@/play/generate";
 import { GenerateButton } from "@/play/generate-button";
 import { GenerateSteps } from "@/play/generate-steps";
-import { uninstall, useSeeds } from "@/stores/seeds";
+import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
-/** The Standard folder: generates and installs a seed from the current
- * settings, or from a share code's own. */
-export function NewSeed() {
+/** The Build folder: makes the run's seed from its draft, and shows what
+ * it builds with. */
+export function BuildTab({ row }: { row: RunRow }) {
   return (
     <>
       <CardHeader
         title="New Seed"
         help="seed"
-        description="Built from your current settings, or a share code's, and installed to every target"
+        description="Built from this playthrough's settings, and installed on its target"
       />
-      {/* ⌘↵ and ⇧⌘↵ work from anywhere in the folder. */}
+      {/* ⌘↵ works from anywhere in the folder. */}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble up from its controls */}
       <div
         className="flex flex-col gap-3 px-4 pt-2 pb-4"
         onKeyDown={generateKey}
       >
-        <SeedRow />
+        <div className="flex flex-wrap items-center gap-2">
+          <SeedInput />
+          <div className="ml-auto">
+            <GenerateButton row={row} again={row.state === "ready"} />
+          </div>
+        </div>
         <GenerateSteps />
-        <BuildOverview />
+        <BuildOverview row={row} />
         <Blocked />
       </div>
     </>
   );
 }
 
-/** The seed to generate with Roll inside it, Uninstall once something is
- * installed, and Generate. */
-function SeedRow() {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SeedInput />
-      <UninstallButton />
-      <GenerateButton />
-    </div>
-  );
-}
-
-/** The seed or share code to generate from, blank to roll one, with Roll
- * at its trailing edge. */
+/** The seed to generate with, blank to roll one, with Roll at its trailing
+ * edge. */
 function SeedInput() {
   const [seed, setSeed] = useUi.usePath("newSeed.seed");
   return (
@@ -59,10 +51,10 @@ function SeedInput() {
       <Input
         clearable={false}
         className="h-10 pr-10 font-mono text-[15px]"
-        placeholder="Random, or a share code"
-        aria-label="Seed or share code"
-        value={seed}
-        onChange={(e) => setSeed(seedOrCode(e.target.value))}
+        placeholder="Random"
+        aria-label="Seed"
+        value={digits(seed)}
+        onChange={(e) => setSeed(digits(e.target.value))}
       />
       <RollButton />
     </div>
@@ -85,26 +77,6 @@ function RollButton() {
       }
     >
       <Dices />
-    </TipButton>
-  );
-}
-
-/** Takes the mod off, once one is installed and the game is closed. */
-function UninstallButton() {
-  const installed = useSeeds((s) => s.history.installed !== null);
-  const [busy] = useSeeds.usePath("busy");
-  const [running] = useSeeds.usePath("running");
-  if (!installed) return null;
-  return (
-    <TipButton
-      label="Uninstall"
-      tip={running ? CLOSE_GAME : "Take the mod off so the game plays vanilla"}
-      variant="secondary"
-      size="icon-lg"
-      disabled={busy || running}
-      onClick={uninstall}
-    >
-      <CircleOff />
     </TipButton>
   );
 }

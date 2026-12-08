@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { commands } from "@/bindings";
 import { Palette, type PaletteGroup } from "@/components/palette/palette";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
-import { message } from "@/lib/api";
 import { playBlocked } from "@/lib/config";
 import { toggleMapDev } from "@/map/dev-mode";
 import { generateTyped } from "@/play/generate";
@@ -20,6 +18,9 @@ import {
 import { useMode } from "@/shell/hooks";
 import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
+import { useRoute } from "@/stores/route";
+import { launchRun } from "@/stores/run-play";
+import { useRunRow } from "@/stores/runs";
 import {
   stale,
   stopGenerate,
@@ -45,13 +46,6 @@ const CHECKED: Record<Checked, string> = {
   current: "Up to date",
   failed: "Couldn't check",
 };
-
-/** Starts the picked target's game, saying why it failed. */
-async function playTarget(name: string | undefined) {
-  if (!name) return;
-  const result = await commands.play(name);
-  return result.status === "error" ? message(result.error) : undefined;
-}
 
 /** The pages, kept until the groups, dev tools or an install change. */
 function usePageHits(): Hit[] {
@@ -82,33 +76,33 @@ function useSettingHits(): Hit[] {
 
 /** The actions, kept until what they say or can do changes. */
 function useActionHits(): Hit[] {
-  const [targets] = useConfig.usePath("config.targets");
-  const [choice] = useConfig.usePath("config.picked");
+  const [run] = useRoute.usePath("run");
+  const row = useRunRow(run);
+  const target = row?.run.target;
   const devTools = useDevTools();
   const [blocked] = useSeeds.usePath("blocked");
-  const [unbuildable] = useSeeds.usePath("unbuildable");
   const [busy] = useSeeds.usePath("busy");
   const [generating] = useSeeds.usePath("generating");
   const [theme] = useUi.usePath("theme");
   const [mapDev] = useUi.usePath("mapDev");
-  const picked = choice ?? targets[0]?.name;
-  const build = useBuild(picked);
-  const running = useTargetRunning(picked);
+  const build = useBuild(target);
+  const running = useTargetRunning(target);
   return useMemo(
     () =>
       actions({
+        run: row,
         blocked,
-        unbuildable,
         generating,
         busy,
-        picked,
-        cantPlay: playBlocked(picked, running),
+        cantPlay: playBlocked(target, running),
         stale: stale(build),
         theme,
-        generate: (install) =>
-          generateTyped(install, install ? blocked : unbuildable),
+        generate: () => run && generateTyped(run, blocked),
         stop: () => void stopGenerate(),
-        play: () => playTarget(picked),
+        play: async () => {
+          if (run) await launchRun(run);
+          return undefined;
+        },
         nextTheme,
         checkNow: async () =>
           CHECKED[await checkNow().catch(() => "failed" as const)],
@@ -117,11 +111,12 @@ function useActionHits(): Hit[] {
         toggleMapDev,
       }),
     [
+      run,
+      row,
       blocked,
-      unbuildable,
       generating,
       busy,
-      picked,
+      target,
       running,
       build,
       theme,

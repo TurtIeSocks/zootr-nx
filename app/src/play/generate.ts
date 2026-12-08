@@ -1,21 +1,29 @@
 import type { KeyboardEvent } from "react";
-import { generate, useSeeds } from "@/stores/seeds";
+import { isShareCode } from "@/lib/format";
+import { useRoute } from "@/stores/route";
+import { generateRun } from "@/stores/run-play";
+import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
-/** Generates from the typed seed, installing it or only adding it to
- * History. Does nothing when `blocked` says why it can't: a blocked
- * button opens where that's fixed itself (WhyButton's `onWhy`). */
-export function generateTyped(install: boolean, blocked: string) {
-  if (!blocked) void generate(useUi.getPath("newSeed.seed") || null, install);
+/** The digits in `text`: a seed is a whole number, and a run builds with
+ * its own settings, so a share code has no place in the box. */
+export const digits = (text: string) =>
+  isShareCode(text) ? "" : text.replace(/\D/g, "");
+
+/** Generates run `id`'s seed from the typed one. Does nothing when `blocked`
+ * says why it can't: a blocked button opens where that's fixed itself
+ * (WhyButton's `onWhy`). */
+export function generateTyped(id: string, blocked: string) {
+  if (!blocked)
+    void generateRun(id, digits(useUi.getPath("newSeed.seed")) || null);
 }
 
-/** ⌘↵ generates and installs, ⇧⌘↵ only generates: the Standard folder's
- * keydown. */
+/** ⌘↵ generates the open run's seed: the Build folder's keydown. */
 export function generateKey(e: KeyboardEvent) {
   if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
-  const { blocked, unbuildable, busy } = useSeeds.getState();
-  if (busy) return;
+  const { run } = useRoute.getState();
+  const { blocked, busy } = useSeeds.getState();
+  if (busy || run === null) return;
   e.preventDefault();
-  if (e.shiftKey) generateTyped(false, unbuildable);
-  else generateTyped(true, blocked);
+  generateTyped(run, blocked);
 }

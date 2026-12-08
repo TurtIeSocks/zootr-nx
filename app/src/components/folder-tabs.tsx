@@ -20,6 +20,8 @@ interface FolderTabsProps<T extends string> {
   onValueChange: (id: T) => void;
   /** The tab list's name. */
   label: string;
+  /** Something after the last tab, in the row: a button, say. */
+  trailing?: ReactNode;
 }
 
 /** Tabs drawn like the labels on files in a cabinet drawer: the open one
@@ -32,6 +34,7 @@ export function FolderTabs<T extends string>({
   value,
   onValueChange,
   label,
+  trailing,
 }: FolderTabsProps<T>) {
   return (
     <Tabs.Root
@@ -51,6 +54,7 @@ export function FolderTabs<T extends string>({
             {meta}
           </Tabs.Trigger>
         ))}
+        {trailing}
       </Tabs.List>
       {tabs.map(({ id, panel }) => (
         <Tabs.Content

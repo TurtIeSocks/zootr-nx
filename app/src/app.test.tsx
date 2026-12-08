@@ -435,27 +435,14 @@ test("a first launch shows the welcome, and Skip lands on Play for good", async 
   expect(screen.queryByRole("heading", welcome)).toBeNull();
 });
 
-test("Play shows Get started with no seed installed, ticking what's done", async () => {
-  open(run("new"));
+test("Play inside a run is its card, then the Build and Favorites folders", async () => {
+  open(run("new", { name: "Ganon's Gauntlet" }));
   render(<App />);
-  expect(await screen.findByText("Get Started")).toBeTruthy();
-  // The mock's status has a dump, and the config a target.
-  expect(screen.getAllByLabelText("done")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-  expect(screen.queryByText("Get Started")).toBeNull();
-});
-
-test("Get started stays gone once a seed was made, even uninstalled", async () => {
-  open(run("new"));
-  render(<App />);
-  await screen.findByText("Get Started");
-  act(() =>
-    useSeeds.setPath("history", {
-      installed: null,
-      entries: [seed],
-      ap_refresh: false,
-    }),
-  );
+  expect(
+    await screen.findByRole("heading", { level: 2, name: "Ganon's Gauntlet" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /^Build/ })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: /^Favorites/ })).toBeTruthy();
   expect(screen.queryByText("Get Started")).toBeNull();
 });
 

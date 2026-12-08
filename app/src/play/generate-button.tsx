@@ -1,116 +1,48 @@
-import {
-  ChevronDownIcon,
-  CircleStop,
-  ListPlus,
-  Loader2,
-  type LucideIcon,
-  Sparkles,
-} from "lucide-react";
+import { CircleStop, Loader2, Sparkles } from "lucide-react";
+import type { RunRow } from "@/bindings";
 import { Button } from "@/components/ui/button";
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@/components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { WhyButton } from "@/components/why-button";
-import { MOD } from "@/lib/platform";
 import { generateTyped } from "@/play/generate";
 import { stepName, stopGenerate, useSeeds } from "@/stores/seeds";
 import { fix } from "@/stores/shell";
 
-/** Generate & Install, with Generate only behind its chevron, the same
- * shape as Play. While a seed generates, it shows the step and turns into
- * Stop on hover. */
-export function GenerateButton() {
-  const [generating] = useSeeds.usePath("generating");
-  return (
-    <ButtonGroup className="ml-auto">
-      {generating ? <Progress /> : <Install />}
-      <ButtonGroupSeparator className="bg-on-primary/20" />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="lg"
-            className="w-9 px-0"
-            aria-label="More ways to generate"
-            disabled={generating}
-          >
-            <ChevronDownIcon />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[300px]">
-          <Way
-            install
-            icon={Sparkles}
-            label="Generate & Install"
-            line="Builds it and installs it to every target"
-            keys={`${MOD}↵`}
-          />
-          <Way
-            install={false}
-            icon={ListPlus}
-            label="Generate Only"
-            line="Adds it to History without installing"
-            keys={`⇧${MOD}↵`}
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </ButtonGroup>
-  );
+/** Why an Archipelago run has no file to build from, or "". */
+function noFile({ run }: RunRow) {
+  return run.kind.type === "ap" && !run.kind.file
+    ? `${run.name}'s slot file wasn't kept: make a new run from it`
+    : "";
 }
 
-/** The main button: generates and installs. Blocked, it stays hoverable
- * and its tooltip says why. */
-function Install() {
+/** Props for {@link GenerateButton}. */
+interface GenerateButtonProps {
+  row: RunRow;
+  /** The run has a seed already: it says Generate Again. */
+  again?: boolean;
+}
+
+/** Generates and installs the run's seed. While its job runs it shows the
+ * step and turns into Stop on hover. Blocked, it stays hoverable and its
+ * tooltip says why. */
+export function GenerateButton({ row, again = false }: GenerateButtonProps) {
+  const [generating] = useSeeds.usePath("generating");
+  const [steps] = useSeeds.usePath("steps");
   const [blocked] = useSeeds.usePath("blocked");
   const [busy] = useSeeds.usePath("busy");
+  if (generating && steps?.of?.run === row.run.id) return <Progress />;
+  const why = noFile(row) || blocked;
   return (
     <WhyButton
       size="lg"
-      className="min-w-[228px]"
+      className="min-w-[160px]"
       disabled={busy}
-      why={blocked}
-      onWhy={() => fix(blocked)}
-      onClick={() => generateTyped(true, blocked)}
+      variant={again ? "secondary" : "default"}
+      why={why}
+      onWhy={() => fix(why)}
+      onClick={() => generateTyped(row.run.id, why)}
     >
       {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-      Generate & Install
+      {again ? "Generate Again" : "Generate"}
     </WhyButton>
-  );
-}
-
-/** Props for {@link Way}. */
-interface WayProps {
-  install: boolean;
-  icon: LucideIcon;
-  label: string;
-  line: string;
-  keys: string;
-}
-
-/** One way to generate, in the chevron's menu. Blocked, its line says
- * why. */
-function Way({ install, icon: Icon, label, line, keys }: WayProps) {
-  const [why] = useSeeds.usePath(install ? "blocked" : "unbuildable");
-  return (
-    <DropdownMenuItem
-      className="h-auto items-start py-2"
-      disabled={!!why}
-      onSelect={() => generateTyped(install, why)}
-    >
-      <Icon className="mt-0.5" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-ink">{label}</span>
-        <span className="text-ink-muted text-xs">{why || line}</span>
-      </span>
-      <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>
-    </DropdownMenuItem>
   );
 }
 

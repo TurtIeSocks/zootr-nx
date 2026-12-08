@@ -16,7 +16,7 @@ import {
 import type { Mode } from "@/shell/nav";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
-import { summary, toggleDef } from "@/test/fixtures";
+import { runRow, summary, toggleDef } from "@/test/fixtures";
 
 vi.mock("@/shell/find/reveal", async (real) => ({
   ...(await real<typeof import("@/shell/find/reveal")>()),
@@ -63,11 +63,10 @@ const row = (hash: string, label: string | null = null): Row => ({
 });
 
 const STATE: ActionState = {
+  run: runRow({ target: "Emu" }, { state: "ready" }),
   blocked: "",
-  unbuildable: "",
   generating: false,
   busy: false,
-  picked: "Emu",
   cantPlay: "",
   stale: false,
   theme: "system",
@@ -98,10 +97,11 @@ test("pages carry their trail, and the topics on them as their line", () => {
     body: GROUP_HELP.Shuffles?.body.join(" "),
   });
   const run = pages(["Shuffles"], false, "started");
-  expect(titled(run, "History")).toMatchObject({
+  expect(titled(run, "Favorites")).toMatchObject({
     trail: ["Play"],
-    body: said("history"),
+    body: said("favorites"),
   });
+  expect(titled(run, "History")).toBeUndefined();
   expect(titled(run, "Colors")?.trail).toEqual(["Cosmetics"]);
   expect(titled(run, "Save Editor")?.trail).toEqual([]);
 });
@@ -187,23 +187,42 @@ test("opening a setting opens its page and its closed section", () => {
   expect(useUi.getPath("settings.closed")).toEqual(["Other/x"]);
 });
 
-test("a blocked action greys out and says why; Stop shows only while generating", () => {
-  const hits = actions({ ...STATE, blocked: "Choose your game dump first" });
-  expect(titled(hits, "Generate & Install")).toMatchObject({
+test("a blocked Generate greys out and says why; Stop shows only while generating", () => {
+  const hits = actions({
+    ...STATE,
+    run: runRow({}, { state: "new" }),
+    blocked: "Choose your game dump first",
+  });
+  expect(titled(hits, "Generate")).toMatchObject({
     muted: true,
     body: "Choose your game dump first",
   });
-  expect(titled(hits, "Generate Only")?.muted).toBe(false);
   expect(titled(hits, "Stop Generating")).toBeUndefined();
   const busy = actions({ ...STATE, generating: true });
-  expect(titled(busy, "Generate Only")?.body).toBe("A seed is generating");
+  expect(titled(busy, "Generate Again")?.body).toBe("A seed is generating");
   expect(titled(busy, "Stop Generating")).toBeTruthy();
 });
 
-test("Play names its target, and a stale game opens Play to ask", () => {
-  const play = titled(actions(STATE), "Play Emu");
+test("a run's state picks its actions: Generate, Generate Again, Play", () => {
+  const of = (state: "new" | "ready" | "started") =>
+    actions({ ...STATE, run: runRow({}, { state }) }).map((h) => h.title);
+  expect(of("new")).toContain("Generate");
+  expect(of("new")).not.toContain("Play");
+  expect(of("ready")).toEqual(
+    expect.arrayContaining(["Generate Again", "Play"]),
+  );
+  expect(of("started")).toContain("Play");
+  expect(of("started")).not.toContain("Generate Again");
+  // Outside every run there is no seed to make or start.
+  const outside = actions({ ...STATE, run: undefined }).map((h) => h.title);
+  expect(outside).not.toContain("Play");
+  expect(outside).not.toContain("Generate");
+});
+
+test("Play starts the run's target, and a stale game opens Play to ask", () => {
+  const play = titled(actions(STATE), "Play");
   expect(play?.run()).toBeInstanceOf(Promise);
-  const stale = titled(actions({ ...STATE, stale: true }), "Play Emu");
+  const stale = titled(actions({ ...STATE, stale: true }), "Play");
   expect(stale?.run()).toBeUndefined();
   expect(useRoute.getPath("tab")).toBe("Play");
   expect(useUi.getPath("play.tab")).toBe("standard");
