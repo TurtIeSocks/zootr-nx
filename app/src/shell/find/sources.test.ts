@@ -13,6 +13,7 @@ import {
   seeds,
   settings,
 } from "@/shell/find/sources";
+import type { Mode } from "@/shell/nav";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { summary, toggleDef } from "@/test/fixtures";
@@ -85,39 +86,64 @@ const titled = (hits: Hit[], title: string) =>
 const said = (id: keyof typeof TOPICS) => TOPICS[id].body.join(" ");
 
 test("pages carry their trail, and the topics on them as their line", () => {
-  const hits = pages(["Shuffles"], false, true);
+  const hits = pages(["Shuffles"], false, "outside");
   expect(titled(hits, "Targets")).toMatchObject({
     trail: ["App"],
     body: said("target"),
   });
   // Variables sits on Targets too: matched on, not shown.
   expect(titled(hits, "Targets")?.words).toContain(said("variables"));
-  expect(titled(hits, "History")).toMatchObject({
+  expect(titled(hits, "Shuffles")).toMatchObject({
+    trail: ["Global"],
+    body: GROUP_HELP.Shuffles?.body.join(" "),
+  });
+  const run = pages(["Shuffles"], false, "started");
+  expect(titled(run, "History")).toMatchObject({
     trail: ["Play"],
     body: said("history"),
   });
-  expect(titled(hits, "Shuffles")).toMatchObject({
-    trail: ["Randomizer"],
-    body: GROUP_HELP.Shuffles?.body.join(" "),
-  });
-  expect(titled(hits, "Save Editor")?.trail).toEqual([]);
+  expect(titled(run, "Colors")?.trail).toEqual(["Cosmetics"]);
+  expect(titled(run, "Save Editor")?.trail).toEqual([]);
 });
 
-test("pages the sidebar hides stay hidden", () => {
-  const titles = (devTools: boolean, installed: boolean) =>
-    pages([], devTools, installed).map((h) => h.title);
-  expect(titles(false, true)).not.toContain("Test Setup");
-  expect(titles(true, true)).toContain("Test Setup");
-  expect(titles(false, false)).not.toContain("Checks");
-  expect(titles(false, true)).toEqual(
-    expect.arrayContaining(["Checks", "Items", "Live", "Spoiler Log"]),
+test("pages are those of the sidebar for the run's state", () => {
+  const titles = (mode: Mode, devTools = false) =>
+    pages(["Shuffles"], devTools, mode).map((h) => h.title);
+  expect(titles("outside")).toEqual([
+    "Playthroughs",
+    "Shuffles",
+    "Plando",
+    "Colors",
+    "Audio",
+    "Settings",
+    "Targets",
+    "Logs",
+  ]);
+  expect(titles("outside", true)).toContain("Test Setup");
+  expect(titles("unstarted")).toEqual(
+    expect.arrayContaining(["Play", "Shuffles", "Plando", "Colors", "Logs"]),
   );
+  for (const t of ["Save Editor", "Checks", "Settings", "Targets"])
+    expect(titles("unstarted")).not.toContain(t);
+  expect(titles("ap-unstarted")).not.toContain("Shuffles");
+  expect(titles("ap-unstarted")).not.toContain("Plando");
+  expect(titles("started")).toEqual(
+    expect.arrayContaining([
+      "Save Editor",
+      "Checks",
+      "Items",
+      "Live",
+      "Spoiler Log",
+    ]),
+  );
+  expect(titles("started")).not.toContain("Shuffles");
+  expect(titles("started")).toContain("Colors");
 });
 
 test("settings: the schema's by group, the app's and the targets' fields", () => {
-  const hits = settings([def()], false);
+  const hits = settings([def()], false, "outside");
   expect(titled(hits, "Shuffle fake cows")).toMatchObject({
-    trail: ["Randomizer", "Shuffles"],
+    trail: ["Global", "Shuffles"],
     body: "Each fake cow gives an item.",
   });
   expect(titled(hits, "Mod Folder")).toMatchObject({
@@ -133,8 +159,20 @@ test("settings: the schema's by group, the app's and the targets' fields", () =>
   );
   // A field only developers see.
   const dev = (on: boolean) =>
-    settings([], on).some((h) => h.title.startsWith("Control File"));
+    settings([], on, "outside").some((h) => h.title.startsWith("Control File"));
   expect([dev(false), dev(true)]).toEqual([false, true]);
+});
+
+test("in a run, the settings are its draft's: none once started, and none of the app's", () => {
+  const titles = (mode: Mode) =>
+    settings([def()], false, mode).map((h) => h.title);
+  expect(settings([def()], false, "unstarted")[0]?.trail).toEqual([
+    "Randomizer",
+    "Shuffles",
+  ]);
+  expect(titles("unstarted")).toEqual(["Shuffle fake cows"]);
+  expect(titles("ap-unstarted")).toEqual([]);
+  expect(titles("started")).toEqual([]);
 });
 
 test("opening a setting opens its page and its closed section", () => {
@@ -142,7 +180,7 @@ test("opening a setting opens its page and its closed section", () => {
   // control. Left running, a retry outlived the file's jsdom in CI.
   vi.useFakeTimers();
   useUi.setPath("settings.closed", ["Shuffles/Fake section", "Other/x"]);
-  const [cows] = settings([def()], false);
+  const [cows] = settings([def()], false, "outside");
   cows?.run();
   expect(useRoute.getPath("tab")).toBe("Settings");
   expect(useRoute.getPath("section")).toBe("Shuffles");
@@ -212,7 +250,7 @@ test("seeds by name and note, checks by place and label", () => {
 });
 
 test("search wants every word in any order, title hits first", () => {
-  const hits = settings([], true);
+  const hits = settings([], true, "outside");
   expect(search(hits, "folder mod")[0]?.title).toBe("Mod Folder");
   expect(search(hits, "")).toEqual([]);
   // The label matches on its line, the other in its title, which wins.

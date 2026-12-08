@@ -1,4 +1,4 @@
-import { type LucideIcon, Wrench } from "lucide-react";
+import { Globe, type LucideIcon, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Tip } from "@/components/tip";
@@ -9,23 +9,27 @@ import { cn } from "@/lib/utils";
 import { useLogsDot } from "@/logs/attention";
 import { usePendingCount } from "@/save/tabs";
 import { useTargetsEdited } from "@/settings/targets-cards";
+import { useMode } from "@/shell/hooks";
 import {
-  APP_PANES,
+  type Block,
+  type Entry,
   groupIcon,
-  RANDOMIZER_PANES,
-  RUN_TABS,
+  ownPane,
   type Section,
+  SIDEBAR,
   shows,
+  TAB_ICONS,
   type Tab,
-  TOP_TABS,
   tabLabel,
 } from "@/shell/nav";
+import { RunHeader } from "@/shell/run-header";
 import { LiveDot, StatusPill } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
+import { useRunRow } from "@/stores/runs";
 import { useGroupDrifted, useSeeds } from "@/stores/seeds";
 import {
   closeTimeline,
@@ -76,14 +80,22 @@ function NavItem({
 
 /** Props for {@link NavGroup}. */
 interface NavGroupProps {
-  title: string;
+  /** Its overline. Without one the items stand on their own. */
+  title?: string;
+  /** Marks a group of the Global defaults with a globe. */
+  global?: boolean;
   children: ReactNode;
 }
 
-function NavGroup({ title, children }: NavGroupProps) {
+function NavGroup({ title, global, children }: NavGroupProps) {
   return (
-    <div className="mt-4">
-      <p className="type-overline px-2 pb-1.5">{title}</p>
+    <div className="mt-4 first:mt-0">
+      {title && (
+        <p className="type-overline flex items-center gap-1.5 px-2 pb-1.5">
+          {global && <Globe aria-hidden className="size-3" />}
+          {title}
+        </p>
+      )}
       {children}
     </div>
   );
@@ -94,15 +106,17 @@ const meta = "font-[450] text-ink-faint text-xs tabular-nums";
 /** Props for {@link TabItem}. */
 interface TabItemProps {
   tab: Tab;
-  icon: LucideIcon;
+  /** Its name and icon where they aren't the tab's own. */
+  label?: string;
+  icon?: LucideIcon;
 }
 
-function TabItem({ tab, icon }: TabItemProps) {
+function TabItem({ tab, label, icon }: TabItemProps) {
   const [current, setTab] = useRoute.usePath("tab");
   return (
     <NavItem
-      icon={icon}
-      label={tabLabel(tab)}
+      icon={icon ?? TAB_ICONS[tab]}
+      label={label ?? tabLabel(tab)}
       current={current === tab}
       onClick={() => {
         // The sidebar's page is the installed seed's.
@@ -200,20 +214,6 @@ function SectionItem({ section, label, icon, children }: SectionItemProps) {
   );
 }
 
-/** The installed seed's views. Hidden with no seed installed. It redraws
- * only when a seed is installed or removed. */
-function RunGroup() {
-  const installed = useSeeds((s) => s.history.installed !== null);
-  if (!installed) return null;
-  return (
-    <NavGroup title="Installed Seed">
-      {RUN_TABS.map(([t, icon]) => (
-        <TabItem key={t} tab={t} icon={icon} />
-      ))}
-    </NavGroup>
-  );
-}
-
 /** The schema's groups in order, each marked when it holds a change. */
 function Groups() {
   const [groups] = useConfig.usePath("groups");
@@ -289,9 +289,52 @@ function DevButton() {
   );
 }
 
+/** A block's key: its title, or its first entry. */
+const blockKey = (b: Block) => b.title ?? JSON.stringify(b.entries[0]);
+
+/** What an own pane's item carries beside its name. */
+function PaneBadge({ section }: { section: Section }) {
+  if (section === "plando") return <PlandoOn />;
+  if (section === "test") return <TestOn />;
+  if (section === "logs") return <LogsDot />;
+  return null;
+}
+
+/** One sidebar entry: a tab, an own pane, or the schema's groups. */
+function EntryItem({ entry, devTools }: { entry: Entry; devTools: boolean }) {
+  if (entry === "groups") return <Groups />;
+  if ("tab" in entry) return <TabItem {...entry} />;
+  const pane = ownPane(entry.section);
+  if (!pane || !shows(entry.section, devTools)) return null;
+  const [section, label, icon] = pane;
+  return (
+    <SectionItem section={section} label={label} icon={icon}>
+      <PaneBadge section={section} />
+    </SectionItem>
+  );
+}
+
+/** A block of the sidebar, with its title. */
+function BlockItems({ block, devTools }: { block: Block; devTools: boolean }) {
+  return (
+    <NavGroup title={block.title} global={block.global}>
+      {block.entries.map((e) => (
+        <EntryItem
+          key={typeof e === "string" ? e : "tab" in e ? e.tab : e.section}
+          entry={e}
+          devTools={devTools}
+        />
+      ))}
+    </NavGroup>
+  );
+}
+
 /** The app's only navigation, running the window's full height. */
 export function Sidebar() {
   const devTools = useDevTools();
+  const [run] = useRoute.usePath("run");
+  const row = useRunRow(run);
+  const mode = useMode();
   return (
     <aside className="flex min-h-0 flex-col border-line border-r bg-sidebar">
       <div
@@ -307,28 +350,10 @@ export function Sidebar() {
         </span>
       </div>
       <nav className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3">
-        {TOP_TABS.map(([t, icon]) => (
-          <TabItem key={t} tab={t} icon={icon} />
+        {mode === "outside" ? null : <RunHeader row={row} />}
+        {SIDEBAR[mode].map((block) => (
+          <BlockItems key={blockKey(block)} block={block} devTools={devTools} />
         ))}
-        <RunGroup />
-        <NavGroup title="Randomizer">
-          <Groups />
-          {RANDOMIZER_PANES.map(([id, label, icon]) => (
-            <SectionItem key={id} section={id} label={label} icon={icon}>
-              {id === "plando" && <PlandoOn />}
-            </SectionItem>
-          ))}
-        </NavGroup>
-        <NavGroup title="App">
-          {APP_PANES.filter(([id]) => shows(id, devTools)).map(
-            ([id, label, icon]) => (
-              <SectionItem key={id} section={id} label={label} icon={icon}>
-                {id === "test" && <TestOn />}
-                {id === "logs" && <LogsDot />}
-              </SectionItem>
-            ),
-          )}
-        </NavGroup>
       </nav>
       <div className="flex shrink-0 flex-col gap-2 border-line border-t p-3">
         <UpdateAlert />

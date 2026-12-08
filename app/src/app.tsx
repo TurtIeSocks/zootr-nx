@@ -12,20 +12,23 @@ import { GenerationToasts } from "@/play/generation-toasts";
 import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
+import { PlaythroughsView } from "@/playthroughs/playthroughs-view";
 import { SaveView } from "@/save/save-view";
 import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
 import { HistoryRescue } from "@/shell/history-rescue";
-import { crumbs, FILL_PANES, type Section, type Tab } from "@/shell/nav";
+import { useLanding } from "@/shell/hooks";
+import { FILL_PANES, type Section, type Tab } from "@/shell/nav";
 import { Topbar } from "@/shell/page-header";
 import { Sidebar } from "@/shell/sidebar";
+import { useTrail } from "@/shell/trail";
 import { Welcome } from "@/shell/welcome";
 import { init as initAppLog } from "@/stores/app-log";
 import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
-import { useRoute } from "@/stores/route";
+import { init as initRuns } from "@/stores/runs";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
@@ -65,6 +68,7 @@ function start() {
   void initLive();
   void initSeeds();
   void initChecks();
+  void initRuns();
   void initItems();
   void initConfig();
   void initUpdate();
@@ -103,12 +107,11 @@ function First() {
 /** The sidebar, the top bar and the tab's view, with History's spoiler
  * sheet over them. */
 function Shell() {
-  const [tab] = useRoute.usePath("tab");
-  const [section] = useRoute.usePath("section");
-  const [run] = useRoute.usePath("run");
+  const { tab, section, run } = useLanding();
   const scope = useMemo(() => scopeOf(run), [run]);
-  const View = VIEWS[tab];
-  const where = crumbs(tab, section).at(-1) ?? tab;
+  // Outside a run Play is the page of playthroughs.
+  const View = run === null && tab === "Play" ? PlaythroughsView : VIEWS[tab];
+  const where = useTrail().at(-1) ?? tab;
   return (
     <ScopeContext.Provider value={scope}>
       <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">
@@ -126,7 +129,7 @@ function Shell() {
           >
             {/* A view that breaks leaves the sidebar working, and clears when
               another view opens. */}
-            <ErrorBoundary label={where} resetKey={`${tab}/${section}`}>
+            <ErrorBoundary label={where} resetKey={`${run}/${tab}/${section}`}>
               <View />
             </ErrorBoundary>
           </div>

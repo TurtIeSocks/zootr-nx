@@ -17,6 +17,7 @@ import {
   seeds,
   settings,
 } from "@/shell/find/sources";
+import { useMode } from "@/shell/hooks";
 import { useChecks } from "@/stores/checks";
 import { useConfig, useDevTools } from "@/stores/config";
 import {
@@ -56,15 +57,15 @@ async function playTarget(name: string | undefined) {
 function usePageHits(): Hit[] {
   const [groups] = useConfig.usePath("groups");
   const devTools = useDevTools();
-  const installed = useSeeds((s) => !!s.history.installed);
+  const mode = useMode();
   return useMemo(
     () =>
       pages(
         groups.map((g) => g.name),
         devTools,
-        installed,
+        mode,
       ),
-    [groups, devTools, installed],
+    [groups, devTools, mode],
   );
 }
 
@@ -72,7 +73,11 @@ function usePageHits(): Hit[] {
 function useSettingHits(): Hit[] {
   const [schema] = useConfig.usePath("schema");
   const devTools = useDevTools();
-  return useMemo(() => settings(schema, devTools), [schema, devTools]);
+  const mode = useMode();
+  return useMemo(
+    () => settings(schema, devTools, mode),
+    [schema, devTools, mode],
+  );
 }
 
 /** The actions, kept until what they say or can do changes. */
@@ -129,14 +134,23 @@ function useActionHits(): Hit[] {
 /** The seeds in history, kept until it changes. */
 function useSeedHits(): Hit[] {
   const [entries] = useSeeds.usePath("history.entries");
-  return useMemo(() => seeds(entries), [entries]);
+  const mode = useMode();
+  // History is a folder of a run's Play page.
+  return useMemo(
+    () => (mode === "outside" ? [] : seeds(entries)),
+    [entries, mode],
+  );
 }
 
 /** The installed seed's checks, kept until they change. */
 function useCheckHits(): Hit[] {
   const installed = useSeeds((s) => !!s.history.installed);
+  const started = useMode() === "started";
   const [rows] = useChecks.usePath("rows");
-  return useMemo(() => (installed ? checks(rows) : []), [installed, rows]);
+  return useMemo(
+    () => (installed && started ? checks(rows) : []),
+    [installed, started, rows],
+  );
 }
 
 /** Every hit, each source read and kept apart, so a change rebuilds only

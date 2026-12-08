@@ -6,16 +6,13 @@ import { Button } from "@/components/ui/button";
 import type { HelpTopic } from "@/help/topics";
 import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
-import { crumbs } from "@/shell/nav";
+import { useTrail } from "@/shell/trail";
 import { reportBug } from "@/stores/report";
-import { useRoute } from "@/stores/route";
 
 /** The content's drag band, as tall as the title bar: the breadcrumb, and
  * the search centred. */
 export function Topbar() {
-  const [tab] = useRoute.usePath("tab");
-  const [section] = useRoute.usePath("section");
-  const trail = crumbs(tab, section);
+  const trail = useTrail();
   return (
     <div
       data-tauri-drag-region
@@ -26,7 +23,7 @@ export function Topbar() {
         className="flex items-center gap-1.5 text-[13px] text-ink-faint"
       >
         {trail.map((c, i) => (
-          <Fragment key={c}>
+          <Fragment key={trail.slice(0, i + 1).join("/")}>
             {i > 0 && <ChevronRight aria-hidden className="size-3.5" />}
             <span
               className={cn(i === trail.length - 1 && "font-medium text-ink")}
