@@ -1,14 +1,14 @@
-# Settled by game data.
+# Settled by playtest and game data.
 
 [[link]]
 from = "-37.4,104.00,-87.5"
 to = "-29.2,105.98,-82.5"
-needs = "lens and hookshot"
+needs = "hookshot"
 via = "hookshot"
-why = "a Glass Truth floor bridges the gap and a hookshot target stands on the ledge"
+why = "a hookshot target stands on the ledge over the gap: the Hookshot alone takes Link up"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the hookshot target to the hot statue room only needs the Hookshot",
     "game data: Glass Truth A 02 14224334403996535604 at -34.7, 107.0, -82.4 over the gap, a Tricky Door Enemy 16355008226316779978 at -34.8, 104.0, -81.7 and Hook Shot Target 11147532362630946672 at -32.8, 110.0, -82.4 on the ledge",
-    "both references: Heavy Block Room to Eye Statue Upper on the Lens and the Hookshot for an adult (Archipelago is_adult and Lens and (Hookshot or a trick); Ship the same)",
 ]
 
 [[link]]
@@ -18,3 +18,51 @@ needs = "always"
 via = "drop"
 why = "down from the ledge to the octagon floor, 2 m below"
 evidence = ["logic explain: the ledge at y 106 over the floor at y 104"]
+
+# The side room past the eye switch and the silver block.
+[[link]]
+to = 10
+needs = "flag:#9961be86 and silver-gauntlets"
+via = "walk"
+why = "the door opens on the eye switch, and the huge silver block stands in the way"
+evidence = ["playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets"]
+
+[[link]]
+to = 10
+needs = "flag:#9961be86 and silver-gauntlets"
+via = "jump"
+why = "as the walk: the same door"
+evidence = ["as the walk link to room 10"]
+
+# The Boulder Room's north door (part c) stands walled in by fire on that
+# side: from the door Link hookshots over it to the floor, the rupees and
+# the south door. Room 3's own floor walks to the door freely.
+[[link]]
+from = "c"
+from-at = "-47.4,103.99,-65"
+to = 2
+needs = "hookshot"
+via = "walk"
+why = "fire walls the door in on the Boulder Room's side: the Hookshot takes Link over it"
+evidence = ["playtest 2026-12-08, the maintainer: entering the Boulder Room from the north, Link is trapped behind a flame wall on all sides; leaving it needs the Hookshot"]
+
+[[link]]
+to = 2
+needs = "hookshot"
+via = "walk"
+why = "into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it"
+evidence = ["as the link from part c to room 2"]
+
+[[link]]
+to = 2
+needs = "hookshot"
+via = "jump"
+why = "as the walk: the same door and fire"
+evidence = ["as the link from part c to room 2"]
+
+[[link]]
+to = 2
+needs = "hover-boots and hookshot"
+via = "hover"
+why = "a float still ends inside the same fire"
+evidence = ["as the link from part c to room 2"]

@@ -4,7 +4,7 @@
 to = 2
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "walk, 1 edges"
 
 [[link]]
 to = 2
@@ -34,9 +34,15 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "lens and hookshot"
+needs = "hookshot"
 via = "hookshot"
-why = "confirmed: a Glass Truth floor bridges the gap and a hookshot target stands on the ledge"
+why = "confirmed: a hookshot target stands on the ledge over the gap: the Hookshot alone takes Link up"
+
+[[link]]
+to = "c"
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
 
 [[link]]
 from = "b"
@@ -66,3 +72,17 @@ needs = "(longshot) and (scarecrow)"
 via = "longshot"
 why = "longshot to target 6572899987226388103 from 16.2 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrow"
 guess = true
+
+[[link]]
+from = "c"
+to = 2
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+
+[[link]]
+from = "c"
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"

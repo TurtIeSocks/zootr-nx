@@ -1,13 +1,35 @@
 # Settled by playtest.
 
 [[check]]
+hash = 11754783663699171680
+needs = "flag:#108dfa5a"
+why = "the chest appears once the room's eye switch is shot"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch"]
+
+[[check]]
+hash = 6897789835137994741
+needs = "flag:#db00f008"
+why = "the chest appears once the Like Likes are beaten"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block Second Chest needs kill-like-like"]
+
+[[check]]
+hash = 5329807728555596183
+needs = "lens"
+why = "the chest shows only through the Lens of Truth (or Pro's No Lens of Truth, which the word folds in)"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block Third Chest needs the Lens"]
+
+[[check]]
+hash = 3750231902048775592
+needs = "smash"
+why = "the chest stands behind the room's crack wall, which a bomb or the Hammer breaks"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Heavy Block Fourth Chest needs smash",
+    "game data: Gerudo Training Ground Crack Wall A 01 16086638119081603833 at -41.4, 103.5, -129.5, broken by bombs or the hammer (kinds.toml)",
+]
+
+[[check]]
 hash = 7881496104962067240
 name = "Gerudo Training Ground Heavy Block Fifth Chest" # the ice trap's, on the ledge: new in the remake, so after the four
-needs = "smash"
-guess = true
-why = "the chest stands past the room's crack wall, off the floor derive walks"
-evidence = [
-    "game data: Obj TBox A 04 at -45.6, 104.7, -145.9, no nav face within 3 m of its height; Gerudo Training Ground Crack Wall A 01 16086638119081603833 at -41.4, 103.5, -129.5 between the room's entry and it, broken by bombs or the hammer (kinds.toml)",
-    "playtest 2026-11-30 (GTG round 1): with the wall bombed, Link walked to the chest and it gave its item; the walk with the wall whole was not tried, so the wall being the only way is a guess",
-    "neither reference has a fifth heavy block chest",
-]
+needs = "always"
+why = "the chest stands open to the room: nothing more than reaching it"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block Fifth Chest needs nothing"]

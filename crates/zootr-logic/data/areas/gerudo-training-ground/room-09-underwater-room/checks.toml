@@ -1,11 +1,12 @@
-# Settled by game data and both references.
+# Settled by playtest, game data and both references.
 
 [[check]]
 hash = 3717705376223508790
 name = "Gerudo Training Ground Underwater Silver Rupee Chest"
-needs = "hookshot and song-of-time and iron-boots and zora-tunic"
-why = "the underwater silver rupees chest: five rupees 10 to 18 m under the water, round Song of Time blocks and underwater hookshot targets"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "the underwater silver rupees chest: five rupees 10 to 18 m under the water, round Song of Time blocks: the Iron Boots sink Link, on the drowning timer without the Zora Tunic"
 evidence = [
+    "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic (or Pro), no Hookshot",
     "game data: silver puzzle 12's counter at 76.5, 94.0, -43.9 beside the chest (78.5, 94.0, -43.9); its five rupees at y 76.0 to 83.5 (17242164039040252401, 980294080683028356, 2227933132469324312, 14916358415073176190, 15974290870850886067) under a water surface at 93.6",
     "game data: four hook shot targets at y 82.5, four Song of Time blocks at y 91.4 and three Song of Time signs in the room",
     "both references: Archipelago's Underwater Silver Rupee Chest on Hookshot, Song of Time, Iron Boots and Zora Tunic; Ship's GTG_SILVER_WATER on the Song of Time, Iron Boots and the water timer",

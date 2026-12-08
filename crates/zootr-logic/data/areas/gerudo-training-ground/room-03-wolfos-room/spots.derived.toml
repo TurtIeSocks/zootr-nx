@@ -4,3 +4,8 @@
 key = "b"
 at = "-29.2,105.98,-82.5"
 why = "confirmed: the y 106 ledge at the statue room's west door, across a gap from the octagon floor (y 104)"
+
+[[part]]
+key = "c"
+at = "-47.4,103.99,-65"
+why = "confirmed: the strip of floor between the Boulder Room north door's two shutter leaves, where Link stands inside the fire walls"

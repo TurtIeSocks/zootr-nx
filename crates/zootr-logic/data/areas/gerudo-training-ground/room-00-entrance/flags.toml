@@ -1,0 +1,8 @@
+# Settled by playtest.
+
+[[flag]]
+hash = 0x34525d96
+name = "Gerudo Training Ground Dungeon Room00 Eye Switch"
+needs = "shoot"
+why = "an eye switch: an arrow or a seed hits it"
+evidence = ["playtest 2026-12-08, the maintainer"]

@@ -1,34 +1,48 @@
-# Settled by game data and both references.
+# Settled by playtest, game data and both references.
+
+# Three doors, three parts: the south door from room 7 (the room's main
+# part, with the islands), the north ledge by the hammer room's door (b)
+# and the west ledge by the maze's door (d). Each crossing is the
+# maintainer's (playtest 2026-12-08). West to north goes by the south
+# side: free down, then the south's way up.
 
 [[link]]
 from = "44.5,95.84,-27.5"
 to = "43.8,97.74,-68.7"
-needs = "longshot or (hookshot and (hover-boots or song-of-time))"
+needs = "hover-boots or longshot"
 via = "hookshot"
-why = "from the entry across the lava to the upper ledge: the Longshot, or the Hookshot with a way over the first gap"
+why = "from the south door across the lava to the north ledge: the Hover Boots, or the Longshot"
 evidence = [
+    "playtest 2026-12-08, the maintainer: south to the north entrance needs the Hover Boots or the Longshot; west to north the same",
     "game data: no nav face joins the entry and the upper ledge; seven Song of Time blocks (14288729792343180618 at 36.7, 94.0, -45.6 among them) and hook shot targets are the only crossings",
-    "both references: Ship's Lava Room to Upper Ledge on Longshot, or Hookshot with Hover Boots or the Song of Time (child and Bunny Hood ways aside); Archipelago's Hammer Room exit from the Lava Room on Longshot or Hookshot and Hover Boots",
 ]
 
 [[link]]
 from = "44.5,95.84,-27.5"
 to = "30.2,98.00,-45.9"
-needs = "song-of-time"
+needs = "song-of-time and (hover-boots or jump)"
 via = "step"
-why = "from the entry to the west ledge over the Song of Time blocks"
+why = "from the south door to the west ledge over the Song of Time blocks, with a gap past them"
 evidence = [
+    "playtest 2026-12-08, the maintainer: north or south to the west entrance needs the Song of Time and (the Hover Boots or a jump)",
     "game data: the Song of Time blocks over the lava (14288729792343180618 at 36.7, 94.0, -45.6 among seven)",
-    "both references: Lava Room to Central Maze Right on the Song of Time for an adult (Ship; Archipelago the same)",
 ]
 
 [[link]]
 from = "43.8,97.74,-68.7"
+to = "30.2,98.00,-45.9"
+needs = "song-of-time and (hover-boots or jump)"
+via = "step"
+why = "from the north ledge to the west ledge over the Song of Time blocks, with a gap past them"
+evidence = ["playtest 2026-12-08, the maintainer: north or south to the west entrance needs the Song of Time and (the Hover Boots or a jump)"]
+
+[[link]]
+from = "43.8,97.74,-68.7"
 to = "44.5,95.84,-27.5"
-needs = "hookshot or hover-boots or song-of-time"
+needs = "hookshot or hover-boots"
 via = "jump"
-why = "back down from the upper ledge to the entry side"
-evidence = ["Ship: Lava Room Upper Ledge to Lava Room on Hookshot, Hover Boots or the Song of Time (child and Bunny Hood aside)"]
+why = "back down from the north ledge to the south door's side"
+evidence = ["playtest 2026-12-08, the maintainer: north to the south entrance needs the Hookshot or the Hover Boots"]
 
 [[link]]
 from = "30.2,98.00,-45.9"
@@ -36,21 +50,21 @@ to = "44.5,95.84,-27.5"
 needs = "always"
 via = "drop"
 why = "from the west ledge down to the lava room's floor"
-evidence = ["both references: Central Maze Right to Lava Room free (Ship true; Archipelago True)"]
+evidence = [
+    "playtest 2026-12-08, the maintainer: west to the south entrance needs nothing",
+    "both references: Central Maze Right to Lava Room free (Ship true; Archipelago True)",
+]
 
-# No hookshot hop from the west ledge to the upper ledge, though both
-# references keep the original's (Ship LAVA_ROOM_UPPER_LEDGE, Archipelago
-# Central Maze Right): the upper ledge's target is 24.5 m off and no
-# other within the Hookshot's 10 m (game data), and a playtest
-# (2026-12-07) aimed at three from the ledge and was pulled to none.
-
-# The underwater room's door opens on the lava room's five silver rupees.
+# The underwater room's door opens on the lava room's five silver rupees:
+# the first, in a ring of fire, takes the Hover Boots from every door, and
+# the fifth, by the hookshot targets, the Hookshot. Those two cover the
+# other three from the south door.
 [[link]]
 to = 9
-needs = "hookshot and (hover-boots or song-of-time)"
+needs = "hookshot and hover-boots"
 via = "walk"
-why = "the underwater room's door opens once the lava room's five silver rupees are taken: one stands in a ring of fire and one on the upper ledge by its hookshot targets"
+why = "the underwater room's door opens once the lava room's five silver rupees are taken: one stands in a ring of fire and one high by the hookshot targets"
 evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 1 needs the Hover Boots from all entrances (the Song of Time not required), rupee 5 the Hookshot from all entrances, rupee 4 a jump or the Hover Boots, rupees 2 and 3 nothing or the Hover Boots or the Longshot from the south",
     "game data: silver puzzle 13's counter 17737439470550412326 at 57.3, 94.0, -43.9 at the underwater room's door; rupees 6541266514972286814 (33.5, 95.5, -56.4) inside Fire Wall 33.5, 94.8, -56.4 and 15315598926471599531 (54.3, 100.2, -60.8) beside hook shot targets",
-    "Ship: the Underwater exit on the lava silver rupees, LOGIC_GTG_SILVER_LAVA on Hookshot and (Hover Boots or the Song of Time)",
 ]

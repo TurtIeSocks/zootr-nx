@@ -1,0 +1,40 @@
+# Settled by playtest. The maze's locked doors are counted in place.toml's
+# [keys], not here.
+
+# The hidden ceiling chest stands on a platform only the Lens of Truth
+# shows (or Pro's No Lens of Truth, which the word folds in), past 1 key.
+[[check]]
+hash = 4320448574091221496
+needs = "lens"
+why = "its platform shows only through the Lens of Truth"
+evidence = ["playtest 2026-12-08, the maintainer: the Hidden Ceiling Chest needs 1 key and the Lens"]
+
+# The maze path's chests, each past its locked doors and nothing else.
+[[check]]
+hash = 10696620323243142689
+needs = "always"
+why = "past the maze's locked doors (2 keys), nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: the Maze Path First Chest needs 2 keys"]
+
+[[check]]
+hash = 8186301369655588602
+needs = "always"
+why = "past the maze's locked doors (4 keys), nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: the Maze Path Second Chest needs 4 keys"]
+
+[[check]]
+hash = 10743352138513225188
+needs = "always"
+why = "past the maze's locked doors (5 keys), nothing more"
+evidence = ["playtest 2026-12-08, the maintainer: the Maze Path Third Chest needs 5 keys"]
+
+# The chest over the maze, on the catwalk from the statue room's walkway:
+# the way there is the Boulder Room, the Wolfos Room's ledge and the
+# statue's eyes, which the catwalk's door asks.
+[[check]]
+hash = 9911316961118170383
+part = "b"
+part-at = "-2.1,105.76,-56.1"
+needs = "always"
+why = "on the catwalk, past the statue room's door the Bow opens"
+evidence = ["playtest 2026-12-08, the maintainer: the Near Scarecrow Chest needs the Boulder Room cleared, the heavy block room and the Bow (the eye statues), the Scarecrow optional"]

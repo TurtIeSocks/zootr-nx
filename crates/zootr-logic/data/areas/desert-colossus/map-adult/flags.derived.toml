@@ -4,7 +4,7 @@
 hash = 0x3ebcaeb2
 name = "Desert Colossus Is Secret Hole Treasure Box Appear"
 needs = "defeat"
-why = "Enemy Skullwalltula sets it (12): kill-skullwalltula; Enemy Beamos sets it (12): explosives or mirror-shield"
+why = "Enemy Skullwalltula sets it (12): kill-skullwalltula; Enemy Beamos sets it (12): explosives or hammer or mirror-shield"
 defeats = [2285830936906372666, 4226532506368661268, 5060376708357707716, 5415638265601991183, 7832076245636494447, 16367174076614975674]
 
 [[flag]]

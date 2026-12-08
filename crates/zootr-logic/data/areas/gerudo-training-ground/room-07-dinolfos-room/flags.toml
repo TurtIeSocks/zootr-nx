@@ -1,13 +1,14 @@
-# Settled by game data.
+# Settled by playtest and game data.
 
 [[flag]]
 hash = 0x1c7725f8
 name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
 needs = "defeat"
-why = "the flag waits on the Beamos with the Dinolfos; only bombs and its own laser off the Mirror Shield hurt a Beamos (actors/enemies.toml)"
+why = "the flag waits on the Beamos with the Dinolfos; only bombs, the Hammer and its own laser off the Mirror Shield hurt a Beamos (actors/enemies.toml)"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the Beamos Chest and any door on from the room need the Lizalfos and the Beamos beaten, and the Hammer kills the Beamos",
     "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt; both Dinolfos died to arrows and the sword with the flag still 0; the third thrown bomb killed the Beamos, the flag went to 1 and the chest rose",
     "both references: the Beamos Chest on explosives (Archipelago has_explosives; Ship CanKillEnemy(RE_BEAMOS))",
-    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it, the one way besides explosives",
+    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it",
     "game data disagrees on paper: Enemy Beamos has Life 2 and damage rate 1 for every kind (probe hurts); the playtest settles it",
 ]

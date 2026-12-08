@@ -1,28 +1,55 @@
-# Settled by game data and both references.
+# Settled by playtest, game data and both references.
 
-# The door to the wolfos room opens on the slope's five silver rupees, and
-# one of them hangs under a hookshot target.
+# The north door to the Wolfos Room opens on its set of rupees: four lie
+# free, and the fourth hangs under a hookshot target. Fire walls the door
+# in, which the Hookshot crosses too.
 [[link]]
 to = 3
-needs = "hookshot"
+needs = "hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door"
 via = "walk"
 why = "the door to room 3 opens once the slope's five silver rupees are taken, and one hangs 7.9 m over the floor under a hookshot target"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the room is done with the Hookshot alone; rupee 4 takes the Hookshot and the rest nothing, and the north door stands inside fire walls Link hookshots over",
     "game data: room 2's graph (Room_02_Prefab_e14a) runs Gerudo Training Ground Dungeon Room02 SilverRupee from the silver group's GimmickClear into the switch shutter with lock set at -47.4, 104.0, -65.0 (Gerudo Switch Shutter A 04 10001376845054106600), the door to room 3",
     "game data: silver rupee 16184272864443992469 at -47.2, 105.9, -30.0, 7.9 m over the 98.0 floor with no nav face near its height, under Hook Shot Target 6079693776394554858 (-47.2, 109.1, -30.0)",
-    "both references: the Boulder Room's silver rupees on the Hookshot (Ship LOGIC_GTG_SILVER_SLOPE, the way without it a trick; Archipelago's Heavy Block Room exit on can_use(Hookshot) or logic_gtg_without_hookshot)",
 ]
 
 [[link]]
 to = 3
-needs = "hookshot"
+needs = "hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door"
 via = "jump"
 why = "as the walk: the same door"
 evidence = ["as the walk link to room 3"]
 
 [[link]]
 to = 3
-needs = "hover-boots and hookshot"
+needs = "hover-boots and hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door"
 via = "hover"
 why = "a float over the gap still ends at the same door, which waits on the slope's silver rupees"
 evidence = ["as the walk link to room 3: room 2 has one door to room 3, the silver rupee shutter at -47.4, 104.0, -65.0"]
+
+# The north door stands walled in by fire (part 3c, the strip between its
+# leaves): from the floor the Hookshot takes Link over the fire to it.
+[[link]]
+to = "3c"
+to-at = "-47.4,103.99,-65"
+needs = "hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door"
+via = "walk"
+why = "the north door opens on the slope's rupees, and fire walls it in: the Hookshot takes Link over"
+evidence = ["playtest 2026-12-08, the maintainer: the north door stands inside fire walls on all sides; Link hookshots over them"]
+
+# The south door opens on the other set's counter, in from the north; in
+# from the south it stands open behind Link.
+[[link]]
+to = 1
+needs = "silver:gerudo-training-ground-boulder-room-stalfos-door"
+via = "walk"
+why = "the south door opens once its counter's five rupees are taken, which the floor reaches"
+evidence = ["playtest 2026-12-08, the maintainer: the room is done with the Hookshot alone, rupee 4 the only one past the floor"]
+
+[[link]]
+to = 1
+needs = "silver:gerudo-training-ground-boulder-room-stalfos-door"
+via = "jump"
+why = "as the walk: the same door"
+evidence = ["as the walk link to room 1"]
