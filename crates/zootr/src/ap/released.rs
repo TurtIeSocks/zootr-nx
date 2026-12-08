@@ -17,16 +17,7 @@ const RELEASED: &str = include_str!("testdata/released.json");
 /// Released locations renamed anyway, by id, with their new name: the
 /// stable check names spec's exceptions, each one the maintainer's call.
 /// Drop an entry once a release ships the new name.
-const RENAMED: &[(u64, &str)] = &[
-    // Named for a sun floor room it isn't in (2026-11-28).
-    (375, "Spirit Temple 2F GS Statue Room"),
-    // A bomb opens it, not the Song of Storms (#702, 2026-11-30).
-    (135, "SFM Near FT Grotto Chest"),
-    // The chest past the dragon's gate, not the torch room's (2026-12-01).
-    (453, "Water Temple 1F Dragon Chest"),
-    // The torch room's own chest, the name 453 wrongly held (2026-12-01).
-    (491, "Water Temple 1F Torches Chest"),
-];
+const RENAMED: &[(u64, &str)] = &[];
 /// Released locations taken out on purpose, by id: the Recovery Heart and
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.
