@@ -203,7 +203,8 @@ impl Entrances {
     }
 
     /// Lands `pins` (exit, the exit it lands beside) that fall in `pool`,
-    /// and gives back the lanes its other exits land in.
+    /// and gives back the lanes its other exits land in. A pin of a way
+    /// back an earlier coupled pin already landed holds as well.
     fn pin(
         &mut self,
         table: &Table,
@@ -227,7 +228,12 @@ impl Entrances {
             (false, true) => vec![(outside.clone(), outside.clone())],
             (_, false) => vec![],
         };
+        let mut back = BTreeSet::new();
         for (i, &(exit, beside)) in pins.iter().enumerate() {
+            if back.remove(&(exit, beside)) {
+                used[i] = true;
+                continue;
+            }
             let taken = match decoupled {
                 true => lanes
                     .iter_mut()
@@ -256,6 +262,7 @@ impl Entrances {
             self.land(table, exit, beside);
             if !decoupled {
                 self.land(table, beside, exit);
+                back.insert((beside, exit));
             }
         }
         Ok(match (decoupled, directed) {
@@ -333,13 +340,24 @@ impl Entrances {
 
     /// Where each exit `shuffle` places leads, its own target included,
     /// as `EXIT=TARGET` in [`public`] ids: what [`Self::all_pinned`] takes.
+    /// A way back an earlier pin couples isn't pinned again.
     pub fn pins(&self, table: &Table, shuffle: Shuffle) -> Result<Vec<String>> {
         let (_, lanes) = Self::pinned(table, shuffle, &[])?;
-        let pin = |&e: &usize| {
-            let id = &table.exit(e).id;
-            format!("{}={}", public(id), public(self.target(id)))
-        };
-        Ok(lanes.iter().flat_map(Lane::sources).map(pin).collect())
+        let mut back = BTreeSet::new();
+        let mut out = Vec::new();
+        for &exit in lanes.iter().flat_map(Lane::sources) {
+            let id = &table.exit(exit).id;
+            let target = (table.index(self.target(id))).context("a target not in the table")?;
+            let beside = table.exit(target).pair.unwrap_or(target);
+            if back.contains(&(exit, beside)) {
+                continue;
+            }
+            if !shuffle.decoupled {
+                back.insert((beside, exit));
+            }
+            out.push(format!("{}={}", public(id), public(self.target(id))));
+        }
+        Ok(out)
     }
 
     /// The id of the exit whose vanilla destination exit `id` takes.
@@ -563,15 +581,52 @@ pub(super) mod tests {
         assert_coupled(&table, &roll(7));
     }
 
+    /// Each pool's shape: dungeon doors, the overworld coupled and not,
+    /// and every kind mixed, coupled and not.
+    fn shapes() -> Vec<(Table, Shuffle)> {
+        let mixed = Shuffle {
+            overworld: true,
+            mixed: true,
+            ..dungeons(DungeonEntrances::OnGanon)
+        };
+        let decoupled = Shuffle {
+            decoupled: true,
+            ..mixed
+        };
+        vec![
+            (dungeon_table(), dungeons(DungeonEntrances::On)),
+            (hills(), overworld(false)),
+            (hills(), overworld(true)),
+            (mixed_table(), mixed),
+            (mixed_table(), decoupled),
+        ]
+    }
+
     #[test]
-    fn a_rolls_doors_into_dungeons_pin_it_whole_and_nothing_less_does() {
-        let (table, shuffle) = (dungeon_table(), dungeons(DungeonEntrances::On));
-        let rolled = Entrances::roll(&table, shuffle, &[], &mut Rng::new(3)).unwrap();
-        let pins = rolled.pins(&table, shuffle).unwrap();
-        let back = Entrances::all_pinned(&table, shuffle, &pins).unwrap();
-        assert_eq!(behind(&table, &back), behind(&table, &rolled));
-        let short = Entrances::all_pinned(&table, shuffle, &pins[1..]);
-        assert!(short.unwrap_err().to_string().contains("no pin for"));
+    fn a_roll_s_pins_restore_it_whole_and_nothing_less_does() {
+        for (table, shuffle) in shapes() {
+            let rolled = Entrances::roll(&table, shuffle, &[], &mut Rng::new(3)).unwrap();
+            let pins = rolled.pins(&table, shuffle).unwrap();
+            assert_eq!(
+                Entrances::all_pinned(&table, shuffle, &pins).unwrap(),
+                rolled
+            );
+            // Every shuffled exit's pin, each way back too, in any order.
+            let pin = |&e: &usize| {
+                let id = &table.exit(e).id;
+                format!("{}={}", public(id), public(rolled.target(id)))
+            };
+            let mut every: Vec<String> =
+                shuffle.shuffled(&table).unwrap().iter().map(pin).collect();
+            every.reverse();
+            assert_eq!(
+                Entrances::all_pinned(&table, shuffle, &every).unwrap(),
+                rolled
+            );
+            let short = Entrances::all_pinned(&table, shuffle, &pins[1..]);
+            let err = short.unwrap_err().to_string();
+            assert!(err.contains("no pin for"), "{shuffle:?}: {err}");
+        }
     }
 
     #[test]
@@ -737,8 +792,8 @@ pub(super) mod tests {
         }
     }
 
-    #[test]
-    fn mixed_pools_put_every_kind_together() {
+    /// The fake dungeons and the hills in one table.
+    fn mixed_table() -> Table {
         let mut exits: Vec<_> = (dungeon_table().exits().iter())
             .chain(hills().exits())
             .map(|e| {
@@ -757,7 +812,12 @@ pub(super) mod tests {
                 x.1 = x.0.clone();
             }
         }
-        let table = Table::new(exits).unwrap();
+        Table::new(exits).unwrap()
+    }
+
+    #[test]
+    fn mixed_pools_put_every_kind_together() {
+        let table = mixed_table();
         let shuffle = Shuffle {
             overworld: true,
             mixed: true,

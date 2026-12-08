@@ -12,12 +12,17 @@ a way from the door to each target, open while the target is still one
 it might take. Link lands at an age only where that age's copy of a door
 that leads there is reached, so no age crosses into the other's maps."""
 
+from dataclasses import dataclass
+
 from BaseClasses import Entrance, Region
 
 from .exported import WORLD
 
 DOORS = WORLD["doors"]
-SETTING = "shuffle-dungeon-entrances"
+DUNGEONS = "shuffle-dungeon-entrances"
+OVERWORLD = "shuffle-overworld-entrances"
+MIXED = "mixed-entrance-pools"
+DECOUPLED = "decoupled-entrances"
 # Rolls before the generation gives up. One takes about 50 ms, and with
 # a closed forest about one in twelve finds a layout (2026-12-08).
 TRIES = 100
@@ -27,18 +32,38 @@ class RollError(Exception):
     pass
 
 
-def moved(values: dict) -> list[str]:
-    """The doors `values` shuffle, by id."""
-    pick = values.get(SETTING, "off")
-    if pick == "off":
-        return []
-    return [door for door, row in DOORS.items() if pick == "on-ganon" or not row["ganon"]]
+@dataclass(frozen=True)
+class Layout:
+    """The doors the options move, by id, and how: every kind in one pool
+    when mixed, each door with its way back when coupled."""
 
+    moved: tuple[str, ...] = ()
+    mixed: bool = False
+    coupled: bool = True
 
-def group(door: str, doors: list[str]) -> list[str]:
-    """What `door` might lead to among `doors`: a door into a dungeon takes
-    a dungeon's front, and a dungeon's way out takes a door's outside."""
-    return [t for t in doors if DOORS[t]["into"] == DOORS[door]["into"]] if door in doors else [door]
+    @classmethod
+    def of(cls, values: dict) -> "Layout":
+        pick = values.get(DUNGEONS, "off")
+
+        def moves(row: dict) -> bool:
+            if row["kind"] == "overworld":
+                return bool(values.get(OVERWORLD))
+            return pick == "on-ganon" or pick == "on" and not row["ganon"]
+
+        moved = tuple(door for door, row in DOORS.items() if moves(row))
+        return cls(moved, bool(values.get(MIXED)), not values.get(DECOUPLED))
+
+    def group(self, door: str) -> list[str]:
+        """What `door` might lead to: a door of its own kind's target (a
+        dungeon's front for a door into one), or any moved door's when
+        mixed. Coupled, never its own way back's, which would land Link
+        beside the door he left by, unless pools are split by direction."""
+        if door not in self.moved:
+            return [door]
+        kind = DOORS[door]["kind"]
+        same = [t for t in self.moved if self.mixed or DOORS[t]["kind"] == kind]
+        loops = self.coupled and (self.mixed or kind == "overworld")
+        return [t for t in same if not loops or t != DOORS[door]["pair"]]
 
 
 class Doors:
@@ -46,31 +71,34 @@ class Doors:
     from where each age leaves it, its ways to the targets it might take,
     and each target's landings."""
 
-    def __init__(self, world, regions: dict, moved: list[str]) -> None:
-        self.world = world
+    def __init__(self, world, regions: dict, layout: Layout) -> None:
+        self.world, self.layout = world, layout
         self.leave: dict[tuple[str, str], Region] = {}
-        # The doors that might still lead to each target.
+        # The doors that might still lead to each target, and those placed.
         self.might: dict[str, set[str]] = {t: set() for t in DOORS}
+        self.led: set[str] = set()
         self.ways: dict[tuple[str, str], Entrance] = {}
         lands: dict[tuple[str, str], Entrance] = {}
         for door, row in DOORS.items():
             here, there = self.region(door), self.region(f"to {door}")
             for age, spots in row["leaves"].items():
                 copy = self.region(f"{door} ({age})")
-                for spot in spots:
+                for i, spot in enumerate(spots):
                     if spot["from"] in regions:
-                        regions[spot["from"]].connect(copy, rule=world.rule(spot["rule"]))
+                        name = f"{spot['from']} -> {copy.name} {i}"
+                        regions[spot["from"]].connect(copy, name, world.rule(spot["rule"]))
                 copy.connect(here)
                 self.leave[door, age] = copy
             for age, spots in row["lands"].items():
                 copy = self.region(f"to {door} ({age})")
-                for spot in spots:
+                for i, spot in enumerate(spots):
                     if spot["to"] in regions:
-                        copy.connect(regions[spot["to"]], rule=world.rule(spot["rule"]))
+                        name = f"{copy.name} -> {spot['to']} {i}"
+                        copy.connect(regions[spot["to"]], name, world.rule(spot["rule"]))
                 rule = lambda state, t=door, age=age: self.reached(state, t, age)
                 lands[door, age] = there.connect(copy, rule=rule)
         for door in DOORS:
-            for target in group(door, moved):
+            for target in layout.group(door):
                 self.might[target].add(door)
                 rule = lambda _, d=door, t=target: d in self.might[t]
                 self.ways[door, target] = self.region(door).connect(
@@ -99,6 +127,7 @@ class Doors:
         for t in self.might:
             self.might[t].discard(door)
         self.might[target] = {door}
+        self.led.add(door)
         if coupled:
             self.lead(DOORS[target]["pair"], DOORS[door]["pair"], False)
 
@@ -108,30 +137,30 @@ class Doors:
         state = self.world.multiworld.get_all_state(allow_partial_entrances=True)
         return state.has(self.world.victory, self.world.player)
 
-    def roll(self, doors: list[str], coupled: bool) -> None:
-        """Rolls where `doors` lead. Coupled, a door into a dungeon is
-        placed with its way back."""
+    def roll(self) -> None:
+        """Rolls where the moved doors lead, each with its way back when
+        coupled."""
         random, start = self.world.random, {t: set(ds) for t, ds in self.might.items()}
-        sources = [d for d in doors if DOORS[d]["into"]] if coupled else list(doors)
         # A door that found no target goes first next time, before the
         # others take what it needs.
         stuck: list[str] = []
         for _ in range(TRIES):
-            self.might = {t: set(ds) for t, ds in start.items()}
-            rest = sorted((d for d in sources if d not in stuck), key=lambda _: random.random())
-            door = self.place(stuck + rest, coupled)
+            self.might, self.led = {t: set(ds) for t, ds in start.items()}, set()
+            rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda _: random.random())
+            door = self.place(stuck + rest)
             if door is None:
                 return self.close()
             if door not in stuck:
                 stuck.append(door)
         raise RollError(f"no door layout beat the seed in {TRIES} rolls")
 
-    def place(self, sources: list[str], coupled: bool) -> str | None:
-        """Places `sources` in turn. The door that found no target, if one
-        didn't."""
+    def place(self, sources: list[str]) -> str | None:
+        """Places `sources` in turn, but for a way back placed with its
+        door. The door that found no target, if one didn't."""
         if not self.beaten():
             raise RollError("the seed can't be beaten with every door open")
-        for door in sources:
+        coupled = self.layout.coupled
+        for door in (d for d in sources if d not in self.led):
             # Targets landing at more of the ages the door is left at come
             # first: a door that lands nowhere only uses up a target.
             ages = DOORS[door]["leaves"].keys()
@@ -140,20 +169,20 @@ class Doors:
                 key=lambda t: (-len(ages & DOORS[t]["lands"].keys()), self.world.random.random()),
             )
             for target in targets:
-                was = {t: set(ds) for t, ds in self.might.items()}
+                was = {t: set(ds) for t, ds in self.might.items()}, set(self.led)
                 self.lead(door, target, coupled)
                 if self.beaten():
                     break
-                self.might = was
+                self.might, self.led = was
             else:
                 return door
         return None
 
     def apply(self, pins: list[str]) -> None:
         """The doors lead where `pins` say, as `EXIT=TARGET`, each door's
-        way back with it."""
+        way back with it when coupled."""
         for pin in pins:
-            self.lead(*pin.split("=", 1), True)
+            self.lead(*pin.split("=", 1), self.layout.coupled)
         self.close()
 
     def close(self) -> None:
@@ -164,32 +193,33 @@ class Doors:
                 way.connected_region.entrances.remove(way)
         self.ways = {k: w for k, w in self.ways.items() if k[0] in self.might[k[1]]}
 
-    def pins(self, doors: list[str], coupled: bool) -> list[str]:
-        """Where each of `doors` leads, as `EXIT=TARGET`. Coupled, a door
-        into a dungeon pins its way back too."""
+    def pins(self) -> list[str]:
+        """Where each moved door leads, as `EXIT=TARGET`, ways back too."""
         leads = {door: target for target, ds in self.might.items() for door in ds}
-        return [f"{d}={leads[d]}" for d in doors if not coupled or DOORS[d]["into"]]
+        return [f"{d}={leads[d]}" for d in self.layout.moved]
 
 
 def vanilla(world, regions: dict) -> None:
-    """Every door's edges where nothing moves."""
-    for row in DOORS.values():
-        for edge in row["vanilla"]:
+    """Every door's edges where nothing moves, each named for its door: an
+    exit may join the same two places."""
+    for door, row in DOORS.items():
+        for i, edge in enumerate(row["vanilla"]):
             if edge["from"] in regions and edge["to"] in regions:
-                regions[edge["from"]].connect(regions[edge["to"]], rule=world.rule(edge["rule"]))
+                name = f"{door} {i}"
+                regions[edge["from"]].connect(regions[edge["to"]], name, world.rule(edge["rule"]))
 
 
-def ways(moved: list[str]) -> list[dict]:
+def ways(layout: Layout) -> list[dict]:
     """The ways the doors might lead, as exits, rules aside: each door to
     each target it might take, at each age both have. Where nothing moves,
     each door's own edges. What a door might lead to only keeps a place in
     the world."""
     out = [edge for row in DOORS.values() for edge in row["vanilla"]]
-    if not moved:
+    if not layout.moved:
         return out
     for door, row in DOORS.items():
         for age, spots in row["leaves"].items():
-            for target in group(door, moved):
+            for target in layout.group(door):
                 lands = DOORS[target]["lands"].get(age, [])
                 out.extend({"from": s["from"], "to": spot["to"]} for s in spots for spot in lands)
     return out

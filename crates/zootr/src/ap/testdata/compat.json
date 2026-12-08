@@ -783,6 +783,7 @@
     "crates": "toggle",
     "dampes-diary": "toggle",
     "day-skulltulas": "toggle",
+    "decoupled-entrances": "toggle",
     "door-of-time": [
       "closed",
       "open"
@@ -914,6 +915,7 @@
     "merchants": "toggle",
     "met-zelda": "toggle",
     "mido-hint": "toggle",
+    "mixed-entrance-pools": "toggle",
     "no-pickup-texts": "toggle",
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
@@ -1047,6 +1049,7 @@
     "shuffle-lift": "toggle",
     "shuffle-masks": "toggle",
     "shuffle-nut-bag": "toggle",
+    "shuffle-overworld-entrances": "toggle",
     "shuffle-stick-bag": "toggle",
     "shuffle-swim": "toggle",
     "silver-rupees": [

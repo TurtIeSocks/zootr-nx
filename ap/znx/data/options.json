@@ -95,6 +95,27 @@
     ]
   },
   {
+    "default": false,
+    "description": "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
+    "id": "shuffle-overworld-entrances",
+    "kind": "toggle",
+    "label": "Overworld Entrances"
+  },
+  {
+    "default": false,
+    "description": "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+    "id": "mixed-entrance-pools",
+    "kind": "toggle",
+    "label": "Mixed Entrance Pools"
+  },
+  {
+    "default": false,
+    "description": "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
+    "id": "decoupled-entrances",
+    "kind": "toggle",
+    "label": "Decoupled Entrances"
+  },
+  {
     "default": "normal",
     "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",
