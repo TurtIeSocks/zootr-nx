@@ -19,6 +19,7 @@ mod scope;
 mod seed;
 mod store;
 mod swap;
+mod tested;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -35,6 +36,7 @@ pub use seed::Build;
 use store::INDEX;
 pub use store::dir;
 pub(crate) use store::held_beside;
+pub use tested::record_test;
 
 /// The log of a run's own lines, in its logs folder.
 pub const APP_LOG: &str = "app.log";

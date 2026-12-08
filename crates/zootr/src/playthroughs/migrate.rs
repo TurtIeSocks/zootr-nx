@@ -37,7 +37,7 @@ pub(super) fn from_history(runs: &mut Runs, config: &Config, history: &History) 
 }
 
 /// The targets that take `entry`'s game version, the picked one first.
-fn taking<'a>(config: &'a Config, entry: &Entry) -> impl Iterator<Item = &'a Target> {
+pub(super) fn taking<'a>(config: &'a Config, entry: &Entry) -> impl Iterator<Item = &'a Target> {
     let release = entry.brief.release;
     let picked = (config.targets.iter()).filter(|t| config.picked.as_ref() == Some(&t.name));
     (picked.chain(&config.targets)).filter(move |t| t.skips(release).is_none())
@@ -65,7 +65,7 @@ pub(super) fn holds(target: &Target, entry: &Entry) -> bool {
 
 /// A Ready run on `target` for the seed `entry`, named and drafted as the
 /// seed was made.
-fn adopted(runs: &Runs, target: &Target, entry: &Entry) -> super::Playthrough {
+pub(super) fn adopted(runs: &Runs, target: &Target, entry: &Entry) -> super::Playthrough {
     let kind = match entry.extras.ap {
         Some(_) => Kind::Ap {
             file: Default::default(),
