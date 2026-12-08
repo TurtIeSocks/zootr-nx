@@ -66,6 +66,31 @@ evidence = [
     "its damage table also passes a lit Deku Stick's swing (probe hurts): play overrules it",
 ]
 
+# A Deku Scrub that fights hides in the ground until something lifts it
+# out: its damage table passes every blade, which can't reach it there.
+[[kind]]
+hash = 0x7a26b7b0
+name = "Enemy Scrub Deku"
+needs = "beat-deku-scrub"
+sets = "defeat"
+why = "out of the ground to a ranged hit, the Hammer, fire, a bomb or its nut sent back off a shield; then any weapon while it runs"
+evidence = [
+    "playtest 2026-11-22, the maintainer (Deku Tree room 1): ranged weapons and the Hammer lift it out of the ground, swords and Deku Sticks don't",
+    "playtest 2026-11-22, the maintainer: Din's Fire and a bomb each lift it out of the ground",
+    "playtest 2026-11-22, the maintainer: its nut sent back with the shield lifts it out, then a sword stops it",
+]
+
+[[kind]]
+hash = 0xc3aabdc7
+name = "Enemy Scrub Deku Brothers"
+needs = "beat-deku-scrub"
+sets = "defeat"
+why = "each brother as a lone Deku Scrub: out of the ground to a ranged hit or its nut sent back, then any weapon"
+evidence = [
+    "playtest 2026-11-22, the maintainer (Deku Tree room 9): the Hylian Shield sent their nuts back in order and the door opened",
+    "playtest 2026-11-24, the maintainer: ranged weapons beat them too, as they do room 1's scrub",
+]
+
 # Bosses and the mini-bosses that fight in phases (the enemies spec's
 # fourth decision): from the four remake guides (research/guides/raw/)
 # and Ship (research/ship-boss-logic.md). guess = true where they

@@ -3,7 +3,6 @@
 [[flag]]
 hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
-needs = "kill-scrub-deku"
-why = "Enemy Scrub Deku Brothers sets it (1): kill-scrub-deku"
+needs = "beat-deku-scrub"
+why = "Enemy Scrub Deku Brothers sets it (1): beat-deku-scrub"
 part = "h"
-guess = true
