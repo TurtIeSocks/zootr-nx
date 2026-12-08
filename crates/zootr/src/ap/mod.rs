@@ -234,8 +234,7 @@ impl Set {
 /// check's wallet is a word naming its price's tier), so the export builds
 /// no seed for it.
 pub(super) fn world_reads(id: &str) -> bool {
-    use crate::prices::{Part, Seller};
-    (Seller::ALL.iter()).any(|s| Part::ALL.iter().any(|p| s.id(*p) == id))
+    priced::settings().any(|s| s == id)
 }
 
 /// Every setting the world sets: each option, then each set's children.

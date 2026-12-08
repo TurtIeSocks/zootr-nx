@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::seed::Seed;
 use crate::checks::ItemCheck;
 use crate::logic::added::sale;
-use crate::prices::{Seller, TIERS};
+use crate::prices::{Part, Seller, TIERS};
 use crate::settings::NewGame;
 use crate::shops::Slot;
 
@@ -24,9 +24,9 @@ fn sales<'a>(
     })
 }
 
-/// world.json's `priced`: each wallet tier ([`TIERS`]), and each check
-/// any of `seeds` sells, by hash, with its seller (its settings' prefix)
-/// and vanilla price.
+/// world.json's `priced`: each wallet tier ([`TIERS`]), each check any of
+/// `seeds` sells, by hash, with its seller (its settings' prefix) and
+/// vanilla price, and the settings the draw reads, which no seed varies.
 pub(super) fn table(slots: &[Slot], seeds: &[&Seed]) -> Value {
     let sales: BTreeMap<String, Value> = (seeds.iter())
         .flat_map(|seed| sales(slots, &seed.dealt.checks))
@@ -35,7 +35,13 @@ pub(super) fn table(slots: &[Slot], seeds: &[&Seed]) -> Value {
             (hash.to_string(), sale)
         })
         .collect();
-    json!({ "tiers": TIERS, "sales": sales })
+    let settings: Vec<&str> = settings().collect();
+    json!({ "tiers": TIERS, "sales": sales, "settings": settings })
+}
+
+/// Every price block's settings, which only the world's draw reads.
+pub(super) fn settings() -> impl Iterator<Item = &'static str> {
+    (Seller::ALL.iter()).flat_map(|s| Part::ALL.iter().map(|p| s.id(*p)))
 }
 
 /// What each check of `checks` someone sells asks on `new_game`, by hash:

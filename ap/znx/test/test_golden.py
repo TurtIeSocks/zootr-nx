@@ -7,7 +7,7 @@ from unittest.mock import patch
 from BaseClasses import CollectionState, LocationProgressType
 
 from .. import VICTORY, prices
-from ..exported import OPTIONS, golden
+from ..exported import OPTIONS, WORLD, golden
 from ..options import attr
 from . import ZnxTestBase, ap_value
 
@@ -57,4 +57,6 @@ class TestGoldenCoversWhatItChecks(unittest.TestCase):
             if case["settings"]["progressive-items"] and not base["progressive-items"]:
                 paired |= {k for k, v in case["settings"].items() if v != base[k]}
         want = {entry["id"] for entry in OPTIONS if entry["kind"] != "set"} - {"progressive-items"}
+        # Only the world's draw reads a price setting: no golden seed varies it.
+        want -= set(WORLD["priced"]["settings"])
         self.assertEqual(sorted(want - paired), [])
