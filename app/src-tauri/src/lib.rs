@@ -41,6 +41,7 @@ mod live_tab;
 mod map;
 mod map_dev;
 mod pop_out;
+mod report;
 mod rescue;
 mod save_editor;
 mod targets;
@@ -683,6 +684,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             live_tab::live_mute,
             reveal_log,
             reveal_history,
+            report::report_name,
+            report::report_save,
             history_set_aside,
             app_log::app_log_state,
             app_log::app_log_write,

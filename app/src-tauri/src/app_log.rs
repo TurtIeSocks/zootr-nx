@@ -89,6 +89,11 @@ impl tauri_specta::Event for AppLogEvent {
     const NAME: &'static str = "app-log";
 }
 
+/// This run's log file, when it has one.
+pub(crate) fn current_file() -> Option<PathBuf> {
+    LOG.get()?.file.clone()
+}
+
 /// Where the Logs page picks up after a reload.
 #[derive(Serialize, Type)]
 pub(crate) struct AppLogState {
