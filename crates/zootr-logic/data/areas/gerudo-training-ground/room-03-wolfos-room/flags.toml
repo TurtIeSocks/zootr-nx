@@ -12,9 +12,10 @@ evidence = ["playtest 2026-12-08, the maintainer"]
 [[flag]]
 hash = 0x9961be86
 name = "Gerudo Training Ground Dungeon Room03 Step Switch"
-needs = "shoot"
-why = "an eye switch: an arrow or a seed hits it, with no Lens asked"
+needs = "projectile"
+why = "an eye switch: a seed, an arrow, the Boomerang or the Hookshot hits it, with no Lens asked"
 evidence = [
     "playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets",
     "game data: Eye Switch Glass Truth A 02 (10731754838093134223) at -47.3, 109.2, -110.6, behind Gerudo Glass Truth A 02 (11844376349297631037 at -47.3, 107.9, -110.1); room 3's graph (Room_03_Prefab_5a95) sets #9961be86, which opens the door to the Like Like room",
+    "play 2026-12-08, room 0's eye: the Boomerang tripped it from 6 m out, the Hookshot from 7 m out (flag reset, then set again). Every eye switch kind shares one hit list: Slingshot seed, arrow, Boomerang, Hookshot",
 ]

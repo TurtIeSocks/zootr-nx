@@ -3,9 +3,9 @@
 [[flag]]
 hash = 0x108dfa5a
 name = "Gerudo Training Ground Room10 Eye Switch TBox"
-needs = "shoot"
-why = "an eye switch: an arrow or a seed hits it"
-evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch"]
+needs = "projectile"
+why = "an eye switch: a seed, an arrow, the Boomerang or the Hookshot hits it"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch", "play 2026-12-08, room 0's eye: the Boomerang tripped it from 6 m out, the Hookshot from 7 m out (flag reset, then set again). Every eye switch kind shares one hit list: Slingshot seed, arrow, Boomerang, Hookshot"]
 
 [[flag]]
 hash = 0xdb00f008
