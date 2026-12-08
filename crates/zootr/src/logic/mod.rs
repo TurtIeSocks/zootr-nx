@@ -83,17 +83,16 @@ pub struct Edge {
     pub words: Option<Expr>,
 }
 
-/// The door an edge goes through and the target it takes there, by index
-/// in the [`crate::entrances::Table`].
+/// Edge `edge` of [`World::edges`] goes through `door` to `target`, by
+/// index in the [`crate::entrances::Table`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct Via {
-    /// The edge's index in [`World::edges`].
     pub edge: usize,
     pub door: usize,
     pub target: usize,
-    /// With exits shuffled, its need in two: the door's own (its gate, its
-    /// rule, a silver rupee puzzle before it) and what its target adds (a
-    /// dungeon's inside, an alternative map's rule).
+    /// With exits shuffled, its need in two: the door's own (its rule, a
+    /// silver rupee puzzle) and its target's (a dungeon's inside, an
+    /// alternative map's rule).
     pub parts: Option<(Need, Need)>,
 }
 
