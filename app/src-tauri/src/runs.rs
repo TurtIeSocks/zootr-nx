@@ -114,11 +114,12 @@ pub(crate) async fn run_generate(
     seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || next_seed(&app, &id, seed.as_deref(), steps)).await
+    blocking(move || next_seed(&app, &id, Some(seed.as_deref()), steps)).await
 }
 
-/// Rerolls a run: its save moves to `save-wiped`, then a new seed from
-/// the same draft.
+/// Rerolls a run: a new seed from the same draft, then, once it's built,
+/// its save moves to `save-wiped`. A failed build leaves the run as it
+/// was.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_reroll(
@@ -126,12 +127,7 @@ pub(crate) async fn run_reroll(
     id: String,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || {
-        let config = Config::load()?;
-        edit(|runs| runs.wipe(&config, &id))?;
-        next_seed(&app, &id, None, steps)
-    })
-    .await
+    blocking(move || next_seed(&app, &id, None, steps)).await
 }
 
 /// Installs a run's seed onto its target again in its draft's colors and
@@ -173,27 +169,31 @@ pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepE
 }
 
 /// Builds run `id`'s next seed and installs it onto its target, then
-/// points the run at it.
+/// points the run at it: a generate from `seed`, or a reroll without one,
+/// which wipes the save only once the seed is built.
 fn next_seed(
     app: &AppHandle,
     id: &str,
-    seed: Option<&str>,
+    seed: Option<Option<&str>>,
     steps: Channel<StepEvent>,
 ) -> anyhow::Result<Playthrough> {
     let config = Config::load()?;
     let (build, target) = read(|runs| {
-        let build = runs.to_generate(&config, id, seed)?;
+        let build = match seed {
+            Some(seed) => runs.to_generate(&config, id, seed)?,
+            None => runs.to_reroll(&config, id)?,
+        };
         Ok((build, runs.get(id)?.target.clone()))
     })?;
     let Build {
-        seed,
+        seed: number,
         settings,
         extras,
     } = build;
     let generating = app.state::<Generating>();
     let built = generating.build(
         steps,
-        seed,
+        number,
         &settings,
         &extras,
         Place::Install,
@@ -204,7 +204,10 @@ fn next_seed(
         let summary = History::record(settings, extras, Label::default(), report, true)?;
         edit(|runs| {
             edit_history(|history| {
-                runs.generated(id, summary.id, history)?;
+                match seed {
+                    Some(_) => runs.generated(id, summary.id, history)?,
+                    None => runs.rerolled(&config, id, summary.id, history)?,
+                }
                 runs.save()
             })
             .map_err(|e| anyhow!(e))?;

@@ -184,8 +184,9 @@ export const commands = {
 	 */
 	runGenerate: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_generate", { id, seed, steps })),
 	/**
-	 *  Rerolls a run: its save moves to `save-wiped`, then a new seed from
-	 *  the same draft.
+	 *  Rerolls a run: a new seed from the same draft, then, once it's built,
+	 *  its save moves to `save-wiped`. A failed build leaves the run as it
+	 *  was.
 	 */
 	runReroll: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, steps })),
 	/**
