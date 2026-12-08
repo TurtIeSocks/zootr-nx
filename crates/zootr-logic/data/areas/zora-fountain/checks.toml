@@ -157,7 +157,8 @@ hash = 16981113694024920682
 name = "ZF Bottom Green Rupee 16"
 
 # The hidden cave under the silver boulder: its Skulltula, and two pots
-# in each age's map.
+# in each age's map. Its Skulltula falls to the Hookshot (playtest 2026-12-08,
+# the maintainer), which `kill-gold-skulltula-far` already takes.
 [[check]]
 hash = 9537398183107003742
 name = "ZF GS Hidden Cave"

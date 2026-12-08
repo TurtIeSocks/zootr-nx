@@ -32,6 +32,7 @@ needs = "longshot or hover-boots"
 via = "jump"
 why = "over the river of sand from the fortress's bank: the Longshot to the hook target on the far bank, or the Hover Boots over the quicksand"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the Hover Boots cross the river of sand",
     "guide (raw/game8/haunted-wasteland.md:41-43)",
     "both references: Archipelago's and Ship's way across asks the Longshot or the Hover Boots",
     "hand rules: haunted-wasteland/links.toml's fortress side",
@@ -44,6 +45,7 @@ needs = "longshot or hover-boots"
 via = "jump"
 why = "back over the river of sand to the fortress's bank, the same ways"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the Hover Boots cross the river of sand",
     "both references: Archipelago's and Ship's way back asks the Longshot or the Hover Boots",
     "hand rules: haunted-wasteland/links.toml's middle",
 ]
