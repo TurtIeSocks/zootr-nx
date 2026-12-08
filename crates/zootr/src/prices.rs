@@ -2,7 +2,8 @@
 //! each seller's price block in Shops & Merchants. A rolled price comes
 //! from the seed and the check's hash, so writing and logic agree on it.
 
-use std::sync::LazyLock;
+use std::collections::BTreeMap;
+use std::sync::{Arc, LazyLock};
 
 use clap::ValueEnum;
 
@@ -73,7 +74,8 @@ pub enum Seller {
 impl Seller {
     pub const ALL: [Seller; 3] = [Self::Shop, Self::Scrub, Self::Merchant];
 
-    fn prefix(self) -> &'static str {
+    /// Its settings' prefix, which the AP world names it by too.
+    pub fn prefix(self) -> &'static str {
         ["shop", "scrub", "merchant"][self as usize]
     }
 
@@ -226,11 +228,17 @@ impl Prices {
     }
 }
 
+/// Each priced check's price, by hash, as an Archipelago world rolled
+/// and its seed file carries them.
+pub type Carried = Arc<BTreeMap<u64, i32>>;
+
 /// One seller's prices on one seed: what each of its checks asks.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Asking {
     pub prices: Prices,
     pub seed: u64,
+    /// The prices a seed file carries, asked before any roll.
+    pub carried: Carried,
 }
 
 impl Asking {
@@ -240,13 +248,23 @@ impl Asking {
             mode: Mode::Vanilla,
             ..Pricing::default().merchants
         };
-        Self { prices, seed: 0 }
+        Pricing::on(prices, 0)
     }
 
     /// What check `hash` asks, its replaced sale having asked `vanilla`.
     pub fn of(&self, hash: u64, vanilla: i32) -> i32 {
-        self.prices.of(self.seed, hash, vanilla)
+        match self.carried.get(&hash) {
+            Some(&price) => price,
+            None => self.prices.of(self.seed, hash, vanilla),
+        }
     }
+}
+
+/// The tier of [`TIERS`] that holds `price`: the wallet it needs.
+pub fn tier(price: i32) -> usize {
+    (TIERS.iter())
+        .position(|(_, high)| price <= *high)
+        .unwrap_or(TIERS.len() - 1)
 }
 
 /// Each seller's block.
@@ -258,6 +276,15 @@ pub struct Pricing {
 }
 
 impl Pricing {
+    /// `seller`'s block.
+    pub fn of(&self, seller: Seller) -> Prices {
+        match seller {
+            Seller::Shop => self.shops,
+            Seller::Scrub => self.scrubs,
+            Seller::Merchant => self.merchants,
+        }
+    }
+
     pub fn read(schema: &[SettingDef], settings: &Settings) -> Self {
         let read = |seller| Prices::read(schema, settings, seller);
         Self {
@@ -271,7 +298,16 @@ impl Pricing {
 impl Pricing {
     /// `prices` on `seed`.
     pub fn on(prices: Prices, seed: u64) -> Asking {
-        Asking { prices, seed }
+        Self::carried(prices, seed, Carried::default())
+    }
+
+    /// `prices` on `seed`, each check `carried` names asking its price.
+    pub fn carried(prices: Prices, seed: u64, carried: Carried) -> Asking {
+        Asking {
+            prices,
+            seed,
+            carried,
+        }
     }
 }
 
@@ -302,9 +338,7 @@ fn balanced(seed: u64, hash: u64) -> i32 {
 
 /// The lowest price of `price`'s wallet tier: what Affordable asks.
 fn lowest(price: i32) -> i32 {
-    (TIERS.iter())
-        .find(|(_, high)| price <= *high)
-        .map_or(TIERS[3].0, |(low, _)| *low)
+    TIERS[tier(price)].0
 }
 
 #[cfg(test)]

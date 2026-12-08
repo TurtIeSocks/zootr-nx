@@ -51,6 +51,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let variants = variants()?;
     let domains = domains()?;
     let (base_seed, built) = built(&dump, &base, &variants)?;
+    let slots = crate::shops::slots(romfs)?;
     laps.lap("each option's seed");
     // The base first, then each variant's seed.
     let seeds: Vec<&Seed> = std::iter::once(&base_seed).chain(&built).collect();
@@ -137,6 +138,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "events": events,
         "goal": VICTORY,
         "copies": copies(&names)?,
+        // Each priced check's sale, which each player's world rolls.
+        "priced": super::priced::table(&slots, &seeds),
         // The AP contract the world's seeds and rooms carry.
         "compat": super::AP_COMPAT,
     });
@@ -182,7 +185,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .collect();
     let golden = par_map(&cases, |&(n, s)| {
         let seed = Seed::build_in(&dump, s, &Default::default())?;
-        super::golden::case(n, s, &seed, &ids, &item_ids)
+        super::golden::case(n, s, &seed, &ids, &item_ids, &slots)
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;

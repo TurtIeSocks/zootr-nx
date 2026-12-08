@@ -455,8 +455,10 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
         seed,
-        // The world's rules read prices rolled on the export's seed.
-        prices_seed: if extras.ap.is_some() { 0 } else { seed },
+        // The world rolled them, and its rules read them.
+        carried_prices: (extras.ap.as_ref())
+            .map(|ap| ap.rolls.prices.clone().into())
+            .unwrap_or_default(),
         spawn: extras.spawn.clone(),
         door_pins: extras.doors.clone(),
         random_age,
@@ -492,6 +494,11 @@ pub fn generate(
         unrolled.unwrap_or_default()
     );
     let mut new_game = new_game(settings, extras, seed)?;
+    let rolled = (crate::prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
+    ensure!(
+        ap.is_none() || !rolled || !new_game.carried_prices.is_empty(),
+        "an Archipelago seed carries the prices its world rolled, and this one has none"
+    );
     // What the steps from here on parse of the dump more than once (every
     // map, every logic graph), they share until the seed is written.
     let _held = crate::per_seed::hold(romfs);
@@ -608,13 +615,12 @@ mod tests {
     fn the_new_game_carries_its_seed() {
         let game = new_game(&Settings::new(), &Extras::default(), 4242).unwrap();
         assert_eq!(game.seed, 4242);
-        assert_eq!(game.prices_seed, 4242);
     }
 
-    /// The world's rules read prices rolled on the export's seed, so an
-    /// Archipelago seed asks those, whatever its own seed.
+    /// The world rolled each price and its rules read them, so an
+    /// Archipelago seed asks those.
     #[test]
-    fn an_archipelago_seed_rolls_prices_on_the_export_s_seed() {
+    fn an_archipelago_seed_asks_the_prices_its_world_rolled() {
         let ap: crate::ap::ApSeed = serde_json::from_value(serde_json::json!({
             "world_version": "0.0.0",
             "settings": {},
@@ -622,10 +628,13 @@ mod tests {
             "slot": "FakeSlot",
             "player": 1,
             "placements": {},
+            "rolls": { "prices": { "7": 205 } },
         }))
         .unwrap();
         let game = new_game(&Settings::new(), &Extras::ap(ap), 4242).unwrap();
-        assert_eq!((game.seed, game.prices_seed), (4242, 0));
+        let asking = game.asking(game.prices.shops);
+        let rolled = crate::prices::Pricing::on(game.prices.shops, 4242).of(8, 10);
+        assert_eq!((asking.of(7, 10), asking.of(8, 10)), (205, rolled));
     }
 
     #[test]

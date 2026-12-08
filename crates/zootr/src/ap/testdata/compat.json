@@ -1,5 +1,5 @@
 {
-  "compat": 2,
+  "compat": 3,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -865,6 +865,36 @@
       "min": 0,
       "step": 5
     },
+    "merchant-price-high": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "merchant-price-low": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "merchant-price-weight-adult": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "merchant-price-weight-free": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "merchant-price-weight-giant": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "merchant-price-weight-kokiri": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
     "merchant-prices": [
       "vanilla",
       "cheap-balanced",
@@ -873,6 +903,7 @@
       "range",
       "by-wallet"
     ],
+    "merchant-prices-affordable": "toggle",
     "merchants": "toggle",
     "met-zelda": "toggle",
     "no-pickup-texts": "toggle",
@@ -897,6 +928,36 @@
       "min": 0,
       "step": 5
     },
+    "scrub-price-high": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "scrub-price-low": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "scrub-price-weight-adult": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "scrub-price-weight-free": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "scrub-price-weight-giant": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "scrub-price-weight-kokiri": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
     "scrub-prices": [
       "vanilla",
       "cheap-balanced",
@@ -905,6 +966,7 @@
       "range",
       "by-wallet"
     ],
+    "scrub-prices-affordable": "toggle",
     "scrubs": [
       "off",
       "one-time",
@@ -915,6 +977,36 @@
       "min": 0,
       "step": 5
     },
+    "shop-price-high": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "shop-price-low": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "shop-price-weight-adult": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "shop-price-weight-free": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "shop-price-weight-giant": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "shop-price-weight-kokiri": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
     "shop-prices": [
       "vanilla",
       "cheap-balanced",
@@ -923,6 +1015,7 @@
       "range",
       "by-wallet"
     ],
+    "shop-prices-affordable": "toggle",
     "shop-slots": [
       "1",
       "2",

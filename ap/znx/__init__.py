@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import rules
+from . import prices, rules
 from .exported import (
     CLASSES,
     COMPAT,
@@ -238,6 +238,10 @@ class ZnxWorld(World):
     topology_present = True
 
     setting_values: dict[str, Any]
+    # Each priced check's price, by hash, as the world rolled it.
+    prices: dict[str, int]
+    # What rules read: the settings, then each price's tier.
+    words: dict[str, Any]
     dealt: Counter
     levels: dict
 
@@ -246,6 +250,8 @@ class ZnxWorld(World):
         for entry in OPTIONS:
             values.update(setting_values(entry, getattr(self.options, attr(entry["id"]))))
         self.setting_values = forced(rolled(values, self.random))
+        self.prices = prices.roll(self.setting_values, self.random)
+        self.words = {**self.setting_values, **prices.words(self.prices)}
         self.origin_region_name = start(self.setting_values)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
@@ -265,10 +271,10 @@ class ZnxWorld(World):
     def holds(self, row: dict) -> bool:
         """Whether these options hold `row`: a check, event, pool row or
         line's level an option adds or takes away carries `when`."""
-        return "when" not in row or rules.fold(row["when"], self.setting_values) is True
+        return "when" not in row or rules.fold(row["when"], self.words) is True
 
     def rule(self, tree) -> rules.Rule | None:
-        tree = rules.fold(tree, self.setting_values)
+        tree = rules.fold(tree, self.words)
         if self.setting_values[PROGRESSIVE]:
             tree = rules.lined(tree, self.levels)
         return None if tree is True else rules.closure(tree, self.player)
@@ -287,7 +293,7 @@ class ZnxWorld(World):
         return live
 
     def create_regions(self) -> None:
-        exits = [e for e in WORLD["exits"] if rules.fold(e["rule"], self.setting_values) is not False]
+        exits = [e for e in WORLD["exits"] if rules.fold(e["rule"], self.words) is not False]
         live = self.live_places(exits)
         regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"] if name in live}
         self.multiworld.regions.extend(regions.values())
@@ -324,7 +330,7 @@ class ZnxWorld(World):
         return [
             spot
             for spot in at
-            if spot["place"] in regions and rules.fold(spot["rule"], self.setting_values) is not False
+            if spot["place"] in regions and rules.fold(spot["rule"], self.words) is not False
         ]
 
     def place(self, name: str, code: int | None, at: list, regions: dict, origin: Region) -> ZnxLocation:
@@ -456,6 +462,8 @@ class ZnxWorld(World):
                 for item in self.multiworld.precollected_items[self.player]
                 if item.code is not None
             ],
+            # What the world rolled, which the app takes instead of rolling.
+            "rolls": {"prices": self.prices},
         }
         # The stones speak at every pick but Off, which is a name now.
         if self.setting_values.get(STONE_HINTS, "off") != "off":

@@ -66,5 +66,5 @@ def golden() -> list:
         for row in case["rows"]:
             counts = (entry if isinstance(entry, list) else [entry, 1] for entry in row["items"])
             rows.append({**row, "items": [names[i] for i, n in counts for _ in range(n)]})
-        cases.append({"settings": {**defaults, **case["settings"]}, "rows": rows})
+        cases.append({**case, "settings": {**defaults, **case["settings"]}, "rows": rows})
     return cases

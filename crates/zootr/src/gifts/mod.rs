@@ -384,7 +384,14 @@ pub fn give_all(
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
             (true, _) => give(
-                romfs, flows, rewrites, gift, item, mine, placement, merchants,
+                romfs,
+                flows,
+                rewrites,
+                gift,
+                item,
+                mine,
+                placement,
+                merchants.clone(),
             )
             .with_context(|| format!("{} giving {item}", gift.giver))?,
             (false, How::Calls { call, .. }) => {
