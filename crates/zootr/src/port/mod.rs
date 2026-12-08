@@ -20,8 +20,7 @@ mod image;
 mod rows;
 
 use fields::Field;
-use find::Matcher;
-pub use find::{Confidence, Found, Method, Outcome, Shifts};
+pub use find::{Confidence, Found, Matcher, Method, Outcome, Shifts};
 pub use image::Image;
 use rows::{Kind, ROWS, Rule};
 

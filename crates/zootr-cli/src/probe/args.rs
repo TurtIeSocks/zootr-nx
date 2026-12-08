@@ -586,6 +586,18 @@ pub enum Probe {
         #[arg(long, default_value = crate::port::TABLE_FILE)]
         out: PathBuf,
     },
+    /// Where code addresses in one build's `main` lie in the other's: each
+    /// one's function, that function matched as `port` matches the
+    /// table's (method and confidence), and the address at the same
+    /// distance into it. For reading a crash's backtrace from 1.0.0 in
+    /// 1.1.1's analysis.
+    Addr {
+        #[arg(long)]
+        from: crate::game::Release,
+        /// Hex offsets into `main`, `0x` optional.
+        #[arg(required = true)]
+        addrs: Vec<String>,
+    },
     /// One build's code, `main`, decoded from the dump and written flat to
     /// `--out` as it lies in memory (text, rodata and data at their
     /// offsets, bss zeroed), with its build ID, segments and MOD0.
