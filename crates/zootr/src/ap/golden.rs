@@ -106,9 +106,16 @@ pub fn case(
             "goal": goal,
         }));
     }
-    // The world rolls its own prices: a case takes the seed's instead.
+    // The world rolls its own prices and parts: a case takes the seed's.
     let prices = super::priced::asked(slots, &seed.dealt.checks, &seed.dealt.new_game);
-    Ok(json!({ "settings": changed(settings)?, "prices": prices, "rows": rows }))
+    let parts: serde_json::Map<String, Value> = (super::seed::parts())
+        .map(|(id, n, among)| {
+            let word = crate::settings::part(id, n);
+            let value = settings.get(&word).cloned().unwrap_or(among[0].into());
+            (word, value)
+        })
+        .collect();
+    Ok(json!({ "settings": changed(settings)?, "prices": prices, "parts": parts, "rows": rows }))
 }
 
 /// `cases` as golden.json: a JSON array, one case a line.

@@ -48,6 +48,9 @@ class TestOutput(ZnxTestBase):
         for entry in OPTIONS:
             # A set's settings are the ones it lists.
             ids |= {o["id"] for o in entry["options"]} if entry["kind"] == "set" else {entry["id"]}
+            # A split option's parts, each a word of its own.
+            for o in entry.get("options", []) if entry["kind"] == "choice" else []:
+                ids |= {f"{entry['id']}@{n}" for n in range(1, o["parts"]["count"] + 1)} if "parts" in o else set()
         self.assertEqual(set(seed["settings"]), ids)
         self.assertIs(seed["settings"]["open-forest"], True)
         self.assertEqual(seed["settings"]["chest-size"], "small")

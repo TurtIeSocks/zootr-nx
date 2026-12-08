@@ -5,7 +5,7 @@
 use super::*;
 
 /// How one dungeon's small keys come: as its ring, or one key at a time.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, clap::ValueEnum)]
 pub enum KeyMode {
     /// One copy, which fills the dungeon's counter at once
     Rings,
@@ -66,6 +66,17 @@ impl KeyModes {
             fortress_mode: KeyMode::Singles,
             jailed: FORTRESS.keys,
         }
+    }
+
+    /// These modes with each dungeon `parts` carries in place of Mixed's
+    /// roll. Other settings deal every dungeon alike and ignore them.
+    pub fn with_parts(mut self, parts: &[Option<KeyMode>; DUNGEONS.len()]) -> Self {
+        if self.setting == DungeonKeys::Mixed {
+            for (mode, part) in self.modes.iter_mut().zip(parts) {
+                *mode = part.unwrap_or(*mode);
+            }
+        }
+        self
     }
 
     /// These modes with the temples' boss keys where `bosses` says.
@@ -284,5 +295,24 @@ mod tests {
             };
             assert_eq!(modes.rings().len(), rings, "{keys:?}");
         }
+    }
+
+    #[test]
+    fn a_carried_part_takes_its_dungeon_over_the_roll_only_under_mixed() {
+        let mut parts = [None; DUNGEONS.len()];
+        parts[1] = Some(KeyMode::Rings);
+        parts[2] = Some(KeyMode::Singles);
+        for seed in 0..16 {
+            let mixed = KeyModes::roll(DungeonKeys::Mixed, seed);
+            let carried = mixed.with_parts(&parts);
+            assert_eq!(
+                (carried.mode(2), carried.mode(3)),
+                (KeyMode::Rings, KeyMode::Singles)
+            );
+            // Every dungeon it doesn't carry keeps the seed's roll.
+            assert!((4..=DUNGEONS.len()).all(|n| carried.mode(n) == mixed.mode(n)));
+        }
+        let singles = KeyModes::roll(DungeonKeys::Singles, 7).with_parts(&parts);
+        assert_eq!(singles.mode(2), KeyMode::Singles);
     }
 }

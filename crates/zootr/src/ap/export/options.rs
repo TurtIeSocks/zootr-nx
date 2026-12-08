@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::super::{JOINT, OPTIONS, SETS, described, offered, option_name, rolls};
+use super::super::{JOINT, OPTIONS, SETS, SPLIT, described, offered, option_name, rolls};
 use crate::settings::{Kind, SettingDef, schema};
 
 /// Each exposed option as AP builds it.
@@ -28,6 +28,12 @@ pub(super) fn options() -> Value {
                         });
                         if let Some(among) = rolls(&d.id, &o.id) {
                             row["rolls"] = json!(among);
+                        }
+                        // The world rolls each part, as `ap::SPLIT` says.
+                        if let Some((.., parts, among)) =
+                            SPLIT.iter().find(|s| (s.0, s.1) == (&d.id, &o.id))
+                        {
+                            row["parts"] = json!({ "count": parts, "among": among });
                         }
                         row
                     })

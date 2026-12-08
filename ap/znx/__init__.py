@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import prices, rules
+from . import prices, rules, split
 from .exported import (
     CLASSES,
     COMPAT,
@@ -181,13 +181,14 @@ def rolled(values: dict, random) -> dict:
     """`values` with each option the world rolls (its `rolls`) turned to
     one of those, picked by `random`, so the slot's settings carry the
     roll: Fortress Keys Mixed deals Rings or Keysanity, as the app rolls
-    it from the seed."""
+    it from the seed. A split option stays, and each part gets a word of
+    its own (`split.parts`)."""
     out = dict(values)
     for entry in OPTIONS:
         picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), None)
         if picked and "rolls" in picked:
             out[entry["id"]] = random.choice(picked["rolls"])
-    return out
+    return {**out, **split.parts(out, random)}
 
 
 def start(values: dict) -> str:

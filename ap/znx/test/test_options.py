@@ -76,7 +76,7 @@ class TestANumberedChoiceTakesItsNumber(unittest.TestCase):
                 continue
             option = ZnxOptions.type_hints[attr(entry["id"])]
             for o in entry["options"]:
-                given = int(o["id"]) if o["id"].isdigit() else o["id"]
+                given = int(o["id"]) if o["id"].isdigit() else o["name"]
                 picked = option.from_any(given)
                 self.assertEqual(setting_values(entry, picked), {entry["id"]: o["id"]})
 
@@ -388,6 +388,33 @@ class TestStartingAgeRandom(ZnxTestBase):
         for word in random["forces"]:
             setting, _, value = word.partition("=")
             self.assertEqual(values[setting], value or True, word)
+
+
+class TestMixedKeysRollEachDungeon(ZnxTestBase):
+    """Mixed stays, and each dungeon's part carries its roll; Random shop
+    slots too. Under any other option each part is its first value."""
+
+    options = {"keys": "mixed", "shopsanity": True, "shop_slots": "roll"}
+
+    def test_each_part_rolled(self) -> None:
+        values = self.world.setting_values
+        self.assertEqual((values["keys"], values["shop-slots"]), ("mixed", "random"))
+        for id_, among in (("keys", {"rings", "singles"}), ("shop-slots", {str(n) for n in range(1, 9)})):
+            parts = [v for k, v in values.items() if k.startswith(f"{id_}@")]
+            self.assertEqual(len(parts), 8)
+            self.assertTrue(set(parts) <= among, parts)
+
+
+class TestPartsRollOnlyUnderTheirOption(unittest.TestCase):
+    def test_first_value_otherwise(self) -> None:
+        import random
+
+        from .. import split
+
+        rng = random.Random(3)
+        rolled = [split.parts({"keys": "mixed"}, rng) for _ in range(16)]
+        self.assertEqual({r["keys@1"] for r in rolled}, {"rings", "singles"})
+        self.assertEqual(set(split.parts({"keys": "rings"}, rng).values()) - {"4"}, {"singles"})
 
 
 class TestRolledPicksEachOfItsOptions(unittest.TestCase):

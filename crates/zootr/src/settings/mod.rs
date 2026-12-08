@@ -26,7 +26,7 @@ pub use asked::{Asked, favorite, list_names, option_names, read_options, setting
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
     DungeonKeys, Enemies, EnemyOdds, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys,
-    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
 };
 pub use fit::{barred, fit_bottles, fit_start};
 pub use layout::{GROUPS, Place, group, place};

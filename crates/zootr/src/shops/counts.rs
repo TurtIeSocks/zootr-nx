@@ -9,6 +9,8 @@ use crate::settings::{NewGame, ShopSlots};
 pub struct Counts {
     slots: Option<ShopSlots>,
     seed: u64,
+    /// Each shop's count where the settings carry it, for Random.
+    parts: [Option<ShopSlots>; SHOPS.len()],
 }
 
 impl Counts {
@@ -19,6 +21,7 @@ impl Counts {
         Self {
             slots: Some(slots),
             seed: 0,
+            parts: [None; SHOPS.len()],
         }
     }
 
@@ -26,6 +29,7 @@ impl Counts {
         Self {
             slots: new_game.shop_slots,
             seed: new_game.seed,
+            parts: new_game.slot_parts,
         }
     }
 
@@ -35,8 +39,17 @@ impl Counts {
             .iter()
             .position(|s| *s == slot.shop)
             .unwrap_or_default();
-        self.slots
-            .is_some_and(|n| slot.number <= n.count(shop, self.seed))
+        slot.number <= self.count(shop)
+    }
+
+    /// How many check slots shop number `shop` sells: none with shopsanity
+    /// off, its carried part under Random where there is one.
+    fn count(self, shop: usize) -> usize {
+        let slots = match self.slots {
+            Some(ShopSlots::Random) => self.parts[shop].or(self.slots),
+            slots => slots,
+        };
+        slots.map_or(0, |n| n.count(shop, self.seed))
     }
 }
 
@@ -55,6 +68,24 @@ mod tests {
     }
 
     #[test]
+    fn a_carried_count_takes_its_shop_only_under_random() {
+        let mut parts = [None; SHOPS.len()];
+        parts[0] = Some(ShopSlots::Two);
+        let at = |slots, seed| Counts {
+            slots: Some(slots),
+            seed,
+            parts,
+        };
+        for seed in 0..16 {
+            let random = at(ShopSlots::Random, seed);
+            assert_eq!(random.count(0), 2);
+            // A shop it doesn't carry keeps the seed's roll.
+            assert_eq!(random.count(1), ShopSlots::Random.count(1, seed));
+        }
+        assert_eq!(at(ShopSlots::Four, 0).count(0), 4);
+    }
+
+    #[test]
     fn the_setting_picks_how_many_per_shop() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
@@ -63,7 +94,8 @@ mod tests {
                 &slots,
                 Counts {
                     slots: None,
-                    seed: 0
+                    seed: 0,
+                    parts: [None; SHOPS.len()],
                 }
             )
             .len(),
