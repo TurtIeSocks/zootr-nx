@@ -171,7 +171,10 @@ export const commands = {
 	 *  of its game version.
 	 */
 	runUpdate: (id: string, name: string, note: string, target: string) => typedError<Playthrough, string>(__TAURI_INVOKE("run_update", { id, name, note, target })),
-	/**  Deletes a run: its folder and its seed. */
+	/**
+	 *  Deletes a run: its folder and its seed. Refused while its save is on
+	 *  loan to a running game.
+	 */
 	runDelete: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_delete", { id })),
 	/**  A run's draft. */
 	runDraft: (id: string) => typedError<Draft, string>(__TAURI_INVOKE("run_draft", { id })),
@@ -194,6 +197,13 @@ export const commands = {
 	 *  audio. A target holding it in those already is left as it is.
 	 */
 	runRestyle: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_restyle", { id, steps })),
+	/**
+	 *  Launches a run on its target: its seed installed there unless the
+	 *  target holds it in the run's looks already, its save put in place,
+	 *  then the game. Refused while the game runs. Once the game quits, a save
+	 *  swapped into the target's folder is copied back.
+	 */
+	runLaunch: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_launch", { id, steps })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -418,6 +428,7 @@ export const events = {
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
+	runsChanged: makeEvent<RunsChanged, RunsChanged>("runs-changed"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
 	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
@@ -2002,6 +2013,9 @@ export type RunState =
 /**  Launched once: settings, plando and mods are locked. */
 "started";
 
+/**  The runs changed with no command asked: a launched run's game quit. */
+export type RunsChanged = null;
+
 /**  What saving changed. */
 export type SaveEdit = {
 	/**  Each value as `name: old -> new`. */
@@ -2467,7 +2481,7 @@ export type Target = {
 	bridge?: string | null,
 	/**
 	 *  `NAME=VALUE` lines set when Play starts `app`. `{bridge}` becomes
-	 *  the socket.
+	 *  the socket, and `{save}` the save folder of the run launched.
 	 */
 	env?: string[],
 	/**

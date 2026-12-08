@@ -223,11 +223,17 @@ pub fn plays(turn: TurnConfig, running: impl FnMut() -> bool + Send + 'static) {
         return;
     }
     std::thread::spawn(move || {
-        played(running, LOOK, LAUNCH);
+        quits(running);
         if let Err(e) = turn.ask(Ask::Leave { game }) {
             eprintln!("giving the game back to the turn queue: {e:#}");
         }
     });
+}
+
+/// Returns once the game came up and quit, or never came up within two
+/// minutes, looking every five seconds: a launch's watch.
+pub fn quits(running: impl FnMut() -> bool) {
+    played(running, LOOK, LAUNCH)
 }
 
 /// Returns once the game came up and quit, or never came up within

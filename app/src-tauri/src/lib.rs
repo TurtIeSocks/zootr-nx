@@ -356,7 +356,7 @@ fn play(target: String) -> Res<()> {
         return Err(format!("No target named {target}"));
     };
     let args = t.launch_args(config.game.as_deref()).map_err(text)?;
-    let env = t.launch_env().map_err(text)?;
+    let env = t.launch_env(None).map_err(text)?;
     t.claim_settings().map_err(text)?;
     platform::open_game(&t.app, &args, &env, t.control.as_deref())
         .map_err(|e| format!("Couldn't open {}: {e:#}", t.app.display()))?;
@@ -501,6 +501,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_generate,
             runs::run_reroll,
             runs::run_restyle,
+            runs::run_launch,
             app_log::app_log_state,
             app_log::app_log_write,
             checks::checks_state,
@@ -579,6 +580,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items::ItemsEvent,
             timeline::VisitEvent,
             archipelago::ApEvent,
+            runs::RunsChanged,
             ui::UiShared,
             pop_out::GameFrame,
             pop_out::Arranging,
@@ -689,6 +691,8 @@ pub fn run() -> tauri::Result<()> {
                     log::debug!("Map not read at startup: {e:#}");
                 }
             });
+            // A save a swap left in a target's folder goes back to its run.
+            std::thread::spawn(runs::check_loans);
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })

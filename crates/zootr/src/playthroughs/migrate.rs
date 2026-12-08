@@ -51,11 +51,16 @@ fn installed_on<'a>(config: &'a Config, entry: &Entry) -> Option<&'a Target> {
     if config.picked.as_ref() == Some(&first.name) {
         return Some(first);
     }
-    let holds = |t: &&Target| {
-        let spoiler = std::fs::read_to_string(t.mod_dir.join(crate::generate::SPOILER));
-        spoiler.ok().and_then(|s| Report::spoiler_seed(&s)) == Some(entry.brief.seed)
-    };
-    std::iter::once(first).chain(taking).find(holds)
+    std::iter::once(first)
+        .chain(taking)
+        .find(|t| holds(t, entry))
+}
+
+/// Whether `target`'s mod holds the seed of `entry`, by the seed its
+/// spoiler names.
+pub(super) fn holds(target: &Target, entry: &Entry) -> bool {
+    let spoiler = std::fs::read_to_string(target.mod_dir.join(crate::generate::SPOILER));
+    spoiler.ok().and_then(|s| Report::spoiler_seed(&s)) == Some(entry.brief.seed)
 }
 
 /// A Ready run on `target` for the seed `entry`, named and drafted as the

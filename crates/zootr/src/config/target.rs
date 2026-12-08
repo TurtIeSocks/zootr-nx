@@ -47,7 +47,7 @@ pub struct Target {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bridge: Option<PathBuf>,
     /// `NAME=VALUE` lines set when Play starts `app`. `{bridge}` becomes
-    /// the socket.
+    /// the socket, and `{save}` the save folder of the run launched.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub env: Vec<String>,
     /// `NAME=VALUE` lines the play harness adds to `env` when it starts
@@ -159,10 +159,11 @@ impl Target {
         self.with_game(&self.args, game)
     }
 
-    /// `env` as pairs, with `{bridge}` filled in: what the app's Play
-    /// starts the game with.
-    pub fn launch_env(&self) -> Result<Vec<(String, String)>> {
-        Ok(with_save(&self.pairs(&self.env)?, None))
+    /// `env` as pairs, with `{bridge}` filled in and `{save}` by `save`:
+    /// what the app's Play starts the game with. A line naming `{save}` is
+    /// left out without one.
+    pub fn launch_env(&self, save: Option<&Path>) -> Result<Vec<(String, String)>> {
+        Ok(with_save(&self.pairs(&self.env)?, save))
     }
 
     /// `env` and then `harness_env` as pairs, `{bridge}` filled in and
@@ -172,6 +173,12 @@ impl Target {
         let mut env = self.pairs(&self.env)?;
         env.extend(self.pairs(&self.harness_env)?);
         Ok(env)
+    }
+
+    /// Whether Play can start the game on a run's own save folder: an `env`
+    /// line names `{save}`. The harness's lines don't count.
+    pub fn takes_save(&self) -> bool {
+        self.env.iter().any(|l| l.contains(SAVE))
     }
 
     /// Whether the harness can start the game on a save folder of its own.
@@ -211,7 +218,7 @@ impl Target {
     }
 }
 
-/// What a harness line names for the run's save folder.
+/// What an env or harness line names for the run's save folder.
 const SAVE: &str = "{save}";
 
 /// `env` with `{save}` filled in by `save`, or the lines naming it left out
@@ -379,7 +386,7 @@ mod tests {
         );
         let t = Target::import_at(&text, None).unwrap();
         assert_eq!(t.bridge.as_deref(), Some(&*sock));
-        let env = t.launch_env().unwrap();
+        let env = t.launch_env(None).unwrap();
         assert_eq!(env[0], ("SOCK".into(), sock.display().to_string()));
         assert_eq!(env[1], ("MEM".into(), "rw".into()));
         assert_eq!(Target::import_at(&t.export(), None).unwrap(), t);
@@ -397,7 +404,7 @@ mod tests {
             env: vec!["SOCK={bridge}".into()],
             ..target("a", None)
         };
-        t.launch_env().unwrap();
+        t.launch_env(None).unwrap();
         assert!(run.is_dir());
         std::fs::remove_dir(&run).unwrap();
         t.harness_env().unwrap();
@@ -413,7 +420,7 @@ mod tests {
         };
         assert!(t.names_save() && !target("b", None).names_save());
         let pair = |n: &str, v: &str| (n.to_string(), v.to_string());
-        assert_eq!(t.launch_env().unwrap(), [pair("FOCUS", "1")]);
+        assert_eq!(t.launch_env(None).unwrap(), [pair("FOCUS", "1")]);
         let env = t.harness_env().unwrap();
         assert_eq!(
             with_save(&env, Some(Path::new("/run/save"))),
@@ -432,16 +439,41 @@ mod tests {
     }
 
     #[test]
+    fn a_target_takes_a_save_only_from_an_env_line() {
+        let harness = Target {
+            harness_env: vec!["SAVES={save}".into()],
+            ..target("FakeHarness", None)
+        };
+        assert!(!harness.takes_save(), "the harness's lines aren't Play's");
+        let t = Target {
+            env: vec!["FOCUS=1".into(), "SAVES={save}".into()],
+            ..target("FakeRun", None)
+        };
+        assert!(t.takes_save());
+        let pair = |n: &str, v: &str| (n.to_string(), v.to_string());
+        assert_eq!(
+            t.launch_env(Some(Path::new("/runs/a/save"))).unwrap(),
+            [pair("FOCUS", "1"), pair("SAVES", "/runs/a/save")]
+        );
+        assert_eq!(t.launch_env(None).unwrap(), [pair("FOCUS", "1")]);
+    }
+
+    #[test]
     fn env_needs_a_bridge_to_name_one_and_an_equals_sign() {
         let mut t = Target::import_at(
             r#"{"name":"n","app":"/a","mod_dir":"/m","env":["S={bridge}"]}"#,
             None,
         )
         .unwrap();
-        assert!(t.launch_env().unwrap_err().to_string().contains("{bridge}"));
+        assert!(
+            t.launch_env(None)
+                .unwrap_err()
+                .to_string()
+                .contains("{bridge}")
+        );
         t.env = vec!["NOEQUALS".into()];
         assert!(
-            t.launch_env()
+            t.launch_env(None)
                 .unwrap_err()
                 .to_string()
                 .contains("NAME=VALUE")
