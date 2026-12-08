@@ -4,14 +4,16 @@
 //! the inputs wired into that placement's node. What a graph reads back
 //! from a placement (a foe's `Dead`) or a module is that one's output.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use ounce_formats::ainb::{Graph as Ainb, Node as AinbNode, NodeKind, Value};
 
 use super::{Graph, Kind, Link, quests};
+use crate::cutscenes::played_flag;
 use crate::gamedata::GameData;
 use crate::gates::{Wiring, path};
-use crate::known::field;
+use crate::known::{field, flow};
 
 /// The boolean classes a graph computes with (`OperateAND` and kin).
 const OPERATE: &str = "Operate";
@@ -79,7 +81,7 @@ pub(super) fn own(
             g.edge(class, graph, Link::Uses, String::new(), file, at);
         }
         for (key, flag) in game_data(node) {
-            let state = g.state(gd, flag);
+            let state = g.state(gd, &flag);
             let label = node.name.clone();
             match writes(&node.name, key) {
                 true => g.edge(graph, state, Link::Writes, label, file, at),
@@ -112,23 +114,30 @@ fn asks_anything(node: &AinbNode) -> bool {
 }
 
 /// Each GameData name a node holds, in a property or a constant input,
-/// with the key it's under.
-fn game_data(node: &AinbNode) -> Vec<(&str, &str)> {
+/// with the key it's under. A node asking whether a scene has played names
+/// the scene, and reads its played flag.
+fn game_data(node: &AinbNode) -> Vec<(&str, Cow<'_, str>)> {
     let props = node.properties.iter().map(|(k, v)| (k, v));
     let inputs = (node.inputs.iter())
         .filter(|i| i.sources.is_empty())
         .map(|i| (&i.name, &i.value));
+    let scene = |k: &str| {
+        node.name == **field::HOLD_GAME_DATA_HAVE_PLAYED_EVENT && *k == **flow::EVENT_NAME
+    };
     (props.chain(inputs))
-        .filter(|(k, _)| k.contains(&**field::GAME_DATA_NAME))
         .filter_map(|(k, v)| match v {
-            Value::String(s) if !s.is_empty() => Some((k.as_str(), s.as_str())),
+            Value::String(s) if s.is_empty() => None,
+            Value::String(s) if k.contains(&**field::GAME_DATA_NAME) => {
+                Some((k.as_str(), Cow::Borrowed(s.as_str())))
+            }
+            Value::String(s) if scene(k) => Some((k.as_str(), Cow::Owned(played_flag(s)))),
             _ => None,
         })
         .collect()
 }
 
 /// The GameData names `node` reads.
-pub(crate) fn reads(node: &AinbNode) -> impl Iterator<Item = &str> {
+pub(crate) fn reads(node: &AinbNode) -> impl Iterator<Item = Cow<'_, str>> {
     (game_data(node).into_iter())
         .filter(|(k, _)| !writes(&node.name, k))
         .map(|(_, v)| v)
