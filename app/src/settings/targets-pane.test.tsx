@@ -3,6 +3,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -11,6 +12,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { Build } from "@/bindings";
 import { keep } from "@/lib/api";
 import { type FullConfig, full } from "@/lib/config";
+import { dropTargetsDraft, useTargetsEdited } from "@/settings/targets-cards";
 import { TargetsPane } from "@/settings/targets-pane";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
@@ -70,6 +72,7 @@ vi.mock("@/bindings", () => ({
 
 afterEach(() => {
   cleanup();
+  dropTargetsDraft();
   vi.clearAllMocks();
   saving.hold = undefined;
   saving.notes = [];
@@ -410,4 +413,21 @@ test("each card's Copy, Download and Remove are named after its target", () => {
   }
   fireEvent.click(button("Add a Target"));
   expect(button("Remove New Target")).toBeTruthy();
+});
+
+test("the draft outlives the page, and its dot's source follows it", () => {
+  useConfig.setPath("config", config);
+  const edited = renderHook(() => useTargetsEdited());
+  const first = render(<TargetsPane />);
+  expect(edited.result.current).toBe(false);
+  rename("FakeTarget edited");
+  expect(edited.result.current).toBe(true);
+  first.unmount();
+  expect(edited.result.current).toBe(true);
+  render(<TargetsPane />);
+  expect(nameField().value).toBe("FakeTarget edited");
+  fireEvent.click(button("Discard"));
+  fireEvent.click(button("Really discard?"));
+  expect(nameField().value).toBe("FakeTarget");
+  expect(edited.result.current).toBe(false);
 });
