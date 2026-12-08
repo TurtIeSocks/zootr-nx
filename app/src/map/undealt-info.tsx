@@ -37,8 +37,8 @@ export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
       </div>
       <p className="mt-1 text-ink-muted">
         {seeded
-          ? "The installed seed didn't deal this check: a setting leaves it out."
-          : "No seed is installed, so no check has a status."}
+          ? "The run's seed didn't deal this check: a setting leaves it out."
+          : "The run has no seed yet, so no check has a status."}
       </p>
       <p className="mt-1 text-ink-muted">
         <span className="text-ink-faint">Where: </span>

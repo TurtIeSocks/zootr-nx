@@ -1,12 +1,18 @@
 import { NoSeed } from "@/components/no-seed";
 import { CoveredSpoiler } from "@/play/spoiler/spoiler-sheet";
 import { PanelPage } from "@/shell/page-header";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
+import { useRunSeed } from "@/stores/tracked";
 
-/** The installed seed's spoiler, inline in a card the way Checks draws its
- * table, or where to make one when none is installed. */
+/** The open run's seed's spoiler (outside a run, the installed seed's),
+ * inline in a card the way Checks draws its table, or where to make the
+ * seed when there's none. */
 export function SpoilerView() {
-  const id = useSeeds((s) => s.history.installed?.id);
+  const inRun = useRoute((s) => s.run !== null);
+  const seed = useRunSeed();
+  const installed = useSeeds((s) => s.history.installed?.id);
+  const id = inRun ? seed : installed;
   if (id === undefined) return <NoSeed />;
   return (
     <PanelPage>

@@ -134,7 +134,11 @@ const TARGET = { name: "Emu" };
 /** A run on the target the tests use, with its seed when it has one. */
 const run = (state: RunRow["state"], over: Partial<RunRow["run"]> = {}) =>
   runRow(
-    { target: TARGET.name, ...over },
+    {
+      target: TARGET.name,
+      seed: state === "new" ? null : String(seed.id),
+      ...over,
+    },
     { state, seed: state === "new" ? null : seed },
   );
 
@@ -359,10 +363,12 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
   ).toBeNull();
 });
 
-test("the Spoiler tab says so with no seed installed", async () => {
-  open(run("started"), "Spoiler");
+test("the Spoiler tab of a run with no seed says where to make it", async () => {
+  open(run("new"), "Spoiler");
   render(<App />);
-  expect(await screen.findByText("No seed is installed")).toBeTruthy();
+  expect(
+    await screen.findByText("Generate this run's seed on Play first."),
+  ).toBeTruthy();
 });
 
 test("each schema group is an item, marked when it holds changes", () => {

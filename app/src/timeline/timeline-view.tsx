@@ -5,6 +5,7 @@ import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Loading } from "@/components/load-gate";
 import { NoSeed } from "@/components/no-seed";
+import { WhilePlaying } from "@/components/not-playing";
 import { SwitchField } from "@/components/toggle-field";
 import { GotArt } from "@/items/got-art";
 import { call } from "@/lib/api";
@@ -13,8 +14,10 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
+import { useRunSeed } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 import { elapsed, type Line, lay, span } from "@/timeline/layout";
 
@@ -30,9 +33,24 @@ interface Key {
 /** Loads a seed's timeline. */
 const loadTimeline = ({ id }: Key) => call(commands.timeline(id));
 
-/** The Timeline page: the installed seed's checks and area loads in the
- * order they happened, or the seed History opened it on. */
+/** The Timeline page: the open run's checks and area loads in the order
+ * they happened, while it plays. Outside a run, the installed seed's or
+ * the one History opened it on. */
 export function TimelineView() {
+  const run = useRoute((s) => s.run);
+  const seed = useRunSeed();
+  if (run === null) return <OutsideRun />;
+  if (seed === undefined) return <NoSeed />;
+  return (
+    <WhilePlaying>
+      <Timeline id={seed} live />
+    </WhilePlaying>
+  );
+}
+
+/** The timeline outside a run: the seed History opened it on, else the
+ * installed one. */
+function OutsideRun() {
   const [shown] = useShell.usePath("timeline");
   const installed = useSeeds((s) => s.history.installed?.id);
   const id = shown ?? installed;

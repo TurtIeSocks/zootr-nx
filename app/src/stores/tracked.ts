@@ -46,6 +46,13 @@ export function onTracked(load: () => void): () => void {
   };
 }
 
+/** The open run's seed's History id, once it has one. */
+export function useRunSeed(): number | undefined {
+  const run = useRoute((s) => s.run);
+  const seed = useRuns((s) => s.rows.find((r) => r.run.id === run)?.run.seed);
+  return seed ? Number(seed) : undefined;
+}
+
 /** Whether the run open is the one playing. Outside a run, whether any
  * run plays. */
 export function usePlaying(): boolean {

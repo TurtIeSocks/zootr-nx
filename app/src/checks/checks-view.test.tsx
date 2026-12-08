@@ -436,11 +436,13 @@ test("each kind of way gets its own group, and picks offer each kind", async () 
 });
 
 // Last, since it leaves the store without a seed.
-test("with no seed installed, it points to Play", async () => {
+test("with no seed, it points to Play", async () => {
   useChecks.setState({ loaded: true, id: null });
   useRoute.setPath("tab", "Checks");
   render(<ChecksView />);
-  expect(screen.getByText("No seed is installed")).toBeTruthy();
+  expect(
+    screen.getByText("Generate this run's seed on Play first."),
+  ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Go to Play" }));
   expect(useRoute.getState().tab).toBe("Play");
 });
