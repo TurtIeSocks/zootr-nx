@@ -215,6 +215,10 @@ mod tests {
     fn a_set_met_from_a_door_starts_where_that_door_leads_in() {
         use super::super::confirmed::node;
         use crate::rules::rooms::Key;
+        // The book's area nodes resolve through the dump's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let book = Book::load().unwrap();
         let puzzle = |appears_from| Puzzle {
             map: "FakeTemple",
