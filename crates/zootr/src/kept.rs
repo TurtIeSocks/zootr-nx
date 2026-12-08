@@ -2,13 +2,14 @@
 //! never in the repo. A boot plays a copy of one, so a kept save never
 //! changes.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
 use serde::{Deserialize, Serialize};
 
-use crate::config::Config;
+use crate::config::{Config, Target};
 use crate::gamedata::GameData;
 use crate::known::flag;
 use crate::savefile;
@@ -246,6 +247,82 @@ fn copy_file(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The target's shader cache, which it keeps beside the save folder
+/// it's given. A run folder links them to the shared ones, or every run
+/// compiles every shader from nothing.
+const SHADER_CACHE: [&str; 2] = ["pso_archive", "pso_user.tsv"];
+
+/// Link the shader cache beside `target`'s own save folder into the run
+/// folder holding `save`. Pruning a run removes the links, never what
+/// they point to.
+pub fn share_cache(target: &Target, save: &Path) -> Result<()> {
+    let shared = target.save_dir.as_deref().and_then(Path::parent);
+    let (Some(shared), Some(run)) = (shared, save.parent()) else {
+        return Ok(());
+    };
+    link_cache(shared, run)
+}
+
+fn link_cache(shared: &Path, run: &Path) -> Result<()> {
+    for name in SHADER_CACHE {
+        let (from, to) = (shared.join(name), run.join(name));
+        if from.exists() && to.symlink_metadata().is_err() {
+            link(&from, &to).with_context(|| format!("linking {}", to.display()))?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(from, to)
+}
+
+#[cfg(windows)]
+fn link(from: &Path, to: &Path) -> std::io::Result<()> {
+    match from.is_dir() {
+        true => std::os::windows::fs::symlink_dir(from, to),
+        false => std::os::windows::fs::symlink_file(from, to),
+    }
+}
+
+/// Make the save folder `to` the one at `from`. Whatever save `from`
+/// lacks goes: the game keeps writing autosaves into slots `from` never
+/// had, and Continue loads the newest. At `to`'s top level that's its
+/// `slot_NN` folders and `.sav` files, so its other neighbours of the
+/// save stay; below it, everything.
+pub fn restore(from: &Path, to: &Path) -> Result<()> {
+    mirror(from, to, is_save)
+}
+
+fn mirror(from: &Path, to: &Path, prune: fn(&str, bool) -> bool) -> Result<()> {
+    std::fs::create_dir_all(to)?;
+    let mut kept = HashSet::new();
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let dest = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            mirror(&entry.path(), &dest, |_, _| true)?;
+        } else {
+            std::fs::copy(entry.path(), &dest)?;
+        }
+        kept.insert(entry.file_name());
+    }
+    for entry in std::fs::read_dir(to)? {
+        let entry = entry?;
+        let dir = entry.file_type()?.is_dir();
+        let name = entry.file_name();
+        if kept.contains(&name) || !prune(&name.to_string_lossy(), dir) {
+            continue;
+        }
+        match dir {
+            true => std::fs::remove_dir_all(entry.path())?,
+            false => std::fs::remove_file(entry.path())?,
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,5 +471,81 @@ mod tests {
                 .unwrap()
                 .ends_with("saves/kokiri-deck")
         );
+    }
+
+    #[test]
+    fn a_run_shares_the_shader_cache_and_pruning_it_keeps_the_cache() {
+        let dir = scratch::dir("zootr-cache");
+        let (shared, run) = (dir.join("shared"), dir.join("boot").join("run"));
+        std::fs::create_dir_all(shared.join(SHADER_CACHE[0])).unwrap();
+        std::fs::write(shared.join(SHADER_CACHE[0]).join("a.keys"), "k").unwrap();
+        std::fs::write(shared.join(SHADER_CACHE[1]), "t").unwrap();
+        std::fs::create_dir_all(&run).unwrap();
+
+        link_cache(&shared, &run).unwrap();
+        link_cache(&shared, &run).unwrap();
+        assert!(run.join(SHADER_CACHE[0]).join("a.keys").exists());
+        assert_eq!(
+            std::fs::read_to_string(run.join(SHADER_CACHE[1])).unwrap(),
+            "t"
+        );
+
+        crate::logging::keep_newest([run.clone()].into_iter(), 0).unwrap();
+        assert!(!run.exists());
+        assert!(shared.join(SHADER_CACHE[0]).join("a.keys").exists());
+        assert!(shared.join(SHADER_CACHE[1]).exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_restore_into_a_profile_folder_drops_its_stale_slots() {
+        // A kept save holds the slots at its top, and so does the profile
+        // folder a target's save folder names: an autosave left beside
+        // them was what Continue loaded (other machine, 2026-11-17).
+        let root = scratch::dir("zootr-profile");
+        let (kept, saves) = (root.join("kept"), root.join("profile"));
+        let write = |path: PathBuf, text: &str| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write(kept.join("slot_00/progress.sav"), "start");
+        write(kept.join("account.sav"), "account");
+        write(saves.join("slot_00/progress.sav"), "played");
+        write(saves.join("slot_02/progress.sav"), "autosave");
+        write(saves.join("option.sav"), "stray");
+        write(saves.join("cache/keep"), "the target's own");
+        restore(&kept, &saves).unwrap();
+        let read = |rel: &str| std::fs::read_to_string(saves.join(rel)).ok();
+        assert_eq!(read("slot_00/progress.sav").as_deref(), Some("start"));
+        assert_eq!(read("account.sav").as_deref(), Some("account"));
+        assert!(!saves.join("slot_02").exists());
+        assert_eq!(read("option.sav"), None);
+        assert_eq!(read("cache/keep").as_deref(), Some("the target's own"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_restore_drops_autosaves_the_kept_save_never_had() {
+        let root = scratch::dir("zootr-restore");
+        let (kept, saves) = (root.join("kept"), root.join("data"));
+        let write = |path: PathBuf, text: &str| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        write(kept.join("target/save/p/slot_00/progress.sav"), "start");
+        write(saves.join("target/save/p/slot_00/progress.sav"), "played");
+        write(saves.join("target/save/p/slot_03/progress.sav"), "autosave");
+        write(saves.join("target/save/p/stray.sav"), "stray");
+        write(saves.join("containers/keep"), "the target's own");
+        restore(&kept, &saves).unwrap();
+        let read = |rel: &str| std::fs::read_to_string(saves.join(rel)).ok();
+        assert_eq!(
+            read("target/save/p/slot_00/progress.sav").as_deref(),
+            Some("start")
+        );
+        assert!(!saves.join("target/save/p/slot_03").exists());
+        assert_eq!(read("target/save/p/stray.sav"), None);
+        assert_eq!(read("containers/keep").as_deref(), Some("the target's own"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
