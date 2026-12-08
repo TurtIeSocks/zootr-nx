@@ -146,14 +146,6 @@ why = "walk, 21 edges; Wall Crack 12869454506934697528: smash"
 [[link]]
 from = "c"
 to = "ai"
-needs = "always"
-via = "drop"
-why = "confirmed: Link backflips over the low fence by the bomb flower and drops onto the ledge above Dodongo's Cavern where the heart piece sits; the navmesh has no arc into that pocket"
-guess = true
-
-[[link]]
-from = "c"
-to = "ai"
 needs = "bean:18350441421271687772"
 via = "ride"
 why = "the leaf (moving floor 14786437737796557996) slows to 0.1 m/s at its stop near -42.0, 126.3, -25.2; Link steps off; bean plant 14786437737796557996 grows from soil 18350441421271687772"
