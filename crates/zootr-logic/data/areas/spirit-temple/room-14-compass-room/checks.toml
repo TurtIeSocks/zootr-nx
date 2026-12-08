@@ -3,9 +3,11 @@
 [[check]]
 hash = 15633505270333176438
 name = "Spirit Temple 1F Compass Chest"
-needs = "hookshot and flag:#5ecb991c"
-why = "the chest's platform, reached by the Hookshot target in front of it"
+needs = "longshot and flag:#5ecb991c"
+why = "the chest's platform, reached by the hook target in front of it: past the Hookshot's reach from the Triforce ledge, and not caught from the floor under it"
 evidence = [
+    "playtest 2026-12-07, a slot, two runs: five Hookshot shots aimed within 1 degree of the target, from the Triforce ledge (13.8 m, past the Hookshot's 10 m Range) and from two floor spots about 7 m under it; none pulled Link",
+    "guides: the Longshot (raw/ign/spirit-temple.md:184, raw/nintendolife/spirit-temple.md:141, raw/zeldadungeon/spirit-temple.md:144, raw/polygon/spirit-temple.md:95); raw/game8/spirit-temple.md:191 says the Hookshot",
     "game data: Hook Shot Target A 01 (7383882555181293158) at 13.0, 104.3, -61.8, in front of the chest (13.0, 104.8, -63.7)",
     "both references: Hookshot and Zelda's Lullaby",
 ]
