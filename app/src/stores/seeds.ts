@@ -30,7 +30,7 @@ import { count } from "@/lib/format";
 import { type Change, settingsChanges } from "@/lib/settings";
 import { logError, toast } from "@/lib/toast";
 import { useConfig } from "@/stores/config";
-import { saveDraft } from "@/stores/draft";
+import { saveDraft, useDraft } from "@/stores/draft";
 import { once } from "@/stores/once";
 
 /** A step of a generate run, as the New Seed card lists it. */
@@ -63,6 +63,9 @@ export interface Steps {
   ap?: boolean;
   /** What a stop left, in the stop's words. */
   stopped?: string;
+  /** The playthrough it runs for and how its toast words it, where that
+   * isn't a seed being made. */
+  of?: { run: string; working?: string; done?: string };
   /** Why the run failed, for the step list to say. */
   failure?: string;
 }
@@ -169,7 +172,7 @@ export const useGroupDrifted = (name: string) =>
  * that took tens of milliseconds a keystroke. */
 export function useDiffCount(source: Source) {
   const schema = useConfig((s) => s.schema);
-  const config = useConfig((s) => s.config);
+  const config = useDraft((s) => s.config);
   return useMemo(
     () =>
       settingsChanges(schema, source.settings, config.settings).length +
@@ -277,7 +280,7 @@ export const isListed = (ap: boolean) =>
 /** Runs a write, then reads what it changed. Says whether the write
  * worked. A failure is a toast, unless the run's step list is on screen or
  * the caller is `quiet` and says why itself. */
-async function run(action: () => Promise<unknown>, quiet = false) {
+export async function run(action: () => Promise<unknown>, quiet = false) {
   useSeeds.setPath("busy", true);
   lastFailure = undefined;
   try {
@@ -338,7 +341,7 @@ interface Run {
  * beat the channel's last event, so a stop is also told by its words,
  * which `Stopped` in zootr's progress module always starts with. Says
  * whether the run finished rather than stopped. */
-async function stepping(
+export async function stepping(
   send: (steps: Channel<StepEvent>) => Promise<unknown>,
   { total, rebuilt = null, ap }: Run,
 ): Promise<boolean> {

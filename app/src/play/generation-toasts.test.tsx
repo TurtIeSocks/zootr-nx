@@ -4,6 +4,7 @@ import type { StepEvent } from "@/bindings";
 import { toasts } from "@/lib/toast";
 import { GenerateSteps } from "@/play/generate-steps";
 import { GenerationToasts } from "@/play/generation-toasts";
+import { useRoute } from "@/stores/route";
 import { stepped, useSeeds } from "@/stores/seeds";
 
 vi.mock("@/bindings", () => ({
@@ -66,4 +67,49 @@ test("opening the Play page takes the progress toast away", () => {
   expect(toasts()).toHaveLength(1);
   render(<GenerateSteps />);
   expect(toasts()).toEqual([]);
+});
+
+/** A run for a playthrough, worded `of`, that has ended. */
+function ended(of: { run: string; working?: string; done?: string }) {
+  run(false);
+  act(() => {
+    useSeeds.setPath("steps", (s) =>
+      s
+        ? stepped({ ...s, of }, { kind: "end", end: { kind: "done" }, secs: 3 })
+        : s,
+    );
+  });
+}
+
+test("a playthrough's run says its own words while it works and when it's done", () => {
+  run(false);
+  act(() => useSeeds.setPath("steps.of", { run: "r", working: "Starting" }));
+  expect(toasts()[0]?.text).toBe("Starting");
+  act(() => {
+    useSeeds.setPath("steps", (s) =>
+      s
+        ? stepped(
+            { ...s, of: { run: "r", done: "Applied" } },
+            { kind: "end", end: { kind: "done" }, secs: 1 },
+          )
+        : s,
+    );
+    useSeeds.setPath("generating", false);
+  });
+  expect(toasts().map((t) => [t.kind, t.text])).toEqual([
+    ["success", "Applied"],
+  ]);
+});
+
+test("a run with no words for its end leaves no toast", () => {
+  ended({ run: "r", working: "Starting", done: "" });
+  act(() => useSeeds.setPath("generating", false));
+  expect(toasts()).toEqual([]);
+});
+
+test("a playthrough's toast opens that playthrough's Play page", () => {
+  run(false);
+  act(() => useSeeds.setPath("steps.of", { run: "fake-run" }));
+  act(() => toasts()[0]?.onOpen?.());
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "fake-run" });
 });
