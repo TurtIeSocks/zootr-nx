@@ -8,7 +8,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use zootr::config::{Config, Draft};
 use zootr::history::{History, Label};
-use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs};
+use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
@@ -31,6 +31,14 @@ fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> 
 fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     f(&Runs::load()?)
+}
+
+/// The draft `scope` names: the config's, or a run's.
+pub(crate) fn scoped(scope: &Scope, config: &Config) -> anyhow::Result<Draft> {
+    scope.draft(config, || {
+        let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
+        Runs::load()
+    })
 }
 
 /// Every run with its state, target, seed and last play.

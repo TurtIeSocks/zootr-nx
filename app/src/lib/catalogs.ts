@@ -27,7 +27,7 @@ export function usePaletteKey() {
 export async function readPalettes(key: string): Promise<PaletteView[]> {
   const kept = palettes.get(key);
   if (kept) return kept;
-  const read = await call(commands.colorsCatalog());
+  const read = await call(commands.colorsCatalog("Global"));
   palettes.set(key, read);
   return read;
 }
@@ -45,4 +45,4 @@ export function readTracks(): Promise<TrackView[]> {
 
 /** The checks and items a plando can pin, with the current settings. */
 export const readPlando = (): Promise<PlandoOptions> =>
-  call(commands.plandoOptions());
+  call(commands.plandoOptions("Global"));

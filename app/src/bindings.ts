@@ -82,15 +82,16 @@ export const commands = {
 	 */
 	shuffleCommand: () => typedError<string, string>(__TAURI_INVOKE("shuffle_command")),
 	/**
-	 *  What the plando draft can pick from with the current settings, and why
-	 *  the deal refuses it, if it does.
+	 *  What the plando draft of `scope` can pick from with its settings, and
+	 *  why the deal refuses it, if it does.
 	 */
-	plandoOptions: () => typedError<PlandoOptions, string>(__TAURI_INVOKE("plando_options")),
+	plandoOptions: (scope: Scope) => typedError<PlandoOptions, string>(__TAURI_INVOKE("plando_options", { scope })),
 	/**
-	 *  Every palette, and why this dump can't paint one, read with game
-	 *  assets on (without them, none is checked).
+	 *  Every palette, and why this dump can't paint one through the mods of
+	 *  `scope`'s draft, read with game assets on (without them, none is
+	 *  checked).
 	 */
-	colorsCatalog: () => typedError<PaletteView[], string>(__TAURI_INVOKE("colors_catalog")),
+	colorsCatalog: (scope: Scope) => typedError<PaletteView[], string>(__TAURI_INVOKE("colors_catalog", { scope })),
 	/**
 	 *  A Random color for each of `ids` now, so the player can see and tweak
 	 *  it before generating.
@@ -2013,6 +2014,12 @@ export type SavePreset = {
 	label: string,
 	what: string,
 };
+
+export type Scope = 
+/**  The config's draft, what Generate builds with. */
+"Global" | 
+/**  The draft of the run with this id. */
+{ Run: string };
 
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Dungeons";
 

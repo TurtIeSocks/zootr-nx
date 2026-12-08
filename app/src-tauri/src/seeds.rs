@@ -12,6 +12,7 @@ use zootr::config::Config;
 use zootr::generate;
 use zootr::generate::plando::PlandoOptions;
 use zootr::history::{History, Label, Summary};
+use zootr::playthroughs::Scope;
 use zootr::progress;
 use zootr::settings::Settings;
 use zootr::share;
@@ -122,18 +123,15 @@ fn record(
     summary
 }
 
-/// What the plando draft can pick from with the current settings, and why
-/// the deal refuses it, if it does.
+/// What the plando draft of `scope` can pick from with its settings, and
+/// why the deal refuses it, if it does.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn plando_options() -> Res<PlandoOptions> {
+pub(crate) async fn plando_options(scope: Scope) -> Res<PlandoOptions> {
     blocking(move || {
         let config = Config::load()?;
-        generate::plando::options(
-            &romfs(&config)?,
-            &config.draft.settings,
-            &config.draft.place,
-        )
+        let draft = crate::runs::scoped(&scope, &config)?;
+        generate::plando::options(&romfs(&config)?, &draft.settings, &draft.place)
     })
     .await
 }

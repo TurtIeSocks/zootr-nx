@@ -75,7 +75,7 @@ function useOptions(plando: Plando) {
   useEffect(() => {
     let live = true;
     setLoading(true);
-    call(commands.plandoOptions())
+    call(commands.plandoOptions("Global"))
       .then((o) => {
         if (!live) return;
         setOptions(o);
