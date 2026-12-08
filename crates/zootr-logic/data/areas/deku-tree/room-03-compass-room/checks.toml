@@ -41,8 +41,8 @@ evidence = ["as Grass 1"]
 hash = 11368028582977069031
 needs = "jump and break-grass"
 why = "past the pit, through the crawlway the grass behind the Compass Chest hides, then up the vines"
-guess = true
 evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms stop at a 3 m cliff under the chest's ledge, so nothing past the pit is reached without a jump",
     "as the Compass Chest",
     "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): cut the grass behind the chest to reveal a small tunnel, crawl through and climb the vines to the chest",
 ]
