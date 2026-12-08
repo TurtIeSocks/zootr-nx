@@ -256,7 +256,7 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
     /// kept what a respawn set through pushes that moved him elsewhere,
     /// and jumped to it again after a stroke (Mac, 2026-11-18). There the
     /// last push says it, as he goes the way he faces.
-    fn yaw(&self) -> Result<f32> {
+    pub(crate) fn yaw(&self) -> Result<f32> {
         match self.went {
             Some(went) if self.wet || self.sunk => Ok(went),
             _ => self.sense.yaw(),
