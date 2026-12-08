@@ -61,6 +61,26 @@ fn a_run_reports_every_step_in_order() {
     assert_eq!(*began.lock().unwrap(), steps);
 }
 
+/// A seed for the base game (1.0.0) writes its whole mod: every file a
+/// feature names by its 1.1.1 stamp lands on 1.0.0's own.
+#[test]
+fn a_base_game_seed_writes() {
+    let Some(romfs) = crate::game::dev_dump_of(crate::game::Release::V100) else {
+        return;
+    };
+    let dir = scratch::dir("base-game-seed");
+    let settings = crate::settings::favorites::randomizer();
+    generate(
+        &romfs,
+        &dir,
+        7,
+        &settings,
+        &Extras::default(),
+        &Run::silent(),
+    )
+    .unwrap();
+}
+
 #[test]
 fn grants_land_on_top_of_the_intro_skip() {
     let Some(romfs) = crate::game::dev_dump() else {
