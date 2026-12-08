@@ -1,4 +1,4 @@
-# Settled by game data and both references.
+# Settled by game data, the guides and playtests.
 
 # The four pots stand on a ledge at 110 m by the boss door, with no
 # navmesh on it: 5 m over the room's floor at 105 m, and 12 m under the
@@ -7,39 +7,51 @@
 [[check]]
 hash = 15304985273997957319
 name = "Fire Temple 1F Near Boss Pot 1"
-needs = "hover-boots or hookshot"
-why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+needs = "hookshot"
+why = "on a ledge across the lava from the floor Link walks in on: the Hookshot pulls him over to the target's platform, and he climbs from there; the Hover Boots' float falls short"
 evidence = [
     "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
-    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+    "guides: IGN fire-temple.md:324 and Game8 fire-temple.md:215 Hookshot to the right of the boss door and climb to the pots",
+    "playtest 2026-12-07, a slot, adult with the Hover Boots and no Hookshot, walked in by the staircase's left door: six floats from the floor Link reaches toward the pots and the target held level about 2 s (6 to 7 m) and dropped into the lava about 3 m short, the landing spots repeating each time",
+    "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
+    "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
 ]
 
 [[check]]
 hash = 5818975214008540983
 name = "Fire Temple 1F Near Boss Pot 2"
-needs = "hover-boots or hookshot"
-why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+needs = "hookshot"
+why = "on a ledge across the lava from the floor Link walks in on: the Hookshot pulls him over to the target's platform, and he climbs from there; the Hover Boots' float falls short"
 evidence = [
     "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
-    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+    "guides: IGN fire-temple.md:324 and Game8 fire-temple.md:215 Hookshot to the right of the boss door and climb to the pots",
+    "playtest 2026-12-07, a slot, adult with the Hover Boots and no Hookshot, walked in by the staircase's left door: six floats from the floor Link reaches toward the pots and the target held level about 2 s (6 to 7 m) and dropped into the lava about 3 m short, the landing spots repeating each time",
+    "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
+    "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
 ]
 
 [[check]]
 hash = 4888253376140319316
 name = "Fire Temple 1F Near Boss Pot 3"
-needs = "hover-boots or hookshot"
-why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+needs = "hookshot"
+why = "on a ledge across the lava from the floor Link walks in on: the Hookshot pulls him over to the target's platform, and he climbs from there; the Hover Boots' float falls short"
 evidence = [
     "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
-    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+    "guides: IGN fire-temple.md:324 and Game8 fire-temple.md:215 Hookshot to the right of the boss door and climb to the pots",
+    "playtest 2026-12-07, a slot, adult with the Hover Boots and no Hookshot, walked in by the staircase's left door: six floats from the floor Link reaches toward the pots and the target held level about 2 s (6 to 7 m) and dropped into the lava about 3 m short, the landing spots repeating each time",
+    "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
+    "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
 ]
 
 [[check]]
 hash = 15267562180962122590
 name = "Fire Temple 1F Near Boss Pot 4"
-needs = "hover-boots or hookshot"
-why = "on the boss door's ledge, 5 m over the room's floor: the Hover Boots float to it, the Hookshot pulls Link up"
+needs = "hookshot"
+why = "on a ledge across the lava from the floor Link walks in on: the Hookshot pulls him over to the target's platform, and he climbs from there; the Hover Boots' float falls short"
 evidence = [
     "game data: the pot stands at 110 m on a ledge with no navmesh; the nearest floor of its room lies 5 m under it at 105 m",
-    "both references reach the near boss room with the Hover Boots or the Hookshot (Archipelago: Fire Temple Lower to the near boss room needs adult with the Hover Boots or the Hookshot; Ship: the near boss room's target ledge, RR_FIRE_TEMPLE_NEAR_BOSS_TARGET, with the Hookshot or the Hover Boots)",
+    "guides: IGN fire-temple.md:324 and Game8 fire-temple.md:215 Hookshot to the right of the boss door and climb to the pots",
+    "playtest 2026-12-07, a slot, adult with the Hover Boots and no Hookshot, walked in by the staircase's left door: six floats from the floor Link reaches toward the pots and the target held level about 2 s (6 to 7 m) and dropped into the lava about 3 m short, the landing spots repeating each time",
+    "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
+    "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
 ]
