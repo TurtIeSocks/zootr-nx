@@ -1,4 +1,4 @@
-# Settled by game data and the guides.
+# Settled by playtest, game data and the guides.
 
 # The north door to the maze's catwalk, on the rim walkway, unlocks once
 # the statue is cleared.
@@ -35,3 +35,14 @@ evidence = [
     "guides (raw/ign/gerudo-training-ground.md:116, raw/zeldadungeon/gerudo-training-ground.md:91): in from the walkway's door, Link drops down below and shoots the eye over the door to the hammer room",
     "game data: the walkway (y 105.98) is 8 m over the ring floor (y 97.98); the drop limit in player/limits.toml is 5 m (LargeLandHeight 5), the deepest drop without a hard landing",
 ]
+
+# The Scarecrow on the rim walkway: the Hookshot reaches him from the ring
+# floor once his song calls him. Only a shortcut: the walkway's doors lead
+# round to the same floor.
+[[link]]
+to = "b"
+to-at = "-2.4,105.98,-63"
+needs = "scarecrow"
+via = "longshot"
+why = "the Scarecrow's Song calls him over the walkway, and the Hookshot reaches him from the ring floor"
+evidence = ["playtest 2026-12-08, the maintainer: Pierre can be reached with the Hookshot, purely a timesaver, since Link can go round and come back in by the walkway's door"]

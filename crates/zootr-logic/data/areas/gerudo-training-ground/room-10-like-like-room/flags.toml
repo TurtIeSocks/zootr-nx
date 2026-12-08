@@ -1,0 +1,16 @@
+# Settled by playtest.
+
+[[flag]]
+hash = 0x108dfa5a
+name = "Gerudo Training Ground Room10 Eye Switch TBox"
+needs = "shoot"
+why = "an eye switch: an arrow or a seed hits it"
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch"]
+
+[[flag]]
+hash = 0xdb00f008
+name = "Gerudo Training Ground Dungeon Room10 Defeat Enemy"
+needs = "defeat"
+why = "the Heavy Block Second Chest appears once the Like Likes are beaten"
+defeats = [304378747580028585, 12262601019028426350, 16135855386590131258]
+evidence = ["playtest 2026-12-08, the maintainer: the Heavy Block Second Chest needs kill-like-like"]

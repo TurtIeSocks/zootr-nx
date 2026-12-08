@@ -1,11 +1,20 @@
-# Settled by game data.
+# Settled by playtest and game data.
 
+[[flag]]
+hash = 0x85ec522f
+name = "Gerudo Training Ground Dungeon Room03 Defeat Enemy"
+needs = "defeat"
+why = "the Before Heavy Block Chest appears once the room's Wolfos are beaten: kill-wolfos, nothing more"
+defeats = [1701254371889731661, 5116560407848715706, 6658667009361842063, 8496709525513812147, 8956991345055770591, 9823233588499794409, 16971004441720339738, 17216215487921589389]
+evidence = ["playtest 2026-12-08, the maintainer"]
+
+# The eye switch over the door to the Like Like room.
 [[flag]]
 hash = 0x9961be86
 name = "Gerudo Training Ground Dungeon Room03 Step Switch"
-needs = "lens and projectile"
-why = "an eye switch only the Lens shows, then a shot"
+needs = "shoot"
+why = "an eye switch: an arrow or a seed hits it, with no Lens asked"
 evidence = [
+    "playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets",
     "game data: Eye Switch Glass Truth A 02 (10731754838093134223) at -47.3, 109.2, -110.6, behind Gerudo Glass Truth A 02 (11844376349297631037 at -47.3, 107.9, -110.1); room 3's graph (Room_03_Prefab_5a95) sets #9961be86, which opens the door to the Like Like room",
-    "both references gate the Like Like side on the Lens of Truth",
 ]

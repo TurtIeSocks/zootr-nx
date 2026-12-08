@@ -202,21 +202,49 @@ gerudo-fortress	map-adult: check 4589862650167016326	looser	events
 gerudo-fortress	map-adult: check 7637566006997697590	looser	events
 gerudo-fortress	map-adult: check 8713486340033920524	looser	events
 gerudo-fortress	map-adult: check 9362225887419425752	looser	reach
+gerudo-training-ground	room-00-entrance: check 11182647876438515984	match	-
+gerudo-training-ground	room-00-entrance: check 2436665354602612279	match	-
+gerudo-training-ground	room-00-entrance: flag #34525d96	looser	enemies
+gerudo-training-ground	room-01-stalfos-room: flag #d8bd9906	match	-
+gerudo-training-ground	room-02-boulder-room: link to 1 by Jump	match	-
+gerudo-training-ground	room-02-boulder-room: link to 1 by Walk	match	-
 gerudo-training-ground	room-02-boulder-room: link to 3 by Hover	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Jump	looser	reach
 gerudo-training-ground	room-02-boulder-room: link to 3 by Walk	looser	reach
-gerudo-training-ground	room-03-wolfos-room: flag #9961be86	looser	hazards
+gerudo-training-ground	room-02-boulder-room: link to 3c by Walk	looser	reach
+gerudo-training-ground	room-03-wolfos-room: flag #85ec522f	match	-
+gerudo-training-ground	room-03-wolfos-room: flag #9961be86	looser	enemies
+gerudo-training-ground	room-03-wolfos-room: link from c to 2 by Walk	looser	reach
+gerudo-training-ground	room-03-wolfos-room: link to 10 by Jump	match	-
+gerudo-training-ground	room-03-wolfos-room: link to 10 by Walk	match	-
+gerudo-training-ground	room-03-wolfos-room: link to 2 by Hover	looser	reach
+gerudo-training-ground	room-03-wolfos-room: link to 2 by Jump	looser	reach
+gerudo-training-ground	room-03-wolfos-room: link to 2 by Walk	looser	reach
+gerudo-training-ground	room-04-statue-room: check 11563468890171962383	match	-
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
+gerudo-training-ground	room-04-statue-room: link to 4b by Longshot	stricter	reach
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
-gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	blocks
-gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	songs
+gerudo-training-ground	room-05-hammer-room: flag #88cc699c	match	-
+gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	enemies
+gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	reach
 gerudo-training-ground	room-07-dinolfos-room: flag #1c7725f8	match	-
 gerudo-training-ground	room-07-dinolfos-room: link to 6 by Walk	looser	flags
+gerudo-training-ground	room-08-central-maze: check 10696620323243142689	match	-
+gerudo-training-ground	room-08-central-maze: check 10743352138513225188	match	-
+gerudo-training-ground	room-08-central-maze: check 4320448574091221496	looser	hazards
+gerudo-training-ground	room-08-central-maze: check 8186301369655588602	match	-
+gerudo-training-ground	room-08-central-maze: check 9911316961118170383	match	-
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Jump	looser	flags
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Walk	looser	flags
 gerudo-training-ground	room-09-underwater-room: check 3717705376223508790	looser	songs
-gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	looser	blocks
+gerudo-training-ground	room-10-like-like-room: check 11754783663699171680	match	-
+gerudo-training-ground	room-10-like-like-room: check 3750231902048775592	looser	blocks
+gerudo-training-ground	room-10-like-like-room: check 5329807728555596183	match	-
+gerudo-training-ground	room-10-like-like-room: check 6897789835137994741	match	-
+gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	match	-
+gerudo-training-ground	room-10-like-like-room: flag #108dfa5a	looser	enemies
+gerudo-training-ground	room-10-like-like-room: flag #db00f008	match	-
 gerudo-valley	map-adult: check 13612880783193811229	looser	blocks
 goron-city	map-adult: check 4402942101476009858	looser	blocks
 goron-city	map-adult: link to 1c by Hover	looser	geometry

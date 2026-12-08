@@ -12,3 +12,15 @@ key = "b"
 at = "-25.9,105.98,-82.4"
 why = "the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on"
 evidence = ["logic explain: face at -25.9,105.98,-82.4 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 6126832166241244381, with walk arcs to the ledge and through the door"]
+
+# The Boulder Room's north door, walled in by fire on the Boulder Room's
+# side: the strip of floor between the door's two shutter leaves stands
+# for it.
+[[part]]
+key = "c"
+at = "-47.4,103.99,-65.0"
+why = "the strip of floor between the Boulder Room north door's two shutter leaves, where Link stands inside the fire walls"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Boulder Room's north door stands inside fire walls on all sides, and Link hookshots over them",
+    "logic explain: face 1275 at -47.4, 103.99, -65.0 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 10001376845054106600",
+]

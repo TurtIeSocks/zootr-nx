@@ -1,0 +1,16 @@
+# Settled by playtest.
+
+# The left chest is hidden until the Lens of Truth shows it (or Pro's No
+# Lens of Truth, which the word folds in).
+[[check]]
+hash = 11182647876438515984
+needs = "lens"
+why = "the chest shows only through the Lens of Truth"
+evidence = ["playtest 2026-12-08, the maintainer"]
+
+# The right chest appears once the eye switch over the door is shot.
+[[check]]
+hash = 2436665354602612279
+needs = "flag:#34525d96"
+why = "the chest appears once the lobby's eye switch is shot"
+evidence = ["playtest 2026-12-08, the maintainer"]

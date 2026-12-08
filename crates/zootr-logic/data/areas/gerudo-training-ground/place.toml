@@ -2,24 +2,25 @@ name = "Gerudo Training Ground"
 derived = true
 rooms = "gerudo-training-ground"
 
-# Nine locks, all inside the central maze (room 8), met one after another
-# on its single path, so each maze chest counts the locks before it, as in
-# Ship's route: the first path chest 4, the second 6, the third 7, the
-# Ice Arrows chest 9. The two key chests high above the maze are the
-# hidden ceiling chest (3) and the one by the scarecrow (0), and which is
-# which is a guess, so both count 3. The maze's right side counts 0: its
-# rule takes the lava room's way with the Song of Time, the vanilla way
-# to the ninth key. The other six key chests (rooms 1, 4, 5, 7, 9, 10)
-# lie behind no lock.
+# Nine locks, all inside the central maze (room 8). The counts are the
+# maintainer's, played on 2026-12-08: the maze path's chests take 2, 4, 5
+# and 7 keys, the hidden ceiling chest 1 (with the Lens), and the maze's
+# right side 2. The right side also opens from the lava room's west door
+# with no key, which a key count can't say: it counts the 2 of the way in
+# from the lobby. The chest by the scarecrow, over the maze, is reached by
+# the statue room's catwalk and takes none. The other six key chests
+# (rooms 1, 4, 5, 7, 9, 10) lie behind no lock.
 [keys]
 keys = 0
 checks = [
-    { hash = 10696620323243142689, keys = 4 },
-    { hash = 8186301369655588602, keys = 6 },
-    { hash = 10743352138513225188, keys = 7 },
-    { hash = 1941083939696166170, keys = 9 },
-    { hash = 4320448574091221496, keys = 3 },
-    { hash = 9911316961118170383, keys = 3 },
+    { hash = 10696620323243142689, keys = 2 },
+    { hash = 8186301369655588602, keys = 4 },
+    { hash = 10743352138513225188, keys = 5 },
+    { hash = 1941083939696166170, keys = 7 },
+    { hash = 4320448574091221496, keys = 1 },
+    { hash = 196331300747102419, keys = 2 },
+    { hash = 11683433230229591151, keys = 2 },
+    { hash = 1883068192328530224, keys = 2 },
 ]
 
 # The Boulder Room (2) lies between the Stalfos Room (1) and the Wolfos

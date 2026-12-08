@@ -1,0 +1,9 @@
+# Settled by playtest.
+
+[[flag]]
+hash = 0xd8bd9906
+name = "Gerudo Training Ground Dungeon Room01 Defeat Enemy A"
+needs = "defeat"
+why = "the Stalfos Chest appears once the room's Stalfos are beaten: kill-stalfos, nothing more"
+defeats = [7021046199117902786, 12275608568214173935, 12579840899936310700, 18162474085756963459]
+evidence = ["playtest 2026-12-08, the maintainer"]
