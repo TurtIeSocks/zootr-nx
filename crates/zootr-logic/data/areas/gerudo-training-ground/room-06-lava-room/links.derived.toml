@@ -71,10 +71,3 @@ to = 8
 needs = "always"
 via = "walk"
 why = "walk, 1 edges"
-
-[[link]]
-from = "d"
-to = "b"
-needs = "hookshot"
-via = "hookshot"
-why = "confirmed: from the west ledge to the upper ledge on a hookshot target"

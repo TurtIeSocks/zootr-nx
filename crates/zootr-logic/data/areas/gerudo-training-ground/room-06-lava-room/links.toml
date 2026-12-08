@@ -38,13 +38,11 @@ via = "drop"
 why = "from the west ledge down to the lava room's floor"
 evidence = ["both references: Central Maze Right to Lava Room free (Ship true; Archipelago True)"]
 
-[[link]]
-from = "30.2,98.00,-45.9"
-to = "43.8,97.74,-68.7"
-needs = "hookshot"
-via = "hookshot"
-why = "from the west ledge to the upper ledge on a hookshot target"
-evidence = ["both references: Central Maze Right to the Hammer Room's ledge on the Hookshot (Ship LAVA_ROOM_UPPER_LEDGE on CanUse(RG_HOOKSHOT); Archipelago Central Maze Right to Hammer Room on can_use(Hookshot))"]
+# No hookshot hop from the west ledge to the upper ledge, though both
+# references keep the original's (Ship LAVA_ROOM_UPPER_LEDGE, Archipelago
+# Central Maze Right): the upper ledge's target is 24.5 m off and no
+# other within the Hookshot's 10 m (game data), and a playtest
+# (2026-12-07) aimed at three from the ledge and was pulled to none.
 
 # The underwater room's door opens on the lava room's five silver rupees.
 [[link]]
