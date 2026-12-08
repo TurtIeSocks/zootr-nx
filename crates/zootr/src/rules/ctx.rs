@@ -24,7 +24,7 @@ pub struct Ctx {
     pub lines: crate::progressive::Lines,
     /// Toggles that are on.
     pub on: BTreeSet<String>,
-    /// For what's rolled per seed, like shop prices.
+    /// The seed prices roll on ([`NewGame::prices_seed`]).
     pub seed: u64,
     /// What each seller's checks ask, rolled from `seed`.
     pub prices: crate::prices::Pricing,
@@ -70,7 +70,7 @@ impl Ctx {
             progressive: new_game.progressive,
             lines: crate::progressive::Lines::of(new_game),
             on: crate::settings::valued(&new_game.on),
-            seed: new_game.seed,
+            seed: new_game.prices_seed,
             prices: new_game.prices,
             keys: new_game.key_modes(),
             open: BTreeSet::new(),

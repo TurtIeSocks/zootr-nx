@@ -400,9 +400,8 @@ pub fn write(
             item: item_pack(romfs, item, new_game)?,
             price: Some(
                 new_game
-                    .prices
-                    .shops
-                    .of(new_game.seed, slot.hash(), slot.vanilla),
+                    .asking(new_game.prices.shops)
+                    .of(slot.hash(), slot.vanilla),
             ),
             stand: Stand::Shelf {
                 turn: slot.rotate.unwrap_or_default(),
@@ -841,11 +840,11 @@ mod tests {
         let price_param = param(&component(&table, PRICE).unwrap());
         assert_eq!(
             price_param.get(BUYING.get()),
-            Some(&Byml::I32(new_game.prices.shops.of(
-                new_game.seed,
-                goron.hash(),
-                goron.vanilla
-            )))
+            Some(&Byml::I32(
+                new_game
+                    .asking(new_game.prices.shops)
+                    .of(goron.hash(), goron.vanilla)
+            ))
         );
         assert!(component(&table, PUT_IN_POUCH).is_some());
 

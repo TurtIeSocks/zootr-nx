@@ -455,6 +455,8 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
         seed,
+        // The world's rules read prices rolled on the export's seed.
+        prices_seed: if extras.ap.is_some() { 0 } else { seed },
         spawn: extras.spawn.clone(),
         door_pins: extras.doors.clone(),
         random_age,
@@ -610,6 +612,24 @@ mod tests {
     fn the_new_game_carries_its_seed() {
         let game = new_game(&Settings::new(), &Extras::default(), 4242).unwrap();
         assert_eq!(game.seed, 4242);
+        assert_eq!(game.prices_seed, 4242);
+    }
+
+    /// The world's rules read prices rolled on the export's seed, so an
+    /// Archipelago seed asks those, whatever its own seed.
+    #[test]
+    fn an_archipelago_seed_rolls_prices_on_the_export_s_seed() {
+        let ap: crate::ap::ApSeed = serde_json::from_value(serde_json::json!({
+            "world_version": "0.0.0",
+            "settings": {},
+            "seed": 4242,
+            "slot": "FakeSlot",
+            "player": 1,
+            "placements": {},
+        }))
+        .unwrap();
+        let game = new_game(&Settings::new(), &Extras::ap(ap), 4242).unwrap();
+        assert_eq!((game.seed, game.prices_seed), (4242, 0));
     }
 
     #[test]
