@@ -89,6 +89,7 @@ pub mod kept;
 pub mod key_rooms;
 pub mod key_tints;
 pub mod keys;
+pub mod report_bundle;
 pub mod rocs_feather;
 mod songbook;
 mod znx_menu;
