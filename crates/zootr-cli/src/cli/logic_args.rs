@@ -147,6 +147,10 @@ pub(super) enum LogicCommand {
         /// build's derived entries and scored apart. Only read.
         #[arg(long, value_name = "DIR")]
         held_out: Option<std::path::PathBuf>,
+        /// Only the hand entries the maintainer verified by playtest
+        /// (evidence `playtest <date>, the maintainer`).
+        #[arg(long)]
+        maintainer_verified: bool,
     },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.

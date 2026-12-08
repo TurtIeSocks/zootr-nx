@@ -401,10 +401,17 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             let counts: Vec<String> = count.iter().map(|(k, n)| format!("{n} {k}")).collect();
             println!("{} gate-ages: {}", found.len(), counts.join(", "));
         }
-        LogicCommand::Benchmark { place, held_out } => {
+        LogicCommand::Benchmark {
+            place,
+            held_out,
+            maintainer_verified,
+        } => {
             let book = crate::rules::Book::load()?;
             let ctx = logic::benchmark::ctx(romfs)?;
-            let rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
+            let mut rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
+            if maintainer_verified {
+                rows.retain(|r| r.label == logic::benchmark::Label::Verified);
+            }
             print!("{}", logic::benchmark::report(&rows));
             if let Some(dir) = held_out {
                 let held =

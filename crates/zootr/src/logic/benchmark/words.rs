@@ -9,6 +9,8 @@ use crate::rules::Expr;
 /// How strong a hand entry is as a label, from its evidence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Label {
+    /// A line is a playtest the maintainer verified by hand.
+    Verified,
     /// A line is a playtest or play.
     Play,
     /// No play, and a line is game data.
@@ -20,10 +22,17 @@ pub enum Label {
 }
 
 impl Label {
-    pub const ALL: [Label; 4] = [Label::Play, Label::Data, Label::Refs, Label::Other];
+    pub const ALL: [Label; 5] = [
+        Label::Verified,
+        Label::Play,
+        Label::Data,
+        Label::Refs,
+        Label::Other,
+    ];
 
     pub fn word(self) -> &'static str {
         match self {
+            Label::Verified => "verified",
             Label::Play => "play",
             Label::Data => "data",
             Label::Refs => "refs",
@@ -35,7 +44,9 @@ impl Label {
     pub fn of(evidence: &[String]) -> Label {
         let lines: Vec<String> = evidence.iter().map(|l| l.trim().to_lowercase()).collect();
         let any = |f: fn(&str) -> bool| lines.iter().any(|l| f(l));
-        if any(play) {
+        if any(verified) {
+            Label::Verified
+        } else if any(play) {
             Label::Play
         } else if any(data) {
             Label::Data
@@ -54,6 +65,11 @@ fn play(line: &str) -> bool {
         || line.starts_with("live 20")
         || line.contains("playtest 20")
         || line.contains("playtest (20")
+}
+
+/// A playtest the maintainer verified: `playtest 2026-12-08, the maintainer`.
+fn verified(line: &str) -> bool {
+    play(line) && line.contains("the maintainer")
 }
 
 /// A line from the game's data, read directly or through a tool on it.
@@ -187,6 +203,8 @@ mod tests {
         let guide = "guide (raw/fake/fake-temple.md:12): take the left door";
         assert_eq!(Label::of(&lines(&[guide])), Label::Other);
         assert_eq!(Label::of(&[]), Label::Other);
+        let verified = "playtest 2026-12-08, the maintainer: the fake ledge needs the Hookshot";
+        assert_eq!(Label::of(&lines(&[play_line, verified])), Label::Verified);
     }
 
     #[test]
