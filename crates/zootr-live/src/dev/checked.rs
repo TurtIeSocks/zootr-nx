@@ -1,6 +1,7 @@
 //! `zootr dev checked`: whether the running game has a placement's check
 //! marked.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use anyhow::Result;
@@ -64,6 +65,15 @@ impl<M: live::Memory> Dev<M> {
             })
         };
         hashes.iter().copied().map(checked).collect()
+    }
+
+    /// Of `hashes`, those whose check is marked now, by [`Dev::checks`].
+    pub fn taken(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<BTreeSet<u64>> {
+        let checked = self.checks(romfs, gd, hashes)?;
+        Ok((hashes.iter().zip(checked))
+            .filter(|(_, c)| *c == Checked::Is(true))
+            .map(|(&h, _)| h)
+            .collect())
     }
 }
 

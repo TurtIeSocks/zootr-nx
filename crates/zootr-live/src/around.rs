@@ -3,7 +3,7 @@
 //! rolling Goron or a dropped item isn't where this says. [`surveyed`]
 //! answers from the placements, the navmesh and the live actors at once.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::f32::consts::{PI, TAU};
 use std::fmt;
 use std::path::Path;
@@ -167,6 +167,9 @@ pub struct Thing {
     /// A live actor's model hidden: by `dev hide`, or by the game.
     #[serde(skip_serializing_if = "shown")]
     pub hidden: Hidden,
+    /// Its check is marked: a pickup taken, though its actor may stay.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub taken: bool,
 }
 
 fn shown(hidden: &Hidden) -> bool {
@@ -180,6 +183,20 @@ pub struct Things {
     pub things: Vec<Thing>,
     pub left: usize,
     pub carried: usize,
+}
+
+impl Things {
+    /// The placements' hashes, as listed.
+    pub fn hashes(&self) -> Vec<u64> {
+        self.things.iter().filter_map(|t| t.hash).collect()
+    }
+
+    /// Mark each thing whose hash is `taken`.
+    pub fn mark(&mut self, taken: &BTreeSet<u64>) {
+        for t in &mut self.things {
+            t.taken = t.hash.is_some_and(|h| taken.contains(&h));
+        }
+    }
 }
 
 /// Of `placed` and the `live` actors, what Link can see or touch within
@@ -209,6 +226,7 @@ pub fn things(
             hour,
             from: actor.map_or(Source::Placed, |_| Source::Live),
             hidden: actor.map_or(Hidden::Shown, |a| a.hidden),
+            taken: false,
         }
     };
     let from_map = (placed.into_iter())
@@ -330,6 +348,9 @@ impl fmt::Display for Thing {
         )?;
         scene::rise(f, self.height)?;
         write!(f, ", {from}")?;
+        if self.taken {
+            write!(f, ", taken")?;
+        }
         match self.hidden.words() {
             Some(words) => write!(f, ", {words}"),
             None => Ok(()),
@@ -475,6 +496,32 @@ mod tests {
         assert_eq!(json["hash"], 8);
         assert!(json.get("hidden").is_none());
         assert_eq!((things.left, things.carried), (0, 0));
+    }
+
+    /// A silver rupee already taken still listed as live (2026-12-07):
+    /// a thing whose check is marked says so, live or placed.
+    #[test]
+    fn a_thing_whose_check_is_taken_says_so() {
+        let placed = vec![
+            hashed("Obj_FakeRupeeToken", 7, [0.0, 0.0, 4.0]),
+            hashed("Obj_FakeRupeeToken", 8, [0.0, 0.0, 6.0]),
+        ];
+        let actors = vec![live("Obj_FakeRupeeToken", Some(7), [0.0, 0.0, 4.0])];
+        let mut things = things(placed, actors, HERE, 0.0, 15.0, MOST);
+        assert_eq!(things.hashes(), [7, 8]);
+        things.mark(&[7].into());
+        let said: Vec<String> = things.things.iter().map(Thing::to_string).collect();
+        assert_eq!(
+            said,
+            [
+                "12:00  Obj_FakeRupeeToken 7 4.0 m, live, taken",
+                "12:00  Obj_FakeRupeeToken 8 6.0 m, placed",
+            ]
+        );
+        let json = serde_json::to_value(&things.things[0]).unwrap();
+        assert_eq!(json["taken"], true);
+        let json = serde_json::to_value(&things.things[1]).unwrap();
+        assert!(json.get("taken").is_none());
     }
 
     /// Link's house: what he carries and his fairy go with him, and a

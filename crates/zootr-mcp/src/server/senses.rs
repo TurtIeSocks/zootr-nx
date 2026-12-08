@@ -56,7 +56,7 @@ pub struct Finding {
 #[tool_router(router = senses, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now. Live things load only near Link: warp beside a spot before reading what stands there."
+        description = "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now, and `taken` where its check is marked (a taken pickup's actor can stay). Live things load only near Link: warp beside a spot before reading what stands there."
     )]
     async fn around(
         &self,
@@ -68,7 +68,12 @@ impl Server {
         };
         let verb = |game: Reached, _: &Runner, radius| {
             let (romfs, dump) = game.reader.files();
-            let surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
+            let mut surveyed = around::surveyed(game.dev, romfs, dump, radius)?;
+            // A pickup's actor can stay once it is taken: its check says.
+            let things = &mut surveyed.things;
+            if let Ok(taken) = game.dev.taken(romfs, game.gd, &things.hashes()) {
+                things.mark(&taken);
+            }
             Ok(told(
                 true,
                 "surveyed",
@@ -93,7 +98,7 @@ impl Server {
     }
 
     #[tool(
-        description = "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances; a placement's hash finds that one placement), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more."
+        description = "The exact names the other tools take, from part of one: kind item (what a start gives), place (the map spots warp takes, MAP/SPOT), thing (the placements of Link's map, with their hashes and distances; a placement's hash finds that one placement; `taken` where its check is marked), flag (the GameData names read and warp's hold take) or event (the events play starts). Best first: the exact name, then names holding the text (shortest first), then near misses; things within each of those nearest Link first. At most 20, and how many more."
     )]
     async fn find(
         &self,
@@ -116,7 +121,11 @@ impl Server {
                 find::Kind::Thing => Some(find::Here::read(game.dev, romfs)?),
                 _ => None,
             };
-            Ok(found(&find::find(romfs, &text, kind, here.as_ref())?))
+            let mut hits = find::find(romfs, &text, kind, here.as_ref())?;
+            if let Ok(taken) = game.dev.taken(romfs, game.gd, &hits.hashes()) {
+                hits.mark(&taken);
+            }
+            Ok(found(&hits))
         };
         self.played(FIND, finding, &context, ready, verb).await
     }
@@ -362,6 +371,7 @@ mod tests {
             hour: 12,
             from: Source::Placed,
             hidden: Hidden::Shown,
+            taken: true,
         };
         let surveyed = Surveyed {
             map: "FakeHill_Child".into(),
@@ -383,6 +393,7 @@ mod tests {
             HASH.to_string(),
             "{said}"
         );
+        assert_eq!(said["evidence"]["things"][0]["taken"], true);
         assert_eq!(
             said["why"],
             "1 things and 0 ground lines within 8 m of Link in FakeHill_Child"
@@ -403,6 +414,7 @@ mod tests {
             kind: Kind::Thing,
             hash: Some(HASH),
             distance: Some(2.0),
+            taken: false,
         };
         let said = found(&made(vec![hit])).result();
         let said = said.structured_content.unwrap();
