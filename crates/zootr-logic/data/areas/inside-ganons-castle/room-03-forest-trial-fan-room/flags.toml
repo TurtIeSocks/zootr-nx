@@ -1,0 +1,16 @@
+# Settled by game data and the guides.
+
+# Derive reads the Silver Rupee Counter as `silver-rupees`, always, and
+# keeps the fan room in one part: as the castle's other trials, the
+# rupees' own needs are written here.
+[[flag]]
+hash = 0x04e5dca5
+name = "Inside Ganon Castle Dungeon Room03 Silver Rupee"
+needs = "song-of-time and hover-boots and longshot"
+why = "one rupee sits on the Song of Time block's spot, the far platforms are crossed on the wind in the Hover Boots, and one hangs over a Hookshot target a floor switch raises"
+guess = true
+evidence = [
+    "game data: the counter 16682450164085901568 links five Rupee Token Silvers: 7597206279643935976 at 36.0, 103.5, 32.4 over Song Of Time Block A 01 11362469908826992779 (36.0, 100.4, 32.5); 8097387562381544300 at 41.9, 105.5, 40.8 over Extending Platform A 01 5390936718397577672 (42.0, 100.9, 40.8) and Hook Shot Target A 09 13035196076992852431 (42.2, 100.8, 41.2), raised by Step Switch A 01 7606689984675378176 (46.3, 99.0, 50.0); the rest at 42.0, 100.9, 52.7, 39.1, 103.1, 57.6 and 31.9, 101.5, 46.6, over Abyss A 01 (37.3, 80.5, 44.6)",
+    "guides: the Song of Time block, the Hover Boots on the wind, the floor switch and a Longshot target (raw/ign/ganons-castle.md:85-91; raw/game8/ganons-castle.md:144-176; raw/zeldadungeon/ganons-castle.md:65-66); Game8 names the Longshot, IGN and Zelda Dungeon the target alone",
+    "Ship asks less, for the original game's room: the rupees on the adult or the Hookshot (LOGIC_GANONS_CASTLE_SILVER_FOREST), the way back on the Longshot or the Hover Boots",
+]

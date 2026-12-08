@@ -1,0 +1,14 @@
+# Settled by game data and the guides.
+
+# The key lies in a coffin under a web, which burns when Link lights the
+# coffin's candlestick. Derive reads the key as in reach from its room.
+[[check]]
+hash = 17649154319341333603
+needs = "sticks or fire"
+why = "in a webbed coffin that opens when Link lights its candlestick: a Deku Stick carried from a lit torch, or Din's Fire"
+guess = true
+evidence = [
+    "game data: Dungeon Small Key 17649154319341333603 at -62.3, 100.9, -18.5, inside five Air Wall Enemy Nav Mesh Cut walls (the coffin), with Well Candle Stick A 03 10206509490298419683 at -61.9, 100.4, -18.5 on it; lit Candle Stick A 01s stand at -62.6, -16.6 and -62.6, -20.4",
+    "guides: burn the web with a Deku Stick or Din's Fire (raw/ign/bottom-of-the-well.md:173; raw/polygon/bottom-of-the-well.md:73; raw/nintendolife/bottom-of-the-well.md:99; raw/game8/bottom-of-the-well.md:239)",
+    "Ship: the Freestanding Key on a fire source with a torch, or the Bow (RR_BOTW_CRYPT)",
+]

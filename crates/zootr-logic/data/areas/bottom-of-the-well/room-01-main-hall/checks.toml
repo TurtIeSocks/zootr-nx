@@ -153,3 +153,52 @@ evidence = [
     "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
     "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
 ]
+
+# The pots inside the fake walls, as the chests beside them. Derive puts
+# them in the hall: the navmesh runs on through the Glass Truth walls, and
+# none stands between each pot and its nearest floor.
+[[check]]
+hash = 2443543311722520559
+needs = "lens"
+why = "inside the middle's fake walls, beside the Center Skulltula Chest"
+guess = true
+evidence = [
+    "game data: Pot A 08 at 11.5, 100.0, -13.8, 2.7 m from the Center Skulltula Chest (12.0, 100, -11.1); Glass Truth A 03 (14.0, -4.5), A 34 (14.0, -18.5), A 02 (0, -6.2) and A 10 (0, -18.5) stand round them",
+    "guides: the middle is behind the fake walls, seen with the Lens (raw/ign/bottom-of-the-well.md:127-129; raw/game8/bottom-of-the-well.md:182)",
+    "both references put the middle behind the Lens (Ship: RR_BOTW_MIDDLE on RT_LENS_BOTW or the Lens)",
+]
+
+[[check]]
+hash = 2092886772595448761
+needs = "lens"
+why = "inside the middle's fake walls, beside the Center Skulltula Chest"
+guess = true
+evidence = [
+    "game data: Pot A 08 at 12.3, 100.0, -12.8, 1.7 m from the Center Skulltula Chest (12.0, 100, -11.1); Glass Truth A 03 (14.0, -4.5), A 34 (14.0, -18.5), A 02 (0, -6.2) and A 10 (0, -18.5) stand round them",
+    "guides: the middle is behind the fake walls, seen with the Lens (raw/ign/bottom-of-the-well.md:127-129; raw/game8/bottom-of-the-well.md:182)",
+    "both references put the middle behind the Lens (Ship: RR_BOTW_MIDDLE on RT_LENS_BOTW or the Lens)",
+]
+
+# The west inner room's first two pots stand in its cell (room 5) beside
+# Pot 3, which derive puts there; derive gave these two to the hall.
+[[check]]
+hash = 14099813182838914319
+needs = "lens"
+why = "in the west inner room's cell, behind its fake wall, as the hall's link into room 5 asks"
+guess = true
+evidence = [
+    "game data: Pot A 08 at -13.6, 100.0, -30.7, 2.1 m from West Inner Room Pot 3 (-11.5, 100.0, -30.5), which derive places in room 5; Glass Truth A 07 (-13.0, -18.5), A 06 (-23.5, -37.5) and A 08 (-26.6, -37.0) stand by the cell",
+    "the hall's hand link into room 5 asks for the Lens (room-01-main-hall/links.toml, three playtests found no way on foot)",
+    "guides: the west room is behind the Lens (raw/ign/bottom-of-the-well.md:153, 192; raw/game8/bottom-of-the-well.md:192-194)",
+]
+
+[[check]]
+hash = 18246106759865127065
+needs = "lens"
+why = "in the west inner room's cell, behind its fake wall, as the hall's link into room 5 asks"
+guess = true
+evidence = [
+    "game data: Pot A 08 at -13.5, 100.0, -28.9, 2.8 m from West Inner Room Pot 3 (-11.5, 100.0, -30.5), which derive places in room 5; Glass Truth A 07 (-13.0, -18.5), A 06 (-23.5, -37.5) and A 08 (-26.6, -37.0) stand by the cell",
+    "the hall's hand link into room 5 asks for the Lens (room-01-main-hall/links.toml, three playtests found no way on foot)",
+    "guides: the west room is behind the Lens (raw/ign/bottom-of-the-well.md:153, 192; raw/game8/bottom-of-the-well.md:192-194)",
+]

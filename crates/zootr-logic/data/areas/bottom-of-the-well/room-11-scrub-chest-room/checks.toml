@@ -1,0 +1,13 @@
+# Settled by game data and the guides.
+
+# A hidden pit lies before the chest: the Lens shows it, and Link jumps it.
+# Derive measures from the floor on the chest's side of the pit.
+[[check]]
+hash = 6064359710907908886
+needs = "lens"
+why = "a hidden pit lies before the chest, which drops Link to Dead Hand: the Lens shows it to jump over"
+guess = true
+evidence = [
+    "game data: Well Glass Truth A 30 4334615211939361328 at 0.0, 102.2, -97.6 stands 2.9 m before the chest (0.0, 102.2, -100.5), over Dead Hand's room (its hand at 0.0, 92.3, -98.4)",
+    "guides: the walk to the chest drops Link into the pit; back with the Lens he jumps it (raw/ign/bottom-of-the-well.md:88, 123; raw/game8/bottom-of-the-well.md:136, 156; raw/nintendolife/bottom-of-the-well.md:49, 59; raw/polygon/bottom-of-the-well.md:37, 53)",
+]
