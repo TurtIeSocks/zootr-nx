@@ -8,7 +8,14 @@ from = "zora-domain-child"
 to = "hyrule-field-child"
 needs = "silver-scale"
 
+# The frozen domain's pool is ice over the tunnel to the lake: adult dives
+# it only once the domain thaws (Ship's way through is child's alone).
 [[exit]]
-from = "zora-domain/map-adult"
+from = "zora-domain-adult"
+to = "hyrule-field-adult"
+needs = "never"
+
+[[exit]]
+from = "zora-domain-adult-alternative"
 to = "hyrule-field-adult"
 needs = "silver-scale"

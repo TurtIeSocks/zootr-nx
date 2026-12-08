@@ -542,6 +542,16 @@ impl<'a> Graph<'a> {
         self.locate_where(p, |_| true)
     }
 
+    /// Whether `p` lies sealed under the mesh: floor straight over it and
+    /// none under it, like the frozen Zora's Domain's pool bed under its
+    /// ice. A spot in mid-air, with floor below to fall to, isn't.
+    pub fn under_floor(&self, p: [f32; 3]) -> bool {
+        let heights: Vec<f32> = (self.faces_over(p[0], p[2]))
+            .filter_map(|f| self.mesh.height_on(f, p[0], p[2]))
+            .collect();
+        self.locate(p).is_none() && !heights.is_empty() && heights.iter().all(|&h| h > p[1])
+    }
+
     /// [`Graph::locate`] among the faces `keep` allows.
     pub fn locate_where(&self, p: [f32; 3], keep: impl Fn(usize) -> bool) -> Option<Snap> {
         let near = self.faces_over(p[0], p[2]).filter(|&f| keep(f));

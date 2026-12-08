@@ -184,6 +184,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             map,
             level,
             room_near,
+            |p| !graph.under_floor(p.pose.at),
             &mut traced.spots,
             &mut exitless,
         )?;

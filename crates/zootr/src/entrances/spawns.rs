@@ -250,6 +250,7 @@ fn name_of(start: &Start, region: &str, names: &Names) -> String {
 mod tests {
     use super::*;
     use crate::entrances::DUNGEONS;
+    use crate::known::Name;
 
     fn pool(romfs: &Romfs) -> Pool {
         Pool::read(romfs, &Table::read(romfs).unwrap(), &Book::load().unwrap()).unwrap()
@@ -318,6 +319,25 @@ mod tests {
             }
             assert_eq!(spawns, pool.roll(&mut Rng::new(seed)).unwrap());
         }
+    }
+
+    /// Adult's Zora's Domain is frozen at the start: its way in from the
+    /// lake stands under the ice and locks Link in. Child's pool is water.
+    #[test]
+    fn the_frozen_domains_way_in_from_the_lake_is_no_adult_start() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pool = pool(&romfs);
+        let from_lake = |era, map: &Name| {
+            (pool.starts().iter()).any(|(e, s)| {
+                *e == era
+                    && s.map == map.get()
+                    && s.spot == field::ZORA_DOMAIN_FROM_LAKE_HYLIA.get()
+            })
+        };
+        assert!(!from_lake(Era::Adult, map::ZORA_DOMAIN_ADULT), "adult");
+        assert!(from_lake(Era::Child, map::ZORA_DOMAIN_CHILD), "child");
     }
 
     #[test]
