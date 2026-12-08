@@ -1,7 +1,7 @@
 from test.bases import WorldTestBase
 
 from ..exported import OPTIONS
-from ..options import attr
+from ..options import option_name
 from ..output import GAME
 
 
@@ -12,7 +12,7 @@ def ap_value(setting: str, value):
     entry = next(e for e in OPTIONS if e["id"] == setting)
     if entry["kind"] == "set":
         return [o["label"] for o in entry["options"] if o["id"] in value]
-    return value if entry["kind"] in ("toggle", "number") else attr(value)
+    return value if entry["kind"] in ("toggle", "number") else option_name(value)
 
 
 class ZnxTestBase(WorldTestBase):

@@ -320,14 +320,6 @@ class TestTrapShare(unittest.TestCase):
         self.assertEqual(counts, Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
 
-class TestStartingAgeOffersChildAndAdult(unittest.TestCase):
-    """Random is AP's own YAML `random`: the fill needs the age first."""
-
-    def test_no_random(self) -> None:
-        entry = next(e for e in OPTIONS if e["id"] == "starting-age")
-        self.assertEqual([o["id"] for o in entry["options"]], ["child", "adult"])
-
-
 class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
     """Adult forces the Door of Time and the forest open, as the app and
     our seed do, and starts Link where an adult wakes."""
@@ -382,6 +374,22 @@ class TestFortressKeysMixedIsRolled(ZnxTestBase):
         self.assertIn(values["fortress-keys"], ("rings", "singles"))
 
 
+class TestStartingAgeRandom(ZnxTestBase):
+    """The world rolls Random to Child or Adult, the slot's settings carry
+    the roll, and what Random forces stays forced either way."""
+
+    options = {"starting_age": "roll"}
+
+    def test_rolled_with_its_forces(self) -> None:
+        values = self.world.setting_values
+        self.assertIn(values["starting-age"], ("child", "adult"))
+        random = next(o for e in OPTIONS if e["id"] == "starting-age" for o in e["options"] if o["id"] == "random")
+        self.assertTrue(random["forces"])
+        for word in random["forces"]:
+            setting, _, value = word.partition("=")
+            self.assertEqual(values[setting], value or True, word)
+
+
 class TestRolledPicksEachOfItsOptions(unittest.TestCase):
     def test_both_turn_up(self) -> None:
         import random
@@ -390,6 +398,8 @@ class TestRolledPicksEachOfItsOptions(unittest.TestCase):
         seen = {rolled({"fortress-keys": "mixed"}, rng)["fortress-keys"] for _ in range(32)}
         self.assertEqual(seen, {"rings", "singles"})
         self.assertEqual(rolled({"fortress-keys": "rings"}, rng)["fortress-keys"], "rings")
+        ages = {rolled({"starting-age": "random"}, rng)["starting-age"] for _ in range(32)}
+        self.assertEqual(ages, {"child", "adult"})
 
 
 class MapsCompassesLand:

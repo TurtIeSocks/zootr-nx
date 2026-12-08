@@ -21,6 +21,17 @@ def attr(setting: str) -> str:
     return setting.replace("-", "_")
 
 
+# Choice options whose name AP keeps for itself, by the name they take:
+# `random` in a YAML is AP's own pick among the others, which never forces
+# what our Random does (the door and the forest, whichever age it rolls).
+RESERVED = {"random": "roll"}
+
+
+def option_name(option: str) -> str:
+    """A choice option's AP name."""
+    return attr(RESERVED.get(option, option))
+
+
 def choice_values(entry: dict) -> list[int]:
     """A choice's AP value for each option. Numbered options take their own
     number, so YAML's `shop_slots: 4` means 4 and not the fifth option:
@@ -52,7 +63,7 @@ def option_class(entry: dict) -> type:
         base = Choice
         ids = [option["id"] for option in entry["options"]]
         values = choice_values(entry)
-        body.update({f"option_{attr(id_)}": n for id_, n in zip(ids, values)})
+        body.update({f"option_{option_name(id_)}": n for id_, n in zip(ids, values)})
         body["default"] = values[ids.index(entry["default"])]
     name = "".join(part.title() for part in entry["id"].split("-"))
     cls = types.new_class(name, (base,), exec_body=lambda ns: ns.update(body))
