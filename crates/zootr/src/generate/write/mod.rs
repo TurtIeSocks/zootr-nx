@@ -194,13 +194,14 @@ fn opening(
     steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites)?;
-    if let Some(spawn) = boot(new_game) {
+    if let Some((spawn, adult)) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
             romfs,
             all,
             &mut rewrites,
             &spawn,
+            adult,
             &owned,
             &new_game.give,
         )?);
@@ -281,12 +282,18 @@ fn deals(
     Ok(())
 }
 
-/// Where `new_game` boots other than Link's bed, as `MAP/SPOT`: the
-/// `--spawn` a test sets, else its age's start unless that's the bed.
-fn boot(new_game: &NewGame) -> Option<String> {
+/// Where `new_game` boots other than Link's bed, as `MAP/SPOT`, and
+/// whether Link is adult there: the `--spawn` a test sets, adult on an
+/// adult map, else its age's start unless that's the bed. An adult start
+/// may be a map with one copy for both ages (Ganon's Castle).
+fn boot(new_game: &NewGame) -> Option<(String, bool)> {
+    if let Some(spawn) = &new_game.spawn {
+        let map = spawn.split('/').next().unwrap_or(spawn);
+        return Some((spawn.clone(), crate::warp::era(map) == Some(false)));
+    }
     let start = new_game.entrances.spawns.of(new_game.age);
     let moved = *start != crate::entrances::Spawns::default().child;
-    (new_game.spawn.clone()).or_else(|| moved.then(|| start.spawn()))
+    moved.then(|| (start.spawn(), new_game.age == Era::Adult))
 }
 
 /// What every seed reads of the dump whatever it deals, read while the
@@ -540,7 +547,9 @@ mod tests {
     use crate::known::actor;
 
     /// A new file wakes in the bed unless its age starts elsewhere: an
-    /// adult start, a rolled start, or a test's `--spawn` over both.
+    /// adult start, a rolled start, or a test's `--spawn` over both. It
+    /// boots adult for an adult start, wherever that is, or a test's
+    /// `--spawn` on an adult map.
     #[test]
     fn a_new_file_boots_at_its_ages_start() {
         let at = |age, spawns: Spawns, spawn: Option<&str>| {
@@ -556,7 +565,7 @@ mod tests {
         assert_eq!(at(Era::Child, vanilla.clone(), None), None);
         assert_eq!(
             at(Era::Adult, vanilla.clone(), None),
-            Some(vanilla.adult.spawn())
+            Some((vanilla.adult.spawn(), true))
         );
         let lake = Start {
             map: "FakeLake_Child".into(),
@@ -564,15 +573,27 @@ mod tests {
             warp: false,
             name: "Fake Lake".into(),
         };
+        // A map with one copy for both ages, as Ganon's Castle.
+        let castle = Start {
+            map: "FakeCastle".into(),
+            spot: "FakeGate".into(),
+            warp: false,
+            name: "Fake Castle".into(),
+        };
         let rolled = Spawns {
             child: lake,
-            ..vanilla
+            adult: castle,
         };
-        let shore = Some("FakeLake_Child/FakeShore".to_owned());
+        let shore = Some(("FakeLake_Child/FakeShore".to_owned(), false));
         assert_eq!(at(Era::Child, rolled.clone(), None), shore);
-        let test = Some("FakeHill_Child/FakeTop");
-        let booted = at(Era::Child, rolled, test);
-        assert_eq!(booted.as_deref(), test, "a test's spawn wins");
+        let gate = Some(("FakeCastle/FakeGate".to_owned(), true));
+        assert_eq!(at(Era::Adult, rolled.clone(), None), gate);
+        let test = "FakeHill_Child/FakeTop";
+        let booted = at(Era::Adult, rolled.clone(), Some(test));
+        assert_eq!(booted, Some((test.into(), false)), "a test's spawn wins");
+        let test = "FakeHill_Adult/FakeTop";
+        let booted = at(Era::Child, rolled, Some(test));
+        assert_eq!(booted, Some((test.into(), true)));
     }
 
     #[test]
