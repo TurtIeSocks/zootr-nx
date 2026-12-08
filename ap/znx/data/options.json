@@ -376,7 +376,7 @@
   },
   {
     "default": "vanilla",
-    "description": "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
+    "description": "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
     "id": "maps-compasses",
     "kind": "choice",
     "label": "Maps and Compasses",
@@ -390,6 +390,21 @@
         "forces": [],
         "id": "start",
         "label": "Start with them"
+      },
+      {
+        "forces": [],
+        "id": "own-dungeon",
+        "label": "Own Dungeon"
+      },
+      {
+        "forces": [],
+        "id": "any-dungeon",
+        "label": "Any Dungeon"
+      },
+      {
+        "forces": [],
+        "id": "overworld",
+        "label": "Overworld"
       },
       {
         "forces": [],
