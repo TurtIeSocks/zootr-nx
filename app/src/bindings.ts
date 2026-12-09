@@ -2248,7 +2248,9 @@ export type Shape =
 /**  A mod loader's data folder: `load/` beside `nand/`. */
 "mod_loader" | 
 /**  A macOS app bundle. */
-"app";
+"app" | 
+/**  A game played through its builder: its version folder, a profile, or a launcher's data folder. */
+"builder";
 
 /**
  *  What shaping a pop out came to: where the game's window is, as last

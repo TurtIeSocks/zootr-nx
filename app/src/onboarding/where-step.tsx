@@ -100,7 +100,7 @@ function Choices({ setWhere }: Pick<WhereStepProps, "setWhere">) {
         <Choice
           icon={FolderOpen}
           heading="Choose Your Game Folder"
-          text="Fills the target in from what the folder holds."
+          text="Fills the target in from what the folder holds. For a game with a launcher, pick its version folder or your profile."
           onClick={folder}
         />
         <Choice
