@@ -150,22 +150,33 @@ impl Graph {
     /// The placements that set the state named `name` by playing an
     /// event their params name: a scrub's talk once it's beaten.
     pub fn played_by(&self, name: &str) -> Vec<u64> {
+        self.played_with(name).into_keys().collect()
+    }
+
+    /// [`Self::played_by`], each with the song its event waits on before
+    /// it sets the state (a Triforce mark's): `None` when some way sets it
+    /// with no song.
+    pub fn played_with(&self, name: &str) -> BTreeMap<u64, Option<&'static str>> {
+        let mut found = BTreeMap::new();
         let Ok(state) = self.find(&format!("state:{name}")) else {
-            return Vec::new();
+            return found;
         };
         let into = |node: usize, link: Link| {
             (self.ins[node].iter())
                 .map(|&e| &self.edges[e])
                 .filter(move |e| e.link == link)
-                .map(|e| e.from)
         };
-        let mut found: Vec<u64> = into(state, Link::Writes)
-            .flat_map(|entry| into(entry, Link::Runs))
-            .flat_map(|row| into(row, Link::Plays))
-            .filter_map(|p| self.nodes[p].name.rsplit(' ').next()?.parse().ok())
-            .collect();
-        found.sort_unstable();
-        found.dedup();
+        for write in into(state, Link::Writes) {
+            let rows = into(write.from, Link::Runs).flat_map(|run| into(run.from, Link::Plays));
+            let placed =
+                rows.filter_map(|p| self.nodes[p.from].name.rsplit(' ').next()?.parse().ok());
+            for p in placed {
+                let song = found.entry(p).or_insert(write.song);
+                if *song != write.song {
+                    *song = None;
+                }
+            }
+        }
         found
     }
 

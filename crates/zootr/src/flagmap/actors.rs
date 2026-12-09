@@ -9,17 +9,23 @@ use ounce_formats::ainb::Graph as Ainb;
 use ounce_formats::{Romfs, pack_file, par_map};
 use roead::sarc::Sarc;
 
-use super::{Graph, Kind, Link, scene};
+use super::{Graph, Kind, Link, placed, scene};
 use crate::gamedata::GameData;
 
 const AINB: &str = ".ainb";
 
-/// One actor's graphs: its name, each member path with the graph, and the
-/// members the AINB reader can't parse yet.
-type Pack = (String, Vec<(String, Ainb)>, Vec<String>);
+/// One actor's graphs: its name, each member path with the graph, the
+/// members the AINB reader can't parse yet, and the event its pack names
+/// to play ([`placed::replaced`]).
+type Pack = (String, Vec<(String, Ainb)>, Vec<String>, Option<String>);
 
-/// Adds every pack's graphs, and returns them by the path `source` cites.
-pub(super) fn add(g: &mut Graph, romfs: &Romfs, gd: &GameData) -> Result<HashMap<String, Ainb>> {
+/// What the packs give the rest of the map: each graph by the path
+/// `source` cites, and each actor's event to play.
+type Read = (HashMap<String, Ainb>, HashMap<String, String>);
+
+/// Adds every pack's graphs, and returns them by the path `source` cites,
+/// with the event each actor's pack names to play.
+pub(super) fn add(g: &mut Graph, romfs: &Romfs, gd: &GameData) -> Result<Read> {
     let actors = crate::flags::pack_actors(romfs)?;
     let packs: Vec<Result<Pack>> = par_map(&actors, |actor| {
         let rel = pack_file(actor);
@@ -34,12 +40,16 @@ pub(super) fn add(g: &mut Graph, romfs: &Romfs, gd: &GameData) -> Result<HashMap
                 Err(_) => unread.push(file),
             }
         }
-        Ok((actor.clone(), graphs, unread))
+        let event = placed::replaced(actor, &sarc, &data)?;
+        Ok((actor.clone(), graphs, unread, event))
     });
-    let mut kept = HashMap::new();
+    let (mut kept, mut events) = (HashMap::new(), HashMap::new());
     for pack in packs {
-        let (actor, graphs, unread) = pack?;
+        let (actor, graphs, unread, event) = pack?;
         g.unread.extend(unread);
+        if let Some(event) = event {
+            events.insert(actor.clone(), event);
+        }
         if graphs.is_empty() {
             continue;
         }
@@ -57,7 +67,7 @@ pub(super) fn add(g: &mut Graph, romfs: &Romfs, gd: &GameData) -> Result<HashMap
             kept.insert(file, ainb);
         }
     }
-    Ok(kept)
+    Ok((kept, events))
 }
 
 /// `.../AI/NAME.utility.root.ainb` is `NAME.utility.root`.

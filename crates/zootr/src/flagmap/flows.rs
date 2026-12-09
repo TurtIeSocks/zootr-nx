@@ -3,7 +3,7 @@
 //! row of its event table) is a node of its own: it runs its flow's entry
 //! point and sets its played flag.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ounce_formats::{EventKind, Flowchart, Params, Value};
 
@@ -48,9 +48,11 @@ pub(super) fn add(g: &mut Graph, flows: &Flows, gd: &GameData) {
         for ep in &chart.entry_points {
             let ev = g.event(name, &ep.name);
             let args = calls.get(&(name.clone(), ep.name.clone()));
+            let sung = sung(chart, ep.main);
             // The events it runs itself: calls into other entry points are
             // `runs` edges of their own.
             for i in flows::runs_itself(chart, ep.main) {
+                let from = g.edges.len();
                 step(
                     g,
                     gd,
@@ -60,9 +62,59 @@ pub(super) fn add(g: &mut Graph, flows: &Flows, gd: &GameData) {
                     i,
                     args.map_or(&[][..], Vec::as_slice),
                 );
+                if let Some(&song) = sung.get(&i) {
+                    let writes = g.edges[from..].iter_mut();
+                    for e in writes.filter(|e| e.link == Link::Writes) {
+                        e.song = Some(song);
+                    }
+                }
             }
         }
     }
+}
+
+/// The events running `start` reaches only on the right song, each with
+/// its song's word: past an ocarina call naming one `MelodyType`, on the
+/// branch 0 of every `IsRecommendedMelody` on the way (the effect sits on
+/// 0 in every flow, the failure on 1). None when the calls name no song
+/// or more than one.
+fn sung(chart: &Flowchart, start: Option<u16>) -> BTreeMap<u16, &'static str> {
+    let runs = flows::runs_itself(chart, start);
+    let melodies: BTreeSet<i32> = (runs.iter())
+        .filter_map(|&e| match &chart.events[e as usize].kind {
+            EventKind::SubFlow { params, .. } | EventKind::SubFlowSwitch { params, .. } => {
+                flows::int(params, field::MELODY_TYPE)
+            }
+            _ => None,
+        })
+        .collect();
+    let [melody] = melodies.into_iter().collect::<Vec<_>>()[..] else {
+        return BTreeMap::new();
+    };
+    let Some(song) = crate::known::melody::word(melody) else {
+        return BTreeMap::new();
+    };
+    // What runs on a path past no right song's branch.
+    let (mut open, mut todo) = (BTreeSet::new(), Vec::from_iter(start));
+    while let Some(e) = todo.pop() {
+        if !open.insert(e) {
+            continue;
+        }
+        match &chart.events[e as usize].kind {
+            EventKind::Switch {
+                actor,
+                query,
+                cases,
+                ..
+            } if chart.actor_of(*actor).queries[*query as usize]
+                == **flow::EVENT_QUERY_IS_RECOMMENDED_MELODY =>
+            {
+                todo.extend(cases.iter().filter(|c| c.0 != 0).map(|c| c.1));
+            }
+            kind => todo.extend(flows::successors(kind)),
+        }
+    }
+    (runs.difference(&open)).map(|&e| (e, song)).collect()
 }
 
 /// Every call's params, by the entry point it calls.

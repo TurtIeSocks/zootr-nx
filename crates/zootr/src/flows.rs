@@ -322,6 +322,14 @@ pub(crate) fn param<'a>(params: &'a Params, key: &str) -> Option<&'a str> {
     params.iter().find(|(k, _)| k == key)?.1.as_str()
 }
 
+/// The single int `params` holds under `key`.
+pub(crate) fn int(params: &Params, key: &str) -> Option<i32> {
+    match &params.iter().find(|(k, _)| k == key)?.1 {
+        Value::Int(v) if v.len() == 1 => Some(v[0]),
+        _ => None,
+    }
+}
+
 /// A UI param's "none", as the game writes it.
 const UNUSED: &str = "使用しない";
 
