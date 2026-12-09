@@ -212,6 +212,9 @@ impl Catalogue {
         if skips.areas.contains(ZELDA_AREA) {
             named.extend(ZELDA);
         }
+        if skips.areas.contains(DEKU_DEATH_AREA) {
+            named.extend(DEKU_DEATH);
+        }
         if skips.areas.contains(IMPA_AREA) {
             named.extend(IMPA);
         }
@@ -301,6 +304,7 @@ mod tests {
             .chain(&SARIA)
             .chain(&POSED)
             .chain(&ZELDA)
+            .chain(&DEKU_DEATH)
             .chain(&IMPA)
             .map(|n| n.get())
             .collect();
@@ -313,9 +317,14 @@ mod tests {
                 c.name
             );
         }
-        // Zelda's and Impa's chains are swapped for flags, not relinked.
+        // Zelda's, the Deku Tree's and Impa's chains are swapped for flags,
+        // not relinked.
         let mut names = names_of(&picked);
-        names.retain(|n| !ZELDA.iter().any(|z| *z == *n) && !IMPA.iter().any(|z| *z == *n));
+        names.retain(|n| {
+            ![&ZELDA[..], &DEKU_DEATH, &IMPA]
+                .iter()
+                .any(|g| g.iter().any(|z| *z == *n))
+        });
         for flow in picked
             .iter()
             .flat_map(|c| &c.flows)

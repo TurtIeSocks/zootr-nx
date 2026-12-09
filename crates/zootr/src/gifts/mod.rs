@@ -141,10 +141,12 @@ pub enum How {
 /// Scenes with a grant that a cutscene skip can cut, and the flow that starts
 /// each: the skip swaps the transition for the scene's played flag, and the
 /// grant is made right after it. Impa's lullaby is cut by `cutscenes::IMPA`,
-/// the rest by the rule in `cut`, which keeps Sheik's Bolero, Minuet and
-/// Serenade: the sweep still starts those through their callers.
-const SKIPPED_IN: [(&Name, &Name); 17] = [
+/// the Great Deku Tree's death by `cutscenes::DEKU_DEATH`, the rest by the
+/// rule in `cut`, which keeps Sheik's Bolero, Minuet and Serenade: the sweep
+/// still starts those through their callers.
+const SKIPPED_IN: [(&Name, &Name); 18] = [
     (scene::MELODY_GET_ZELDA, flow::DOOR_OF_TIME),
+    (scene::KOKIRI_0130, ESCAPE),
     (scene::GORON_0030, flow::GET_STONE_OF_FIRE),
     (scene::DEATH_MT_TRAIL_0025, ESCAPE),
     (scene::ZORA_FOUNTAIN_0030, ESCAPE),

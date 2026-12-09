@@ -111,6 +111,21 @@ pub(crate) const ZELDA: [&Name; 5] = [
 ];
 /// The area setting that skips `ZELDA`.
 const ZELDA_AREA: &str = "castle";
+/// The Great Deku Tree's death, which the dungeon exit's flow chains on
+/// Link's way back to the forest after Queen Gohma. A pre-rendered movie is
+/// among them, so like `ZELDA` the chain is swapped whole with the forest's
+/// skips, each transition setting its played flag where it was, and
+/// Kokiri's Emerald (or its shuffled item), granted in `0130`, follows that
+/// scene's flag, see `gifts` (#1304).
+pub(crate) const DEKU_DEATH: [&Name; 5] = [
+    scene::KOKIRI_0080,
+    scene::KOKIRI_0095,
+    scene::KOKIRI_0090,
+    scene::KOKIRI_0130,
+    scene::KOKIRI_0140,
+];
+/// The area setting that skips `DEKU_DEATH`.
+const DEKU_DEATH_AREA: &str = "kokiri";
 /// Impa's lullaby, which `DoorOfTime` starts when Link talks to her: the
 /// scene, then her talk, then the banc change out to the field, whose boot
 /// event plays her escort. Crossing her gives the check and the banc change
@@ -186,6 +201,7 @@ pub(crate) fn owned(name: &str) -> bool {
         &POSED,
         &FLAG_AT_END,
         &ZELDA,
+        &DEKU_DEATH,
         &IMPA,
         &GREAT_DEKU,
         &[SARIA_WAVE, SARIA_GIFT, FIELD_ARRIVAL],
@@ -329,7 +345,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     };
     let at_end = |c: &Cutscene| {
         (c.graph && !named(c))
-            || [&FLAG_AT_END[..], &ZELDA, &IMPA]
+            || [&FLAG_AT_END[..], &ZELDA, &DEKU_DEATH, &IMPA]
                 .iter()
                 .any(|g| g.iter().any(|x| **x == c.name))
     };
@@ -815,6 +831,32 @@ mod tests {
             let c = catalogue.get(n).unwrap();
             assert!(c.map && c.flows.is_empty() && !c.graph, "{}", &**n);
             assert!(flags.contains(&played_set(n)), "{}: {flags:?}", &**n);
+        }
+    }
+
+    /// The Great Deku Tree's death, on the way out of his dungeon, holds a
+    /// pre-rendered movie, so it goes whole: each of its transitions sets
+    /// its played flag where it stood, and none is set at new game (#1304).
+    #[test]
+    fn the_deku_trees_death_is_swapped_whole_for_its_flags() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let skips = Skips {
+            areas: BTreeSet::from(["kokiri"]),
+            ..Default::default()
+        };
+        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let escape = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
+        let f = Flowchart::parse(&out[&flows::rel(escape)])
+            .unwrap()
+            .unwrap();
+        for n in DEKU_DEATH {
+            let plays = (f.events.iter()).filter(|e| transition(&f, &e.kind) == Some(n.get()));
+            assert_eq!(plays.count(), 0, "{} still plays", &**n);
+            let sets = (0u16..f.events.len() as u16).filter(|&i| crate::wrapper::swapped(&f, i, n));
+            assert_eq!(sets.count(), 1, "{}", &**n);
+            assert!(!flags.contains(&played_set(n)), "{}", &**n);
         }
     }
 
