@@ -3,6 +3,234 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.31.0] - 2026-12-09
+
+### Added
+
+- Offer the tricks and Roc's Feather
+- One AP contract bump a release
+- Pick a target's game version in the app
+- Warn when a crash left the next start without the hook
+- Offer the map and compass regions
+- The world rolls each price, and the seed file carries it
+- Offer Starting Age Random, rolled by the world
+- Each choice option carries its AP name
+- Offer Mixed keys and Random shop slots, rolled part by part
+- Golden and the world's tests carry each part
+- Read a 1.0.0 game with 1.0.0's offsets
+- Score the benchmark on maintainer-verified rows alone
+- Offer the dedicated hints, answered from the multiworld
+- Toasts, and a CommandError for what the backend already logged
+- Requests toast their failures unless they say inline
+- The crash screen's error goes to the app log
+- Toast a generation off its page, and split the seeds error
+- Count which page holds an unsaved bar
+- Errors only, a Logs dot and Show in Logs, and gold dots for drafts
+- The Targets and Save Editor dots outlive their pages
+- Keep playthroughs beside the history
+- The trim spares the seeds runs point at
+- Migrate History's installed and starred seeds into runs
+- The app's commands for runs and their drafts
+- Build the bug report zip
+- Save a bug report zip from a command
+- One Report a bug, and the old ways folded into it
+- The seed stamp names its colors, audio and mods
+- What a run's seed builds with, and a reroll's wiped save
+- A scope names the Global draft or a run's
+- A build can install onto one run's target
+- Generate, reroll and restyle a run
+- The plando's options and the colors catalog take a scope
+- The world rolls the dungeon entrances itself
+- Replace a save folder with a copy, keeping the last one aside
+- A target takes a run's save from a {save} env line
+- Swap a run's save through a target's own folder
+- Launch a run, copy its save back on quit and at app start
+- Read a door an enemy counter holds shut
+- A run's lines carry its id and go to its own app.log
+- A run's generate, reroll, restyle and launch log as the run's
+- Tell where a run's save is now
+- A bug report about one run
+- An install onto this machine's game makes a test run
+- The maze's right side opens by the lava room's west door or 2 keys
+- A store of the playthroughs
+- The sidebar, breadcrumb and Find follow the open run
+- The Playthroughs page and its creation dialog
+- The world rolls the overworld's doors, mixed or decoupled
+- Each silver rupee is its own route, and its counter opens the door
+- Run actions that generate, reroll, restyle and launch a run
+- A run's menu with Change Target, shared by its card and page
+- Play inside a run
+- Drift follows the scope: a run's seed, and Apply to This Run
+- Replace an Archipelago run's slot file before it starts
+- Tell the run that's playing by its target's stamp
+- The status names each target's run, and the header's dot follows it
+- Checks, Items and the map follow the open run, live or from its save
+- Live and Timeline wait for the run to play; Spoiler by the run's seed
+- The Save Editor edits the open run's save
+- The map's dev cards, rescues and Archipelago follow the run
+- A run's Logs page shows the run's own log
+- Report a bug in a run packs that run
+- The live watch follows the open run's target
+- The Save Editor keeps pending edits per run
+- A dungeon's exits are no way into an area
+- The maintainer's play joins the Colossus statue's outside hands
+- Global pages say they set the defaults for new runs
+- Mods get a page of their own, in Global and in a run
+- Inside a run, Reset to This Seed
+- Fill a target in from the shape of its folder
+- Check a target's setup in plain words
+- Zootr targets check, to test a target's setup
+- A check_target command for the Targets page
+- Check on each target card
+- A detect_target command for the first launch's folder pick
+- A first-launch stepper in place of the welcome screen
+- A banner on the first run's Randomizer pages
+- The Playthroughs page says what a skipped setup still lacks
+- A playthrough's note reads as its description
+- The New Playthrough dialog's Archipelago slot file is optional
+- Rename a playthrough and edit its description on its card
+- One Generate button per run, on its card, with the seed box
+- More room under the way back in a run's sidebar
+- Shuffle the starts in Archipelago
+- A playthrough's states and default name in the app's words
+- A playthrough's mark, its progress ring or its state
+- A playthrough's hero for every state, and one Settings section
+- Playthroughs as Continue and grouped rows, and a dialog with sources
+- The wordmark is the app menu, the foot has one status row
+- A scope banner on every settings page, and the Mods page as a load order
+- New playthrough with these on a locked settings page
+- Draw a choice as a switch, segmented control or select from its schema
+- The sidebar's Defaults group, and the run as its own Play item
+- Each playthrough's progress from its last save, and its launches
+- Every started playthrough's ring reads its progress from its save
+- A started playthrough's page shows where the game stands
+- Each check's Holds reveals on a click, the Spoilers switch goes
+- A game with a builder is played through it, never from a build folder
+- The flag map traces Triforce marks to what they set
+- One ability word per song
+- A song spot joins an event proxy's setters
+- Song of Time blocks by their sign
+- A way inside a check's area, from its doors
+- A check's needs are its area's door, then its area's way
+- The check panel and the issue form show the area's door
+- `zootr target detect FOLDER` prints the target a folder pick fills in
+
+### Fixed
+
+- Pin a hand rule's part by its spot as well as its letter
+- The Deku Tree compass alcove is settled, no longer a guess
+- Roll an Archipelago seed's prices on the export's seed
+- Let an Archipelago seed start adult
+- AP contract 2 for the new options, and the adult preset
+- Leave Zelda's Notes out of a 1.0.0 seed
+- Size a 1.1.1-stamped name as the build's own file
+- Rewrite the schemas for Roc's Feather
+- The Shadow trial's switches by the maintainer's playtest
+- Gerudo Training Ground as the maintainer played it
+- Leave the fortress cell pot's twin out
+- One pin for the Boulder Room's stacked silver rupees
+- An adult start boots adult wherever it lands
+- A scene a graph asks for by name keeps its gold block
+- The pause menu's child test answers in w1, so an adult wears his tunics
+- A launch writes its own target's settings lines
+- An arrival sealed under the floor lands nowhere
+- Adult dives the lake's tunnel only once the domain thaws
+- The chest's roof in Gerudo Fortress opens to the Longshot, Hover Boots or the jump with the Hookshot
+- A given Scarecrow's Song comes with the take its card replays
+- A Scarecrow's Song no Bonooru taught gets its melody and take
+- A run list is always made for a folder
+- Refuse to delete a seed a run points at
+- Name the run's seed helper apart from generate
+- A reroll wipes the save only once its seed is built
+- A fighting Deku Scrub needs what lifts it out of the ground
+- The contract takes the dungeon entrance option, and logic/mod.rs stays under 1000 lines
+- A Gold Skulltula's token stays where it died
+- Any projectile trips a Gerudo Training Ground eye switch
+- A door's set starts where Link stands coming in, and a hookshot pull is seen from any floor
+- The Silver Gauntlets chest opens from the Mirror Shield hand too
+- A shared target's hidden fields are shown and confirmed before it's added
+- The upper Anubis room's enemy counters clear on the fire trap's kills
+- A dump run leaves the AP export to a newer run once main moves on
+- A door's lattice bars one side only when each side numbers its own
+- An enemy counter's air wall is its door's other leaf
+- The app's tests stub run_progress and the timeline, and one loader reads a timeline
+- An adult holding both bracelets sees the Goron Bracelet
+- Refused floor rising into a level gap closes it
+- One ask for Reroll and Delete, a hamburger run menu, and a clickable Continue card
+- Generation's toast shows on every page, with Stop and the right step count
+- Toast a run only while its own step list is off screen
+- Gohma's door asks nothing, her fight lives on her checks
+- Tick the Treasure Chest Game prize by the game's clear flag
+- A started run's launch steps show on its own page, not in a toast
+- A reroll wipes the save on loan in the game's folder too
+- The Deku Tree's 3F waits on the ivy's Skullwalltulas
+- Zora's River's gifts stand past the boulders at its mouth
+- King Dodongo's door asks nothing, his fight lives on his checks
+- Barinade's door asks nothing, its fight lives on its checks
+- Phantom Ganon's door asks nothing, his fight lives on his checks
+- Volvagia's door asks nothing, her fight lives on her checks
+- Bongo Bongo's door asks nothing, his fight lives on his checks
+- Twinrova's door asks nothing, her fight lives on her checks
+- A run moved to another target leaves no save behind, checked by random play sequences
+- A loan remembers its folder, and a copy back compares saves
+- Hold a launching game's target as running until it quits
+- The plain Play holds its target as launching until the game quits
+- The checks list is the only thing that scrolls
+- Watch a swap target's game that outlived the app
+- Keep a save write and a launch from overlapping
+- Save set and give respect a running game and a lent folder
+- Lock the runs' folder across a load, a change and a save
+- Flush save copies and kept files to disk before they count
+- A second launch of the installed app shows the first and quits
+- Adopt a folder only when it was saved on the run's seed
+- One loan per save folder when targets share it
+- Prune old set-aside saves at the app's start
+- Bump the contract for the chest game prize's clear flag
+- The exported world carries contract 3
+- Child Link reaches Darunia only through his door
+- The Lost Woods dive swims out of its pool onto Zora's River
+- Settle the Lost Woods dive's way out by the maintainer's play
+- The crater's child pots by the Goron City door are impossible until Both Ages' Hover Boots
+- A launcher profile's mod gets the same hook patch every seed
+- A graph that only starts its scene is the scene's once guard
+- Skip the Great Deku Tree's death whole, Emerald after it
+- A scene that faded back in itself loses its caller's fade-out
+- No fade to black between Saria's wave and her gift
+- No camera swing as Link first enters Hyrule Field
+- The lake owl's ride lands by map change, not his landing scene
+- No fade to black into Saria's wave either
+- The Master Sword's discovery never starts under its skip
+- Hyrule Field opens on its morning sky under Skip All
+- Cut Saria's gift scene to a plain get window
+- Run the field's first entry in the bridge's arrival
+- Never call Saria to the bridge when her scenes are cut
+- The Boomerang fetches the Graveyard's heart piece
+- The launcher profile test writes its mod folder as JSON
+- Don't show `where` on map
+- Rederive Zora's River's child map
+- The fountain's floes ask for a jump or the Hover Boots
+- Hand links over a running jump keep asking for the jump
+- A child hookshots or floats to the crater's pots by the Goron City door from the Bolero pad
+- Buttons come back as soon as a launched game quits
+- The dev app signs only a new build, so a restart keeps its seed
+- A shuffled Kokiri Wallet starts Link at no rupees
+- Name the Poe collector's bottle and the archery prizes by the remake's thresholds
+- A rupee the wallet has no room for still ticks its check
+- A Gold Skulltula hidden in a crate pops out when dealt a stepped item
+- Leave Forest Temple's arrow refill pot out of the shuffle
+- Rederive the actor kinds for the arrow refill pot
+- Rewrite the kinds schema for the moved kind
+- Count one pot fewer now the arrow refill pot is left out
+
+### Faster
+
+- Hold far less memory in the export and its tests
+- Sum a pool row from its changes, not every assignment
+- Check the derived areas two at a time
+- Settle each way of wording a rule once per seed
+- Hold the dev dump for the whole test binary
+- Read the flows through the dump's hold
+
 ## [0.30.0] - 2026-12-08
 
 ### Added
