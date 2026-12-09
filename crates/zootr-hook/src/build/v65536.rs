@@ -26,6 +26,7 @@ pub const V65536: Build = Build {
         system_update: 0x336_e820,
         jump_check: 0x7f_10a0,
         song_guides: 0x339_2c60,
+        pickup_update: 0x2e3_4310,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,
