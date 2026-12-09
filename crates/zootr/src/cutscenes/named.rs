@@ -142,6 +142,21 @@ fn fades_before(f: &Flowchart, at: u16) -> Vec<u16> {
         .collect()
 }
 
+/// The Master Sword's discovery, walking up to the pedestal as child: an
+/// area starts it until its scene's played flag is set, and all it leaves
+/// is that flag and the light shaft over the pedestal gone. Both set at a
+/// new game, it never starts, so Link isn't stopped for it (#910).
+pub(super) const SWORD: &Name = scene::TIME_TEMPLE_0020;
+pub(super) fn sword_flags() -> [String; 2] {
+    [
+        played_set(SWORD),
+        format!(
+            "{}=true",
+            field::MARKET_CHILD_TIME_TEMPLE_DELETE_LIGHT_SHAFT_FIRST_TIME_00
+        ),
+    ]
+}
+
 /// How far on from a fade-out the transition it fades into may stand.
 const INTO: usize = 4;
 
@@ -235,6 +250,21 @@ mod tests {
     use crate::events::Flows;
     use crate::known::map;
     use ounce_formats::Flowchart;
+
+    /// The sword's discovery never starts: its played flag and the light
+    /// shaft's are set at a new game.
+    #[test]
+    fn the_swords_discovery_is_flagged_at_new_game() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        for flag in sword_flags() {
+            assert!(flags.contains(&flag), "{flag} not in {flags:?}");
+        }
+        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::default()).unwrap();
+        assert!(!flags.iter().any(|f| f.contains(&**SWORD)));
+    }
 
     #[test]
     fn the_owls_rides_land_by_map_change_and_his_line_after_yes_is_stepped_over() {

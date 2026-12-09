@@ -412,6 +412,9 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     if skips.great_deku {
         flags.extend(great_deku_flags());
     }
+    if picked.iter().any(|c| c.name == SWORD) {
+        flags.extend(sword_flags());
+    }
     if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(a)) {
         fountain::trim(romfs, &mut out)?;
     }
@@ -596,8 +599,9 @@ mod tests {
             let f = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
             flows::render(&f)
         };
-        // The new game leaves the triggers' flags to the flows.
-        for n in FLAG_AT_END {
+        // The new game leaves the triggers' flags to the flows, but for the
+        // sword's discovery, which it stops from starting at all.
+        for n in FLAG_AT_END.into_iter().filter(|n| *n != SWORD) {
             assert!(!flags.iter().any(|f| f.contains(&**n)), "{n} in {flags:?}");
         }
         let hyrule = rendered(flow::GOTO_HYRULE_CASTLE);
