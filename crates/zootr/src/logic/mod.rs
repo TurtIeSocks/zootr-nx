@@ -752,8 +752,10 @@ pub(super) mod tests {
         assert!(!way(&[]));
     }
 
+    /// Gohma's door asks nothing: the rooms before it are derived and her
+    /// fight is on her checks (`kill-gohma`), so a Deku Nut stun counts.
     #[test]
-    fn adult_link_opens_gohmas_door_with_the_hylian_shield_and_bow() {
+    fn gohmas_door_asks_nothing_of_either_age() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -761,18 +763,9 @@ pub(super) mod tests {
         // The Deku Tree is live, so its door leaves from Gohma's room.
         let room = format!("{}#10", map::INSIDE_THE_DEKU_TREE);
         let doors = adult_edges(&world, &room, map::GOHMA_STAGE);
-        let mut have = Have::default();
-        for item in [
-            "item:hylian-shield-chest",
-            "item:dins-fire",
-            "item:magic-meter",
-            "item:master-sword",
-        ] {
-            have.add(&crate::rules::vocab::id(item).unwrap());
-        }
-        assert!(!doors.iter().any(|d| d.need.met(&have, Era::Adult)));
-        have.add(&crate::rules::vocab::id("item:bow").unwrap());
+        let have = Have::default();
         assert!(doors.iter().any(|d| d.need.met(&have, Era::Adult)));
+        assert!(doors.iter().any(|d| d.need.met(&have, Era::Child)));
     }
 
     /// The card's source follows the carpenters' cells: every jailed one

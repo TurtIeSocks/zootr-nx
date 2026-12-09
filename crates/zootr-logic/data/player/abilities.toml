@@ -143,8 +143,9 @@ kill-ganon = "light-arrows and master-sword and (hammer or biggorons-sword)"
 # him, the sword hits.
 kill-ganondorf = "magic and bow and item:light-arrows and master-sword"
 
-# Queen Gohma: the Slingshot or a Deku Nut stuns her, a blade hits.
-kill-gohma = "melee and (slingshot or nuts)"
+# Queen Gohma: the Slingshot, the Bow or a Deku Nut stuns her, a blade or
+# a stick hits. The Boomerang does nothing to her.
+kill-gohma = "melee and (nuts or shoot)"
 
 # King Dodongo: a bomb, or a carried bomb flower, swallowed as he inhales,
 # then a blade or the hammer.

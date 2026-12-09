@@ -19,14 +19,18 @@ needs = "setting:adult-deku-tree"
 # carrying Ruto (`lift`). Zelda's Lullaby brings the ocarina with it.
 #
 # Each door's tools carry their era, so a dungeon open to the other era
-# asks that era for them. Only Gohma's has a way for both: adult Link sends
-# the nuts back off the Hylian Shield and shoots the eye with the Bow.
+# asks that era for them.
+#
+# Gohma's door asks nothing: the rooms before it are derived (the web, the
+# Deku Scrubs) and her fight is `kill-gohma` on her checks. The door used
+# to carry the whole route and the fight, which shut out the Deku Nut stun
+# (#1303).
 
 [[exit]]
 from = "deku-tree"
 to = "gohma-room"
 added = true
-needs = "((deku-shield and slingshot) or (hylian-shield and bow)) and (sticks or fire) and melee"
+needs = "always"
 
 # Inside each dungeon. A door's rule above holds at the door. Once doors
 # shuffle, a door adds what the dungeon behind it needs inside, which that
