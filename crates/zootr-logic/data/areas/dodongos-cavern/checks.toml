@@ -9,7 +9,7 @@ hash = 17500953785828008907
 name = "Dodongos Cavern 1F King Dodongo"
 place = "king-dodongo-room"
 era = "child"
-needs = "always"
+needs = "kill-king-dodongo"
 
 # Dodongos Cavern. OoTR's name wherever the remake keeps the spot: chests
 # matched by room, rule and vanilla item, rooms by their landmarks (the

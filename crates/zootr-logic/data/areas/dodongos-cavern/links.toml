@@ -8,15 +8,15 @@ from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
 needs = "bomb-flower or hammer"
 
-# The bomb room's eye targets: the slingshot as a child, the bow as an
-# adult, or for an adult the Hover Boots or Longshot past them. The last
-# block room's block is pushed before the door (Ship's boss entryway asks
-# the Power Bracelet).
+# King Dodongo's door asks nothing: the rooms before it are derived and
+# ask the route themselves (the bombs, the bomb room's eye targets), and
+# his fight is `kill-king-dodongo` on his checks. The door used to carry
+# Ship's whole route and the fight.
 [[exit]]
 from = "dodongos-cavern"
 to = "king-dodongo-room"
 added = true
-needs = "push and bombs and melee and (shoot or hover-boots or longshot)"
+needs = "always"
 
 # Both eras walk in from the trail.
 [[inside]]
