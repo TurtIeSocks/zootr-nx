@@ -91,7 +91,11 @@ export function CheckDetail() {
       aria-label="Check detail"
       className="max-h-56 shrink-0 overflow-auto border-line border-t bg-surface px-5 py-3 text-[13px]"
     >
-      <CheckInfo row={row} onClose={() => useChecks.setPath("picked", null)} />
+      <CheckInfo
+        showWhere
+        row={row}
+        onClose={() => useChecks.setPath("picked", null)}
+      />
     </section>
   );
 }
@@ -104,12 +108,18 @@ interface CheckInfoProps {
   /** The map's dev mode: what it holds and where each item it lacks is,
    * shown outright, whatever the check's status. */
   dev?: boolean;
+  showWhere?: boolean;
 }
 
 /** A check: its rule in words, what Link still lacks, and blurred until
  * clicked, what it holds and where each item it lacks is. A link to
  * another check picks that one. */
-export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
+export function CheckInfo({
+  row,
+  onClose,
+  dev,
+  showWhere = false,
+}: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
   const details = useDetails(row);
@@ -191,11 +201,6 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
               giver={giver}
             />
           )}
-          {found.length > 0 &&
-            spoil(
-              "Show where the items are",
-              <Needs label="Where" parts={found} empty={null} giver={giver} />,
-            )}
           <p className="mt-1 text-ink-muted">
             <span className="text-ink-faint">Holds: </span>
             {spoil(
@@ -203,6 +208,12 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
               <span className="font-medium text-ink">{itemOf(spot)}</span>,
             )}
           </p>
+          {showWhere &&
+            found.length > 0 &&
+            spoil(
+              "Show where the items are",
+              <Needs label="Where" parts={found} empty={null} giver={giver} />,
+            )}
         </>
       )}
       <ReportBug row={row} details={details} />
