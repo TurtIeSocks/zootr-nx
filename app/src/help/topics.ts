@@ -22,21 +22,6 @@ export const TOPICS = {
       "zootr reads it to build each seed and never changes it.",
     ],
   },
-  seed: {
-    title: "Seeds",
-    at: { tab: "Play", folder: "standard" },
-    body: [
-      "The same seed and settings always make the same game.",
-      "Leave it blank to draw a random one.",
-    ],
-  },
-  "builds-with": {
-    title: "Builds With",
-    at: { tab: "Play", folder: "standard" },
-    body: [
-      "The settings the next seed uses, a tile per group. Gold marks what changed since this seed.",
-    ],
-  },
   favorites: {
     title: "Favorites",
     at: { tab: "Play", folder: "favorites" },
