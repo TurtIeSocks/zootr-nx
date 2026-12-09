@@ -1,4 +1,4 @@
-# Settled by both references until a playtest.
+# Settled by playtest.
 
 # The Deku Scrub Brothers in the storm grotto, the same actor as the
 # Deku Tree's: out of the ground to a ranged hit or a nut sent back.
@@ -7,8 +7,8 @@ hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
 needs = "beat-deku-scrub"
 why = "the brothers, beaten in order, as the Deku Tree's: out of the ground to a ranged hit or their nut sent back, then any weapon"
-guess = true
 evidence = [
+    "playtest 2026-12-09, the maintainer: child Link with the Deku Shield and the Kokiri Sword alone sends the three brothers' nuts back (2-3-1), beats them and the chest rises; the Hylian Shield reflects their nuts for a child too",
     "probe hurts, the Deku Scrub Brothers: Life 100, every weapon's rate 1 (Ice, Water and two unnamed kinds 0); nothing asks for a reflected nut",
     "the Deku Tree's scrub puzzle (confirmed room 9, flag #d2f46f66): the same actor, played 2026-11-22 and 2026-11-24 by the maintainer, falls to ranged weapons or its nut sent back off a shield",
     "playtest 2026-12-01, Kokiri Forest round 2, a slot, adult, no Deku Shield: the brothers never came out, so the grotto itself isn't settled",
