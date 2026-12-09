@@ -23,10 +23,10 @@
   },
   {
     "default": "closed",
-    "description": "With Open, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. With Closed, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
+    "description": "On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
     "id": "door-of-time",
     "kind": "choice",
-    "label": "Door of Time",
+    "label": "Open the Door of Time",
     "options": [
       {
         "forces": [],
@@ -203,10 +203,10 @@
   },
   {
     "default": "vanilla",
-    "description": "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
+    "description": "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
     "id": "beans",
     "kind": "choice",
-    "label": "Beans",
+    "label": "Shuffle Beans",
     "options": [
       {
         "forces": [],
@@ -1218,10 +1218,10 @@
   },
   {
     "default": "all-six",
-    "description": "With All Six, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. With Done, all six barriers are down from the start",
+    "description": "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
     "id": "ganons-trials",
     "kind": "choice",
-    "label": "Ganon's Trials",
+    "label": "Skip Ganon's Trials",
     "options": [
       {
         "forces": [],
@@ -1413,7 +1413,7 @@
     "description": "Which kind of enemy stands at each spot.",
     "id": "enemies",
     "kind": "choice",
-    "label": "Enemies",
+    "label": "Shuffle Enemies",
     "options": [
       {
         "forces": [],
