@@ -3,8 +3,8 @@ import type { RunRow } from "@/bindings";
 import { RunMark } from "@/components/run-mark";
 import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
 import { cn } from "@/lib/utils";
+import { useRunProgress } from "@/playthroughs/progress";
 import { Ping } from "@/shell/status-pill";
-import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
@@ -42,12 +42,7 @@ function RunNav({ row }: { row: RunRow }) {
   const [targets] = useConfig.usePath("config.targets");
   const [status] = useSeeds.usePath("status.targets");
   const [tab] = useRoute.usePath("tab");
-  const [seed] = useChecks.usePath("id");
-  const [found] = useChecks.usePath("done");
-  const [total] = useChecks.usePath("total");
-  // Only the run the tracker follows has its checks read so far.
-  const progress =
-    row.seed && seed === row.seed.id ? { found, total } : undefined;
+  const progress = useRunProgress(row);
   const current = tab === "Play";
   return (
     <button
