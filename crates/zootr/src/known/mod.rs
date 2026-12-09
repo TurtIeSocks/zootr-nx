@@ -191,14 +191,16 @@ fn load(root: &Path, tier: usize) -> Result<HashMap<u64, &'static str>> {
     Ok(text.leak().lines().map(|name| (hash(name), name)).collect())
 }
 
-/// Writes `text` to `file` through a temporary, so a reader never sees half.
+/// Writes `text` to `file` through a temporary, so a reader never sees half
+/// and a power cut never leaves it empty ([`crate::durable`]).
 /// Each call has its own temporary, so two saves at once never share one.
 pub(crate) fn keep(file: &Path, text: impl AsRef<[u8]>) -> Result<()> {
     static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let part = file.with_extension(format!("{}-{call}.part", std::process::id()));
     std::fs::create_dir_all(file.parent().unwrap_or(file))?;
-    let kept = std::fs::write(&part, text).and_then(|()| std::fs::rename(&part, file));
+    let kept = crate::durable::write(&part, text.as_ref())
+        .and_then(|()| crate::durable::rename(&part, file));
     if kept.is_err() {
         let _ = std::fs::remove_file(&part);
     }

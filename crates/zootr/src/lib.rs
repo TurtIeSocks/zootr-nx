@@ -49,6 +49,7 @@ mod day_skulltulas;
 mod dig;
 mod door;
 mod dream;
+mod durable;
 pub mod enemies;
 pub mod entrances;
 pub(crate) mod escape;
