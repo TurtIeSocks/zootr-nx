@@ -18,12 +18,14 @@ import { fix } from "@/stores/shell";
 /** Props for {@link PlayButton}. */
 interface PlayButtonProps {
   row: RunRow;
+  /** What the button says. */
+  label?: string;
 }
 
 /** Launches the run on its target. A game whose build lacks the installed
  * hook patch asks first. Runs in the request around it, which tells it
  * apart from another job. */
-export function PlayButton({ row }: PlayButtonProps) {
+export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
   const { id, target: name } = row.run;
   const play = useRequest();
   const build = useBuild(name);
@@ -42,7 +44,7 @@ export function PlayButton({ row }: PlayButtonProps) {
         onClick={() => (stale(build) ? setAsking(name) : start())}
       >
         {play.busy ? <Loader2 className="animate-spin" /> : <Play />}
-        Play
+        {label}
       </WhyButton>
       <RebuildDialog
         name={asking}

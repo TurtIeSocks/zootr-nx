@@ -443,7 +443,10 @@ test("a first launch shows the stepper, and Skip lands on Playthroughs for good"
   expect(await screen.findByRole("heading", WELCOME)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Skip" }));
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Start your first playthrough",
+    }),
   ).toBeTruthy();
   expect(screen.queryByRole("heading", WELCOME)).toBeNull();
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
@@ -452,7 +455,10 @@ test("a first launch shows the stepper, and Skip lands on Playthroughs for good"
   useSetup.setState({ open: undefined });
   render(<App />);
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Start your first playthrough",
+    }),
   ).toBeTruthy();
   expect(screen.queryByRole("heading", WELCOME)).toBeNull();
   expect(screen.getByText(/No game dump yet/)).toBeTruthy();
@@ -520,7 +526,10 @@ test("a run deleted since the route was saved falls back to Playthroughs", async
   useRoute.setState({ ...ROUTE, tab: "Map", run: "gone" });
   render(<App />);
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "Start your first playthrough",
+    }),
   ).toBeTruthy();
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
 });
