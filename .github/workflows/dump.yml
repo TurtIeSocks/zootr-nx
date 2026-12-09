@@ -96,6 +96,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Every push to main starts a run and the queue keeps the newest,
+          # so once main has moved on, a later run exports it. This one's
+          # export would lay an older merge's data on newer code.
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main moved past $GITHUB_SHA: the newer run exports"
+            exit 0
+          fi
           pr=$(gh pr list --head ap-export --base main --state open --json number --jq '.[0].number')
           if [ -z "$(git status --porcelain -- ap/znx/data)" ]; then
             echo "main's export is fresh"
