@@ -10,7 +10,7 @@ use ounce_formats::{Byml, Romfs};
 use serde::{Deserialize, Serialize};
 
 use crate::checks::{GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field, vec3};
-use crate::known::{Name, actor, field, flow};
+use crate::known::{Name, actor, field, flag, flow};
 use crate::world::{Presence, presence_of};
 
 /// How far from the actor, and above where it stands, Link lands.
@@ -179,6 +179,39 @@ pub fn rooms_in(romfs: &Romfs, map: &str) -> Result<HashMap<u64, u32>> {
         rooms.extend(named);
     }
     Ok(rooms)
+}
+
+/// The Song of Time blocks of `map` by hash, each with whether it stands
+/// from the start: its sign's (the sign whose `Links` name it)
+/// `isDefaultActive`, true unless the sign says false. The song flips a
+/// sign, so a block that stands clears and a hidden one appears; a swap
+/// pair's signs link each other as well as their blocks.
+pub fn song_blocks(romfs: &Romfs, map: &str) -> Result<HashMap<u64, bool>> {
+    let (mut signed, mut blocks) = (HashMap::new(), HashSet::new());
+    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
+        let doc = load_banc(romfs, rel)?;
+        for a in actors(&doc.root)? {
+            let name = str_field(a, GYAML).unwrap_or_default();
+            if name.contains(flag::SONG_OF_TIME_BLOCK.get()) {
+                blocks.extend(hash_of(a));
+            }
+            if name != actor::OBJ_SONG_OF_TIME_SIGN_A_01.get() {
+                continue;
+            }
+            let dynamic = a.as_map()?.get(crate::checks::DYNAMIC);
+            let active = dynamic
+                .and_then(|d| d.as_map().ok()?.get(field::IS_DEFAULT_ACTIVE.get()))
+                .and_then(|v| v.as_bool().ok())
+                .unwrap_or(true);
+            let links = a.as_map()?.get("Links").map(Byml::as_array).transpose()?;
+            let dst = |link: &Byml| link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok();
+            for h in links.unwrap_or_default().iter().filter_map(dst) {
+                signed.insert(h, active);
+            }
+        }
+    }
+    signed.retain(|h, _| blocks.contains(h));
+    Ok(signed)
 }
 
 /// The gold skulltulas of `map` that pop out of what hides them (a tree
@@ -613,5 +646,23 @@ mod tests {
         let none = placements(&romfs, "Npc_N").unwrap();
         let err = placed(&none, flag::HYRULE_CASTLE, "Npc_N").unwrap_err();
         assert!(err.to_string().contains("isn't placed in any map"), "{err}");
+    }
+
+    /// A block's start is its sign's: the Ice Cavern's sign starts its
+    /// steps hidden; the Fire Temple's swap pair stands one and hides the
+    /// other, and the signs it links are no blocks.
+    #[test]
+    fn a_song_of_time_block_starts_as_its_sign_says() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let ice = song_blocks(&romfs, map::ICE_CAVERN).unwrap();
+        assert_eq!(ice.len(), 3);
+        assert!(ice.values().all(|stands| !stands), "{ice:?}");
+        let fire = song_blocks(&romfs, map::FIRE_TEMPLE).unwrap();
+        assert_eq!(fire.get(&7992322371304483848), Some(&true));
+        assert_eq!(fire.get(&4334693472860839622), Some(&false));
+        assert_eq!(fire.get(&12099350609518356317), Some(&true));
+        assert!(!fire.contains_key(&17299931325276432152), "a sign");
     }
 }

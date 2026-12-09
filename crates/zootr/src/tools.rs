@@ -275,6 +275,16 @@ impl<'a> Tools<'a> {
             let why = "a grotto cover on the storm cover's base";
             return Ok(Said::Rule("song-of-storms".into(), why.into()));
         }
+        // A Song of Time block plays its sign's event: the sign that links
+        // it says whether it stands or appears, and the song flips it.
+        let block = flag::SONG_OF_TIME_BLOCK.get();
+        let replace = field::REPLACE_EVENT_PARAM.get();
+        if gyaml.contains(block)
+            && (pack.files().iter()).any(|f| f.contains(replace) && f.contains(block))
+        {
+            let why = "a Song of Time block, its pack the blocks' song event";
+            return Ok(Said::Rule("song-of-time".into(), why.into()));
+        }
         let Some(param) = pack.actor_param()? else {
             return Ok(Said::Nothing);
         };
@@ -621,6 +631,18 @@ mod tests {
             bomb.is_some_and(|r| r.contains("explosives") || r.contains("smash")),
             "a bomb rock"
         );
+    }
+
+    /// A Song of Time block's song comes from its pack's event, not its
+    /// name alone.
+    #[test]
+    fn a_song_of_time_block_needs_the_song_by_its_pack() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tools = Tools::new(&romfs);
+        let block = actor::OBJ_SONG_OF_TIME_BLOCK_A_01.get();
+        let (rule, _, guessed) = tools.explain(block).unwrap().unwrap();
+        assert_eq!(rule.as_deref(), Some("song-of-time"));
+        assert!(!guessed);
     }
 
     #[test]

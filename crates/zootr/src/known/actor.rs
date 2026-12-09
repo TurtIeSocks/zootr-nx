@@ -331,6 +331,7 @@ pub const OBJ_SMALL_FARM_A_01: &Name = &n!(0x2724429c6e6fe6ac);
 pub const OBJ_SMALL_FARM_A_02: &Name = &n!(0x2724459c6e6febc5);
 pub const OBJ_SMALL_FARM_A_03: &Name = &n!(0x2724449c6e6fea12);
 pub const OBJ_SOLAR_SWITCH_A_01: &Name = &n!(0x84b4124022ec315a);
+pub const OBJ_SONG_OF_TIME_BLOCK_A_01: &Name = &n!(0x2c51fd742775ea5b);
 pub const OBJ_SONG_OF_TIME_SIGN_A_01: &Name = &n!(0x9cbba041ac54f18b);
 pub const OBJ_SPIRIT_POE: &Name = &n!(0x8b69898c53ccaba9);
 pub const OBJ_SPIRIT_POE_FLAT_EVENT: &Name = &n!(0x3f3bfdf328a9d619);

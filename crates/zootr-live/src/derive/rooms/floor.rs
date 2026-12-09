@@ -50,6 +50,20 @@ fn blocks_way(solid: &Solid, way: &[[f32; 3]], area: bool) -> bool {
     }
 }
 
+/// Whether `way` stands on `solid`'s top: a point of it over its
+/// footprint at its height. A Song of Time block that starts hidden is
+/// that alone, a floor the song raises, in no way before then.
+fn stands_on(solid: &Solid, way: &[[f32; 3]]) -> bool {
+    (way.iter()).any(|p| solid.holds([p[0], p[2]]) && (p[1] - solid.high).abs() <= ON)
+}
+
+/// Whether `way` needs a hidden Song of Time block `solid` that bridges
+/// a gap: it stands on its top or crosses its footprint, where only the
+/// raised block holds Link.
+fn bridged(solid: &Solid, way: &[[f32; 3]], area: bool) -> bool {
+    stands_on(solid, way) || blocks_way(solid, way, area)
+}
+
 /// The faces (by their `centers`) round `solids`' footprints: within
 /// `by` m of one, in none, and at its height.
 pub(super) fn beside(centers: &[[f32; 3]], solids: &[Solid], by: f32) -> Vec<usize> {
@@ -126,6 +140,10 @@ pub(super) struct Floor<'k> {
     pub pops_out: HashSet<u64>,
     /// The obstacles that are blocks Link moves aside.
     blocks: HashSet<u64>,
+    /// The Song of Time blocks hidden until the song: floor that needs it.
+    hidden: HashSet<u64>,
+    /// Of `hidden`, those over no floor, whose footprint needs it too.
+    bridges: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
 }
@@ -159,6 +177,10 @@ impl<'k> Floor<'k> {
         // through it.
         let mut under: Vec<Solid> = vec![];
         let mut blocks = HashSet::new();
+        // A Song of Time block hidden at the start keeps its top, floor
+        // once the song raises it.
+        let stands = crate::warp::song_blocks(romfs, map)?;
+        let mut hidden = HashSet::new();
         for p in &level.placed {
             if let (Some(h), Some(k)) = (p.hash, kinds.get(&murmur3(p.name.as_bytes())))
                 && k.sets == Sets::Opens
@@ -166,6 +188,8 @@ impl<'k> Floor<'k> {
                 let solids = parts_of(romfs, p)?;
                 if is_block(&p.name) {
                     blocks.insert(h);
+                } else if stands.get(&h) == Some(&false) {
+                    hidden.insert(h);
                 } else {
                     under.extend(solids.iter().cloned());
                 }
@@ -173,6 +197,17 @@ impl<'k> Floor<'k> {
             }
         }
         let mut level = level.with_floors(romfs, &under)?;
+        // One over no floor bridges a gap: a way across where it rises
+        // needs the song as well as its top.
+        let floored = |s: &Solid| {
+            let n = s.ring.len() as f32;
+            let c = (s.ring.iter()).fold([0.0, 0.0], |c, p| [c[0] + p[0] / n, c[1] + p[1] / n]);
+            level.mesh.footing([c[0], s.low, c[1]], 1.0).is_some()
+        };
+        let bridges = (obstacles.iter())
+            .filter(|(h, _, solids)| hidden.contains(h) && !solids.iter().any(floored))
+            .map(|(h, _, _)| *h)
+            .collect();
         let area = seed.is_some();
         if area {
             // Link passes between two rocks only where his girth fits, as
@@ -190,6 +225,8 @@ impl<'k> Floor<'k> {
             obstacles,
             pops_out: crate::warp::pops_out(romfs, map)?,
             blocks,
+            hidden,
+            bridges,
             area,
         })
     }
@@ -211,10 +248,17 @@ impl<'k> Floor<'k> {
         self.on_way(&[a, b])
     }
 
-    /// The obstacles standing on `way` ([`blocks_way`]).
+    /// The obstacles standing on `way` ([`blocks_way`]), and the hidden
+    /// Song of Time blocks it stands on ([`stands_on`]) or, over a gap,
+    /// crosses ([`bridged`]).
     pub fn on_way(&self, way: &[[f32; 3]]) -> Vec<(u64, &'k Kind)> {
+        let on = |h: &u64, s: &Solid| match (self.hidden.contains(h), self.bridges.contains(h)) {
+            (true, false) => stands_on(s, way),
+            (true, true) => bridged(s, way, self.area),
+            (false, _) => blocks_way(s, way, self.area),
+        };
         (self.obstacles.iter())
-            .filter(|(_, _, solids)| solids.iter().any(|s| blocks_way(s, way, self.area)))
+            .filter(|(h, _, solids)| solids.iter().any(|s| on(h, s)))
             .map(|(h, k, _)| (*h, *k))
             .collect()
     }
@@ -401,6 +445,41 @@ mod tests {
             [1.5, 5.0, 0.0],
         ];
         assert_eq!(beside(&centers, &[rock], 1.0), [1, 2]);
+    }
+
+    /// A Song of Time block that stands blocks a walk through it until the
+    /// song clears it; one hidden until the song is in no walk's way but
+    /// onto or off its top, or across it where it bridges a gap.
+    #[test]
+    fn a_hidden_block_needs_the_song_and_a_standing_one_blocks() {
+        let block = Solid {
+            name: "Obj_FakeSongBlock".into(),
+            hash: Some(5),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 0.0,
+            high: 2.5,
+        };
+        let (west, east) = ([-3.0, 0.0, 0.0], [3.0, 0.0, 0.0]);
+        let through = [west, west, east, east];
+        assert!(blocks_way(&block, &through, false), "standing, it blocks");
+        let top = [0.0, 2.5, 0.0];
+        let onto = [west, west, top, top];
+        assert!(stands_on(&block, &onto), "hidden, its top needs the song");
+        let ledge = [3.0, 2.5, 0.0];
+        assert!(stands_on(&block, &[top, top, ledge, ledge]), "and off it");
+        assert!(
+            !stands_on(&block, &through),
+            "hidden on floor, a walk through is free"
+        );
+        assert!(
+            bridged(&block, &through, false),
+            "over a gap, its footprint needs the song"
+        );
+        let (north, south) = ([0.0, 0.0, 3.0], [3.0, 0.0, 3.0]);
+        assert!(
+            !bridged(&block, &[north, south], false),
+            "a way beside it doesn't"
+        );
     }
 
     #[test]
