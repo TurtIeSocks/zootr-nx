@@ -38,15 +38,21 @@ test("test runs list only with developer tools on", () => {
 });
 
 test("a blank name is the first Run N not taken", () => {
-  expect(nextName([])).toBe("Run 1");
-  expect(nextName([at("a", { name: "Run 1" })])).toBe("Run 2");
+  expect(nextName([])).toBe("Playthrough 1");
+  expect(nextName([at("a", { name: "Playthrough 1" })])).toBe("Playthrough 2");
   expect(
-    nextName([at("a", { name: "Run 2" }), at("b", { name: "Gauntlet" })]),
-  ).toBe("Run 3");
+    nextName([
+      at("a", { name: "Playthrough 2" }),
+      at("b", { name: "Gauntlet" }),
+    ]),
+  ).toBe("Playthrough 3");
   // It counts from how many runs there are, as the backend does.
   expect(
-    nextName([at("a", { name: "Run 3" }), at("b", { name: "Gauntlet" })]),
-  ).toBe("Run 4");
+    nextName([
+      at("a", { name: "Playthrough 3" }),
+      at("b", { name: "Gauntlet" }),
+    ]),
+  ).toBe("Playthrough 4");
 });
 
 test("load keeps the rows it had when nothing changed, and says why it failed", async () => {

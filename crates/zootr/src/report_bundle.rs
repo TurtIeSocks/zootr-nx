@@ -572,7 +572,7 @@ mod tests {
         assert!(input.seed.is_none() && input.app_log.is_none());
         let md = summary(&input);
         assert!(
-            md.contains("- Run: Run 1") && md.contains("- Seed: none yet"),
+            md.contains("- Run: Playthrough 1") && md.contains("- Seed: none yet"),
             "{md}"
         );
         assert!(

@@ -1801,7 +1801,7 @@ export type PlandoPins = {
 export type Playthrough = {
 	/**  A short random id, also its folder's name. */
 	id: string,
-	/**  `Run 3` when left blank. */
+	/**  `Playthrough 3` when left blank. */
 	name: string,
 	note?: string,
 	/**  Unix seconds. */

@@ -115,11 +115,11 @@ export const useRunRow = (id: string | null) =>
     id === null ? undefined : s.rows.find((r) => r.run.id === id),
   );
 
-/** The name a run gets when its name is left blank: `Run N` for the
+/** The name a run gets when its name is left blank: `Playthrough N` for the
  * first N not taken, counting from how many runs there are. */
 export function nextName(rows: RunRow[]): string {
   const taken = new Set(rows.map((r) => r.run.name));
   for (let n = rows.length + 1; ; n++) {
-    if (!taken.has(`Run ${n}`)) return `Run ${n}`;
+    if (!taken.has(`Playthrough ${n}`)) return `Playthrough ${n}`;
   }
 }

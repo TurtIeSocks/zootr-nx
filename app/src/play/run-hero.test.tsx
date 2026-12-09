@@ -60,21 +60,21 @@ const hero = () =>
 
 test("a new run offers Generate, and no Play", () => {
   showRun(run("new"));
-  expect(hero().getByText("New")).toBeTruthy();
+  expect(hero().getByText("Not generated yet")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: "Play" })).toBeNull();
 });
 
 test("a ready run offers Play, with Generate Again beside it", () => {
   showRun(run("ready"));
-  expect(hero().getByText("Ready")).toBeTruthy();
+  expect(hero().getByText("Ready to play")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
   expect(hero().getByRole("button", { name: "Generate Again" })).toBeTruthy();
 });
 
 test("a started run offers Play alone, and says when it was played", () => {
   showRun(run("started", { played: NOW - 2 * 3600 }));
-  expect(hero().getByText("Started · played 2h ago")).toBeTruthy();
+  expect(hero().getByText("In progress · played 2h ago")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: /Generate/ })).toBeNull();
 });

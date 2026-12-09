@@ -69,7 +69,7 @@ const CARRIED: [&str; 2] = ["option.sav", "account.sav"];
 pub struct Playthrough {
     /// A short random id, also its folder's name.
     pub id: String,
-    /// `Run 3` when left blank.
+    /// `Playthrough 3` when left blank.
     pub name: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
@@ -359,7 +359,7 @@ impl Runs {
         }
     }
 
-    /// `name`, or when it's blank, `Run N` counting the other runs.
+    /// `name`, or when it's blank, `Playthrough N` counting the other runs.
     fn name_or_next(&self, name: &str, except: Option<&str>) -> String {
         if !name.trim().is_empty() {
             return name.trim().to_owned();
@@ -369,7 +369,7 @@ impl Runs {
             .map(|r| r.name.as_str())
             .collect();
         (others.len() + 1..)
-            .map(|n| format!("Run {n}"))
+            .map(|n| format!("Playthrough {n}"))
             .find(|n| !others.contains(&n.as_str()))
             .expect("some number is free")
     }
@@ -555,7 +555,7 @@ mod tests {
         index["runs"][0]["fake_field"] = "kept".into();
         std::fs::write(dir.join(INDEX), serde_json::to_vec(&index).unwrap()).unwrap();
         let back = Runs::load_from(&dir).unwrap();
-        assert_eq!(back.get(&id).unwrap().name, "Run 1");
+        assert_eq!(back.get(&id).unwrap().name, "Playthrough 1");
         assert_eq!(back.get(&id).unwrap().state(), State::New);
         back.save().unwrap();
         let again: serde_json::Value =
@@ -623,7 +623,7 @@ mod tests {
         runs.get_mut(&first.id).unwrap().played = Some(5);
         let second = runs.create(&config, "FakeTarget", "", "", Kind::Standard);
         let second = second.unwrap().clone();
-        assert_eq!(second.name, "Run 2");
+        assert_eq!(second.name, "Playthrough 2");
         let save = runs.save_dir(&second);
         assert_eq!(
             std::fs::read_to_string(save.join("option.sav")).unwrap(),
@@ -669,7 +669,10 @@ mod tests {
         runs.update(&config, &id, "", "a note", "FakeB", None)
             .unwrap();
         let run = runs.get(&id).unwrap();
-        assert_eq!((run.name.as_str(), run.target.as_str()), ("Run 1", "FakeB"));
+        assert_eq!(
+            (run.name.as_str(), run.target.as_str()),
+            ("Playthrough 1", "FakeB")
+        );
     }
 
     #[test]

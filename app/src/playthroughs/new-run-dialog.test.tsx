@@ -104,8 +104,8 @@ test("Create makes the run and opens its Play page", async () => {
 
 test("a blank name shows the next one as its placeholder and goes blank", async () => {
   const create = spyCreate();
-  show([runRow({ name: "Run 1" })]);
-  expect(field("Name").getAttribute("placeholder")).toBe("Run 2");
+  show([runRow({ name: "Playthrough 1" })]);
+  expect(field("Name").getAttribute("placeholder")).toBe("Playthrough 2");
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
   await waitFor(() =>
     expect(create).toHaveBeenCalledWith("Emu", "", "", { type: "standard" }),

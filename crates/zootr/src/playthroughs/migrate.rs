@@ -157,7 +157,7 @@ mod tests {
             "its save is the target's own"
         );
         let ready = &runs.runs[1];
-        assert_eq!(ready.name, "Run 2");
+        assert_eq!(ready.name, "Playthrough 2");
         assert_eq!(ready.target, "FakeTarget");
         let own = runs.save_dir(ready);
         assert_eq!(own, root.join(&ready.id).join("save"));
