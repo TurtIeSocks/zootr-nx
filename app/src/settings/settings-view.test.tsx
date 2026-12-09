@@ -352,12 +352,12 @@ async function pickReset(name: RegExp) {
   fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 
-test("Reset to Last Seed puts the seed's values back, and leads after", async () => {
+test("in a run, Reset to This Seed puts the seed's values back, and leads after", async () => {
   const setConfig = show({
     settings: { "open-forest": true, "chest-size": "all small" },
     seed: installed({ "chest-size": "all small", menus: true }),
   });
-  await pickReset(/Reset to Last Seed/);
+  await pickReset(/Reset to This Seed/);
   await waitFor(() =>
     expect(saved(setConfig)).toEqual({
       "chest-size": "all small",
@@ -365,7 +365,7 @@ test("Reset to Last Seed puts the seed's values back, and leads after", async ()
     }),
   );
   expect(useUi.getState().settings.reset).toBe("seed");
-  expect(action(/^Reset to Last Seed/)).toBeTruthy();
+  expect(action(/^Reset to This Seed/)).toBeTruthy();
 });
 
 test("with no seed built, the defaults lead, and the menu says why", async () => {
@@ -373,7 +373,9 @@ test("with no seed built, the defaults lead, and the menu says why", async () =>
   show({ settings: { "open-forest": true } });
   expect(action(/^Reset to Defaults/).getAttribute("aria-disabled")).toBeNull();
   fireEvent.keyDown(action("More ways to reset"), { key: "Enter" });
-  const item = await screen.findByRole("menuitem", { name: /Last Seed/ });
+  const item = await screen.findByRole("menuitem", {
+    name: /Reset to Last Seed/,
+  });
   expect(item.textContent).toContain("No seed built yet");
 });
 

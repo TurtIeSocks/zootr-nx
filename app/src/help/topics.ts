@@ -34,7 +34,7 @@ export const TOPICS = {
     title: "Builds With",
     at: { tab: "Play", folder: "standard" },
     body: [
-      "The settings the next seed uses, a tile per group. Gold marks what changed since the last seed.",
+      "The settings the next seed uses, a tile per group. Gold marks what changed since this seed.",
     ],
   },
   favorites: {

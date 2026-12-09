@@ -6,6 +6,7 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { changesAnything, NO_PANES, type Pane, resetPane } from "@/lib/drift";
 import { useRequest } from "@/lib/request";
+import { runOf, useScope } from "@/lib/scope";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
 import { changeDraft, saveDraft, useDraft } from "@/stores/draft";
 import { useDriftBase, useScopeDrift } from "@/stores/scope-drift";
@@ -21,9 +22,9 @@ interface Reset {
 interface ResetWords {
   /** What Reset to Defaults does. */
   defaults: string;
-  /** What Reset to Last Seed does. */
-  seed: string;
-  /** What the page holds, for "Already the last seed's …". */
+  /** What Reset to This Seed does, given the seed in words. */
+  seed: (the: string) => string;
+  /** What the page holds, for "Already this seed's …". */
   noun: string;
 }
 
@@ -33,13 +34,15 @@ interface ResetSplitProps {
   words: ResetWords;
 }
 
-/** A page back to the defaults or to the last seed's, the one used last
+/** A page back to the defaults or to its seed's, the one used last
  * leading (the defaults while there's no seed) and the other a click away
- * in its menu. The last seed is the one drift measures from. */
+ * in its menu. The seed is the one drift measures from: a run's own, or the
+ * last one built for Global. */
 function ResetSplit({ resets, words }: ResetSplitProps) {
   const { run } = useRequest();
   const [lead, setLead] = useUi.usePath("settings.reset");
   const base = useDriftBase();
+  const the = runOf(useScope()) === null ? "the last seed" : "this seed";
   const option = (to: ResetTo, o: Omit<SplitOption, "act">): SplitOption => ({
     ...o,
     act: () => {
@@ -56,14 +59,14 @@ function ResetSplit({ resets, words }: ResetSplitProps) {
     }),
     seed: option("seed", {
       icon: History,
-      label: "Reset to Last Seed",
-      line: words.seed,
+      label: `Reset to ${the === "this seed" ? "This" : "Last"} Seed`,
+      line: words.seed(the),
       why: base
-        ? !resets.seed.changes && `Already the last seed's ${words.noun}`
+        ? !resets.seed.changes && `Already ${the}'s ${words.noun}`
         : "No seed built yet",
     }),
   };
-  // With no seed built, Reset to Last Seed can't act at all, so the
+  // With no seed built, resetting to the seed can't act at all, so the
   // defaults lead until there's one.
   const shown: ResetTo = lead === "seed" && !base ? "defaults" : lead;
   return (
@@ -82,7 +85,7 @@ export interface ResetButtonProps {
   defs: SettingDef[];
 }
 
-/** A settings page's settings back to their defaults or the last seed's. */
+/** A settings page's settings back to their defaults or its seed's. */
 export function ResetButton({ defs }: ResetButtonProps) {
   const changed = useDraft((s) =>
     defs.some((d) => isChanged(d, s.config.settings)),
@@ -105,7 +108,7 @@ export function ResetButton({ defs }: ResetButtonProps) {
       }}
       words={{
         defaults: "Every setting here back to its default",
-        seed: "Every setting here as the last seed had it",
+        seed: (the) => `Every setting here as ${the} had it`,
         noun: "settings",
       }}
     />
@@ -116,17 +119,17 @@ export function ResetButton({ defs }: ResetButtonProps) {
 const PANE_WORDS: Record<Pane, ResetWords> = {
   colors: {
     defaults: "Every unlocked palette back to Vanilla",
-    seed: "Every unlocked palette as the last seed had it",
+    seed: (the) => `Every unlocked palette as ${the} had it`,
     noun: "colors",
   },
   audio: {
     defaults: "Every pool and track back to vanilla",
-    seed: "Every pool and track as the last seed had it",
+    seed: (the) => `Every pool and track as ${the} had it`,
     noun: "music",
   },
   plando: {
     defaults: "Every pin taken off, so every check shuffles",
-    seed: "The pins the last seed had",
+    seed: (the) => `The pins ${the} had`,
     noun: "pins",
   },
 };
@@ -136,7 +139,7 @@ interface PaneResetButtonProps {
   pane: Pane;
 }
 
-/** A pane's draft back to none set or to the last seed's. Locked palettes
+/** A pane's draft back to none set or to its seed's. Locked palettes
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
   const config = useDraft((s) => s.config);
