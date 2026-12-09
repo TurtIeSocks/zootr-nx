@@ -847,4 +847,98 @@ mod tests {
         assert_eq!(got(mouth, &[item::BOMB_BAG_SMALL]), 3);
         assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
     }
+
+    /// The Lost Woods dive surfaces in a pool beside the waterfall's way
+    /// into Zora's Domain, which Link swims out of onto the river's upper
+    /// path, where its gifts stand (#1296). The dive takes the Silver Scale.
+    #[test]
+    fn the_lost_woods_dive_reaches_zora_rivers_gifts() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::{item, map};
+        use crate::settings::{BEANS_SHUFFLED, NPC_GIFTS};
+        let world = super::super::tests::world(&romfs, &[NPC_GIFTS, BEANS_SHUFFLED]);
+        let river = map::ZORA_RIVER_CHILD.get();
+        let woods = map::LOST_WOOD_CHILD.get();
+        let dive = (world.edges.iter())
+            .find(|e| {
+                let to = &world.places[e.to];
+                let from = e.from.map(|f| world.places[f].0.as_str());
+                from.is_some_and(|f| f.starts_with(woods))
+                    && to.0.starts_with(river)
+                    && to.1 == Era::Child
+            })
+            .unwrap();
+        let woods = dive.from.unwrap();
+        let inside = |i: usize| {
+            let (node, era) = &world.places[i];
+            i == woods || (node.split('#').next() == Some(river) && *era == Era::Child)
+        };
+        let kit = [
+            item::OCARINA_FAIRY,
+            item::MELODY_ZELDA_LULLABY,
+            item::MELODY_EPONA_SONG,
+            item::MELODY_SARIA_SONG,
+            item::MELODY_STORM_SONG,
+            item::MELODY_TIME_SONG,
+            item::MELODY_SUN_SONG,
+            item::WALLET_SMALL,
+        ];
+        let gifts = [
+            11346219189188191312,
+            5229953148841764865,
+            2613616008539497854,
+        ];
+        let got = |more: &[&crate::known::Name]| {
+            let mut have = crate::fill::start(&Default::default());
+            kit.iter().chain(more).for_each(|i| have.add(i.get()));
+            let play = world.play_in(&[woods], &inside, &|_| true, &have, &HashMap::new());
+            gifts.iter().filter(|h| play.reached.contains(h)).count()
+        };
+        assert_eq!(got(&[]), 0, "the dive takes the Silver Scale");
+        assert_eq!(got(&[item::SCALE_SILVER]), 3);
+    }
+
+    /// Child Link takes the crater's way into Goron City, but Darunia's
+    /// statue and Darunia before it shut him out of the chamber, and the
+    /// city's way in is the door Zelda's Lullaby opens (#1291).
+    #[test]
+    fn the_child_reaches_darunia_only_through_his_door() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::{item, map};
+        let world = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let city = map::GORON_CITY_CHILD.get();
+        let in_city = |i: usize| {
+            let (node, era) = &world.places[i];
+            node.split('#').next() == Some(city) && *era == Era::Child
+        };
+        let from = |map: &crate::known::Name| {
+            (world.edges.iter())
+                .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(map.get())))
+                .find(|e| in_city(e.to))
+                .unwrap()
+                .to
+        };
+        let floor = from(map::DEATH_MOUNTAIN_TRAIL_CHILD);
+        let crater = from(map::DEATH_MOUNTAIN_CRATER_CHILD);
+        let joy = 17308229828817913695;
+        let got = |from: usize, more: &[&crate::known::Name]| {
+            let mut have = crate::fill::start(&Default::default());
+            let kit = [
+                item::OCARINA_FAIRY,
+                item::MELODY_SARIA_SONG,
+                item::BOMB_BAG_SMALL,
+            ];
+            kit.iter().chain(more).for_each(|i| have.add(i.get()));
+            let play = world.play_in(&[from], &in_city, &|_| true, &have, &HashMap::new());
+            play.reached.contains(&joy)
+        };
+        assert!(!got(crater, &[]), "the statue stands in the way");
+        assert!(!got(crater, &[item::MELODY_ZELDA_LULLABY]), "the statue");
+        assert!(!got(floor, &[]), "his door is shut");
+        assert!(got(floor, &[item::MELODY_ZELDA_LULLABY]));
+    }
 }

@@ -26,6 +26,12 @@ arrivals = ["goron-city-crater-side"]
 to = "goron-city"
 needs = "always"
 
+# The city's own floors (map-child/spots.toml): the child's gifts and
+# the spinning pot there stand in it, not past Darunia's statue.
+[[region]]
+name = "goron-city-floor"
+map = "goron-city"
+
 [[region]]
 name = "goron-city"
 map = "goron-city"

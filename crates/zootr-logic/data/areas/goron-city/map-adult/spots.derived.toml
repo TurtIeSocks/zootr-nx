@@ -14,342 +14,352 @@ why = "derived: a walk of 5919 faces"
 
 [[part]]
 key = "d"
+at = "8.928386,98.07943,-48.41927"
+why = "derived: a walk of 625 faces"
+
+[[part]]
+key = "e"
 at = "41.848957,104.083336,-4.9322915"
 why = "derived: a walk of 587 faces"
 
 [[part]]
-key = "e"
+key = "f"
 at = "43.96289,117.83789,-3.4882813"
 why = "derived: a walk of 577 faces"
 
 [[part]]
-key = "f"
+key = "g"
 at = "-47.10567,113.69552,-8.68868"
 why = "derived: a walk of 481 faces"
 
 [[part]]
-key = "g"
+key = "h"
 at = "-12.5182295,97.97396,-19.924479"
 why = "derived: a walk of 265 faces"
 
 [[part]]
-key = "h"
+key = "i"
+at = "9.3463545,98.04948,-43.445313"
+why = "derived: a walk of 240 faces"
+
+[[part]]
+key = "j"
 at = "-27.276571,114.36023,-5.632731"
 why = "derived: a walk of 215 faces"
 
 [[part]]
-key = "i"
+key = "k"
 at = "-40.105957,113.82861,1.5463867"
 why = "derived: a walk of 206 faces"
 
 [[part]]
-key = "j"
+key = "l"
 at = "-38.322918,95.23698,32.567707"
 why = "derived: a walk of 201 faces"
 
 [[part]]
-key = "k"
+key = "m"
 at = "-33.426678,113.92334,1.1635742"
 why = "derived: a walk of 173 faces"
 
 [[part]]
-key = "l"
+key = "n"
 at = "-27.463217,114.276695,-1.5693359"
 why = "derived: a walk of 152 faces"
 
 [[part]]
-key = "m"
+key = "o"
 at = "-48.009766,113.711914,1.6653646"
 why = "derived: a walk of 146 faces"
 
 [[part]]
-key = "n"
+key = "p"
 at = "-36.237873,113.79053,1.7026367"
 why = "derived: a walk of 132 faces"
 
 [[part]]
-key = "o"
+key = "q"
 at = "-20.58138,115.200035,6.422526"
 why = "derived: a walk of 121 faces"
 
 [[part]]
-key = "p"
+key = "r"
 at = "-35.865356,113.90027,-4.4460855"
 why = "derived: a walk of 121 faces"
 
 [[part]]
-key = "q"
+key = "s"
 at = "-16.619303,115.24227,9.305013"
 why = "derived: a walk of 116 faces"
 
 [[part]]
-key = "r"
+key = "t"
 at = "16.238281,104.92969,-1.5231119"
 why = "derived: a walk of 115 faces"
 
 [[part]]
-key = "s"
+key = "u"
 at = "-20.546225,115.13574,9.850261"
 why = "derived: a walk of 114 faces"
 
 [[part]]
-key = "t"
+key = "v"
 at = "-31.038818,114.12842,-3.3562012"
 why = "derived: a walk of 105 faces"
 
 [[part]]
-key = "u"
+key = "w"
 at = "-17.720703,115.22282,8.916016"
 why = "derived: a walk of 104 faces"
 
 [[part]]
-key = "v"
+key = "x"
 at = "-46.236492,113.74707,1.5491537"
 why = "derived: a walk of 98 faces"
 
 [[part]]
-key = "w"
+key = "y"
 at = "-27.378906,114.38932,-7.5078125"
 why = "derived: a walk of 94 faces"
 
 [[part]]
-key = "x"
+key = "z"
 at = "-43.156372,113.767456,-7.1980386"
 why = "derived: a walk of 91 faces"
 
 [[part]]
-key = "y"
+key = "aa"
 at = "-35.196167,113.85132,-0.27217612"
 why = "derived: a walk of 81 faces"
 
 [[part]]
-key = "z"
+key = "ab"
 at = "22.629883,115.268555,6.361654"
 why = "derived: a walk of 80 faces"
 
 [[part]]
-key = "aa"
+key = "ac"
 at = "-44.568237,113.74036,-7.6593833"
 why = "derived: a walk of 76 faces"
 
 [[part]]
-key = "ab"
+key = "ad"
 at = "-41.322468,113.72628,-2.641805"
 why = "derived: a walk of 72 faces"
 
 [[part]]
-key = "ac"
+key = "ae"
 at = "-41.270794,113.802895,-0.17264812"
 why = "derived: a walk of 69 faces"
 
 [[part]]
-key = "ad"
+key = "af"
 at = "19.421875,115.09375,2.4947917"
 why = "derived: a walk of 65 faces"
 
 [[part]]
-key = "ae"
+key = "ag"
 at = "-5.6796875,98.97477,-25.910156"
 why = "derived: a walk of 65 faces"
 
 [[part]]
-key = "af"
+key = "ah"
 at = "-7.7985024,104.88802,-8.052083"
 why = "derived: a walk of 62 faces"
 
 [[part]]
-key = "ag"
+key = "ai"
 at = "-35.12683,113.97864,-7.530477"
 why = "derived: a walk of 62 faces"
 
 [[part]]
-key = "ah"
+key = "aj"
 at = "15.345052,104.9349,0.24739583"
 why = "derived: a walk of 58 faces"
 
 [[part]]
-key = "ai"
+key = "ak"
 at = "-39.067097,113.8088,-3.937215"
 why = "derived: a walk of 55 faces"
 
 [[part]]
-key = "aj"
+key = "al"
 at = "-39.27014,113.73328,-0.29292807"
 why = "derived: a walk of 55 faces"
 
 [[part]]
-key = "ak"
+key = "am"
 at = "-8.023274,114.998375,27.275553"
 why = "derived: a walk of 53 faces"
 
 [[part]]
-key = "al"
+key = "an"
 at = "-48.909504,113.6875,-6.6595054"
 why = "derived: a walk of 53 faces"
 
 [[part]]
-key = "am"
+key = "ao"
 at = "21.809244,115.13737,4.1842446"
 why = "derived: a walk of 52 faces"
 
 [[part]]
-key = "an"
+key = "ap"
 at = "-19.171875,104.97721,-9.564453"
 why = "derived: a walk of 51 faces"
 
 [[part]]
-key = "ao"
+key = "aq"
 at = "21.643229,115.82682,16.785482"
 why = "derived: a walk of 45 faces"
 
 [[part]]
-key = "ap"
+key = "ar"
 at = "-3.744466,115.48795,31.029297"
 why = "derived: a walk of 45 faces"
 
 [[part]]
-key = "aq"
+key = "as"
 at = "-2.5735676,104.92448,13.960612"
 why = "derived: a walk of 44 faces"
 
 [[part]]
-key = "ar"
+key = "at"
 at = "-41.997925,113.75403,-4.9718833"
 why = "derived: a walk of 44 faces"
 
 [[part]]
-key = "as"
+key = "au"
 at = "27.949219,115.79948,20.722656"
 why = "derived: a walk of 43 faces"
 
 [[part]]
-key = "at"
+key = "av"
 at = "24.652994,115.850914,20.016275"
 why = "derived: a walk of 43 faces"
 
 [[part]]
-key = "au"
+key = "aw"
 at = "-30.770264,114.07601,-0.23063152"
 why = "derived: a walk of 41 faces"
 
 [[part]]
-key = "av"
+key = "ax"
 at = "-34.07548,113.96464,-5.4163003"
 why = "derived: a walk of 40 faces"
 
 [[part]]
-key = "aw"
+key = "ay"
 at = "-36.916706,113.91427,-6.560262"
 why = "derived: a walk of 39 faces"
 
 [[part]]
-key = "ax"
+key = "az"
 at = "-6.080078,104.9056,-8.438151"
 why = "derived: a walk of 36 faces"
 
 [[part]]
-key = "ay"
+key = "ba"
 at = "13.019531,104.96354,-3.0032551"
 why = "derived: a walk of 35 faces"
 
 [[part]]
-key = "az"
+key = "bb"
 at = "-38.857136,113.7629,-1.2819418"
 why = "derived: a walk of 35 faces"
 
 [[part]]
-key = "ba"
+key = "bc"
 at = "6.40625,99.171875,-26.241537"
 why = "derived: a walk of 33 faces"
 
 [[part]]
-key = "bb"
+key = "bd"
 at = "-7.046875,104.904945,11.069011"
 why = "derived: a walk of 32 faces"
 
 [[part]]
-key = "bc"
+key = "be"
 at = "32.864582,115.856445,19.29069"
 why = "derived: a walk of 29 faces"
 
 [[part]]
-key = "bd"
+key = "bf"
 at = "35.65495,115.88607,16.15332"
 why = "derived: a walk of 29 faces"
 
 [[part]]
-key = "be"
+key = "bg"
 at = "20.364908,115.78613,20.147135"
 why = "derived: a walk of 27 faces"
 
 [[part]]
-key = "bf"
+key = "bh"
 at = "-39.006145,113.891396,-8.136027"
 why = "derived: a walk of 26 faces"
 
 [[part]]
-key = "bg"
+key = "bi"
 at = "-39.847534,113.8595,-7.59493"
 why = "derived: a walk of 25 faces"
 
 [[part]]
-key = "bh"
+key = "bj"
 at = "-30.406128,114.09778,-7.466024"
 why = "derived: a walk of 25 faces"
 
 [[part]]
-key = "bi"
+key = "bk"
 at = "43.747395,115.703125,-10.6901045"
 why = "derived: a walk of 22 faces"
 
 [[part]]
-key = "bj"
+key = "bl"
 at = "-31.354614,114.06531,-7.036906"
 why = "derived: a walk of 21 faces"
 
 [[part]]
-key = "bk"
+key = "bm"
 at = "-42.94641,113.72156,-4.542765"
 why = "derived: a walk of 19 faces"
 
 [[part]]
-key = "bl"
+key = "bn"
 at = "-30.442139,114.13013,-1.6654459"
 why = "derived: a walk of 14 faces"
 
 [[part]]
-key = "bm"
+key = "bo"
 at = "-32.914917,113.97473,-4.4058022"
 why = "derived: a walk of 10 faces"
 
 [[part]]
-key = "bn"
+key = "bp"
 at = "-33.235107,113.95068,-2.5778809"
 why = "derived: a walk of 9 faces"
 
 [[part]]
-key = "bo"
+key = "bq"
 at = "-44.0367,113.77206,-0.11116537"
 why = "derived: a walk of 5 faces"
 
 [[part]]
-key = "bp"
+key = "br"
 at = "-46.399414,113.745766,-0.05436198"
 why = "derived: a walk of 4 faces"
 
 [[part]]
-key = "bq"
+key = "bs"
 at = "-44.749554,113.708046,-6.225138"
 why = "derived: a walk of 2 faces"
 
 [[part]]
-key = "br"
+key = "bt"
 at = "-40.35014,113.82548,-6.4966226"
 why = "derived: a walk of 1 faces"
 
 [[grotto]]
 mouth = "-42.203,112.692055,29.29"
-parts = ["j"]
+parts = ["l"]
 checks = [9159710900681116662, 10944569637726152230]
 stones = []
 
@@ -376,29 +386,29 @@ name = "Goron City Adult Goron City Lost Wood Side After"
 [[exit]]
 hash = 0x5347d59b
 name = "Death Mountain Crater Adult Crater Goron City Side"
-part = "b"
+part = "d"
 
 [[arrival]]
 hash = 0x497d1963
 name = "Goron City Adult Goron City Crater Side"
-part = "b"
+part = "d"
 
 [[arrival]]
 hash = 0xa9a67792
 name = "Goron City Adult Entrance Pos"
-part = "b"
+part = "d"
 
 [[exit]]
 hash = 0x17c63132
 name = "Lost Wood Adult Lost Wood Goron City Side Before"
-part = "d"
+part = "e"
 
 [[arrival]]
 hash = 0x6347d4e4
 name = "Goron City Adult Goron City Lost Wood Side Before"
-part = "d"
+part = "e"
 
 [[arrival]]
 hash = 0xa9a67792
 name = "Goron City Adult Entrance Pos"
-part = "d"
+part = "e"

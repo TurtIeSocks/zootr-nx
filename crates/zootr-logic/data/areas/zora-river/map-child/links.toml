@@ -111,3 +111,16 @@ guess = true
 evidence = [
     "Archipelago: ZR Behind Waterfall exits to Zora River with True",
 ]
+
+# The Lost Woods dive surfaces in a pool to the right of the Zora's
+# Domain waterfall's way in; derive finds no way out of it (#1296).
+[[link]]
+from = "125.06,118.22,-17.44"
+to = "124.9,126.18,-27.7"
+needs = "swim"
+via = "swim"
+why = "out of the Lost Woods dive's pool, north onto the bank and up its slope to the river's upper path"
+evidence = [
+    "the maintainer (2026-12-09, #1296): facing the waterfall, Link comes out of a pool of water to the right of the Zora's Domain waterfall entrance",
+    "game data: the dive's starts stand at 122.6, 118.0, -14.1 under the pool's surface (y 122.9); north of it collision floor rises from 120.8 at z -22.0 to the path's navmesh at 125.5, z -25.9, below the water's surface at its foot",
+]

@@ -49,17 +49,14 @@ gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Ru
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 5	adult	2
 gerudo-training-ground	Gerudo Training Ground Stalfos Chest	adult	1
-goron-city	GC Darunia Pot 1	child	2b
-goron-city	GC Darunia Pot 2	child	2b
-goron-city	GC Darunia Pot 3	child	2b
 goron-city	GC Lower Staircase Adult Pot 1	adult	1
 goron-city	GC Lower Staircase Adult Pot 2	adult	1
-goron-city	GC Lower Staircase Child Pot 1	child	2
-goron-city	GC Lower Staircase Child Pot 2	child	2
+goron-city	GC Lower Staircase Child Pot 1	child	2c
+goron-city	GC Lower Staircase Child Pot 2	child	2c
 goron-city	GC Upper Staircase Adult Pot 1	adult	1
 goron-city	GC Upper Staircase Adult Pot 2	adult	1
-goron-city	GC Upper Staircase Child Pot 1	child	2
-goron-city	GC Upper Staircase Child Pot 2	child	2
+goron-city	GC Upper Staircase Child Pot 1	child	2c
+goron-city	GC Upper Staircase Child Pot 2	child	2c
 hyrule-castle	HC Gate Pot 1	child	1b
 hyrule-castle	HC Gate Pot 2	child	1b
 hyrule-castle	HC Malon Egg	child	-

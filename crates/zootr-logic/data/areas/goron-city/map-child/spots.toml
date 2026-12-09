@@ -1,14 +1,50 @@
 # Settled by the hand rules, kept as they were.
 
 # Darunia's door: derive sees no obstacle in it, so it walked through.
+# The wall runs on past the frame, where derive dropped and jumped off the
+# rocks either side onto navmesh floor round the chamber's walls (#1291).
 [[wall]]
-from = "-6.0,97.5,-29.2"
-to = "6.0,97.5,-29.2"
+from = "-14.0,97.5,-29.2"
+to = "14.0,97.5,-29.2"
 tall = 5.0
 why = "Darunia's door, shut until Zelda's Lullaby"
 evidence = [
     "game data: Goron Switch Shutter A 01 named Darunia Entrance stands at -0.2, 98.5, -29.2 in the only way into Darunia's chamber; the navmesh breaks for 1.3 m at it; the corridor is 3.2 m wide, and collision floor on the rocks either side runs on round the frame (x -4.6, y 99.3 at z -28.1) and lower collision floor runs under it (x 3.3, y 97.9)",
     "hand rule kept by the maintainer's word (2026-12-01): the door and the rolling Goron take precise timing and were covered before, so their rules stay as they were",
+    "logic derive (2026-12-09, #1291): with the wall ending at x 6.0, the city reached the chamber with no song, by a 1.8 m drop from 6.24, 99.80, -28.90 to 6.50, 97.96, -29.32 and a jump from 7.51, 99.49, -26.55 to 8.25, 97.96, -26.61",
+]
+
+# Darunia's chamber is shut in on its sides and at the statue: derive
+# walked round its walls on navmesh floor outside them, from the crater's
+# way in to Darunia and from the chamber out to the city (#1291). These
+# walls cut the adult map too: its links.toml lets adult past the statue.
+[[wall]]
+from = "-14.0,97.5,-44.0"
+to = "14.0,97.5,-44.0"
+tall = 3.0
+why = "Darunia's statue, with Darunia before it, shuts the crater's way in off from his chamber for the child"
+evidence = [
+    "the maintainer (2026-12-09, #1291): child Link can take the crater's way into Goron City, but on the city side the statue and Darunia block him; a child can't reach Darunia from the crater",
+    "game data: Goron Statue A 01 stands at -0.2, 98.6, -44.0, Darunia (Npc Goron Darunia Child) at -0.2, 98.6, -41.8 before it and an Air Wall Player Generate Nav Mesh at -0.1, 98.5, -42.9, between the crater's start (-0.2, 98.5, -47.3) and the chamber; air wall cubes stand either side at -3.6 and 3.0, 98.0, -43.6",
+    "logic explain (2026-12-09): the navmesh runs from the start west of the statue, by -3.4, 98.29, -46.5, -6.8, 98.12, -48.2 and -9.1, 98.24, -40.4, into the chamber at -10.5, 98.02, -37.0",
+]
+
+[[wall]]
+from = "-8.5,97.5,-29.2"
+to = "-8.5,97.5,-44.0"
+tall = 3.0
+why = "the chamber's west wall"
+evidence = [
+    "logic explain (2026-12-09): the navmesh runs out of the chamber's west side at -10.5, 98.02, -37.0, round by -12.4, 97.93, -31.6 and -15.0, 97.89, -29.3, to the city floor at -9.2, 97.96, -24.3; the only ways into the chamber are its door and the crater's way in",
+]
+
+[[wall]]
+from = "8.5,97.5,-29.2"
+to = "8.5,97.5,-44.0"
+tall = 3.0
+why = "the chamber's east wall"
+evidence = [
+    "logic explain (2026-12-09): navmesh floor runs on outside the chamber's east side, from 10.6, 98.04, -38.3 to 11.1, 97.93, -26.2; the only ways into the chamber are its door and the crater's way in",
 ]
 
 # The gap up to the maze level at x -20.75: derive hops it both ways.
@@ -65,4 +101,18 @@ why = "Darunia's chamber, behind his door"
 region = "goron-city-darunias-chamber"
 evidence = [
     "hand rules: the chamber was its own region, where the crater's way in lands and Darunia and his pots stand",
+]
+
+# The city's own floors, where the trail's way in lands: the rolling
+# Goron and the spinning pot stand here. The map's own place is the part
+# its first way in lands in, the crater's, which the statue shuts off
+# (#1291), so the checks with no placement name this region.
+[[part]]
+key = "c"
+at = "1.7,116.0,35.2"
+why = "the city's own floors, from the trail's way in down to the spinning pot and Darunia's door"
+region = "goron-city-floor"
+evidence = [
+    "game data: the trail's way in starts at 1.7, 116.0, 35.2; logic derive walks this part to Darunia's door (-0.2, 98.5, -26.0), and the spinning pot (Obj GoronCity LargePot A 01, 0.0, 100.3, 0.0) stands at the city's foot",
+    "Ship: GC Rolling Goron as Child and GC Pot Freestanding PoH stand in Goron City, the city's own region",
 ]
