@@ -22,7 +22,7 @@ why = "drop 24.2 to 24.7 m into water; by longshot across the room: longshot"
 to = 22
 needs = "always"
 via = "walk"
-why = "walk, 14 edges"
+why = "walk, 6 edges"
 
 [[link]]
 to = 22

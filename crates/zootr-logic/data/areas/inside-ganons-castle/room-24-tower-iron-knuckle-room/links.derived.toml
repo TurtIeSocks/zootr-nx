@@ -10,4 +10,4 @@ why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 02 657276980725877344
 to = 25
 needs = "(flag:#50ab5231) and (flag:#77964795) and (flag:#a03ca29b)"
 via = "walk"
-why = "walk, 4 edges; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #50ab5231; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #a03ca29b; Switch Shutter A 02 4283155413622546292 shut until flag #77964795; Switch Shutter A 02 4283155413622546292 shut until flag #a03ca29b; Enemy Counter A 01 12781683561432982426 shut until flag #50ab5231"
+why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #50ab5231; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #a03ca29b; Switch Shutter A 02 3293157020610467299 shut until flag #50ab5231; Switch Shutter A 02 3293157020610467299 shut until flag #77964795; Switch Shutter A 02 3293157020610467299 shut until flag #a03ca29b"

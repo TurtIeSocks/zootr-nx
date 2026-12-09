@@ -2,6 +2,7 @@
 
 use super::Name;
 
+pub const AIR_WALL_ENEMY: &Name = &n!(0xd779b5e63bb23d19);
 pub const ANIMAL_COW: &Name = &n!(0xc3b206063bdfa9e5);
 pub const ANIMAL_COW_GIVE_MILK: &Name = &n!(0x5ffda599998b4658);
 pub const ANIMAL_FISH_BASS: &Name = &n!(0x85aad5522915f582);

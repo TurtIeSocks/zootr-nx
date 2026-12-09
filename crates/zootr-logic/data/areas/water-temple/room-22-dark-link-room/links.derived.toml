@@ -26,9 +26,9 @@ why = "swim 18305078603527261656"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "flag:#21ca72a6"
 via = "walk"
-why = "walk, 14 edges"
+why = "walk, 6 edges; Water Temple Switch Shutter A 01 849026435548697533 shut until flag #21ca72a6; Switch Shutter A 02 1111038694044152434 shut until flag #21ca72a6; Switch Shutter A 02 1556216465502857688 shut until flag #21ca72a6; Enemy Counter A 01 6515079686964049298 shut until flag #21ca72a6"
 
 [[link]]
 to = 7

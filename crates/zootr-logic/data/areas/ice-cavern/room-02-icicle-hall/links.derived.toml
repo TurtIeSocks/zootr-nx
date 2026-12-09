@@ -4,19 +4,13 @@
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 14 edges"
+why = "walk, 15 edges"
 
 [[link]]
 to = 1
 needs = "always"
 via = "jump"
 why = "gap 0.8 to 3.8 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Enemy Counter A 06 13930176761513686547"
-
-[[link]]
-to = 1
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.3 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
 to = 3

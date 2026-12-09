@@ -7,6 +7,9 @@ use std::collections::{BTreeSet, BinaryHeap, HashMap};
 use ounce_formats::par_map;
 
 use super::Segment;
+use super::spots::flat;
+use crate::derive::ENEMY_COUNTER;
+use crate::known::actor;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
 use crate::rules::rooms;
 use crate::warp::Placement;
@@ -176,8 +179,15 @@ pub(super) fn label(
     }
     let mut best: Vec<Option<(f32, u32)>> = vec![None; n];
     let mut heap = BinaryHeap::new();
-    let seeds: Vec<([f32; 3], u32)> = (placed.iter())
-        .filter_map(|p| Some((p.pose.at, *rooms.get(&p.hash?)?)))
+    let seeds: Vec<Seed> = (placed.iter())
+        .filter_map(|p| {
+            Some(Seed {
+                at: p.pose.at,
+                room: *rooms.get(&p.hash?)?,
+                counter: p.name.contains(ENEMY_COUNTER),
+                wall: p.name == actor::AIR_WALL_ENEMY.get(),
+            })
+        })
         .collect();
     for (at, room) in doorway_seeds(&seeds) {
         // On the navmesh: a door's leaf stands where the collision floors
@@ -278,18 +288,45 @@ const DOORWAY_OUT: f32 = 1.0;
 /// leaves, in m: a Deku shutter's are 0.4 to 0.9 m apart.
 const LEAVES: f32 = 1.2;
 
+/// How far over or under an enemy counter an air wall across its door
+/// stands, in m: 1.3 m over the Water Temple's Dark Link room's, 2.4 m
+/// over the Ice Cavern's Freezard bars.
+const COUNTER_RISE: f32 = 3.0;
+
+/// A placement that numbers a room, where it stands.
+#[derive(Clone, Copy)]
+struct Seed {
+    at: [f32; 3],
+    room: u32,
+    /// Whether it's an enemy counter.
+    counter: bool,
+    /// Whether it's an air wall a fight puts up across a door.
+    wall: bool,
+}
+
+/// Whether two placements of different rooms are one door's leaves: side
+/// by side, or an enemy counter and the air wall across its door, measured
+/// flat since the wall stands well over or under it.
+fn leaves(a: &Seed, b: &Seed) -> bool {
+    let across = (a.counter && b.wall) || (a.wall && b.counter);
+    a.room != b.room
+        && (dist(a.at, b.at) <= LEAVES
+            || (across && flat(a.at, b.at) <= LEAVES && (a.at[1] - b.at[1]).abs() <= COUNTER_RISE))
+}
+
 /// `seeds` with each one on a doorway moved to its own side. Placements of
 /// two rooms side by side are a door's leaves (a Deku shutter's carry the
 /// room on each side), so each moves [`DOORWAY_OUT`] further along the line
 /// from the other rooms' leaves to it. Side by side, not on one face: the
 /// collision floors' small faces put a doorway's leaves on several.
-fn doorway_seeds(seeds: &[([f32; 3], u32)]) -> Vec<([f32; 3], u32)> {
+fn doorway_seeds(seeds: &[Seed]) -> Vec<([f32; 3], u32)> {
     (seeds.iter())
-        .map(|&(at, room)| {
+        .map(|s| {
             let others: Vec<[f32; 3]> = (seeds.iter())
-                .filter(|(o, r)| *r != room && dist(*o, at) <= LEAVES)
-                .map(|(o, _)| *o)
+                .filter(|o| leaves(s, o))
+                .map(|o| o.at)
                 .collect();
+            let (at, room) = (s.at, s.room);
             if others.is_empty() {
                 return (at, room);
             }
@@ -512,5 +549,35 @@ mod tests {
         let labels = label(&g, &placed, &rooms, 2, hole);
         assert_eq!(labels.room, [Some(1), Some(2), Some(2)]);
         assert_ne!(labels.part[1], labels.part[2], "the hole parts it");
+    }
+
+    fn seed(at: [f32; 3], room: u32, counter: bool, wall: bool) -> Seed {
+        Seed {
+            at,
+            room,
+            counter,
+            wall,
+        }
+    }
+
+    /// The air wall across an enemy counter's door hangs 1.25 m over the
+    /// counter: it's the door's other leaf, and each moves out to its own
+    /// side, as the Dark Link room's do.
+    #[test]
+    fn an_air_wall_over_an_enemy_counter_is_its_doors_other_leaf() {
+        let wall = seed([0.0, 1.25, -0.32], 7, false, true);
+        let counter = seed([0.0, 0.0, 0.0], 22, true, false);
+        let moved = doorway_seeds(&[wall, counter]);
+        assert!(moved[0].0[2] < -1.0, "the air wall seeds its room's side");
+        assert!(moved[1].0[2] > 0.9, "the counter seeds its own");
+        // One a floor above isn't the counter's door's.
+        let above = seed([0.0, 6.0, -0.32], 7, false, true);
+        assert_eq!(doorway_seeds(&[above, counter])[1].0, counter.at);
+        // Nor is a shutter 2 m over the counter, nor an air wall over a
+        // shutter with no counter: both stay a 3D measure apart.
+        let shutter = seed([0.0, 2.0, -0.2], 8, false, false);
+        assert_eq!(doorway_seeds(&[shutter, counter])[0].0, shutter.at);
+        let lattice = seed([0.0, 0.0, 0.0], 12, false, false);
+        assert_eq!(doorway_seeds(&[wall, lattice])[0].0, wall.at);
     }
 }
