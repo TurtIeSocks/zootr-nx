@@ -238,6 +238,7 @@ impl<'a> Parts<'a> {
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
+        fields.extend(crate::time_savers::fields(romfs, &new_game.on)?);
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         self.reads.twins.events(&mut events)?;

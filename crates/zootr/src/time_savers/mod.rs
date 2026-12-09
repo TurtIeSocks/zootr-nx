@@ -6,19 +6,22 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart, ModBuilder, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
-    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE,
+    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, FISHING_ANY_SIZE,
+    MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, TALON_ONE_CUCCO,
 };
 
 mod anju;
 mod bowling;
+mod chest;
 mod fishing;
 mod memory;
 mod poe;
+mod talon;
 #[cfg(test)]
 mod walk;
 
@@ -37,12 +40,13 @@ const EQUAL: u32 = 1;
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each time saver's flow edit.
-const EDITS: [(&str, Edit); 5] = [
+const EDITS: [(&str, Edit); 6] = [
     (ANJU_ONE_CUCCO, anju::flow),
     (ONE_BIG_POE, poe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
     (MEMORY_GAME_ONE_ROUND, memory::flow),
     (FISHING_ANY_SIZE, fishing::flow),
+    (TALON_ONE_CUCCO, talon::flow),
 ];
 
 /// Rewrite the flows of each time saver `on` holds.
@@ -53,6 +57,15 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> R
         }
     }
     Ok(())
+}
+
+/// The placement fields of each time saver `on` holds, as
+/// `HASH.PATH=VALUE` ([`crate::checks::set_fields`]).
+pub fn fields(romfs: &Romfs, on: &BTreeSet<String>) -> Result<Vec<String>> {
+    match on.contains(CHEST_GAME_SURE_WIN) {
+        true => chest::fields(romfs),
+        false => Ok(vec![]),
+    }
 }
 
 /// Write the logic graphs of each time saver `on` holds.
@@ -125,6 +138,18 @@ fn case(flow: &Flowchart, at: u16, case: u32) -> Result<u16> {
     }
 }
 
+/// Send switch `at`'s `case` to event `to`.
+fn reroute(flow: &mut Flowchart, at: u16, case: u32, to: u16) -> Result<()> {
+    let n = match &flow.events[at as usize].kind {
+        EventKind::Switch { cases, .. } => cases.iter().position(|c| c.0 == case),
+        _ => None,
+    };
+    let Some(n) = n else {
+        bail!("{} event {at} has no case {case}", flow.name);
+    };
+    flow.link(Link::Branch(at, n), Some(to))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
@@ -189,6 +214,7 @@ mod tests {
             ),
             (FISHING_ANY_SIZE, flow::MINI_GAME_FISHING),
             (ONE_BIG_POE, crate::known::actor::NPC_HYLIA_048_BOTTLE_SHOP),
+            (TALON_ONE_CUCCO, flow::MINIGAME_FIND_OUT_CUCCO),
         ];
         for (id, name) in named {
             let mut rewrites = Rewrites::default();
@@ -196,5 +222,9 @@ mod tests {
             let keys: Vec<&String> = rewrites.keys().collect();
             assert_eq!(keys, [&flows::rel(name)], "{id}");
         }
+        // The chest game's edit is placement data alone.
+        let mut rewrites = Rewrites::default();
+        flows(&romfs, &mut rewrites, &on(&[CHEST_GAME_SURE_WIN])).unwrap();
+        assert!(rewrites.is_empty());
     }
 }
