@@ -68,6 +68,8 @@ export const commands = {
 	readTargetFile: (file: string) => typedError<string, string>(__TAURI_INVOKE("read_target_file", { file })),
 	/**  Lets a target's next start run the hook after a crash held it off. */
 	turnHookOn: (name: string) => typedError<null, string>(__TAURI_INVOKE("turn_hook_on", { name })),
+	/**  What Check finds on `target`, saved or not. */
+	checkTarget: (target: Target) => typedError<Finding[], string>(__TAURI_INVOKE("check_target", { target })),
 	/**
 	 *  What the plando draft of `scope` can pick from with its settings, and
 	 *  why the deal refuses it, if it does.
@@ -1086,6 +1088,15 @@ export type Favorite = {
 	/**  The music as the Audio pane asked for it. */
 	audio?: AudioDraft | null,
 };
+
+/**  One test of [`Target::check`] and what it found, in one sentence. */
+export type Finding = {
+	mark: FindingMark,
+	text: string,
+};
+
+/**  How a finding reads: fine, a problem, or something to know. */
+export type FindingMark = "pass" | "warn" | "info";
 
 /**  One group's header, with its rows when it's open. */
 export type FlagGroup = {

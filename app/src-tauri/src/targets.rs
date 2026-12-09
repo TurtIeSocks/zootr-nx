@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use zootr::config::{Config, Target};
+use zootr::config::{Config, Finding, Target};
 
 use crate::{Res, text};
 
@@ -33,6 +33,13 @@ pub(crate) fn export_target(name: String) -> Res<String> {
 #[specta::specta]
 pub(crate) fn save_target(name: String, file: String) -> Res<()> {
     std::fs::write(&file, export_target(name)?).map_err(|e| format!("Writing {file}: {e}"))
+}
+
+/// What Check finds on `target`, saved or not.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn check_target(target: Target) -> Res<Vec<Finding>> {
+    crate::blocking(move || Ok(target.check())).await
 }
 
 /// The largest file Import reads: a preset is a few hundred bytes, so a
