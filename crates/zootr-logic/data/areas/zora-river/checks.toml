@@ -11,6 +11,7 @@ name = "ZR Frogs in the Rain" # guess: the remake's heart piece follows the sixt
 place = "zora-river-child"
 era = "child"
 needs = "song-of-storms"
+region = "zora-river-upriver"
 
 # NPC gifts, dealt only with the setting on.
 
@@ -20,6 +21,7 @@ name = "ZR Frogs Ocarina Game"
 place = "zora-river-child"
 era = "child"
 needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+region = "zora-river-upriver"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),
 # dealt with Beans shuffled. He's sold out after it. He sits upriver,
@@ -31,6 +33,7 @@ place = "zora-river-child"
 era = "child"
 needs = "wallet"
 setting = "beans=shuffled"
+region = "zora-river-upriver"
 
 [[check]]
 hash = 12370559827741970774

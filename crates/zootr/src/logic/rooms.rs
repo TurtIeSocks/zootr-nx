@@ -795,4 +795,56 @@ mod tests {
             assert!(reached(&song), "{era}");
         }
     }
+
+    /// Zora's River's gifts stand upriver, past the boulders at its mouth
+    /// (#1296): a child from Hyrule Field's way in needs explosives for
+    /// them, and one coming down from Zora's Domain doesn't.
+    #[test]
+    fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::{item, map};
+        use crate::settings::{BEANS_SHUFFLED, NPC_GIFTS};
+        let world = super::super::tests::world(&romfs, &[NPC_GIFTS, BEANS_SHUFFLED]);
+        let river = map::ZORA_RIVER_CHILD.get();
+        let in_river = |i: usize| {
+            let (node, era) = &world.places[i];
+            node.split('#').next() == Some(river) && *era == Era::Child
+        };
+        let mouth = (world.places.iter())
+            .position(|p| p.0 == river && p.1 == Era::Child)
+            .unwrap();
+        let domain = map::ZORA_DOMAIN_CHILD.get();
+        let domain = (world.edges.iter())
+            .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(domain)))
+            .find(|e| in_river(e.to))
+            .unwrap()
+            .to;
+        // Every song the frogs hear and a wallet, so only the way counts.
+        let kit = [
+            item::OCARINA_FAIRY,
+            item::MELODY_ZELDA_LULLABY,
+            item::MELODY_EPONA_SONG,
+            item::MELODY_SARIA_SONG,
+            item::MELODY_STORM_SONG,
+            item::MELODY_TIME_SONG,
+            item::MELODY_SUN_SONG,
+            item::WALLET_SMALL,
+        ];
+        let gifts = [
+            11346219189188191312,
+            5229953148841764865,
+            2613616008539497854,
+        ];
+        let got = |from: usize, more: &[&crate::known::Name]| {
+            let mut have = crate::fill::start(&Default::default());
+            kit.iter().chain(more).for_each(|i| have.add(i.get()));
+            let play = world.play_in(&[from], &in_river, &|_| true, &have, &HashMap::new());
+            gifts.iter().filter(|h| play.reached.contains(h)).count()
+        };
+        assert_eq!(got(mouth, &[]), 0, "the boulders stand in the way");
+        assert_eq!(got(mouth, &[item::BOMB_BAG_SMALL]), 3);
+        assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
+    }
 }
