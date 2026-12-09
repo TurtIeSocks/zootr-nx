@@ -797,6 +797,27 @@ mod tests {
         )));
     }
 
+    /// Gerudo Valley's graph only starts the valley's first-visit pan, once,
+    /// and so does Dodongo's Cavern's: each reads its scene's flag as an
+    /// intro's entrance does, so a skip sets it at new game (#1295).
+    #[test]
+    fn a_graph_that_only_starts_its_scene_is_its_once_guard() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let skips = Skips {
+            areas: BTreeSet::from(["gerudo", "dodongo"]),
+            ..Default::default()
+        };
+        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        for n in [scene::GERUDO_VALLEY_0000, scene::DODONGO_CAVE_0000] {
+            let c = catalogue.get(n).unwrap();
+            assert!(c.map && c.flows.is_empty() && !c.graph, "{}", &**n);
+            assert!(flags.contains(&played_set(n)), "{}: {flags:?}", &**n);
+        }
+    }
+
     /// The broken stair's graph drops it once its scene has played, which
     /// the bomb flowers start. Set at new game, the stair started dropped.
     #[test]
@@ -830,9 +851,7 @@ mod tests {
             assert!(catalogue.get(n).unwrap().graph, "{}", &**n);
             assert!(!flags.contains(&played_set(n)), "{}", &**n);
         }
-        // Skipped by name, the intro is flagged all the same: the forest's
-        // control guide only waits for it.
-        assert!(catalogue.get(scene::KOKIRI_0030).unwrap().graph);
+        // Skipped by name, the intro is flagged all the same.
         assert!(flags.contains(&played_set(scene::KOKIRI_0030)));
     }
 }

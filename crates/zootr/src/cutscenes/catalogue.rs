@@ -1,12 +1,13 @@
 //! The catalogue of cutscenes: what each one is, how a flow reaches it, and
 //! which a set of skips covers.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Romfs};
 
 use super::*;
+use crate::known::actor;
 use crate::per_dump::PerDump;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,12 +102,22 @@ impl Catalogue {
             .collect();
         // Started by the map, or by a scene change's `BootEventName`.
         let mut map: BTreeSet<String> = boots(all);
+        // What each placed `EventRequestActor` asks for, by placement.
+        let mut requests = HashMap::<u64, String>::new();
         for (_, doc) in checks::bancs(romfs)? {
             let doc = doc?;
             let mut s = Vec::new();
             strings(&doc.root, &mut s);
             let mut guarded = Vec::new();
             for a in checks::actors(&doc.root)? {
+                if checks::str_field(a, "Gyaml") == Some(flow::EVENT_REQUEST_ACTOR.get())
+                    && let Some(hash) = checks::hash_of(a)
+                    && let Some(event) = (a.as_map().ok())
+                        .and_then(|m| m.get(checks::DYNAMIC))
+                        .and_then(|d| checks::str_field(d, field::REQUEST_EVENT_NAME))
+                {
+                    requests.insert(hash, event.to_owned());
+                }
                 if !checks::str_field(a, "Gyaml")
                     .is_some_and(|g| INTRO_GUARDS.iter().any(|n| *n == g))
                 {
@@ -120,10 +131,7 @@ impl Catalogue {
                     .map(String::from),
             );
         }
-        let graphs = crate::gates::wiring(romfs)?.graphs;
-        let nodes = graphs.values().flat_map(|g| &g.nodes);
-        let reads: Vec<_> = nodes.flat_map(crate::flagmap::graph_reads).collect();
-        let graphed: BTreeSet<String> = played(reads.iter().map(|s| &**s)).into_iter().collect();
+        let graphed = graphed(romfs, &requests)?;
         let gd = GameData::load(romfs)?;
         let exps = gd.read_by_exps();
         let mut out = Vec::new();
@@ -218,6 +226,33 @@ impl Catalogue {
         out.dedup_by(|a, b| a.name == b.name);
         out
     }
+}
+
+/// The cutscenes a logic graph reads the played flag of as "it happened".
+/// A graph whose placements drive only its trigger areas and the
+/// `EventRequestActor`s that start that same scene reads it only to start
+/// it once, as an intro guard does: Gerudo Valley's first-visit pan.
+/// `requests` is what each placed `EventRequestActor` starts.
+fn graphed(romfs: &Romfs, requests: &HashMap<u64, String>) -> Result<BTreeSet<String>> {
+    let wiring = crate::gates::wiring(romfs)?;
+    let mut out = BTreeSet::new();
+    for (name, graph) in wiring.graphs.iter() {
+        let reads: Vec<_> = (graph.nodes.iter())
+            .flat_map(crate::flagmap::graph_reads)
+            .collect();
+        for scene in played(reads.iter().map(|s| &**s)) {
+            let guard = |(_, hash, gyaml): &(usize, u64, String)| {
+                gyaml == actor::AREA.get() || requests.get(hash) == Some(&scene)
+            };
+            let only_starts_it = (wiring.placed.iter())
+                .filter(|p| p.graph == *name)
+                .all(|p| p.actors.iter().all(guard));
+            if !only_starts_it {
+                out.insert(scene);
+            }
+        }
+    }
+    Ok(out)
 }
 
 impl Catalogue {
