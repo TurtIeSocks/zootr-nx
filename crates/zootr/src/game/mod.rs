@@ -598,8 +598,14 @@ pub fn dev_dump_of(release: Release) -> Option<Romfs> {
     DUMPS[release as usize]
         .get_or_init(|| {
             let path = Path::new(DEV_DUMP);
-            path.exists()
-                .then(|| prepare(path, Some(release), &Run::silent()).unwrap())
+            path.exists().then(|| {
+                let romfs = prepare(path, Some(release), &Run::silent()).unwrap();
+                // Every test reads the same dump, so what a seed parses of
+                // it is parsed once a test binary.
+                #[cfg(test)]
+                crate::per_seed::hold_for_good(&romfs);
+                romfs
+            })
         })
         .clone()
 }

@@ -32,6 +32,9 @@ type Kept = Mutex<HashMap<TypeId, Arc<Mutex<Slot>>>>;
 /// What's kept for each romfs folder held, with the hold it's kept for.
 static HELD: Mutex<Vec<(PathBuf, u64, Arc<Kept>)>> = Mutex::new(Vec::new());
 
+/// The hold of a folder held for good: no [`Hold`] has its number.
+const FOR_GOOD: u64 = u64::MAX;
+
 /// A poisoned lock still holds what was kept: a build that panicked kept
 /// nothing.
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -56,6 +59,25 @@ fn hold_at(root: &Path) -> Hold {
         all.push((root.to_path_buf(), hold.0, Arc::default()));
     }
     hold
+}
+
+/// Holds `romfs` for the rest of the process, and [`take`] then hands out
+/// what's kept without giving it up. For the tests' dev dump, which every
+/// test reads alike: what a seed parses of it (every map, every flow), the
+/// test binary parses once instead of once a seed.
+#[cfg(test)]
+pub(crate) fn hold_for_good(romfs: &Romfs) {
+    hold_for_good_at(romfs.root());
+}
+
+#[cfg(test)]
+fn hold_for_good_at(root: &Path) {
+    let mut all = lock(&HELD);
+    match all.iter_mut().find(|(held, ..)| held == root) {
+        // A seed's hold already: what it kept lasts past it now.
+        Some((_, id, _)) => *id = FOR_GOOD,
+        None => all.push((root.to_path_buf(), FOR_GOOD, Arc::default())),
+    }
 }
 
 impl Drop for Hold {
@@ -131,7 +153,14 @@ pub(crate) fn take<T: Send + Sync + 'static>(romfs: &Romfs) -> Option<Arc<T>> {
 }
 
 fn take_at<T: Send + Sync + 'static>(root: &Path) -> Option<Arc<T>> {
+    let for_good = (lock(&HELD).iter()).any(|(held, id, _)| held == root && *id == FOR_GOOD);
     let slot = slot::<T>(root)?;
+    if for_good {
+        return match &*lock(&slot) {
+            Slot::Kept(kept) => Some(as_its_type(kept)),
+            _ => None,
+        };
+    }
     let taken = std::mem::replace(&mut *lock(&slot), Slot::Taken);
     match taken {
         Slot::Kept(kept) => Some(as_its_type(&kept)),
@@ -176,6 +205,25 @@ mod tests {
         let _hold = hold_at(root);
         assert!(held_at::<u32>(root, || anyhow::bail!("no")).is_err());
         assert_eq!(*shared_at(root, build).unwrap(), 5);
+    }
+
+    /// A folder held for good keeps what was built for it past the seed
+    /// that built it, and past a take.
+    #[test]
+    fn held_for_good_outlasts_seeds_and_takes() {
+        let root = Path::new("dump/per-seed-for-good");
+        let seed = hold_at(root);
+        assert_eq!(*shared_at(root, || Ok(1u32)).unwrap(), 1);
+        hold_for_good_at(root);
+        drop(seed);
+        assert_eq!(*take_at::<u32>(root).unwrap(), 1);
+        assert_eq!(*shared_at(root, || Ok(2u32)).unwrap(), 1, "still kept");
+        drop(hold_at(root));
+        assert_eq!(*held_at(root, || Ok(3u32)).unwrap().unwrap(), 1);
+        // Built for good the first time it's asked, too.
+        assert_eq!(*shared_at(root, || Ok("flows")).unwrap(), "flows");
+        assert_eq!(*take_at::<&str>(root).unwrap(), "flows");
+        assert_eq!(*shared_at(root, || Ok("again")).unwrap(), "flows");
     }
 
     /// A thread asking for what another is building waits for that one.
