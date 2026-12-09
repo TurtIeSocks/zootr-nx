@@ -48,7 +48,7 @@ const TAB_LABELS: Partial<Record<Tab, string>> = {
 /** What the sidebar and breadcrumb call `tab`. */
 export const tabLabel = (tab: Tab) => TAB_LABELS[tab] ?? tab;
 
-/** Play and Save, above the run's views. */
+/** Play and Save, above the run's views. Play is the run's own item. */
 export const TOP_TABS: [Tab, LucideIcon][] = [
   ["Play", Gamepad2],
   ["Save", Save],
@@ -64,7 +64,7 @@ export const PLAY_FOLDERS: Record<
   favorites: { label: "Favorites", icon: Heart },
 };
 
-/** The run's views, under This Run. */
+/** The run's views, under Tracker. */
 export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Checks", ListChecks],
   ["Map", MapIcon],
@@ -125,11 +125,12 @@ export const groupIcon = (group: string) => GROUP_ICONS[group] ?? Settings2;
 export type Mode = "outside" | "unstarted" | "ap-unstarted" | "started";
 
 /** One sidebar item: a tab (the Playthroughs page is Play outside a run),
- * an own pane, or every schema group. */
+ * an own pane, every schema group, or a hairline between two runs of items. */
 export type Entry =
   | { tab: Tab; label?: string; icon?: LucideIcon }
   | { section: Section }
-  | "groups";
+  | "groups"
+  | "hairline";
 
 /** A titled run of sidebar items. A global one is marked with a globe. */
 export interface Block {
@@ -138,7 +139,6 @@ export interface Block {
   entries: Entry[];
 }
 
-const PLAY: Entry = { tab: "Play" };
 const SAVE: Entry = { tab: "Save" };
 const PLAYTHROUGHS: Entry = {
   tab: "Play",
@@ -151,31 +151,33 @@ const RANDOMIZER: Entry[] = ["groups", ...own("plando", "mods")];
 const COSMETICS = own("colors", "audio");
 const LOGS = own("logs");
 
-/** The sidebar's blocks for each mode. */
+/** The sidebar's blocks for each mode. Inside a run, Play is the run's own
+ * item above them, so no block has it. */
 export const SIDEBAR: Record<Mode, Block[]> = {
   outside: [
     { entries: [PLAYTHROUGHS] },
-    { title: "Global Randomizer", global: true, entries: RANDOMIZER },
-    { title: "Global Cosmetics", global: true, entries: COSMETICS },
+    {
+      title: "Defaults",
+      global: true,
+      entries: [...RANDOMIZER, "hairline", ...COSMETICS],
+    },
     { title: "App", entries: own("settings", "targets", "logs") },
   ],
   unstarted: [
-    { entries: [PLAY] },
-    { title: "Randomizer", entries: RANDOMIZER },
+    { title: "Settings", entries: RANDOMIZER },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
   // The slot file brings its settings and has no plando, but mods still
   // go on the game.
   "ap-unstarted": [
-    { entries: [PLAY] },
-    { title: "Randomizer", entries: own("mods") },
+    { title: "Settings", entries: own("mods") },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
   started: [
-    { entries: [PLAY, SAVE] },
-    { title: "This Run", entries: RUN_TABS.map(([tab]) => ({ tab })) },
+    { entries: [SAVE] },
+    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
@@ -188,7 +190,7 @@ export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
 ]);
 
 /** Where a page sits, for the topbar: the run's name inside one, else
- * Global for the draft's pages and App for the app's own. Outside a run,
+ * Defaults for the draft's pages and App for the app's own. Outside a run,
  * Play is the Playthroughs page. */
 export function crumbs(
   tab: Tab | "Settings",
@@ -203,5 +205,5 @@ export function crumbs(
         : tabLabel(tab);
   if (run !== null) return ["Playthroughs", run, page];
   if (tab !== "Settings") return [page];
-  return [appPane(section) ? "App" : "Global", page];
+  return [appPane(section) ? "App" : "Defaults", page];
 }

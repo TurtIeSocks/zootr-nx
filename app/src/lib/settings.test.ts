@@ -4,6 +4,7 @@ import type { Settings } from "@/lib/config";
 import {
   affects,
   chosen,
+  controlFor,
   defaults,
   forcedPick,
   forcer,
@@ -49,9 +50,63 @@ const choice = (
   over: Partial<SettingDef> = {},
 ): SettingDef =>
   def(id, {
-    kind: { type: "choice", default: options[0]?.id ?? "", options },
+    kind: {
+      type: "choice",
+      default: options[0]?.id ?? "",
+      options,
+      off: null,
+    },
     ...over,
   });
+
+/** A choice of `labels`, `off` the id of its base game pick if any. */
+const kindOf = (labels: string[], off: string | null = null) => {
+  const options = labels.map((l) => opt(l.toLowerCase(), l));
+  return {
+    type: "choice" as const,
+    default: options[0]?.id ?? "",
+    options,
+    off,
+  };
+};
+
+test("two options with a base game one are a switch", () => {
+  expect(controlFor(kindOf(["All six", "Done"], "all six"))).toBe("switch");
+  expect(controlFor(kindOf(["Closed", "Open"], "closed"))).toBe("switch");
+  // A long label doesn't make it a select: the switch is the change.
+  expect(controlFor(kindOf(["Vanilla", "A very long change"], "vanilla"))).toBe(
+    "switch",
+  );
+});
+
+test("two or three short peers, neither the base game, sit side by side", () => {
+  expect(controlFor(kindOf(["Glitchless", "No logic"]))).toBe("segmented");
+  expect(controlFor(kindOf(["Child", "Adult", "Random"]))).toBe("segmented");
+});
+
+test("anything else is a select", () => {
+  // Four or more.
+  expect(controlFor(kindOf(["A", "B", "C", "D"]))).toBe("select");
+  // A label over 14 characters.
+  expect(controlFor(kindOf(["Vanilla", "Matches contents"]))).toBe("select");
+  expect(controlFor(kindOf(["Start", "Own dungeon", "Matches contents"]))).toBe(
+    "select",
+  );
+  // Three with a base game one: not peers, not a switch.
+  expect(controlFor(kindOf(["Off", "Always", "After"], "off"))).toBe("select");
+});
+
+test("a switch choice's change reads on and off, not its picks", () => {
+  const trials: SettingDef = def("trials", {
+    kind: kindOf(["All six", "Done"], "all six"),
+  });
+  expect(
+    settingsChanges([trials], {}, { trials: "done" }).map((c) => [
+      c.before,
+      c.after,
+    ]),
+  ).toEqual([["off", "on"]]);
+});
 
 /** `n` toggles, s0 up, all on by default. */
 const toggles = (n: number): SettingDef[] =>

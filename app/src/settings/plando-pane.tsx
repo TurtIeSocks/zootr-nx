@@ -40,7 +40,6 @@ export function PlandoPane() {
     <RequestProvider>
       <PageHeader
         title="Plando"
-        defaults
         help="plando"
         description="Pin items to checks."
         actions={<PaneResetButton pane="plando" />}

@@ -1,14 +1,15 @@
-import { Globe, type LucideIcon, Wrench } from "lucide-react";
+import { Globe, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Tip } from "@/components/tip";
-import { TipButton } from "@/components/tip-button";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { MAC } from "@/lib/platform";
+import { isChanged } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { useLogsDot } from "@/logs/attention";
 import { usePendingCount } from "@/save/tabs";
 import { useTargetsEdited } from "@/settings/targets-cards";
+import { AppMenu } from "@/shell/app-menu";
+import { SidebarFoot } from "@/shell/foot";
 import { useMode } from "@/shell/hooks";
 import {
   type Block,
@@ -22,20 +23,15 @@ import {
   tabLabel,
 } from "@/shell/nav";
 import { RunHeader } from "@/shell/run-header";
-import { LiveDot, StatusPill } from "@/shell/status-pill";
+import { LiveDot } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
-import { useConfig, useDevTools } from "@/stores/config";
+import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import { useRunRow } from "@/stores/runs";
 import { useGroupDrifted } from "@/stores/scope-drift";
-import { useSeeds } from "@/stores/seeds";
-import { openDev, openSettings, pageKey, useHasDraft } from "@/stores/shell";
-import { ChangelogButton } from "@/update/changelog";
-import { CheckButton } from "@/update/check-button";
-import { UpdateAlert } from "@/update/update-alert";
-import { Version } from "@/update/version";
+import { openSettings, pageKey, useHasDraft } from "@/stores/shell";
 
 /** Props for {@link NavItem}. */
 interface NavItemProps {
@@ -210,9 +206,16 @@ function Groups() {
   return groups.map((g) => <GroupItem key={g.name} name={g.name} />);
 }
 
-/** A group's item, dotted while it holds a setting in the drift list. */
+/** A group's item, with a gold dot while it holds a change: from the base
+ * game in the defaults, since the seed in a run that has one, never in a run
+ * that hasn't. */
 function GroupItem({ name }: { name: string }) {
-  const drifted = useGroupDrifted(name);
+  const [run] = useRoute.usePath("run");
+  const sinceSeed = useGroupDrifted(name);
+  const fromBase = useDraft((s) =>
+    s.schema.some((d) => d.group === name && isChanged(d, s.config.settings)),
+  );
+  const drifted = run === null ? fromBase : sinceSeed;
   return (
     <SectionItem section={name} label={name} icon={groupIcon(name)}>
       {drifted && (
@@ -236,44 +239,6 @@ function PlandoOn() {
   );
 }
 
-/** Whether the game dump and each target are ready. */
-function StatusPills() {
-  const [status] = useSeeds.usePath("status");
-  return (
-    <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-      <StatusPill found={status.game} onClick={() => openSettings("settings")}>
-        {status.game ? "Game Dump" : "Game Dump Missing"}
-      </StatusPill>
-      {status.targets.map((t) => (
-        <StatusPill
-          key={t.name}
-          found={t.app}
-          running={t.running}
-          onClick={() => openSettings("targets")}
-        >
-          {t.name}
-          {!t.app && " missing"}
-          {t.running && <span className="text-ink-faint"> running</span>}
-        </StatusPill>
-      ))}
-    </div>
-  );
-}
-
-/** Opens the dev panel. */
-function DevButton() {
-  return (
-    <TipButton
-      label="Dev panel"
-      variant="ghost"
-      tip="Dev panel"
-      onClick={openDev}
-    >
-      <Wrench />
-    </TipButton>
-  );
-}
-
 /** A block's key: its title, or its first entry. */
 const blockKey = (b: Block) => b.title ?? JSON.stringify(b.entries[0]);
 
@@ -287,6 +252,8 @@ function PaneBadge({ section }: { section: Section }) {
 /** One sidebar entry: a tab, an own pane, or the schema's groups. */
 function EntryItem({ entry }: { entry: Entry }) {
   if (entry === "groups") return <Groups />;
+  if (entry === "hairline")
+    return <hr className="mx-2 my-1.5 h-px border-0 bg-line" />;
   if ("tab" in entry) return <TabItem {...entry} />;
   const pane = ownPane(entry.section);
   if (!pane) return null;
@@ -314,7 +281,6 @@ function BlockItems({ block }: { block: Block }) {
 
 /** The app's only navigation, running the window's full height. */
 export function Sidebar() {
-  const devTools = useDevTools();
   const [run] = useRoute.usePath("run");
   const row = useRunRow(run);
   const mode = useMode();
@@ -323,14 +289,12 @@ export function Sidebar() {
       <div
         data-tauri-drag-region
         className={cn(
-          "flex h-(--titlebar) shrink-0 items-center px-4",
+          "flex h-(--titlebar) shrink-0 items-center px-3",
           // Clear of the macOS window buttons; in line with the nav elsewhere.
           MAC && "justify-end",
         )}
       >
-        <span data-tauri-drag-region className="type-display-sm text-ink">
-          zootr<span className="text-primary-ink">-nx</span>
-        </span>
+        <AppMenu />
       </div>
       <nav className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3">
         {mode === "outside" ? null : <RunHeader row={row} />}
@@ -338,17 +302,7 @@ export function Sidebar() {
           <BlockItems key={blockKey(block)} block={block} />
         ))}
       </nav>
-      <div className="flex shrink-0 flex-col gap-2 border-line border-t p-3">
-        <UpdateAlert />
-        <StatusPills />
-        <div className="flex items-center gap-1.5">
-          <Version />
-          <CheckButton />
-          <ChangelogButton />
-          {devTools && <DevButton />}
-          <ThemeToggle />
-        </div>
-      </div>
+      <SidebarFoot />
     </aside>
   );
 }

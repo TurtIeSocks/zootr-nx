@@ -92,7 +92,7 @@ test("pages carry their trail, and the topics on them as their line", () => {
   // Variables sits on Targets too: matched on, not shown.
   expect(titled(hits, "Targets")?.words).toContain(said("variables"));
   expect(titled(hits, "Shuffles")).toMatchObject({
-    trail: ["Global"],
+    trail: ["Defaults"],
     body: GROUP_HELP.Shuffles?.body.join(" "),
   });
   const run = pages(["Shuffles"], false, "started");
@@ -146,7 +146,7 @@ test("pages are those of the sidebar for the run's state", () => {
 test("settings: the schema's by group, the app's and the targets' fields", () => {
   const hits = settings([def()], false, "outside");
   expect(titled(hits, "Shuffle fake cows")).toMatchObject({
-    trail: ["Global", "Shuffles"],
+    trail: ["Defaults", "Shuffles"],
     body: "Each fake cow gives an item.",
   });
   expect(titled(hits, "Mod Folder")).toMatchObject({
@@ -154,7 +154,7 @@ test("settings: the schema's by group, the app's and the targets' fields", () =>
     body: said("mod-folder"),
   });
   expect(titled(hits, MOD_FIELDS.randomizerTab.label)).toMatchObject({
-    trail: ["Global", "Mods"],
+    trail: ["Defaults", "Mods"],
     body: MOD_FIELDS.randomizerTab.description,
   });
   expect(titled(hits, APP_FIELDS.game.label)).toMatchObject({
@@ -174,7 +174,7 @@ test("in a run, the settings are its draft's: none once started, and none of the
   const titles = (mode: Mode) =>
     settings([def()], false, mode).map((h) => h.title);
   expect(settings([def()], false, "unstarted")[0]?.trail).toEqual([
-    "Randomizer",
+    "Settings",
     "Shuffles",
   ]);
   expect(titles("unstarted")).toEqual([

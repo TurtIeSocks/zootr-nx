@@ -25,10 +25,14 @@ import { RequestProvider } from "@/lib/request-provider";
 import {
   affects,
   chosen,
+  controlFor,
   forcedPick,
   isOn,
+  isSwitch,
   numberOf,
   type Patch,
+  pickWord,
+  switchedOn,
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { ApBadge, Row } from "@/settings/row";
@@ -36,7 +40,6 @@ import {
   controlId,
   heldPicks,
   labelId,
-  segmented,
   useLockedBy,
   useTucked,
   useUnmet,
@@ -185,7 +188,10 @@ function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
       </>
     );
   }
-  if (needs.not !== null) {
+  // A switch's base pick is it off: what it needs is it on.
+  const base =
+    needed.kind.type === "choice" && isSwitch(needed) && needed.kind.off;
+  if (needs.not !== null && needs.not !== base) {
     const pick = pickLabel(needed, needs.not);
     return alone ? (
       <>
@@ -233,8 +239,8 @@ function HeldPicks({ def }: SettingRowProps) {
 /** The row around a setting's control, inside its request. */
 function SettingRowFrame({ def }: SettingRowProps) {
   const parent = useLockedBy(def);
-  const pick = useDraft(
-    (s) => forcedPick(def, s.config.settings, s.schema)?.label,
+  const pick = useDraft((s) =>
+    pickWord(def, forcedPick(def, s.config.settings, s.schema)),
   );
   const needs = useUnmet(def);
   const schema = useConfig((s) => s.schema);
@@ -408,7 +414,20 @@ function SettingControl({ def }: SettingRowProps) {
       />
     );
   }
-  if (segmented(kind.options)) {
+  const control = controlFor(kind);
+  if (control === "switch") {
+    const base = kind.off ?? "";
+    const turned = switchedOn(kind)?.id ?? "";
+    return (
+      <Switch
+        id={controlId(def)}
+        checked={shown !== undefined && shown !== base}
+        disabled={off || locked}
+        onCheckedChange={(checked) => set(checked ? turned : base)}
+      />
+    );
+  }
+  if (control === "segmented") {
     return (
       <Segmented
         id={controlId(def)}

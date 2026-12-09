@@ -1,45 +1,54 @@
-import { Bug, ChevronRight, Globe } from "lucide-react";
+import { ChevronRight, Globe } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
-import { Button } from "@/components/ui/button";
 import type { HelpTopic } from "@/help/topics";
 import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
 import { useTrail } from "@/shell/trail";
-import { reportBug } from "@/stores/report";
+import { go } from "@/stores/shell";
 
 /** The content's drag band, as tall as the title bar: the breadcrumb, and
- * the search centred. */
+ * the search alone at the trailing edge. */
 export function Topbar() {
   const trail = useTrail();
   return (
     <div
       data-tauri-drag-region
-      className="grid h-(--titlebar) shrink-0 grid-cols-[1fr_minmax(200px,360px)_1fr] items-center gap-4 pr-4 pl-8"
+      className="flex h-(--titlebar) shrink-0 items-center gap-2 pr-3 pl-6"
     >
-      <p
+      <ol
+        aria-label="Breadcrumb"
         data-tauri-drag-region
-        className="flex items-center gap-1.5 text-[13px] text-ink-faint"
+        className="mr-auto flex min-w-0 items-center gap-1.5 text-[13px] text-ink-faint"
       >
         {trail.map((c, i) => (
           <Fragment key={trail.slice(0, i + 1).join("/")}>
-            {i > 0 && <ChevronRight aria-hidden className="size-3.5" />}
-            <span
-              className={cn(i === trail.length - 1 && "font-medium text-ink")}
+            {i > 0 && (
+              <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+            )}
+            <li
+              aria-current={c.place ? undefined : "page"}
+              data-tauri-drag-region
+              className="flex min-w-0"
             >
-              {c}
-            </span>
+              {c.place ? (
+                <button
+                  type="button"
+                  onClick={() => c.place && go(c.place)}
+                  className="-mx-1 cursor-pointer truncate rounded-xs px-1 py-0.5 transition-colors duration-(--duration-fast) ease-out hover:bg-surface-hover hover:text-ink"
+                >
+                  {c.label}
+                </button>
+              ) : (
+                <span className="truncate font-medium text-ink">{c.label}</span>
+              )}
+            </li>
           </Fragment>
         ))}
-      </p>
+      </ol>
       <FindButton />
-      <div data-tauri-drag-region className="flex justify-end">
-        <Button variant="ghost" size="sm" onClick={() => reportBug()}>
-          <Bug /> Report a bug
-        </Button>
-      </div>
     </div>
   );
 }

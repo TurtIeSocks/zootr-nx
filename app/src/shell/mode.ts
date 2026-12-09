@@ -22,7 +22,7 @@ export const lists = (mode: Mode, section: Section) =>
     b.entries.some((e) =>
       e === "groups"
         ? !ownPane(section)
-        : "section" in e && e.section === section,
+        : typeof e === "object" && "section" in e && e.section === section,
     ),
   );
 

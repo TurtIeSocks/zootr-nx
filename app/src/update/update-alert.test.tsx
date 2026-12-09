@@ -8,6 +8,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { toast, toasts } from "@/lib/toast";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
@@ -49,7 +50,7 @@ afterEach(() => {
 });
 
 const open = () =>
-  fireEvent.click(screen.getByRole("button", { name: /Update Available/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^v0\.2\.0 is/ }));
 
 test("nothing shows without a newer release", () => {
   useUpdate.setState({ latest: null });
@@ -65,7 +66,7 @@ test("nothing shows for the skipped release", () => {
 
 test("the popover shows the notes and opens the release page", () => {
   render(<UpdateAlert />);
-  expect(screen.getByRole("button", { name: /v0\.2\.0/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "v0.2.0 is out" })).toBeTruthy();
   open();
   expect(screen.getByText("zootr-nx v0.2.0")).toBeTruthy();
   expect(screen.getByText("Published Nov 14, 2026")).toBeTruthy();
@@ -88,7 +89,7 @@ test("Skip This Version hides it", () => {
   open();
   fireEvent.click(screen.getByRole("button", { name: "Skip This Version" }));
   expect(useUi.getState().update.skipped).toBe("0.2.0");
-  expect(screen.queryByRole("button", { name: /Update Available/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^v0\.2\.0 is/ })).toBeNull();
 });
 
 /** Opens the popover and lets the updater check settle. */
@@ -200,3 +201,34 @@ test.each([
     expect(screen.queryByText(BREAKS) !== null).toBe(warns);
   },
 );
+
+test("the line says the update is ready, and Restart installs it, with no popover", async () => {
+  vi.mocked(installable).mockResolvedValue(UPDATE);
+  vi.mocked(install).mockReturnValue(new Promise(() => {}));
+  render(<UpdateAlert />);
+  await act(async () => {});
+  expect(screen.getByRole("button", { name: "v0.2.0 is ready" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+  expect(install).toHaveBeenCalledWith(UPDATE, expect.any(Function));
+  expect(screen.getByRole("button", { name: "Installing…" })).toBeTruthy();
+});
+
+test("a release the updater can't install has no Restart", async () => {
+  render(<UpdateAlert />);
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: "Restart" })).toBeNull();
+});
+
+test("a failed Restart says so in a toast", async () => {
+  vi.mocked(installable).mockResolvedValue(UPDATE);
+  vi.mocked(install).mockRejectedValue("signature mismatch");
+  render(<UpdateAlert />);
+  await act(async () => {});
+  await act(async () =>
+    fireEvent.click(screen.getByRole("button", { name: "Restart" })),
+  );
+  expect(toasts().map((t) => t.text)).toEqual([
+    expect.stringContaining("The update didn't install"),
+  ]);
+  toast.dismiss(toasts()[0]?.id ?? "");
+});
