@@ -36988,25 +36988,6 @@
     {
       "at": [
         {
-          "place": "forest-temple-room-17-adult",
-          "rule": {
-            "ref": 854
-          }
-        }
-      ],
-      "dungeon": "Forest Temple",
-      "forbid": [],
-      "hash": "18069611988256927347",
-      "id": 1043,
-      "name": "Forest Temple 2F Upper Stalfos Pot 2",
-      "unprovable": false,
-      "when": {
-        "setting": "pots"
-      }
-    },
-    {
-      "at": [
-        {
           "place": "death-mountain-trail-child",
           "rule": {
             "ref": 788
