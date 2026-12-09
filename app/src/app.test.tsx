@@ -95,6 +95,9 @@ vi.mock("@/bindings", () => ({
     ),
     runDraft: vi.fn(() => Promise.resolve({ status: "ok", data: {} })),
     runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
+    runProgress: () => Promise.resolve({ status: "ok", data: null }),
+    timeline: () =>
+      Promise.resolve({ status: "ok", data: { untimed: [], moments: [] } }),
     appLogState: () =>
       Promise.resolve({ lines: [], file: null, unsaved: null }),
     liveFollow: vi.fn(),
@@ -204,13 +207,15 @@ test("the Live item carries a dot while recording or waiting", () => {
 
 /** The sidebar's buttons in order, then its group titles. */
 const labels = () =>
-  within(screen.getByRole("navigation"))
+  within(screen.getByRole("navigation", { name: "Sidebar" }))
     .getAllByRole("button")
     .map((b) => b.textContent);
 const titles = () =>
-  [...screen.getByRole("navigation").querySelectorAll(".type-overline")].map(
-    (p) => p.textContent,
-  );
+  [
+    ...screen
+      .getByRole("navigation", { name: "Sidebar" })
+      .querySelectorAll(".type-overline"),
+  ].map((p) => p.textContent);
 
 const GROUPS = ["General", "Cutscenes"];
 const COSMETICS = ["Colors", "Audio"];
@@ -220,7 +225,7 @@ const COSMETICS = ["Colors", "Audio"];
 const order = () =>
   [
     ...screen
-      .getByRole("navigation")
+      .getByRole("navigation", { name: "Sidebar" })
       .querySelectorAll("button, hr, .type-overline"),
   ].map((el) => (el.tagName === "HR" ? "---" : el.textContent));
 
@@ -341,7 +346,7 @@ test("the live watch follows the run the window opens", async () => {
   vi.mocked(commands.liveFollow).mockClear();
   open(run("started"));
   render(<App />);
-  await screen.findByRole("navigation");
+  await screen.findByRole("navigation", { name: "Sidebar" });
   expect(commands.liveFollow).toHaveBeenLastCalledWith("fake-run");
   act(() => useRoute.setPath("run", null));
   expect(commands.liveFollow).toHaveBeenLastCalledWith(null);
@@ -378,7 +383,7 @@ test("the Spoiler tab shows the installed seed's spoiler inline once revealed", 
   backend.installed = seed;
   open(run("started"));
   render(<App />);
-  const list = await screen.findByRole("navigation");
+  const list = await screen.findByRole("navigation", { name: "Sidebar" });
   fireEvent.click(within(list).getByRole("button", { name: /^Spoiler Log/ }));
   fireEvent.click(
     await screen.findByRole("button", { name: "Reveal Spoiler Log" }),
@@ -423,7 +428,7 @@ test("each schema group is an item, marked when it holds changes", () => {
     ap_refresh: false,
   });
   sidebar(run("ready"));
-  const list = screen.getByRole("navigation");
+  const list = screen.getByRole("navigation", { name: "Sidebar" });
   expect(within(item(/^General/)).getByLabelText("changed")).toBeTruthy();
   expect(within(item(/^Cutscenes/)).queryByLabelText("changed")).toBeNull();
   fireEvent.click(within(list).getByRole("button", { name: /^Cutscenes/ }));

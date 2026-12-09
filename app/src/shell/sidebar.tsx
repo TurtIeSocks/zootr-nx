@@ -296,7 +296,10 @@ export function Sidebar() {
       >
         <AppMenu />
       </div>
-      <nav className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3">
+      <nav
+        aria-label="Sidebar"
+        className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3"
+      >
         {mode === "outside" ? null : <RunHeader row={row} />}
         {SIDEBAR[mode].map((block) => (
           <BlockItems key={blockKey(block)} block={block} />

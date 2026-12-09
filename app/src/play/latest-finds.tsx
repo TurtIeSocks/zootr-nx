@@ -8,17 +8,17 @@ import {
   ScrollText,
 } from "lucide-react";
 import { useMemo } from "react";
-import { commands, type Moment, type RunRow } from "@/bindings";
+import type { Moment, RunRow } from "@/bindings";
 import { isDone, isInLogic } from "@/checks/rows";
 import { Card } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { GotArt } from "@/items/got-art";
-import { call } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { lastPlayed } from "@/playthroughs/row-text";
 import type { Tab } from "@/shell/nav";
 import { useChecks } from "@/stores/checks";
 import { go } from "@/stores/shell";
+import { loadTimeline } from "@/timeline/layout";
 
 /** How many finds the card lists. */
 const FINDS = 5;
@@ -29,8 +29,6 @@ interface Key {
   id: number;
   done: number;
 }
-
-const loadTimeline = ({ id }: Key) => call(commands.timeline(id));
 
 /** A check moment's what. */
 type Found = Moment & { what: { kind: "check" } };
@@ -45,7 +43,7 @@ const latest = (moments: Moment[]): Found[] =>
 /** The last five things Link found, from the run's timeline. */
 export function LatestFinds({ seed }: { seed: number }) {
   const [done] = useChecks.usePath("done");
-  const key = useMemo(() => ({ id: seed, done }), [seed, done]);
+  const key = useMemo<Key>(() => ({ id: seed, done }), [seed, done]);
   const loaded = useLoad(loadTimeline, key, true);
   const timeline = loaded.status === "ok" ? loaded.data : undefined;
   const finds = timeline
