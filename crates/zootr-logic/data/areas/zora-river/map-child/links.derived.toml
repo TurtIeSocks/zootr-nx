@@ -151,7 +151,7 @@ from = "d"
 to = "t"
 needs = "break-rock"
 via = "jump"
-why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 03 9080915605353397341; Lift Rock A 03 9080915605353397341: break-rock"
+why = "gap 0.8 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 03 9080915605353397341; Lift Rock A 03 9080915605353397341: break-rock"
 
 [[link]]
 from = "d"
@@ -535,7 +535,7 @@ from = "u"
 to = "d"
 needs = "jump"
 via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
+why = "gap 0.7 to 1.3 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
 
 [[link]]
 from = "u"
@@ -701,7 +701,6 @@ to = "g"
 needs = "swim"
 via = "swim"
 why = "confirmed: out of the Lost Woods dive's pool, north onto the bank and up its slope to the river's upper path"
-guess = true
 
 [[link]]
 from = "al"
