@@ -10,6 +10,7 @@ use super::super::loans::{Loan, Loans};
 use super::super::{Runs, find, now};
 use super::{NO_RUN, swapped};
 use crate::config::{Config, Target};
+use crate::history::History;
 use crate::kept;
 
 impl Runs {
@@ -77,6 +78,21 @@ impl Runs {
         Ok(())
     }
 
+    /// Readies swap target `target`'s folder for a save no run owns, as the
+    /// dev harness restores one: the run it holds given its save back, then
+    /// the folder lent to no run, so no run takes that save as its own.
+    pub fn vacate(&mut self, config: &Config, target: &Target, history: &History) -> Result<()> {
+        let Some(folder) = swapped(target) else {
+            return Ok(());
+        };
+        let mut loans = self.claimed(config, target, history)?;
+        if (loans.get(&target.name)).is_some_and(|l| l.filled && self.get(&l.run).is_ok()) {
+            self.give_back(&target.name, folder, &mut loans, true)?;
+        }
+        loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
+        loans.save()
+    }
+
     /// The swap targets whose loan names run `id`, with their folders.
     fn lent<'c>(&self, config: &'c Config, id: &str) -> Result<Vec<(&'c Target, &'c Path)>> {
         let loans = Loans::read(&self.dir)?;
@@ -123,5 +139,25 @@ mod tests {
         lend(&mut runs, &config, &b).unwrap();
         let kept = read(&save(&runs, &a));
         assert_eq!(kept.as_deref(), Some("a on its new seed"));
+    }
+
+    #[test]
+    fn a_vacated_folder_gives_its_run_back_its_save_and_no_run_takes_the_next() {
+        let dir = scratch::dir("zootr-swap-vacate");
+        let (config, mut runs, folder) = setup(&dir);
+        let (a, b) = (
+            new(&mut runs, &config, "FakeTarget"),
+            new(&mut runs, &config, "FakeTarget"),
+        );
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "a played");
+        runs.vacate(&config, &config.targets[0], &History::default())
+            .unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+        slot(&folder, "the harness's");
+        lend(&mut runs, &config, &b).unwrap();
+        lend(&mut runs, &config, &a).unwrap();
+        assert_eq!(read(&folder).as_deref(), Some("a played"));
+        assert_eq!(read(&save(&runs, &b)), None, "b's fresh save");
     }
 }

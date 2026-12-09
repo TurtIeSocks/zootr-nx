@@ -191,6 +191,17 @@ pub struct Runs {
     other: serde_json::Map<String, Value>,
 }
 
+/// [`Runs::vacate`] on the runs this machine's app keeps, when it keeps
+/// any.
+pub fn vacate(target: &Target) -> Result<()> {
+    let dir = store::dir()?;
+    if !dir.join(INDEX).exists() {
+        return Ok(());
+    }
+    let mut runs = Runs::load_from(&dir)?;
+    runs.vacate(&Config::load()?, target, &History::load()?)
+}
+
 impl Runs {
     /// The runs, migrated from History the first time ([`Runs::open`]).
     pub fn load() -> Result<Self> {

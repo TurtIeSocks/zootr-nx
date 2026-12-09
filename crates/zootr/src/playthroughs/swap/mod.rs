@@ -197,13 +197,7 @@ impl Runs {
         id: &str,
         mirror: Mirror,
     ) -> Result<()> {
-        let mut loans = self.loans(config, target)?;
-        if loans.get(&target.name).is_none()
-            && let Some(loan) = self.adopted(target, history)
-        {
-            loans.set(&target.name, loan);
-            loans.save()?;
-        }
+        let mut loans = self.claimed(config, target, history)?;
         let held = loans.get(&target.name).cloned();
         if held.as_ref().is_some_and(|l| l.run == id && l.filled) {
             return Ok(());
@@ -249,13 +243,7 @@ impl Runs {
         history: &History,
         mirror: Mirror,
     ) -> Result<()> {
-        let mut loans = self.loans(config, target)?;
-        if loans.get(&target.name).is_none()
-            && let Some(loan) = self.adopted(target, history)
-        {
-            loans.set(&target.name, loan);
-            loans.save()?;
-        }
+        let mut loans = self.claimed(config, target, history)?;
         let Some(loan) = loans.get(&target.name).cloned() else {
             return Ok(());
         };
@@ -317,6 +305,19 @@ impl Runs {
                 );
                 loans.save()?;
             }
+        }
+        Ok(loans)
+    }
+
+    /// The loans ([`Runs::loans`]), `target`'s adopted when it has none
+    /// ([`Runs::adopted`]).
+    fn claimed(&mut self, config: &Config, target: &Target, history: &History) -> Result<Loans> {
+        let mut loans = self.loans(config, target)?;
+        if loans.get(&target.name).is_none()
+            && let Some(loan) = self.adopted(target, history)
+        {
+            loans.set(&target.name, loan);
+            loans.save()?;
         }
         Ok(loans)
     }
