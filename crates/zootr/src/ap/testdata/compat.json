@@ -774,6 +774,7 @@
     "bowling-all-prizes": "toggle",
     "breakables-respawn": "toggle",
     "bunny-hood": "toggle",
+    "chest-game-sure-win": "toggle",
     "chest-looks": "toggle",
     "chest-size": [
       "vanilla",
@@ -1070,6 +1071,7 @@
       "adult",
       "random"
     ],
+    "talon-one-cucco": "toggle",
     "ten-token-hint": "toggle",
     "thirty-token-hint": "toggle",
     "trade-chain": "toggle",
