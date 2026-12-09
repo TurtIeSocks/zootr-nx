@@ -14,7 +14,8 @@ why = "derived: a walk of 76071 faces"
 [[part]]
 key = "d"
 at = "33.06719,102.95937,-32.625"
-why = "derived: a walk of 11635 faces"
+why = "confirmed: upriver, past the boulders: the bean seller, his soft soil and the frogs stand here"
+region = "zora-river-upriver"
 
 [[part]]
 key = "e"

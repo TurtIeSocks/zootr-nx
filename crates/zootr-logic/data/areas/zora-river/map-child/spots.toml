@@ -1,0 +1,11 @@
+# Upriver, past the boulders at the river's mouth: the hand region the
+# gifts there stand in (links.toml).
+[[part]]
+key = "d"
+at = "33.06719,102.95937,-32.625"
+why = "upriver, past the boulders: the bean seller, his soft soil and the frogs stand here"
+region = "zora-river-upriver"
+evidence = [
+    "hand rules: upriver was its own region past the boulders at the mouth, which a child bombs and adult climbs past",
+    "game data: logic explain puts the bean seller (Npc Hylia 047 Child, -53.0, 100.8, -12.2), the soft soil (Obj SmallFarm A 02, -54.6, 100.3, -11.9) and the frogs (Animal Frog Red, 11.6, 101.8, -54.0) on walk floor 2571, this part's floor",
+]

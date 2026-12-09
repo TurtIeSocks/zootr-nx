@@ -796,9 +796,15 @@ mod tests {
         assert!(!knife.met(&have(&[item::HAMMER]), Era::Child));
         // The bean seller sits upriver: the boulders at Zora River's mouth
         // are its region link, so his rule doesn't ask for them.
-        let past = book.regions.iter().find(|r| r.name == "zora-river-mouth");
+        let upriver = "zora-river-upriver";
+        let seller = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Bean seller");
+        let seller = book.check(seller.unwrap().hash()).unwrap();
+        assert_eq!(seller.region.as_deref(), Some(upriver));
+        let past = book.regions.iter().find(|r| r.name == "zora-river");
         let past = &past.unwrap().link[0];
-        assert_eq!(past.to, "zora-river");
+        assert_eq!(past.to, upriver);
         let past = book.need(&past.expr, &c).unwrap();
         assert!(!past.met(&have(&[]), Era::Child));
         assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));

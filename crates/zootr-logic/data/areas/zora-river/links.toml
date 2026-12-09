@@ -1,24 +1,26 @@
 # Zora's River. Two boulders block the path up from the river's mouth,
 # where both of Hyrule Field's ways in land (on foot and through the
 # water). A child bombs them, and adult climbs past them. The Lost Woods
-# shortcut lands upriver, and Link drops back down to the mouth freely.
+# shortcut and Zora's Domain land upriver, and Link drops back down to
+# the mouth freely. The child's map gives upriver its own part
+# (map-child/spots.toml), where the gifts there stand.
 
 [[region]]
-name = "zora-river-mouth"
+name = "zora-river-upriver"
 map = "zora-river"
-arrivals = ["zora-river-entrance", "zora-river-entrance-under-water"]
+arrivals = ["zora-river-lost-wood-side", "zora-river-from-zora-domain"]
 
 [[region.link]]
 to = "zora-river"
-needs = "adult or explosives"
+needs = "always"
 
 [[region]]
 name = "zora-river"
 map = "zora-river"
 
 [[region.link]]
-to = "zora-river-mouth"
-needs = "always"
+to = "zora-river-upriver"
+needs = "adult or explosives"
 
 [[exit]]
 from = "lost-woods-child"

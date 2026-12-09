@@ -3,14 +3,17 @@
 name = "Magic Beans"
 place = "zora-river-child"
 era = "child"
+region = "zora-river-upriver"
 item = "item:magic-bean"
 needs = "wallet"
 
 # Bugs dropped from a bottle on Zora's River's soft soil pop its Gold
-# Skulltula, which waits on this flag.
+# Skulltula, which waits on this flag. The soil is beside the bean
+# seller, upriver.
 [[source]]
 name = "Gimmick Magic Bean Soil Zora River 02"
 place = "zora-river-child"
 era = "child"
+region = "zora-river-upriver"
 item = "flag:#04c4a067"
 needs = "bottle"
