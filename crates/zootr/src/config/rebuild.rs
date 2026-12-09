@@ -144,11 +144,9 @@ mod tests {
         let dir = scratch::dir("zootr-rebuild-profile");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("mods/zootr")).unwrap();
-        let json = format!(
-            r#"{{"name": "FakeTarget", "app": "/a", "mod_dir": "{}"}}"#,
-            dir.join("mods/zootr").display()
-        );
-        let mut t = Target::import_at(&json, None).unwrap();
+        let mod_dir = dir.join("mods/zootr");
+        let json = serde_json::json!({"name": "FakeTarget", "app": "/a", "mod_dir": mod_dir});
+        let mut t = Target::import_at(&json.to_string(), None).unwrap();
         assert_eq!(t.profile(), None);
         assert!(!t.bakes(), "a game folder with no profile and no rebuild");
         std::fs::write(dir.join(PROFILE), "{}").unwrap();
