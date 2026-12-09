@@ -178,7 +178,7 @@ pub fn replace(from: &Path, to: &Path) -> Result<()> {
 pub fn heal(to: &Path) -> Result<()> {
     let old = beside(to, "old")?;
     if to.symlink_metadata().is_err() && old.is_dir() {
-        std::fs::rename(&old, to)
+        crate::durable::rename(&old, to)
             .with_context(|| format!("moving {} back to {}", old.display(), to.display()))?;
     }
     Ok(())
@@ -212,7 +212,7 @@ fn swap(part: &Path, to: &Path, keep: bool) -> Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
         Err(e) => return Err(e).with_context(|| format!("moving {} aside", to.display())),
     };
-    if let Err(e) = std::fs::rename(part, to) {
+    if let Err(e) = crate::durable::rename(part, to) {
         let err = anyhow::Error::new(e).context(format!("moving the copy to {}", to.display()));
         return match aside.then(|| std::fs::rename(&old, to)) {
             Some(Err(back)) => Err(err.context(format!(
@@ -250,7 +250,7 @@ fn copy_into(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
             _ => copy_file(&entry.path(), &to.join(&name))?,
         }
     }
-    Ok(())
+    crate::durable::folder(to).with_context(|| format!("flushing {}", to.display()))
 }
 
 /// Whether `name`, a folder when `dir`, is part of a save folder's save:
@@ -276,12 +276,11 @@ fn copy_dir(from: &Path, to: &Path) -> Result<()> {
         let entry = entry?;
         copy_file(&entry.path(), &to.join(entry.file_name()))?;
     }
-    Ok(())
+    crate::durable::folder(to).with_context(|| format!("flushing {}", to.display()))
 }
 
 fn copy_file(from: &Path, to: &Path) -> Result<()> {
-    std::fs::copy(from, to).with_context(|| format!("copying {}", from.display()))?;
-    Ok(())
+    crate::durable::copy(from, to).with_context(|| format!("copying {}", from.display()))
 }
 
 /// The target's shader cache, which it keeps beside the save folder
@@ -341,7 +340,7 @@ fn mirror(from: &Path, to: &Path, prune: fn(&str, bool) -> bool) -> Result<()> {
         if entry.file_type()?.is_dir() {
             mirror(&entry.path(), &dest, |_, _| true)?;
         } else {
-            std::fs::copy(entry.path(), &dest)?;
+            crate::durable::copy(&entry.path(), &dest)?;
         }
         kept.insert(entry.file_name());
     }
@@ -357,7 +356,7 @@ fn mirror(from: &Path, to: &Path, prune: fn(&str, bool) -> bool) -> Result<()> {
             false => std::fs::remove_file(entry.path())?,
         }
     }
-    Ok(())
+    Ok(crate::durable::folder(to)?)
 }
 
 #[cfg(test)]

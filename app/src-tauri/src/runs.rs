@@ -27,10 +27,7 @@ static EDITING: Mutex<()> = Mutex::new(());
 /// Change the runs and save them, giving what the change gave.
 fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut runs = Runs::load()?;
-    let done = f(&mut runs)?;
-    runs.save()?;
-    Ok(done)
+    Runs::edit(f)
 }
 
 /// What `f` reads of the runs.

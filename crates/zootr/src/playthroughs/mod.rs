@@ -5,6 +5,7 @@
 //! ```text
 //! playthroughs/
 //!   index.json      every run
+//!   index.lock      held while one process changes the index or the loans
 //!   loans.json      which run's save each swap target's folder holds
 //!   .unowned/       saves found in such a folder that no run held
 //!   <run id>/
@@ -198,18 +199,47 @@ pub fn vacate(target: &Target) -> Result<()> {
     if !dir.join(INDEX).exists() {
         return Ok(());
     }
+    let _held = store::hold(&dir)?;
     let mut runs = Runs::load_from(&dir)?;
     runs.vacate(&Config::load()?, target, &History::load()?)
 }
 
 impl Runs {
     /// The runs, migrated from History the first time ([`Runs::open`]).
+    /// Only to read: a change goes through [`Runs::edit`].
     pub fn load() -> Result<Self> {
         let dir = store::dir()?;
         if dir.join(INDEX).exists() {
             return Self::load_from(&dir);
         }
-        Self::open(&dir, &Config::load()?, &History::load()?)
+        let _held = store::hold(&dir)?;
+        Self::opened(&dir)
+    }
+
+    /// The runs in `dir`, migrated the first time. The caller holds the
+    /// lock.
+    fn opened(dir: &Path) -> Result<Self> {
+        if dir.join(INDEX).exists() {
+            return Self::load_from(dir);
+        }
+        Self::open(dir, &Config::load()?, &History::load()?)
+    }
+
+    /// Changes the runs and saves them, giving what the change gave. The
+    /// runs' folder stays locked from the load to the save, so another
+    /// process's change (the app's, the CLI's) is never lost. Nothing in
+    /// `f` may edit again: it would wait on itself.
+    pub fn edit<T>(f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        Self::edit_in(&store::dir()?, f)
+    }
+
+    /// [`Runs::edit`] on the runs in `dir`.
+    pub fn edit_in<T>(dir: &Path, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let _held = store::hold(dir)?;
+        let mut runs = Self::opened(dir)?;
+        let done = f(&mut runs)?;
+        runs.save()?;
+        Ok(done)
     }
 
     /// The runs saved in `dir`. Without an index there, the first load
