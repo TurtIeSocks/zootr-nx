@@ -2,10 +2,10 @@
 //! Deku Tree's, each skipped whatever it changes, and the flow rewrites
 //! the owl's and Saria's skips make.
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Romfs};
 
-use super::{BANC_CHANGE, played_flag, played_set, transition};
+use super::{BANC_CHANGE, FIELD_ARRIVAL, played_flag, played_set, transition};
 use crate::arrivals;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
@@ -157,6 +157,66 @@ pub(super) fn sword_flags() -> [String; 2] {
     ]
 }
 
+/// The field's first arrival sets the clock where its scene played: in
+/// sight once the scene is skipped, the sky snapped from the bridge's
+/// evening to the morning (#910). The map change off the bridge, and only
+/// it, boots an arrival of its own, run under the loading fade. A copy of
+/// the clock's events, from the time set to the sky's rebuild, starts it,
+/// so the field opens on the morning sky and the copy left in `caller`
+/// changes nothing.
+pub(super) fn field_clock(romfs: &Romfs, out: &mut Rewrites, caller: &str) -> Result<()> {
+    let vanilla = flows::load(romfs, caller)?.with_context(|| format!("no {caller}"))?;
+    let [mut at] = gifts::scene_marks(&vanilla, FIELD_ARRIVAL).0[..] else {
+        bail!("{caller} doesn't play {FIELD_ARRIVAL} once");
+    };
+    let from = flows::current(romfs, out, caller)?;
+    let mut clock = Vec::new();
+    loop {
+        let EventKind::Action {
+            actor,
+            action,
+            params,
+            next,
+        } = &from.events[at as usize].kind
+        else {
+            bail!("{caller} event {at} isn't an action");
+        };
+        let actor = from.actor_of(*actor);
+        let action = &actor.actions[*action as usize];
+        clock.push((actor.clone(), action.clone(), params.clone()));
+        if action == flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE {
+            break;
+        }
+        ensure!(clock.len() < CLOCK, "{caller} never rebuilds the sky");
+        at = next.with_context(|| format!("{caller} ends before it rebuilds the sky"))?;
+    }
+    flows::edit(romfs, out, FIELD_CLOCK.0, |f| {
+        let entry = (f.entry_points.iter())
+            .position(|e| e.name == FIELD_CLOCK.1.get())
+            .with_context(|| format!("{} has no {}", FIELD_CLOCK.0, FIELD_CLOCK.1))?;
+        let mut next = f.entry_points[entry].main;
+        for (actor, action, params) in clock.into_iter().rev() {
+            let (actor, action) = f.action(&actor, &action);
+            next = Some(f.push(EventKind::Action {
+                next,
+                actor,
+                action,
+                params,
+            }));
+        }
+        f.entry_points[entry].main = next;
+        Ok(())
+    })
+}
+
+/// The bridge's arrival in the field: its flow and entry.
+const FIELD_CLOCK: (&Name, &Name) = (
+    scene::SY_BANC_CHANGE_ARRIVE,
+    scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD,
+);
+/// How many events the field's clock may run to.
+const CLOCK: usize = 8;
+
 /// How far on from a fade-out the transition it fades into may stand.
 const INTO: usize = 4;
 
@@ -250,6 +310,51 @@ mod tests {
     use crate::events::Flows;
     use crate::known::map;
     use ounce_formats::Flowchart;
+
+    /// The bridge's arrival in the field starts on the clock the field's
+    /// own arrival sets, under the loading fade, so the sky doesn't snap
+    /// once Link can see it (#910).
+    #[test]
+    fn the_bridges_arrival_sets_the_fields_clock_first() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        let (name, entry) = FIELD_CLOCK;
+        let f = Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
+        let vanilla = flows::load(&romfs, name).unwrap().unwrap();
+        let main = |f: &Flowchart| {
+            f.entry_points
+                .iter()
+                .find(|e| e.name == entry.get())
+                .unwrap()
+                .main
+        };
+        let mut at = main(&f);
+        let mut ran = Vec::new();
+        while at != main(&vanilla) {
+            let e = at.expect("the clock runs into the arrival");
+            let EventKind::Action {
+                actor,
+                action,
+                next,
+                ..
+            } = &f.events[e as usize].kind
+            else {
+                panic!("#{e} isn't an action");
+            };
+            ran.push(f.actor_of(*actor).actions[*action as usize].clone());
+            at = *next;
+        }
+        assert_eq!(
+            ran.first().map(|a| a.as_str()),
+            Some(flow::EVENT_TRIGGER_SET_TIME.get())
+        );
+        assert_eq!(
+            ran.last().map(|a| a.as_str()),
+            Some(flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE.get())
+        );
+    }
 
     /// The sword's discovery never starts: its played flag and the light
     /// shaft's are set at a new game.

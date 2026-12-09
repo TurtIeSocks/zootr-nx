@@ -382,6 +382,11 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
             })?;
         }
     }
+    if let Some(c) = picked.iter().find(|c| c.name == FIELD_ARRIVAL) {
+        for flow in &c.flows {
+            field_clock(romfs, &mut out, flow)?;
+        }
+    }
     // A cut scene sets its flag where it played, if anything plays it.
     for (c, plan) in &cuts {
         for flow in &c.flows {
