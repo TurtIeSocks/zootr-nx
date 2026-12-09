@@ -90,6 +90,20 @@ why = "level gap 2.8 to 4.2 m: past a running jump, within the Hover Boots' floa
 
 [[link]]
 from = "b"
+to = "d"
+needs = "hover-boots"
+via = "hover"
+why = "confirmed: the Hover Boots float across the gap to the floor by the Goron City door, about 6 m rising 1.2 m: past derive's 4.9 m float, but played"
+
+[[link]]
+from = "b"
+to = "d"
+needs = "hookshot"
+via = "hookshot"
+why = "confirmed: the Hookshot hooks the target on the far side (Obj HookShotTarget A 01 3602764589164581148 at -33.7, 117.2, -7.8), 8.8 m from this floor: within its 10 m; derive's line to the plate's middle runs under the far floor's lip (117.4 m), so it sees none"
+
+[[link]]
+from = "b"
 to = "g"
 needs = "jump"
 via = "jump"
