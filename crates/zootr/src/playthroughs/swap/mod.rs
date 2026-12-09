@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 
 mod moves;
+mod stranded;
 
 use super::loans::{Loan, Loans};
 use super::migrate::holds;
@@ -23,6 +24,12 @@ use crate::kept;
 
 /// Where a folder's save no run holds goes, in the runs' folder.
 const UNOWNED: &str = ".unowned";
+
+/// The run a loan names once its run moved to another target, or its
+/// folder is no longer its target's: none, as for a deleted run. The next
+/// swap sets the folder aside and the app's start leaves it, so it is
+/// never copied over a run's newer save.
+const NO_RUN: &str = "";
 
 /// Makes one save folder another's ([`kept::restore`]).
 type Mirror<'a> = &'a dyn Fn(&Path, &Path) -> Result<()>;
@@ -102,9 +109,9 @@ impl Runs {
         }
         let mut loans = self.loans(config, target)?;
         match loans.get(&target.name) {
-            Some(loan) if loan.run == id && loan.filled => {
-                self.give_back(target, folder, &mut loans, false).map(drop)
-            }
+            Some(loan) if loan.run == id && loan.filled => self
+                .give_back(&target.name, folder, &mut loans, false)
+                .map(drop),
             _ => Ok(()),
         }
     }
@@ -136,6 +143,10 @@ impl Runs {
                 failed.get_or_insert(e);
             }
         }
+        if let Err(e) = self.strays(config) {
+            log::warn!("{e:#}");
+            failed.get_or_insert(e);
+        }
         failed.map_or(Ok(()), Err)
     }
 
@@ -148,8 +159,10 @@ impl Runs {
             let loans = Loans::read(&self.dir).ok()?;
             let sharing = (config.targets.iter()).filter(|t| t.save_dir == target.save_dir);
             let mut held = sharing.filter_map(|t| loans.get(&t.name));
-            held.any(|l| l.run == run.id && l.filled)
-                .then(|| folder.to_owned())
+            held.any(|l| {
+                l.run == run.id && l.filled && l.folder.as_deref().is_none_or(|f| f == folder)
+            })
+            .then(|| folder.to_owned())
         });
         Ok(lent.unwrap_or_else(|| self.save_dir(run)))
     }
@@ -198,17 +211,17 @@ impl Runs {
         self.own(id, &mut loans)?;
         let back = match &held {
             Some(loan) if loan.filled && self.get(&loan.run).is_ok() => {
-                Some(self.give_back(target, folder, &mut loans, true)?)
+                Some(self.give_back(&target.name, folder, &mut loans, true)?)
             }
             _ => self.set_aside(target, folder)?,
         };
         let before = loans.get(&target.name).cloned();
-        loans.set(&target.name, Loan::new(id, 0, false));
+        loans.set(&target.name, Loan::new(id, folder, 0, false));
         loans.save()?;
         let filled = self.fill(id, folder, mirror);
         match filled {
             Ok(()) => {
-                loans.set(&target.name, Loan::new(id, now(), true));
+                loans.set(&target.name, Loan::new(id, folder, now(), true));
                 loans.save()
             }
             Err(e) => Err(put_back(
@@ -251,7 +264,9 @@ impl Runs {
             return Ok(());
         }
         if loan.filled {
-            return self.give_back(target, folder, &mut loans, false).map(drop);
+            return self
+                .give_back(&target.name, folder, &mut loans, false)
+                .map(drop);
         }
         self.set_aside(target, folder)?;
         self.fill(&loan.run, folder, mirror)?;
@@ -267,8 +282,10 @@ impl Runs {
     }
 
     /// The loans, `target` holding the one of a target sharing its folder.
-    /// Refused when a newer build wrote its loan.
-    fn loans(&self, config: &Config, target: &Target) -> Result<Loans> {
+    /// Refused when a newer build wrote its loan. A loan of another folder
+    /// than `target`'s now goes back to its run from that folder, and the
+    /// folder `target` has now is lent to no run ([`Runs::stranded`]).
+    fn loans(&mut self, config: &Config, target: &Target) -> Result<Loans> {
         let mut loans = Loans::read(&self.dir)?;
         if loans.foreign(&target.name) {
             bail!(
@@ -283,6 +300,24 @@ impl Runs {
         if loans.take_over(&target.name, sharing) {
             loans.save()?;
         }
+        let (Some(folder), Some(loan)) = (swapped(target), loans.get(&target.name).cloned()) else {
+            return Ok(loans);
+        };
+        match loan.folder.as_deref() {
+            Some(was) if was == folder => {}
+            Some(_) => {
+                self.stranded(&target.name, &mut loans)?;
+                loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
+                loans.save()?;
+            }
+            None => {
+                loans.set(
+                    &target.name,
+                    Loan::new(&loan.run, folder, loan.copied, loan.filled),
+                );
+                loans.save()?;
+            }
+        }
         Ok(loans)
     }
 
@@ -293,7 +328,7 @@ impl Runs {
     fn adopted(&self, target: &Target, history: &History) -> Option<Loan> {
         let folder = target.save_dir.as_deref()?;
         if let Some(run) = self.runs.iter().find(|r| self.save_dir(r) == folder) {
-            return Some(Loan::new(&run.id, now(), true));
+            return Some(Loan::new(&run.id, folder, now(), true));
         }
         let held = |r: &&Playthrough| {
             r.target == target.name
@@ -303,7 +338,7 @@ impl Runs {
                     .is_some_and(|entry| holds(target, entry))
         };
         let run = self.runs.iter().filter(held).max_by_key(|r| r.played)?;
-        Some(Loan::new(&run.id, 0, true))
+        Some(Loan::new(&run.id, folder, 0, true))
     }
 
     /// Copies `folder` back to the run `target`'s loan names, when it was
@@ -313,13 +348,13 @@ impl Runs {
     /// copy.
     fn give_back(
         &mut self,
-        target: &Target,
+        target: &str,
         folder: &Path,
         loans: &mut Loans,
         leaving: bool,
     ) -> Result<PathBuf> {
-        let loan = (loans.get(&target.name).cloned())
-            .with_context(|| format!("{} holds no run's save", target.name))?;
+        let loan = (loans.get(target).cloned())
+            .with_context(|| format!("{target} holds no run's save"))?;
         let run = self.get(&loan.run)?.clone();
         let own = run.save.is_relative();
         if !own && !leaving && self.save_dir(&run) == folder {
@@ -329,7 +364,7 @@ impl Runs {
             true => self.save_dir(&run),
             false => self.folder(&run)?.join(SAVE),
         };
-        if own && written(folder).is_none_or(|at| at < loan.copied) {
+        if own && saves(folder).is_none_or(|saves| Some(saves) == self::saves(&to)) {
             return Ok(to);
         }
         let at = now();
@@ -340,7 +375,7 @@ impl Runs {
             self.get_mut(&run.id)?.save = own_save(&run.id);
             self.save()?;
         }
-        loans.set(&target.name, Loan { copied: at, ..loan });
+        loans.set(target, Loan { copied: at, ..loan });
         loans.save()?;
         Ok(to)
     }
@@ -460,16 +495,13 @@ fn holds_save(folder: &Path) -> bool {
     })
 }
 
-/// When save folder `folder` last changed, in Unix seconds: the folder,
-/// its `.sav` files and its slots with all they hold. A time that can't be
-/// read counts as now and later. None when it isn't there.
-fn written(folder: &Path) -> Option<u64> {
-    let secs = |meta: &std::fs::Metadata| {
-        (meta.modified().ok())
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map_or(u64::MAX, |d| d.as_secs())
-    };
-    let mut newest = secs(&std::fs::metadata(folder).ok()?);
+/// What save folder `folder` holds, as a copy back copies it: its `.sav`
+/// files and its slots with all they hold, by their path in it, a folder's
+/// as none. None when it isn't there. A copy back compares these rather
+/// than times, which a clock stepped back or a coarse file system can
+/// make lie.
+fn saves(folder: &Path) -> Option<std::collections::BTreeMap<PathBuf, Option<Vec<u8>>>> {
+    let mut found = std::collections::BTreeMap::new();
     let mut left: Vec<PathBuf> = (std::fs::read_dir(folder).ok()?.flatten())
         .filter(|e| {
             let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
@@ -478,17 +510,16 @@ fn written(folder: &Path) -> Option<u64> {
         .map(|e| e.path())
         .collect();
     while let Some(path) = left.pop() {
-        let Ok(meta) = std::fs::metadata(&path) else {
-            continue;
-        };
-        newest = newest.max(secs(&meta));
-        if meta.is_dir()
-            && let Ok(dir) = std::fs::read_dir(&path)
-        {
-            left.extend(dir.flatten().map(|e| e.path()));
+        let at = path.strip_prefix(folder).unwrap_or(&path).to_owned();
+        match std::fs::read_dir(&path) {
+            Ok(dir) => {
+                left.extend(dir.flatten().map(|e| e.path()));
+                found.insert(at, None);
+            }
+            Err(_) => drop(found.insert(at, std::fs::read(&path).ok())),
         }
     }
-    Some(newest)
+    Some(found)
 }
 
 #[cfg(test)]
@@ -533,7 +564,7 @@ pub(super) mod tests {
         std::fs::read_to_string(at.join("slot_00/progress.sav")).ok()
     }
 
-    fn idle(_: &Target) -> bool {
+    pub(in crate::playthroughs) fn idle(_: &Target) -> bool {
         false
     }
 
@@ -554,7 +585,7 @@ pub(super) mod tests {
     }
 
     /// The saves set aside in `.unowned`, by their slot's text.
-    fn unowned(runs: &Runs) -> Vec<Option<String>> {
+    pub(in crate::playthroughs) fn unowned(runs: &Runs) -> Vec<Option<String>> {
         let Ok(dir) = std::fs::read_dir(runs.dir.join(super::UNOWNED)) else {
             return vec![];
         };
@@ -824,7 +855,7 @@ pub(super) mod tests {
         let b = new(&mut runs, &config, "FakeTarget");
         slot(&save(&runs, &b), "b own");
         let mut loans = Loans::read(&runs.dir).unwrap();
-        loans.set("FakeTarget", Loan::new(&b, 0, false));
+        loans.set("FakeTarget", Loan::new(&b, &folder, 0, false));
         loans.save().unwrap();
         slot(&folder, "half");
         runs.reconcile(&config, &History::default(), idle).unwrap();
@@ -832,6 +863,26 @@ pub(super) mod tests {
         assert_eq!(read(&save(&runs, &b)).as_deref(), Some("b own"));
         assert!(loan(&runs, "FakeTarget").unwrap().filled);
         assert_eq!(unowned(&runs), [Some("half".into())]);
+    }
+
+    #[test]
+    fn a_copy_back_reads_the_saves_not_the_clock() {
+        let dir = scratch::dir("zootr-swap-clock");
+        let (config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "a played");
+        let mut loans = Loans::read(&runs.dir).unwrap();
+        let held = loans.get("FakeTarget").unwrap().clone();
+        // The clock stepped back after the folder was filled.
+        let ahead = Loan {
+            copied: u64::MAX / 2,
+            ..held
+        };
+        loans.set("FakeTarget", ahead);
+        loans.save().unwrap();
+        runs.returned(&config, &a, idle).unwrap();
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
     }
 
     #[test]

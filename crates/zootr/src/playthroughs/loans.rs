@@ -17,6 +17,10 @@ const FILE: &str = "loans.json";
 pub(super) struct Loan {
     /// The run whose save it is.
     pub run: String,
+    /// The folder lent, as its target named it then. None in a loan an
+    /// older build wrote, until its target is next read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<PathBuf>,
     /// When the folder was last copied back to the run or filled from
     /// it, in Unix seconds.
     pub copied: u64,
@@ -29,9 +33,10 @@ pub(super) struct Loan {
 }
 
 impl Loan {
-    pub fn new(run: &str, copied: u64, filled: bool) -> Self {
+    pub fn new(run: &str, folder: &Path, copied: u64, filled: bool) -> Self {
         Self {
             run: run.to_owned(),
+            folder: Some(folder.to_owned()),
             copied,
             filled,
             other: BTreeMap::new(),
@@ -103,6 +108,11 @@ impl Loans {
         self.foreign.contains_key(target)
     }
 
+    /// Every loan, by its target's name.
+    pub fn all(&self) -> impl Iterator<Item = (&str, &Loan)> {
+        self.loans.iter().map(|(t, l)| (t.as_str(), l))
+    }
+
     /// The targets whose loan names run `run`.
     pub fn naming<'a>(&'a self, run: &'a str) -> impl Iterator<Item = &'a str> {
         (self.loans.iter())
@@ -148,7 +158,7 @@ mod tests {
         let mut loans = Loans::read(&dir).unwrap();
         assert_eq!(loans.get("FakeOld").unwrap().copied, 3);
         assert!(loans.foreign("FakeNew") && loans.get("FakeNew").is_none());
-        loans.set("FakeOther", Loan::new("bbbb", 4, false));
+        loans.set("FakeOther", Loan::new("bbbb", Path::new("/fake"), 4, false));
         loans.save().unwrap();
         let back: Value = serde_json::from_slice(&std::fs::read(dir.join(FILE)).unwrap()).unwrap();
         assert_eq!(back["FakeOld"]["fake_field"], 1);
@@ -162,7 +172,7 @@ mod tests {
     fn a_target_takes_over_the_loan_of_one_sharing_its_folder() {
         let dir = scratch::dir("zootr-loans-share");
         let mut loans = Loans::read(&dir).unwrap();
-        loans.set("FakeA", Loan::new("aaaa", 1, true));
+        loans.set("FakeA", Loan::new("aaaa", Path::new("/fake"), 1, true));
         assert!(!loans.take_over("FakeA", ["FakeB"].into_iter()));
         assert!(loans.take_over("FakeB", ["FakeA"].into_iter()));
         assert!(loans.get("FakeA").is_none());
