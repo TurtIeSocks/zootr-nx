@@ -30,9 +30,3 @@ to = 11
 needs = "flag:#76192f11"
 via = "jump"
 why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 06 10089091431590063965; Enemy Counter A 06 10089091431590063965 shut until flag #76192f11"
-
-[[link]]
-to = 11
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"

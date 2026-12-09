@@ -477,8 +477,15 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             );
             crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
         }
+        // A level gap with refused floor rising into it is no gap: the
+        // floor stands in Link's way, though the line over it is clear.
+        let open = |h: &Hop| !graph.risen(h.leave, h.land);
         // Level jumps fall nothing; a leap falls from its edge to its floor.
-        let gaps = graph.gaps(jump).into_iter().map(|g| (g, false));
+        let gaps = graph
+            .gaps(jump)
+            .into_iter()
+            .filter(open)
+            .map(|g| (g, false));
         for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
             let Hop {
                 from: a,
@@ -493,7 +500,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // The Hover Boots carry Link level across a gap too wide to jump,
         // either way: the far edge may first meet floor in no room.
-        for hop in graph.gaps(limits().hover()) {
+        for hop in graph.gaps(limits().hover()).into_iter().filter(open) {
             let (from, to) = (hop.leave, hop.land);
             let width = (from[0] - to[0]).hypot(from[2] - to[2]);
             if width <= jump {
