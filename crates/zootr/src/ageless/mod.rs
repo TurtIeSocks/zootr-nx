@@ -20,7 +20,7 @@ const AGES: [&Name; 2] = [field::IS_USABLE_CHILD, field::IS_USABLE_ADULT];
 
 /// Whether `actor` is usable at each age, as `AGES` lists them. A missing
 /// flag is false.
-fn ages(actor: &BymlMap) -> [bool; 2] {
+pub(crate) fn ages(actor: &BymlMap) -> [bool; 2] {
     AGES.map(|flag| actor.get(flag.get()).and_then(|f| f.as_bool().ok()) == Some(true))
 }
 

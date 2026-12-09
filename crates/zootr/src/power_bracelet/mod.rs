@@ -165,10 +165,20 @@ pub fn rows(tables: &mut Tables) -> Result<()> {
 }
 
 /// The pause menu's table at `bytes` with the copy's row after the Goron
-/// Bracelet's: a slot shows the first actor it lists that Link owns, and
-/// the game lists its gauntlets strongest first.
+/// Bracelet's, both open to either age. A slot shows the first actor it
+/// lists that Link owns and his age can use, else the last he owns
+/// (`0xa6ef20`): the game lists its gauntlets strongest first, and with
+/// the bracelets the child's alone, an adult holding both saw the Power
+/// Bracelet. Either Link lifts with either one, as logic has it.
 fn menu_row(bytes: &[u8]) -> Result<Vec<u8>> {
-    copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))
+    let bytes = copies::with_menu_row(bytes, WORN.get(), NAME, true, Some(PREVIEW))?;
+    let mut doc = BymlDoc::parse(&bytes)?;
+    for row in crate::ageless::rows(&mut doc.root)? {
+        if [WORN.get(), NAME].contains(&crate::ageless::name(row).unwrap_or_default()) {
+            crate::ageless::open(row);
+        }
+    }
+    Ok(doc.to_binary())
 }
 
 /// Its model, icon, pack and rows, its row in the pause menu's strength
@@ -302,6 +312,27 @@ mod tests {
             preview.and_then(|p| p.as_string().ok()).map(|s| s.as_str()),
             Some(PREVIEW)
         );
+    }
+
+    /// Either Link lifts with either bracelet, so both rows open to the
+    /// adult: with none his age can use, the slot shows the last held,
+    /// the Power Bracelet over the Goron Bracelet.
+    #[test]
+    fn both_bracelets_open_to_the_adult() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = romfs.read(crate::game::POUCH_TABLE).unwrap();
+        let table = menu_row(&table).unwrap();
+        let mut root = BymlDoc::parse(&table).unwrap().root;
+        let rows = crate::ageless::rows(&mut root).unwrap();
+        let bracelets: Vec<_> = (rows.into_iter())
+            .filter(|r| [WORN.get(), NAME].contains(&crate::ageless::name(r).unwrap_or("")))
+            .collect();
+        assert_eq!(bracelets.len(), 2);
+        for row in bracelets {
+            assert_eq!(crate::ageless::ages(row), [true, true], "{row:?}");
+        }
     }
 
     /// Every texture of the Goron Bracelet's own the model names is one the
