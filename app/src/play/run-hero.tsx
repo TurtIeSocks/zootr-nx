@@ -13,6 +13,7 @@ import { RequestProvider } from "@/lib/request-provider";
 import { isPlaying, playedAgo, STATE_LABELS } from "@/lib/runs";
 import { useCopied } from "@/lib/use-copied";
 import { GenerateButton } from "@/play/generate-button";
+import { GenerateSteps } from "@/play/generate-steps";
 import { HookOffNote } from "@/play/hook-off-note";
 import { PlayButton } from "@/play/play-button";
 import { RescueNote } from "@/play/rescue-note";
@@ -114,11 +115,14 @@ function DriftNote({ row }: { row: RunRow }) {
 }
 
 /** The hero's foot: the steps and, on the right, what's next for a run
- * with no seed or how much its seed shuffled. A started run has none. */
+ * with no seed or how much its seed shuffled. A started run's is only a
+ * launch's steps while it runs, so they show here and not in a toast. */
 function Foot({ row }: { row: RunRow }) {
   const { from } = useRunSource();
   const { seed } = row;
-  if (row.state === "started") return null;
+  if (row.state === "started") {
+    return <GenerateSteps run={row.run.id} done={false} />;
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 border-line border-t pt-4">
       <RunSteps
