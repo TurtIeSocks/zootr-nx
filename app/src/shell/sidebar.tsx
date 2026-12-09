@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Tip } from "@/components/tip";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { MAC } from "@/lib/platform";
+import { isChanged } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { useLogsDot } from "@/logs/attention";
 import { usePendingCount } from "@/save/tabs";
@@ -205,9 +206,16 @@ function Groups() {
   return groups.map((g) => <GroupItem key={g.name} name={g.name} />);
 }
 
-/** A group's item, dotted while it holds a setting in the drift list. */
+/** A group's item, with a gold dot while it holds a change: from the base
+ * game in the defaults, since the seed in a run that has one, never in a run
+ * that hasn't. */
 function GroupItem({ name }: { name: string }) {
-  const drifted = useGroupDrifted(name);
+  const [run] = useRoute.usePath("run");
+  const sinceSeed = useGroupDrifted(name);
+  const fromBase = useDraft((s) =>
+    s.schema.some((d) => d.group === name && isChanged(d, s.config.settings)),
+  );
+  const drifted = run === null ? fromBase : sinceSeed;
   return (
     <SectionItem section={name} label={name} icon={groupIcon(name)}>
       {drifted && (
@@ -244,6 +252,8 @@ function PaneBadge({ section }: { section: Section }) {
 /** One sidebar entry: a tab, an own pane, or the schema's groups. */
 function EntryItem({ entry }: { entry: Entry }) {
   if (entry === "groups") return <Groups />;
+  if (entry === "hairline")
+    return <hr className="mx-2 my-1.5 h-px border-0 bg-line" />;
   if ("tab" in entry) return <TabItem {...entry} />;
   const pane = ownPane(entry.section);
   if (!pane) return null;
