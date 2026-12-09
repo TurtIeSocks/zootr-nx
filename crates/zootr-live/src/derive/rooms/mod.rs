@@ -264,7 +264,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
             let mut flags = BTreeMap::new();
             locks_in(&gate.expr, &mut flags);
-            let side = side_of(p, rooms_of);
+            let side = side_of(p, &level.placed, rooms_of, scope.is_area());
             found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
         }
         let counters = counter_locks(&level.placed, |h| crate::warp::linked(romfs, map, h, None))?;

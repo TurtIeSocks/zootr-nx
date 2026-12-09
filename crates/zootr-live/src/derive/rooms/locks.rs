@@ -8,10 +8,12 @@ use ounce_formats::murmur3;
 
 use super::all_of;
 use super::reach::Reach;
+use super::tuning::WITH;
 use crate::derive::{ALWAYS, ENEMY_COUNTER};
 use crate::enemies::shuffle::shuffles_hash;
 use crate::gates::{Atom, Expr as GateExpr};
 use crate::known::field;
+use crate::nav::graph::dist;
 use crate::rules::defeat::DEFEAT;
 use crate::rules::kinds::Kind;
 use crate::warp::Placement;
@@ -62,11 +64,30 @@ impl Lock {
 /// The room a door's lattice bars, for one placed on one side of its door
 /// and named for that side: a door that locks Link in carries one each
 /// side, each with the room index of its own side, and only the locked
-/// side's waits on a flag (the Forest Temple's Bow Room).
-pub(super) fn side_of(p: &Placement, rooms_of: &HashMap<u64, u32>) -> Option<u32> {
+/// side's waits on a flag (the Forest Temple's Bow Room). A lattice with
+/// none of another room across its door (`placed`, within [`WITH`]) bars
+/// it both ways: the Spirit Temple's silver rupee door numbers both its
+/// lattices the Sun Block Room's, and stays shut from the alcove too,
+/// where the statue switch's door numbers each its own side's. An area's
+/// map numbers no rooms (`area`): its lattices keep their side.
+pub(super) fn side_of(
+    p: &Placement,
+    placed: &[Placement],
+    rooms_of: &HashMap<u64, u32>,
+    area: bool,
+) -> Option<u32> {
     let sides = [field::SWITCH_SHUTTER_MINUS_Z, field::SWITCH_SHUTTER_PLUS_Z];
-    let sided = (p.label.as_deref()).is_some_and(|l| sides.iter().any(|s| s.get() == l));
-    sided.then(|| rooms_of.get(&p.hash?).copied()).flatten()
+    let sided =
+        |q: &Placement| (q.label.as_deref()).is_some_and(|l| sides.iter().any(|s| s.get() == l));
+    let room_of = |q: &Placement| rooms_of.get(&q.hash?).copied();
+    let room = room_of(p).filter(|_| sided(p))?;
+    if area {
+        return Some(room);
+    }
+    let across = |q: &Placement| sided(q) && dist(q.pose.at, p.pose.at) < WITH;
+    (placed.iter())
+        .any(|q| across(q) && room_of(q).is_some_and(|r| r != room))
+        .then_some(room)
 }
 
 /// The room a flag's name gives: `..._RoomB_...` is room 1.
@@ -188,6 +209,7 @@ pub(super) fn flag_rule(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::Name;
 
     fn fake_lock(room: u32, clears: bool) -> Lock {
         Lock {
@@ -211,6 +233,42 @@ mod tests {
         };
         assert!(lattice.holds(4, 3), "leaving waits on its flag");
         assert!(!lattice.holds(3, 4), "entering doesn't");
+    }
+
+    fn fake_lattice(hash: u64, z: f32, label: &Name) -> Placement {
+        Placement {
+            name: "Obj_FakeShutter".into(),
+            hash: Some(hash),
+            label: Some(label.get().into()),
+            pose: crate::warp::Pose {
+                at: [0.0, 0.0, z],
+                rotate: [0.0; 3],
+                scale: [1.0; 3],
+            },
+            presence: None,
+        }
+    }
+
+    /// A door with a lattice of each side's room bars it from the locked
+    /// one's room alone; a lattice with none across, or one numbered its
+    /// own room, bars it both ways. An area's keep their side.
+    #[test]
+    fn a_lattice_bars_one_side_only_with_another_across_its_door() {
+        let minus = fake_lattice(1, -0.4, field::SWITCH_SHUTTER_MINUS_Z);
+        let plus = fake_lattice(2, 0.4, field::SWITCH_SHUTTER_PLUS_Z);
+        let rooms_of = HashMap::from([(1, 7), (2, 8)]);
+        let both = [minus.clone(), plus.clone()];
+        assert_eq!(side_of(&minus, &both, &rooms_of, false), Some(7));
+        assert_eq!(side_of(&plus, &both, &rooms_of, false), Some(8));
+        assert_eq!(
+            side_of(&plus, std::slice::from_ref(&plus), &rooms_of, false),
+            None
+        );
+        let far = fake_lattice(1, -9.0, field::SWITCH_SHUTTER_MINUS_Z);
+        assert_eq!(side_of(&plus, &[far, plus.clone()], &rooms_of, false), None);
+        let one_room = HashMap::from([(1, 9), (2, 9)]);
+        assert_eq!(side_of(&plus, &both, &one_room, false), None);
+        assert_eq!(side_of(&plus, &both, &one_room, true), Some(9));
     }
 
     #[test]
