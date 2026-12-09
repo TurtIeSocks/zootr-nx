@@ -50,7 +50,8 @@ impl Runs {
 #[cfg(test)]
 mod tests {
     use super::super::super::Runs;
-    use super::super::tests::{idle, lend, new, read, save, setup, slot, unowned};
+    use super::super::tests::{idle, lend, loan, new, read, save, setup, slot, unowned};
+    use crate::config::tests::target;
     use crate::history::History;
 
     #[test]
@@ -85,5 +86,34 @@ mod tests {
         let history = History::default();
         Runs::reconcile(&mut runs, &config, &history, idle).unwrap();
         assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+    }
+
+    #[test]
+    fn a_target_moved_onto_a_lent_folder_takes_its_loan_not_a_second() {
+        let dir = scratch::dir("zootr-swap-folder-shared-late");
+        let (mut config, mut runs, folder) = setup(&dir);
+        let twin = dir.join("twin");
+        config.targets.push(target("FakeTwin", twin.to_str()));
+        let a = new(&mut runs, &config, "FakeTarget");
+        let b = new(&mut runs, &config, "FakeTwin");
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "a played");
+        lend(&mut runs, &config, &b).unwrap();
+        slot(&twin, "b played");
+        config.targets[1].save_dir = Some(folder.clone());
+        lend(&mut runs, &config, &b).unwrap();
+        assert_eq!(read(&save(&runs, &b)).as_deref(), Some("b played"));
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+        assert!(
+            unowned(&runs).iter().all(|u| u.is_none()),
+            "nothing set aside"
+        );
+        assert_eq!(read(&folder).as_deref(), Some("b played"));
+        assert_eq!(loan(&runs, "FakeTarget"), None, "one loan");
+        slot(&folder, "b more");
+        lend(&mut runs, &config, &a).unwrap();
+        assert_eq!(read(&save(&runs, &b)).as_deref(), Some("b more"));
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("a played"));
+        assert_eq!(read(&folder).as_deref(), Some("a played"));
     }
 }

@@ -12,18 +12,16 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+mod adopt;
 mod moves;
 mod stranded;
+mod unowned;
 
 use super::loans::{Loan, Loans};
-use super::migrate::holds;
-use super::{Playthrough, Runs, State, find, now};
+use super::{Playthrough, Runs, find, now};
 use crate::config::{Config, Target};
 use crate::history::History;
 use crate::kept;
-
-/// Where a folder's save no run holds goes, in the runs' folder.
-const UNOWNED: &str = ".unowned";
 
 /// The run a loan names once its run moved to another target, or its
 /// folder is no longer its target's: none, as for a deleted run. The next
@@ -119,8 +117,9 @@ impl Runs {
     /// The app-start check, for every swap target whose game isn't
     /// running: a folder no loan names takes the run it holds
     /// ([`Runs::adopted`]), one written since its last copy back is copied
-    /// back, and one cut off part-way is set aside and filled again. Each
-    /// target is tried, and the first failure is given.
+    /// back, and one cut off part-way is set aside and filled again. Then
+    /// old set-aside saves are pruned ([`Runs::prune_unowned`]). Each step
+    /// is tried, and the first failure is given.
     pub fn reconcile(
         &mut self,
         config: &Config,
@@ -144,6 +143,10 @@ impl Runs {
             }
         }
         if let Err(e) = self.strays(config) {
+            log::warn!("{e:#}");
+            failed.get_or_insert(e);
+        }
+        if let Err(e) = self.prune_unowned() {
             log::warn!("{e:#}");
             failed.get_or_insert(e);
         }
@@ -269,10 +272,12 @@ impl Runs {
         loans.save()
     }
 
-    /// The loans, `target` holding the one of a target sharing its folder.
-    /// Refused when a newer build wrote its loan. A loan of another folder
-    /// than `target`'s now goes back to its run from that folder, and the
-    /// folder `target` has now is lent to no run ([`Runs::stranded`]).
+    /// The loans, `target` holding its folder's one loan, merged from the
+    /// targets sharing it ([`Loans::take_over`]). Refused when a newer
+    /// build wrote its loan. A loan of another folder than `target`'s now
+    /// goes back to its run from that folder ([`Runs::stranded`]), and the
+    /// folder `target` has now, when no other loan names it, is lent to no
+    /// run.
     fn loans(&mut self, config: &Config, target: &Target) -> Result<Loans> {
         let mut loans = Loans::read(&self.dir)?;
         if loans.foreign(&target.name) {
@@ -281,30 +286,24 @@ impl Runs {
                 target.name
             );
         }
+        let Some(folder) = swapped(target) else {
+            return Ok(loans);
+        };
+        let stale = (loans.get(&target.name))
+            .is_some_and(|l| l.folder.as_deref().is_some_and(|was| was != folder));
+        if stale {
+            self.stranded(&target.name, &mut loans)?;
+        }
         let sharing = (config.targets.iter())
             .filter(|t| t.name != target.name && t.save_dir.is_some())
             .filter(|t| t.save_dir == target.save_dir)
             .map(|t| t.name.as_str());
-        if loans.take_over(&target.name, sharing) {
-            loans.save()?;
+        let merged = loans.take_over(&target.name, folder, sharing);
+        if stale && loans.get(&target.name).is_none() {
+            loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
         }
-        let (Some(folder), Some(loan)) = (swapped(target), loans.get(&target.name).cloned()) else {
-            return Ok(loans);
-        };
-        match loan.folder.as_deref() {
-            Some(was) if was == folder => {}
-            Some(_) => {
-                self.stranded(&target.name, &mut loans)?;
-                loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
-                loans.save()?;
-            }
-            None => {
-                loans.set(
-                    &target.name,
-                    Loan::new(&loan.run, folder, loan.copied, loan.filled),
-                );
-                loans.save()?;
-            }
+        if merged || stale {
+            loans.save()?;
         }
         Ok(loans)
     }
@@ -320,26 +319,6 @@ impl Runs {
             loans.save()?;
         }
         Ok(loans)
-    }
-
-    /// The loan of swap target `target`'s folder when none names it: the run
-    /// whose save that folder is, as the migration made the installed
-    /// seed's; else a started run on it whose seed its mod holds, copied
-    /// back at once since its own copy may be older.
-    fn adopted(&self, target: &Target, history: &History) -> Option<Loan> {
-        let folder = target.save_dir.as_deref()?;
-        if let Some(run) = self.runs.iter().find(|r| self.save_dir(r) == folder) {
-            return Some(Loan::new(&run.id, folder, now(), true));
-        }
-        let held = |r: &&Playthrough| {
-            r.target == target.name
-                && r.state() == State::Started
-                && (r.seed_id())
-                    .and_then(|seed| history.get(seed).ok())
-                    .is_some_and(|entry| holds(target, entry))
-        };
-        let run = self.runs.iter().filter(held).max_by_key(|r| r.played)?;
-        Some(Loan::new(&run.id, folder, 0, true))
     }
 
     /// Copies `folder` back to the run `target`'s loan names, when it was
@@ -396,34 +375,6 @@ impl Runs {
         self.save()?;
         loans.copied(id, at);
         loans.save()
-    }
-
-    /// Copies `folder`'s save, which no run holds, to `.unowned`. Gives
-    /// where, or none when the folder holds no save.
-    fn set_aside(&self, target: &Target, folder: &Path) -> Result<Option<PathBuf>> {
-        if !holds_save(folder) {
-            return Ok(None);
-        }
-        let name: String = (target.name.chars())
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-            .collect();
-        let (dir, at) = (self.dir.join(UNOWNED), now());
-        let to = (0..)
-            .map(|n| match n {
-                0 => dir.join(format!("{name}-{at}")),
-                n => dir.join(format!("{name}-{at}-{n}")),
-            })
-            .find(|p| !p.exists())
-            .expect("some name is free");
-        std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
-        kept::replace(folder, &to)
-            .with_context(|| format!("setting {}'s save aside", folder.display()))?;
-        log::info!(
-            "{}'s save folder held no run's save: kept in {}",
-            target.name,
-            to.display()
-        );
-        Ok(Some(to))
     }
 }
 
@@ -587,7 +538,7 @@ pub(super) mod tests {
 
     /// The saves set aside in `.unowned`, by their slot's text.
     pub(in crate::playthroughs) fn unowned(runs: &Runs) -> Vec<Option<String>> {
-        let Ok(dir) = std::fs::read_dir(runs.dir.join(super::UNOWNED)) else {
+        let Ok(dir) = std::fs::read_dir(runs.dir.join(super::unowned::UNOWNED)) else {
             return vec![];
         };
         let mut all: Vec<_> = (dir.flatten())
@@ -693,39 +644,6 @@ pub(super) mod tests {
         assert!(unowned(&runs).is_empty(), "nothing set aside");
         lend(&mut runs, &config, &m).unwrap();
         assert_eq!(read(&folder).as_deref(), Some("m played"));
-    }
-
-    #[test]
-    fn a_started_run_whose_seed_the_mod_holds_is_the_folders_loan() {
-        let dir = scratch::dir("zootr-swap-adopt");
-        let (mut config, mut runs, folder) = setup(&dir);
-        let mod_dir = dir.join("mod");
-        std::fs::create_dir_all(&mod_dir).unwrap();
-        std::fs::write(mod_dir.join(crate::generate::SPOILER), "seed 42\n").unwrap();
-        config.targets[0].mod_dir = mod_dir;
-        let mut history = History::default();
-        let report = crate::history::tests::report(42);
-        let seed = (history.add(
-            Default::default(),
-            Default::default(),
-            Default::default(),
-            report,
-        ))
-        .id;
-        let ready = new(&mut runs, &config, "FakeTarget");
-        runs.get_mut(&ready).unwrap().seed = Some(seed.to_string());
-        runs.reconcile(&config, &history, idle).unwrap();
-        assert_eq!(loan(&runs, "FakeTarget"), None, "not started");
-        let r = new(&mut runs, &config, "FakeTarget");
-        let run = runs.get_mut(&r).unwrap();
-        (run.seed, run.started) = (Some(seed.to_string()), Some(1));
-        slot(&save(&runs, &r), "r before");
-        slot(&folder, "r played");
-        runs.reconcile(&config, &history, idle).unwrap();
-        assert_eq!(loan(&runs, "FakeTarget").unwrap().run, r);
-        assert_eq!(read(&save(&runs, &r)).as_deref(), Some("r played"));
-        let aside = save(&runs, &r).with_file_name(".save.old");
-        assert_eq!(read(&aside).as_deref(), Some("r before"), "kept aside");
     }
 
     #[test]
