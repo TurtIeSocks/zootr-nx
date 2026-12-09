@@ -59,6 +59,7 @@ shuffle-dungeon-entrances = "on-ganon"
 shuffle-overworld-entrances = true
 mixed-entrance-pools = true
 decoupled-entrances = true
+shuffle-spawns = true
 gerudo-fortress = "normal"
 npc-gifts = true
 songs = true

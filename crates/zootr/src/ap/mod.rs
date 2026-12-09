@@ -78,6 +78,7 @@ pub const OPTIONS: &[&str] = &[
     "shuffle-overworld-entrances",
     "mixed-entrance-pools",
     "decoupled-entrances",
+    crate::settings::SPAWNS,
     "gerudo-fortress",
     "npc-gifts",
     "songs",
@@ -246,20 +247,22 @@ impl Set {
     }
 }
 
-/// The entrance settings that only pick the pools the world rolls the
-/// doors in: the door table holds every door's ways either way.
-const DOOR_POOLS: [&str; 3] = [
+/// The entrance settings that only pick what the world rolls: the pools
+/// it rolls the doors in (the door table holds every door's ways either
+/// way), and whether it rolls the starts (the spawn table holds them all).
+const WORLD_ROLLS: [&str; 4] = [
     crate::settings::OVERWORLD_ENTRANCES,
     crate::settings::MIXED_ENTRANCES,
     crate::settings::DECOUPLED_ENTRANCES,
+    crate::settings::SPAWNS,
 ];
 
 /// Whether only the world reads setting `id`: a price block's, which each
-/// player's world rolls its prices from, or a door pool's. It changes no
-/// row (a priced check's wallet is a word naming its price's tier), so the
-/// export builds no seed for it.
+/// player's world rolls its prices from, or one of [`WORLD_ROLLS`]. It
+/// changes no row (a priced check's wallet is a word naming its price's
+/// tier), so the export builds no seed for it.
 pub(super) fn world_reads(id: &str) -> bool {
-    DOOR_POOLS.contains(&id) || priced::settings().any(|s| s == id)
+    WORLD_ROLLS.contains(&id) || priced::settings().any(|s| s == id)
 }
 
 /// Every setting the world sets: each option, then each set's children.
@@ -284,7 +287,6 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
         ),
     ),
-    ("shuffle-spawns", Later(RULES)),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
     (
         "start-inventory",
@@ -292,9 +294,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     ),
 ];
 
-/// The queue's stages, as the app names them.
-const RULES: &str = "goal and rules";
-/// Shuffled enemies: the world's rules would read each seed's draw.
+/// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
@@ -616,7 +616,7 @@ mod tests {
         let ap = |id: &str| defs.iter().find(|d| d.id == id).unwrap().archipelago;
         assert!(matches!(ap(crate::settings::CHESTS), AlwaysOn(_)));
         assert!(matches!(ap("start-inventory"), Never(_)));
-        assert!(matches!(ap("shuffle-spawns"), Later(_)));
+        assert!(matches!(ap("enemy-odds"), Later(_)));
     }
 
     #[test]

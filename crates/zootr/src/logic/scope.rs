@@ -307,6 +307,7 @@ mod tests {
             ],
             vias: vec![],
             moved: Default::default(),
+            starts: Default::default(),
             locations: vec![],
             sources: vec![],
             obstacles: Default::default(),

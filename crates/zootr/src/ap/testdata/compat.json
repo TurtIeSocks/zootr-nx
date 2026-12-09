@@ -1050,6 +1050,7 @@
     "shuffle-masks": "toggle",
     "shuffle-nut-bag": "toggle",
     "shuffle-overworld-entrances": "toggle",
+    "shuffle-spawns": "toggle",
     "shuffle-stick-bag": "toggle",
     "shuffle-swim": "toggle",
     "silver-rupees": [

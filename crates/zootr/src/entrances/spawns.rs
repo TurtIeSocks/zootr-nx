@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 
@@ -39,6 +39,13 @@ impl Start {
         format!("{}/{}", self.map, self.spot)
     }
 
+    /// As a world outside the app names it, `map/spot` kebab-cased, so no
+    /// internal id shows.
+    pub fn public(&self) -> String {
+        let kebab = |id: &str| super::kebab(&id.replace('_', ""));
+        format!("{}/{}", kebab(&self.map), kebab(&self.spot))
+    }
+
     /// Its map's area, either era's copy.
     pub fn area(&self) -> &str {
         folder(&self.map)
@@ -50,6 +57,13 @@ impl Start {
 pub struct Spawns {
     pub child: Start,
     pub adult: Start,
+}
+
+/// Each age's start an Archipelago world rolled, by [`Start::public`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpawnPins {
+    pub child: String,
+    pub adult: String,
 }
 
 /// The vanilla starts: Link's bed, and the Prelude of Light's arrival in
@@ -85,6 +99,14 @@ impl Spawns {
 
     pub fn is_vanilla(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// Each age's start as an Archipelago seed carries it.
+    pub fn pins(&self) -> SpawnPins {
+        SpawnPins {
+            child: self.child.public(),
+            adult: self.adult.public(),
+        }
     }
 }
 
@@ -189,6 +211,19 @@ impl Pool {
         let child = pick(Era::Child, rng, None)?;
         let adult = pick(Era::Adult, rng, Some(child.area()))?;
         Ok(Spawns { child, adult })
+    }
+
+    /// The starts `pins` names, each its age's from this pool.
+    pub fn pinned(&self, pins: &SpawnPins) -> Result<Spawns> {
+        let of = |era: Era, spawn: &str| {
+            let found = (self.starts.iter()).find(|(e, s)| *e == era && s.public() == spawn);
+            let found = found.with_context(|| format!("no {era} start {spawn} to pin"))?;
+            Ok::<_, anyhow::Error>(found.1.clone())
+        };
+        Ok(Spawns {
+            child: of(Era::Child, &pins.child)?,
+            adult: of(Era::Adult, &pins.adult)?,
+        })
     }
 
     /// Every start a roll picks from, each with its age.

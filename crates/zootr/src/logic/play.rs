@@ -231,6 +231,7 @@ mod tests {
             edges: vec![],
             vias: vec![],
             moved: HashSet::new(),
+            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 0,
@@ -285,6 +286,7 @@ mod tests {
             ],
             vias: vec![],
             moved: HashSet::new(),
+            starts: Default::default(),
             locations: vec![at(1, 1), at(2, 2), at(3, 1), at(3, 3)],
             sources: (flag_at.iter())
                 .map(|&p| Source {
@@ -329,6 +331,7 @@ mod tests {
             ],
             vias: vec![],
             moved: HashSet::new(),
+            starts: Default::default(),
             locations: vec![(1, 1), (2, 2), (3, 3)]
                 .into_iter()
                 .map(|(hash, place)| Location {

@@ -34,6 +34,7 @@ use crate::world::Era;
 pub(super) use namer::Namer;
 
 mod doors;
+mod spawns;
 use rows::Ctx;
 
 /// Items that aren't progression but are worth more than filler.
@@ -107,11 +108,13 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         variants: &variants,
     };
     let places = cx.places()?;
-    // A moved door's edges are the door table's, which the world places.
+    // A moved door's edges are the door table's, which the world places,
+    // and so are Return to Start's to each age's spawn.
     let moved = doors::moved(&table)?;
     let own: BTreeSet<usize> = (w.vias.iter())
         .filter(|v| moved.contains(&v.door))
         .map(|v| v.edge)
+        .chain(w.starts.returns.iter().map(|&(_, e)| e))
         .collect();
     // What a seed that moves doors adds, under the settings that pick it.
     let mut added = Vec::new();
@@ -151,26 +154,29 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let (items, pool) = counted.items_and_pool(&cx, &rules.used, &mut ids)?;
     let kept = pool::kept(&cx, &seeds)?;
     laps.lap("pool");
-    // Where a variant starts Link elsewhere (Starting Age), that start
+    // Where a variant starts Link at another age (Starting Age), that age
     // under the settings that pick it; the world takes the first that
-    // holds, else `start`.
-    let mut starts: Vec<Value> = Vec::new();
+    // holds, else `age`.
+    let age = base_seed.dealt.new_game.age;
+    let mut ages: Vec<Value> = Vec::new();
     for (seed, v) in built.iter().zip(&variants) {
-        let place = names.place(seed.world.start());
-        if place != names.place(w.start()) {
+        if seed.dealt.new_game.age != age {
             let picks = v
                 .key
                 .iter()
                 .map(|(id, value)| json!({ "setting": word(id, value) }));
-            let start = json!({ "place": place, "when": all(picks.collect()) });
-            if !starts.contains(&start) {
-                starts.push(start);
+            let start =
+                json!({ "age": seed.dealt.new_game.age.to_string(), "when": all(picks.collect()) });
+            if !ages.contains(&start) {
+                ages.push(start);
             }
         }
     }
     let mut world = json!({
-        "start": names.place(w.start()),
-        "starts": starts,
+        "age": age.to_string(),
+        "ages": ages,
+        "opening": namer::OPENING,
+        "spawns": spawns::table(&cx, &dump.spawns, w)?,
         "places": places,
         "exits": exits,
         "doors": doors,
@@ -227,8 +233,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
         .collect();
     let golden = par_map(&cases, |&(n, s)| {
-        let (seed, doors) = Seed::rolled_in(&dump, s, n as u64)?;
-        super::golden::case(n, s, &seed, &doors, &ids, &item_ids, &slots)
+        let (seed, rolled) = Seed::rolled_in(&dump, s, n as u64)?;
+        super::golden::case(n, s, &seed, &rolled, &ids, &item_ids, &slots)
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;

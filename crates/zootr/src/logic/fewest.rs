@@ -364,6 +364,7 @@ mod tests {
             }],
             vias: vec![],
             moved: HashSet::new(),
+            starts: Default::default(),
             locations,
             sources,
             obstacles: BTreeMap::new(),

@@ -11,6 +11,9 @@ use crate::ap::seed::Seed;
 use crate::rules::vocab;
 use crate::world::Era;
 
+/// Where the world starts Link: the opening, then his starting age's spawn.
+pub(super) const OPENING: &str = "opening";
+
 /// Names for the export: places, items and locations, all ours.
 pub(in crate::ap) struct Namer {
     places: Vec<String>,
@@ -24,6 +27,7 @@ impl Namer {
         let dealt: Vec<_> = seeds.iter().map(|s| &s.dealt).collect();
         let places = (seed.world.places.iter())
             .map(|(node, era)| place_name(node, *era))
+            .chain([OPENING.to_owned()])
             .collect();
         Ok(Self {
             places,
@@ -34,6 +38,12 @@ impl Namer {
 
     pub fn place(&self, i: usize) -> String {
         self.places[i].clone()
+    }
+
+    /// The opening's place, past every logic place: where the gifts Link
+    /// opens the game with are.
+    pub(super) fn opening(&self) -> usize {
+        self.places.len() - 1
     }
 
     /// Where a warp song leaves from: anywhere Link has been at that age.

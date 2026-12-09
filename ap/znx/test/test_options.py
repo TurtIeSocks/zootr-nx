@@ -102,7 +102,7 @@ class TestEventWithNoWayInIsNotFree(ZnxTestBase):
     """An event whose every spot these options close is never reached,
     rather than given at the start."""
 
-    EVENT = {"name": "Beat FakeBoss", "at": [{"place": WORLD["start"], "rule": False}]}
+    EVENT = {"name": "Beat FakeBoss", "at": [{"place": WORLD["opening"], "rule": False}]}
 
     def setUp(self) -> None:
         WORLD["events"].append(self.EVENT)
@@ -330,7 +330,9 @@ class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
         world = self.multiworld.worlds[self.player]
         self.assertIs(world.setting_values["open-forest"], True)
         self.assertEqual(world.setting_values["door-of-time"], "open")
-        self.assertEqual(world.origin_region_name, WORLD["starts"][0]["place"])
+        opening = world.get_region(WORLD["opening"])
+        adult = world.get_region(world.starts["adult"]["place"])
+        self.assertEqual([e.connected_region for e in opening.exits], [adult])
 
 
 SKIPS = next(e for e in OPTIONS if e["id"] == "skipped-cutscenes")

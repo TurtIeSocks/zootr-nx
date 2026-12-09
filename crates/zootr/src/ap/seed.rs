@@ -11,7 +11,7 @@ use super::ids::Ids;
 use super::when::{Domain, Variant};
 use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_of, world_reads};
 use crate::checks::{self, ItemCheck};
-use crate::entrances::{Entrances, Shuffle, Table};
+use crate::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use crate::fill;
 use crate::ice_traps;
 use crate::logic::{Data, Got, Play, World};
@@ -20,8 +20,8 @@ use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES, DungeonEntrances, IceTraps, Kind,
     MAGIC_WITH_FIRST_ITEM, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE, SCRUBS,
-    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, Scrubs,
-    Settings, choice_id, part, schema, value_word,
+    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS,
+    Scrubs, Settings, choice_id, part, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -187,6 +187,14 @@ fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
     lines
 }
 
+/// What a golden case's seed rolled, which the world takes instead of
+/// rolling its own: each moved door as `EXIT=TARGET`, and the starts.
+#[derive(Default)]
+pub struct Rolled {
+    pub doors: Vec<String>,
+    pub spawns: Option<SpawnPins>,
+}
+
 /// What every seed reads from the game, read once for the export's many.
 pub struct Dump<'a> {
     romfs: &'a Romfs,
@@ -194,6 +202,8 @@ pub struct Dump<'a> {
     all: Vec<ItemCheck>,
     data: Data<'a>,
     book: Book,
+    /// Every start a spawn can roll, which the world rolls itself.
+    pub(super) spawns: SpawnPool,
 }
 
 impl<'a> Dump<'a> {
@@ -201,11 +211,13 @@ impl<'a> Dump<'a> {
         // These walk every map a dozen times between them: held, the maps
         // are parsed once for them all, and let go once they're read.
         let _held = crate::per_seed::hold(romfs);
+        let book = Book::load()?;
         Ok(Self {
             romfs,
             all: checks::all(romfs)?,
             data: Data::every(romfs)?,
-            book: Book::load()?,
+            spawns: SpawnPool::read(romfs, &Table::read(romfs)?, &book)?,
+            book,
         })
     }
 }
@@ -236,16 +248,21 @@ impl Seed {
         Self::build_with(dump, settings, open, Entrances::opened)
     }
 
-    /// [`Seed::build_in`] with its shuffled doors rolled from `seed`, and
-    /// where each leads as `EXIT=TARGET`.
-    pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Vec<String>)> {
-        let mut pins = Vec::new();
+    /// [`Seed::build_in`] with its shuffled doors and starts rolled from
+    /// `seed`, and where each door leads as `EXIT=TARGET`, and each start.
+    pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
+        let mut rolled = Rolled::default();
         let built = Self::build_with(dump, settings, &BTreeSet::new(), |table, shuffle| {
-            let doors = Entrances::roll(table, shuffle, &[], &mut crate::rng::Rng::new(seed))?;
-            pins = doors.pins(table, shuffle)?;
+            let rng = &mut crate::rng::Rng::new(seed);
+            let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
+            rolled.doors = doors.pins(table, shuffle)?;
+            if shuffle.spawns {
+                doors.spawns = dump.spawns.roll(rng)?;
+                rolled.spawns = Some(doors.spawns.pins());
+            }
             Ok(doors)
         })?;
-        Ok((built, pins))
+        Ok((built, rolled))
     }
 
     /// The seed with `doors` (when any shuffle) leading where they do.
@@ -259,17 +276,23 @@ impl Seed {
         let dealt = dump.deal(settings)?;
         let (new_game, checks) = (&dealt.new_game, &dealt.checks);
         let shuffle = Shuffle::of(new_game);
-        let entrances = match shuffle.any() {
+        let rolled = match shuffle.rolls() {
             true => Some(doors(&Table::read(romfs)?, shuffle)?),
             false => None,
         };
+        let spawns = (rolled.as_ref())
+            .map_or_else(|| new_game.entrances.spawns.clone(), |e| e.spawns.clone());
         let ctx = Ctx {
             open: open.clone(),
             lines: lines(new_game, open),
-            entrances,
+            entrances: rolled.filter(|_| shuffle.any()),
+            spawns,
             // Read for the world's rules, with words left open: each
             // player's world rolls the prices.
             carried_prices: !open.is_empty(),
+            landing: (dump.spawns.starts().iter())
+                .map(|(era, s)| (*era, s.map.clone(), s.spot.clone()))
+                .collect(),
             ..Ctx::new(new_game)
         };
         let mut data = dump.data.only(checks);
@@ -371,8 +394,9 @@ pub(super) fn every_door() -> Settings {
     )
 }
 
-/// The golden's cases for the door pools, which only the world reads, so
-/// no option's seed varies them: each pool, coupled and not.
+/// The golden's cases for the door pools and the starts, which only the
+/// world rolls, so no option's seed varies them: each pool, coupled and
+/// not, and the starts alone and with every door moved.
 pub(super) fn door_cases() -> Vec<Settings> {
     use DungeonEntrances::{Off, On, OnGanon};
     let (over, mixed, decoupled) = (OVERWORLD_ENTRANCES, MIXED_ENTRANCES, DECOUPLED_ENTRANCES);
@@ -382,6 +406,8 @@ pub(super) fn door_cases() -> Vec<Settings> {
         doors_at(On, &[decoupled]),
         doors_at(On, &[over, mixed]),
         doors_at(OnGanon, &[over, mixed, decoupled]),
+        doors_at(Off, &[SPAWNS]),
+        doors_at(OnGanon, &[over, mixed, decoupled, SPAWNS]),
     ]
 }
 

@@ -1,0 +1,93 @@
+"""The starts a world rolls itself."""
+
+import random
+import unittest
+from unittest.mock import patch
+
+from .. import VICTORY, spawns
+from ..exported import WORLD
+from . import ZnxTestBase
+from .test_output import apznx
+
+TABLE = WORLD["spawns"]
+
+
+class TestRoll(unittest.TestCase):
+    def test_each_age_starts_its_own_and_the_adult_in_another_area(self) -> None:
+        for seed in range(200):
+            starts = spawns.roll(TABLE, random.Random(seed))
+            self.assertEqual({age: s["age"] for age, s in starts.items()}, {"child": "child", "adult": "adult"})
+            self.assertNotEqual(starts["child"]["area"], starts["adult"]["area"], seed)
+
+    def test_pins_name_the_starts_they_came_from(self) -> None:
+        starts = spawns.roll(TABLE, random.Random(1))
+        self.assertEqual(spawns.pinned(TABLE, spawns.pins(starts)), starts)
+
+    def test_vanilla_is_two_of_the_starts(self) -> None:
+        self.assertEqual(set(spawns.vanilla(TABLE)), {"child", "adult"})
+
+
+class TestVanilla(ZnxTestBase):
+    def test_link_wakes_at_his_vanilla_start(self) -> None:
+        opening = self.world.get_region(WORLD["opening"])
+        child = spawns.vanilla(TABLE)["child"]["place"]
+        self.assertEqual([e.connected_region.name for e in opening.exits], [child])
+
+    def test_the_seed_carries_no_starts(self) -> None:
+        _, seed, _ = apznx(self)
+        self.assertNotIn("spawns", seed["rolls"])
+
+
+class TestShuffled(ZnxTestBase):
+    options = {"shuffle_spawns": True}
+
+    def test_link_wakes_at_his_rolled_start(self) -> None:
+        opening = self.world.get_region(WORLD["opening"])
+        child = self.world.starts["child"]["place"]
+        self.assertEqual([e.connected_region.name for e in opening.exits], [child])
+
+    def test_return_to_start_leads_to_each_ages_start(self) -> None:
+        for age, start in self.world.starts.items():
+            hub = self.world.get_region(TABLE["hubs"][age])
+            self.assertIn(start["place"], {e.connected_region.name for e in hub.exits}, age)
+
+    def test_the_whole_pool_beats_the_seed(self) -> None:
+        state = self.multiworld.get_all_state()
+        self.assertTrue(state.has(VICTORY, self.player))
+
+    def test_the_seed_carries_the_starts(self) -> None:
+        _, seed, _ = apznx(self)
+        self.assertEqual(seed["rolls"]["spawns"], spawns.pins(self.world.starts))
+
+
+class TestADeadEndStartRollsAgain(ZnxTestBase):
+    """A child who starts at the Colossus, songs vanilla, never leaves:
+    the world rolls the starts again."""
+
+    options = {"shuffle_spawns": True}
+
+    def world_setup(self, *args, **kwargs) -> None:
+        colossus = next(s for s in TABLE["starts"] if s["age"] == "child" and s["area"] == "desert-colossus")
+        real, rolls = spawns.roll, iter([{"child": colossus, "adult": spawns.vanilla(TABLE)["adult"]}])
+
+        def roll(table, random):
+            return next(rolls, None) or real(table, random)
+
+        with patch.object(spawns, "roll", roll):
+            super().world_setup(*args, **kwargs)
+
+    def test_the_seed_is_beaten_from_the_new_starts(self) -> None:
+        self.assertNotEqual(self.world.starts["child"]["area"], "desert-colossus")
+        opening = self.world.get_region(WORLD["opening"])
+        self.assertEqual([e.connected_region.name for e in opening.exits], [self.world.starts["child"]["place"]])
+        self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
+
+
+class TestShuffledWithEveryDoor(TestShuffled):
+    options = {
+        "shuffle_spawns": True,
+        "shuffle_dungeon_entrances": "on_ganon",
+        "shuffle_overworld_entrances": True,
+        "mixed_entrance_pools": True,
+        "decoupled_entrances": True,
+    }
