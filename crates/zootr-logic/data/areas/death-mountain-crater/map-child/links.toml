@@ -13,3 +13,26 @@ evidence = [
     "both references: Archipelago's DMC Upper Local holds DMC Wall Freestanding PoH for True, and Ship asks nothing more of either age",
     "logic derive: the ledge at 2.5, 126.2, 37.7 stands in the part the trail's way in lands in; the alcove's floor at -0.4, 116.8, 33.1 lies 9.4 m under it with no arc between, and no climb actor stands there",
 ]
+
+# From the Bolero pad's walk, its west end under the Hookshot target there,
+# across to the floor by the Goron City door, where the two child pots lie.
+[[link]]
+from = "-24.6,115.95,-9.2"
+to = "-32.6,117.41,-8.1"
+needs = "hookshot"
+via = "hookshot"
+why = "the Hookshot hooks the target on the far side (Obj HookShotTarget A 01 3602764589164581148 at -33.7, 117.2, -7.8), 8.8 m from this floor: within its 10 m; derive's line to the plate's middle runs under the far floor's lip (117.4 m), so it sees none"
+evidence = [
+    "play (2026-12-09, the maintainer): from the Bolero pad the Hookshot, aimed at a target, reaches the pots by the Goron City door; the Longshot isn't needed",
+    "game data: the target is a 1 m plate whose middle stands 0.2 m under the floor in front of it, so its top half shows over the lip; the floor 3 m round it is the pots' part",
+]
+
+[[link]]
+from = "-24.6,115.95,-9.2"
+to = "-30.9,117.11,-7.0"
+needs = "hover-boots"
+via = "hover"
+why = "the Hover Boots float across the gap to the floor by the Goron City door, about 6 m rising 1.2 m: past derive's 4.9 m float, but played"
+evidence = [
+    "play (2026-12-09, the maintainer): from the same spot as the Hookshot, the Hover Boots reach the pots by the Goron City door",
+]

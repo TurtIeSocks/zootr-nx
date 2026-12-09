@@ -267,16 +267,19 @@ mod tests {
     }
 
     /// The Crater's child pots by the Goron City door are listed: with
-    /// Darunia's chamber shut, a child floats to them from the trail's
-    /// side in the Hover Boots, and Both Ages' Hover Boots brings them back.
+    /// Darunia's chamber shut, a child floats to them in the Hover Boots or
+    /// hookshots over from the Bolero pad, and either Both Ages toggle
+    /// brings them back.
     #[test]
-    fn the_hover_boots_toggle_brings_the_craters_child_pots_back() {
+    fn the_hover_boots_or_hookshot_toggle_brings_the_craters_child_pots_back() {
         let Some(romfs) = dev_dump() else { return };
         let pots = [8852244876520518028, 1392611204303480056];
         assert!(pots.iter().all(|&h| listed(h)));
-        let (_, _, provable) = reached(&romfs, &["both-ages-hover-boots"]);
-        let back: Vec<u64> = pots.into_iter().filter(|h| provable.contains(h)).collect();
-        assert_eq!(back, pots);
+        for toggle in ["both-ages-hover-boots", "both-ages-hookshot"] {
+            let (_, _, provable) = reached(&romfs, &[toggle]);
+            let back: Vec<u64> = pots.into_iter().filter(|h| provable.contains(h)).collect();
+            assert_eq!(back, pots, "{toggle}");
+        }
     }
 
     #[test]
