@@ -651,11 +651,14 @@ mod tests {
         assert_eq!(watched(&FIRE_ARROWS), (0, 1, 1));
         assert_eq!(watched(&RUTOS_LETTER), (0, 1, 1));
         assert_eq!(watched(&FREESTANDING), (0, 0, 26));
-        // The all-day, nighttime, swaying tree and broken box modules only
-        // read state and make the Skulltula and its web.
-        assert_eq!(watched(&SKULLTULAS), (101, 3, 114));
-        // Most watched pots sit in rooms whose groups set flags or play.
-        assert_eq!(watched(&POTS), (25, 24, 518));
+        // The all-day, nighttime and swaying tree modules only read state
+        // and make the Skulltula and its web. The broken box module makes
+        // its Skulltula once the crate hiding it breaks: a duplicate would
+        // bind that crate twice.
+        assert_eq!(watched(&SKULLTULAS), (97, 7, 114));
+        // Most watched pots sit in rooms whose groups set flags or play, or
+        // stand once another pot breaks.
+        assert_eq!(watched(&POTS), (20, 29, 518));
     }
 
     /// The Deku Tree's regrowing shrubs (rooms C and H) are watched quiet:
@@ -670,6 +673,34 @@ mod tests {
         for hash in [12536486041203664147, 2540384747854371104] {
             let check = checks.iter().find(|c| c.hash == hash).unwrap();
             assert_eq!(check.watched, Watched::Quiet, "{hash}");
+        }
+    }
+
+    /// A Gold Skulltula hidden in a crate, and the crate its death makes,
+    /// are watched loud: their module makes the Skulltula once the crate
+    /// hiding it breaks, and a step copy's duplicate of the module bound
+    /// that crate a second time, so it never came out (the Market guard
+    /// house's, dealt a Magic Jar).
+    #[test]
+    fn crate_hidden_skulltulas_are_watched_loud() {
+        let Some(romfs) = dev_dump() else { return };
+        // Death Mountain Crater's, Goron City's, Hyrule Field's and the
+        // Market guard house's, then the crate each one's death makes.
+        let skulltulas = [
+            18219295034534354574,
+            569390966671955163,
+            7388645484070660331,
+            8942465719711548237,
+        ];
+        let crates = [
+            12627030076101040890,
+            8694345348366441423,
+            16274291912323313727,
+            14951295602089760727,
+        ];
+        let watched = watchers(&romfs).unwrap();
+        for hash in skulltulas.into_iter().chain(crates) {
+            assert_eq!(watched.get(&hash), Some(&Watched::Loud), "{hash}");
         }
     }
 
