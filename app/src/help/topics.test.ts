@@ -1,12 +1,6 @@
 import { expect, test } from "vitest";
 import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
-import {
-  APP_PANES,
-  PLAY_FOLDERS,
-  RANDOMIZER_PANES,
-  RUN_TABS,
-  TOP_TABS,
-} from "@/shell/nav";
+import { APP_PANES, RANDOMIZER_PANES, RUN_TABS, TOP_TABS } from "@/shell/nav";
 import { rust } from "@/test/rust";
 import { SOURCES } from "@/test/sources";
 
@@ -57,10 +51,7 @@ test("every topic's page is one the app has", () => {
   for (const [id, { at }] of placed) {
     if (!at) continue;
     const real =
-      "section" in at
-        ? sections.includes(at.section)
-        : tabs.includes(at.tab) &&
-          (!at.folder || (at.tab === "Play" && at.folder in PLAY_FOLDERS));
+      "section" in at ? sections.includes(at.section) : tabs.includes(at.tab);
     expect({ id, real }).toEqual({ id, real: true });
   }
 });

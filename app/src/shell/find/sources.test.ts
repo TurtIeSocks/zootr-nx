@@ -96,10 +96,7 @@ test("pages carry their trail, and the topics on them as their line", () => {
     body: GROUP_HELP.Shuffles?.body.join(" "),
   });
   const run = pages(["Shuffles"], false, "started");
-  expect(titled(run, "Favorites")).toMatchObject({
-    trail: ["Play"],
-    body: said("favorites"),
-  });
+  expect(titled(run, "Favorites")).toBeUndefined();
   expect(titled(run, "History")).toBeUndefined();
   expect(titled(run, "Colors")?.trail).toEqual(["Cosmetics"]);
   expect(titled(run, "Save Editor")?.trail).toEqual([]);
@@ -237,7 +234,6 @@ test("Play starts the run's target, and a stale game opens Play to ask", () => {
   const stale = titled(actions({ ...STATE, stale: true }), "Play");
   expect(stale?.run()).toBeUndefined();
   expect(useRoute.getPath("tab")).toBe("Play");
-  expect(useUi.getPath("play.tab")).toBe("standard");
 });
 
 test("Map dev mode lists only with Developer Tools on, and opens the map turning on", () => {

@@ -2,20 +2,15 @@ import { expect, test } from "vitest";
 import { createUi, memory } from "@/stores/ui";
 import { dropGone } from "@/stores/ui-gone";
 
-test("a saved view loses History's filter, the Get Started card and a folder that is gone", () => {
+test("a saved view loses Play's folders, its New seed box and the Get Started card", () => {
   expect(
     dropGone({
       theme: "dark",
       getStarted: { dismissed: true },
-      play: { tab: "history", history: "starred" },
+      play: { tab: "favorites", history: "starred" },
+      newSeed: { seed: "123" },
     }),
-  ).toEqual({ theme: "dark", play: { tab: null } });
-  expect(dropGone({ play: { tab: "archipelago", history: "all" } })).toEqual({
-    play: { tab: null },
-  });
-  expect(dropGone({ play: { tab: "favorites", history: "all" } })).toEqual({
-    play: { tab: "favorites" },
-  });
+  ).toEqual({ theme: "dark" });
 });
 
 test("a saved route to Test Setup opens Settings", () => {
@@ -44,6 +39,6 @@ test("loading an old saved view runs it through", async () => {
     section: "settings",
     run: null,
   });
-  expect(state.play).toEqual({ tab: null });
+  expect(state).not.toHaveProperty("play");
   expect(state).not.toHaveProperty("getStarted");
 });

@@ -35,9 +35,6 @@ export const COLUMNS = { time: 48, name: 360, type: 112 };
 /** Live's column widths, by column. */
 export type Widths = typeof COLUMNS;
 
-/** The Play page's folders. */
-export type PlayTab = "standard" | "favorites";
-
 /** The dev panel's tabs. */
 export type DevTab = "warp" | "actors" | "give" | "values" | "tests";
 
@@ -159,10 +156,6 @@ export interface Ui {
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
-  /** The seed or share code typed into New seed. */
-  newSeed: { seed: string };
-  /** The Play page's open folder, or null for the first. */
-  play: { tab: PlayTab | null };
   /** Each Archipelago seed's server and password, by history id. */
   ap: { rooms: Record<number, { server: string; password: string }> };
   /** The Timeline lists the areas Link loaded between its checks. */
@@ -265,8 +258,6 @@ const INITIAL: Ui = {
   warpSpot: "auto",
   mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
-  newSeed: { seed: "" },
-  play: { tab: null },
   ap: { rooms: {} },
   timeline: { areas: true },
   plando: { view: "table", level: WORLD, drawer: true },
