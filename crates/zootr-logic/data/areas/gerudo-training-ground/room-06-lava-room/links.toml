@@ -3,19 +3,45 @@
 # Three doors, three parts: the south door from room 7 (the room's main
 # part, with the islands), the north ledge by the hammer room's door (b)
 # and the west ledge by the maze's door (d). Each crossing is the
-# maintainer's (playtest 2026-12-08). West to north goes by the south
-# side: free down, then the south's way up.
+# maintainer's (playtest 2026-12-08). The Longshot crosses in hops: from
+# the south door east to the underwater room's landing (e), then north;
+# from the west ledge north in one (playtest 2026-12-09).
 
 [[link]]
 from = "44.5,95.84,-27.5"
 to = "43.8,97.74,-68.7"
-needs = "hover-boots or longshot"
+needs = "hover-boots"
 via = "hookshot"
-why = "from the south door across the lava to the north ledge: the Hover Boots, or the Longshot"
+why = "from the south door across the lava to the north ledge on the Hover Boots; the Longshot goes by the east landing"
 evidence = [
     "playtest 2026-12-08, the maintainer: south to the north entrance needs the Hover Boots or the Longshot; west to north the same",
+    "playtest 2026-12-09, the maintainer: from the south entrance the Longshot takes two hops, east to the underwater room's side, then north",
     "game data: no nav face joins the entry and the upper ledge; seven Song of Time blocks (14288729792343180618 at 36.7, 94.0, -45.6 among them) and hook shot targets are the only crossings",
 ]
+
+[[link]]
+from = "44.5,95.84,-27.5"
+to = "56.2,94.00,-42.8"
+needs = "longshot"
+via = "longshot"
+why = "from the south door east over the lava to the underwater room's landing, the Longshot's first hop"
+evidence = ["playtest 2026-12-09, the maintainer: from the south entrance, with the Longshot alone (no Hover Boots or Song of Time), the first Longshot goes east to the underwater room's side"]
+
+[[link]]
+from = "56.2,94.00,-42.8"
+to = "43.8,97.74,-68.7"
+needs = "longshot"
+via = "longshot"
+why = "from the underwater room's landing north to the hammer room's door, the Longshot's second hop"
+evidence = ["playtest 2026-12-09, the maintainer: from the south entrance, the second Longshot goes north from the underwater room's side to the north entrance"]
+
+[[link]]
+from = "30.2,98.00,-45.9"
+to = "43.8,97.74,-68.7"
+needs = "longshot"
+via = "longshot"
+why = "from the west ledge north to the hammer room's door in one Longshot"
+evidence = ["playtest 2026-12-09, the maintainer: from the west entrance, with the Longshot alone, one Longshot reaches the north entrance"]
 
 [[link]]
 from = "44.5,95.84,-27.5"
@@ -56,8 +82,11 @@ evidence = [
 ]
 
 # The underwater room's door opens on the lava room's five silver rupees,
-# each taken as its `[[rupee]]` in this room's flags says.
+# each taken as its `[[rupee]]` in this room's flags says. It stands on
+# the east landing (e).
 [[link]]
+from = "e"
+from-at = "56.2,94,-42.8"
 to = 9
 needs = "silver:gerudo-training-ground-lava-room"
 via = "walk"

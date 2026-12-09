@@ -3,7 +3,7 @@
 [[check]]
 hash = 2368579369146395445
 needs = "always"
-why = "in reach from its room; 17.8 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 27.4 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true
 
 [[check]]
@@ -26,5 +26,5 @@ guess = true
 [[check]]
 hash = 13212566305220149652
 needs = "always"
-why = "in reach from its room; 17.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 23.1 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true

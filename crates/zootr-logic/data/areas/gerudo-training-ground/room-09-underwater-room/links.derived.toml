@@ -2,12 +2,6 @@
 
 [[link]]
 to = 6
-needs = "always"
-via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 6
 needs = "hookshot"
 via = "hookshot"
 why = "hookshot to target 11337687099022885786 from 7.4 to 7.8 m, within its reach (10 m)"
@@ -17,3 +11,9 @@ to = 6
 needs = "longshot"
 via = "longshot"
 why = "longshot to target 11337687099022885786 from 13.4 to 18.0 m, within its reach (20 m)"
+
+[[link]]
+to = "6e"
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
