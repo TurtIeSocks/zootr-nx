@@ -439,6 +439,8 @@ spirit-temple	room-15-boulder-room: check 8120267919866495114	stricter	enemies
 spirit-temple	room-15-boulder-room: flag #dc943ffa	looser	songs
 spirit-temple	room-18-mirror-room: flag #0f91b475	looser	blocks
 spirit-temple	room-18-mirror-room: flag #bfc10905	looser	blocks
+spirit-temple	room-21-upper-anubis-room: flag #1bd2eb53	stricter	enemies
+spirit-temple	room-21-upper-anubis-room: flag #b01e10bd	stricter	enemies
 spirit-temple	room-21-upper-anubis-room: flag #e0103d5e	stricter	enemies
 spirit-temple	room-21-upper-anubis-room: link to 22 by Jump	looser	flags
 spirit-temple	room-27-moving-wall-room: check 12710212233257432556	looser	enemies
