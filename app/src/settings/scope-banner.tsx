@@ -1,10 +1,11 @@
-import { Check, Gamepad2, Globe, Lock } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, Copy, Gamepad2, Globe, Lock } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import { useRequestState } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
+import { NewRunDialog } from "@/playthroughs/new-run-dialog";
 import { draftNow, saveDraft } from "@/stores/draft";
 import { useRuns } from "@/stores/runs";
 
@@ -54,6 +55,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
   const id = runOf(useScope());
   const row = useRuns((s) => s.rows.find((r) => r.run.id === id));
   const copy = useRequestState({ inline: true });
+  const [asking, setAsking] = useState(false);
   if (id === null) {
     return (
       <Banner look="defaults">
@@ -67,10 +69,24 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
   if (started && !editable) {
     const since = row?.run.started;
     return (
-      <Banner look="locked">
-        <b>Locked{since ? ` since ${day(since)}` : ""}.</b> {name} has started,
-        so its seed can't change.
-      </Banner>
+      <>
+        <Banner
+          look="locked"
+          action={
+            <Button variant="secondary" onClick={() => setAsking(true)}>
+              <Copy /> New playthrough with these
+            </Button>
+          }
+        >
+          <b>Locked{since ? ` since ${day(since)}` : ""}.</b> {name} has
+          started, so its seed can't change.
+        </Banner>
+        <NewRunDialog
+          open={asking}
+          onClose={() => setAsking(false)}
+          from={id}
+        />
+      </>
     );
   }
   const use = started

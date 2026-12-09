@@ -90,3 +90,15 @@ test("the app's own pages have no banner", () => {
   show({ defs, section: "settings" });
   expect(screen.queryByText("Defaults.")).toBeNull();
 });
+
+test("New playthrough with these opens the dialog on this playthrough", () => {
+  show({ defs, seed: installed({}), state: "started" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "New playthrough with these" }),
+  );
+  expect(
+    screen
+      .getByRole("radio", { name: /Another playthrough/ })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
+});
