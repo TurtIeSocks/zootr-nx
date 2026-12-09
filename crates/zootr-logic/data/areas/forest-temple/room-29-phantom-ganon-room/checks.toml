@@ -3,9 +3,8 @@
 [[check]]
 hash = 18379569660496940670
 name = "Forest Temple B2 Phantom Ganon Heart"
-needs = "bow or hookshot"
-why = "beating Phantom Ganon drops it: a shot sends him back out of the paintings"
+needs = "kill-phantom-ganon"
+why = "beating Phantom Ganon drops it: arrows at the real rider, then a sword bats his energy back and hits him"
 evidence = [
-    "both references: Phantom Ganon Boss Room on can_use(Hookshot) or can_use(Bow) (Archipelago), Ship the same",
-    "the boss door's rule in exits.toml asks the Bow and the Hookshot",
+    "both references: Phantom Ganon Boss Room on can_use(Hookshot) or can_use(Bow) (Archipelago); Ship CanKillEnemy(RE_PHANTOM_GANON) asks a sword and the Hookshot, the Bow or the Slingshot",
 ]
