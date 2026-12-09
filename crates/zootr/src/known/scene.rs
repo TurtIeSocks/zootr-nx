@@ -180,6 +180,7 @@ pub const SPIRIT_TEMPLE_0000: &Name = &n!(0xa44cc942905149c4);
 pub const SPIRIT_TEMPLE_0040: &Name = &n!(0xa43f31429045bd20);
 pub const SY_BANC_CHANGE_ARRIVE: &Name = &n!(0xd3b294851a76521d);
 pub const SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD: &Name = &n!(0x0bd98493a8c051f1);
+pub const SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD_03_LAND: &Name = &n!(0xac60799ffa8b012d);
 pub const SY_BANC_CHANGE_ESCAPE_DUNGEON: &Name = &n!(0x85275f75f24b1622);
 pub const SY_BANC_CHANGE_GO: &Name = &n!(0xede574f3d5cc5eb8);
 pub const SY_GET: &Name = &n!(0xa27ad0f8bec63ef4);

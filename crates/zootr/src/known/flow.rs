@@ -63,6 +63,7 @@ pub const EVENT_REQUEST_ACTOR: &Name = &n!(0x964d7704f07be931);
 pub const EVENT_RESERVE_BANC_CHANGE: &Name = &n!(0xec063570bb26d2af);
 pub const EVENT_RESET_TO_IN_GAME_PARAMETERS_DO_F: &Name = &n!(0xb56035b5fb8de663);
 pub const EVENT_SCRUB_BUSINESS_WRITE_GAME_DATA_BANC_ITEM_NAME: &Name = &n!(0x95f4f089c2ede18f);
+pub const EVENT_SOUND_REQUEST_DUCKING: &Name = &n!(0xd79fe062fdfd0dd2);
 pub const EVENT_START_RECOVER_OR_ADD_HEART_GAUGE: &Name = &n!(0x6bf482ccb66dd18e);
 pub const EVENT_QUERY_TALK_CHOICE2: &Name = &n!(0x2f1b150fc9c95a4a);
 pub const EVENT_QUERY_TALK_CHOICE3: &Name = &n!(0x2f1b160fc9c95bfd);

@@ -2,14 +2,14 @@
 //! Deku Tree's, each skipped whatever it changes, and the flow rewrites
 //! the owl's and Saria's skips make.
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Romfs};
 
-use super::{played_flag, played_set, transition};
+use super::{BANC_CHANGE, played_flag, played_set, transition};
 use crate::arrivals;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{Name, field, flag, flow, scene};
+use crate::known::{Name, field, flag, flow, map, scene};
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -43,11 +43,23 @@ pub(super) const OWL: [&Name; 14] = [
     scene::ZORA_RIVER_0005,
     scene::LAKE_HRL_0003,
 ];
-/// The owl's landing, which his skip keeps playing: its warps are what carry
-/// Link to the other end of a ride, and it releases the sound ducking his
-/// flow asks for. Stepped over, the ride left him where he was and every
-/// World SE stayed ducked for the rest of the run (#921).
+/// The owl's landing, which carried Link to the other end of the lake ride
+/// and released the sound ducking his flow asks for. Stepped over, the ride
+/// left him where he was and every World SE stayed ducked for the rest of
+/// the run (#921): his skip makes it a map change instead ([`lake_ride`]),
+/// and leaves the generic cut off it.
 pub(super) const OWL_RIDES: [&Name; 1] = [scene::LAKE_HRL_0011];
+/// Where the lake ride lands: the field's own start beside the landing's
+/// mark, booting the arrival that only sets the camera behind Link.
+const LAKE_RIDE_TO: [(&Name, &Name); 3] = [
+    (field::NEXT_BANC, map::HYRULE_FIELD_CHILD),
+    (field::NEXT_START_POS, field::HYRULE_FIELD_FROM_LAKE_HYLIA),
+    (
+        field::BOOT_EVENT_NAME,
+        scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD_03_LAND,
+    ),
+];
+const DUCKING: (&Name, &Name) = (field::SOUND_SYSTEM_ACTOR, flow::EVENT_SOUND_REQUEST_DUCKING);
 /// Set with the owl's played flags: he waits for Link to talk otherwise.
 pub(super) const OWL_FLAGS: [&Name; 1] = [flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK];
 /// Each owl's flow and the line he says after Link says yes, which his skip
@@ -126,6 +138,46 @@ pub(super) fn fades_into(f: &Flowchart, scene: &str) -> Vec<u16> {
         .collect()
 }
 
+/// The lake owl's ride, flown as a map change the way the summit owl's is:
+/// his landing's transition becomes a copy of the summit's change, aimed at
+/// the field's start where the landing set Link down ([`LAKE_RIDE_TO`]),
+/// and the ducking only the landing released is never asked for (#910).
+pub(super) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
+    let summit = flows::current(romfs, out, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL)?;
+    let [banc] = flows::running(&summit, BANC_CHANGE)[..] else {
+        bail!("{} doesn't change the map once", summit.name);
+    };
+    let model = flows::model(&summit, BANC_CHANGE, banc)?;
+    let mut params = model.params.clone();
+    for (key, to) in LAKE_RIDE_TO {
+        flows::set(&mut params, key, flows::string(to))?;
+    }
+    flows::edit(romfs, out, flow::NPC_KAEPORA_LAKE_HYLIA, |f| {
+        let lands: Vec<u16> = (0u16..)
+            .zip(&f.events)
+            .filter(|(_, e)| transition(f, &e.kind) == Some(&**OWL_RIDES[0]))
+            .map(|(i, _)| i)
+            .collect();
+        let [at] = lands[..] else {
+            bail!("{} doesn't land once", f.name);
+        };
+        let EventKind::Action { next, .. } = f.events[at as usize].kind else {
+            bail!("{} event {at} isn't an action", f.name);
+        };
+        let (actor, action) = f.action(&model.actor, model.name);
+        f.events[at as usize].kind = EventKind::Action {
+            next,
+            actor,
+            action,
+            params,
+        };
+        for at in flows::running(f, DUCKING) {
+            flows::step_over(f, at)?;
+        }
+        Ok(())
+    })
+}
+
 /// Each owl's flow, with the line he says after Link says yes stepped over:
 /// the offer carries the yes/no prompt, so the choice runs straight into the
 /// fade to black.
@@ -155,13 +207,13 @@ pub(super) fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::{IMPA_BANC, PLAYED, Skips, skip, transition};
+    use crate::cutscenes::{PLAYED, Skips, skip};
     use crate::events::Flows;
     use crate::known::map;
     use ounce_formats::Flowchart;
 
     #[test]
-    fn the_owls_landing_survives_his_skip_and_his_line_after_yes_is_stepped_over() {
+    fn the_owls_rides_land_by_map_change_and_his_line_after_yes_is_stepped_over() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -178,11 +230,25 @@ mod tests {
                 transition(f, &e.kind) == Some(name.get()) && !f.links_to(i).is_empty()
             })
         };
-        // The flight goes; the landing stays. Its warps carry Link to the
-        // castle side, and it releases the ducking his flow asked for (#921).
+        // Neither the flight nor the landing plays: the lake's ride ends on
+        // a reachable change of map to the field's start where the landing
+        // set Link down, and asks for no ducking it would never release
+        // (#910, #921).
         let lake = parsed(flow::NPC_KAEPORA_LAKE_HYLIA);
         assert!(!runs(&lake, scene::LAKE_HRL_0010));
-        assert!(runs(&lake, scene::LAKE_HRL_0011));
+        assert!(!runs(&lake, scene::LAKE_HRL_0011));
+        let lands = |(i, p): &(u16, &ounce_formats::Params)| {
+            !lake.links_to(*i).is_empty()
+                && LAKE_RIDE_TO
+                    .iter()
+                    .all(|(k, v)| flows::param(p, k) == Some(v.get()))
+        };
+        assert!(flows::events(&lake, BANC_CHANGE).iter().any(lands));
+        assert!(
+            flows::running(&lake, DUCKING)
+                .iter()
+                .all(|&i| lake.links_to(i).is_empty())
+        );
         assert!(
             !flags.iter().any(|f| f.contains(&**scene::LAKE_HRL_0011)),
             "{flags:?}"
@@ -190,7 +256,7 @@ mod tests {
         // The summit's ride moves Link through his flow's own map change,
         // which the relink leaves reachable.
         let summit = parsed(flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL);
-        let to_kakariko = flows::events(&summit, IMPA_BANC)
+        let to_kakariko = flows::events(&summit, BANC_CHANGE)
             .into_iter()
             .find(|(_, p)| {
                 flows::param(p, field::NEXT_BANC) == Some(map::KAKARIKO_VILLAGE_CHILD.get())
