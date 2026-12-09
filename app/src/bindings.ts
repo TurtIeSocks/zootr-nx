@@ -71,6 +71,11 @@ export const commands = {
 	/**  What Check finds on `target`, saved or not. */
 	checkTarget: (target: Target) => typedError<Finding[], string>(__TAURI_INVOKE("check_target", { target })),
 	/**
+	 *  A target filled in from the shape of `folder`, for the player to check
+	 *  and save.
+	 */
+	detectTarget: (folder: string) => typedError<Detected, string>(__TAURI_INVOKE("detect_target", { folder })),
+	/**
 	 *  What the plando draft of `scope` can pick from with its settings, and
 	 *  why the deal refuses it, if it does.
 	 */
@@ -798,6 +803,16 @@ export type Details = {
 	steps: NeedStep[],
 	/**  Each age that could ever get it, with what meets each step there. */
 	ages: AgeItems[],
+};
+
+/**
+ *  A target filled in from a folder. Fields it couldn't tell stay empty,
+ *  for the player to fill in.
+ */
+export type Detected = {
+	/**  None when nothing about the folder was recognized. */
+	shape: Shape | null,
+	target: Target,
 };
 
 /**  One placement the panel's warp lists. */
@@ -2163,6 +2178,15 @@ export type SettingsFile = {
 	line: string[],
 	lines?: never,
 });
+
+/**  What a picked folder was recognized as. */
+export type Shape = 
+/**  A game folder with the build's patch list at its top. */
+"builds_patch_in" | 
+/**  A mod loader's data folder: `load/` beside `nand/`. */
+"mod_loader" | 
+/**  A macOS app bundle. */
+"app";
 
 /**
  *  What shaping a pop out came to: where the game's window is, as last

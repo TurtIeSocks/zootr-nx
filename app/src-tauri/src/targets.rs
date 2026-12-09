@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use zootr::config::{Config, Finding, Target};
+use zootr::config::{Config, Detected, Finding, Target};
 
 use crate::{Res, text};
 
@@ -40,6 +40,14 @@ pub(crate) fn save_target(name: String, file: String) -> Res<()> {
 #[specta::specta]
 pub(crate) async fn check_target(target: Target) -> Res<Vec<Finding>> {
     crate::blocking(move || Ok(target.check())).await
+}
+
+/// A target filled in from the shape of `folder`, for the player to check
+/// and save.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn detect_target(folder: String) -> Res<Detected> {
+    crate::blocking(move || Ok(Target::from_folder(Path::new(&folder)))).await
 }
 
 /// The largest file Import reads: a preset is a few hundred bytes, so a
