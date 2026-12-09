@@ -1,6 +1,8 @@
 //! Where a seed installs and the game runs, and its preset JSON.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -15,6 +17,26 @@ const CRASH_MARK: &str = ".cheats-running-";
 
 /// The file in a mod folder naming the seed an install finished writing.
 pub const STAMP: &str = ".zootr-seed";
+
+/// The targets a launch opened the game on and whose watch hasn't seen it
+/// quit yet, by name ([`Target::launching`]).
+static LAUNCHING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+/// Holds a target as running from just before its game opens until
+/// dropped: a game booting answers on neither its bridge nor, under
+/// another name, its process.
+#[must_use]
+pub struct Launching(String);
+
+impl Drop for Launching {
+    fn drop(&mut self) {
+        launching().remove(&self.0);
+    }
+}
+
+fn launching() -> std::sync::MutexGuard<'static, BTreeSet<String>> {
+    LAUNCHING.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Where a seed installs and the game runs. Nothing here knows which one it is.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -118,11 +140,24 @@ impl Target {
             .collect()
     }
 
-    /// Whether the game is running: answering on its bridge when it has
+    /// Whether the game is running: launching from this app
+    /// ([`Target::launching`]), or [`Target::game_up`].
+    pub fn running(&self) -> bool {
+        launching().contains(&self.name) || self.game_up()
+    }
+
+    /// Marks the game as running until the mark is dropped, for a launch
+    /// to hold from just before it opens the game until the game quits.
+    pub fn launching(&self) -> Launching {
+        launching().insert(self.name.clone());
+        Launching(self.name.clone())
+    }
+
+    /// Whether the game is up: answering on its bridge when it has
     /// one, since `app` may only launch it under another name, else a
     /// process started from `app`'s path. A socket another build shares
     /// counts only with a process in this build ([`Target::running_among`]).
-    pub fn running(&self) -> bool {
+    pub fn game_up(&self) -> bool {
         let all = Config::load_all().map(|c| c.targets).unwrap_or_default();
         self.running_among(&all, Path::new(platform::PROC))
     }
@@ -358,6 +393,20 @@ mod tests {
             ..target("a", None)
         };
         assert!(!t.running());
+    }
+
+    #[test]
+    fn a_launching_target_runs_until_its_mark_drops() {
+        let fake = |name: &str| Target {
+            app: "/nowhere/zootr-test.app (launching)".into(),
+            ..target(name, None)
+        };
+        let (one, two) = (fake("FakeLaunchOne"), fake("FakeLaunchTwo"));
+        let mark = one.launching();
+        assert!(one.running() && !one.game_up(), "booting, not up yet");
+        assert!(!two.running(), "another target reads its own game");
+        drop(mark);
+        assert!(!one.running());
     }
 
     #[cfg(unix)]

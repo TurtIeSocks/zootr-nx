@@ -241,8 +241,14 @@ fn play(target: String) -> Res<()> {
     let args = t.launch_args(config.game.as_deref()).map_err(text)?;
     let env = t.launch_env(None).map_err(text)?;
     t.claim_settings().map_err(text)?;
+    let launching = t.launching();
     platform::open_game(&t.app, &args, &env, t.control.as_deref())
         .map_err(|e| format!("Couldn't open {}: {e:#}", t.app.display()))?;
+    let watched = t.clone();
+    std::thread::spawn(move || {
+        zootr::turn::quits(|| watched.game_up());
+        drop(launching);
+    });
     let t = t.clone();
     zootr::turn::plays(config.turn.clone(), move || t.running());
     Ok(())
