@@ -1,4 +1,6 @@
+import { open as pickFile } from "@tauri-apps/plugin-dialog";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,6 +15,20 @@ import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { runRow } from "@/test/fixtures";
+
+/** The window's file drops, as the dialog's slot field last listened. */
+const drops = vi.hoisted(() => ({
+  send: (_: unknown) => {},
+}));
+vi.mock("@tauri-apps/api/webview", () => ({
+  getCurrentWebview: () => ({
+    onDragDropEvent: (cb: (e: { payload: unknown }) => void) => {
+      drops.send = (payload) => cb({ payload });
+      return Promise.resolve(() => {});
+    },
+  }),
+}));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
 afterEach(() => {
   cleanup();
@@ -50,23 +66,22 @@ test("the target field lists the picked target first", () => {
   expect(options).toEqual(["Native", "Emu"]);
 });
 
-test("Standard or Archipelago is hidden while there are no runs", () => {
+test("the Archipelago section is hidden while there are no runs", () => {
   show([]);
+  expect(screen.queryByText("Archipelago (Optional)")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Browse…" })).toBeNull();
   expect(screen.queryByRole("group", { name: "Kind" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Archipelago" })).toBeNull();
 });
 
-test("with a run, Standard is picked, and Archipelago asks for the slot's file", () => {
+test("with a run, an optional Archipelago section offers the slot file, and Create stays open", () => {
   show([runRow()]);
-  const standard = screen.getByRole("button", { name: "Standard" });
-  expect(standard.getAttribute("aria-pressed")).toBe("true");
-  expect(screen.queryByText("Slot File")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Archipelago" }));
-  expect(screen.getByText("Slot File")).toBeTruthy();
+  expect(screen.getByText("Archipelago (Optional)")).toBeTruthy();
+  expect(screen.getByText("Drop a slot's .apznx here")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Standard" })).toBeNull();
   expect(
     (screen.getByRole("button", { name: "Create" }) as HTMLButtonElement)
       .disabled,
-  ).toBe(true);
+  ).toBe(false);
 });
 
 test("Create makes the run and opens its Play page", async () => {
@@ -74,7 +89,7 @@ test("Create makes the run and opens its Play page", async () => {
   useRoute.setState({ ...ROUTE, tab: "Settings", section: "Shuffles" });
   show([], "Native");
   fireEvent.change(field("Name"), { target: { value: " Gauntlet " } });
-  fireEvent.change(field("Note"), { target: { value: "Tuesday" } });
+  fireEvent.change(field("Description"), { target: { value: "Tuesday" } });
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
   await waitFor(() =>
     expect(create).toHaveBeenCalledWith("Native", "Gauntlet", "Tuesday", {
@@ -97,19 +112,51 @@ test("a blank name shows the next one as its placeholder and goes blank", async 
   );
 });
 
-test("an Archipelago run goes with its file", async () => {
+test("a run with no slot file is Standard", async () => {
   const create = spyCreate();
   show([runRow()]);
-  fireEvent.click(screen.getByRole("button", { name: "Archipelago" }));
-  fireEvent.change(screen.getByLabelText("Slot File"), {
-    target: { value: "/seeds/AP_1_P1_Link.apznx" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() =>
+    expect(create).toHaveBeenCalledWith("Emu", "", "", { type: "standard" }),
+  );
+});
+
+test("Browse picks a slot file, and the run is an Archipelago one", async () => {
+  const create = spyCreate();
+  vi.mocked(pickFile).mockResolvedValue("/seeds/AP_1_P1_Link.apznx");
+  show([runRow()]);
+  fireEvent.click(screen.getByRole("button", { name: "Browse…" }));
+  expect(await screen.findByText("AP_1_P1_Link.apznx")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
   await waitFor(() =>
     expect(create).toHaveBeenCalledWith("Emu", "", "", {
       type: "ap",
       file: "/seeds/AP_1_P1_Link.apznx",
     }),
+  );
+});
+
+test("a cancelled Browse changes nothing, and a dropped .apznx fills the slot", async () => {
+  vi.mocked(pickFile).mockResolvedValue(null);
+  show([runRow()]);
+  fireEvent.click(screen.getByRole("button", { name: "Browse…" }));
+  await waitFor(() => expect(pickFile).toHaveBeenCalled());
+  expect(screen.getByText("Drop a slot's .apznx here")).toBeTruthy();
+  act(() => drops.send({ type: "drop", paths: ["/fake/Dropped.apznx"] }));
+  expect(await screen.findByText("Dropped.apznx")).toBeTruthy();
+});
+
+test("Remove Slot File makes the run Standard again", async () => {
+  const create = spyCreate();
+  show([runRow()]);
+  act(() => drops.send({ type: "drop", paths: ["/fake/Dropped.apznx"] }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Remove Slot File" }),
+  );
+  expect(screen.getByText("Drop a slot's .apznx here")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Create" }));
+  await waitFor(() =>
+    expect(create).toHaveBeenCalledWith("Emu", "", "", { type: "standard" }),
   );
 });
 

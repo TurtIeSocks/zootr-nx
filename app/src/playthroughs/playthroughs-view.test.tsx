@@ -67,7 +67,7 @@ test("the page lists the runs, the most recently played first, after New Playthr
   ).toBeNull();
 });
 
-test("a card names its target, version, kind and state, and a note of two lines", () => {
+test("a card names its target, version, kind and state, and a description of two lines", () => {
   show([
     named(
       "Gauntlet",
@@ -128,29 +128,15 @@ async function menu(name: string, item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("Rename sets the run's name and note", async () => {
-  const update = vi
-    .spyOn(commands, "runUpdate")
-    .mockResolvedValue({ status: "ok", data: named("Renamed").run });
-  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
-  show([named("Gauntlet", { note: "old" })]);
-  await menu("Gauntlet", "Rename");
-  const dialog = await screen.findByRole("dialog", {
-    name: "Rename Playthrough",
+test("a card's menu offers Delete alone: a run is renamed on its own card", async () => {
+  show([named("Gauntlet")]);
+  fireEvent.keyDown(screen.getByRole("button", { name: "Gauntlet menu" }), {
+    key: "Enter",
   });
-  fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), {
-    target: { value: "Renamed" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-  await waitFor(() =>
-    expect(update).toHaveBeenCalledWith(
-      "Gauntlet",
-      "Renamed",
-      "old",
-      "Emu",
-      null,
-    ),
+  const items = (await screen.findAllByRole("menuitem")).map(
+    (i) => i.textContent,
   );
+  expect(items).toEqual(["Delete"]);
 });
 
 test("Delete says it deletes the save, and asks again before it does", async () => {

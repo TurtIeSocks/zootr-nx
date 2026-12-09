@@ -65,32 +65,15 @@ test("Favorites lists the saved ones, and its tab counts them", () => {
   expect(screen.getByText("FakeFavorite")).toBeTruthy();
 });
 
-test("the seed typed into Build keeps digits only, and Generate sends it", async () => {
-  const generate = vi
-    .spyOn(commands, "runGenerate")
-    .mockResolvedValue({ status: "error", error: "FakeStop" });
-  showRun(run("new"));
-  fireEvent.change(screen.getByRole("textbox", { name: "Seed" }), {
-    target: { value: "12ab3" },
-  });
+test("the Build folder has no Generate button or seed box: the card has them", () => {
+  showRun(run("ready"));
+  const folder = within(screen.getByRole("tabpanel"));
+  expect(folder.queryByRole("button", { name: /Generate/ })).toBeNull();
+  expect(folder.queryByRole("textbox", { name: "Seed" })).toBeNull();
   expect(
-    (screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value,
-  ).toBe("123");
-  // The card's, which the Build folder's repeats.
-  fireEvent.click(
-    screen.getAllByRole("button", { name: "Generate" })[0] as HTMLElement,
-  );
-  await waitFor(() =>
-    expect(generate).toHaveBeenCalledWith("fake-run", "123", expect.anything()),
-  );
-});
-
-test("the dice roll a seed into the input", () => {
-  showRun(run("new"));
-  fireEvent.click(button(/Roll/));
-  expect(
-    (screen.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value,
-  ).toMatch(/^\d+$/);
+    screen.getAllByRole("button", { name: "Generate Again" }),
+  ).toHaveLength(1);
+  expect(screen.getAllByRole("textbox", { name: "Seed" })).toHaveLength(1);
 });
 
 test("a started run has Built With alone, with Save to Favorites after it", () => {

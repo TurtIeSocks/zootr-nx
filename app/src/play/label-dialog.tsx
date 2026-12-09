@@ -14,11 +14,11 @@ export interface NameDialogProps {
   /** What the form starts from. A new key starts a fresh form. */
   formKey: string | number | undefined;
   label: Label | undefined;
-  /** Saves the trimmed name and note, throwing why it couldn't. */
+  /** Saves the trimmed name and description, throwing why it couldn't. */
   onSave: (label: Label) => Promise<void>;
 }
 
-/** A dialog that asks for a name and a note, and closes once they save. */
+/** A dialog that asks for a name and a description, and closes once they save. */
 export function NameDialog({
   open,
   onClose,
@@ -69,8 +69,8 @@ function NameForm({ label, onSave, onSaved }: NameFormProps) {
         onChange={(e) => setName(e.target.value)}
       />
       <Textarea
-        aria-label="Note"
-        placeholder="Note"
+        aria-label="Description"
+        placeholder="Description"
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />

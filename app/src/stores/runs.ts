@@ -67,7 +67,8 @@ export async function createRun(
   return made;
 }
 
-/** Renames a run and moves it to `target`. Throws why it couldn't. */
+/** Renames a run, sets its description and moves it to `target`. Throws why
+ * it couldn't. */
 export async function updateRun(
   id: string,
   name: string,
