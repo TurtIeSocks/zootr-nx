@@ -2,9 +2,9 @@
 
 [[link]]
 to = 4
-needs = "flag:#92da2cf0"
+needs = "(flag:#92da2cf0) and (flag:#dba3c3ef)"
 via = "walk"
-why = "walk, 7 edges; Dodongo Cave Switch Shutter A 01 5859121431558704523 shut until flag #92da2cf0; Enemy Counter A 09 17488151272330587181 shut until flag #92da2cf0"
+why = "walk, 7 edges; Dodongo Cave Switch Shutter A 01 5859121431558704523 shut until flag #92da2cf0; Dodongo Cave Switch Shutter A 01 5859121431558704523 shut until flag #dba3c3ef; Switch Shutter A 06 6947539486009694291 shut until flag #dba3c3ef; Enemy Counter A 09 17488151272330587181 shut until flag #92da2cf0"
 
 [[link]]
 to = 4

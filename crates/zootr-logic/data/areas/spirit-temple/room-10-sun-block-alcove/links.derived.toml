@@ -2,9 +2,9 @@
 
 [[link]]
 to = 9
-needs = "always"
+needs = "flag:#168522b6"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; Switch Shutter A 06 3812060363698300263 shut until flag #168522b6; Spirit Temple Switch Shutter A 01 14682441564867530945 shut until flag #168522b6"
 
 [[link]]
 to = 11
