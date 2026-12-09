@@ -126,7 +126,7 @@ export interface Ui {
   logs: { grep: string; hidden: Level[] };
   /** The Checks tab's search, filter, and whether its detail shows what
    * each check holds. */
-  checks: { query: string; filter: Filter; spoilers: boolean };
+  checks: { query: string; filter: Filter };
   /** The map pop out's own filter (the Map tab shares the Checks tab's),
    * the list's search, and Follow and the level shown as last left, or
    * null for the window's own start. */
@@ -246,7 +246,7 @@ const INITIAL: Ui = {
     seen: { log: null, id: 0 },
   },
   logs: { grep: "", hidden: [] },
-  checks: { query: "", filter: "all", spoilers: false },
+  checks: { query: "", filter: "all" },
   map: { filter: "all", query: "", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",
@@ -332,6 +332,13 @@ const UPGRADES: Upgrade[] = [
   },
   upgradeRoute,
   dropGone,
+  // The checks' Spoilers switch is gone: each check reveals what it holds
+  // on a click.
+  (saved) => {
+    if (!isObject(saved.checks)) return saved;
+    const { spoilers: _, ...checks } = saved.checks;
+    return { ...saved, checks };
+  },
 ];
 
 type Saved = StorageValue<Ui>;
