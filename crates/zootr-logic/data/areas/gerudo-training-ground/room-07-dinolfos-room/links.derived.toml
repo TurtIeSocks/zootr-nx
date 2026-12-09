@@ -4,7 +4,7 @@
 to = 0
 needs = "(flag:#1c7725f8) and (flag:#2195565e)"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #2195565e; Enemy Counter A 01 9996965408637768995 shut until flag #2195565e"
+why = "walk, 1 edges; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #2195565e; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #2195565e"
 
 [[link]]
 to = 0

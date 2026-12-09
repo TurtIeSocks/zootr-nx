@@ -23,16 +23,10 @@ why = "level gap 4.2 to 4.5 m: past a running jump, within the Hover Boots' floa
 to = 2
 needs = "flag:#80b64019"
 via = "walk"
-why = "walk, 14 edges; Enemy Counter A 06 13930176761513686547 shut until flag #80b64019"
+why = "walk, 15 edges; Enemy Counter A 06 13930176761513686547 shut until flag #80b64019"
 
 [[link]]
 to = 2
 needs = "flag:#80b64019"
 via = "jump"
 why = "level gap 0.8 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 06 13930176761513686547; Enemy Counter A 06 13930176761513686547 shut until flag #80b64019"
-
-[[link]]
-to = 2
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.3 m: past a running jump, within the Hover Boots' float (4.9 m)"

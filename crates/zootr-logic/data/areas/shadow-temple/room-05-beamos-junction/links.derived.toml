@@ -10,7 +10,7 @@ why = "walk, 2 edges; Shadow Temple Glass Truth A 11 11457609139420049750 on the
 to = 7
 needs = "lens"
 via = "walk"
-why = "walk, 2 edges; Shadow Temple Glass Truth A 11 14929963231794302159 on the way across the room: lens"
+why = "walk, 1 edges; Shadow Temple Glass Truth A 11 14929963231794302159 on the way across the room: lens"
 
 [[link]]
 to = 8
