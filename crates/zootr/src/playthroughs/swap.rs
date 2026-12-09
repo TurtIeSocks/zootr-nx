@@ -137,6 +137,37 @@ impl Runs {
         failed.map_or(Ok(()), Err)
     }
 
+    /// Runs `change` on run `id`'s own save with nothing of it left only
+    /// in a swap target's folder: a folder on loan to the run is copied
+    /// back first, and made the changed save after, so the game never
+    /// plays the save from before. The caller refuses while the game runs.
+    pub(super) fn rewrite_save(
+        &mut self,
+        config: &Config,
+        id: &str,
+        change: impl FnOnce(&mut Self) -> Result<()>,
+    ) -> Result<()> {
+        let target = find(config, &self.get(id)?.target)?;
+        let Some(folder) = swapped(target) else {
+            return change(self);
+        };
+        let mut loans = self.loans(config, target)?;
+        let Some(loan) = (loans.get(&target.name).cloned()).filter(|l| l.run == id) else {
+            return change(self);
+        };
+        if loan.filled {
+            self.give_back(target, folder, &mut loans, true)?;
+        } else {
+            self.set_aside(target, folder)?;
+        }
+        change(self)?;
+        loans.set(&target.name, Loan::new(id, 0, false));
+        loans.save()?;
+        self.fill(id, folder, &kept::restore)?;
+        loans.set(&target.name, Loan::new(id, now(), true));
+        loans.save()
+    }
+
     /// Where run `id`'s save is now: its target's folder while a loan
     /// there names it, filled, else its own.
     pub fn save_now(&self, config: &Config, id: &str) -> Result<PathBuf> {
@@ -496,6 +527,7 @@ mod tests {
     use anyhow::bail;
 
     use super::super::loans::{Loan, Loans};
+    use super::super::seed::WIPED;
     use super::super::{Kind, Runs, State};
     use crate::config::tests::target;
     use crate::config::{Config, Target};
@@ -909,5 +941,39 @@ mod tests {
         assert!(err.to_string().contains("FakeTarget"), "{err}");
         runs.delete(&config, &a, &mut history, idle).unwrap();
         assert!(runs.get(&a).is_err());
+    }
+
+    #[test]
+    fn a_reroll_on_loan_wipes_the_newest_save_and_the_folder_with_it() {
+        let dir = scratch::dir("zootr-swap-reroll");
+        let (config, mut runs, folder) = setup(&dir);
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let (a, b) = (
+            new(&mut runs, &config, "FakeTarget"),
+            new(&mut runs, &config, "FakeTarget"),
+        );
+        lend(&mut runs, &config, &a).unwrap();
+        runs.launched(&a).unwrap();
+        slot(&folder, "a played");
+        let report = crate::history::tests::report(2);
+        let seed = (history.add(
+            Default::default(),
+            Default::default(),
+            Default::default(),
+            report,
+        ))
+        .id;
+        runs.rerolled(&config, &a, seed, &mut history).unwrap();
+        let wiped = runs.folder(runs.get(&a).unwrap()).unwrap().join(WIPED);
+        assert_eq!(read(&wiped).as_deref(), Some("a played"), "the newest");
+        assert_eq!(read(&folder), None, "the game's folder is wiped too");
+        let options = std::fs::read_to_string(folder.join("option.sav")).unwrap();
+        assert_eq!(options, "options", "and keeps the options");
+        let held = loan(&runs, "FakeTarget").unwrap();
+        assert!(held.run == a && held.filled, "a still holds it");
+        slot(&folder, "a on its new seed");
+        lend(&mut runs, &config, &b).unwrap();
+        let kept = read(&save(&runs, &a));
+        assert_eq!(kept.as_deref(), Some("a on its new seed"));
     }
 }
