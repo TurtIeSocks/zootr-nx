@@ -592,7 +592,8 @@ pub fn run() -> tauri::Result<()> {
                 }
             });
             // A save a swap left in a target's folder goes back to its run.
-            std::thread::spawn(runs::check_loans);
+            let handle = app.handle().clone();
+            std::thread::spawn(move || runs::check_loans(handle));
             app.manage(Live::new(app.handle().clone()));
             Ok(app.state::<Live>().watch(app.handle())?)
         })

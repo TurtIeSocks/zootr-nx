@@ -234,7 +234,8 @@ impl tauri_specta::Event for RunsChanged {
 
 /// Waits on its own thread for run `id`'s game on `target` to quit, then
 /// copies a swapped save back, marks the run played and tells the views.
-/// `launching` holds the target as running until then.
+/// `launching` holds the target as running until then: a launch's mark,
+/// or one taken at the app's start for a game already up.
 fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
     std::thread::spawn(move || {
         app_log::for_run(&id, || {
@@ -251,14 +252,31 @@ fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
 }
 
 /// The app-start check: a save left in a swap target's folder is copied
-/// back to its run, and a swap cut off part-way is finished.
-pub(crate) fn check_loans() {
-    let checked = Config::load().and_then(|config| {
-        let history = History::load()?;
-        edit(|runs| runs.reconcile(&config, &history, Target::running))
-    });
+/// back to its run, and a swap cut off part-way is finished. A swap
+/// target whose game still runs is watched as a launch's is, so its save
+/// goes back when it quits.
+pub(crate) fn check_loans(app: AppHandle) {
+    let Ok(config) = Config::load().inspect_err(|e| log::warn!("Checking the runs' saves: {e:#}"))
+    else {
+        return;
+    };
+    // Read first: a game that quits before its watch starts is still
+    // copied back by the watch, never left to the next start.
+    let running = read(|runs| runs.lent_running(&config, Target::running));
+    let checked = History::load()
+        .and_then(|history| edit(|runs| runs.reconcile(&config, &history, Target::running)));
     if let Err(e) = checked {
         log::warn!("Checking the runs' saves: {e:#}");
+    }
+    match running {
+        Ok(running) => {
+            for (target, id) in running {
+                log::info!("Watching {} for run {id}'s save", target.name);
+                let launching = target.launching();
+                watch(app.clone(), id, target, launching);
+            }
+        }
+        Err(e) => log::warn!("Finding the games to watch: {e:#}"),
     }
 }
 

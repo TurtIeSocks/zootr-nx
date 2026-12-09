@@ -5,6 +5,7 @@
 use anyhow::Result;
 use ounce_formats::Save;
 
+use super::loans::Loans;
 use super::{Playthrough, Runs, find};
 use crate::config::{Config, Target};
 use crate::generate::{seed_stamp, stamped_seed};
@@ -76,6 +77,23 @@ impl Runs {
                 Holds::Run(id) => self.get(&id).ok(),
                 _ => None,
             })
+    }
+
+    /// The swap targets whose game `running` says runs, each with the run
+    /// whose save its folder holds: the games to watch, so their save goes
+    /// back to its run when they quit ([`Runs::returned`]).
+    pub fn lent_running(
+        &self,
+        config: &Config,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<Vec<(Target, String)>> {
+        let loans = Loans::read(&self.dir)?;
+        Ok((loans.all())
+            .filter(|(_, loan)| loan.filled && self.get(&loan.run).is_ok())
+            .filter_map(|(name, loan)| Some((find(config, name).ok()?, loan.run.clone())))
+            .filter(|(target, _)| !target.takes_save() && running(target))
+            .map(|(target, run)| (target.clone(), run))
+            .collect())
     }
 
     /// Run `id`'s last save, with its stamp: the slot Continue loads in
@@ -211,5 +229,25 @@ mod tests {
         std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
         let (_, save) = runs.last_save(&config, &id).unwrap().unwrap();
         assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
+    }
+
+    #[test]
+    fn a_running_swap_target_names_the_run_its_folder_holds() {
+        use crate::playthroughs::swap::tests::{idle, lend, new, setup};
+        let dir = scratch::dir("zootr-runs-lent-running");
+        let (config, mut runs, _) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        assert!(runs.lent_running(&config, |_| true).unwrap().is_empty());
+        lend(&mut runs, &config, &a).unwrap();
+        let lent = runs.lent_running(&config, |_| true).unwrap();
+        let named: Vec<_> = lent.iter().map(|(t, id)| (t.name.as_str(), id)).collect();
+        assert_eq!(named, [("FakeTarget", &a)]);
+        assert!(runs.lent_running(&config, idle).unwrap().is_empty());
+        runs.runs.retain(|r| r.id != a);
+        let gone = runs.lent_running(&config, |_| true).unwrap();
+        assert!(
+            gone.is_empty(),
+            "a deleted run's folder is set aside, not watched"
+        );
     }
 }
