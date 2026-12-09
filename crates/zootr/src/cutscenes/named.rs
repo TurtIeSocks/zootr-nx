@@ -97,17 +97,17 @@ pub(super) fn great_deku_flags() -> [String; 6] {
         crate::steps::at(flow::GET_STONE_OF_FOREST, field::GO_INSIDE),
     ]
 }
-/// Saria's farewell, shortened: her wave sets its played flag where it
-/// played, and her gift opens straight onto the grant. Its played flag is
-/// still left to the game, so the gift counts as found only on the bridge.
-/// The fades to black the bridge ran into the wave and between the two go
-/// too: with no scene to cut to, they only blacked the screen out before
-/// the get window. Nothing fades back in after the wave, so the wrapper
-/// pass leaves its fade-out.
+/// Saria's farewell, cut: her wave and her gift each set their played flag
+/// where they played, and the gift's grant follows its flag on the bridge
+/// (`gifts`), a plain get window for whatever the seed put there (#910).
+/// Its flag is set there, not at a new game, so the gift counts as found
+/// only on the bridge. The fades to black the bridge ran into the wave and
+/// between the two go too: with no scene to cut to, they only blacked the
+/// screen out. Nothing fades back in after the wave, so the wrapper pass
+/// leaves its fade-out.
 pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
-    let played = played_flag(SARIA_WAVE);
     flows::edit(romfs, out, BRIDGE, |f| {
-        arrivals::swap(f, SARIA_WAVE, &played)?;
+        arrivals::swap(f, SARIA_WAVE, &played_flag(SARIA_WAVE))?;
         let [wave] = gifts::scene_marks(f, SARIA_WAVE).1[..] else {
             bail!("{BRIDGE} doesn't set {SARIA_WAVE}'s flag once");
         };
@@ -124,9 +124,8 @@ pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
         for at in fades {
             flows::step_over(f, at)?;
         }
-        Ok(())
-    })?;
-    flows::edit(romfs, out, SARIA_GIFT, gifts::straight)
+        arrivals::swap(f, SARIA_GIFT, &played_flag(SARIA_GIFT))
+    })
 }
 
 /// The fade-outs the entry that runs event `at` runs before it.
@@ -445,7 +444,7 @@ mod tests {
     }
 
     #[test]
-    fn saria_waves_off_screen_and_her_gift_still_counts_on_the_bridge() {
+    fn saria_waves_and_gives_off_screen_and_her_gift_still_counts_on_the_bridge() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -458,12 +457,15 @@ mod tests {
             .unwrap()
             .unwrap();
         let bridge = flows::render(&bridge);
-        assert!(!bridge.contains(&format!(r#"{}="{SARIA_WAVE}""#, flow::EVENT_NAME)));
-        assert!(bridge.contains(&format!(
-            r#"{}="{PLAYED}.{SARIA_WAVE}" Index=-1 Value=true"#,
-            field::GAME_DATA_NAME
-        )));
-        assert!(bridge.contains(&format!(r#"{}="{SARIA_GIFT}""#, flow::EVENT_NAME)));
+        // Neither scene plays: each sets its played flag on the bridge, the
+        // gift's grant after its own (`gifts` tests the grant).
+        for scene in [SARIA_WAVE, SARIA_GIFT] {
+            assert!(!bridge.contains(&format!(r#"{}="{scene}""#, flow::EVENT_NAME)));
+            assert!(bridge.contains(&format!(
+                r#"{}="{PLAYED}.{scene}" Index=-1 Value=true"#,
+                field::GAME_DATA_NAME
+            )));
+        }
         // Nothing fades the screen out into her wave or her gift any more.
         let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
             .unwrap()
@@ -476,14 +478,14 @@ mod tests {
         assert!(!into_wave.is_empty() && !fades_into(&vanilla, SARIA_GIFT).is_empty());
         for at in into_wave
             .into_iter()
-            .chain(fades_into(&written, SARIA_GIFT))
+            .chain(fades_into(&vanilla, SARIA_GIFT))
         {
             assert!(
                 written.links_to(at).is_empty(),
                 "the bridge still fades out at #{at}"
             );
         }
-        assert!(out.contains_key(&flows::rel(SARIA_GIFT)));
+        assert!(!out.contains_key(&flows::rel(SARIA_GIFT)));
         assert!(!flags.iter().any(|f| f.contains(&**SARIA_GIFT)));
     }
 }
