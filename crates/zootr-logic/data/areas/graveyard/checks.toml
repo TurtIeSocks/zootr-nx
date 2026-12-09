@@ -54,13 +54,15 @@ guess = true
 # grows from the soil each check here stands above.
 
 # On the ledge over the graveyard's soil, 5 m up. The Longshot reaches
-# it too.
+# it too, and the Boomerang fetches it from the ground (#1336).
 [[check]]
 hash = 2157466067026784951
 name = "Graveyard Freestanding PoH"
-needs = "(magic-beans or longshot)"
-why = "the hand rule from before the area went live, laid over derive's"
-guess = true
+needs = "magic-beans or longshot or boomerang"
+why = "a bean ride up to its ledge, the Longshot, or the Boomerang thrown up to it from the ground"
+evidence = [
+    "play (#1336, a player on 0.30.0): the Boomerang collected it on the first try",
+]
 
 [[check]]
 hash = 16798263777516949500
