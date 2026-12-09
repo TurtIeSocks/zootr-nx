@@ -66129,8 +66129,7 @@
       "rule": {
         "count": 1,
         "items": [
-          "Enemy Counter A 06 13930176761513686547",
-          "Hover Boots"
+          "Enemy Counter A 06 13930176761513686547"
         ]
       },
       "to": "ice-cavern-room-02-adult"
@@ -70584,13 +70583,13 @@
           {
             "count": 1,
             "items": [
-              "Enemy Counter A 01 6343778682236222226"
+              "Shadow Temple Room B2 FB Cleared"
             ]
           },
           {
             "count": 1,
             "items": [
-              "Shadow Temple Room B2 FB Cleared"
+              "Enemy Counter A 01 6343778682236222226"
             ]
           },
           {
@@ -73588,7 +73587,22 @@
     },
     {
       "from": "water-temple-room-22-adult",
-      "rule": true,
+      "rule": {
+        "any": [
+          {
+            "count": 1,
+            "items": [
+              "Enemy Counter A 01 6515079686964049298"
+            ]
+          },
+          {
+            "ref": 14
+          },
+          {
+            "ref": 118
+          }
+        ]
+      },
       "to": "water-temple-room-07-adult"
     },
     {
