@@ -3,9 +3,9 @@
 //! the owl's and Saria's skips make.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{EventKind, Romfs};
+use ounce_formats::{EventKind, Flowchart, Romfs};
 
-use super::{played_flag, played_set};
+use super::{played_flag, played_set, transition};
 use crate::arrivals;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
@@ -87,12 +87,43 @@ pub(super) fn great_deku_flags() -> [String; 6] {
 /// Saria's farewell, shortened: her wave sets its played flag where it
 /// played, and her gift opens straight onto the grant. Its played flag is
 /// still left to the game, so the gift counts as found only on the bridge.
+/// The fade to black the bridge ran between the two goes too: with no
+/// scene to cut to, it only blacked the screen out under the get window.
 pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     let played = played_flag(SARIA_WAVE);
     flows::edit(romfs, out, BRIDGE, |f| {
-        arrivals::swap(f, SARIA_WAVE, &played)
+        arrivals::swap(f, SARIA_WAVE, &played)?;
+        let fades = fades_into(f, SARIA_GIFT);
+        ensure!(
+            !fades.is_empty(),
+            "{BRIDGE} never fades out into {SARIA_GIFT}"
+        );
+        for at in fades {
+            flows::step_over(f, at)?;
+        }
+        Ok(())
     })?;
     flows::edit(romfs, out, SARIA_GIFT, gifts::straight)
+}
+
+/// How far on from a fade-out the transition it fades into may stand.
+const INTO: usize = 4;
+
+/// The fade-outs of `f` whose next events run into `scene`'s transition,
+/// past nothing but other actions.
+pub(super) fn fades_into(f: &Flowchart, scene: &str) -> Vec<u16> {
+    let next = |e: u16| match f.events[e as usize].kind {
+        EventKind::Action { next, .. } => next,
+        _ => None,
+    };
+    flows::running(f, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
+        .into_iter()
+        .filter(|&out| {
+            std::iter::successors(next(out), |&e| next(e))
+                .take(INTO)
+                .any(|e| transition(f, &f.events[e as usize].kind) == Some(scene))
+        })
+        .collect()
 }
 
 /// Each owl's flow, with the line he says after Link says yes stepped over:
@@ -208,6 +239,18 @@ mod tests {
             field::GAME_DATA_NAME
         )));
         assert!(bridge.contains(&format!(r#"{}="{SARIA_GIFT}""#, flow::EVENT_NAME)));
+        // Nothing fades the screen out into her gift any more.
+        let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
+            .unwrap()
+            .unwrap();
+        let vanilla = flows::load(&romfs, BRIDGE).unwrap().unwrap();
+        assert!(!fades_into(&vanilla, SARIA_GIFT).is_empty());
+        for at in fades_into(&written, SARIA_GIFT) {
+            assert!(
+                written.links_to(at).is_empty(),
+                "the bridge still fades out at #{at}"
+            );
+        }
         assert!(out.contains_key(&flows::rel(SARIA_GIFT)));
         assert!(!flags.iter().any(|f| f.contains(&**SARIA_GIFT)));
     }
