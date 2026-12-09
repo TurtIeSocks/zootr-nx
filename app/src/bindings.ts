@@ -102,11 +102,6 @@ export const commands = {
 	 *  the rest follow it: where Split starts.
 	 */
 	colorsFollow: (id: string, hex: string) => typedError<string[], string>(__TAURI_INVOKE("colors_follow", { id, hex })),
-	/**
-	 *  Reinstall the installed seed in the Colors and Audio drafts: the same
-	 *  shuffle, painted and scored again. Its history entry keeps them.
-	 */
-	applyCosmetics: (steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("apply_cosmetics", { steps })),
 	/**  Every track a seed can change: the fixed pool is left out. */
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
 	/**

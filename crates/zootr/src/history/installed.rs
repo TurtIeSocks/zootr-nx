@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Entry, History, now};
-use crate::config::Target;
 use crate::generate::Report;
 use anyhow::{Context, Result};
 
@@ -73,31 +72,6 @@ impl History {
                 self.slots.insert(g, Installed { id, at, by });
             }
         }
-    }
-
-    /// What to warn when `target`'s mod folder holds another seed than the
-    /// installed one, as when an install elsewhere wrote over it without
-    /// telling this history. Names that seed when the history has it. A
-    /// target running another build than the seed's was skipped by its
-    /// install, so it keeps whatever it held.
-    pub fn foreign_mod(&self, target: &Target) -> Option<String> {
-        let installed = self.installed_entry().ok()?;
-        if target.skips(installed.brief.release).is_some() {
-            return None;
-        }
-        let spoiler =
-            std::fs::read_to_string(target.mod_dir.join(crate::generate::SPOILER)).ok()?;
-        let seed = Report::spoiler_seed(&spoiler)?;
-        if seed == installed.brief.seed {
-            return None;
-        }
-        let there = (self.entries.iter().rev())
-            .find(|e| e.brief.seed == seed)
-            .map_or("a seed from elsewhere".into(), Entry::called);
-        Some(format!(
-            "The mod folder holds {there}, not {}. Install it again before playing.",
-            installed.called()
-        ))
     }
 }
 
@@ -197,52 +171,5 @@ mod tests {
         // A history from before the time was kept reads with none.
         let old: History = serde_json::from_str(r#"{"installed": 3, "entries": []}"#).unwrap();
         assert_eq!(old.installed_at, None);
-    }
-
-    #[test]
-    fn a_mod_folder_holding_another_seed_is_named() {
-        let mut history = History::default();
-        let label = |name: &str| Label {
-            name: name.into(),
-            note: String::new(),
-        };
-        let ours = (history.add(Settings::new(), Extras::default(), label("Ice"), report(5))).id;
-        history.add(
-            Settings::new(),
-            Extras::default(),
-            label("Other"),
-            report(9),
-        );
-        history.installed = Some(ours);
-        let dir = scratch::dir("zootr-foreign");
-        std::fs::create_dir_all(&dir).unwrap();
-        let target = Target {
-            mod_dir: dir.to_path_buf(),
-            ..crate::config::tests::target("FakeTarget", None)
-        };
-        let spoiler = |seed: u64| {
-            let text = report(seed).spoiler(&[]);
-            std::fs::write(dir.join(crate::generate::SPOILER), text).unwrap();
-        };
-        spoiler(5);
-        assert_eq!(
-            history.foreign_mod(&target),
-            None,
-            "the installed seed's own"
-        );
-        spoiler(9);
-        let warning = history.foreign_mod(&target).unwrap();
-        assert!(
-            warning.starts_with("The mod folder holds #2 \"Other\", not #1 \"Ice\""),
-            "{warning}"
-        );
-        spoiler(3);
-        assert!(
-            history
-                .foreign_mod(&target)
-                .unwrap()
-                .contains("a seed from elsewhere")
-        );
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

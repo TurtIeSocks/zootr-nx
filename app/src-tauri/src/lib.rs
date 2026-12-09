@@ -397,7 +397,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             colors::colors_catalog,
             colors::colors_draw,
             colors::colors_follow,
-            seeds::apply_cosmetics,
             audio::audio_catalog,
             save_editor::save_slots,
             save_editor::save_presets,

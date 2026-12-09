@@ -14,7 +14,6 @@ use tauri::{AppHandle, Manager};
 use zootr::colors::preview::{Previews, View, sheets};
 use zootr::colors::{self, Group, PALETTES, Picked};
 use zootr::config::{Config, Overlay};
-use zootr::history::History;
 use zootr::playthroughs::Scope;
 
 use crate::{Res, blocking, icon_dump, romfs};
@@ -236,14 +235,6 @@ pub fn colors_follow(id: String, hex: String) -> Res<Vec<String>> {
     let palette = colors::palette(&id).map_err(crate::text)?;
     let slots = Picked::of(first).slots(palette).map_err(crate::text)?;
     Ok(slots.into_iter().map(colors::hex).collect())
-}
-
-/// The installed seed's history number, refused when none is.
-pub fn installed() -> anyhow::Result<u32> {
-    History::load()?
-        .installed()
-        .id
-        .context("No seed is installed")
 }
 
 #[cfg(test)]
