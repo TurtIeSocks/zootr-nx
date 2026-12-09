@@ -1,5 +1,10 @@
 //! A target filled in from the shape of a folder the player picks: a game
-//! that builds the patch in, a mod loader's data folder, or an app.
+//! played through its builder, a game that builds the patch in, a mod
+//! loader's data folder, or an app.
+
+mod builder;
+
+pub(super) use builder::built_in;
 
 use std::path::{Path, PathBuf};
 
@@ -20,6 +25,8 @@ pub enum Shape {
     ModLoader,
     /// A macOS app bundle.
     App,
+    /// A game played through its builder: its version folder, a profile, or a launcher's data folder.
+    Builder,
 }
 
 /// A target filled in from a folder. Fields it couldn't tell stay empty,
@@ -44,7 +51,7 @@ impl Target {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let mut target = Target {
-            name: name.clone(),
+            name,
             app: PathBuf::new(),
             mod_dir: PathBuf::new(),
             settings_file: None,
@@ -58,13 +65,19 @@ impl Target {
             game: None,
             release: None,
         };
-        let shape = if folder.join(MANIFEST).is_file() {
+        let shape = if let Some(builder) = builder::Builder::of(folder) {
+            target.app = builder.program.clone().unwrap_or_default();
+            target.mod_dir = builder.mod_dir().unwrap_or_default();
+            target.args = builder.args();
+            if let Some(stem) = target.app.file_stem() {
+                target.name = stem.to_string_lossy().into_owned();
+            }
+            target.socket();
+            Some(Shape::Builder)
+        } else if folder.join(MANIFEST).is_file() {
             target.app = game_app(folder).unwrap_or_default();
             target.mod_dir = folder.join("mods").join(SUBFOLDER);
-            target.bridge = socket_env::bridge_for(&name);
-            if target.bridge.is_some() {
-                target.env = socket_env::LINES.map(String::from).to_vec();
-            }
+            target.socket();
             Some(Shape::BuildsPatchIn)
         } else if folder.join("load").is_dir() && folder.join("nand").is_dir() {
             let title = title();
@@ -78,6 +91,15 @@ impl Target {
             None
         };
         Detected { shape, target }
+    }
+
+    /// The control socket of a game that builds the patch in, named after
+    /// the target.
+    fn socket(&mut self) {
+        self.bridge = socket_env::bridge_for(&self.name);
+        if self.bridge.is_some() {
+            self.env = socket_env::LINES.map(String::from).to_vec();
+        }
     }
 }
 
@@ -163,7 +185,7 @@ mod tests {
     use crate::config::tests::scratch;
 
     /// An empty file at `path`, its folders made, runnable when `program`.
-    fn file(path: &Path, program: bool) {
+    pub(super) fn file(path: &Path, program: bool) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, "").unwrap();
         #[cfg(unix)]
@@ -176,7 +198,7 @@ mod tests {
     }
 
     /// A program's file name on this system.
-    fn program(name: &str) -> String {
+    pub(super) fn program(name: &str) -> String {
         if cfg!(unix) {
             name.to_owned()
         } else {
@@ -201,6 +223,24 @@ mod tests {
         assert_eq!(t.env, socket_env::LINES);
         assert!(t.launch_env(None).is_ok(), "the socket lines have a bridge");
         assert_eq!(t.rebuild, None, "a rebuild is never guessed");
+    }
+
+    #[test]
+    fn a_game_folder_its_builder_made_plays_through_the_builder() {
+        let dir = scratch("detect-builder");
+        let version = dir.join("FakeVersion");
+        file(&version.join(program("Fake")), true);
+        let game = version.join("builds/0123abcd");
+        file(&game.join(MANIFEST), false);
+        file(&game.join(program("fake-game")), true);
+        let found = Target::from_folder(&game);
+        assert_eq!(found.shape, Some(Shape::Builder));
+        let t = found.target;
+        assert_eq!(t.name, "Fake");
+        assert_eq!(t.app, version.join(program("Fake")));
+        assert_eq!(t.mod_dir, version.join("profile/mods/zootr"));
+        assert_eq!(t.args[..2], ["play", "--profile"]);
+        assert_eq!(t.env, socket_env::LINES);
     }
 
     #[test]

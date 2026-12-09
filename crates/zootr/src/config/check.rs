@@ -5,7 +5,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::Target;
-use super::detect::is_program;
+use super::detect::{built_in, is_program};
 use super::rebuild::MANIFEST;
 
 /// How a finding reads: fine, a problem, or something to know.
@@ -47,6 +47,16 @@ impl Target {
     /// patch in, and how its playthroughs keep their saves.
     pub fn check(&self) -> Vec<Finding> {
         let mut found = vec![self.check_app(), self.check_mods()];
+        let game = self.app.parent();
+        if let Some(version) = game.and_then(built_in) {
+            found.push(Finding::new(
+                FindingMark::Warn,
+                format!(
+                    "The app is one build of the game: it won't start by itself, and the next build goes in another folder. Choose {} to start it through its builder",
+                    version.display()
+                ),
+            ));
+        }
         if let Some(save) = &self.save_dir {
             found.push(Finding::of(
                 save.is_dir(),
@@ -180,6 +190,19 @@ mod tests {
         t.app = dir.join("Fake.app");
         std::fs::create_dir_all(&t.app).unwrap();
         assert!(warnings(&t).is_empty(), "an app bundle runs");
+    }
+
+    #[test]
+    fn a_game_in_its_builders_builds_folder_warns() {
+        let root = scratch("check-built");
+        let game = root.join("version/builds/0123abcd");
+        std::fs::create_dir_all(&game).unwrap();
+        let t = clean(&game);
+        let warn = format!(
+            "The app is one build of the game: it won't start by itself, and the next build goes in another folder. Choose {} to start it through its builder",
+            root.join("version").display()
+        );
+        assert_eq!(warnings(&t), [warn]);
     }
 
     #[test]
