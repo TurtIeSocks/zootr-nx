@@ -10,6 +10,7 @@ use crate::arrivals;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
 use crate::known::{Name, field, flag, flow, map, scene};
+use crate::prune;
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -99,12 +100,22 @@ pub(super) fn great_deku_flags() -> [String; 6] {
 /// Saria's farewell, shortened: her wave sets its played flag where it
 /// played, and her gift opens straight onto the grant. Its played flag is
 /// still left to the game, so the gift counts as found only on the bridge.
-/// The fade to black the bridge ran between the two goes too: with no
-/// scene to cut to, it only blacked the screen out under the get window.
+/// The fades to black the bridge ran into the wave and between the two go
+/// too: with no scene to cut to, they only blacked the screen out before
+/// the get window. Nothing fades back in after the wave, so the wrapper
+/// pass leaves its fade-out.
 pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     let played = played_flag(SARIA_WAVE);
     flows::edit(romfs, out, BRIDGE, |f| {
         arrivals::swap(f, SARIA_WAVE, &played)?;
+        let [wave] = gifts::scene_marks(f, SARIA_WAVE).1[..] else {
+            bail!("{BRIDGE} doesn't set {SARIA_WAVE}'s flag once");
+        };
+        let before = fades_before(f, wave);
+        ensure!(!before.is_empty(), "{BRIDGE} never fades into the wave");
+        for at in before {
+            prune::remove(f, at)?;
+        }
         let fades = fades_into(f, SARIA_GIFT);
         ensure!(
             !fades.is_empty(),
@@ -116,6 +127,19 @@ pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
         Ok(())
     })?;
     flows::edit(romfs, out, SARIA_GIFT, gifts::straight)
+}
+
+/// The fade-outs the entry that runs event `at` runs before it.
+fn fades_before(f: &Flowchart, at: u16) -> Vec<u16> {
+    let after = flows::reachable_from(f, Some(at));
+    let runs = (f.entry_points.iter())
+        .map(|e| flows::reachable_from(f, e.main))
+        .find(|runs| runs.contains(&at))
+        .unwrap_or_default();
+    flows::running(f, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
+        .into_iter()
+        .filter(|e| runs.contains(e) && !after.contains(e))
+        .collect()
 }
 
 /// How far on from a fade-out the transition it fades into may stand.
@@ -305,13 +329,20 @@ mod tests {
             field::GAME_DATA_NAME
         )));
         assert!(bridge.contains(&format!(r#"{}="{SARIA_GIFT}""#, flow::EVENT_NAME)));
-        // Nothing fades the screen out into her gift any more.
+        // Nothing fades the screen out into her wave or her gift any more.
         let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
             .unwrap()
             .unwrap();
         let vanilla = flows::load(&romfs, BRIDGE).unwrap().unwrap();
-        assert!(!fades_into(&vanilla, SARIA_GIFT).is_empty());
-        for at in fades_into(&written, SARIA_GIFT) {
+        let [wave] = gifts::scene_marks(&vanilla, SARIA_WAVE).0[..] else {
+            panic!("the bridge plays her wave other than once");
+        };
+        let into_wave = fades_before(&vanilla, wave);
+        assert!(!into_wave.is_empty() && !fades_into(&vanilla, SARIA_GIFT).is_empty());
+        for at in into_wave
+            .into_iter()
+            .chain(fades_into(&written, SARIA_GIFT))
+        {
             assert!(
                 written.links_to(at).is_empty(),
                 "the bridge still fades out at #{at}"
