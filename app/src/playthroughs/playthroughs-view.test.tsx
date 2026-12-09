@@ -221,6 +221,19 @@ test("Continue given progress shows its ring, checks and time played", () => {
   expect(screen.getByText("3 h 12 m played")).toBeTruthy();
 });
 
+test("a click on the Continue card opens its run, and Continue only launches it", async () => {
+  const launch = vi
+    .spyOn(commands, "runLaunch")
+    .mockResolvedValue({ status: "error", error: "FakeStop" });
+  useRoute.setState({ ...ROUTE, tab: "Play", run: null });
+  render(<ContinueCard row={started("Gauntlet", NOW - 60)} />);
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(launch).toHaveBeenCalled());
+  expect(useRoute.getState().run).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open Gauntlet" }));
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "Gauntlet" });
+});
+
 test("Continue without progress says Last played and no numbers", () => {
   render(<ContinueCard row={started("Gauntlet", NOW - 60)} />);
   expect(screen.getByText(/^Last played/)).toBeTruthy();
@@ -261,7 +274,7 @@ async function menu(name: string, item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("Delete says it deletes the save, and asks again before it does", async () => {
+test("Delete says it deletes the save, and its dialog is the one ask", async () => {
   const del = vi
     .spyOn(commands, "runDelete")
     .mockResolvedValue({ status: "ok", data: null });
@@ -274,12 +287,7 @@ test("Delete says it deletes the save, and asks again before it does", async () 
   expect(
     within(dialog).getByText("Delete Gauntlet and its save?"),
   ).toBeTruthy();
-  const button = within(dialog).getByRole("button", { name: "Delete" });
-  fireEvent.click(button);
-  expect(del).not.toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Really delete?" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(del).toHaveBeenCalledWith("Gauntlet"));
   await act(async () => {});
 });
