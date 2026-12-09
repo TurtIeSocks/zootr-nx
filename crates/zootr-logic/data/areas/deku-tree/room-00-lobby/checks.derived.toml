@@ -6,11 +6,6 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
-hash = 1922216023914752593
-needs = "always"
-why = "in reach from its room"
-
-[[check]]
 hash = 3341493256150380219
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
@@ -31,11 +26,19 @@ needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 1922216023914752593
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
 hash = 16164791133086825945
 needs = "always"
 why = "in reach from its room"
+part = "b"
 
 [[check]]
 hash = 16355617740219907263
 needs = "always"
 why = "in reach from its room"
+part = "b"

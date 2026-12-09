@@ -1,0 +1,27 @@
+# Settled by game data and the guides.
+
+# The 3F walkway round the lobby: reached from 2F only up the ivy by the
+# Map chest, which its Skullwalltulas guard.
+[[part]]
+key = "b"
+at = "-3.2,121.4,-10.7"
+why = "the 3F walkway round the lobby, where the upper lobby's hearts lie"
+evidence = [
+    "game data: the walkway (walk floor 44, y 119.7 to 122.3) and the ivy's landing (walk floor 154, y 115.2 to 119.8) join 2F (walk floor 22, y 106 to 110) only by climb Land Ivy Climbable A 10 10820675793917272290 (6.5, 108.2, 7.4)",
+]
+
+[[part]]
+key = "b"
+at = "4.6,118.51,8.7"
+why = "the ivy's landing on 3F, beside the compass room's way in"
+evidence = [
+    "game data: walk floor 154, y 115.2 to 119.8, the top of Land Ivy Climbable A 10 10820675793917272290",
+]
+
+[[part]]
+key = "b"
+at = "0.6,119.9,6.9"
+why = "a scrap of the 3F walkway by the ivy's landing"
+evidence = [
+    "game data: walk floor 60648, y 119.8 to 119.9, 10 faces",
+]
