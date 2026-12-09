@@ -41,7 +41,7 @@ impl World {
         let from: Vec<(usize, u32)> = (doors.into_iter())
             .map(|p| (p, if seen[p] { 0 } else { LACKING }))
             .collect();
-        let within = |e: &Edge| e.from.is_some_and(|f| inside(f)) && inside(e.to);
+        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
         self.search(have, hash, &from, &within)
     }
 

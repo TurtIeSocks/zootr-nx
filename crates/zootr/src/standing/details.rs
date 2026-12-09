@@ -1,5 +1,6 @@
-//! What a check takes, for the check panel: the words on its best way
-//! there and in its own rule, and the items that meet each at each age.
+//! What a check takes, for the check panel: its area's door, the words on
+//! its best way from there inside its area and in its own rule, and the
+//! items that meet each at each age.
 
 use serde::Serialize;
 
@@ -11,8 +12,9 @@ use crate::world::Era;
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Details {
-    /// The steps of its best way there that need something, then its own
-    /// rule. Empty when it takes nothing.
+    /// Its area's door unless Link spawns in its area, the steps of its
+    /// best way inside its area that need something, then its own rule.
+    /// Empty when it takes nothing.
     pub steps: Vec<NeedStep>,
     /// Each age that could ever get it, with what meets each step there.
     pub ages: Vec<AgeItems>,
@@ -23,7 +25,7 @@ pub struct Details {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct NeedStep {
     /// The places it leads from and to, by name. Both `None` for the
-    /// check's own rule, `to` alone for a warp.
+    /// check's own rule, `to` alone for its area's door.
     pub from: Option<String>,
     pub to: Option<String>,
     /// Its rule in its rule file's words.
@@ -32,6 +34,9 @@ pub struct NeedStep {
     pub met: bool,
     /// The item actors its rule comes down to, for the spoilers' Where.
     pub items: Vec<String>,
+    /// The check's area's door: `Enter <area>`, `to` the area. Met when
+    /// logic reaches any place of the area, by any way.
+    pub reach: bool,
 }
 
 /// What meets each of a check's steps at one age.
@@ -59,8 +64,37 @@ impl Standing {
         if eras.is_empty() {
             return Details::default();
         }
-        let path = world.way(&self.have, hash);
+        let areas = &self.areas;
+        let homes: Vec<&str> = (eras.iter())
+            .filter_map(|&era| ever(era))
+            .map(|l| areas[l.place].as_str())
+            .collect();
+        let inside = |p: usize| homes.contains(&areas[p].as_str());
+        let path = world.way_in(&self.have, hash, &inside, &self.seen);
+        let first = path
+            .as_ref()
+            .map_or_else(|| ever(eras[0]), |(l, _)| Some(&world.locations[*l]));
         let mut steps: Vec<(NeedStep, Option<&Need>)> = Vec::new();
+        // Its area's door, by the age of the copy its way leads to, unless
+        // that age spawns there.
+        if let Some(l) = first {
+            let (area, era) = (&areas[l.place], world.places[l.place].1);
+            let spawn = (world.starts.returns.iter())
+                .find(|(e, _)| *e == era)
+                .map(|&(_, i)| world.edges[i].to);
+            if spawn.is_none_or(|s| areas[s] != *area) {
+                let met = (0..world.places.len())
+                    .any(|p| self.seen[p] && world.places[p].1 == era && areas[p] == *area);
+                let step = NeedStep {
+                    to: Some(area.clone()),
+                    words: format!("Enter {area}"),
+                    met,
+                    reach: true,
+                    ..NeedStep::default()
+                };
+                steps.push((step, None));
+            }
+        }
         for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
             let edge = &world.edges[e];
             let era = world.places[edge.to].1;
@@ -73,12 +107,12 @@ impl Standing {
                 words: said,
                 met: edge.need.met(&self.have, era),
                 items: words.actors(&edge.need, era),
+                reach: false,
             };
             steps.push((step, Some(&edge.need)));
         }
         // The check's own rule, read across every age that gets it.
         let rule = words.book().check(hash).map(|c| &c.needs);
-        let first = path.map_or_else(|| ever(eras[0]), |(l, _)| Some(&world.locations[l]));
         if let Some(l) = first
             && let Some(said) = words.said(rule, &l.need, &eras)
         {
@@ -102,7 +136,10 @@ impl Standing {
             .map(|&era| AgeItems {
                 age: Age::of(era),
                 items: (steps.iter())
-                    .map(|(_, need)| {
+                    .map(|(step, need)| {
+                        if step.reach {
+                            return None;
+                        }
                         let need = need.or_else(|| ever(era).map(|l| &l.need))?;
                         words.items_at(need, era)
                     })
@@ -131,8 +168,123 @@ mod tests {
     /// beating both Lizalfos sets.
     const LIZALFOS_CHEST: u64 = 850464708089653824;
 
+    /// Dodongo's Cavern's 1F Map Chest, in its lobby: no rule of its own.
+    const DC_MAP: u64 = 8291119063305855945;
+    /// The chest by the west wall of Dodongo's Cavern's lobby.
+    const DC_LOBBY_SIDE: u64 = 8607798771661947511;
+
     fn words(d: &Details) -> Vec<&str> {
         d.steps.iter().map(|s| s.words.as_str()).collect()
+    }
+
+    /// Seed #1875's shape: child Link starts in the Desert Colossus, adult
+    /// in Zora's Fountain, and swimming, jumping and lifting are shuffled.
+    fn colossus_and_fountain() -> Option<Standing> {
+        use crate::entrances::{SpawnPool, Spawns, Table};
+        use crate::known::map;
+        let romfs = crate::game::dev_dump()?;
+        let book = crate::rules::Book::load().unwrap();
+        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
+        let start = |era: Era, map: &crate::known::Name| {
+            let found = (pool.starts().iter()).find(|(e, s)| *e == era && s.map == map.get());
+            found.expect("a start on the map").1.clone()
+        };
+        let spawns = Spawns {
+            child: start(Era::Child, map::DESERT_COLOSSUS_CHILD),
+            adult: start(Era::Adult, map::ZORA_FOUNTAIN_ADULT),
+        };
+        let mut on = crate::impossible::every_kind();
+        for shuffle in [
+            crate::settings::SHUFFLE_SWIM,
+            crate::settings::SHUFFLE_JUMP,
+            crate::settings::SHUFFLE_LIFT,
+        ] {
+            on.insert(shuffle.into(), true.into());
+        }
+        standing_at(&on, &[], &spawns)
+    }
+
+    /// Seed #1875 asked an ocarina and a warp song for every one of
+    /// Dodongo's Cavern's checks (#1334): now its door, then its entrance's
+    /// wall crack, inside it.
+    #[test]
+    fn dodongos_cavern_asks_its_door_and_never_a_warp_link_cant_play() {
+        let Some(mut s) = colossus_and_fountain() else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let map = s.details(DC_MAP);
+        assert_eq!(
+            words(&map),
+            ["Enter Dodongo's Cavern", "smash or goron-bracelet"],
+            "{map:?}"
+        );
+        let reach = &map.steps[0];
+        assert!(
+            reach.reach && !reach.met && reach.items.is_empty(),
+            "{reach:?}"
+        );
+        assert_eq!(reach.to.as_deref(), Some("Dodongo's Cavern"), "{reach:?}");
+        assert!(
+            map.ages.iter().all(|a| a.items[0].is_none()),
+            "no items for a door: {map:?}"
+        );
+        let side = s.details(DC_LOBBY_SIDE);
+        assert_eq!(
+            words(&side),
+            ["Enter Dodongo's Cavern", "smash or goron-bracelet", "smash"],
+            "{side:?}"
+        );
+        for d in [&map, &side] {
+            let items = d.steps.iter().flat_map(|s| &s.items);
+            assert!(
+                items
+                    .clone()
+                    .all(|i| !i.contains("Ocarina") && !i.contains("Melody")),
+                "{d:?}"
+            );
+        }
+        holding_all_but(&mut s, "");
+        let map = s.details(DC_MAP);
+        assert!(map.steps[0].reach && map.steps[0].met, "{map:?}");
+    }
+
+    #[test]
+    fn a_check_in_the_spawns_area_has_no_door_to_enter() {
+        let Some(mut s) = colossus_and_fountain() else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let colossus: BTreeSet<u64> = (s.world.locations.iter())
+            .filter(|l| s.world.places[l.place].1 == Era::Child)
+            .filter(|l| s.words.area(&s.world.places[l.place].0) == "Desert Colossus")
+            .map(|l| l.hash)
+            .collect();
+        let mut child_only = 0;
+        for hash in colossus {
+            let d = s.details(hash);
+            if d.ages.iter().map(|a| a.age).ne([Age::Child]) {
+                continue;
+            }
+            child_only += 1;
+            assert!(d.steps.iter().all(|s| !s.reach), "{hash}: {d:?}");
+        }
+        assert!(child_only > 0, "no child check in the Desert Colossus");
+    }
+
+    #[test]
+    fn no_way_steps_through_a_warp() {
+        let Some(mut s) = colossus_and_fountain() else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        let warps: Vec<String> = (hashes.into_iter())
+            .flat_map(|h| s.details(h).steps.into_iter().map(move |s| (h, s)))
+            .filter(|(_, s)| !s.reach && s.from.is_none() && s.to.is_some())
+            .map(|(h, s)| format!("{h}: {s:?}"))
+            .collect();
+        assert!(warps.is_empty(), "{}", warps.join("\n"));
     }
 
     #[test]
