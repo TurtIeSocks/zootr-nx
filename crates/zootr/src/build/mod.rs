@@ -5,6 +5,8 @@
 //! lines, then one tab-separated line each of mod, file, the file's FNV-1a,
 //! kind and note.
 
+mod trust;
+
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Child, ExitStatus, Stdio};
@@ -81,6 +83,8 @@ pub enum Status {
     Refused { note: String },
     /// The build lists no patches, so it may not load them.
     Unrecorded,
+    /// A launcher profile's game holds the patch back until it's accepted.
+    Unaccepted,
 }
 
 impl Status {
@@ -95,19 +99,38 @@ impl Status {
             Status::Unrecorded => Some(format!(
                 "{name}'s build may not load the randomizer's changes. Update it, then rebuild"
             )),
+            Status::Unaccepted => Some(format!(
+                "{name} won't run the randomizer's code until you accept it{DETAILS}\
+                 Start the game, open its menu's Mods tab and accept zootr there, then restart \
+                 the game so it builds it in. The game never asks by itself. You'll need to \
+                 accept again only when the randomizer's code changes, not for each seed."
+            )),
         }
     }
 
     /// Whether the game would run another hook than the installed one.
     pub fn stale(&self) -> bool {
-        matches!(self, Status::Stale | Status::Refused { .. })
+        matches!(
+            self,
+            Status::Stale | Status::Refused { .. } | Status::Unaccepted
+        )
     }
 }
 
 /// The build status of a target that bakes patches in: one with a
-/// `rebuild` table, or a manifest where the default one goes. `None` for
-/// a game that loads its patches at launch.
+/// `rebuild` table, a manifest where the default one goes, or a launcher
+/// profile whose trust file lacks the installed patch. `None` for a game
+/// that loads its patches at launch. What the build lacks comes first.
 pub fn status(target: &Target) -> Option<Status> {
+    let unaccepted = || (target.profile()).is_some_and(|p| !trust::accepted(p, &target.mod_dir));
+    match built(target) {
+        Some(Status::Current) | None if unaccepted() => Some(Status::Unaccepted),
+        built => built,
+    }
+}
+
+/// [`status`] by the build's manifest alone.
+fn built(target: &Target) -> Option<Status> {
     let manifest = target.manifest();
     let Some(text) = manifest.and_then(|m| std::fs::read_to_string(m).ok()) else {
         return target.rebuild.is_some().then_some(Status::Unrecorded);
@@ -455,6 +478,29 @@ mod tests {
             "# fake build\nFakeMod\tother.pchtxt\t00000000\tcode\t\n{mod_name}\tzootr.pchtxt\t{hash:08x}\t{kind}\tfake reason\n"
         );
         std::fs::write(game.join("exefs_patches.txt"), text).unwrap();
+    }
+
+    #[test]
+    fn a_launcher_profile_asks_for_the_installed_patch_once() {
+        let dir = game("profile");
+        let t = target(&dir);
+        install(&t);
+        assert_eq!(status(&t), None, "no profile: the patch loads at launch");
+        std::fs::write(dir.join(crate::config::PROFILE), "{}").unwrap();
+        assert_eq!(status(&t), Some(Status::Unaccepted), "never accepted");
+        assert!(Status::Unaccepted.stale());
+        let text = Status::Unaccepted.text("FakeBuild").unwrap();
+        assert!(text.contains("Mods tab"), "{text}");
+        trust::accept(&dir, &t.mod_dir);
+        assert_eq!(status(&t), None, "accepted, and no manifest");
+        manifest(&dir, "local/zootr", 0, "code");
+        assert_eq!(status(&t), Some(Status::Stale), "the build comes first");
+        manifest(&dir, "local/zootr", fnv1a(PATCH), "code");
+        assert_eq!(status(&t), Some(Status::Current));
+        std::fs::write(patch::exefs(&t.mod_dir), b"changed").unwrap();
+        manifest(&dir, "local/zootr", fnv1a(b"changed"), "code");
+        assert_eq!(status(&t), Some(Status::Unaccepted), "built, not accepted");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

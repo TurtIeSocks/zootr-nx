@@ -413,9 +413,12 @@ export const takeDraft = (scope: Scope, source: Source | null) =>
 export const useBuild = (name: string | undefined) =>
   useSeeds((s) => s.status.targets.find((t) => t.name === name)?.build);
 
-/** Whether the game would run another hook than the installed one. */
+/** Whether the game would run another hook than the installed one, or
+ * none until the player accepts it. */
 export const stale = (build: Build | null | undefined) =>
-  build?.status.kind === "stale" || build?.status.kind === "refused";
+  build?.status.kind === "stale" ||
+  build?.status.kind === "refused" ||
+  build?.status.kind === "unaccepted";
 
 /** Why there's no game dump to read, or "" when there is one. */
 export function useNoDump(): string {

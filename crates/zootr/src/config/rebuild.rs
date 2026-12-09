@@ -12,6 +12,11 @@ use super::Target;
 /// folder.
 pub const MANIFEST: &str = "exefs_patches.txt";
 
+/// The file that marks a launcher profile: the folder holding a game's
+/// mods (`mods/`), settings and saves, which its launcher builds the
+/// mods' exefs patches into at play.
+pub const PROFILE: &str = "profile.json";
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Rebuild {
@@ -32,6 +37,19 @@ impl Target {
             Some(m) => Some(m),
             None => Some(self.mod_dir.parent()?.parent()?.join(MANIFEST)),
         }
+    }
+
+    /// The launcher profile `mod_dir` sits in: the folder two above it,
+    /// when it holds [`PROFILE`].
+    pub fn profile(&self) -> Option<&Path> {
+        let dir = self.mod_dir.parent()?.parent()?;
+        dir.join(PROFILE).is_file().then_some(dir)
+    }
+
+    /// Whether the game builds the exefs patch in: a `rebuild` table, or
+    /// a launcher profile, whose launcher rebuilds at play.
+    pub fn bakes(&self) -> bool {
+        self.rebuild.is_some() || self.profile().is_some()
     }
 
     /// Whether `other`, another target, plays the same build: the same
@@ -119,6 +137,27 @@ mod tests {
         t.mod_dir = "/".into();
         t.rebuild = None;
         assert_eq!(t.manifest(), None);
+    }
+
+    #[test]
+    fn a_mod_folder_in_a_launcher_profile_bakes() {
+        let dir = scratch::dir("zootr-rebuild-profile");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("mods/zootr")).unwrap();
+        let json = format!(
+            r#"{{"name": "FakeTarget", "app": "/a", "mod_dir": "{}"}}"#,
+            dir.join("mods/zootr").display()
+        );
+        let mut t = Target::import_at(&json, None).unwrap();
+        assert_eq!(t.profile(), None);
+        assert!(!t.bakes(), "a game folder with no profile and no rebuild");
+        std::fs::write(dir.join(PROFILE), "{}").unwrap();
+        assert_eq!(t.profile(), Some(&*dir));
+        assert!(t.bakes());
+        std::fs::remove_file(dir.join(PROFILE)).unwrap();
+        t.rebuild = Some(Rebuild::default());
+        assert!(t.bakes(), "a rebuild table");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -27,6 +27,7 @@ const BADGES: Record<
   stale: { label: "Needs a Rebuild", variant: "gold" },
   refused: { label: "Build Refused", variant: "danger" },
   unrecorded: { label: "Build Too Old", variant: "gold" },
+  unaccepted: { label: "Needs Your OK", variant: "gold" },
 };
 
 /** `text`, saying how to rebuild `byHand` before its details. */
@@ -50,7 +51,8 @@ export function BuildNote({ name }: { name: string }) {
   const running = useTargetRunning(name);
   if (!build) return null;
   const { label, variant } = BADGES[build.status.kind];
-  const byHand = stale(build) && !build.command;
+  const byHand =
+    stale(build) && build.status.kind !== "unaccepted" && !build.command;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">

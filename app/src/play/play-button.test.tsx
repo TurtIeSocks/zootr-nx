@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type Build, commands } from "@/bindings";
@@ -97,6 +98,24 @@ test("Play on a stale target asks first, and Play Anyway launches", async () => 
   fireEvent.click(screen.getByRole("button", { name: "Play Anyway" }));
   await waitFor(() => expect(launch).toHaveBeenCalledOnce());
   expect(screen.queryByText("Rebuild FakeOne first?")).toBeNull();
+});
+
+test("Play on a target that holds the patch until it's accepted says how, and plays", async () => {
+  const launch = launches();
+  built({
+    status: { kind: "unaccepted" },
+    text: "FakeOne won't run the randomizer's code until you accept it\n\nAccept it in the Mods tab.",
+    command: false,
+  });
+  show();
+  fireEvent.click(play());
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByText("Accept zootr in FakeOne?")).toBeTruthy();
+  expect(dialog.getByText(/Accept it in the Mods tab/)).toBeTruthy();
+  expect(dialog.queryByRole("button", { name: "Rebuild and Play" })).toBeNull();
+  expect(launch).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("button", { name: "Play" }));
+  await waitFor(() => expect(launch).toHaveBeenCalledOnce());
 });
 
 test("Rebuild and Play launches once the build is current", async () => {
