@@ -111,6 +111,16 @@ pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
         let [wave] = gifts::scene_marks(f, SARIA_WAVE).1[..] else {
             bail!("{BRIDGE} doesn't set {SARIA_WAVE}'s flag once");
         };
+        // The bridge's own Saria is created from its trigger's event bool,
+        // then warped beside Link with her fairy and Navi for the scenes:
+        // Link goes from his stop straight to the flags instead.
+        let staged = before_in_entry(f, wave, SARIA_STAGE);
+        let [stage] = staged[..] else {
+            bail!("{BRIDGE} doesn't call Saria to the bridge once");
+        };
+        for link in f.links_to(stage) {
+            f.link(link, Some(wave))?;
+        }
         let before = fades_before(f, wave);
         ensure!(!before.is_empty(), "{BRIDGE} never fades into the wave");
         for at in before {
@@ -130,12 +140,24 @@ pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 
 /// The fade-outs the entry that runs event `at` runs before it.
 fn fades_before(f: &Flowchart, at: u16) -> Vec<u16> {
+    before_in_entry(f, at, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
+}
+
+/// The bridge's call for its Saria: its trigger's event bool.
+const SARIA_STAGE: (&Name, &Name) = (
+    flow::EVENT_REQUEST_ACTOR,
+    flow::EVENT_TRIGGER_SET_EVENT_BOOL,
+);
+
+/// The events running `what` that the entry running event `at` runs
+/// before it.
+fn before_in_entry(f: &Flowchart, at: u16, what: (&Name, &Name)) -> Vec<u16> {
     let after = flows::reachable_from(f, Some(at));
     let runs = (f.entry_points.iter())
         .map(|e| flows::reachable_from(f, e.main))
         .find(|runs| runs.contains(&at))
         .unwrap_or_default();
-    flows::running(f, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
+    flows::running(f, what)
         .into_iter()
         .filter(|e| runs.contains(e) && !after.contains(e))
         .collect()
@@ -646,6 +668,22 @@ mod tests {
                 field::GAME_DATA_NAME
             )));
         }
+        // Saria is never called to the bridge: nothing on the way sets the
+        // trigger's bool that creates her, or warps anyone into place.
+        let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
+            .unwrap()
+            .unwrap();
+        let runs: Vec<u16> = (written.entry_points.iter())
+            .map(|e| flows::reachable_from(&written, e.main))
+            .find(|r| r.contains(&gifts::scene_marks(&written, SARIA_WAVE).1[0]))
+            .unwrap()
+            .into_iter()
+            .collect();
+        assert!(
+            !flows::running(&written, SARIA_STAGE)
+                .iter()
+                .any(|e| runs.contains(e))
+        );
         // Nothing fades the screen out into her wave or her gift any more.
         let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
             .unwrap()
