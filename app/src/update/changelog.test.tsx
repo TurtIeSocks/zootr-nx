@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useUpdate } from "@/stores/update";
-import { ChangelogButton } from "@/update/changelog";
+import { Changelog } from "@/update/changelog";
 import { PAGE } from "@/update/release";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
@@ -15,6 +15,16 @@ const releases = (top: number, n: number) =>
   }));
 
 const page = (list: unknown[]) => ({ ok: true, json: async () => list });
+
+const shown = (open: boolean) => (
+  <Changelog open={open} onOpenChange={() => {}} />
+);
+
+/** Renders the changelog closed, and returns what opens it. */
+function closed() {
+  const view = render(shown(false));
+  return () => view.rerender(shown(true));
+}
 
 beforeEach(() => {
   vi.stubEnv("VITE_UPDATE_REPO", "o/r");
@@ -35,9 +45,9 @@ test("the changelog fetches nothing until opened, then a page at a time", async 
       .mockResolvedValueOnce(page(releases(20, PAGE)))
       .mockResolvedValueOnce(page(releases(10, 2))),
   );
-  render(<ChangelogButton />);
+  const open = closed();
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+  open();
   expect(await screen.findByText("notes for 0.20.0")).toBeTruthy();
   expect(screen.getByText("Current Version")).toBeTruthy();
   // Only the newest opens, and the rest render their notes once opened.
@@ -58,8 +68,7 @@ test("a full page with a prerelease still offers older releases", async () => {
   const first = releases(20, PAGE);
   first[1] = { ...first[1], prerelease: true } as (typeof first)[number];
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(page(first)));
-  render(<ChangelogButton />);
-  fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+  closed()();
   expect(
     await screen.findByRole("button", { name: "Load Older Releases" }),
   ).toBeTruthy();
@@ -68,8 +77,7 @@ test("a full page with a prerelease still offers older releases", async () => {
 
 test("the changelog says when it can't reach GitHub", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-  render(<ChangelogButton />);
-  fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+  closed()();
   expect(await screen.findByText(/Couldn't reach GitHub/)).toBeTruthy();
 });
 
@@ -81,8 +89,7 @@ test("a failed fetch can be tried again", async () => {
       .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValueOnce(page(releases(20, 2))),
   );
-  render(<ChangelogButton />);
-  fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+  closed()();
   await screen.findByText(/Couldn't reach GitHub/);
   fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
   expect(await screen.findByText("notes for 0.20.0")).toBeTruthy();

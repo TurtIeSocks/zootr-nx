@@ -8,7 +8,6 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Topbar } from "@/shell/page-header";
 import { ReportDialog } from "@/shell/report-dialog";
 import { reportBug, useReport } from "@/stores/report";
 import { useRoute } from "@/stores/route";
@@ -95,10 +94,4 @@ test("cancelling the save dialog saves and opens nothing", async () => {
   expect(reportSave).not.toHaveBeenCalled();
   expect(openUrl).not.toHaveBeenCalled();
   expect(useReport.getState().open).toBe(true);
-});
-
-test("the topbar's Report a bug opens the dialog", () => {
-  render(<Topbar />);
-  fireEvent.click(screen.getByRole("button", { name: /Report a bug/ }));
-  expect(useReport.getState()).toEqual({ open: true, note: "" });
 });

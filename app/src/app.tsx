@@ -117,7 +117,7 @@ function Shell() {
   const scope = useMemo(() => scopeOf(run), [run]);
   // Outside a run Play is the page of playthroughs.
   const View = run === null && tab === "Play" ? PlaythroughsView : VIEWS[tab];
-  const where = useTrail().at(-1) ?? tab;
+  const where = useTrail().at(-1)?.label ?? tab;
   return (
     <ScopeContext.Provider value={scope}>
       <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">
