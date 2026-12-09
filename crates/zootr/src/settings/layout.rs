@@ -117,6 +117,11 @@ pub mod place {
         "Comfort",
         "Fewer stops, pop-ups and waits",
     );
+    pub const TIME_SAVERS: Place = rows(
+        group::ENHANCEMENTS,
+        "Time Savers",
+        "Minigame rewards on the first try",
+    );
     pub const GAMEPLAY: Place = rows(
         group::ENHANCEMENTS,
         "Gameplay",
@@ -146,7 +151,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 20] = [
+    pub const ALL: [Place; 21] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -162,6 +167,7 @@ pub mod place {
         ENEMIES,
         ENEMY_KINDS,
         COMFORT,
+        TIME_SAVERS,
         GAMEPLAY,
         CUTSCENES,
         CUTSCENE_AREAS,

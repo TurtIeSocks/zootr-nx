@@ -159,6 +159,8 @@ fn opening(
     if new_game.quiet_navi {
         navi::quiet(romfs, &mut rewrites)?;
     }
+    // Before the gifts, which rename the grants these rewire.
+    crate::time_savers::flows(romfs, &mut rewrites, &new_game.on)?;
     if new_game.bridge == Bridge::SixMedallions {
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
@@ -397,6 +399,7 @@ pub fn write_mod(
     if new_game.fast_fishing {
         crate::fishing::write_fast(&mut builder)?;
     }
+    crate::time_savers::write(romfs, &mut builder, &new_game.on)?;
     crate::menu_slots::write(&mut builder)?;
     crate::znx_menu::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;

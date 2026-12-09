@@ -6,7 +6,8 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    BOMBCHUS, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, PROGRESSIVE,
+    ANJU_ONE_CUCCO, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME,
+    DoorOfTime, EARLY_GRANNY, FAST_FISHING, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, PROGRESSIVE,
     QUIET_NAVI, SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, choice_id,
 };
 use crate::shuffle::Fixed;
@@ -72,6 +73,11 @@ pub fn randomizer() -> Settings {
         "clock",
         "no-tutorials",
         "no-pickup-texts",
+        FAST_FISHING,
+        FISHING_ANY_SIZE,
+        ANJU_ONE_CUCCO,
+        BOWLING_ALL_PRIZES,
+        MEMORY_GAME_ONE_ROUND,
     ]);
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
@@ -252,6 +258,19 @@ mod tests {
                     def.id
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_time_savers_are_on_in_the_randomizer_favorite_alone() {
+        let savers = (schema().into_iter())
+            .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
+            .map(|d| d.id);
+        let savers: Vec<String> = savers.collect();
+        assert!(savers.len() > 1, "{savers:?}");
+        for id in &savers {
+            assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
+            assert_eq!(vanilla_plus().get(id), None, "{id}");
         }
     }
 
