@@ -2,6 +2,8 @@
 //! stamp is the run's seed in the run's looks. A stamp no run matches is
 //! another seed's mod. A run that isn't playing reads its last save.
 
+use std::path::Path;
+
 use anyhow::Result;
 use ounce_formats::Save;
 
@@ -87,12 +89,28 @@ impl Runs {
         config: &Config,
         running: impl Fn(&Target) -> bool,
     ) -> Result<Vec<(Target, String)>> {
+        Ok((self.loaned(config)?.into_iter())
+            .filter(|(target, _)| running(target))
+            .map(|(target, run)| (target.clone(), run.id.clone()))
+            .collect())
+    }
+
+    /// The run whose save swap folder `folder` holds now: an edit there is
+    /// that run's, copied back to it with the folder ([`Runs::save_now`]).
+    pub fn lent_at(&self, config: &Config, folder: &Path) -> Result<Option<&Playthrough>> {
+        Ok((self.loaned(config)?.into_iter())
+            .find(|(target, _)| target.save_dir.as_deref() == Some(folder))
+            .map(|(_, run)| run))
+    }
+
+    /// Each swap target whose folder a filled loan lends to a run there
+    /// is, with that run.
+    fn loaned<'c>(&self, config: &'c Config) -> Result<Vec<(&'c Target, &Playthrough)>> {
         let loans = Loans::read(&self.dir)?;
         Ok((loans.all())
-            .filter(|(_, loan)| loan.filled && self.get(&loan.run).is_ok())
-            .filter_map(|(name, loan)| Some((find(config, name).ok()?, loan.run.clone())))
-            .filter(|(target, _)| !target.takes_save() && running(target))
-            .map(|(target, run)| (target.clone(), run))
+            .filter(|(_, loan)| loan.filled)
+            .filter_map(|(name, loan)| Some((find(config, name).ok()?, self.get(&loan.run).ok()?)))
+            .filter(|(target, _)| !target.takes_save())
             .collect())
     }
 
@@ -248,6 +266,23 @@ mod tests {
         assert!(
             gone.is_empty(),
             "a deleted run's folder is set aside, not watched"
+        );
+    }
+
+    #[test]
+    fn a_swap_folder_lent_to_a_run_holds_that_runs_save() {
+        use crate::playthroughs::swap::tests::{lend, new, setup};
+        let dir = scratch::dir("zootr-runs-lent-at");
+        let (config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        assert!(runs.lent_at(&config, &folder).unwrap().is_none());
+        lend(&mut runs, &config, &a).unwrap();
+        let held = runs.lent_at(&config, &folder).unwrap().map(|r| &r.id);
+        assert_eq!(held, Some(&a));
+        assert_eq!(runs.save_now(&config, &a).unwrap(), folder);
+        assert!(
+            runs.lent_at(&config, &dir).unwrap().is_none(),
+            "another folder"
         );
     }
 }
