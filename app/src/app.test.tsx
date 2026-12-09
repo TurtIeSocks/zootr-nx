@@ -546,7 +546,7 @@ test("the breadcrumb names the run, or Global outside one", async () => {
   render(<App />);
   const bar = async () => {
     await screen.findByRole("button", { name: "Search" });
-    return document.querySelector("main p")?.textContent;
+    return screen.getByRole("list", { name: "Breadcrumb" }).textContent;
   };
   expect(await bar()).toBe("PlaythroughsGanon's GauntletChecks");
   act(() =>

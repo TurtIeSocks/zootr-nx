@@ -24,6 +24,8 @@ interface Update {
   release: boolean;
   /** A nightly build, which hears only of newer nightlies. */
   nightly: boolean;
+  /** When GitHub last answered a check, in milliseconds, or null before. */
+  checked: number | null;
 }
 
 export const useUpdate = create<Update>()(
@@ -34,6 +36,7 @@ export const useUpdate = create<Update>()(
       commit: "",
       release: true,
       nightly: false,
+      checked: null,
     }),
   ),
 );
@@ -76,6 +79,7 @@ function newerOnly(latest: Release | null): Release | null {
 export async function checkNow(): Promise<Checked> {
   const found = await fetchLatest(askedRepo(), useUpdate.getState().nightly);
   if (!found) return "failed";
+  useUpdate.setPath("checked", Date.now());
   const latest = newerOnly(found);
   if (!latest) return "current";
   useUi.setPath("update.skipped", null);
@@ -95,7 +99,9 @@ async function check() {
     return;
   }
   const latest = await fetchLatest(from, useUpdate.getState().nightly);
-  if (asked === checks) useUpdate.setPath("latest", newerOnly(latest));
+  if (asked !== checks) return;
+  useUpdate.setPath("latest", newerOnly(latest));
+  if (latest) useUpdate.setPath("checked", Date.now());
 }
 
 /** Reads what this build is, which the sidebar always shows, then checks
