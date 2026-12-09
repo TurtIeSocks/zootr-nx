@@ -236,7 +236,8 @@ pub(super) struct Setters<'a, 'k> {
 
 impl<'k> Setters<'_, 'k> {
     /// The flag `name` and what sets it: the placements a graph names
-    /// (`setters`), or else those playing an event. Beating enemies or
+    /// (`setters`), or else those playing an event, and a song spot
+    /// beside a graph's setters that have no kind. Beating enemies or
     /// playing an event clears the setters' room.
     pub fn lock(
         &self,
@@ -247,12 +248,19 @@ impl<'k> Setters<'_, 'k> {
         let (level, graph, room) = (self.level, self.graph, self.room);
         let (kind_at, room_at) = (self.kind_at, self.room_at);
         let played = setters.is_empty();
+        // A graph's setters with no kind (an event proxy) pass on what an
+        // event asks: a song spot whose event sets the flag on its song
+        // joins them.
+        let kindless = !played
+            && (setters.iter()).all(|h| level.placement(*h).ok().and_then(kind_at).is_none());
         let mut songs = BTreeSet::new();
-        if played {
+        if played || kindless {
             let placed = self.flagmap.played_with(name).into_iter();
             for (h, song) in placed.filter(|(h, _)| level.placement(*h).is_ok()) {
-                setters.insert(h);
-                songs.insert(song);
+                if played || song.is_some() {
+                    setters.insert(h);
+                    songs.insert(song);
+                }
             }
         }
         // A song only when every setter's event waits on the one.
