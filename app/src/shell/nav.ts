@@ -4,8 +4,6 @@ import {
   Clock,
   FileText,
   Gamepad2,
-  Hammer,
-  Heart,
   LayoutGrid,
   Lightbulb,
   ListChecks,
@@ -25,8 +23,6 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-
-import type { PlayTab } from "@/stores/ui";
 
 /** The views that aren't settings. */
 export type Tab =
@@ -53,16 +49,6 @@ export const TOP_TABS: [Tab, LucideIcon][] = [
   ["Play", Gamepad2],
   ["Save", Save],
 ];
-
-/** A run's Play folders, in order: each one's label and icon. Build is a
- * standard run's seed and its settings. */
-export const PLAY_FOLDERS: Record<
-  Extract<PlayTab, "standard" | "favorites">,
-  { label: string; icon: LucideIcon }
-> = {
-  standard: { label: "Build", icon: Hammer },
-  favorites: { label: "Favorites", icon: Heart },
-};
 
 /** The run's views, under Tracker. */
 export const RUN_TABS: [Tab, LucideIcon][] = [

@@ -7,7 +7,6 @@ import { DUMP_GONE, NEED_DUMP, NEED_TARGET } from "@/lib/config";
 import type { Section, Tab } from "@/shell/nav";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
-import { type PlayTab, useUi } from "@/stores/ui";
 
 /** The main window's moments: what's open, and what was sent where. */
 interface Shell {
@@ -37,17 +36,15 @@ export function openSettings(section?: Section, run?: string | null) {
   });
 }
 
-/** A place in the app a link can open: a settings section, or a tab and,
- * on Play, one of its folders. `run` is the playthrough it opens in, the
+/** A place in the app a link can open: a settings section or a tab. `run` is the playthrough it opens in, the
  * current one unless said, or null for none. */
-export type Place = ({ section: Section } | { tab: Tab; folder?: PlayTab }) & {
+export type Place = ({ section: Section } | { tab: Tab }) & {
   run?: string | null;
 };
 
 /** Opens `place`, the way the sidebar does. */
 export function go(place: Place) {
   if ("section" in place) return openSettings(place.section, place.run);
-  if (place.folder) useUi.setPath("play.tab", place.folder);
   useRoute.setState({
     tab: place.tab,
     ...(place.run !== undefined && { run: place.run }),

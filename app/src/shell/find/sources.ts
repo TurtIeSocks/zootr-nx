@@ -23,7 +23,6 @@ import {
   groupIcon,
   type Mode,
   ownPane,
-  PLAY_FOLDERS,
   type Section,
   SIDEBAR,
   TAB_ICONS,
@@ -84,7 +83,7 @@ const said = (t: Topic) => t.body.join(" ");
 const samePlace = (a: Place, b: Place) =>
   "section" in a
     ? "section" in b && a.section === b.section
-    : "tab" in b && a.tab === b.tab && a.folder === b.folder;
+    : "tab" in b && a.tab === b.tab;
 
 /** The topics that sit on `place`. */
 const topicsAt = (place: Place) =>
@@ -119,12 +118,12 @@ function page(
 const trailOf = (b: Block) =>
   b.global ? ["Defaults"] : b.title && b.title !== "Tracker" ? [b.title] : [];
 
-/** Every page the sidebar shows in `mode`, in its order: inside a run, Play
- * and its folders, then the tabs, the own panes and the schema's groups. */
+/** Every page the sidebar shows in `mode`, in its order: inside a run, Play,
+ * then the tabs, the own panes and the schema's groups. */
 export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
   const inRun = mode !== "outside";
   const play = inRun
-    ? [page("Play", { tab: "Play" }, [], "Play", TAB_ICONS.Play), ...folders()]
+    ? [page("Play", { tab: "Play" }, [], "Play", TAB_ICONS.Play)]
     : [];
   return [...play, ...blockPages(groups, mode)];
 }
@@ -158,18 +157,6 @@ function blockPages(groups: string[], mode: Mode): Hit[] {
     });
   });
 }
-
-/** Play's folders, as pages. */
-const folders = () =>
-  Object.entries(PLAY_FOLDERS).map(([folder, { label, icon }]) =>
-    page(
-      `Play/${folder}`,
-      { tab: "Play", folder: folder as keyof typeof PLAY_FOLDERS },
-      ["Play"],
-      label,
-      icon,
-    ),
-  );
 
 /** Goes to `place`, then reveals the control `id`. */
 const goReveal = (place: Place, id: string) => () => {
@@ -298,7 +285,7 @@ export interface ActionState {
 /** Generate, Stop and Play: what the open playthrough can do, by its
  * state. */
 function runActions(s: ActionState, run: RunRow): Hit[] {
-  const toPlay = () => go({ tab: "Play", folder: "standard" });
+  const toPlay = () => go({ tab: "Play" });
   const waiting = s.generating
     ? "A seed is generating"
     : s.busy && "Waiting for the last action to finish";

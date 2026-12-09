@@ -1,9 +1,8 @@
-import { ChevronRight, Globe } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import type { HelpTopic } from "@/help/topics";
-import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { FindButton } from "@/shell/find/find-button";
 import { useTrail } from "@/shell/trail";
@@ -58,36 +57,25 @@ interface PageHeaderProps {
   title: string;
   /** A help bubble beside the title. */
   help?: HelpTopic;
-  /** The page sets a draft, so outside a run it sets the defaults for new
-   * playthroughs: marked with a globe and a line saying so. */
-  defaults?: boolean;
   description?: ReactNode;
   actions?: ReactNode;
 }
-
-/** The line under a Global page's title. */
-const GLOBAL_NOTE =
-  "Defaults for new playthroughs. Runs you've made keep their own.";
 
 /** A page's title, its one-line description and actions at the trailing
  * edge. */
 export function PageHeader({
   title,
   help,
-  defaults,
   description,
   actions,
 }: PageHeaderProps) {
-  const global = useScope() === "Global" && defaults;
   return (
     <header className="flex items-end justify-between gap-6 pt-2 pb-1">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          {global && <Globe aria-hidden className="size-5 text-ink-muted" />}
           <h1 className="type-display text-ink">{title}</h1>
           {help && <Help topic={help} />}
         </div>
-        {global && <p className={cn(noteClass, "mt-1")}>{GLOBAL_NOTE}</p>}
         {description && (
           <p className={cn(noteClass, "mt-1 max-w-[60ch]")}>{description}</p>
         )}
