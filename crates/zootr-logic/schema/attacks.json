@@ -481,7 +481,7 @@
                 "(bombs or goron-bracelet) and (melee or hammer)",
                 "mirror-shield",
                 "bow and adult-sword",
-                "longshot and adult-sword",
+                "longshot and (adult-sword or hammer)",
                 "adult-sword or explosives",
                 "bow and adult-sword",
                 "mirror-shield and adult-sword",

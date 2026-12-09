@@ -156,8 +156,9 @@ kill-koume-kotake = "mirror-shield"
 # Meg: an arrow finds the real one among her copies, a sword follows.
 kill-meg = "bow and adult-sword"
 
-# Morpha: the Longshot pulls its nucleus out of the water, a sword hits.
-kill-morpha = "longshot and adult-sword"
+# Morpha: the Longshot pulls its nucleus out of the water, a sword or the
+# Hammer hits (playtest 2026-12-09, the maintainer).
+kill-morpha = "longshot and (adult-sword or hammer)"
 
 # Nabooru's Iron Knuckle: a sword between its swings, or explosives.
 kill-nabooru = "adult-sword or explosives"
