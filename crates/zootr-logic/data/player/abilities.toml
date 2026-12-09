@@ -129,9 +129,9 @@ kill-barinade = "boomerang and melee"
 # Big Octo: the Boomerang stops it, a blade hits the weak spot on its back.
 kill-big-octo = "boomerang and melee"
 
-# Bongo Bongo: arrows stun its hands and hit its eye, seen with the Lens,
-# then a sword.
-kill-bongo-bongo = "bow and lens and adult-sword"
+# Bongo Bongo: arrows or the Hookshot stun its hands and its eye, seen
+# with the Lens, then a sword (playtest 2026-12-09, the maintainer).
+kill-bongo-bongo = "(bow or hookshot) and lens and adult-sword"
 
 # Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
 # Sword, and the Master Sword ends it.

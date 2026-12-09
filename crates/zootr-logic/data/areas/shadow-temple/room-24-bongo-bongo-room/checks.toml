@@ -1,4 +1,4 @@
-# Settled by game data and both references.
+# Settled by playtest, game data and both references.
 
 [[check]]
 hash = 17599164808183510748
@@ -6,5 +6,6 @@ name = "Shadow Temple B4 Bongo Bongo Heart"
 needs = "lens and adult-sword and (bow or hookshot)"
 why = "beating Bongo Bongo drops it: the Lens to see him, the Bow or Hookshot to stun his hands, a sword"
 evidence = [
+    "playtest 2026-12-09, the maintainer: the Hookshot stuns the eye, so Bongo Bongo falls and can be slashed",
     "both references: Archipelago (Kokiri Sword or is_adult) and (Hookshot or Bow or Slingshot) and Lens; Ship CanKillEnemy(RE_BONGO_BONGO); docs/research/ship-boss-logic.md row: lens and sword and (hookshot or bow or slingshot), adult only",
 ]
