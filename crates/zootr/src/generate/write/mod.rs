@@ -184,7 +184,7 @@ fn opening(
     }
     // Before the grants, so a starting wallet or rupees land in it.
     if new_game.shuffle_kokiri_wallet {
-        starter_bags::take_wallet(romfs, &mut rewrites)?;
+        starter_bags::take_wallet(romfs, &mut rewrites, new_game.start.rupees())?;
     }
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
