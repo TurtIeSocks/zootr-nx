@@ -16,14 +16,19 @@ use crate::platform::{Folder, user_dir};
 use crate::progress::Run;
 use crate::shuffle::Fixed;
 
+mod check;
+mod detect;
 mod draft;
 mod mods_root;
 mod preset;
 mod rebuild;
 mod settings_file;
 mod slots;
+mod socket_env;
 mod target;
 
+pub use check::{Finding, FindingMark};
+pub use detect::{Detected, Shape};
 pub use draft::Draft;
 pub use preset::home;
 pub use rebuild::Rebuild;

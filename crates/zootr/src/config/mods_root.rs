@@ -5,7 +5,7 @@
 use super::{Config, Target};
 
 /// The folder install makes inside the mods root.
-const SUBFOLDER: &str = "zootr";
+pub(super) const SUBFOLDER: &str = "zootr";
 
 impl Target {
     /// Moves `mod_dir` into a folder of its own when it's the game's mods

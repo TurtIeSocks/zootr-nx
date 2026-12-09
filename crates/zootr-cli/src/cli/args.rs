@@ -328,8 +328,8 @@ pub(super) enum Command {
     /// where the game keeps something. A game read directly only.
     #[command(subcommand)]
     Mem(MemCommand),
-    /// Add a target from a shared preset, or print one to share.
-    #[command(subcommand)]
+    /// Add a target from a shared preset, print one to share, or check one.
+    #[command(subcommand, visible_alias = "targets")]
     Target(TargetCommand),
     /// Dev panel requests for the running game, run by our hook on Link's
     /// next update.
@@ -497,6 +497,9 @@ pub(super) enum TargetCommand {
     /// patch in when it's built, then say whether its build has the
     /// installed patch.
     Rebuild { name: String },
+    /// Test each target's setup, or only NAME's, and say what's wrong:
+    /// its app, mod folder, save folder and patch list.
+    Check { name: Option<String> },
 }
 
 #[derive(Subcommand)]

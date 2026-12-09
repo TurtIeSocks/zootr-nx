@@ -58,6 +58,18 @@ const setConfig = vi.fn(async (_config?: FullConfig) => {
 
 const stopGenerate = vi.fn(async () => {});
 
+const checkTarget = vi.fn(async (_target: unknown) => ({
+  status: "ok",
+  data: [
+    { mark: "warn", text: "Can't find the app at /a" },
+    { mark: "pass", text: "The mod folder can be written" },
+    {
+      mark: "info",
+      text: "Playthroughs here share one save folder, swapped in and out",
+    },
+  ],
+}));
+
 vi.mock("@/bindings", () => ({
   commands: {
     stopGenerate: () => stopGenerate(),
@@ -65,6 +77,7 @@ vi.mock("@/bindings", () => ({
     exportTarget: (name: string) => exportTarget(name),
     saveTarget: (name: string, file: string) => saveTarget(name, file),
     readTargetFile: (file: string) => readTargetFile(file),
+    checkTarget: (t: unknown) => checkTarget(t),
     setConfig: (c: FullConfig) => setConfig(c),
     config: () => Promise.resolve({ status: "ok", data: saving.after }),
   },
@@ -430,4 +443,35 @@ test("the draft outlives the page, and its dot's source follows it", () => {
   fireEvent.click(button("Really discard?"));
   expect(nameField().value).toBe("FakeTarget");
   expect(edited.result.current).toBe(false);
+});
+
+test("Check lists what it found on the card's target, until the card changes", async () => {
+  show();
+  fireEvent.click(button("Check FakeTarget"));
+  const list = await screen.findByRole("list", { name: "Check" });
+  expect(checkTarget).toHaveBeenCalledWith(
+    expect.objectContaining({ name: "FakeTarget", app: "/a", mod_dir: "/m" }),
+  );
+  const rows = within(list).getAllByRole("listitem");
+  expect(rows.map((r) => r.textContent)).toEqual([
+    "⚠️Can't find the app at /a",
+    "✅The mod folder can be written",
+    "ℹ️Playthroughs here share one save folder, swapped in and out",
+  ]);
+  expect(
+    within(rows[0] as HTMLElement).getByRole("img", { name: "Warning" }),
+  ).toBeTruthy();
+  rename("FakeTarget edited");
+  expect(screen.queryByRole("list", { name: "Check" })).toBeNull();
+});
+
+test("Check tests an unsaved card's draft as it stands", async () => {
+  show();
+  fireEvent.click(button("Add a Target"));
+  fireEvent.click(button("Check New Target"));
+  await waitFor(() =>
+    expect(checkTarget).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "", app: "", mod_dir: "" }),
+    ),
+  );
 });

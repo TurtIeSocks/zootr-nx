@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { create } from "zustand";
-import type { Target } from "@/bindings";
+import type { Finding, Target } from "@/bindings";
 import { type Draft, isEdited, toDraft } from "@/settings/targets-draft";
 import { useConfig } from "@/stores/config";
 
@@ -9,6 +9,8 @@ import { useConfig } from "@/stores/config";
 export interface Card {
   key: number;
   draft: Draft;
+  /** What the last Check found, until the draft changes. */
+  findings?: Finding[];
 }
 
 let lastKey = 0;
