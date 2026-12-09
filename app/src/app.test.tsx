@@ -215,7 +215,16 @@ const titles = () =>
 const GROUPS = ["General", "Cutscenes"];
 const COSMETICS = ["Colors", "Audio"];
 
-test("outside a run the sidebar has the Playthroughs page, the Global defaults and the app", () => {
+/** The sidebar's items in order, its hairlines marked, then the group
+ * titles. Reads the nav and nothing of the foot. */
+const order = () =>
+  [
+    ...screen
+      .getByRole("navigation")
+      .querySelectorAll("button, hr, .type-overline"),
+  ].map((el) => (el.tagName === "HR" ? "---" : el.textContent));
+
+test("outside a run the sidebar has the Playthroughs page, one Defaults group and the app", () => {
   sidebar();
   expect(labels()).toEqual([
     "Playthroughs",
@@ -227,49 +236,88 @@ test("outside a run the sidebar has the Playthroughs page, the Global defaults a
     "Targets",
     "Logs",
   ]);
-  expect(titles()).toEqual(["Global Randomizer", "Global Cosmetics", "App"]);
+  expect(titles()).toEqual(["Defaults", "App"]);
   expect(item(/^Playthroughs/).getAttribute("aria-current")).toBe("page");
 });
 
-test("a run not started lists its settings, with the run's header above", () => {
+test("Defaults' hairline sits between the randomizer pages and Colors", () => {
+  sidebar();
+  const all = order();
+  expect(all.slice(all.indexOf("Mods"), all.indexOf("Audio") + 1)).toEqual([
+    "Mods",
+    "---",
+    "Colors",
+    "Audio",
+  ]);
+});
+
+test("a run not started lists its settings, with the run as the way to Play", () => {
   sidebar(run("ready", { name: "Ganon's Gauntlet" }));
   expect(labels()).toEqual([
     "Playthroughs",
-    "Play",
+    "Ganon's GauntletReady to play · Emu 1.1.1",
     ...GROUPS,
     "Plando",
     "Mods",
     ...COSMETICS,
     "Logs",
   ]);
-  expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
-  expect(screen.getByText("Ganon's Gauntlet")).toBeTruthy();
-  expect(screen.getByText("Emu 1.1.1 · Ready to play")).toBeTruthy();
+  expect(titles()).toEqual(["Settings", "Cosmetics"]);
+  // The way back is first, and the run's item has no separate Play beside it.
+  expect(nav().queryByRole("button", { name: /^Play$/ })).toBeNull();
+  expect(labels().at(-1)).toBe("Logs");
 });
 
-test("a run not started and with no seed says Not generated yet, with no version", () => {
+test("the run's item is current on Play, and only there", () => {
+  sidebar(run("ready", { name: "Ganon's Gauntlet" }));
+  const runItem = item(/^Ganon's Gauntlet/);
+  expect(runItem.getAttribute("aria-current")).toBe("page");
+  act(() =>
+    useRoute.setState({
+      ...ROUTE,
+      tab: "Settings",
+      section: "General",
+      run: "fake-run",
+    }),
+  );
+  expect(runItem.getAttribute("aria-current")).toBeNull();
+  fireEvent.click(runItem);
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "fake-run" });
+  expect(runItem.getAttribute("aria-current")).toBe("page");
+});
+
+test("a run with no seed says Not generated yet, with no version", () => {
   sidebar(run("new"));
-  expect(screen.getByText("Emu · Not generated yet")).toBeTruthy();
+  expect(screen.getByText("Not generated yet · Emu")).toBeTruthy();
+});
+
+test("the target is said once: a name that carries the version stands alone", () => {
+  const row = run("ready", { target: "Native 1.1.1" });
+  sidebar(row);
+  expect(screen.getByText("Ready to play · Native 1.1.1")).toBeTruthy();
 });
 
 test("an AP run not started drops the groups and Plando, and keeps Mods", () => {
-  sidebar(run("new", { kind: { type: "ap", file: "/a.apznx" } }));
-  expect(labels()).toEqual([
-    "Playthroughs",
-    "Play",
+  sidebar(
+    run("new", { name: "Slot run", kind: { type: "ap", file: "/a.apznx" } }),
+  );
+  expect(labels().slice(1)).toEqual([
+    "Slot runNot generated yet · Emu",
     "Mods",
     ...COSMETICS,
     "Logs",
   ]);
-  expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
+  expect(titles()).toEqual(["Settings", "Cosmetics"]);
 });
 
-test("a run started drops Randomizer, and adds the Save Editor and This Run", () => {
+test("a run started has the Save Editor, the Tracker and Cosmetics, Logs last", () => {
   const played = Math.floor(Date.now() / 1000) - 2 * 3600;
-  sidebar(run("started", { started: played, played }));
+  sidebar(
+    run("started", { started: played, played, name: "Ganon's Gauntlet" }),
+  );
   expect(labels()).toEqual([
     "Playthroughs",
-    "Play",
+    "Ganon's GauntletIn progress · played 2h ago",
     "Save Editor",
     "Checks",
     "Map",
@@ -280,8 +328,7 @@ test("a run started drops Randomizer, and adds the Save Editor and This Run", ()
     ...COSMETICS,
     "Logs",
   ]);
-  expect(titles()).toEqual(["This Run", "Cosmetics"]);
-  expect(screen.getByText("Emu 1.1.1 · Played 2h ago")).toBeTruthy();
+  expect(titles()).toEqual(["Tracker", "Cosmetics"]);
 });
 
 test("the header's way back opens the Playthroughs page", () => {
@@ -386,8 +433,17 @@ test("each schema group is an item, marked when it holds changes", () => {
   });
 });
 
-test("the defaults for new runs have no changes to mark", () => {
+test("the defaults mark a group changed from the base game", () => {
   sidebar();
+  // Nothing differs from the base game yet.
+  expect(within(item(/^General/)).queryByLabelText("changed")).toBeNull();
+  act(() => useConfig.setPath("config.settings", { "fake-speed": true }));
+  expect(within(item(/^General/)).getByLabelText("changed")).toBeTruthy();
+  expect(within(item(/^Cutscenes/)).queryByLabelText("changed")).toBeNull();
+});
+
+test("a run with no seed marks nothing, whatever it changed from the base game", () => {
+  sidebar(run("new"));
   expect(within(item(/^General/)).queryByLabelText("changed")).toBeNull();
 });
 
@@ -540,7 +596,7 @@ test("a started run refuses the Randomizer pages: a saved route to one lands on 
   expect(nav().queryByRole("button", { name: /^General/ })).toBeNull();
 });
 
-test("the breadcrumb names the run, or Global outside one", async () => {
+test("the breadcrumb names the run, or Defaults outside one", async () => {
   backend.runs = [run("started", { name: "Ganon's Gauntlet" })];
   open(run("started", { name: "Ganon's Gauntlet" }), "Checks");
   render(<App />);
@@ -552,5 +608,5 @@ test("the breadcrumb names the run, or Global outside one", async () => {
   act(() =>
     useRoute.setState({ ...ROUTE, tab: "Settings", section: "General" }),
   );
-  expect(await bar()).toBe("GlobalGeneral");
+  expect(await bar()).toBe("DefaultsGeneral");
 });

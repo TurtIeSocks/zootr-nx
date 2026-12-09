@@ -114,18 +114,27 @@ function page(
   });
 }
 
-/** What leads a page's trail in a block: Global for the defaults' blocks,
+/** What leads a page's trail in a block: Defaults for the defaults' block,
  * the block's own title for the rest, nothing for the run's views. */
 const trailOf = (b: Block) =>
-  b.global ? ["Global"] : b.title && b.title !== "This Run" ? [b.title] : [];
+  b.global ? ["Defaults"] : b.title && b.title !== "Tracker" ? [b.title] : [];
 
-/** Every page the sidebar shows in `mode`, in its order: the tabs and, after
- * Play inside a run, its folders, the own panes and the schema's groups. */
+/** Every page the sidebar shows in `mode`, in its order: inside a run, Play
+ * and its folders, then the tabs, the own panes and the schema's groups. */
 export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
   const inRun = mode !== "outside";
+  const play = inRun
+    ? [page("Play", { tab: "Play" }, [], "Play", TAB_ICONS.Play), ...folders()]
+    : [];
+  return [...play, ...blockPages(groups, mode)];
+}
+
+/** The pages of `mode`'s blocks. */
+function blockPages(groups: string[], mode: Mode): Hit[] {
   return SIDEBAR[mode].flatMap((block) => {
     const trail = trailOf(block);
     return block.entries.flatMap((entry): Hit[] => {
+      if (entry === "hairline") return [];
       if (entry === "groups")
         return groups.map((g) =>
           page(
@@ -140,14 +149,7 @@ export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
       if ("tab" in entry) {
         const { tab } = entry;
         const label = entry.label ?? tabLabel(tab);
-        const hit = page(
-          tab,
-          { tab },
-          trail,
-          label,
-          entry.icon ?? TAB_ICONS[tab],
-        );
-        return tab === "Play" && inRun ? [hit, ...folders()] : [hit];
+        return [page(tab, { tab }, trail, label, entry.icon ?? TAB_ICONS[tab])];
       }
       const pane = ownPane(entry.section);
       if (!pane) return [];
@@ -196,7 +198,7 @@ export function settings(
         hit({
           group: "settings",
           key: d.id,
-          trail: [mode === "outside" ? "Global" : "Randomizer", d.group],
+          trail: [mode === "outside" ? "Defaults" : "Settings", d.group],
           title: d.label,
           icon: groupIcon(d.group),
           body: untested(d.description)[1],
@@ -218,7 +220,7 @@ export function settings(
       hit({
         group: "settings",
         key: f.id,
-        trail: [mode === "outside" ? "Global" : "Randomizer", "Mods"],
+        trail: [mode === "outside" ? "Defaults" : "Settings", "Mods"],
         title: f.label,
         icon: icon("mods"),
         body: f.description,

@@ -1,19 +1,14 @@
 import { ArrowLeft } from "lucide-react";
 import type { RunRow } from "@/bindings";
-import { ago } from "@/lib/format";
-import { isPlaying, STATE_LABELS, versionOf } from "@/lib/runs";
+import { RunMark } from "@/components/run-mark";
+import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
+import { cn } from "@/lib/utils";
 import { Ping } from "@/shell/status-pill";
+import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { go } from "@/stores/shell";
-
-/** A run's state for its header: "Ready", or "Played 2h ago". */
-function stateText(row: RunRow) {
-  const { played } = row.run;
-  return row.state === "started" && played
-    ? `Played ${ago(played * 1000)}`
-    : STATE_LABELS[row.state];
-}
 
 /** A pulsing dot while the run's game plays. */
 function PlayingDot() {
@@ -28,20 +23,68 @@ function PlayingDot() {
   );
 }
 
+/** The target's name with its version, said once: a name that already
+ * carries the version stands alone. */
+const targetLabel = (name: string, version: string | undefined) =>
+  version && !name.includes(version) ? `${name} ${version}` : name;
+
+/** What a run's item says under its name: its state, then how long since it
+ * was played once started, else its target. */
+function lineOf(row: RunRow, version: string | undefined) {
+  const target = targetLabel(row.run.target, version);
+  const played = row.state === "started" ? playedAgo(row) : undefined;
+  return [STATE_LABELS[row.state], played ?? target].join(" · ");
+}
+
+/** The run as one nav item: its mark, name and line, current while its Play
+ * page shows. It is the way to Play. */
+function RunNav({ row }: { row: RunRow }) {
+  const [targets] = useConfig.usePath("config.targets");
+  const [status] = useSeeds.usePath("status.targets");
+  const [tab] = useRoute.usePath("tab");
+  const [seed] = useChecks.usePath("id");
+  const [found] = useChecks.usePath("done");
+  const [total] = useChecks.usePath("total");
+  // Only the run the tracker follows has its checks read so far.
+  const progress =
+    row.seed && seed === row.seed.id ? { found, total } : undefined;
+  const current = tab === "Play";
+  return (
+    <button
+      type="button"
+      aria-current={current ? "page" : undefined}
+      onClick={() => go({ tab: "Play" })}
+      className={cn(
+        "flex w-full cursor-pointer items-center gap-2.5 rounded-md p-2 text-left text-ink transition-colors duration-(--duration-fast) ease-out hover:bg-sidebar-hover",
+        current &&
+          "bg-surface shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] hover:bg-surface",
+      )}
+    >
+      <RunMark state={row.state} progress={progress} size="sm" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-sm leading-[19px]">
+          {row.run.name}
+        </span>
+        <span className="mt-px block truncate text-ink-faint text-xs leading-4">
+          {lineOf(row, versionOf(row, targets))}
+        </span>
+      </span>
+      {isPlaying(row, status) && <PlayingDot />}
+    </button>
+  );
+}
+
 /** Props for {@link RunHeader}. */
 interface RunHeaderProps {
   /** The run's row, once read. */
   row: RunRow | undefined;
 }
 
-/** The top of the sidebar inside a run: the way back to Playthroughs, the
- * run's name, and its target, version and state. */
+/** The top of the sidebar inside a run: the way back to Playthroughs, then
+ * the run itself, which is the nav item for Play. */
 export function RunHeader({ row }: RunHeaderProps) {
-  const [targets] = useConfig.usePath("config.targets");
-  const [status] = useSeeds.usePath("status.targets");
-  const version = row && versionOf(row, targets);
   return (
-    <div className="mb-4 flex flex-col gap-4">
+    <div className="mb-4 flex flex-col gap-2">
       <button
         type="button"
         onClick={() => go({ tab: "Play", run: null })}
@@ -50,21 +93,7 @@ export function RunHeader({ row }: RunHeaderProps) {
         <ArrowLeft aria-hidden />
         Playthroughs
       </button>
-      {row && (
-        <div className="px-2">
-          <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate font-semibold text-[15px] text-ink">
-              {row.run.name}
-            </p>
-            {isPlaying(row, status) && <PlayingDot />}
-          </div>
-          <p className="truncate text-ink-muted text-xs">
-            {[`${row.run.target} ${version ?? ""}`.trim(), stateText(row)].join(
-              " · ",
-            )}
-          </p>
-        </div>
-      )}
+      {row && <RunNav row={row} />}
     </div>
   );
 }
