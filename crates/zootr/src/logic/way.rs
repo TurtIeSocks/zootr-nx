@@ -1,5 +1,6 @@
-//! A check's way for the check panel: from the start, the fewest steps Link
-//! can't pass yet, then the fewest steps.
+//! A check's way for the check panel: from the start, or inside the
+//! check's area from its ways in, the fewest steps Link can't pass yet,
+//! then the fewest steps.
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -15,13 +16,51 @@ impl World {
     /// he can't pass yet wins, then the shortest. `None` when nothing could
     /// ever open one.
     pub fn way(&self, have: &Have, hash: u64) -> Option<(usize, Vec<usize>)> {
+        self.search(have, hash, &[(self.start, 0)], &|_| true)
+    }
+
+    /// [`World::way`] inside the places `inside` keeps (the check's area),
+    /// from each of its ways in: the places an edge from outside it or a
+    /// warp lands at, and the start when it's inside. A way in Link
+    /// doesn't reach (`seen`) weighs as a step he can't pass yet. Only
+    /// edges with both ends inside count, so no warp is ever a step.
+    pub fn way_in(
+        &self,
+        have: &Have,
+        hash: u64,
+        inside: &dyn Fn(usize) -> bool,
+        seen: &[bool],
+    ) -> Option<(usize, Vec<usize>)> {
+        let mut doors: Vec<usize> = (self.edges.iter())
+            .filter(|e| inside(e.to) && e.from.is_none_or(|f| !inside(f)))
+            .map(|e| e.to)
+            .chain(Some(self.start).filter(|&s| inside(s)))
+            .collect();
+        doors.sort_unstable();
+        doors.dedup();
+        let from: Vec<(usize, u32)> = (doors.into_iter())
+            .map(|p| (p, if seen[p] { 0 } else { LACKING }))
+            .collect();
+        let within = |e: &Edge| e.from.is_some_and(|f| inside(f)) && inside(e.to);
+        self.search(have, hash, &from, &within)
+    }
+
+    /// The cheapest way to the check `hash` from the places `from`, each
+    /// with its cost to start at, taking only the edges `takes` keeps.
+    fn search(
+        &self,
+        have: &Have,
+        hash: u64,
+        from: &[(usize, u32)],
+        takes: &dyn Fn(&Edge) -> bool,
+    ) -> Option<(usize, Vec<usize>)> {
         let weight = |need: &Need, era: Era| match need.met(have, era) {
             true => Some(1),
             false => need.ever(era).then_some(LACKING),
         };
         let mut out: Vec<Vec<usize>> = vec![Vec::new(); self.places.len()];
         let mut warps: [Vec<usize>; 2] = [Vec::new(), Vec::new()];
-        for (i, e) in self.edges.iter().enumerate() {
+        for (i, e) in self.edges.iter().enumerate().filter(|(_, e)| takes(e)) {
             match e.from {
                 Some(from) => out[from].push(i),
                 None => warps[self.places[e.to].1 as usize].push(i),
@@ -29,8 +68,13 @@ impl World {
         }
         let mut cost = vec![u32::MAX; self.places.len()];
         let mut via: Vec<Option<usize>> = vec![None; self.places.len()];
-        let mut todo = BinaryHeap::from([Reverse((0, self.start))]);
-        cost[self.start] = 0;
+        let mut todo = BinaryHeap::new();
+        for &(p, c) in from {
+            if c < cost[p] {
+                cost[p] = c;
+                todo.push(Reverse((c, p)));
+            }
+        }
         while let Some(Reverse((c, p))) = todo.pop() {
             if c > cost[p] {
                 continue;
@@ -133,6 +177,42 @@ mod tests {
             Some((0, vec![3])),
             "the shortcut, once open"
         );
+    }
+
+    /// The last two places as the check's area.
+    fn area(p: usize) -> bool {
+        p >= 2
+    }
+
+    #[test]
+    fn a_way_in_an_area_starts_at_a_door_link_reaches_and_stays_inside() {
+        let world = world();
+        // The shortcut's door at 3 is one he doesn't reach yet.
+        let seen = [true, true, true, false];
+        assert_eq!(
+            world.way_in(&Have::default(), 1, &area, &seen),
+            Some((0, vec![2])),
+            "from the door at 2, not the start"
+        );
+        assert_eq!(
+            world.way_in(&Have::default(), 1, &area, &[true; 4]),
+            Some((0, vec![])),
+            "the shortcut's door, once he reaches it"
+        );
+    }
+
+    #[test]
+    fn a_warp_into_an_area_is_a_door_never_a_step() {
+        let mut world = world();
+        world.edges[2].need = item(A);
+        world.edges.push(Edge {
+            from: None,
+            to: 3,
+            need: Need::Always,
+            words: None,
+        });
+        let way = world.way_in(&Have::default(), 1, &area, &[true; 4]);
+        assert_eq!(way, Some((0, vec![])), "it lands at the check");
     }
 
     #[test]
