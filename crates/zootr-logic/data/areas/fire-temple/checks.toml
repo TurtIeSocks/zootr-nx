@@ -9,7 +9,7 @@ hash = 15655385584089977863
 name = "Fire Temple 1F Volvagia"
 place = "volvagia-room"
 era = "adult"
-needs = "always"
+needs = "kill-volvagia"
 
 # Fire Temple. OoTR's name wherever the remake keeps the spot: matched
 # by each check's room, its rule, the item the vanilla game puts there

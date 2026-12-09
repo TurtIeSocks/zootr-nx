@@ -3,9 +3,8 @@
 [[check]]
 hash = 9478330070473364248
 name = "Fire Temple 1F Volvagia Heart"
-needs = "hammer"
+needs = "kill-volvagia"
 why = "beating Volvagia drops it: the hammer strikes her when she surfaces"
 evidence = [
-    "the boss door's rule in exits.toml: hammer, goron-tunic, goron-bracelet and explosives",
     "both references: Volvagia Boss Room needs can_use(Megaton Hammer) (Archipelago), Ship the same",
 ]
