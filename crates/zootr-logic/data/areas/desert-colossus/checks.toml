@@ -107,9 +107,10 @@ hash = 2490063409521505179
 # them, but they belong to the temple: OoTR's names, with no floor, as the
 # dungeon map doesn't show them (maintainer, 2026-11-25).
 name = "Spirit Temple Silver Gauntlets Chest"
-needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or smash))"
-why = "the hand rule from before the area went live, laid over derive's"
+needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or smash)) or (silver-gauntlets and goron-bracelet and explosives)"
+why = "the hand rule from before the area went live, laid over derive's, or the Mirror Shield hand's route: from that hand Link walks off the ledge and across to this one"
 guess = true
+evidence = ["playtest 2026-12-08, the maintainer: from the Mirror Shield hand Link walks off the ledge to the Silver Gauntlets hand, no jump needed on the right line"]
 
 # The left hand, by the left Iron Knuckle's hall on the adult side.
 [[check]]

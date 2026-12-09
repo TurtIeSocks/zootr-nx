@@ -77,6 +77,7 @@ deku-tree	room-09-scrub-puzzle: check 2222711177065858733	stricter	hazards
 deku-tree	room-09-scrub-puzzle: check 729508615351641392	stricter	hazards
 deku-tree	room-09-scrub-puzzle: flag #d2f46f66	match	-
 deku-tree	room-10-gohma-room: check 17948245526767051747	looser	enemies
+desert-colossus	map-adult: link from h to 1d by Drop	match	-
 dodongos-cavern	room-01-main-hall: check 7524527082521156886	match	-
 dodongos-cavern	room-01-main-hall: link from b to 10b by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link from b to 12 by Jump	looser	flags
