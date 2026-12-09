@@ -62,7 +62,7 @@ test("an Archipelago run generates from its file, with no seed to type", async (
 test("a started Archipelago run shows its room, and has no Reroll", () => {
   showRun(ap("started"));
   expect(screen.getByLabelText("Server")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Reroll" })).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Save to Favorites" }),
@@ -77,10 +77,10 @@ test("only an Archipelago run listens to the client", () => {
   expect(init).toHaveBeenCalledOnce();
 });
 
-test("a standard run shows its card above its folders", () => {
+test("a standard run shows its card above its Settings section", () => {
   showRun(runRow({ target: TARGET.name }));
   const page = screen.getByRole("heading", { name: "FakeRun" });
-  const folders = screen.getByRole("tab", { name: /^Build/ });
+  const folders = screen.getByRole("region", { name: "Settings" });
   expect(
     page.compareDocumentPosition(folders) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();

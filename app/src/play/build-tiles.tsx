@@ -1,4 +1,11 @@
-import { ChevronRight, type LucideIcon, Package, Pin } from "lucide-react";
+import {
+  ChevronRight,
+  type LucideIcon,
+  Music,
+  Package,
+  Palette,
+  Pin,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Tip } from "@/components/tip";
 import { ChangedDot } from "@/components/ui/badge";
@@ -30,8 +37,10 @@ interface TilesProps {
   /** What the chips are marked against, or null for no marks. */
   base: Settings | null;
   plando: ExtraView | null;
-  /** The mods' tile, for a view that shows them. */
-  mods?: ExtraView;
+  mods: ExtraView;
+  /** The cosmetics' tiles, each null at its defaults. */
+  colors: ExtraView | null;
+  audio: ExtraView | null;
   /** The tiles open in place and link nowhere: a started run's, whose
    * settings can't change. */
   expanded?: boolean;
@@ -59,12 +68,15 @@ interface TileView {
 const extraChips = (view: ExtraView): MarkedChip[] =>
   view.chips.map((label) => ({ id: label, label }));
 
-/** A tile per settings group, in schema order, then the extras. */
+/** A tile per settings group, in schema order, then Plando and Mods, then
+ * the cosmetics under their label: the sidebar's order. */
 export function Tiles({
   settings,
   base,
   plando,
   mods,
+  colors,
+  audio,
   expanded = false,
   defaults = false,
   query = "",
@@ -98,18 +110,33 @@ export function Tiles({
       empty: "Defaults",
     };
   });
-  const extras: TileView[] = [
-    { name: "Plando", section: "plando", icon: Pin, view: plando },
-    ...(mods ? [{ name: "Mods", icon: Package, view: mods }] : []),
-  ].map(({ name, section, icon, view }) => ({
+  const extra = (
+    name: string,
+    section: Section,
+    icon: LucideIcon,
+    view: ExtraView | null,
+    off: { meta?: string; empty?: string },
+  ): TileView => ({
     key: name,
     icon,
     name,
-    meta: view?.meta ?? "Off",
+    meta: view?.meta ?? off.meta,
     section,
-    off: !view,
+    off: !view && off.meta !== undefined,
     chips: keep(name, view ? extraChips(view) : []),
-  }));
+    empty: off.empty,
+  });
+  const extras = [
+    extra("Plando", "plando", Pin, plando, {
+      meta: "Off",
+      empty: "Nothing pinned",
+    }),
+    extra("Mods", "mods", Package, mods, {}),
+  ];
+  const cosmetics = [
+    extra("Colors", "colors", Palette, colors, { empty: "Defaults" }),
+    extra("Audio", "audio", Music, audio, { empty: "Defaults" }),
+  ];
   const drawn = (list: TileView[]) =>
     list
       .filter((t) => !searching || t.chips.length > 0)
@@ -125,11 +152,14 @@ export function Tiles({
           }
         />
       ));
+  const looks = drawn(cosmetics);
   return (
     <div className="grid grid-cols-3 gap-2">
-      {drawn(tiles)}
-      <p className="type-overline col-span-full mt-2">Extras</p>
-      {drawn(extras)}
+      {drawn([...tiles, ...extras])}
+      {looks.length > 0 && (
+        <p className="type-overline col-span-full mt-2">Cosmetics</p>
+      )}
+      {looks}
     </div>
   );
 }

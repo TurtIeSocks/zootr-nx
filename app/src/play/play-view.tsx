@@ -3,7 +3,8 @@ import type { RunRow } from "@/bindings";
 import { RoomCard, SlotCard } from "@/play/archipelago-panel";
 import { RerollCard } from "@/play/reroll-card";
 import { RunHero } from "@/play/run-hero";
-import { RunTabs, StartedTabs } from "@/play/run-tabs";
+import { RunSettings } from "@/play/run-settings";
+import { StartedTabs } from "@/play/run-tabs";
 import { Page } from "@/shell/page-header";
 import { init } from "@/stores/ap";
 import { useRoute } from "@/stores/route";
@@ -21,7 +22,7 @@ function Below({ row }: { row: RunRow }) {
       <RerollCard row={row} />
     </>
   ) : (
-    <RunTabs row={row} />
+    <RunSettings row={row} />
   );
 }
 

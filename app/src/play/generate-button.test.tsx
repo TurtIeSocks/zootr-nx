@@ -8,11 +8,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type StepEvent } from "@/bindings";
-import { digits, generateKey } from "@/play/generate";
+import { digits } from "@/play/generate";
 import { GenerateButton } from "@/play/generate-button";
-import { useRoute } from "@/stores/route";
 import { stepped, useSeeds } from "@/stores/seeds";
-import { useUi } from "@/stores/ui";
 import { runRow } from "@/test/fixtures";
 
 beforeEach(() => {
@@ -44,7 +42,7 @@ const spyGenerate = () =>
     .spyOn(commands, "runGenerate")
     .mockResolvedValue({ status: "error", error: "FakeStop" });
 
-test("Generate builds the run's seed, from the digits typed or a random one", async () => {
+test("Generate builds the run's seed, a random one", async () => {
   const generate = spyGenerate();
   render(<GenerateButton row={row} />);
   fireEvent.click(button("Generate"));
@@ -55,44 +53,19 @@ test("Generate builds the run's seed, from the digits typed or a random one", as
       expect.anything(),
     ),
   );
-  await waitFor(() => expect(useSeeds.getState().busy).toBe(false));
-  useUi.setPath("newSeed.seed", "42");
-  fireEvent.click(button("Generate"));
-  await waitFor(() =>
-    expect(generate).toHaveBeenLastCalledWith(
-      "fake-run",
-      "42",
-      expect.anything(),
-    ),
-  );
 });
 
-test("a share code is no seed: a run builds with its own settings", () => {
+test("a share code is no seed number: it has a dialog of its own", () => {
   expect(digits("ZR1-abc123")).toBe("");
   expect(digits("4 2x")).toBe("42");
 });
 
-test("a run with a seed already says Generate Again", () => {
+test("a run with a seed already says Generate again, with no menu", () => {
   render(<GenerateButton row={row} again />);
-  expect(button("Generate Again")).toBeTruthy();
-});
-
-test("⌘↵ generates the open run's seed, and Enter alone does nothing", async () => {
-  const generate = spyGenerate();
-  useRoute.setState({ run: "fake-run" });
-  render(
-    // biome-ignore lint/a11y/noStaticElementInteractions: the folder's keys
-    <div onKeyDown={generateKey}>
-      <input aria-label="Seed" />
-    </div>,
-  );
-  const seed = screen.getByRole("textbox", { name: "Seed" });
-  fireEvent.keyDown(seed, { key: "Enter" });
-  expect(generate).not.toHaveBeenCalled();
-  fireEvent.keyDown(seed, { key: "Enter", metaKey: true });
-  await waitFor(() =>
-    expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
-  );
+  expect(button("Generate again")).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "More ways to generate" }),
+  ).toBeNull();
 });
 
 test("a blocked Generate stays hoverable, says why, and generates nothing", () => {

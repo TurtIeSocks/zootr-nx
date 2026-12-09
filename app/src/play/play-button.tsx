@@ -4,8 +4,10 @@ import type { RunRow } from "@/bindings";
 import { WhyButton } from "@/components/why-button";
 import { playBlocked } from "@/lib/config";
 import { useRequest } from "@/lib/request";
+import { PendingDialog } from "@/play/pending-dialog";
 import { RebuildDialog } from "@/play/rebuild-dialog";
-import { launchRun } from "@/stores/run-play";
+import { useRunDrift } from "@/play/run-drift";
+import { generateRun, launchRun } from "@/stores/run-play";
 import {
   rebuild,
   stale,
@@ -22,8 +24,9 @@ interface PlayButtonProps {
   label?: string;
 }
 
-/** Launches the run on its target. A game whose build lacks the installed
- * hook patch asks first. Runs in the request around it, which tells it
+/** Launches the run on its target. A ready run whose settings changed
+ * since its seed asks first, and so does a game whose build lacks the
+ * installed hook patch. Runs in the request around it, which tells it
  * apart from another job. */
 export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
   const { id, target: name } = row.run;
@@ -32,7 +35,11 @@ export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
   const running = useTargetRunning(name);
   const [busy] = useSeeds.usePath("busy");
   const [asking, setAsking] = useState<string>();
+  const [pending, setPending] = useState<number>();
+  const drift = useRunDrift(row);
+  const changes = drift.changes.length + drift.panes.length;
   const start = () => play.run(() => launchRun(id));
+  const launch = () => (stale(build) ? setAsking(name) : start());
   const why = playBlocked(name, running);
   return (
     <>
@@ -41,11 +48,19 @@ export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
         disabled={busy || play.busy}
         why={why}
         onWhy={() => fix(why)}
-        onClick={() => (stale(build) ? setAsking(name) : start())}
+        onClick={() =>
+          row.state === "ready" && changes > 0 ? setPending(changes) : launch()
+        }
       >
         {play.busy ? <Loader2 className="animate-spin" /> : <Play />}
         {label}
       </WhyButton>
+      <PendingDialog
+        changes={pending}
+        onClose={() => setPending(undefined)}
+        onPlay={launch}
+        onGenerate={() => void generateRun(id, null)}
+      />
       <RebuildDialog
         name={asking}
         build={build}

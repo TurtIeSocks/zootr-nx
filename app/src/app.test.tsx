@@ -544,14 +544,14 @@ test("a dump, a target and a run never see the stepper", async () => {
   expect(screen.queryByRole("heading", WELCOME)).toBeNull();
 });
 
-test("Play inside a run is its card, then the Build and Favorites folders", async () => {
+test("Play inside a run is its card, then its Settings section", async () => {
   open(run("new", { name: "Ganon's Gauntlet" }));
   render(<App />);
   expect(
     await screen.findByRole("heading", { level: 2, name: "Ganon's Gauntlet" }),
   ).toBeTruthy();
-  expect(screen.getByRole("tab", { name: /^Build/ })).toBeTruthy();
-  expect(screen.getByRole("tab", { name: /^Favorites/ })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Settings" })).toBeTruthy();
+  expect(screen.queryByRole("tab", { name: /^Build/ })).toBeNull();
   expect(screen.queryByText("Get Started")).toBeNull();
 });
 
