@@ -129,6 +129,26 @@ pub fn case(
     Ok(case)
 }
 
+/// How many seeds a case with shuffled starts tries, as the world's
+/// `spawns.TRIES`.
+pub const TRIES: usize = 100;
+
+/// The fewest checks Link must reach with only what he starts with, as the
+/// world's `FREE`.
+const FREE: usize = 5;
+
+/// Whether `case`'s seed is one the world keeps its starts for: the whole
+/// pool beats it, and the start alone reaches [`FREE`] checks.
+pub fn playable(case: &Value) -> bool {
+    let rows = case["rows"].as_array();
+    let (first, last) = match rows.map(Vec::as_slice) {
+        Some([first, .., last]) => (first, last),
+        _ => return false,
+    };
+    let room = first["reachable"].as_array().map_or(0, Vec::len);
+    last["goal"] == Value::Bool(true) && room >= FREE
+}
+
 /// `cases` as golden.json: a JSON array, one case a line.
 pub fn write(cases: &[Value]) -> Result<String> {
     let lines = cases.iter().map(serde_json::to_string);

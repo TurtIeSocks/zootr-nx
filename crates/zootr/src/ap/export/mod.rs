@@ -232,9 +232,22 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let item_ids = (items.iter())
         .filter_map(|i| Some((i["name"].as_str()?, i["id"].as_u64()?)))
         .collect();
+    // The app's fill and the world roll the starts again until they beat
+    // the seed with room to begin, and a case's seed does too: past its
+    // first try, each takes a seed no other case's first try does.
     let golden = par_map(&cases, |&(n, s)| {
-        let (seed, rolled) = Seed::rolled_in(&dump, s, n as u64)?;
-        super::golden::case(n, s, &seed, &rolled, &ids, &item_ids, &slots)
+        for k in 0..super::golden::TRIES {
+            let seed = (n + k * cases.len()) as u64;
+            let (seed, rolled) = Seed::rolled_in(&dump, s, seed)?;
+            let case = super::golden::case(n, s, &seed, &rolled, &ids, &item_ids, &slots)?;
+            if rolled.spawns.is_none() || super::golden::playable(&case) {
+                return Ok(case);
+            }
+        }
+        bail!(
+            "case {n}: no starts beat its seed in {} tries",
+            super::golden::TRIES
+        )
     })
     .into_iter()
     .collect::<Result<Vec<_>>>()?;

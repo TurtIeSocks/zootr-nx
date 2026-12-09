@@ -927,6 +927,13 @@
     "label": "One Round of Skull Kid's Game"
   },
   {
+    "default": false,
+    "description": "The first Big Poe sold gives both rewards",
+    "id": "one-big-poe",
+    "kind": "toggle",
+    "label": "One Big Poe for Both"
+  },
+  {
     "default": "off",
     "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",
