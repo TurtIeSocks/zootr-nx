@@ -18,7 +18,8 @@ export function generateTyped(id: string, blocked: string) {
     void generateRun(id, digits(useUi.getPath("newSeed.seed")) || null);
 }
 
-/** ⌘↵ generates the open run's seed: the Build folder's keydown. */
+/** ⌘↵ generates the open run's seed: the keydown of the card that holds its
+ * seed box. */
 export function generateKey(e: KeyboardEvent) {
   if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
   const { run } = useRoute.getState();

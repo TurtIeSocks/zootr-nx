@@ -9,24 +9,35 @@ import { shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
 import { summaryParts } from "@/lib/settings";
+import { generateKey } from "@/play/generate";
 import { GenerateButton } from "@/play/generate-button";
 import { HookOffNote } from "@/play/hook-off-note";
 import { PlayButton } from "@/play/play-button";
 import { RescueNote } from "@/play/rescue-note";
 import { ExtrasBadges } from "@/play/seed";
+import { SeedInput } from "@/play/seed-input";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { useConfig } from "@/stores/config";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 
-/** The actions the run's state offers: Generate while it has no seed, Play
- * once it has one, and Generate Again beside Play until it starts. */
+/** Whether the run's card offers a seed to type: a standard run's seed is
+ * made on the card, while it hasn't started. An Archipelago run builds from
+ * its slot file. */
+const seeds = ({ run, state }: RunRow) =>
+  run.kind.type === "standard" && state !== "started";
+
+/** The actions the run's state offers: the seed box and Generate while it
+ * has no seed, Generate Again beside Play once it has one, and Play alone
+ * after its start. */
 function Actions({ row }: { row: RunRow }) {
-  if (row.state === "new") return <GenerateButton row={row} />;
   return (
     <>
-      {row.state === "ready" && <GenerateButton row={row} again />}
-      <PlayButton row={row} />
+      {seeds(row) && <SeedInput />}
+      {row.state !== "started" && (
+        <GenerateButton row={row} again={row.state === "ready"} />
+      )}
+      {row.state !== "new" && <PlayButton row={row} />}
     </>
   );
 }
@@ -67,7 +78,12 @@ export function RunHero({ row }: { row: RunRow }) {
   const played = playedAgo(row);
   return (
     <RequestProvider>
-      <section className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
+      {/* ⌘↵ generates from anywhere on the card, where a seed is typed. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble up from its controls */}
+      <section
+        className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm"
+        onKeyDown={seeds(row) ? generateKey : undefined}
+      >
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex h-5 items-center gap-2">
@@ -106,7 +122,7 @@ export function RunHero({ row }: { row: RunRow }) {
               {seed && <SeedIcons icons={seed.icons} />}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Actions row={row} />
             <RunMenu row={row} moves />
           </div>
