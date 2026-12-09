@@ -20,7 +20,7 @@ hash = 5229953148841764865
 name = "ZR Frogs Ocarina Game"
 place = "zora-river-child"
 era = "child"
-needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and item:suns-song"
+needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and suns-song"
 region = "zora-river-upriver"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),

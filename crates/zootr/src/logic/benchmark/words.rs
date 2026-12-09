@@ -158,8 +158,8 @@ fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
 fn word(word: &str) -> Option<Cause> {
     let head = word.split_once(':').map_or(word, |(h, _)| h);
     Some(match head {
-        "zeldas-lullaby" | "song-of-time" | "scarecrow" | "sarias-song" | "song-of-storms"
-        | "eponas-song" => Cause::Songs,
+        "scarecrow" => Cause::Songs,
+        w if crate::known::melody::WORDS.contains(&w) => Cause::Songs,
         "boomerang" | "slingshot" | "bow" | "shoot" | "projectile" | "defeat" | "melee"
         | "flare-dancer" | "stun-scrub" | "beat-deku-scrub" | "knock-down" => Cause::Enemies,
         w if w.starts_with("kill-") => Cause::Enemies,
