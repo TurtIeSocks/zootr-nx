@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { ChecksView } from "@/checks/checks-view";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { LoadGate } from "@/components/load-gate";
@@ -8,6 +8,7 @@ import { timeCommands } from "@/lib/timing";
 import { cn } from "@/lib/utils";
 import { LiveView } from "@/live/live-view";
 import { MapTab } from "@/map/map-tab";
+import { Setup } from "@/onboarding/setup";
 import { GenerationToasts } from "@/play/generation-toasts";
 import { PlayView } from "@/play/play-view";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
@@ -22,14 +23,14 @@ import { FILL_PANES, type Section, type Tab } from "@/shell/nav";
 import { Topbar } from "@/shell/page-header";
 import { Sidebar } from "@/shell/sidebar";
 import { useTrail } from "@/shell/trail";
-import { Welcome } from "@/shell/welcome";
 import { init as initAppLog } from "@/stores/app-log";
 import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
-import { init as initRuns } from "@/stores/runs";
+import { init as initRuns, useRuns } from "@/stores/runs";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
+import { decideSetup, useSetup } from "@/stores/setup";
 import { followOpenRun } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
@@ -95,16 +96,18 @@ export function App() {
   );
 }
 
-/** The welcome screen on a first launch (no game dump, no target), until
- * it's done or skipped, then the app. Decided once at load, so saving the
- * dump on the welcome screen doesn't end it. */
+/** The setup stepper on a first launch, or while the game dump, a target or
+ * a playthrough is missing, until it's done or skipped, then the app. Decided
+ * once the runs are read, so saving the dump in the stepper doesn't end it. */
 function First() {
-  const [first] = useState(() => {
-    const { config } = useConfig.getState();
-    return !config.game && config.targets.length === 0;
-  });
+  const [open] = useSetup.usePath("open");
   const [done] = useUi.usePath("welcome.done");
-  return first && !done ? <Welcome /> : <Shell />;
+  const settled = useRuns((s) => s.loaded || s.error !== undefined);
+  useEffect(() => {
+    if (open === undefined && settled) decideSetup();
+  }, [open, settled]);
+  if (open === undefined) return null;
+  return open && !done ? <Setup /> : <Shell />;
 }
 
 /** The sidebar, the top bar and the tab's view, with History's spoiler
