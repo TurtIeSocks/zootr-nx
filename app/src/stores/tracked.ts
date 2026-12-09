@@ -1,3 +1,4 @@
+import { commands } from "@/bindings";
 import { isPlaying } from "@/lib/runs";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -61,4 +62,21 @@ export function usePlaying(): boolean {
   const targets = useSeeds((s) => s.status.targets);
   if (run === null) return targets.some((t) => t.running && !!t.run);
   return !!row && isPlaying(row, targets);
+}
+
+/** Whether {@link followOpenRun} has started. */
+let following = false;
+
+/** Tells the live watch which run the main window has open, now and each
+ * time that changes, so it follows that run's target. Once per window. */
+export function followOpenRun() {
+  if (following) return;
+  following = true;
+  let last = trackedRun();
+  void commands.liveFollow(last);
+  useRoute.subscribe((s) => {
+    if (s.run === last) return;
+    last = s.run;
+    void commands.liveFollow(last);
+  });
 }

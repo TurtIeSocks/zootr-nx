@@ -410,6 +410,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             save_editor::save_flags,
             save_editor::save_write,
             live_tab::live_state,
+            live_tab::live_follow,
             live_tab::live_label,
             live_tab::live_mark,
             live_tab::live_mute,

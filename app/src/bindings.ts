@@ -147,6 +147,11 @@ export const commands = {
 	saveWrite: (slot: number, pending: Pending, stamp: number, run: string | null) => typedError<SaveEdit, string>(__TAURI_INVOKE("save_write", { slot, pending, stamp, run })),
 	/**  Where the Live tab picks up after a reload. */
 	liveState: () => __TAURI_INVOKE<Snapshot>("live_state"),
+	/**
+	 *  Follow run `run`'s target from now on, the one the main window opened,
+	 *  or the picked target with none.
+	 */
+	liveFollow: (run: string | null) => __TAURI_INVOKE<void>("live_follow", { run }),
 	/**  Label an unnamed value, or drop its label for an empty one. */
 	liveLabel: (hash: number, label: string) => typedError<null, string>(__TAURI_INVOKE("live_label", { hash, label })),
 	/**  Mark the session's log with what happened. Blank marks it "Mark". */

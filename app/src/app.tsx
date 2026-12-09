@@ -30,6 +30,7 @@ import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
 import { init as initRuns } from "@/stores/runs";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
+import { followOpenRun } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 import { init as initUpdate } from "@/stores/update";
 import { TimelineView } from "@/timeline/timeline-view";
@@ -66,6 +67,7 @@ function start() {
   timeCommands(() => useConfig.getState().config.dev_tools);
   void initAppLog();
   void initLive();
+  followOpenRun();
   void initSeeds();
   void initChecks();
   void initRuns();

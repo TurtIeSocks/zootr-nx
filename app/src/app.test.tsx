@@ -96,6 +96,7 @@ vi.mock("@/bindings", () => ({
     runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
     appLogState: () =>
       Promise.resolve({ lines: [], file: null, unsaved: null }),
+    liveFollow: vi.fn(),
     liveState: () =>
       Promise.resolve({
         status: { state: "Waiting", reason: null },
@@ -273,6 +274,16 @@ test("the header's way back opens the Playthroughs page", () => {
   sidebar(run("ready"));
   fireEvent.click(item(/^Playthroughs/));
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
+});
+
+test("the live watch follows the run the window opens", async () => {
+  vi.mocked(commands.liveFollow).mockClear();
+  open(run("started"));
+  render(<App />);
+  await screen.findByRole("navigation");
+  expect(commands.liveFollow).toHaveBeenLastCalledWith("fake-run");
+  act(() => useRoute.setPath("run", null));
+  expect(commands.liveFollow).toHaveBeenLastCalledWith(null);
 });
 
 test("the header shows a dot while the run's game plays its seed", () => {
