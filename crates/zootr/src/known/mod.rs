@@ -175,7 +175,7 @@ pub fn names_loaded() -> bool {
 /// into them, so adding either reads them again.
 fn load(root: &Path, tier: usize) -> Result<HashMap<u64, &'static str>> {
     // Bump `STEMS` when what `read` takes from a file changes.
-    const STEMS: &str = "|parts|heads|tails";
+    const STEMS: &str = "|parts|heads|tails|labels";
     let files: Vec<&str> = crate::game::files().collect();
     let sources = hash(&[SOURCES[tier].join("|"), STEMS.into(), files.join("|")].concat());
     let file = crate::game::cached(root, "names")?.join(format!("tier{tier}-{sources:016x}.txt"));
@@ -257,7 +257,9 @@ fn read(romfs: &Romfs, sources: &[&str]) -> Result<String> {
                 .and_then(|f| f.to_str())
                 .unwrap_or_default();
             let mine = file.split('.').filter(|s| s.len() >= 4);
-            let all = mine.chain(words(&data)).chain(tailed(&data));
+            let labels = labels(&data);
+            let all = (mine.chain(words(&data)).chain(tailed(&data)))
+                .chain(labels.iter().map(String::as_str));
             for word in all.filter(|w| seen.insert(hash(w))) {
                 names += word;
                 names.push('\n');
@@ -265,6 +267,28 @@ fn read(romfs: &Romfs, sources: &[&str]) -> Result<String> {
         }
     }
     Ok(names)
+}
+
+/// The message labels of each message file in `data`, if it's an archive.
+/// A label runs on into the next bytes of its table, its line's index,
+/// which [`words`] reads as part of it when the first byte is a letter or
+/// a digit: a line shown in game, like Anju's `Talk_21_1`, went unnamed.
+fn labels(data: &[u8]) -> Vec<String> {
+    let Ok(sarc) = roead::sarc::Sarc::new(data) else {
+        return Vec::new();
+    };
+    let msbts = (sarc.files()).filter(|f| f.name().is_some_and(|n| n.ends_with(".msbt")));
+    let parsed = msbts.filter_map(|f| ounce_formats::Msbt::parse(f.data()).ok());
+    let labels = parsed.filter_map(|m| {
+        Some(
+            m.labels()
+                .ok()?
+                .into_iter()
+                .map(String::from)
+                .collect::<Vec<_>>(),
+        )
+    });
+    labels.flatten().collect()
 }
 
 /// The runs of name characters in `data` that could be a name, each also
