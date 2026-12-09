@@ -19,6 +19,8 @@ mod playing;
 mod progress;
 mod scope;
 mod seed;
+#[cfg(test)]
+mod sequences;
 mod store;
 mod swap;
 mod tested;
@@ -386,7 +388,10 @@ impl Runs {
     /// `file`, an Archipelago run builds from that slot file instead, its
     /// settings read from it and its pins cleared as when it was made;
     /// refused once the run has started, or for a standard run. Nothing
-    /// changes when any part is refused.
+    /// changes when any part is refused. A move to another target is
+    /// refused while a game `running` says runs holds the run's save, and
+    /// copies back every folder on loan to it first ([`Runs::leave`]).
+    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
         config: &Config,
@@ -395,10 +400,10 @@ impl Runs {
         note: &str,
         target: &str,
         file: Option<&Path>,
+        running: impl Fn(&Target) -> bool,
     ) -> Result<&Playthrough> {
-        self.update_with(config, id, name, note, target, file, &|file| {
-            Ok(crate::ap::ApSeed::read(file)?.full_settings())
-        })
+        let settings = |file: &Path| Ok(crate::ap::ApSeed::read(file)?.full_settings());
+        self.update_with(config, id, name, note, target, file, running, &settings)
     }
 
     /// [`Runs::update`], with `settings` reading a slot file's settings.
@@ -411,6 +416,7 @@ impl Runs {
         note: &str,
         target: &str,
         file: Option<&Path>,
+        running: impl Fn(&Target) -> bool,
         settings: &dyn Fn(&Path) -> Result<crate::settings::Settings>,
     ) -> Result<&Playthrough> {
         let to = find(config, target)?;
@@ -449,6 +455,10 @@ impl Runs {
                 to.name
             );
         }
+        if run.target != to.name {
+            self.leave(config, id, running)?;
+        }
+        let run = self.get_mut(id)?;
         if let Some((kind, draft)) = slot {
             (run.kind, run.draft) = (kind, draft);
         }
@@ -663,17 +673,17 @@ mod tests {
             .unwrap()
             .id
             .clone();
-        runs.update(&config, &id, "Mine", "", "FakeOld", None)
+        runs.update(&config, &id, "Mine", "", "FakeOld", None, |_| false)
             .unwrap();
         assert_eq!(runs.get(&id).unwrap().target, "FakeOld", "not started");
-        runs.update(&config, &id, "Mine", "", "FakeA", None)
+        runs.update(&config, &id, "Mine", "", "FakeA", None, |_| false)
             .unwrap();
         runs.get_mut(&id).unwrap().started = Some(1);
         assert!(
-            runs.update(&config, &id, "Mine", "", "FakeOld", None)
+            runs.update(&config, &id, "Mine", "", "FakeOld", None, |_| false)
                 .is_err()
         );
-        runs.update(&config, &id, "", "a note", "FakeB", None)
+        runs.update(&config, &id, "", "a note", "FakeB", None, |_| false)
             .unwrap();
         let run = runs.get(&id).unwrap();
         assert_eq!(
@@ -709,6 +719,7 @@ mod tests {
                 "",
                 "FakeA",
                 Some(Path::new(file)),
+                |_| false,
                 &read,
             )
             .cloned()
@@ -758,7 +769,7 @@ mod tests {
         );
         // Renaming a started run still works, with no file.
         let run = runs
-            .update(&config, &id, "Renamed", "", "FakeA", None)
+            .update(&config, &id, "Renamed", "", "FakeA", None, |_| false)
             .unwrap();
         assert_eq!(run.name, "Renamed");
     }

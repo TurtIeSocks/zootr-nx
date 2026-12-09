@@ -22,6 +22,11 @@ use crate::kept;
 /// Where a folder's save no run holds goes, in the runs' folder.
 const UNOWNED: &str = ".unowned";
 
+/// The run a loan names once its run moved to another target: none, as
+/// for a deleted run. The next swap sets the folder aside and the app's
+/// start leaves it, so it is never copied over the run's newer save.
+const NO_RUN: &str = "";
+
 /// Makes one save folder another's ([`kept::restore`]).
 type Mirror<'a> = &'a dyn Fn(&Path, &Path) -> Result<()>;
 
@@ -138,34 +143,74 @@ impl Runs {
     }
 
     /// Runs `change` on run `id`'s own save with nothing of it left only
-    /// in a swap target's folder: a folder on loan to the run is copied
-    /// back first, and made the changed save after, so the game never
-    /// plays the save from before. The caller refuses while the game runs.
+    /// in a swap target's folder: every folder on loan to the run, its
+    /// target's or one it has moved from, is copied back first, and made
+    /// the changed save after, so no game plays the save from before. The
+    /// caller refuses while the game runs.
     pub(super) fn rewrite_save(
         &mut self,
         config: &Config,
         id: &str,
         change: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
-        let target = find(config, &self.get(id)?.target)?;
-        let Some(folder) = swapped(target) else {
-            return change(self);
-        };
-        let mut loans = self.loans(config, target)?;
-        let Some(loan) = (loans.get(&target.name).cloned()).filter(|l| l.run == id) else {
-            return change(self);
-        };
-        if loan.filled {
-            self.give_back(target, folder, &mut loans, true)?;
-        } else {
-            self.set_aside(target, folder)?;
+        let mut lent = Vec::new();
+        for (target, folder) in self.lent(config, id)? {
+            let mut loans = self.loans(config, target)?;
+            let Some(loan) = (loans.get(&target.name).cloned()).filter(|l| l.run == id) else {
+                continue;
+            };
+            if loan.filled {
+                self.give_back(target, folder, &mut loans, true)?;
+            } else {
+                self.set_aside(target, folder)?;
+            }
+            // Unfilled before the change: cut off from here on, the folder
+            // is set aside and filled again, never copied back.
+            loans.set(&target.name, Loan::new(id, 0, false));
+            loans.save()?;
+            lent.push((target, folder));
         }
         change(self)?;
-        loans.set(&target.name, Loan::new(id, 0, false));
-        loans.save()?;
-        self.fill(id, folder, &kept::restore)?;
-        loans.set(&target.name, Loan::new(id, now(), true));
-        loans.save()
+        for (target, folder) in lent {
+            let mut loans = self.loans(config, target)?;
+            self.fill(id, folder, &kept::restore)?;
+            loans.set(&target.name, Loan::new(id, now(), true));
+            loans.save()?;
+        }
+        Ok(())
+    }
+
+    /// Readies run `id` to move off its target: refused while a game
+    /// holding its save runs, and every folder on loan to it copied back,
+    /// so its own save is its newest wherever it plays next, then lent to
+    /// no run ([`NO_RUN`]). A loan dropped instead would let the folder be
+    /// adopted by another run ([`Runs::adopted`]).
+    pub(super) fn leave(
+        &mut self,
+        config: &Config,
+        id: &str,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<()> {
+        let run = self.get(id)?.clone();
+        if let Some(target) = self.on_loan(config, &run, running)? {
+            bail!("{} is playing on {target}: close the game first", run.name);
+        }
+        for (target, folder) in self.lent(config, id)? {
+            let mut loans = self.loans(config, target)?;
+            if (loans.get(&target.name)).is_some_and(|l| l.run == id && l.filled) {
+                self.give_back(target, folder, &mut loans, true)?;
+            }
+            loans.set(&target.name, Loan::new(NO_RUN, now(), true));
+            loans.save()?;
+        }
+        Ok(())
+    }
+
+    /// The swap targets whose loan names run `id`, with their folders.
+    fn lent<'c>(&self, config: &'c Config, id: &str) -> Result<Vec<(&'c Target, &'c Path)>> {
+        let loans = Loans::read(&self.dir)?;
+        let targets = (loans.naming(id)).filter_map(|name| find(config, name).ok());
+        Ok(targets.filter_map(|t| Some((t, swapped(t)?))).collect())
     }
 
     /// Where run `id`'s save is now: its target's folder while a loan
@@ -436,7 +481,7 @@ fn swapped(target: &Target) -> Option<&Path> {
 }
 
 /// The running game, `target`'s or one sharing its save folder.
-fn busy<'a>(
+pub(super) fn busy<'a>(
     config: &'a Config,
     target: &'a Target,
     running: &impl Fn(&Target) -> bool,
@@ -521,7 +566,7 @@ fn written(folder: &Path) -> Option<u64> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::path::{Path, PathBuf};
 
     use anyhow::bail;
@@ -554,12 +599,12 @@ mod tests {
             .clone()
     }
 
-    fn slot(at: &Path, text: &str) {
+    pub(in crate::playthroughs) fn slot(at: &Path, text: &str) {
         std::fs::create_dir_all(at.join("slot_00")).unwrap();
         std::fs::write(at.join("slot_00/progress.sav"), text).unwrap();
     }
 
-    fn read(at: &Path) -> Option<String> {
+    pub(in crate::playthroughs) fn read(at: &Path) -> Option<String> {
         std::fs::read_to_string(at.join("slot_00/progress.sav")).ok()
     }
 

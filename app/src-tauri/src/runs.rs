@@ -92,7 +92,15 @@ pub(crate) async fn run_update(
         let config = Config::load()?;
         edit(|runs| {
             Ok(runs
-                .update(&config, &id, &name, &note, &target, file.as_deref())?
+                .update(
+                    &config,
+                    &id,
+                    &name,
+                    &note,
+                    &target,
+                    file.as_deref(),
+                    Target::running,
+                )?
                 .clone())
         })
     })

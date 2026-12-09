@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use super::{Kind, Playthrough, Runs, State, carry, find};
-use crate::config::Config;
+use crate::config::{Config, Target};
 use crate::generate::Extras;
 use crate::history::History;
 use crate::settings::Settings;
@@ -119,16 +119,17 @@ impl Runs {
         history: &mut History,
     ) -> Result<()> {
         rerolls(config, self.get(id)?)?;
+        // The new seed first: a reroll refused there wipes nothing.
+        let run = self.get_mut(id)?;
+        (run.started, run.launches) = (None, 0);
+        self.generated(id, seed, history)?;
         self.rewrite_save(config, id, |runs| {
             let run = runs.get(id)?;
             let (save, wiped) = (runs.save_dir(run), runs.folder(run)?.join(WIPED));
             replace(&save, &wiped)?;
             std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
             carry(&wiped, &save)
-        })?;
-        let run = self.get_mut(id)?;
-        (run.started, run.launches) = (None, 0);
-        self.generated(id, seed, history)
+        })
     }
 
     /// What run `id`'s seed builds with in the colors and audio of its
@@ -151,7 +152,7 @@ impl Runs {
 }
 
 /// Refuses a reroll of `run`: an Archipelago run's, or one whose target's
-/// game runs.
+/// game runs, or the game of a target sharing its save folder.
 fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
     ensure!(
         run.kind == Kind::Standard,
@@ -159,12 +160,10 @@ fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
         run.name
     );
     let target = find(config, &run.target)?;
-    ensure!(
-        !target.running(),
-        "Close the game first: {} is running",
-        target.name
-    );
-    Ok(())
+    match super::swap::busy(config, target, &Target::running) {
+        Some(busy) => bail!("Close the game first: {} is running", busy.name),
+        None => Ok(()),
+    }
 }
 
 /// Moves the folder `from` to `to`, in place of what `to` held. `to` is
