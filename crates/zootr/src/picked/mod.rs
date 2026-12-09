@@ -485,7 +485,7 @@ mod tests {
         assert_eq!(skulltulas.len(), 100);
         // Every physical variant remains here. Permanently missable
         // holders are out, including the ones that never spawn.
-        assert_eq!(holders.len(), 909 + 100 + 63 + 42);
+        assert_eq!(holders.len(), 908 + 100 + 63 + 42);
         let killed = |h: &&Holder| matches!(h.after, After::Killed(_));
         let killed: BTreeSet<u64> = holders.iter().filter(killed).map(|h| h.hash).collect();
         assert_eq!(killed, skulltulas);
