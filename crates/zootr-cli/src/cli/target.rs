@@ -1,5 +1,6 @@
 //! `zootr target`: adding a target from a shared preset, printing one,
-//! rebuilding one's game, and checking its setup.
+//! filling one in from a folder, rebuilding one's game, and checking its
+//! setup.
 
 use std::io::Read;
 use std::path::Path;
@@ -27,6 +28,14 @@ pub(super) fn target_command(cmd: TargetCommand) -> Result<()> {
         TargetCommand::Export { name } => {
             let config = Config::load()?;
             println!("{}", named(&config, &name)?.export());
+        }
+        TargetCommand::Detect { folder } => {
+            let found = Target::from_folder(&std::path::absolute(&folder)?);
+            match found.shape {
+                Some(shape) => eprintln!("taken for {shape:?}"),
+                None => eprintln!("nothing recognized in {}", folder.display()),
+            }
+            println!("{}", found.target.export());
         }
         TargetCommand::Rebuild { name } => {
             let config = Config::load()?;

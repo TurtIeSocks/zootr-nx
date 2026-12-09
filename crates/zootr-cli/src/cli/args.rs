@@ -493,6 +493,10 @@ pub(super) enum TargetCommand {
     Import { file: PathBuf },
     /// Print a target's preset JSON, with the home folder as `~`.
     Export { name: String },
+    /// Print the preset JSON a target filled in from FOLDER would have, as
+    /// the app's folder pick fills it, and say on stderr what it was taken
+    /// for. Pipe it to `target import -` to add it.
+    Detect { folder: PathBuf },
     /// Run a target's rebuild command, for a game that bakes the hook
     /// patch in when it's built, then say whether its build has the
     /// installed patch.
