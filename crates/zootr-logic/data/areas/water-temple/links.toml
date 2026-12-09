@@ -20,6 +20,8 @@ needs = "iron-boots and zora-tunic and hookshot"
 # asks that era for them. Only Gohma's has a way for both: adult Link sends
 # the nuts back off the Hylian Shield and shoots the eye with the Bow.
 
+# Morpha's sword or Hammer: playtest 2026-12-09, the maintainer, the
+# Hammer hurts the nucleus the Longshot pulls out.
 [[exit]]
 from = "water-temple"
 to = "morpha-room"

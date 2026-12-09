@@ -96,7 +96,9 @@ hammer = "(adult or setting:both-ages-hammer) and item:megaton-hammer"
 hookshot = "(adult or setting:both-ages-hookshot) and item:hookshot"
 hover-boots = "(adult or setting:both-ages-hover-boots) and item:hover-boots"
 
-hylian-shield = "adult and item:hylian-shield-chest"
+# Either age holds it up: child Link sends a scrub's nut back off it in
+# the remake (playtest 2026-12-09, the maintainer).
+hylian-shield = "item:hylian-shield-chest"
 
 # Each boots use was audited for a child, for when the Both Ages toggles
 # join logic: only the Hyrule Field grotto's child crates and Dodongo's
@@ -129,9 +131,9 @@ kill-barinade = "boomerang and melee"
 # Big Octo: the Boomerang stops it, a blade hits the weak spot on its back.
 kill-big-octo = "boomerang and melee"
 
-# Bongo Bongo: arrows stun its hands and hit its eye, seen with the Lens,
-# then a sword.
-kill-bongo-bongo = "bow and lens and adult-sword"
+# Bongo Bongo: arrows or the Hookshot stun its hands and its eye, seen
+# with the Lens, then a sword (playtest 2026-12-09, the maintainer).
+kill-bongo-bongo = "(bow or hookshot) and lens and adult-sword"
 
 # Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
 # Sword, and the Master Sword ends it.
@@ -156,8 +158,9 @@ kill-koume-kotake = "mirror-shield"
 # Meg: an arrow finds the real one among her copies, a sword follows.
 kill-meg = "bow and adult-sword"
 
-# Morpha: the Longshot pulls its nucleus out of the water, a sword hits.
-kill-morpha = "longshot and adult-sword"
+# Morpha: the Longshot pulls its nucleus out of the water, a sword or the
+# Hammer hits (playtest 2026-12-09, the maintainer).
+kill-morpha = "longshot and (adult-sword or hammer)"
 
 # Nabooru's Iron Knuckle: a sword between its swings, or explosives.
 kill-nabooru = "adult-sword or explosives"
@@ -244,7 +247,8 @@ push = "lift"
 
 sarias-song = "ocarina and item:sarias-song"
 scarecrow = "hookshot and ocarina and item:scarecrows-song"
-# A shield Link can hold up: the child's Deku Shield, the adult's others.
+# A shield Link can hold up: the Deku Shield, the Hylian Shield at either
+# age, the adult's Mirror Shield.
 shield = "deku-shield or hylian-shield or mirror-shield"
 
 # A shot that hits an eye switch: a seed or an arrow.
@@ -277,10 +281,9 @@ sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-ba
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
 # none, or its own nut sent back off a shield he can raise: a child's
-# Deku Shield, an adult's Hylian or Mirror Shield. A child can equip the
-# other two, but wears them on his back and reflects nothing. The
-# Bottle's swing lands too, but nobody can stand close enough to hit one
-# with it.
+# Deku Shield, either age's Hylian Shield (playtest 2026-12-09, the
+# maintainer), an adult's Mirror Shield. The Bottle's swing lands too,
+# but nobody can stand close enough to hit one with it.
 stun-scrub = "kill-scrub-business or nuts or shield"
 
 # Link swims (stays in deep water) with the Bronze Scale or any scale

@@ -24,12 +24,12 @@ guess = true
 rupee = 15315598926471599531
 puzzle = "gerudo-training-ground-lava-room"
 needs = "always"
-why = "in reach from its room; 17.8 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 27.4 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true
 
 [[rupee]]
 rupee = 16756852808516503393
 puzzle = "gerudo-training-ground-lava-room"
 needs = "always"
-why = "in reach from its room; 17.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 23.1 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true

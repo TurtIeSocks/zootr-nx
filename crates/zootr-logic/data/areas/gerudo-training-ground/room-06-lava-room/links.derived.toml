@@ -8,27 +8,27 @@ why = "walk, 15 edges"
 
 [[link]]
 to = 9
-needs = "always"
-via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 9
 needs = "longshot"
 via = "longshot"
 why = "longshot to target 8694101920403089044 from 16.0 to 18.5 m, within its reach (20 m)"
 
 [[link]]
 to = "b"
-needs = "hover-boots or longshot"
+needs = "hover-boots"
 via = "hookshot"
-why = "confirmed: from the south door across the lava to the north ledge: the Hover Boots, or the Longshot"
+why = "confirmed: from the south door across the lava to the north ledge on the Hover Boots; the Longshot goes by the east landing"
 
 [[link]]
 to = "d"
 needs = "song-of-time and (hover-boots or jump)"
 via = "step"
 why = "confirmed: from the south door to the west ledge over the Song of Time blocks, with a gap past them"
+
+[[link]]
+to = "e"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: from the south door east over the lava to the underwater room's landing, the Longshot's first hop"
 
 [[link]]
 from = "b"
@@ -67,7 +67,28 @@ why = "confirmed: from the west ledge down to the lava room's floor"
 
 [[link]]
 from = "d"
+to = "b"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: from the west ledge north to the hammer room's door in one Longshot"
+
+[[link]]
+from = "d"
 to = "8r"
 needs = "always"
 via = "walk"
 why = "confirmed: through the maze's west door into the maze's right side, which needs nothing"
+
+[[link]]
+from = "e"
+to = 9
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
+
+[[link]]
+from = "e"
+to = "b"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: from the underwater room's landing north to the hammer room's door, the Longshot's second hop"

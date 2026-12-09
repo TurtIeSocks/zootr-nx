@@ -330,6 +330,17 @@ mod tests {
         assert!(met(Era::Adult) && !met(Era::Child));
     }
 
+    /// Child Link sends a scrub's nut back off the Hylian Shield in the
+    /// remake, as adult Link does.
+    #[test]
+    fn either_age_stuns_a_scrub_with_the_hylian_shield() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let held = have(&[actor::T_BOX_SHIELD_HYLIAN]);
+        let need = book.resolve("stun-scrub", &ctx(true, &[])).unwrap();
+        assert!(need.met(&held, Era::Child) && need.met(&held, Era::Adult));
+    }
+
     /// The tunic tricks drop the tunic, for either age, and nothing else.
     #[test]
     fn the_tunic_tricks_let_link_go_without_the_tunic() {

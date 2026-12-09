@@ -10,3 +10,8 @@ why = "confirmed: the upper ledge at the hammer room's door, across the lava fro
 key = "d"
 at = "30.2,98,-45.9"
 why = "confirmed: the west ledge at the maze's door, across the lava from the entry"
+
+[[part]]
+key = "e"
+at = "56.2,94,-42.8"
+why = "confirmed: the east landing at the underwater room's door, across the lava from the entry: the Longshot's first hop from the south door"

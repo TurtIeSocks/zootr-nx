@@ -1,4 +1,4 @@
-# Settled by game data, the guides and Ship.
+# Settled by playtest, game data, the guides and Ship.
 
 # The south door back to the pit is chain-locked. Room 12's faces on the
 # pit's side of it walk onto the pit floor, so derive's walk and jump
@@ -21,3 +21,16 @@ needs = "never"
 via = "jump"
 why = "as the walk: the jump leaves from room 12's faces on the pit's side of the chain-locked door"
 evidence = ["game data: as the walk link"]
+
+# The north door opens on the wind hall (room 14): its fans blow Link off
+# the walkway into the pits unless the Iron Boots hold him.
+[[link]]
+to = 14
+needs = "iron-boots"
+via = "walk"
+why = "through the north door into the wind hall, whose fans blow Link off the walkway without the Iron Boots"
+evidence = [
+    "playtest 2026-12-09, the maintainer: without the Iron Boots, the wind blows Link off the walkway",
+    "game data: six fan frames line the hall, from 69.7, 57.3, 4.1 to 109.6, 53.3, 13.8",
+    "guides (raw/ign/shadow-temple.md:164,170, raw/nintendolife/shadow-temple.md:161-163, raw/polygon/shadow-temple.md:107): the Iron Boots against the fans",
+]

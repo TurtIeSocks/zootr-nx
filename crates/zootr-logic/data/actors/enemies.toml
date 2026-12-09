@@ -172,9 +172,9 @@ hash = 0x07ab5c27
 name = "Enemy Dungeon Boss Morpha"
 needs = "kill-morpha"
 sets = "defeat"
-guess = true
-why = "the Longshot pulls its nucleus out of the water, then a sword hits"
+why = "the Longshot pulls its nucleus out of the water, then a sword or the Hammer hits"
 evidence = [
+    "playtest 2026-12-09, the maintainer: with the nucleus pulled out by the Longshot, the Hammer hurts it",
     "thewayfinder water-temple.md:539-551: fire the Longshot at the nucleus, then slash it",
     "ign water-temple.md:266-292: the Longshot pulls its core out, then the sword; its table lists the Hookshot",
     "game8 water-temple.md:391-393,432: Longshot the core; useful item Hookshot",
@@ -187,14 +187,14 @@ hash = 0xb87d359e
 name = "Enemy Dungeon Boss Bongo Bongo"
 needs = "kill-bongo-bongo"
 sets = "defeat"
-guess = true
-why = "arrows stun its hands and hit its eye, seen with the Lens, then a sword"
+why = "arrows or the Hookshot stun its hands and its eye, seen with the Lens, then a sword"
 evidence = [
+    "playtest 2026-12-09, the maintainer: the Hookshot stuns the eye, so Bongo Bongo falls and can be slashed",
     "thewayfinder shadow-temple.md:397-415: an arrow (the Hookshot works too) stuns each hand; the Lens shows its eye; an arrow, then slash it",
     "ign shadow-temple.md:236-257: the bow or the Hookshot on its hands, the Lens, the Fairy Bow at its eye",
     "game8 shadow-temple.md:73,94: the Hover Boots and the Lens; strike the hands",
     "zeldadungeon shadow-temple.md:113-115: arrows at the hands and the eye, then the sword; the Lens isn't necessary",
-    "Ship (section 7): the Lens, a sword, and (the Hookshot or the Bow): the guides shoot the eye with an arrow, so the row keeps the Bow and the Lens",
+    "Ship (section 7): the Lens, a sword, and (the Hookshot or the Bow): the guides shoot the eye with an arrow; play shows the Hookshot does too",
 ]
 
 [[kind]]

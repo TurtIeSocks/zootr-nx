@@ -1,8 +1,8 @@
 # Settled by game data and both references.
 
 # A lava lake splits the room: the entry from room 7 and the islands (a), the
-# upper ledge by the hammer room's door (b), and the west ledge by the maze's
-# door (d).
+# upper ledge by the hammer room's door (b), the west ledge by the maze's
+# door (d), and the east landing at the underwater room's door (e).
 [[part]]
 key = "b"
 at = "43.8,97.74,-68.7"
@@ -26,3 +26,12 @@ key = "d"
 at = "29.3,98.00,-45.6"
 why = "the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on"
 evidence = ["logic explain: face at 29.3,98.00,-45.6 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 5885932930990178582, with walk arcs to the ledge and through the door"]
+
+[[part]]
+key = "e"
+at = "56.2,94.00,-42.8"
+why = "the east landing at the underwater room's door, across the lava from the entry: the Longshot's first hop from the south door"
+evidence = [
+    "logic explain: faces 117, 119 and 132 (56.2 to 56.6, 94.0, -42.8 to -43.8) are room 6's part 116, apart from the entry's part 175 (face 182 at 44.5, 95.84, -27.5)",
+    "playtest 2026-12-09, the maintainer: from the south entrance the Longshot pulls Link east first, to the underwater room's side, then north to the hammer room's door",
+]

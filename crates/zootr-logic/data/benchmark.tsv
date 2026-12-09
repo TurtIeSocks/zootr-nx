@@ -238,7 +238,7 @@ gerudo-training-ground	room-04-statue-room: link to 4b by Longshot	stricter	reac
 gerudo-training-ground	room-05-hammer-room: check 4372363658229299619	looser	blocks
 gerudo-training-ground	room-05-hammer-room: flag #88cc699c	match	-
 gerudo-training-ground	room-05-hammer-room: flag #a3d05770	looser	blocks
-gerudo-training-ground	room-06-lava-room: link to 9 by Walk	looser	other
+gerudo-training-ground	room-06-lava-room: link from e to 9 by Walk	looser	other
 gerudo-training-ground	room-06-lava-room: rupee 10177426869162686980	match	-
 gerudo-training-ground	room-06-lava-room: rupee 12959055969591917520	looser	reach
 gerudo-training-ground	room-06-lava-room: rupee 15315598926471599531	looser	reach
@@ -393,9 +393,12 @@ shadow-temple	room-09-guillotine-hall: link to 8 by Ride	match	-
 shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
+shadow-temple	room-12-invisible-spikes: link to 14 by Walk	looser	hazards
 shadow-temple	room-12-invisible-spikes: link to 9c by Jump	looser	geometry
 shadow-temple	room-12-invisible-spikes: link to 9c by Walk	looser	geometry
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
+shadow-temple	room-16-gibdo-room: link to 14 by Hookshot	looser	hazards
+shadow-temple	room-16-gibdo-room: link to 14 by Longshot	looser	hazards
 shadow-temple	room-16-gibdo-room: link to 17 by Ride	match	-
 shadow-temple	room-17-boat-room: check 1269682677594157588	looser	songs
 shadow-temple	room-17-boat-room: check 17044246235202554271	match	-
