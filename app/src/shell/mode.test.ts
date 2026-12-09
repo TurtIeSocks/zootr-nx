@@ -34,6 +34,10 @@ test("each mode lists its own Settings pages", () => {
   expect(lists("ap-unstarted", "Shuffles")).toBe(false);
   expect(lists("ap-unstarted", "plando")).toBe(false);
   expect(lists("ap-unstarted", "colors")).toBe(true);
+  expect(lists("outside", "mods")).toBe(true);
+  expect(lists("unstarted", "mods")).toBe(true);
+  expect(lists("ap-unstarted", "mods")).toBe(true);
+  expect(lists("started", "mods")).toBe(false);
   expect(lists("started", "Shuffles")).toBe(false);
   expect(lists("started", "plando")).toBe(false);
   expect(lists("started", "audio")).toBe(true);
@@ -55,6 +59,7 @@ test("a started run refuses the Randomizer pages, and lands on Play", () => {
     );
   expect(to("Shuffles")).toEqual({ tab: "Play", run: "fake-run" });
   expect(to("plando")).toEqual({ tab: "Play", run: "fake-run" });
+  expect(to("mods")).toEqual({ tab: "Play", run: "fake-run" });
   expect(to("colors")).toBeNull();
   expect(
     landing(

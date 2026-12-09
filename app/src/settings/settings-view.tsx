@@ -6,6 +6,7 @@ import { LogsView } from "@/logs/logs-view";
 import { AppSettings } from "@/settings/app-settings";
 import { DriftBar } from "@/settings/drift-bar";
 import { GroupPage } from "@/settings/group-page";
+import { ModsPane } from "@/settings/mods-pane";
 import { PlandoPane } from "@/settings/plando-pane";
 import { TargetsPane } from "@/settings/targets-pane";
 import { TestPane } from "@/settings/test-pane";
@@ -35,6 +36,7 @@ const PANES: Partial<Record<string, ReactNode>> = {
   targets: <TargetsPane />,
   test: <Test />,
   plando: <PlandoPane />,
+  mods: <ModsPane />,
   colors: <ColorsPane />,
   audio: <AudioPane />,
 };

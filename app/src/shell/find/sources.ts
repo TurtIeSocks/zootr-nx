@@ -16,13 +16,12 @@ import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
 import { nameOf } from "@/lib/format";
 import { hasAll, words } from "@/lib/matching";
 import { drawTo, HISTORY_SHOWS } from "@/play/history-filter";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import { untested } from "@/settings/setting";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
 import { reveal, revealSetting, rowId } from "@/shell/find/reveal";
 import { lists } from "@/shell/mode";
 import {
-  appPane,
   type Block,
   groupIcon,
   type Mode,
@@ -192,8 +191,9 @@ export function settings(
   devTools: boolean,
   mode: Mode,
 ): Hit[] {
-  const icon = (section: Section) => appPane(section)?.[2] ?? ListChecks;
+  const icon = (section: Section) => ownPane(section)?.[2] ?? ListChecks;
   const app = lists(mode, "settings");
+  const mods = lists(mode, "mods");
   return [
     ...schema
       .filter((d) => lists(mode, d.group) && (devTools || !d.experimental))
@@ -217,6 +217,17 @@ export function settings(
         icon: icon("settings"),
         body: ("help" in f && topicText(f.help)) || f.description,
         run: goReveal({ section: "settings" }, f.id),
+      }),
+    ),
+    ...Object.values(mods ? MOD_FIELDS : {}).map((f) =>
+      hit({
+        group: "settings",
+        key: f.id,
+        trail: [mode === "outside" ? "Global" : "Randomizer", "Mods"],
+        title: f.label,
+        icon: icon("mods"),
+        body: f.description,
+        run: goReveal({ section: "mods" }, f.id),
       }),
     ),
     // The first target's card stands for them all.

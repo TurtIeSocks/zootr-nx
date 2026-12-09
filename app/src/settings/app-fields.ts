@@ -19,12 +19,6 @@ export const APP_FIELDS = {
     description:
       "The .nup of your own copy of the game, with the 1.1.1 update. Save extracts the files zootr reads into a cache, which takes a few seconds the first time. A folder of already extracted romfs works too: paste its path.",
   },
-  mods: {
-    id: "mods",
-    label: "Mods",
-    description:
-      "Models, textures, sounds and text, layered over every seed. Drag to reorder: higher wins where mods overlap. The seed's own changes (item names, hints) win over every mod, and your colors and audio apply on top.",
-  },
   gameAssets: {
     id: "game-assets",
     label: "Icons from the Game Dump",
@@ -37,17 +31,27 @@ export const APP_FIELDS = {
     description:
       "Asks GitHub for the latest release at launch and every 6 hours, and the sidebar says when a newer one is out. Off, the app never contacts GitHub.",
   },
-  randomizerTab: {
-    id: "randomizer-tab",
-    label: "In-Game Randomizer Tab",
-    description:
-      "Adds the Randomizer tab to the − menu. Turn it off to play alongside a mod that changes the − menu's tabs, such as a co-op mod. Changing this changes the game patch: the next seed you install rebuilds the game on a target that bakes patches in (a few minutes), and the change applies from that seed on.",
-  },
   devTools: {
     id: "dev-tools",
     label: "Developer Tools",
     description:
       "Shows the dev panel, Test Setup and the targets' fields for scripted play. Off, a hidden setup leaves your seeds alone.",
+  },
+} satisfies Record<string, AppField>;
+
+/** The Mods page's fields, in its order. */
+export const MOD_FIELDS = {
+  mods: {
+    id: "mods",
+    label: "Mods",
+    description:
+      "Models, textures, sounds and text, layered over every seed. Drag to reorder: higher wins where mods overlap. The seed's own changes (item names, hints) win over every mod, and your colors and audio apply on top.",
+  },
+  randomizerTab: {
+    id: "randomizer-tab",
+    label: "In-Game Randomizer Tab",
+    description:
+      "Adds the Randomizer tab to the − menu. Turn it off to play alongside a mod that changes the − menu's tabs, such as a co-op mod. Changing this changes the game patch: the next seed you install rebuilds the game on a target that bakes patches in (a few minutes), and the change applies from that seed on.",
   },
 } satisfies Record<string, AppField>;
 

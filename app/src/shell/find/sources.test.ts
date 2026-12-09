@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { Row, SettingDef } from "@/bindings";
 import { GROUP_HELP, TOPICS } from "@/help/topics";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import {
   type ActionState,
   actions,
@@ -113,6 +113,7 @@ test("pages are those of the sidebar for the run's state", () => {
     "Playthroughs",
     "Shuffles",
     "Plando",
+    "Mods",
     "Colors",
     "Audio",
     "Settings",
@@ -127,6 +128,9 @@ test("pages are those of the sidebar for the run's state", () => {
     expect(titles("unstarted")).not.toContain(t);
   expect(titles("ap-unstarted")).not.toContain("Shuffles");
   expect(titles("ap-unstarted")).not.toContain("Plando");
+  expect(titles("ap-unstarted")).toContain("Mods");
+  expect(titles("unstarted")).toContain("Mods");
+  expect(titles("started")).not.toContain("Mods");
   expect(titles("started")).toEqual(
     expect.arrayContaining([
       "Save Editor",
@@ -150,6 +154,10 @@ test("settings: the schema's by group, the app's and the targets' fields", () =>
     trail: ["App", "Targets"],
     body: said("mod-folder"),
   });
+  expect(titled(hits, MOD_FIELDS.randomizerTab.label)).toMatchObject({
+    trail: ["Global", "Mods"],
+    body: MOD_FIELDS.randomizerTab.description,
+  });
   expect(titled(hits, APP_FIELDS.game.label)).toMatchObject({
     trail: ["App", "Settings"],
     body: said("game-dump"),
@@ -170,8 +178,13 @@ test("in a run, the settings are its draft's: none once started, and none of the
     "Randomizer",
     "Shuffles",
   ]);
-  expect(titles("unstarted")).toEqual(["Shuffle fake cows"]);
-  expect(titles("ap-unstarted")).toEqual([]);
+  expect(titles("unstarted")).toEqual([
+    "Shuffle fake cows",
+    ...Object.values(MOD_FIELDS).map((f) => f.label),
+  ]);
+  expect(titles("ap-unstarted")).toEqual(
+    Object.values(MOD_FIELDS).map((f) => f.label),
+  );
   expect(titles("started")).toEqual([]);
 });
 

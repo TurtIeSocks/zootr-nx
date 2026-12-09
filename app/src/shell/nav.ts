@@ -95,6 +95,7 @@ export const APP_PANES: [Section, string, LucideIcon][] = [
 /** The randomizer's own panes, after the schema's groups. */
 export const RANDOMIZER_PANES: [Section, string, LucideIcon][] = [
   ["plando", "Plando", Pin],
+  ["mods", "Mods", Package],
   ["colors", "Colors", Palette],
   ["audio", "Audio", Music],
 ];
@@ -155,7 +156,7 @@ const PLAYTHROUGHS: Entry = {
 };
 const own = (...sections: Section[]): Entry[] =>
   sections.map((section) => ({ section }));
-const RANDOMIZER: Entry[] = ["groups", ...own("plando")];
+const RANDOMIZER: Entry[] = ["groups", ...own("plando", "mods")];
 const COSMETICS = own("colors", "audio");
 const LOGS = own("logs");
 
@@ -173,9 +174,11 @@ export const SIDEBAR: Record<Mode, Block[]> = {
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
-  // The slot file brings its settings and has no plando.
+  // The slot file brings its settings and has no plando, but mods still
+  // go on the game.
   "ap-unstarted": [
     { entries: [PLAY] },
+    { title: "Randomizer", entries: own("mods") },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],

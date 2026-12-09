@@ -215,6 +215,7 @@ test("outside a run the sidebar has the Playthroughs page, the Global defaults a
     "Playthroughs",
     ...GROUPS,
     "Plando",
+    "Mods",
     ...COSMETICS,
     "Settings",
     "Targets",
@@ -231,6 +232,7 @@ test("a run not started lists its settings, with the run's header above", () => 
     "Play",
     ...GROUPS,
     "Plando",
+    "Mods",
     ...COSMETICS,
     "Logs",
   ]);
@@ -244,10 +246,16 @@ test("a run not started and with no seed says New, with no version", () => {
   expect(screen.getByText("Emu · New")).toBeTruthy();
 });
 
-test("an AP run not started drops the groups and Plando", () => {
+test("an AP run not started drops the groups and Plando, and keeps Mods", () => {
   sidebar(run("new", { kind: { type: "ap", file: "/a.apznx" } }));
-  expect(labels()).toEqual(["Playthroughs", "Play", ...COSMETICS, "Logs"]);
-  expect(titles()).toEqual(["Cosmetics"]);
+  expect(labels()).toEqual([
+    "Playthroughs",
+    "Play",
+    "Mods",
+    ...COSMETICS,
+    "Logs",
+  ]);
+  expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
 });
 
 test("a run started drops Randomizer, and adds the Save Editor and This Run", () => {

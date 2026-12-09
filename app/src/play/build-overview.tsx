@@ -12,7 +12,7 @@ import { savedAs } from "@/lib/plando";
 import { cn } from "@/lib/utils";
 import { type ExtraView, Tiles } from "@/play/build-tiles";
 import { useRunDrift } from "@/play/run-drift";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { MOD_FIELDS } from "@/settings/app-fields";
 import { modName } from "@/settings/mods";
 import { useConfig, useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
@@ -96,7 +96,7 @@ const modsView = (
     meta: on.length > 0 ? `${on.length} on` : "None",
     chips: [
       ...on.map((m) => modName(m.path)),
-      `${APP_FIELDS.randomizerTab.label}: ${noTab ? "off" : "on"}`,
+      `${MOD_FIELDS.randomizerTab.label}: ${noTab ? "off" : "on"}`,
     ],
   };
 };
