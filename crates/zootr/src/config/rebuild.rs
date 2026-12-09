@@ -48,7 +48,7 @@ impl Target {
         std::fs::canonicalize(self.manifest()?.parent()?).ok()
     }
 
-    /// [`Target::running`], `all` being every target saved and `proc` the
+    /// [`Target::game_up`], `all` being every target saved and `proc` the
     /// process list. A bridge socket another build's target shares (a
     /// machine's own game, two builds on one socket) answers for a game of
     /// either, so there the game runs only while a process works in this

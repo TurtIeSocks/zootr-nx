@@ -33,7 +33,7 @@ pub use draft::Draft;
 pub use preset::home;
 pub use rebuild::Rebuild;
 pub use settings_file::SettingsFile;
-pub use target::{STAMP, Target, with_save};
+pub use target::{Launching, STAMP, Target, with_save};
 
 /// Overrides where `config.json` lives, for tests and portable setups.
 const ENV: &str = "ZOOTR_CONFIG";

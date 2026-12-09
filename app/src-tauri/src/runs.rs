@@ -11,7 +11,7 @@ use specta::Type;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
-use zootr::config::{Config, Draft, Target};
+use zootr::config::{Config, Draft, Launching, Target};
 use zootr::history::{History, Label};
 use zootr::platform;
 use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
@@ -205,12 +205,13 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
     target.claim_settings()?;
+    let launching = target.launching();
     platform::open_game(&target.app, &args, &env, target.control.as_deref())
         .with_context(|| format!("Couldn't open {}", target.app.display()))?;
     let run = edit(|runs| Ok(runs.launched(id)?.clone()))?;
     let playing = target.clone();
     zootr::turn::plays(config.turn.clone(), move || playing.running());
-    watch(app.clone(), id.to_owned(), target);
+    watch(app.clone(), id.to_owned(), target, launching);
     let _ = RunsChanged.emit(app);
     Ok(run)
 }
@@ -225,10 +226,12 @@ impl tauri_specta::Event for RunsChanged {
 
 /// Waits on its own thread for run `id`'s game on `target` to quit, then
 /// copies a swapped save back, marks the run played and tells the views.
-fn watch(app: AppHandle, id: String, target: Target) {
+/// `launching` holds the target as running until then.
+fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
     std::thread::spawn(move || {
         app_log::for_run(&id, || {
-            zootr::turn::quits(|| target.running());
+            zootr::turn::quits(|| target.game_up());
+            drop(launching);
             let returned = Config::load()
                 .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
             if let Err(e) = returned {
