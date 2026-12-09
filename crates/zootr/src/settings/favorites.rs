@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     ANJU_ONE_CUCCO, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus, CHEST_GAME_SURE_WIN,
-    CHESTS, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, FAST_FISHING, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, SCRUBS, SKIP_ALL, SKIP_ARRIVALS,
-    SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
+    CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, FAST_FISHING,
+    FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, SCRUBS,
+    SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -76,6 +76,7 @@ pub fn randomizer() -> Settings {
         "no-pickup-texts",
         FAST_FISHING,
         FISHING_ANY_SIZE,
+        DAMPE_FIRST_DIG,
         ANJU_ONE_CUCCO,
         BOWLING_ALL_PRIZES,
         MEMORY_GAME_ONE_ROUND,

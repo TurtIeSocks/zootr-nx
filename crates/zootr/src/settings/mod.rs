@@ -423,6 +423,7 @@ pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const ENEMIES: &str = "enemies";
 pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
 pub(crate) const FAST_FISHING: &str = "fast-fishing";
+pub(crate) const DAMPE_FIRST_DIG: &str = "dampe-first-dig";
 pub(crate) const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
 pub(crate) const BOWLING_ALL_PRIZES: &str = "bowling-all-prizes";
 pub(crate) const MEMORY_GAME_ONE_ROUND: &str = "memory-game-one-round";
@@ -781,6 +782,7 @@ mod tests {
         // Time Savers: Fast Fishing, then each minigame's, all off.
         assert_eq!(place::TIME_SAVERS.group, group::ENHANCEMENTS);
         assert_eq!(at(FAST_FISHING), is(place::TIME_SAVERS));
+        assert_eq!(at(DAMPE_FIRST_DIG), is(place::TIME_SAVERS));
         assert_eq!(at(ANJU_ONE_CUCCO), is(place::TIME_SAVERS));
         assert_eq!(at(BOWLING_ALL_PRIZES), is(place::TIME_SAVERS));
         assert_eq!(at(MEMORY_GAME_ONE_ROUND), is(place::TIME_SAVERS));

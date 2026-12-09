@@ -647,6 +647,7 @@ pub const SLOW_ROUTE_SPEED: &Name = &n!(0x33fcab9152b9eba0);
 pub const SMALL_BAG_ACTOR: &Name = &n!(0x7ffc90c9bb8361f3);
 pub const SMALL_KEY: &Name = &n!(0x469053d10941ccfb);
 pub const SMALL_KEY_FOR_EVENT_01: &Name = &n!(0x5645fba06ae17634);
+pub const SOIL_TYPE: &Name = &n!(0x857d4a05626bedd2);
 pub const SOUND_SYSTEM_ACTOR: &Name = &n!(0xa9dff0f390e0ab42);
 pub const SPECIAL_DEAL: &Name = &n!(0x0aae338d1bb0ca86);
 pub const SPIDER_WEB: &Name = &n!(0xc7545cbe1021334e);
