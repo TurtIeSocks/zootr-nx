@@ -212,6 +212,11 @@ export const commands = {
 	 */
 	runLaunch: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_launch", { id, steps })),
 	/**
+	 *  Show run `id`'s save folder, wherever its save is now, in the
+	 *  system's file browser.
+	 */
+	runReveal: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_reveal", { id })),
+	/**
 	 *  Run `id`'s progress from its last save. None before it has a seed and
 	 *  a save.
 	 */

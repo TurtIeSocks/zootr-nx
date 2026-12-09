@@ -177,6 +177,16 @@ pub(crate) async fn run_launch(
     blocking(move || app_log::for_run(&id, || launch(&app, &id, steps))).await
 }
 
+/// Show run `id`'s save folder, wherever its save is now, in the
+/// system's file browser.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn run_reveal(id: String) -> Res<()> {
+    let config = Config::load().map_err(crate::text)?;
+    let dir = read(|runs| runs.save_now(&config, &id)).map_err(crate::text)?;
+    platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
+}
+
 /// Launches run `id` ([`run_launch`]).
 fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<Playthrough> {
     let config = Config::load()?;

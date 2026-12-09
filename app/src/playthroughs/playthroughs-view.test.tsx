@@ -267,7 +267,7 @@ test("Delete says it deletes the save, and asks again before it does", async () 
     .mockResolvedValue({ status: "ok", data: null });
   vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
   show([named("Gauntlet")]);
-  await menu("Gauntlet", "Delete");
+  await menu("Gauntlet", "Delete…");
   const dialog = await screen.findByRole("dialog", {
     name: "Delete Playthrough",
   });

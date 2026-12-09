@@ -393,6 +393,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_reroll,
             runs::run_restyle,
             runs::run_launch,
+            runs::run_reveal,
             run_progress::run_progress,
             app_log::app_log_state,
             app_log::app_log_write,
