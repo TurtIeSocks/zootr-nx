@@ -1,3 +1,4 @@
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import {
   act,
   cleanup,
@@ -7,18 +8,21 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
+import { ContinueCard } from "@/playthroughs/continue-card";
 import { PlaythroughsView } from "@/playthroughs/playthroughs-view";
-import { useChecks } from "@/stores/checks";
+import { PlaythroughRow } from "@/playthroughs/run-row";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { runRow, summary } from "@/test/fixtures";
 
+beforeEach(() => mockIPC(() => {}));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  clearMocks();
 });
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -34,79 +38,202 @@ function show(rows: RunRow[], devTools = false) {
   useConfig.setPath("config.game", "/oot.nup");
   useConfig.setPath("config.targets", [
     { name: "Emu", app: "/a", mod_dir: "/m" },
+    { name: "Native", app: "/b", mod_dir: "/n" },
   ]);
   useConfig.setPath("config.dev_tools", devTools);
   useRuns.setState({ rows, loaded: true });
   render(<PlaythroughsView />);
 }
 
-/** The run cards' names, in order. */
-const cards = () =>
+/** The rows' names, in page order. */
+const rowNames = () =>
   screen.getAllByRole("article").map((a) => a.querySelector("h2")?.textContent);
 
-test("with no runs the page is one New Playthrough card and a line", () => {
+/** The groups' headings, in page order. */
+const groups = () =>
+  screen
+    .queryAllByRole("heading", { level: 3 })
+    .map((h) => h.textContent?.replace(/\d+$/, ""));
+
+const started = (name: string, played: number, extra = {}) =>
+  named(name, { played, started: played, ...extra }, { state: "started" });
+
+test("with no runs the page is PlaythroughsEmpty: three steps, New playthrough and Review defaults", () => {
   show([]);
-  expect(screen.getByRole("button", { name: "New Playthrough" })).toBeTruthy();
   expect(
-    screen.getByText("A playthrough is a seed with its own save."),
+    screen.getByRole("heading", { name: "Start your first playthrough" }),
   ).toBeTruthy();
+  for (const step of ["Pick settings", "Generate", "Play"])
+    expect(screen.getByText(step)).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: "New playthrough" }),
+  ).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Review defaults" })).toBeTruthy();
   expect(screen.queryAllByRole("article")).toHaveLength(0);
 });
 
-test("the page lists the runs, the most recently played first, after New Playthrough", () => {
-  show([
-    named("Old", { played: NOW - 9000 }),
-    named("Fresh", { created: NOW }),
-    named("Recent", { played: NOW - 60 }),
-  ]);
-  expect(cards()).toEqual(["Fresh", "Recent", "Old"]);
-  const first = screen.getAllByRole("button")[0];
-  expect(first?.textContent).toBe("New Playthrough");
-  expect(
-    screen.queryByText("A playthrough is a seed with its own save."),
-  ).toBeNull();
+test("Review defaults opens the first Defaults page", () => {
+  useRoute.setState({ ...ROUTE, tab: "Play", run: "x" });
+  show([]);
+  fireEvent.click(screen.getByRole("button", { name: "Review defaults" }));
+  expect(useRoute.getState()).toMatchObject({
+    tab: "Settings",
+    run: null,
+  });
 });
 
-test("a card names its target, version, kind and state, and a description of two lines", () => {
+test("the head says what a playthrough is and offers New playthrough", () => {
+  show([named("Fresh")]);
+  expect(screen.getByText("Each one is a seed with its own save")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "New playthrough" })).toBeTruthy();
+});
+
+test("runs group by state: In progress by last played, Ready to play, Not generated yet newest first", () => {
   show([
-    named(
-      "Gauntlet",
-      { note: "Tuesday run", played: NOW - 2 * 3600, started: NOW - 9000 },
-      { state: "started", seed: summary({ release: "1.1.1" }) },
-    ),
-    named("Slot", { kind: { type: "ap", file: "/a.apznx" } }, { state: "new" }),
+    named("NewOld", { created: NOW - 500 }),
+    started("Old", NOW - 9000),
+    named("Ready", { created: NOW - 100 }, { state: "ready", seed: summary() }),
+    named("NewFresh", { created: NOW }),
+    started("Recent", NOW - 60),
   ]);
-  const [gauntlet, slot] = screen.getAllByRole("article").map((a) => within(a));
+  expect(groups()).toEqual([
+    "In progress",
+    "Ready to play",
+    "Not generated yet",
+  ]);
+  expect(rowNames()).toEqual(["Recent", "Old", "Ready", "NewFresh", "NewOld"]);
+});
+
+test("a group with no runs isn't shown", () => {
+  show([named("OnlyNew")]);
+  expect(groups()).toEqual(["Not generated yet"]);
+});
+
+test("Continue is hidden until something has been played", () => {
+  show([
+    named("Ready", {}, { state: "ready", seed: summary() }),
+    named("Fresh"),
+  ]);
+  expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+  expect(screen.queryByText(/^Continue/)).toBeNull();
+});
+
+test("Continue is the run played last, and launches it", async () => {
+  vi.spyOn(commands, "status").mockResolvedValue({
+    status: "ok",
+    data: { game: true, targets: [] },
+  });
+  vi.spyOn(commands, "history").mockResolvedValue({
+    status: "ok",
+    data: { installed: null, entries: [], ap_refresh: false },
+  });
+  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
+  const launch = vi
+    .spyOn(commands, "runLaunch")
+    .mockResolvedValue({ status: "ok", data: named("Recent").run });
+  show([started("Old", NOW - 9000), started("Recent", NOW - 60)]);
+  const card = screen.getByRole("region", { name: "Continue" });
+  expect(within(card).getByText("Recent")).toBeTruthy();
+  expect(within(card).getByText(/Continue · played/)).toBeTruthy();
+  fireEvent.click(within(card).getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(launch).toHaveBeenCalled());
+  expect(launch.mock.calls[0]?.[0]).toBe("Recent");
+  await act(async () => {});
+});
+
+test("a row names its description, or says it comes from the defaults", () => {
+  show([
+    named("Gauntlet", { note: "Tuesday run\nmore" }),
+    named("Plain", { created: NOW - 5 }),
+  ]);
+  const [plain, gauntlet] = screen
+    .getAllByRole("article")
+    .map((a) => within(a));
   expect(gauntlet?.getByText("Tuesday run")).toBeTruthy();
-  expect(gauntlet?.getByText("Emu 1.1.1")).toBeTruthy();
-  expect(gauntlet?.getByText("Standard")).toBeTruthy();
-  expect(gauntlet?.getByText("In progress · played 2h ago")).toBeTruthy();
-  expect(slot?.getByText("AP")).toBeTruthy();
-  expect(slot?.getByText("Not generated yet")).toBeTruthy();
+  expect(plain?.getByText("From your defaults")).toBeTruthy();
 });
 
-test("a started run whose seed is tracked shows its checks done", () => {
-  useChecks.setState((c) => ({ ...c, id: 7, done: 41, total: 112 }));
+test("a row without a seed offers Generate, one with a seed shows its glyphs", () => {
   show([
+    named("NoSeed", { created: NOW }),
     named(
-      "Gauntlet",
-      { started: NOW },
-      { state: "started", seed: summary({ id: 7 }) },
+      "Seeded",
+      { created: NOW - 5 },
+      { state: "ready", seed: summary({ icons: ["Leaf", "Moon"] }) },
     ),
-    named("Ready", {}, { state: "ready", seed: summary({ id: 7 }) }),
   ]);
-  const [started, ready] = screen.getAllByRole("article").map((a) => within(a));
-  expect(started?.getByText("41/112")).toBeTruthy();
-  expect(ready?.queryByText("41/112")).toBeNull();
+  const [seeded, noSeed] = screen.getAllByRole("article").map((a) => within(a));
+  expect(noSeed?.getByText("Generate")).toBeTruthy();
+  expect(seeded?.queryByText("Generate")).toBeNull();
+  expect(seeded?.getByRole("img", { name: "Leaf, Moon" })).toBeTruthy();
+});
+
+test("only an Archipelago run carries a badge", () => {
+  show([
+    named("Plain", { created: NOW }),
+    named("Slot", { kind: { type: "ap", file: "/a.apznx" } }),
+  ]);
+  const [plain, slot] = screen.getAllByRole("article").map((a) => within(a));
+  expect(plain?.queryByText("Standard")).toBeNull();
+  expect(plain?.queryByText("Archipelago")).toBeNull();
+  expect(slot?.getByText("Archipelago")).toBeTruthy();
+});
+
+test("the target shows on rows only when the runs use more than one", () => {
+  show([named("A"), named("B")]);
+  expect(screen.queryByText("Emu")).toBeNull();
+  cleanup();
+  show([named("A"), named("B", { target: "Native" })]);
+  expect(screen.getByText("Emu")).toBeTruthy();
+  expect(screen.getByText("Native")).toBeTruthy();
+});
+
+test("a started row without progress shows when it was played and no ring", () => {
+  show([started("Gauntlet", NOW - 2 * 3600)]);
+  const row = within(screen.getByRole("article"));
+  expect(row.getByText("2h ago")).toBeTruthy();
+  expect(row.queryByRole("img", { name: /checks$/ })).toBeNull();
+});
+
+test("a row given progress shows its ring and checks", () => {
+  render(
+    <PlaythroughRow
+      row={started("Gauntlet", NOW - 60)}
+      progress={{ found: 214, total: 1709 }}
+      showTarget={false}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "214 of 1709 checks" })).toBeTruthy();
+  expect(screen.getByText("214 of 1,709")).toBeTruthy();
+});
+
+test("Continue given progress shows its ring, checks and time played", () => {
+  render(
+    <ContinueCard
+      row={started("Gauntlet", NOW - 60)}
+      progress={{ found: 214, total: 1709, played: 3 * 3600 + 12 * 60 }}
+    />,
+  );
+  expect(
+    screen.getByRole("img", { name: "214 of 1709 checks" }).textContent,
+  ).toBe("13%");
+  expect(screen.getByText("214 of 1,709 checks")).toBeTruthy();
+  expect(screen.getByText("3 h 12 m played")).toBeTruthy();
+});
+
+test("Continue without progress says Last played and no numbers", () => {
+  render(<ContinueCard row={started("Gauntlet", NOW - 60)} />);
+  expect(screen.getByText(/^Last played/)).toBeTruthy();
+  expect(screen.queryByRole("img", { name: /checks$/ })).toBeNull();
 });
 
 test("test runs show only with developer tools on", () => {
   const rows = [named("Mine"), named("FromCli", { test: true })];
   show(rows);
-  expect(cards()).toEqual(["Mine"]);
+  expect(rowNames()).toEqual(["Mine"]);
   cleanup();
   show(rows, true);
-  expect(cards()).toHaveLength(2);
+  expect(rowNames()).toHaveLength(2);
 });
 
 test("a click opens the run on Play", () => {
@@ -120,6 +247,12 @@ test("a click opens the run on Play", () => {
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "Gauntlet" });
 });
 
+test("New playthrough opens the dialog", async () => {
+  show([named("Gauntlet")]);
+  fireEvent.click(screen.getByRole("button", { name: "New playthrough" }));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+});
+
 /** Opens the menu of the card called `name`, and picks `item`. */
 async function menu(name: string, item: string) {
   fireEvent.keyDown(screen.getByRole("button", { name: `${name} menu` }), {
@@ -127,17 +260,6 @@ async function menu(name: string, item: string) {
   });
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
-
-test("a card's menu offers Delete alone: a run is renamed on its own card", async () => {
-  show([named("Gauntlet")]);
-  fireEvent.keyDown(screen.getByRole("button", { name: "Gauntlet menu" }), {
-    key: "Enter",
-  });
-  const items = (await screen.findAllByRole("menuitem")).map(
-    (i) => i.textContent,
-  );
-  expect(items).toEqual(["Delete"]);
-});
 
 test("Delete says it deletes the save, and asks again before it does", async () => {
   const del = vi
