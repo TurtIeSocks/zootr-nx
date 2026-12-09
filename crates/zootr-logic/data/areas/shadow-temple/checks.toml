@@ -9,7 +9,7 @@ hash = 9112680507839779871
 name = "Shadow Temple B4 Bongo Bongo"
 place = "bongo-bongo-room"
 era = "adult"
-needs = "always"
+needs = "kill-bongo-bongo"
 
 # Shadow Temple. OoTR's name wherever the remake keeps the spot: matched
 # by each check's room, its rule, the item the vanilla game puts there

@@ -8,23 +8,18 @@ from = "sacred-forest-meadow-adult"
 to = "forest-temple"
 needs = "hookshot"
 
-# Boss doors. Boss keys are `always`, like small keys. Each rule is the
-# stricter of Ship's route through the dungeon and the maintainer's notes
-# on the remake (docs/research/ship-boss-logic.md): Dodongo wants bombs,
-# not bombchus, Barinade the slingshot, Phantom Ganon the Song of Time and
-# Morpha Zelda's Lullaby. Bongo Bongo needs no longshot once keys are
-# `always`. Barinade's door is past the Big Octo, which Link reaches
-# carrying Ruto (`lift`). Zelda's Lullaby brings the ocarina with it.
+# Boss doors. Boss keys are `always`, like small keys.
 #
-# Each door's tools carry their era, so a dungeon open to the other era
-# asks that era for them. Only Gohma's has a way for both: adult Link sends
-# the nuts back off the Hylian Shield and shoots the eye with the Bow.
+# Phantom Ganon's door asks nothing: the rooms before it are derived and
+# ask the route themselves (the Bow, the Hookshot, a strength upgrade, the
+# Song of Time), and his fight is `kill-phantom-ganon` on his checks. The
+# door used to carry Ship's whole route and the fight.
 
 [[exit]]
 from = "forest-temple"
 to = "phantom-ganon-room"
 added = true
-needs = "bow and hookshot and goron-bracelet and song-of-time and adult-sword"
+needs = "always"
 
 # Inside each dungeon. A door's rule above holds at the door. Once doors
 # shuffle, a door adds what the dungeon behind it needs inside, which that

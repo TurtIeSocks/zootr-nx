@@ -9,7 +9,7 @@ hash = 572318066319489127
 name = "Spirit Temple 3F Twinrova"
 place = "twinrova-room"
 era = "adult"
-needs = "always"
+needs = "kill-koume-kotake and kill-twinrova"
 
 # Spirit Temple. OoTR's name wherever the remake keeps the spot: matched
 # by each check's room, its rule, the item the vanilla game puts there

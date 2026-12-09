@@ -1,20 +1,17 @@
-# Boss doors. Boss keys are `always`, like small keys. Each rule is the
-# stricter of Ship's route through the dungeon and the maintainer's notes
-# on the remake (docs/research/ship-boss-logic.md): Dodongo wants bombs,
-# not bombchus, Barinade the slingshot, Phantom Ganon the Song of Time and
-# Morpha Zelda's Lullaby. Bongo Bongo needs no longshot once keys are
-# `always`. Barinade's door is past the Big Octo, which Link reaches
-# carrying Ruto (`lift`). Zelda's Lullaby brings the ocarina with it.
+# Boss doors. Boss keys are `always`, like small keys.
 #
-# Each door's tools carry their era, so a dungeon open to the other era
-# asks that era for them. Only Gohma's has a way for both: adult Link sends
-# the nuts back off the Hylian Shield and shoots the eye with the Bow.
+# Twinrova's door asks nothing: the rooms before it are derived and ask
+# the route themselves (the Silver Gauntlets, the Mirror Shield, the
+# Hookshot, explosives, the Lens, the Bow, Zelda's Lullaby, the Requiem of
+# Spirit), and her fight is `kill-koume-kotake and kill-twinrova` on her
+# checks, as "Beat Twinrova" asks. The door used to carry Ship's whole
+# route and the fight.
 
 [[exit]]
 from = "spirit-temple"
 to = "twinrova-room"
 added = true
-needs = "silver-gauntlets and mirror-shield and hookshot and explosives and lens and bow and zeldas-lullaby and item:requiem-of-spirit and (adult-sword or hammer)"
+needs = "always"
 
 # Its rules name each era's side.
 [[inside]]

@@ -4,8 +4,8 @@
 hash = 5936534468710061389
 # King Dodongo.
 name = "Dodongos Cavern 1F King Dodongo Heart"
-needs = "bombs and melee"
-why = "beating King Dodongo drops it: a bomb down his throat, then a blade or a stick"
+needs = "kill-king-dodongo"
+why = "beating King Dodongo drops it: a bomb or a bomb flower down his throat, then a blade, a stick or the hammer"
 evidence = [
-    "the boss door's rule in exits.toml: its kill part, bombs and a melee weapon; both reference logics (Archipelago, Ship) want bombs or bomb flowers and a jumpslash weapon to beat him",
+    "both reference logics (Archipelago, Ship) want bombs or bomb flowers and a jumpslash weapon to beat him; Ship's jumpslash takes the hammer",
 ]

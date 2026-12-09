@@ -1,0 +1,10 @@
+# Settled by both references.
+
+[[check]]
+hash = 17608884438514432711
+name = "Jabu 2F Barinade Heart"
+needs = "kill-barinade"
+why = "beating Barinade drops it: the Boomerang cuts its tentacles and stuns it, a blade or a stick hits"
+evidence = [
+    "both references: Ship CanKillEnemy(RE_BARINADE) asks the Boomerang and a jumpslash weapon other than the hammer; Archipelago the Boomerang and a stick or the Kokiri Sword",
+]

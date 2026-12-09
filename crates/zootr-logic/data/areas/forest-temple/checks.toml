@@ -10,7 +10,7 @@ hash = 16950648795519753327
 name = "Forest Temple B2 Phantom Ganon"
 place = "phantom-ganon-room"
 era = "adult"
-needs = "always"
+needs = "kill-phantom-ganon"
 
 # Forest Temple. OoTR's name wherever the remake keeps the spot: matched
 # by each check's room, its rule and the item the vanilla game puts there.

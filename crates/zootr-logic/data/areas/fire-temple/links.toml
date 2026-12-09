@@ -8,23 +8,18 @@ from = "death-mountain-crater-adult"
 to = "fire-temple"
 needs = "goron-tunic"
 
-# Boss doors. Boss keys are `always`, like small keys. Each rule is the
-# stricter of Ship's route through the dungeon and the maintainer's notes
-# on the remake (docs/research/ship-boss-logic.md): Dodongo wants bombs,
-# not bombchus, Barinade the slingshot, Phantom Ganon the Song of Time and
-# Morpha Zelda's Lullaby. Bongo Bongo needs no longshot once keys are
-# `always`. Barinade's door is past the Big Octo, which Link reaches
-# carrying Ruto (`lift`). Zelda's Lullaby brings the ocarina with it.
+# Boss doors. Boss keys are `always`, like small keys.
 #
-# Each door's tools carry their era, so a dungeon open to the other era
-# asks that era for them. Only Gohma's has a way for both: adult Link sends
-# the nuts back off the Hylian Shield and shoots the eye with the Bow.
+# Volvagia's door asks nothing: the rooms before it are derived and ask
+# the route themselves (the Hammer, the Goron Tunic, a strength upgrade,
+# explosives), and her fight is `kill-volvagia` on her checks. The door
+# used to carry Ship's whole route and the fight.
 
 [[exit]]
 from = "fire-temple"
 to = "volvagia-room"
 added = true
-needs = "hammer and goron-tunic and goron-bracelet and explosives"
+needs = "always"
 
 # Adult, as the tunic's word made it before. Only some rooms are hot:
 # each way into one asks the tunic (derive marks them from the game's
