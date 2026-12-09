@@ -41,7 +41,7 @@ fn one_round(f: &mut Flowchart) -> Result<()> {
         _ => None,
     };
     let Some(n) = n else {
-        bail!("{} has no first session's case", f.name);
+        bail!("{} event {first} has no case for fewer notes", f.name);
     };
     f.link(Link::Branch(first, n), Some(win))
 }

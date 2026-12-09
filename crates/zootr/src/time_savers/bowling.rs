@@ -3,7 +3,11 @@
 //! Bombchus, the bomb bag, the heart piece, then a Red Rupee for good. The
 //! first win's hand-over goes on to the bomb bag's, then the heart
 //! piece's, which sets all three flags before the win's count. Later wins
-//! find every flag set: the Red Rupee, and the hard course.
+//! find every flag set: the Red Rupee, and the hard course. The second and
+//! third wins' paths, which share the bag's and heart piece's hand-overs
+//! with the first's, are never taken after a first win.
+
+use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs};
@@ -24,11 +28,11 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::MINI_GAME_BOMBCHU_BOWLING, all_prizes)
 }
 
-/// Whether event `at` asks Bool `name`.
-fn asks(flow: &Flowchart, at: u16, name: &Name) -> bool {
-    let what = flows::events(flow, IS_BOOL);
-    what.iter()
-        .any(|(i, p)| *i == at && flows::param(p, GAME_DATA) == Some(name.get()))
+/// The Bool each of `flow`'s Bool questions asks, by event.
+fn questions(flow: &Flowchart) -> BTreeMap<u16, String> {
+    (flows::events(flow, IS_BOOL).into_iter())
+        .filter_map(|(i, p)| Some((i, flows::param(p, GAME_DATA)?.to_owned())))
+        .collect()
 }
 
 /// The call event `at` runs on to, if it's a call.
@@ -42,10 +46,11 @@ fn after(flow: &Flowchart, at: u16) -> Option<Option<u16>> {
 fn all_prizes(f: &mut Flowchart) -> Result<()> {
     // The prize talk's question: the first win's flag, set going on to the
     // second's, unset handing over the first prize.
-    let firsts = flows::events(f, IS_BOOL).into_iter().map(|(i, _)| i);
-    let firsts: Vec<u16> = firsts
-        .filter(|&q| asks(f, q, FIRST))
-        .filter(|&q| case(f, q, SET).is_ok_and(|s| asks(f, s, SECOND)))
+    let questions = questions(f);
+    let asks = |at: u16, name: &Name| questions.get(&at).is_some_and(|b| b == name.get());
+    let firsts: Vec<u16> = (questions.keys().copied())
+        .filter(|&q| asks(q, FIRST))
+        .filter(|&q| case(f, q, SET).is_ok_and(|s| asks(s, SECOND)))
         .filter(|&q| case(f, q, UNSET).is_ok_and(|g| after(f, g).is_some()))
         .collect();
     let [first] = firsts[..] else {
@@ -53,7 +58,7 @@ fn all_prizes(f: &mut Flowchart) -> Result<()> {
     };
     let (second, chus) = (case(f, first, SET)?, case(f, first, UNSET)?);
     let (third, bag) = (case(f, second, SET)?, case(f, second, UNSET)?);
-    if !asks(f, third, THIRD) {
+    if !asks(third, THIRD) {
         bail!("{} doesn't ask the third win after the second", f.name);
     }
     let heart = case(f, third, UNSET)?;
@@ -95,12 +100,23 @@ mod tests {
         actor::OBJ_HEART_PIECE,
     ];
 
-    /// What each of `wins` hands over, by item, in order.
+    /// What each of `wins` hands over, by item, in order, with no bomb bag.
     fn prizes(flow: &Flowchart, wins: usize, items: &[&str]) -> Vec<Vec<String>> {
+        prizes_holding(flow, wins, items, false)
+    }
+
+    /// What each of `wins` hands over, by item, in order, with the medium
+    /// bomb bag held or not.
+    fn prizes_holding(
+        flow: &Flowchart,
+        wins: usize,
+        items: &[&str],
+        bag: bool,
+    ) -> Vec<Vec<String>> {
         let mut walk = Walk::new(flow);
-        // No bag yet.
+        let held = if bag { 0 } else { 1 };
         walk.answers
-            .push((flow::EVENT_QUERY_IS_EXIST_IN_POUCH.get(), 1));
+            .push((flow::EVENT_QUERY_IS_EXIST_IN_POUCH.get(), held));
         (0..wins)
             .map(|_| {
                 walk.ran.clear();
@@ -139,6 +155,26 @@ mod tests {
         let vanilla = flows::timeline(&romfs, flow::MINI_GAME_BOMBCHU_BOWLING).unwrap();
         let one_each: Vec<Vec<String>> = PRIZES.iter().map(|p| names(&[p])).collect();
         assert_eq!(prizes(&vanilla, 3, &items), one_each, "one a win");
+    }
+
+    #[test]
+    fn holding_the_medium_bag_the_first_win_gives_the_large_one() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let large = item::BOMB_BAG_LARGE;
+        let mut items: Vec<&str> = PRIZES.iter().map(|p| p.get()).collect();
+        items.push(large.get());
+        let flow = written(
+            &romfs,
+            &[BOWLING_ALL_PRIZES],
+            flow::MINI_GAME_BOMBCHU_BOWLING,
+        );
+        let [chus, _, heart] = PRIZES;
+        assert_eq!(
+            prizes_holding(&flow, 1, &items, true),
+            [names(&[chus, large, heart])]
+        );
     }
 
     #[test]
