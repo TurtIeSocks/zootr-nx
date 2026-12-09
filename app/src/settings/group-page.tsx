@@ -6,6 +6,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { isOn, type Patch, setToggles, tally } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import { FirstRunBanner } from "@/onboarding/first-run-banner";
 import { AllNone, Checklist, ChecklistItem } from "@/settings/checklist";
 import { Fold } from "@/settings/fold";
 import { ResetButton } from "@/settings/reset-button";
@@ -51,6 +52,7 @@ export function GroupPage({ group }: GroupPageProps) {
         help={GROUP_HELP[group]}
         actions={<ResetButton defs={defs} />}
       />
+      <FirstRunBanner />
       {grids.map((d) => (
         <StartInventory key={d.id} def={d} />
       ))}
