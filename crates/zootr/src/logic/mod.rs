@@ -115,6 +115,9 @@ pub struct World {
     pub edges: Vec<Edge>,
     /// Each edge a door of the entrance table makes.
     pub vias: Vec<Via>,
+    /// The (from, to) of each edge through a door the seed's roll gave a
+    /// target other than its own.
+    pub moved: HashSet<(usize, usize)>,
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
@@ -344,6 +347,10 @@ impl World {
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
+        let moved = (vias.iter())
+            .filter(|v| v.target != v.door)
+            .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))
+            .collect();
         let goal = goal::exits(book, ctx, scan, &at)?;
         let start = ctx.spawns.of(ctx.age);
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
@@ -351,6 +358,7 @@ impl World {
             places,
             edges,
             vias,
+            moved,
             locations,
             sources,
             obstacles: scan.obstacles.clone(),

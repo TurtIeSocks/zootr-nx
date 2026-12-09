@@ -156,10 +156,16 @@ impl World {
     }
 
     /// The places `inside` keeps in `era` that a way in from a place it
-    /// doesn't keep lands at: where `logic sample` enters an area.
-    pub fn arrivals(&self, era: Era, inside: &dyn Fn(usize) -> bool) -> Vec<usize> {
+    /// doesn't keep lands at, among the edges `from_ok` takes by their
+    /// (from, to): where `logic sample` enters an area.
+    pub fn arrivals(
+        &self,
+        era: Era,
+        inside: &dyn Fn(usize) -> bool,
+        from_ok: &dyn Fn(usize, usize) -> bool,
+    ) -> Vec<usize> {
         let mut out: Vec<usize> = (self.edges.iter())
-            .filter(|e| e.from.is_some_and(|f| !inside(f)))
+            .filter(|e| e.from.is_some_and(|f| !inside(f) && from_ok(f, e.to)))
             .filter(|e| inside(e.to) && self.places[e.to].1 == era)
             .map(|e| e.to)
             .collect();
@@ -224,6 +230,7 @@ mod tests {
             places: vec![place],
             edges: vec![],
             vias: vec![],
+            moved: HashSet::new(),
             locations: vec![Location {
                 hash: 1,
                 place: 0,
@@ -277,6 +284,7 @@ mod tests {
                 edge(3, Need::Flag(flag.into())),
             ],
             vias: vec![],
+            moved: HashSet::new(),
             locations: vec![at(1, 1), at(2, 2), at(3, 1), at(3, 3)],
             sources: (flag_at.iter())
                 .map(|&p| Source {
@@ -320,6 +328,7 @@ mod tests {
                 edge(Some(4), 3),
             ],
             vias: vec![],
+            moved: HashSet::new(),
             locations: vec![(1, 1), (2, 2), (3, 3)]
                 .into_iter()
                 .map(|(hash, place)| Location {
@@ -340,11 +349,11 @@ mod tests {
         let world = vale();
         let inside = |p: usize| super::super::regions::area(&world.places[p].0) == "fake-vale";
         assert_eq!(
-            world.arrivals(Era::Child, &inside),
+            world.arrivals(Era::Child, &inside, &|_, _| true),
             vec![0],
             "not the warp's ledge"
         );
-        assert_eq!(world.arrivals(Era::Adult, &inside), vec![3]);
+        assert_eq!(world.arrivals(Era::Adult, &inside, &|_, _| true), vec![3]);
         let play = world.play_in(
             &[0, 3],
             &inside,

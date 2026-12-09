@@ -187,6 +187,7 @@ mod tests {
                 words: None,
             }],
             vias: vec![],
+            moved: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 1,
