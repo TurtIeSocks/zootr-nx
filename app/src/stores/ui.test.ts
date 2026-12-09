@@ -221,7 +221,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(await backend.getItem("ui")).toEqual({
     state: { theme: "light" },
-    version: 4,
+    version: 5,
   });
 });
 
@@ -265,4 +265,15 @@ test("init drops the old keys, saves what it took, and follows the shared part",
 
   backendFile.shared?.({ payload: { theme: "light" } });
   expect(useUi.getState().theme).toBe("light");
+});
+
+test("the checks' old Spoilers switch goes", async () => {
+  const storage = memory();
+  storage.setItem("ui", {
+    state: { checks: { query: "a", filter: "all", spoilers: true } } as never,
+    version: 4,
+  });
+  const ui = createUi(storage);
+  await ui.persist.rehydrate();
+  expect(ui.getState().checks).toEqual({ query: "a", filter: "all" });
 });

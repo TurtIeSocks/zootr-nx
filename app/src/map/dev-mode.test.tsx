@@ -122,7 +122,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   useUi.setPath("mapDev", false);
   useUi.setPath("checks.filter", "all");
-  useUi.setPath("checks.spoilers", false);
   useUi.setPath("mapReveal", "all");
   useUi.setPath("warpSpot", "auto");
   useConfig.setPath("config.dev_tools", false);
@@ -218,16 +217,21 @@ test("a check the seed didn't deal is drawn hollow and its card says so", async 
   expect(within(card).getByText(/didn't deal this check/)).toBeTruthy();
 });
 
-test("in dev mode a card shows what its check holds, spoilers off", async () => {
+test("in dev mode a card shows what its check holds with no click", async () => {
   await open(true);
   await field();
   fireEvent.click(screen.getByRole("button", { name: "Near, Available" }));
   let card = await screen.findByRole("dialog", { name: "Check detail" });
-  expect(within(card).queryByText("Holds:")).toBeNull();
+  expect(
+    within(card).getByRole("button", { name: "Show what it holds" }),
+  ).toBeTruthy();
   act(() => useUi.setPath("mapDev", true));
   card = await screen.findByRole("dialog", { name: "Check detail" });
   await within(card).findByText("Holds:");
   expect(within(card).getByText("Item in Near")).toBeTruthy();
+  expect(
+    within(card).queryByRole("button", { name: "Show what it holds" }),
+  ).toBeNull();
 });
 
 test("with no seed, dev mode shows every check with no status", async () => {

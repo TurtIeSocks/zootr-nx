@@ -152,7 +152,6 @@ afterEach(() => {
   backend.state = fresh();
   backend.details = { steps: [], ages: [] };
   useChecks.setPath("picked", null);
-  useUi.setPath("checks.spoilers", false);
   useRoute.setPath("run", null);
 });
 
@@ -278,7 +277,6 @@ test("the filter and search are still set after leaving the tab", async () => {
   expect(useUi.getState().checks).toEqual({
     query: "front",
     filter: "remaining",
-    spoilers: false,
   });
 });
 
@@ -621,7 +619,7 @@ test("Report a bug opens the dialog with the check's details as its note", async
   expect(note).not.toMatch(/\/Users|\\|Item_B/);
 });
 
-test("the detail says what a check takes, and spoilers add what it holds", async () => {
+test("the detail says what a check takes, and a click shows what it holds and where", async () => {
   const locked = row("1", "Kokiri Forest", "Grotto", {
     status: oneAway,
   });
@@ -647,10 +645,17 @@ test("the detail says what a check takes, and spoilers add what it holds", async
   );
   expect(detail.textContent).toContain("Age: child");
   expect(detail.textContent).toContain("Needs 1 item");
-  expect(detail.textContent).not.toContain("Holds");
-  expect(detail.textContent).not.toContain("Where");
-  fireEvent.click(screen.getByLabelText("Spoilers"));
+  const holds = within(detail).getByRole("button", {
+    name: "Show what it holds",
+  });
+  fireEvent.click(holds);
   expect(detail.textContent).toContain("Holds: Hover Boots");
+  expect(
+    within(detail).queryByRole("button", { name: "Show what it holds" }),
+  ).toBeNull();
+  fireEvent.click(
+    within(detail).getByRole("button", { name: "Show where the items are" }),
+  );
   expect(detail.textContent).toContain(
     "Where: Song of Storms (round 3, Kokiri Forest · Stump)",
   );

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   commands,
   type Details,
@@ -11,6 +11,7 @@ import { AgesLine, NeedsLine } from "@/checks/needs";
 import { checkNote } from "@/checks/report";
 import { kindOf, nameOf, statusLabel } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges } from "@/checks/status";
+import { Blurred } from "@/components/blurred";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
 import { tickedAt } from "@/lib/format";
@@ -26,7 +27,6 @@ import {
 } from "@/play/spoiler/rows";
 import { useChecks } from "@/stores/checks";
 import { reportBug } from "@/stores/report";
-import { useUi } from "@/stores/ui";
 
 const link =
   "cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
@@ -101,19 +101,17 @@ interface CheckInfoProps {
   row: Row;
   /** Given, a close button in its heading calls it. */
   onClose?: () => void;
-  /** The map's dev mode: what it holds and where, and what it lacks and
-   * has to find, whatever the spoilers setting and the check's status. */
+  /** The map's dev mode: what it holds and where each item it lacks is,
+   * shown outright, whatever the check's status. */
   dev?: boolean;
 }
 
-/** A check: its rule in words, what Link still lacks, and with spoilers on
- * what it holds and where each item it lacks is. A link to another check
- * picks that one. */
+/** A check: its rule in words, what Link still lacks, and blurred until
+ * clicked, what it holds and where each item it lacks is. A link to
+ * another check picks that one. */
 export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
-  const [setting] = useUi.usePath("checks.spoilers");
-  const spoilers = setting || !!dev;
   const details = useDetails(row);
   const spots = rows.map((r) => r.spot);
   const { spot } = row;
@@ -132,9 +130,17 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
   );
   const lacking = details?.steps.filter((s) => !s.met).flatMap((s) => s.items);
   const found =
-    spoilers && (dev || kindOf(row.status) === "needs") && lacking
+    (dev || kindOf(row.status) === "needs") && lacking
       ? where(lacking, spots, start)
       : [];
+  const spoil = (label: string, shown: ReactNode) =>
+    dev ? (
+      shown
+    ) : (
+      <Blurred key={`${spot.hash} ${label}`} label={label}>
+        {shown}
+      </Blurred>
+    );
   return (
     <>
       <div className="flex items-center gap-2 font-medium">
@@ -180,20 +186,23 @@ export function CheckInfo({ row, onClose, dev }: CheckInfoProps) {
           ) : (
             <Needs
               label="Needs"
-              parts={ruleInWords(spot, spots, start, spoilers)}
+              parts={ruleInWords(spot, spots, start, !!dev)}
               empty="no rule, logic has no location here"
               giver={giver}
             />
           )}
-          {found.length > 0 && (
-            <Needs label="Where" parts={found} empty={null} giver={giver} />
-          )}
-          {spoilers && (
-            <p className="mt-1 text-ink-muted">
-              <span className="text-ink-faint">Holds: </span>
-              <span className="font-medium text-ink">{itemOf(spot)}</span>
-            </p>
-          )}
+          {found.length > 0 &&
+            spoil(
+              "Show where the items are",
+              <Needs label="Where" parts={found} empty={null} giver={giver} />,
+            )}
+          <p className="mt-1 text-ink-muted">
+            <span className="text-ink-faint">Holds: </span>
+            {spoil(
+              "Show what it holds",
+              <span className="font-medium text-ink">{itemOf(spot)}</span>,
+            )}
+          </p>
         </>
       )}
       <ReportBug row={row} details={details} />

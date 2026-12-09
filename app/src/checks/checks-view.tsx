@@ -33,9 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Segmented } from "@/components/ui/segmented";
-import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -335,23 +333,6 @@ function FilterPicker() {
   );
 }
 
-/** Whether the check detail shows what each check holds. */
-function SpoilersSwitch() {
-  const [spoilers, setSpoilers] = useUi.usePath("checks.spoilers");
-  return (
-    <div className="flex items-center gap-2">
-      <Switch
-        id="checks-spoilers"
-        checked={spoilers}
-        onCheckedChange={setSpoilers}
-      />
-      <Label htmlFor="checks-spoilers" className="text-xs">
-        Spoilers
-      </Label>
-    </div>
-  );
-}
-
 /** How many checks are done, of all of them. */
 function Done() {
   const [done] = useChecks.usePath("done");
@@ -448,7 +429,6 @@ function Checks() {
           <FilterPicker />
           <Done />
           <Query />
-          <SpoilersSwitch />
           <span className="ml-auto flex">
             <Help topic="checks" />
           </span>
