@@ -13,16 +13,18 @@ needs = "always"
 # Gerudos let only members ride the course, on Epona.
 [[check]]
 hash = 9443244066451772166
-name = "GF HBA 1000 Points"
+name = "GF HBA 750 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
 needs = "bow and epona and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The quiver comes with the second win, as the heart does with the first.
+# The remake's scores are 750 for the heart and 1400 for the quiver
+# (the score queries in its flow), where OoTR's are 1000 and 1500.
 [[check]]
 hash = 14512106089570646515
-name = "GF HBA 1500 Points"
+name = "GF HBA 1400 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
 needs = "bow and epona and item:gerudo-card"

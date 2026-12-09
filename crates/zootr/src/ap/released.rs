@@ -17,7 +17,12 @@ const RELEASED: &str = include_str!("testdata/released.json");
 /// Released locations renamed anyway, by id, with their new name: the
 /// stable check names spec's exceptions, each one the maintainer's call.
 /// Drop an entry once a release ships the new name.
-const RENAMED: &[(u64, &str)] = &[];
+const RENAMED: &[(u64, &str)] = &[
+    // The remake's thresholds, read from the flows (#1288).
+    (162, "Market 5 Big Poes"),
+    (168, "GF HBA 750 Points"),
+    (187, "GF HBA 1400 Points"),
+];
 /// Released locations taken out on purpose, by id: the Recovery Heart and
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.

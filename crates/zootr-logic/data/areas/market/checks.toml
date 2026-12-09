@@ -10,11 +10,12 @@ place = "market-child"
 era = "child"
 needs = "kakariko-gate-open"
 
-# The Poe collector's bottle, for the Big Poes' points. The rule is the
-# Big Poes' in Ship of Harkinian.
+# The Poe collector's bottle, on the sale that takes his points from 400
+# to 500: the fifth Big Poe (his flow's points == 400
+# query). OoTR's is at ten. The rule is the Big Poes' in Ship of Harkinian.
 [[check]]
 hash = 7975754981590731986
-name = "Market 10 Big Poes" # guess: the remake may give the bottle before 1000 points
+name = "Market 5 Big Poes"
 place = "market-adult"
 era = "adult"
 needs = "bottle and bow and eponas-song"
@@ -86,13 +87,15 @@ place = "market-child"
 era = "child"
 needs = "bottle"
 
-# The third prize comes only after the first two, each a win. The alley
+# One prize a win, in a fixed order the clear flags keep: Bombchus, then
+# the bomb bag (OoTR's First Prize), then the heart piece (OoTR's Second
+# Prize). The third prize comes only after the first two. The alley
 # opens once the Goron's Ruby quest is complete (its flow asks it before a
 # game, as the Bombchu Shop's keeper does) and lends its own ten Bombchus:
 # no Bombchus or Bomb Bag asked.
 [[check]]
 hash = 9935389509796719985
-name = "Market Bombchu Bowling Bombchus" # guess: the remake win before the bomb bag
+name = "Market Bombchu Bowling Bombchus"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
@@ -103,14 +106,14 @@ quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 [[check]]
 hash = 8748954161277078873
-name = "Market Bombchu Bowling First Prize" # guess: OoTR first prize is the bomb bag, the remake gives Bombchus before it
+name = "Market Bombchu Bowling First Prize"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
 
 [[check]]
 hash = 8052831843135618910
-name = "Market Bombchu Bowling Second Prize" # guess: the heart piece, OoTR second prize
+name = "Market Bombchu Bowling Second Prize"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
@@ -379,8 +382,9 @@ name = "Market Bombchu Bowling Pot 3" # guess: in the alley building, above its 
 # stands in the Market for a child and in Kakariko for an adult, one check
 # for both. Not in OoTR.
 
-# The Poe collector in the guard house. OoTR's 10 Big Poes is his bottle;
-# the remake adds a gold reward at 1000 points.
+# The Poe collector in the guard house. His bottle comes at 500 points,
+# where OoTR's 10 Big Poes is at 1000, and the remake adds a Gold Rupee at
+# 1000 points.
 
 # Bazaar, Potion Shop and Bombchu Shop, by shelf slot as OoTR counts them
 [[check]]
