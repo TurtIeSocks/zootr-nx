@@ -69,7 +69,10 @@ function differ<T>(a: Record<string, T>, b: Record<string, T>) {
 /** Every palette, pool, track and pin `config` sets differently from
  * `base`. Vanilla palettes and pools count as unset, as the backend reads
  * them. */
-export function paneChanges(base: PaneBase, config: FullConfig): PaneChange[] {
+export function paneChanges(
+  base: PaneBase,
+  config: Pick<FullConfig, "colors" | "audio" | "place">,
+): PaneChange[] {
   const pools = (d: AudioDraft) => unset(d.pools, "vanilla" as PoolMode);
   return [
     ...differ(
