@@ -8,7 +8,10 @@
 //! the next moment up unseen, holds a black screen just the same (Zelda,
 //! once she has given the letter): that hold goes too. A caller that fades
 //! out before a scene and never back in, since the scene faded back in as
-//! it ended, loses that fade-out alone (the Master Sword's discovery).
+//! it ended, loses that fade-out alone (the Master Sword's discovery). And
+//! a camera swing straight after a scene, which brought the camera back
+//! from the scene's last shot, goes: with no scene it swung the camera
+//! away from Link and back (the owl's, as Link first enters the field).
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
@@ -108,6 +111,9 @@ pub(crate) fn pass(romfs: &Romfs, all: &Flows, rewrites: &mut Rewrites) -> Resul
             for (at, scene) in played {
                 if swapped(f, at, scene) {
                     unwrap(f, at)?;
+                    for e in swings(f, at) {
+                        remove(f, e)?;
+                    }
                 }
             }
             Ok(())
@@ -157,6 +163,43 @@ fn wrapper(f: &Flowchart, flag: u16) -> Option<Vec<u16>> {
         return Some(on.covered.into_iter().chain(on.ins).chain([out]).collect());
     }
     (from == flag && !on.stopped && waited(f, out)).then(|| vec![out])
+}
+
+/// The camera swings right after `flag`: timed moves of the event camera on
+/// its way on, or heading a branch of a fork there, before anything that
+/// isn't a flag, a step or a cover. An instant move is a cut, not a swing,
+/// and stays.
+fn swings(f: &Flowchart, flag: u16) -> Vec<u16> {
+    let mut out = Vec::new();
+    for e in chain(f, flag).skip(1).take(BACK) {
+        if let EventKind::Fork { branches, .. } = &f.events[e as usize].kind {
+            out.extend(branches.iter().copied().filter(|&b| swing(f, b)));
+        } else if swing(f, e) {
+            out.push(e);
+        } else if !matches!(role(f, e), Role::Pass | Role::Cover) {
+            break;
+        }
+    }
+    out
+}
+
+/// Whether event `e` moves the event camera over some time.
+fn swing(f: &Flowchart, e: u16) -> bool {
+    let EventKind::Action {
+        actor,
+        action,
+        params,
+        ..
+    } = &f.events[e as usize].kind
+    else {
+        return false;
+    };
+    let actor = f.actor_of(*actor);
+    actor.name == flow::EVENT_CAMERA
+        && actor.actions[*action as usize] == flow::EVENT_MOVE_TO_TARGET_POS_CAMERA
+        && params.iter().any(|(k, v)| {
+            k == field::MOVE_TIME && matches!(v, Value::Int(t) if t.iter().any(|&t| t > 0))
+        })
 }
 
 /// Whether the flow waits on event `e` to end before going on.
@@ -409,6 +452,32 @@ mod tests {
         let on = on_from(&new, at);
         assert_eq!(on, on_from(&old, at));
         assert!(!on.covered.is_empty() && !on.stopped);
+    }
+
+    /// The owl's scene as Link first enters the field ended on the camera
+    /// behind him, and the field swung it back there from the scene's last
+    /// shot. With the scene skipped the swing only turned the camera away
+    /// and back: it goes, and nothing else after the owl's flag does (#910).
+    #[test]
+    fn the_fields_first_entry_swings_no_camera() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::load(&romfs).unwrap();
+        let (before, after) = skipped(&romfs, &all);
+        let (old, new) = (
+            chart(&before, flow::GOTO_HYRULE_CASTLE),
+            chart(&after, flow::GOTO_HYRULE_CASTLE),
+        );
+        let [at] = played(&all, flow::GOTO_HYRULE_CASTLE, scene::HRL_FIELD_0010)[..] else {
+            panic!("the field plays the owl's scene other than once");
+        };
+        let gone = swings(&old, at);
+        assert_eq!(gone.len(), 1, "{gone:?}");
+        assert!(swings(&new, at).is_empty(), "the camera still swings");
+        assert!(new.links_to(gone[0]).is_empty());
+        let count = |f: &Flowchart| chain(f, at).count();
+        assert_eq!(count(&old), count(&new), "more than the swing went");
     }
 
     #[test]

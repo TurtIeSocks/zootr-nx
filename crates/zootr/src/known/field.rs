@@ -467,6 +467,7 @@ pub const MODEL_AABB_MAX: &Name = &n!(0x321199caad8d95ca);
 pub const MODEL_AABB_MIN: &Name = &n!(0x322d83caada5eb20);
 pub const MODEL_INFO: &Name = &n!(0xa6a71961c3a26aa2);
 pub const MODEL_INFO_REF: &Name = &n!(0xac88eda311da31eb);
+pub const MOVE_TIME: &Name = &n!(0xb0b5d85c4f00ae15);
 pub const MODEL_PROJECT_NAME: &Name = &n!(0x05b3c24eeb782c70);
 pub const MODEL_VARIATION_ANIMS: &Name = &n!(0xb91b2d850a132563);
 pub const MORPHA: &Name = &n!(0xd3f78df3d1591eec);
