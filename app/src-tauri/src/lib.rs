@@ -15,7 +15,7 @@ use tauri_specta::{collect_commands, collect_events};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::generate::{Door, RoundEvent, Spot, Start};
-use zootr::history::{self, History, Label, View};
+use zootr::history::{self, History, View};
 use zootr::inventory;
 use zootr::platform;
 use zootr::progress::{self, Run};
@@ -178,19 +178,6 @@ fn cached<T>(
     Ok(loaded)
 }
 
-/// The `zootr shuffle` command that Generate stands for, with the current
-/// settings and test setup.
-#[tauri::command]
-#[specta::specta]
-fn shuffle_command() -> Res<String> {
-    let config = Config::load().map_err(text)?;
-    let line = zootr_cli::cli::shuffle_command(&config.draft.settings, &config.extras());
-    let colors = zootr::colors::args(&config.draft.colors).into_iter();
-    let line = colors.fold(line, |line, c| format!("{line} --color {c}"));
-    let audio = zootr::audio::args(&config.draft.audio).into_iter();
-    Ok(audio.fold(line, |line, (f, v)| format!("{line} --{f} {v}")))
-}
-
 /// Run `f` off the UI thread.
 async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> anyhow::Result<T> + Send + 'static,
@@ -217,37 +204,6 @@ fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> 
     let done = f(&mut history).map_err(text)?;
     history.save().map_err(text)?;
     Ok(done)
-}
-
-/// Delete seeds, starred ones too: how many it kept for being installed.
-#[tauri::command]
-#[specta::specta]
-fn delete_seeds(ids: Vec<u32>) -> Res<u32> {
-    edit_history(|h| Ok(h.remove(&ids)? as u32))
-}
-
-/// Star seeds so trimming and Clear pass them by, or unstar them.
-#[tauri::command]
-#[specta::specta]
-fn star_seeds(ids: Vec<u32>, starred: bool) -> Res<()> {
-    edit_history(|h| h.star(&ids, starred))
-}
-
-/// Name a seed and note what it's for.
-#[tauri::command]
-#[specta::specta]
-fn label_seed(id: u32, label: Label) -> Res<()> {
-    edit_history(|h| h.relabel(id, label))
-}
-
-/// Delete every seed but the installed and starred ones.
-#[tauri::command]
-#[specta::specta]
-fn clear_history() -> Res<()> {
-    edit_history(|h| {
-        h.clear();
-        Ok(())
-    })
 }
 
 /// A seed's spots with their logic, and the checks logic can't show a way into.
@@ -381,10 +337,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             generating::stop_generate,
             seeds::uninstall,
             history,
-            delete_seeds,
-            star_seeds,
-            label_seed,
-            clear_history,
             spoiler,
             play,
             targets::import_target,
@@ -392,7 +344,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             targets::save_target,
             targets::read_target_file,
             targets::turn_hook_on,
-            shuffle_command,
             seeds::plando_options,
             colors::colors_catalog,
             colors::colors_draw,

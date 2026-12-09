@@ -9,10 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type SettingDef, type StartInventory } from "@/bindings";
-import { keep } from "@/lib/api";
-import { type FullConfig, full } from "@/lib/config";
-import { useConfig } from "@/stores/config";
-import { useRoute } from "@/stores/route";
+import type { FullConfig } from "@/lib/config";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
@@ -355,12 +352,12 @@ async function pickReset(name: RegExp) {
   fireEvent.click(await screen.findByRole("menuitem", { name }));
 }
 
-test("Reset to Last Seed puts the seed's values back, and leads after", async () => {
+test("in a run, Reset to This Seed puts the seed's values back, and leads after", async () => {
   const setConfig = show({
     settings: { "open-forest": true, "chest-size": "all small" },
     seed: installed({ "chest-size": "all small", menus: true }),
   });
-  await pickReset(/Reset to Last Seed/);
+  await pickReset(/Reset to This Seed/);
   await waitFor(() =>
     expect(saved(setConfig)).toEqual({
       "chest-size": "all small",
@@ -368,7 +365,7 @@ test("Reset to Last Seed puts the seed's values back, and leads after", async ()
     }),
   );
   expect(useUi.getState().settings.reset).toBe("seed");
-  expect(action(/^Reset to Last Seed/)).toBeTruthy();
+  expect(action(/^Reset to This Seed/)).toBeTruthy();
 });
 
 test("with no seed built, the defaults lead, and the menu says why", async () => {
@@ -376,12 +373,14 @@ test("with no seed built, the defaults lead, and the menu says why", async () =>
   show({ settings: { "open-forest": true } });
   expect(action(/^Reset to Defaults/).getAttribute("aria-disabled")).toBeNull();
   fireEvent.keyDown(action("More ways to reset"), { key: "Enter" });
-  const item = await screen.findByRole("menuitem", { name: /Last Seed/ });
+  const item = await screen.findByRole("menuitem", {
+    name: /Reset to Last Seed/,
+  });
   expect(item.textContent).toContain("No seed built yet");
 });
 
 test("the drift bar shows on every settings page, the same as on a group", () => {
-  for (const section of ["settings", "targets", "plando", "test"]) {
+  for (const section of ["settings", "targets", "plando", "mods"]) {
     show({
       section,
       devTools: true,
@@ -409,18 +408,16 @@ test("Review lists the changes and puts the base's settings back", async () => {
 
 test("a page's unsaved bar takes the drift bar's place while it shows", () => {
   show({
-    section: "test",
+    section: "targets",
     devTools: true,
     seed: installed({}),
     settings: { "open-forest": true },
   });
-  fireEvent.change(screen.getByLabelText("Spawn"), {
-    target: { value: "Map/Spot" },
-  });
-  expect(screen.getByText("Unsaved changes to the test setup")).toBeTruthy();
-  expect(screen.queryByText(/1 change from/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Add a Target/ }));
+  expect(screen.getByText("Unsaved changes to targets")).toBeTruthy();
+  expect(screen.queryByText(/1 change since/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-  expect(screen.getByText("Unsaved changes to the test setup")).toBeTruthy();
+  expect(screen.getByText("Unsaved changes to targets")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Really discard?" }));
   expect(screen.getByText("1 change since this seed")).toBeTruthy();
 });
@@ -434,19 +431,6 @@ test("a closed section is still closed after leaving the page", () => {
     screen.getByRole("button", { name }).getAttribute("aria-expanded");
   expect(expanded(/^Cutscenes/)).toBe("false");
   expect(expanded(/^By area/)).toBe("true");
-});
-
-test("the test setup form keeps its edits until the saved setup changes", () => {
-  show({ section: "test", devTools: true });
-  const spawn = () => screen.getByLabelText("Spawn") as HTMLInputElement;
-  fireEvent.change(spawn(), { target: { value: "Map/Spot" } });
-  // A reload that reads the same config changes nothing.
-  act(() => useConfig.setPath("config", keep(full({ dev_tools: true }))));
-  expect(spawn().value).toBe("Map/Spot");
-  act(() =>
-    useConfig.setPath("config.test", (t) => ({ ...t, expect: "a lens" })),
-  );
-  expect(spawn().value).toBe("");
 });
 
 test("a locked checklist item stays put, and None leaves it on", () => {
@@ -663,14 +647,6 @@ test("All starts with the arsenal and None with nothing", async () => {
     screen.getByRole("button", { name: "None in Starting inventory" }),
   );
   await waitFor(() => expect(saved(setConfig)).toEqual({}));
-});
-
-test("turning developer tools off on Test setup leaves for the first group", () => {
-  show({ section: "test", devTools: true });
-  expect(screen.getByLabelText("Spawn")).toBeTruthy();
-  act(() => useConfig.setPath("config.dev_tools", false));
-  expect(useRoute.getState().section).toBe("General");
-  expect(screen.queryByLabelText("Spawn")).toBeNull();
 });
 
 /** A door Adult forces on. */

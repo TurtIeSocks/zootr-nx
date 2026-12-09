@@ -3,11 +3,9 @@ import {
   AxeIcon,
   BirdIcon,
   BombIcon,
-  CheckIcon,
   CircleHelpIcon,
   CloverIcon,
   CompassIcon,
-  CopyIcon,
   CrownIcon,
   DropletIcon,
   EggIcon,
@@ -36,11 +34,6 @@ import {
   WandIcon,
   ZapIcon,
 } from "lucide-react";
-import type { ComponentProps } from "react";
-import type { Summary } from "@/bindings";
-import { TipButton } from "@/components/tip-button";
-import type { Button } from "@/components/ui/button";
-import { useCopied } from "@/lib/use-copied";
 import { cn } from "@/lib/utils";
 
 /** One medallion tint per family of names. */
@@ -130,31 +123,5 @@ export function SeedIcons({ icons, size = "md" }: SeedIconsProps) {
         );
       })}
     </span>
-  );
-}
-
-/** Props for {@link CopySeed}. */
-interface CopySeedProps
-  extends Pick<ComponentProps<typeof Button>, "variant" | "size"> {
-  entry: Pick<Summary, "seed" | "share">;
-}
-
-/** Copies the share code: the seed with its settings, for a friend to build
- * the same mod. */
-export function CopySeed({ entry, ...props }: CopySeedProps) {
-  const { copied, copy } = useCopied();
-  return (
-    <TipButton
-      {...props}
-      label="Copy share code"
-      tip={
-        copied
-          ? "Copied"
-          : `Copy seed ${entry.seed} with its settings, for New seed`
-      }
-      onClick={() => void copy("share", entry.share)}
-    >
-      {copied ? <CheckIcon /> : <CopyIcon />}
-    </TipButton>
   );
 }

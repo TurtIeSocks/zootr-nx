@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { Row, SettingDef } from "@/bindings";
 import { GROUP_HELP, TOPICS } from "@/help/topics";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import {
   type ActionState,
   actions,
@@ -10,13 +10,12 @@ import {
   pages,
   recents,
   search,
-  seeds,
   settings,
 } from "@/shell/find/sources";
 import type { Mode } from "@/shell/nav";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
-import { runRow, summary, toggleDef } from "@/test/fixtures";
+import { runRow, toggleDef } from "@/test/fixtures";
 
 vi.mock("@/shell/find/reveal", async (real) => ({
   ...(await real<typeof import("@/shell/find/reveal")>()),
@@ -113,13 +112,14 @@ test("pages are those of the sidebar for the run's state", () => {
     "Playthroughs",
     "Shuffles",
     "Plando",
+    "Mods",
     "Colors",
     "Audio",
     "Settings",
     "Targets",
     "Logs",
   ]);
-  expect(titles("outside", true)).toContain("Test Setup");
+  expect(titles("outside", true)).not.toContain("Test Setup");
   expect(titles("unstarted")).toEqual(
     expect.arrayContaining(["Play", "Shuffles", "Plando", "Colors", "Logs"]),
   );
@@ -127,6 +127,9 @@ test("pages are those of the sidebar for the run's state", () => {
     expect(titles("unstarted")).not.toContain(t);
   expect(titles("ap-unstarted")).not.toContain("Shuffles");
   expect(titles("ap-unstarted")).not.toContain("Plando");
+  expect(titles("ap-unstarted")).toContain("Mods");
+  expect(titles("unstarted")).toContain("Mods");
+  expect(titles("started")).not.toContain("Mods");
   expect(titles("started")).toEqual(
     expect.arrayContaining([
       "Save Editor",
@@ -150,6 +153,10 @@ test("settings: the schema's by group, the app's and the targets' fields", () =>
     trail: ["App", "Targets"],
     body: said("mod-folder"),
   });
+  expect(titled(hits, MOD_FIELDS.randomizerTab.label)).toMatchObject({
+    trail: ["Global", "Mods"],
+    body: MOD_FIELDS.randomizerTab.description,
+  });
   expect(titled(hits, APP_FIELDS.game.label)).toMatchObject({
     trail: ["App", "Settings"],
     body: said("game-dump"),
@@ -170,8 +177,13 @@ test("in a run, the settings are its draft's: none once started, and none of the
     "Randomizer",
     "Shuffles",
   ]);
-  expect(titles("unstarted")).toEqual(["Shuffle fake cows"]);
-  expect(titles("ap-unstarted")).toEqual([]);
+  expect(titles("unstarted")).toEqual([
+    "Shuffle fake cows",
+    ...Object.values(MOD_FIELDS).map((f) => f.label),
+  ]);
+  expect(titles("ap-unstarted")).toEqual(
+    Object.values(MOD_FIELDS).map((f) => f.label),
+  );
   expect(titles("started")).toEqual([]);
 });
 
@@ -242,20 +254,7 @@ test("Map dev mode lists only with Developer Tools on, and opens the map turning
   expect(useRoute.getPath("tab")).toBe("Play");
 });
 
-test("seeds by name and note, checks by place and label", () => {
-  const [named, bare] = seeds([
-    summary({
-      id: 142,
-      label: { name: "Fake forest test", note: "open the fake gate" },
-    }),
-    summary({ id: 9, seed: "77" }),
-  ]);
-  expect(named).toMatchObject({
-    trail: ["History"],
-    title: "Fake forest test",
-    body: "#142 · open the fake gate",
-  });
-  expect(bare).toMatchObject({ title: "Seed 77", body: "#9" });
+test("checks by place and label", () => {
   const [plain, labelled] = checks([row("a"), row("b", "fake skull")]);
   expect(plain).toMatchObject({
     trail: ["Checks", "Fake Forest"],
@@ -283,15 +282,16 @@ test("search wants every word in any order, title hits first", () => {
   ]);
 });
 
-test("recents come back newest first, and a gone one drops", () => {
-  const hits = seeds([summary({ id: 1 }), summary({ id: 2 })]);
+test("recents come back newest first, and a gone one drops, a Seeds one too", () => {
+  const hits = checks([row("a"), row("b")]);
   const back = recents(hits, [
+    { group: "checks", key: hits[1]?.found.key ?? "" },
+    { group: "checks", key: "404" },
     { group: "seeds", key: "2" },
-    { group: "seeds", key: "404" },
-    { group: "seeds", key: "1" },
+    { group: "checks", key: hits[0]?.found.key ?? "" },
   ]);
-  expect(back.map((h) => [h.group, h.found.key])).toEqual([
-    ["recent", "2"],
-    ["recent", "1"],
+  expect(back.map((h) => [h.group, h.title])).toEqual([
+    ["recent", "Fake Place b"],
+    ["recent", "Fake Place a"],
   ]);
 });

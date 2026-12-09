@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { type BuiltIn, commands, type SettingDef } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
-import { type FullConfig, full, testOn } from "@/lib/config";
-import { ownPane, shows } from "@/shell/nav";
+import { type FullConfig, full } from "@/lib/config";
+import { ownPane } from "@/shell/nav";
 import { once } from "@/stores/once";
 import { useRoute } from "@/stores/route";
 
@@ -29,8 +29,6 @@ export interface ConfigState {
   error?: string;
   /** The schema's groups, derived from `schema` and `config`. */
   groups: Group[];
-  /** The test setup changes anything. */
-  testOn: boolean;
 }
 
 /** The config store. Start it with {@link init}. */
@@ -42,28 +40,24 @@ export const useConfig = create<ConfigState>()(
       config: full({}),
       loaded: false,
       groups: [],
-      testOn: false,
     }),
   ),
 );
 
-/** Works out `groups` and `testOn` from the schema and config. A saved
+/** Works out `groups` from the schema. A saved
  * section whose group the schema no longer has, like a panel folded into
  * another, opens the first group instead of an empty page. */
 function derive() {
-  const { schema, config } = useConfig.getState();
+  const { schema } = useConfig.getState();
   const groups = [...new Set(schema.map((d) => d.group))].map((name) => ({
     name,
   }));
   useConfig.setPath("groups", keep(groups));
-  // A hidden test setup doesn't reach seeds, so it isn't on either.
-  useConfig.setPath("testOn", config.dev_tools && testOn(config.test));
   const { section } = useRoute.getState();
   const gone =
-    (groups.length > 0 &&
-      !ownPane(section) &&
-      !groups.some((g) => g.name === section)) ||
-    !shows(section, config.dev_tools);
+    groups.length > 0 &&
+    !ownPane(section) &&
+    !groups.some((g) => g.name === section);
   if (gone) useRoute.setPath("section", groups[0]?.name ?? "settings");
 }
 useConfig.subscribePath("schema", derive);

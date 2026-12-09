@@ -13,7 +13,6 @@ import { useChecks } from "@/stores/checks";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
-import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { runRow, summary } from "@/test/fixtures";
 import { TimelineView } from "@/timeline/timeline-view";
@@ -153,11 +152,6 @@ test("the area switch hides the area loads and keeps the checks", async () => {
   expect(rows[0]?.textContent).toContain("0:00:30");
 });
 
-test("a seed History opened shows its own timeline", async () => {
-  useShell.setPath("timeline", 3);
-  await show({ untimed: [], moments: [] }, 3);
-});
-
 test("the page loads again when a check comes in", async () => {
   await show({ untimed: [], moments: [] });
   backend.timeline = {
@@ -179,7 +173,6 @@ test("the page loads again when Link arrives in a new area", async () => {
 });
 
 test("in a run, its seed's timeline shows only while it's the one playing", async () => {
-  useShell.setPath("timeline", undefined);
   backend.asked = [];
   const row = runRow({ seed: "9", target: "Emu" }, { state: "started" });
   useRuns.setState({ loaded: true, rows: [row] });

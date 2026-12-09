@@ -6,11 +6,9 @@ import { setSectionOpen } from "@/stores/ui";
 /** The ids of rows the search reveals that have no control of their own. */
 export const rowId = {
   check: (hash: string) => `check-${hash}`,
-  seed: (id: number) => `seed-${id}`,
 };
 
-/** How long reveal waits for the page to draw its element: about a second,
- * since History draws rows past its first few in the background. */
+/** How long reveal waits for the page to draw its element: about a second. */
 const TRIES = 60;
 const EVERY = 16;
 /** The class that flashes a revealed row, as long as `--duration-flash`. */

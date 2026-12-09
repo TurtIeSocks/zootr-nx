@@ -19,7 +19,6 @@ import { useLive } from "@/stores/live";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
-import { openSpoiler, useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { runRow, summary, toggleDef } from "@/test/fixtures";
 
@@ -127,7 +126,6 @@ afterEach(() => {
   backend.runs = [];
   useRoute.setState(ROUTE);
   useUi.setPath("welcome.done", false);
-  useUi.setPath("getStarted.dismissed", false);
 });
 
 const TARGET = { name: "Emu" };
@@ -215,6 +213,7 @@ test("outside a run the sidebar has the Playthroughs page, the Global defaults a
     "Playthroughs",
     ...GROUPS,
     "Plando",
+    "Mods",
     ...COSMETICS,
     "Settings",
     "Targets",
@@ -231,6 +230,7 @@ test("a run not started lists its settings, with the run's header above", () => 
     "Play",
     ...GROUPS,
     "Plando",
+    "Mods",
     ...COSMETICS,
     "Logs",
   ]);
@@ -244,10 +244,16 @@ test("a run not started and with no seed says New, with no version", () => {
   expect(screen.getByText("Emu · New")).toBeTruthy();
 });
 
-test("an AP run not started drops the groups and Plando", () => {
+test("an AP run not started drops the groups and Plando, and keeps Mods", () => {
   sidebar(run("new", { kind: { type: "ap", file: "/a.apznx" } }));
-  expect(labels()).toEqual(["Playthroughs", "Play", ...COSMETICS, "Logs"]);
-  expect(titles()).toEqual(["Cosmetics"]);
+  expect(labels()).toEqual([
+    "Playthroughs",
+    "Play",
+    "Mods",
+    ...COSMETICS,
+    "Logs",
+  ]);
+  expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
 });
 
 test("a run started drops Randomizer, and adds the Save Editor and This Run", () => {
@@ -301,19 +307,6 @@ test("the header shows a dot while the run's game plays its seed", () => {
   expect(screen.getByLabelText("playing")).toBeTruthy();
 });
 
-test("the Timeline item opens the installed seed's, not the one History opened", () => {
-  useSeeds.setPath("history", {
-    installed: seed,
-    entries: [seed],
-    ap_refresh: false,
-  });
-  useShell.setPath("timeline", 3);
-  sidebar(run("started"));
-  fireEvent.click(item(/^Timeline/));
-  expect(useRoute.getState().tab).toBe("Timeline");
-  expect(useShell.getState().timeline).toBeUndefined();
-});
-
 test("the Spoiler Log item opens the Spoiler tab", () => {
   useSeeds.setPath("history", {
     installed: seed,
@@ -324,7 +317,6 @@ test("the Spoiler Log item opens the Spoiler tab", () => {
   fireEvent.click(item(/^Spoiler Log/));
   expect(useRoute.getState().tab).toBe("Spoiler");
   expect(item(/^Spoiler Log/).getAttribute("aria-current")).toBe("page");
-  expect(useShell.getState().spoiler).toBeUndefined();
 });
 
 test("the Spoiler tab shows the installed seed's spoiler inline once revealed", async () => {
@@ -339,19 +331,6 @@ test("the Spoiler tab shows the installed seed's spoiler inline once revealed", 
   expect(await screen.findByText(/only its checks show/)).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(commands.spoiler).toHaveBeenCalledWith(7);
-});
-
-test("History's spoiler of the installed seed is covered too", async () => {
-  vi.mocked(commands.spoiler).mockClear();
-  backend.installed = seed;
-  render(<App />);
-  await screen.findByRole("navigation");
-  act(() => openSpoiler(seed));
-  const dialog = await screen.findByRole("dialog");
-  expect(
-    within(dialog).getByRole("button", { name: "Reveal Spoiler Log" }),
-  ).toBeTruthy();
-  expect(commands.spoiler).not.toHaveBeenCalled();
 });
 
 test("while the game runs, the Spoiler tab stays covered until revealed", async () => {
@@ -399,12 +378,9 @@ test("each schema group is an item, marked when it holds changes", () => {
   });
 });
 
-test("the defaults for new runs have no changes to mark, and show the test setup", () => {
-  useConfig.setPath("config.dev_tools", true);
-  useConfig.setPath("config.test.spawn", "Map/Spot");
+test("the defaults for new runs have no changes to mark", () => {
   sidebar();
   expect(within(item(/^General/)).queryByLabelText("changed")).toBeNull();
-  expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
 });
 
 test("the Checks item counts the seed's checks done", () => {
@@ -418,10 +394,9 @@ test("the Checks item counts the seed's checks done", () => {
   expect(within(item(/^Checks/)).getByText("41/112")).toBeTruthy();
 });
 
-test("without developer tools the sidebar has no Test setup or dev panel", () => {
+test("without developer tools the sidebar has no dev panel", () => {
   useConfig.setPath("config.dev_tools", false);
   sidebar();
-  expect(nav().queryByRole("button", { name: /^Test Setup/ })).toBeNull();
   expect(nav().queryByRole("button", { name: /^Dev panel/ })).toBeNull();
 });
 

@@ -29,7 +29,8 @@ export function TestsTab() {
       )}
       {names?.length === 0 && (
         <p className="py-2 text-center text-[13px] text-ink-faint">
-          Save a test setup in Settings → Test Setup to list it here
+          No saved test setups. Add one under saved_tests in the config file to
+          list it here
         </p>
       )}
     </div>

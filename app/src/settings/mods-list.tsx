@@ -33,10 +33,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { count } from "@/lib/format";
 import { useRequestState } from "@/lib/request";
+import { useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { MOD_FIELDS } from "@/settings/app-fields";
 import { modName, type Overlap, overlaps } from "@/settings/mods";
-import { saveConfig, useConfig } from "@/stores/config";
+import { saveDraft, useDraft } from "@/stores/draft";
 
 /** What a mod's folder held when last listed: its files, `null` once
  * it's gone, or why it couldn't be read. */
@@ -65,11 +66,16 @@ function useListings(paths: string[]): Record<string, Listed | undefined> {
 const filesOf = (l: Listed | undefined) =>
   l && "files" in l ? l : l === null ? null : undefined;
 
-/** The mods every seed gets, top first: added from a folder picker,
+/** The mods the scope's seeds get, top first: added from a folder picker,
  * switched on and off, dragged into order and removed (the folder stays).
  * Each row says what it shares with the mods above it. */
 export function ModsList() {
-  const [mods] = useConfig.usePath("config.overlays");
+  const saved = useDraft((s) => s.config.overlays);
+  // The list as dropped or switched, until its save settles, so a row
+  // doesn't jump back meanwhile.
+  const [shown, setShown] = useState<Overlay[] | null>(null);
+  const mods = shown ?? saved;
+  const scope = useScope();
   const listed = useListings(mods.map((m) => m.path));
   const save = useRequestState();
   const sensors = useSensors(
@@ -79,15 +85,16 @@ export function ModsList() {
     }),
   );
   const change = (overlays: Overlay[]) => {
-    // Shown at once, so a dropped row doesn't jump back while it saves.
-    useConfig.setPath("config.overlays", overlays);
-    return save.run(() => saveConfig({ overlays }));
+    setShown(overlays);
+    return save
+      .run(() => saveDraft({ overlays }, scope))
+      .finally(() => setShown(null));
   };
   const add = () =>
     save.run(async () => {
       const path = await open({ directory: true });
       if (!path || mods.some((m) => m.path === path)) return;
-      await saveConfig({ overlays: [...mods, { path, on: true }] });
+      await saveDraft({ overlays: [...mods, { path, on: true }] }, scope);
     });
   const dropped = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -98,7 +105,7 @@ export function ModsList() {
     mods,
     Object.fromEntries(mods.map((m) => [m.path, filesOf(listed[m.path])])),
   );
-  const field = APP_FIELDS.mods;
+  const field = MOD_FIELDS.mods;
   return (
     <Field label={field.label} hint={field.description}>
       {mods.length > 0 && (

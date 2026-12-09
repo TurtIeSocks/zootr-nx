@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { ExtrasBadges, Name } from "@/play/seed";
+import { ExtrasBadges } from "@/play/seed";
 import { summary } from "@/test/fixtures";
 
 afterEach(cleanup);
@@ -26,14 +26,4 @@ test.each([
   expect(badge.tabIndex).toBe(0);
   badge.focus();
   expect((await screen.findByRole("tooltip")).textContent).toBe(tip);
-});
-
-test("a seed's name takes focus and opens its note", async () => {
-  render(<Name entry={entry} />);
-  const name = screen.getByText("Fake seed");
-  expect(name.tabIndex).toBe(0);
-  name.focus();
-  expect((await screen.findByRole("tooltip")).textContent).toContain(
-    "A fake note",
-  );
 });

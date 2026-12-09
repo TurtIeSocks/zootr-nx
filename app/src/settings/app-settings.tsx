@@ -1,19 +1,12 @@
 import { useState } from "react";
 import { Card } from "@/components/card";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import type { FullConfig } from "@/lib/config";
 import { useRequestState } from "@/lib/request";
-import { APP_FIELDS, type AppField, EDITOR_FIELD } from "@/settings/app-fields";
+import { APP_FIELDS, EDITOR_FIELD } from "@/settings/app-fields";
 import { GameDump } from "@/settings/game-dump";
-import { ModsList } from "@/settings/mods-list";
 import { Row } from "@/settings/row";
 import { SettingsSection } from "@/settings/settings-section";
+import { SwitchRow } from "@/settings/switch-row";
 import { PageHeader } from "@/shell/page-header";
 import { saveConfig, useConfig } from "@/stores/config";
 
@@ -27,12 +20,10 @@ export function AppSettings() {
       <Card>
         <div className="flex flex-col gap-4 p-4">
           <GameDump key={game} />
-          <ModsList />
         </div>
       </Card>
       <GameAssets />
       <UpdateCheck />
-      <RandomizerTab />
       <DevTools />
       <EditorCommand />
     </>
@@ -52,42 +43,6 @@ function GameAssets() {
       change={(on) => ({ game_assets: on })}
       blocked={dump ? undefined : "Set the game dump first"}
     />
-  );
-}
-
-/** Props for {@link SwitchRow}. */
-interface SwitchRowProps {
-  field: AppField;
-  checked: boolean;
-  /** The config change turning it `on` or off saves. */
-  change: (on: boolean) => Partial<FullConfig>;
-  /** Why it can't change now, if it can't: the switch is off limits and
-   * says so on hover. */
-  blocked?: string;
-}
-
-/** A row whose switch saves one app setting, saying why if it can't. */
-function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
-  const save = useRequestState();
-  return (
-    <SettingsSection>
-      <Row {...field}>
-        <Tooltip open={blocked ? undefined : false}>
-          <TooltipTrigger asChild>
-            {/* A disabled switch takes no hover, so its wrapper says why. */}
-            <span tabIndex={blocked ? 0 : undefined}>
-              <Switch
-                id={field.id}
-                checked={checked}
-                disabled={!!blocked || save.busy}
-                onCheckedChange={(on) => save.run(() => saveConfig(change(on)))}
-              />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{blocked}</TooltipContent>
-        </Tooltip>
-      </Row>
-    </SettingsSection>
   );
 }
 
@@ -144,19 +99,6 @@ function UpdateCheck() {
       field={APP_FIELDS.updateCheck}
       checked={!off}
       change={(on) => ({ no_update_check: !on })}
-    />
-  );
-}
-
-/** Whether seeds add the Randomizer tab to the − menu. Saved inverted, so
- * a config without it keeps the tab. */
-function RandomizerTab() {
-  const [off] = useConfig.usePath("config.no_randomizer_tab");
-  return (
-    <SwitchRow
-      field={APP_FIELDS.randomizerTab}
-      checked={!off}
-      change={(on) => ({ no_randomizer_tab: !on })}
     />
   );
 }

@@ -46,4 +46,8 @@ test("a saved section whose panel is gone opens the first panel", () => {
   useRoute.setPath("section", "targets");
   useConfig.setPath("schema", [def("c", "General")]);
   expect(useRoute.getState().section).toBe("targets");
+  // The Test Setup page is gone, so a route saved on it opens the first.
+  useRoute.setPath("section", "test");
+  useConfig.setPath("schema", [def("c", "General"), def("d", "Cutscenes")]);
+  expect(useRoute.getState().section).toBe("General");
 });

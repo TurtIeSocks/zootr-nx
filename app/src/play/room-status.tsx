@@ -23,9 +23,8 @@ const DOT = {
 interface RoomStatusProps {
   /** The installed AP slot. */
   entry: Summary;
-  /** Set up room, where the fields are. Without it, it opens the
-   * Archipelago folder. */
-  onSetUp?: () => void;
+  /** Set up room, where the fields are. */
+  onSetUp: () => void;
 }
 
 /** The room line, and under it why the last Connect couldn't start. The
@@ -95,9 +94,8 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
     );
   }
   if (!server) {
-    const setUp = onSetUp ?? (() => useUi.setPath("play.tab", "archipelago"));
     return (
-      <Strip dot="off" action={<Act label="Set Up Room" onClick={setUp} />}>
+      <Strip dot="off" action={<Act label="Set Up Room" onClick={onSetUp} />}>
         <b className="font-semibold">No room yet</b>
         <span className="text-ink-muted">
           Add the server in the Archipelago tab

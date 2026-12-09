@@ -16,7 +16,6 @@ import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
-import { useShell } from "@/stores/shell";
 import { useRunSeed } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 import { elapsed, type Line, lay, span } from "@/timeline/layout";
@@ -34,8 +33,7 @@ interface Key {
 const loadTimeline = ({ id }: Key) => call(commands.timeline(id));
 
 /** The Timeline page: the open run's checks and area loads in the order
- * they happened, while it plays. Outside a run, the installed seed's or
- * the one History opened it on. */
+ * they happened, while it plays. Outside a run, the installed seed's. */
 export function TimelineView() {
   const run = useRoute((s) => s.run);
   const seed = useRunSeed();
@@ -48,17 +46,10 @@ export function TimelineView() {
   );
 }
 
-/** The timeline outside a run: the seed History opened it on, else the
- * installed one. */
+/** The timeline outside a run: the installed seed's. */
 function OutsideRun() {
-  const [shown] = useShell.usePath("timeline");
-  const installed = useSeeds((s) => s.history.installed?.id);
-  const id = shown ?? installed;
-  return id === undefined ? (
-    <NoSeed />
-  ) : (
-    <Timeline id={id} live={id === installed} />
-  );
+  const id = useSeeds((s) => s.history.installed?.id);
+  return id === undefined ? <NoSeed /> : <Timeline id={id} live />;
 }
 
 /** Props for {@link Timeline}. */

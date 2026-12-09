@@ -100,6 +100,10 @@ export function show({
           ...(config.place && { place: config.place }),
           ...(config.colors && { colors: config.colors }),
           ...(config.audio && { audio: config.audio }),
+          ...(config.overlays && { overlays: config.overlays }),
+          ...(config.no_randomizer_tab !== undefined && {
+            no_randomizer_tab: config.no_randomizer_tab,
+          }),
         }),
       },
     });

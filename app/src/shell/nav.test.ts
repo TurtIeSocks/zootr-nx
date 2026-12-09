@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { crumbs } from "@/shell/nav";
+import { crumbs, ownPane, PLAY_FOLDERS, SIDEBAR } from "@/shell/nav";
 
 test("a page in a run starts with Playthroughs and the run's name", () => {
   expect(crumbs("Map", "x", "Ganon's Gauntlet")).toEqual([
@@ -29,4 +29,17 @@ test("outside a run the defaults' pages are Global, the app's App", () => {
   expect(crumbs("Settings", "Shuffles")).toEqual(["Global", "Shuffles"]);
   expect(crumbs("Settings", "plando")).toEqual(["Global", "Plando"]);
   expect(crumbs("Settings", "targets")).toEqual(["App", "Targets"]);
+});
+
+test("the pages that are gone have no place in the sidebar or Play", () => {
+  expect(ownPane("test")).toBeUndefined();
+  expect(Object.keys(PLAY_FOLDERS)).toEqual(["standard", "favorites"]);
+  const sections = Object.values(SIDEBAR).flatMap((blocks) =>
+    blocks.flatMap((b) =>
+      b.entries.flatMap((e) =>
+        typeof e === "object" && "section" in e ? [e.section] : [],
+      ),
+    ),
+  );
+  expect(sections).not.toContain("test");
 });

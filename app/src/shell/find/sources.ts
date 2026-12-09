@@ -1,7 +1,6 @@
 import {
   Bug,
   CircleStop,
-  History,
   ListChecks,
   type LucideIcon,
   Play,
@@ -9,20 +8,17 @@ import {
   Sparkles,
   SunMoon,
 } from "lucide-react";
-import type { Row, RunRow, SettingDef, Summary } from "@/bindings";
+import type { Row, RunRow, SettingDef } from "@/bindings";
 import { areaOf, areas, type Filter, placeOf } from "@/checks/rows";
 import type { PaletteItem } from "@/components/palette/palette";
 import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
-import { nameOf } from "@/lib/format";
 import { hasAll, words } from "@/lib/matching";
-import { drawTo, HISTORY_SHOWS } from "@/play/history-filter";
-import { APP_FIELDS } from "@/settings/app-fields";
+import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import { untested } from "@/settings/setting";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
 import { reveal, revealSetting, rowId } from "@/shell/find/reveal";
 import { lists } from "@/shell/mode";
 import {
-  appPane,
   type Block,
   groupIcon,
   type Mode,
@@ -30,7 +26,6 @@ import {
   PLAY_FOLDERS,
   type Section,
   SIDEBAR,
-  shows,
   TAB_ICONS,
   tabLabel,
 } from "@/shell/nav";
@@ -42,7 +37,6 @@ export const GROUPS = [
   { id: "pages", title: "Pages" },
   { id: "settings", title: "Settings" },
   { id: "actions", title: "Actions" },
-  { id: "seeds", title: "Seeds" },
   { id: "checks", title: "Checks" },
 ] as const;
 
@@ -127,7 +121,7 @@ const trailOf = (b: Block) =>
 
 /** Every page the sidebar shows in `mode`, in its order: the tabs and, after
  * Play inside a run, its folders, the own panes and the schema's groups. */
-export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
+export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
   const inRun = mode !== "outside";
   return SIDEBAR[mode].flatMap((block) => {
     const trail = trailOf(block);
@@ -156,7 +150,7 @@ export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
         return tab === "Play" && inRun ? [hit, ...folders()] : [hit];
       }
       const pane = ownPane(entry.section);
-      if (!pane || !shows(entry.section, devTools)) return [];
+      if (!pane) return [];
       const [section, label, icon] = pane;
       return [page(section, { section }, trail, label, icon)];
     });
@@ -192,8 +186,9 @@ export function settings(
   devTools: boolean,
   mode: Mode,
 ): Hit[] {
-  const icon = (section: Section) => appPane(section)?.[2] ?? ListChecks;
+  const icon = (section: Section) => ownPane(section)?.[2] ?? ListChecks;
   const app = lists(mode, "settings");
+  const mods = lists(mode, "mods");
   return [
     ...schema
       .filter((d) => lists(mode, d.group) && (devTools || !d.experimental))
@@ -219,6 +214,17 @@ export function settings(
         run: goReveal({ section: "settings" }, f.id),
       }),
     ),
+    ...Object.values(mods ? MOD_FIELDS : {}).map((f) =>
+      hit({
+        group: "settings",
+        key: f.id,
+        trail: [mode === "outside" ? "Global" : "Randomizer", "Mods"],
+        title: f.label,
+        icon: icon("mods"),
+        body: f.description,
+        run: goReveal({ section: "mods" }, f.id),
+      }),
+    ),
     // The first target's card stands for them all.
     ...shown(app ? [...FIELDS, ...ADVANCED_FIELDS] : [], devTools).map((f) =>
       hit({
@@ -232,30 +238,6 @@ export function settings(
       }),
     ),
   ];
-}
-
-/** Opens History with `entry` showing, then reveals its row. */
-function openSeed(entry: Summary) {
-  if (!HISTORY_SHOWS[useUi.getPath("play.history")](entry))
-    useUi.setPath("play.history", "all");
-  drawTo(entry.id);
-  go({ tab: "Play", folder: "history" });
-  reveal(rowId.seed(entry.id));
-}
-
-/** Every seed in History, by its name and note. */
-export function seeds(entries: Summary[]): Hit[] {
-  return entries.map((e) =>
-    hit({
-      group: "seeds",
-      key: String(e.id),
-      trail: ["History"],
-      title: nameOf(e) || `Seed ${e.seed}`,
-      icon: History,
-      body: [`#${e.id}`, e.label.note].filter(Boolean).join(" · "),
-      run: () => openSeed(e),
-    }),
-  );
 }
 
 /** Opens Checks with `row` showing, then reveals it. */
