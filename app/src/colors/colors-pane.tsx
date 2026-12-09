@@ -76,7 +76,6 @@ export function ColorsPane() {
     <RequestProvider>
       <PageHeader
         title="Colors"
-        defaults
         help="colors"
         description="Recolor Link, his gear, Navi and the HUD."
         actions={<Actions palettes={catalog.palettes} />}

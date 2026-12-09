@@ -48,7 +48,6 @@ export function GroupPage({ group }: GroupPageProps) {
     <>
       <PageHeader
         title={group}
-        defaults
         help={GROUP_HELP[group]}
         actions={<ResetButton defs={defs} />}
       />
