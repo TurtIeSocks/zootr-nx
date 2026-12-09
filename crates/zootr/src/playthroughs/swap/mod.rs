@@ -12,12 +12,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
+mod adopt;
 mod moves;
 mod stranded;
 
 use super::loans::{Loan, Loans};
-use super::migrate::holds;
-use super::{Playthrough, Runs, State, find, now};
+use super::{Playthrough, Runs, find, now};
 use crate::config::{Config, Target};
 use crate::history::History;
 use crate::kept;
@@ -320,26 +320,6 @@ impl Runs {
             loans.save()?;
         }
         Ok(loans)
-    }
-
-    /// The loan of swap target `target`'s folder when none names it: the run
-    /// whose save that folder is, as the migration made the installed
-    /// seed's; else a started run on it whose seed its mod holds, copied
-    /// back at once since its own copy may be older.
-    fn adopted(&self, target: &Target, history: &History) -> Option<Loan> {
-        let folder = target.save_dir.as_deref()?;
-        if let Some(run) = self.runs.iter().find(|r| self.save_dir(r) == folder) {
-            return Some(Loan::new(&run.id, folder, now(), true));
-        }
-        let held = |r: &&Playthrough| {
-            r.target == target.name
-                && r.state() == State::Started
-                && (r.seed_id())
-                    .and_then(|seed| history.get(seed).ok())
-                    .is_some_and(|entry| holds(target, entry))
-        };
-        let run = self.runs.iter().filter(held).max_by_key(|r| r.played)?;
-        Some(Loan::new(&run.id, folder, 0, true))
     }
 
     /// Copies `folder` back to the run `target`'s loan names, when it was
@@ -693,39 +673,6 @@ pub(super) mod tests {
         assert!(unowned(&runs).is_empty(), "nothing set aside");
         lend(&mut runs, &config, &m).unwrap();
         assert_eq!(read(&folder).as_deref(), Some("m played"));
-    }
-
-    #[test]
-    fn a_started_run_whose_seed_the_mod_holds_is_the_folders_loan() {
-        let dir = scratch::dir("zootr-swap-adopt");
-        let (mut config, mut runs, folder) = setup(&dir);
-        let mod_dir = dir.join("mod");
-        std::fs::create_dir_all(&mod_dir).unwrap();
-        std::fs::write(mod_dir.join(crate::generate::SPOILER), "seed 42\n").unwrap();
-        config.targets[0].mod_dir = mod_dir;
-        let mut history = History::default();
-        let report = crate::history::tests::report(42);
-        let seed = (history.add(
-            Default::default(),
-            Default::default(),
-            Default::default(),
-            report,
-        ))
-        .id;
-        let ready = new(&mut runs, &config, "FakeTarget");
-        runs.get_mut(&ready).unwrap().seed = Some(seed.to_string());
-        runs.reconcile(&config, &history, idle).unwrap();
-        assert_eq!(loan(&runs, "FakeTarget"), None, "not started");
-        let r = new(&mut runs, &config, "FakeTarget");
-        let run = runs.get_mut(&r).unwrap();
-        (run.seed, run.started) = (Some(seed.to_string()), Some(1));
-        slot(&save(&runs, &r), "r before");
-        slot(&folder, "r played");
-        runs.reconcile(&config, &history, idle).unwrap();
-        assert_eq!(loan(&runs, "FakeTarget").unwrap().run, r);
-        assert_eq!(read(&save(&runs, &r)).as_deref(), Some("r played"));
-        let aside = save(&runs, &r).with_file_name(".save.old");
-        assert_eq!(read(&aside).as_deref(), Some("r before"), "kept aside");
     }
 
     #[test]
