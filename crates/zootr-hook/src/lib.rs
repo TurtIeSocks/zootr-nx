@@ -18,6 +18,9 @@
 //! window opens, from the floor, whose take stocks the pouch without the
 //! add. `taken`, as any take goes into the pouch, window or not, sets the
 //! flag of the twinned holder (a pot, box, rock or hive) whose drop it was.
+//! A take the pouch has no room for (a rupee with the wallet full, or none
+//! held) skips that, so `taken_full` sets it where the pickup's update
+//! drops such a pickup.
 //!
 //! A seed with the Bunny Hood setting takes the run's speed request too:
 //! `run_speed` makes it half again as fast while Link wears the hood.
@@ -153,7 +156,7 @@ pub const fn list(b: &Build) -> u32 {
 /// frequency. Then the Randomizer tab's five: back into the preset map,
 /// its sound pick and the − header build.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::SONG_GUIDES + 4;
+pub const SLOTS: u32 = entry::TAKEN_FULL + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

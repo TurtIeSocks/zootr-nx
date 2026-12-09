@@ -228,17 +228,25 @@ const STP_X28_X27_E0: u32 = 0xa90e_6ffc;
 /// `ldr x0, [x19, #0x4b8]`, the UI update's load of its tail call's
 /// argument, in its one epilogue.
 const LDR_X0_X19_4B8: u32 = 0xf942_5e60;
+/// `ldr x8, [x19, #0x18]`, the pickup update's load of the pickup's actor
+/// once the pouch has no room for it and no get window opens.
+const LDR_X8_X19_18: u32 = 0xf940_0e68;
 
 /// The body hooks. Link's update runs the mailbox's requests and the dev
 /// switches in a seed with [`DEV`], and springs ice traps: its hook runs
 /// in its prologue, before the update. So does the Items page build's.
 /// The UI update's runs at its end, after the frame's work and before
-/// the tail call it ends with.
-pub(super) const fn bodies(b: &Build, release: Release) -> [Body; 3] {
+/// the tail call it ends with. The pickup update's runs where it drops a
+/// pickup the pouch has no room for, which skips the take `taken` hooks.
+pub(super) const fn bodies(b: &Build, release: Release) -> [Body; 4] {
     let e = &b.entries;
     let ui_end = match release {
         Release::V100 => 0x8a8,
         Release::V111 => 0x8bc,
+    };
+    let no_room = match release {
+        Release::V100 => 0x93c,
+        Release::V111 => 0xb90,
     };
     [
         Body {
@@ -258,6 +266,12 @@ pub(super) const fn bodies(b: &Build, release: Release) -> [Body; 3] {
             at: e.ui_update + ui_end,
             entry: entry::UI_UPDATE,
             word: LDR_X0_X19_4B8,
+        },
+        Body {
+            function: e.pickup_update,
+            at: e.pickup_update + no_room,
+            entry: entry::TAKEN_FULL,
+            word: LDR_X8_X19_18,
         },
     ]
 }

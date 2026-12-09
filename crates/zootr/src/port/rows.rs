@@ -115,6 +115,7 @@ rows! {
         system_update: Code,
         jump_check: Code,
         song_guides: Code,
+        pickup_update: Code,
     }
     funcs: Funcs {
         setter: Code,

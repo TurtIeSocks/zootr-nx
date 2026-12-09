@@ -69,13 +69,15 @@ const ACTOR: usize = 0x1f0;
 // past that pacibsp. With `sign` off it runs no pacibsp: a call wrap's
 // slot `b`s to the function's own, a body hook's slot runs the word its
 // `bl` took the place of, then `ret`s past that `bl`, and a leaf hook's
-// runs the word its `b` took the place of, then `b`s past it. A controller
+// runs the word its `b` took the place of, then `b`s past it. With
+// `from_x19` the handler gets x19 as its first argument instead of x0.
+// A controller
 // read calls the game's `GetNpadStates` stub through its own slot, where
 // the patch writes a `b` to the stub. Every branch is direct, so a build
 // that translates the game's code ahead of time can follow each one: it
 // lifts an import stub as an import, never as code a pointer could reach.
 global_asm!(
-    ".macro function_hook handler, resume, may_skip=0, sign=1",
+    ".macro function_hook handler, resume, may_skip=0, sign=1, from_x19=0",
     "sub sp, sp, #0xd0",
     "stp x0, x1, [sp]",
     "stp x2, x3, [sp, #0x10]",
@@ -86,6 +88,9 @@ global_asm!(
     "stp q2, q3, [sp, #0x70]",
     "stp q4, q5, [sp, #0x90]",
     "stp q6, q7, [sp, #0xb0]",
+    ".if \\from_x19",
+    "mov x0, x19",
+    ".endif",
     "bl \\handler",
     ".if \\may_skip",
     "mov w9, w0",
@@ -197,6 +202,7 @@ global_asm!(
     "b minus_header_entry",
     "b jump_check_entry",
     "b song_guides_entry",
+    "b taken_full_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -247,6 +253,9 @@ global_asm!(
     "brk #0",
     "brk #0",
     "ui_update_resume:",
+    "brk #0",
+    "brk #0",
+    "taken_full_resume:",
     "brk #0",
     "brk #0",
     // The leaf hook's slot, two words: the word the `b` took the place
@@ -421,6 +430,9 @@ global_asm!(
     "function_hook picked, picked_resume",
     "taken_entry:",
     "function_hook taken, taken_resume",
+    // The pickup update keeps the pickup's pouch content in x19.
+    "taken_full_entry:",
+    "function_hook taken_full, taken_full_resume, 0, 0, 1",
     "nocked_entry:",
     "function_hook nocked, nocked_resume",
     "emptied_entry:",
@@ -778,6 +790,38 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
 unsafe extern "C" fn taken(pouched: usize) {
     hooked(|main, table| unsafe {
         shared(main).with(List::inventory_changed);
+        mark_spot(main, table, pouched);
+    })
+}
+
+/// Link takes a pickup the pouch has no room for (a rupee with the wallet
+/// full, or none held): the game drops it without the take [`taken`]
+/// hooks. Its get window, when one opened, already ran that take.
+///
+/// # Safety
+/// Only the hooked function's body calls this.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn taken_full(pouched: usize) {
+    hooked(|main, table| unsafe {
+        let state = *((pouched + PICKUP_STATE) as *const u32);
+        if state & WINDOW_TOOK == 0 {
+            mark_spot(main, table, pouched);
+        }
+    })
+}
+
+/// A pickup's state bits, in its pouch content.
+const PICKUP_STATE: usize = 0x40;
+/// Set once its get window's event has put it in the pouch.
+const WINDOW_TOOK: u32 = 1 << 26;
+
+/// Set the flag of the twinned holder the pickup whose pouch content is
+/// `pouched` dropped from: the nearest unpicked one dropping its name.
+///
+/// # Safety
+/// `pouched` is a live pickup's pouch content.
+unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
+    unsafe {
         if table.spots == 0 {
             return;
         }
@@ -812,7 +856,7 @@ unsafe extern "C" fn taken(pouched: usize) {
                 keys::follow(entries, spot.placed, spot.twin);
             }
         }
-    })
+    }
 }
 
 /// Before a get flips a line's steps, break each holder's step copies

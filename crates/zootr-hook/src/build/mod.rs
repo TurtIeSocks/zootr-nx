@@ -91,6 +91,10 @@ pub struct Entries {
     /// The ocarina guide strip's fill for the songbook (`ui`): the
     /// one-tap songs add Y's. See `docs/research/songbook.md`.
     pub song_guides: u32,
+    /// A pickup's update, which takes it on Link's touch. One the pouch
+    /// has no room for (a rupee with the wallet full or none held) it
+    /// drops without the take [`Entries::taken`] hooks.
+    pub pickup_update: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -684,6 +688,7 @@ pub const V131072: Build = Build {
         system_update: 0x33c_e600,
         jump_check: 0x7f_b690,
         song_guides: 0x33f_33e0,
+        pickup_update: 0x2e8_8f70,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,
