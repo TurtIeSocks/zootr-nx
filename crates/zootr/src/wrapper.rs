@@ -6,10 +6,12 @@
 //! warps, camera moves. Flags, quest steps, talks and grants stay. A caller
 //! that instead fades out right after a scene that ended on black, to set
 //! the next moment up unseen, holds a black screen just the same (Zelda,
-//! once she has given the letter): that hold goes too.
+//! once she has given the letter): that hold goes too. A caller that fades
+//! out before a scene and never back in, since the scene faded back in as
+//! it ended, loses that fade-out alone (the Master Sword's discovery).
 
 use anyhow::Result;
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
 use crate::cut::CHOICE;
 use crate::cutscenes::{PLAYER_WARP, TRANSITION, played_flag, transition};
@@ -120,10 +122,10 @@ pub(crate) fn swapped(f: &Flowchart, at: u16, scene: &str) -> bool {
         EventKind::Action { params, .. } if param(params, GAME_DATA) == Some(&played_flag(scene)))
 }
 
-/// Whether `flag` still stands between a fade-out and a fade-in.
+/// Whether `flag` still stands inside a wrapper.
 #[cfg(test)]
 pub(crate) fn wrapped(f: &Flowchart, flag: u16) -> bool {
-    wrap(f, flag).is_some_and(|(_, from)| !on_from(f, from).0.is_empty())
+    wrapper(f, flag).is_some()
 }
 
 /// Whether event `e` fades back in.
@@ -133,21 +135,36 @@ pub(crate) fn fades_in(f: &Flowchart, e: u16) -> bool {
 }
 
 /// Removes the wrapper around `flag`, the played flag a skipped scene's
-/// transition became: its fade-out (`wrap`), the first fade-in on each way
-/// on from it, and every cover between. A flow without both fades, or with
-/// a stop between the fade-out and the flag, is left as it is.
+/// transition became, see [`wrapper`].
 pub(crate) fn unwrap(f: &mut Flowchart, flag: u16) -> Result<()> {
-    let Some((out, from)) = wrap(f, flag) else {
-        return Ok(());
-    };
-    let (ins, covered) = on_from(f, from);
-    if ins.is_empty() {
-        return Ok(());
-    }
-    for e in covered.into_iter().chain(ins).chain([out]) {
+    for e in wrapper(f, flag).into_iter().flatten() {
         remove(f, e)?;
     }
     Ok(())
+}
+
+/// The wrapper around `flag`: its fade-out (`wrap`), the first fade-in on
+/// each way on from it, and every cover between. With no fade-in on any
+/// way, the scene faded back in as it ended, and only a fade-out the caller
+/// waited on before it is left to go, once every way on ends: what follows
+/// stays, Link's warp to where the scene left him included. A flow without
+/// a fade-out, with a stop between it and the flag, or with a way on that
+/// stops before any fade-in, has none.
+fn wrapper(f: &Flowchart, flag: u16) -> Option<Vec<u16>> {
+    let (out, from) = wrap(f, flag)?;
+    let on = on_from(f, from);
+    if !on.ins.is_empty() {
+        return Some(on.covered.into_iter().chain(on.ins).chain([out]).collect());
+    }
+    (from == flag && !on.stopped && waited(f, out)).then(|| vec![out])
+}
+
+/// Whether the flow waits on event `e` to end before going on.
+fn waited(f: &Flowchart, e: u16) -> bool {
+    matches!(&f.events[e as usize].kind,
+    EventKind::Action { params, .. } if params.iter().any(|(k, v)| {
+        k == field::IS_WAIT_END && *v == Value::Bool(vec![true])
+    }))
 }
 
 /// The fade-out that wraps `flag`, and where its fade-ins are looked for
@@ -221,25 +238,43 @@ fn chain(f: &Flowchart, e: u16) -> impl Iterator<Item = u16> + '_ {
     .take(ON)
 }
 
-/// On from `from`, up to a fade-in or a stop on every way: the fade-ins
-/// reached, and the covers passed.
-fn on_from(f: &Flowchart, from: u16) -> (Vec<u16>, Vec<u16>) {
-    let (mut ins, mut covered, mut seen) = (Vec::new(), Vec::new(), Vec::new());
+/// What lies on from a wrapper's fade-out.
+#[derive(Debug, Default, PartialEq)]
+struct On {
+    /// The fade-ins reached.
+    ins: Vec<u16>,
+    /// The covers passed.
+    covered: Vec<u16>,
+    /// Whether a way stopped, or went past [`ON`] events, before any
+    /// fade-in.
+    stopped: bool,
+}
+
+/// On from `from`, up to a fade-in, a stop or the end on every way.
+fn on_from(f: &Flowchart, from: u16) -> On {
+    let (mut on, mut seen) = (On::default(), Vec::new());
     let mut todo: Vec<_> = (after(&f.events[from as usize].kind).into_iter())
         .map(|e| (e, 1))
         .collect();
     while let Some((e, depth)) = todo.pop() {
-        if seen.contains(&e) || depth > ON {
+        if depth > ON {
+            on.stopped = true;
+            continue;
+        }
+        if seen.contains(&e) {
             continue;
         }
         seen.push(e);
         match role(f, e) {
             Role::FadeIn => {
-                ins.push(e);
+                on.ins.push(e);
                 continue;
             }
-            Role::Stop | Role::FadeOut => continue,
-            Role::Cover => covered.push(e),
+            Role::Stop | Role::FadeOut => {
+                on.stopped = true;
+                continue;
+            }
+            Role::Cover => on.covered.push(e),
             Role::Pass => {}
         }
         todo.extend(
@@ -248,7 +283,7 @@ fn on_from(f: &Flowchart, from: u16) -> (Vec<u16>, Vec<u16>) {
                 .map(|to| (to, depth + 1)),
         );
     }
-    (ins, covered)
+    on
 }
 
 #[cfg(test)]
@@ -342,11 +377,38 @@ mod tests {
         let expected = [
             scene::GORON_0020,
             scene::TIME_TEMPLE_0010,
+            scene::TIME_TEMPLE_0020,
             scene::HRL_CASTLE_0060,
         ];
         for scene in expected {
             assert!(unwrapped.contains(scene.get()), "{scene} lost no wrapper");
         }
+    }
+
+    /// The Master Sword's discovery fades out before its scene and never
+    /// back in: the scene did, as it ended. The fade-out goes, and Link is
+    /// still set on his mark after it (#910).
+    #[test]
+    fn the_swords_discovery_loses_its_fade_out_and_keeps_links_mark() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::load(&romfs).unwrap();
+        let (before, after) = skipped(&romfs, &all);
+        let (old, new) = (
+            chart(&before, flow::DOOR_OF_TIME),
+            chart(&after, flow::DOOR_OF_TIME),
+        );
+        let [at] = played(&all, flow::DOOR_OF_TIME, scene::TIME_TEMPLE_0020)[..] else {
+            panic!("the discovery plays its scene other than once");
+        };
+        assert!(fade_out(&old, at).is_some() && on_from(&old, at).ins.is_empty());
+        assert!(fade_out(&new, at).is_none(), "its fade-out stayed");
+        // What ran after the flag still does: Link's warp onto his mark,
+        // Navi's, the camera's reset.
+        let on = on_from(&new, at);
+        assert_eq!(on, on_from(&old, at));
+        assert!(!on.covered.is_empty() && !on.stopped);
     }
 
     #[test]
@@ -362,9 +424,9 @@ mod tests {
                 fade_out(&f, at).is_none(),
                 "the fade-out before #{at} stayed"
             );
-            assert_eq!(
-                on_from(&f, at),
-                (vec![], vec![]),
+            let on = on_from(&f, at);
+            assert!(
+                on.ins.is_empty() && on.covered.is_empty(),
                 "a fade or cover after #{at} stayed"
             );
             // The fork that ran Link's stop beside the fade-out runs only the stop.
