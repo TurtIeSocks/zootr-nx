@@ -228,6 +228,51 @@ mod tests {
         }
     }
 
+    /// Dodongo's Cavern's 1F Map Chest: walkable from anywhere outside.
+    const DODONGO_MAP: u64 = 8291119063305855945;
+
+    /// Adult Link starts in Zora's Fountain with nothing, child Link in the
+    /// Desert Colossus, and swimming, jumping and lifting are shuffled: his
+    /// way to Dodongo's Cavern walks, however many of its steps he lacks,
+    /// never through a warp song he can't play.
+    #[test]
+    fn a_walkable_check_takes_no_warp_link_cant_play() {
+        use crate::entrances::{SpawnPool, Spawns, Table};
+        use crate::settings::{SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM, STARTING_AGE};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let pool = SpawnPool::read(&romfs, &Table::read(&romfs).unwrap(), &book).unwrap();
+        let start = |era: Era, map: &crate::known::Name| {
+            let map = map.to_string();
+            (pool.starts().iter())
+                .find(|(e, s)| *e == era && s.map == map)
+                .map(|(_, s)| s.clone())
+                .unwrap_or_else(|| panic!("no {era} start in {map}"))
+        };
+        let spawns = Spawns {
+            child: start(Era::Child, crate::known::map::DESERT_COLOSSUS_CHILD),
+            adult: start(Era::Adult, crate::known::map::ZORA_FOUNTAIN_ADULT),
+        };
+        let on = Settings::from([
+            (STARTING_AGE.into(), "adult".into()),
+            (SHUFFLE_SWIM.into(), true.into()),
+            (SHUFFLE_JUMP.into(), true.into()),
+            (SHUFFLE_LIFT.into(), true.into()),
+        ]);
+        let Some(mut s) = standing_at(&on, &[], &spawns) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let chest = s.details(DODONGO_MAP);
+        assert!(!chest.steps.is_empty(), "{chest:?}");
+        assert!(
+            (chest.steps.iter()).all(|s| s.from.is_some() || s.to.is_none()),
+            "no warp: {chest:#?}"
+        );
+    }
+
     #[test]
     fn a_check_without_a_rule_reads_its_compiled_need_in_words() {
         let Some(mut s) = standing(&Settings::new(), &[]) else {

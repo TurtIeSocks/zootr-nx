@@ -267,12 +267,20 @@ mod tests {
 
     /// A vanilla seed's standing, its doors as the player knows them.
     pub(super) fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
+        standing_at(settings, known, &Default::default())
+    }
+
+    /// [`standing`], with each age starting at `spawns`.
+    pub(super) fn standing_at(
+        settings: &Settings,
+        known: &[(&str, &str)],
+        spawns: &crate::entrances::Spawns,
+    ) -> Option<Standing> {
         let romfs = dev_dump()?;
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let extras = Default::default();
         let gd = GameData::load(&romfs).unwrap();
-        let spawns = Default::default();
-        Some(Standing::known(&romfs, 1, &settings, &extras, known, &spawns, &gd).unwrap())
+        Some(Standing::known(&romfs, 1, &settings, &extras, known, spawns, &gd).unwrap())
     }
 
     /// Link holds nine of every item the rules name but `except`.
