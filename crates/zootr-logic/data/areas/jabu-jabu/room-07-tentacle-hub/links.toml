@@ -42,7 +42,7 @@ evidence = [
 
 [[link]]
 to = 8
-needs = "flag:#f13c8337 and boomerang"
+needs = "jump and flag:#f13c8337 and boomerang"
 via = "jump"
 why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
 evidence = [

@@ -13,7 +13,7 @@ evidence = [
 
 [[link]]
 to = 15
-needs = "shoot"
+needs = "jump and shoot"
 via = "jump"
 why = "the same fire wall stands across the jump"
 evidence = [

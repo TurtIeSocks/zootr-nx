@@ -2,7 +2,7 @@
 
 [[link]]
 to = 16
-needs = "flag:#8f62d9dc"
+needs = "jump and flag:#8f62d9dc"
 via = "jump"
 why = "rooms 6 and 16 meet only at the shuttered doorway: the jump runs through it, so it waits for the shutters like the walk"
 evidence = [

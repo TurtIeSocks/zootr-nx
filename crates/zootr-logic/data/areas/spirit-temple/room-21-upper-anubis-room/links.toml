@@ -2,7 +2,7 @@
 
 [[link]]
 to = 22
-needs = "flag:#e0103d5e and flag:#1bd2eb53"
+needs = "jump and flag:#e0103d5e and flag:#1bd2eb53"
 via = "jump"
 why = "the room meets room 22 only at its east doorway, so a jump there crosses the same shutter the walk does"
 evidence = [

@@ -12,7 +12,7 @@ evidence = [
 
 [[link]]
 to = 19
-needs = "song-of-time"
+needs = "jump and song-of-time"
 via = "jump"
 why = "the stairs up to the Like Like ledge are two Song of Time blocks"
 evidence = [

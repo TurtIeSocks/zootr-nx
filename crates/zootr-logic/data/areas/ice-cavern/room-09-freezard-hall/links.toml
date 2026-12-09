@@ -2,7 +2,7 @@
 
 [[link]]
 to = 10
-needs = "blue-fire"
+needs = "jump and blue-fire"
 via = "jump"
 why = "the Iron Boots Room door is walled by red ice in front of its shutter: no jump goes round it"
 evidence = [

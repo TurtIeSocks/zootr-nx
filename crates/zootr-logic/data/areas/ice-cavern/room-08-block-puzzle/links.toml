@@ -14,7 +14,7 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "push"
+needs = "jump and push"
 via = "jump"
 why = "the way on climbs the block Link pushes into place"
 evidence = [
