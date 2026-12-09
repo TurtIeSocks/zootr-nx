@@ -13,6 +13,7 @@ import { PlayView } from "@/play/play-view";
 import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
 import { PlaythroughsView } from "@/playthroughs/playthroughs-view";
+import { followSaveRun } from "@/save/by-run";
 import { SaveView } from "@/save/save-view";
 import { SettingsView } from "@/settings/settings-view";
 import { Find } from "@/shell/find/find";
@@ -68,6 +69,7 @@ function start() {
   void initAppLog();
   void initLive();
   followOpenRun();
+  followSaveRun();
   void initSeeds();
   void initChecks();
   void initRuns();

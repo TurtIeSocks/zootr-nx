@@ -10,9 +10,7 @@ import {
   type CheckKind,
   commands,
   type DockSide,
-  type Edit,
   events,
-  type FlagQuery,
   type Level,
   type OnGame,
   type PopMode,
@@ -28,7 +26,7 @@ import type { Follow } from "@/map/follow";
 import { type Level as MapLevel, WORLD } from "@/map/levels";
 import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
-import type { SaveTab } from "@/save/tabs";
+import { SAVE_UI, type SaveUi } from "@/save/state";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
 
 /** Live's resizable columns, in pixels. Change takes whatever is left. */
@@ -188,20 +186,8 @@ export interface Ui {
   settings: { closed: string[]; reset: ResetTo };
   /** The search's last results opened, newest first. */
   find: { recent: Found[] };
-  /** The Save page: the slot, its tab, what's pending and the Flags
-   * tab's query. */
-  save: {
-    slot: number | null;
-    /** When the slot's file was written, as last read. Saving over a file
-     * written since is refused. */
-    stamp: number | null;
-    tab: SaveTab;
-    presets: string[];
-    edits: Edit[];
-    /** How many things `edits` change, as the last stage counted. */
-    changes: number;
-    flags: FlagQuery;
-  };
+  /** The Save page, its pending work kept per run. */
+  save: SaveUi;
   /** The Colors preview: Texture or Model, What changes, and each
    * palette's texture sheet and model view, by palette id. */
   colors: {
@@ -295,15 +281,7 @@ const INITIAL: Ui = {
   update: { skipped: null },
   settings: { closed: [], reset: "defaults" },
   find: { recent: [] },
-  save: {
-    slot: null,
-    stamp: null,
-    tab: "items",
-    presets: [],
-    edits: [],
-    changes: 0,
-    flags: { search: "", kinds: [], changed: true, staged: false, open: {} },
-  },
+  save: SAVE_UI,
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
   dev: {
     tab: "warp",

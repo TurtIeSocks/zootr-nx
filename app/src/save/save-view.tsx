@@ -226,6 +226,8 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
       // doesn't read as the game's. The file is written either way, so a
       // failed read leaves the stamp for the reload to take.
       const after = await call(commands.saveSlots(run)).catch(() => undefined);
+      // Another run opened meanwhile: the work showing is its own.
+      if (useUi.getState().save.run !== run) return onSaved(edit);
       discard();
       setStamp(after?.find((r) => r.slot === slot)?.stamp ?? null);
       onSaved(edit);
