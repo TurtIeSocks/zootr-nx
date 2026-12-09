@@ -281,13 +281,17 @@ export const commands = {
 	 *  files changed since. A file that doesn't load keeps the last good.
 	 */
 	devLogic: () => typedError<DevLogic, string>(__TAURI_INVOKE("dev_logic")),
-	/**  Check `hash`'s card: its waterfall and what the code adds. */
-	devCheckCard: (hash: string) => typedError<DevCard, string>(__TAURI_INVOKE("dev_check_card", { hash })),
 	/**
-	 *  Check `hash`'s item sets, and whether the installed seed has it in
-	 *  logic. The first card for new logic or a new seed searches the world.
+	 *  Check `hash`'s card: its waterfall and what the code adds on History
+	 *  seed `seed`, the open run's.
 	 */
-	devCheckSets: (hash: string) => typedError<DevSets, string>(__TAURI_INVOKE("dev_check_sets", { hash })),
+	devCheckCard: (hash: string, seed: number | null) => typedError<DevCard, string>(__TAURI_INVOKE("dev_check_card", { hash, seed })),
+	/**
+	 *  Check `hash`'s item sets, and whether History seed `seed`, the open
+	 *  run's, has it in logic. The first card for new logic or a new seed
+	 *  searches the world.
+	 */
+	devCheckSets: (hash: string, seed: number | null) => typedError<DevSets, string>(__TAURI_INVOKE("dev_check_sets", { hash, seed })),
 	/**
 	 *  Opens a file of the checkout at `line` with the editor command: a data
 	 *  file by its path under the data folder, or with `code` the solver's
@@ -372,10 +376,11 @@ export const commands = {
 	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
 	/**
-	 *  Connect the running game to `server` as the installed seed's slot. It
-	 *  keeps reconnecting until [`ap_disconnect`], or a refusal.
+	 *  Connect the game of the run playing to `server` as its seed's slot,
+	 *  refused unless that's run `run`, when named. It keeps reconnecting until
+	 *  [`ap_disconnect`], or a refusal.
 	 */
-	apConnect: (server: string, password: string | null) => typedError<null, string>(__TAURI_INVOKE("ap_connect", { server, password })),
+	apConnect: (run: string | null, server: string, password: string | null) => typedError<null, string>(__TAURI_INVOKE("ap_connect", { run, server, password })),
 	apDisconnect: () => __TAURI_INVOKE<void>("ap_disconnect"),
 	/**  Whether this build carries its znx.apworld. Release builds do. */
 	apworldBundled: () => __TAURI_INVOKE<boolean>("apworld_bundled"),
@@ -820,9 +825,9 @@ export type DevActor = {
 /**  A check's card in dev mode. */
 export type DevCard = {
 	fall: Waterfall,
-	/**  What the solver's code adds, for the installed seed's settings. */
+	/**  What the solver's code adds, for the run's seed's settings. */
 	added: AddedLine[],
-	/**  The installed seed `added` is for. None for every shuffle on. */
+	/**  The seed `added` is for. None for every shuffle on. */
 	seed: SeedLabel | null,
 	/**  Why `added` couldn't be read, like no game dump. */
 	added_error: string | null,

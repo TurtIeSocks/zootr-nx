@@ -17,7 +17,7 @@ use crate::live::{self, Game as Target};
 use crate::notice::Shown;
 use crate::tracker::{Flag, Tracker};
 
-/// The installed seed's client parts, on the game `target` runs.
+/// A seed's client parts, on the game `target` runs.
 pub struct Installed {
     pub book: Book,
     pub game: Live,
@@ -29,13 +29,20 @@ pub struct Installed {
 /// seed's, which names the Int it adds.
 pub fn installed(romfs: &Romfs, gd: Arc<GameData>, target: Target) -> Result<Installed> {
     let history = crate::history::History::load()?;
-    let entry = history.installed_entry()?;
-    let seed =
-        (entry.extras.ap.as_ref()).context("the installed seed isn't one from Archipelago")?;
+    let id = history.installed().id.context("No seed is installed")?;
+    of_seed(romfs, gd, target, id)
+}
+
+/// What the client needs of History seed `id`, the one `target` runs.
+/// `gd` is that seed's, which names the Int it adds.
+pub fn of_seed(romfs: &Romfs, gd: Arc<GameData>, target: Target, id: u32) -> Result<Installed> {
+    let history = crate::history::History::load()?;
+    let entry = history.get(id)?;
+    let seed = (entry.extras.ap.as_ref()).context("the seed isn't one from Archipelago")?;
     seed.check_compat()?;
     Ok(Installed {
         book: Book::new(romfs, seed)?,
-        game: Live::new(target, gd, &history.installed_report()?.spots)?,
+        game: Live::new(target, gd, &history.report(id)?.spots)?,
         slot: seed.slot.clone(),
     })
 }
