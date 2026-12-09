@@ -233,7 +233,7 @@ pub(crate) mod tests {
     #[test]
     fn both_scenes_start_played_and_the_city_visited() {
         let Some(romfs) = dev_dump() else { return };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         assert!(flags_land(&flags(&all)));
     }
 }

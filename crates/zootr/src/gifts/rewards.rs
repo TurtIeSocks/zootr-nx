@@ -88,7 +88,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         for setting in [BEGGAR, FISHERMANS_HAT] {
             let gift = GIFTS.iter().find(|g| g.setting == Some(setting)).unwrap();
             let How::Reward { at } = gift.how else {

@@ -280,7 +280,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::new();
         let mut flags = Vec::new();
         skip(&romfs, &flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();
@@ -312,7 +312,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let mut flags = Vec::new();
         skip(
             &romfs,
@@ -335,7 +335,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::new();
         let mut flags = Vec::new();
         skip(&romfs, &flows, &BTreeSet::new(), &mut rewrites, &mut flags).unwrap();

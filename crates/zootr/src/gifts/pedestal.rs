@@ -214,7 +214,7 @@ mod tests {
     /// The seed's flows, the pedestal dealt `dealt`.
     fn given(ids: &[&str], dealt: Option<&Name>) -> Option<Rewrites> {
         let romfs = crate::game::dev_dump()?;
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let drops = (dealt.into_iter())
             .map(|i| (pedestal().hash(), Drop::from(i.to_string())))
             .collect();

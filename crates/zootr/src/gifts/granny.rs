@@ -215,7 +215,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let (before, after) = edited(&romfs, GRANNY, |f| {
             open(f, &flows, "Item_A", 20)?;
             early(f)
@@ -246,7 +246,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let (before, after) = edited(&romfs, GRANNY, |f| {
             open(f, &flows, "Item_A", 20).map(|_| ())
         });

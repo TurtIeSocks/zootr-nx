@@ -825,7 +825,7 @@ mod tests {
         skips: &crate::cutscenes::Skips,
         dealt: Option<(&Name, &Name)>,
     ) -> (Rewrites, Vec<String>) {
-        let all = Flows::load(romfs).unwrap();
+        let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, flags) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let drops: HashMap<u64, Drop> = dealt
             .into_iter()
@@ -888,7 +888,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let mut wrong = Vec::new();
         for gifts in shared() {
             // Each gift a flow-mate's item, where that's another item. An
@@ -933,7 +933,7 @@ mod tests {
         let on = |ids: &[&str]| ids.iter().map(|&i| i.to_owned()).collect();
         assert!(race.dealt(&on(&[RUNNING_RACE])));
         assert!(!race.dealt(&on(&[NPC_GIFTS])));
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
         let after = dealt_flow(&romfs, &all, &[(race, "Item_Fake00".into())]);
         let changed = changed(&before, &after);

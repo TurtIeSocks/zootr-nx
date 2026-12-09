@@ -517,7 +517,7 @@ mod tests {
             return;
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let cut: BTreeSet<&str> = effects_tier(&catalogue)
             .filter(|c| matches!(cut::judge(&all, c), cut::Verdict::Cut(_)))
             .map(|c| c.name.as_str())
