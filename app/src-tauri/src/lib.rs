@@ -518,7 +518,15 @@ pub fn run() -> tauri::Result<()> {
         log::warn!("Couldn't write the bindings: {e}");
     }
     let builder = commands();
-    let app = tauri::Builder::default()
+    let app = tauri::Builder::default();
+    // A second launch of the installed app shows the first and quits, so
+    // two never edit the runs at once. First, as the plugin asks. Dev
+    // builds share its identifier, so they stay free to run beside it.
+    #[cfg(not(debug_assertions))]
+    let app = app.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        show_main(app)
+    }));
+    let app = app
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
@@ -597,6 +605,19 @@ pub fn run() -> tauri::Result<()> {
             Ok(app.state::<Live>().watch(app.handle())?)
         })
         .run(update::context())
+}
+
+/// Brings the main window to the front.
+#[cfg_attr(debug_assertions, allow(dead_code))]
+fn show_main(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    for shown in [window.unminimize(), window.show(), window.set_focus()] {
+        if let Err(e) = shown {
+            log::warn!("showing the window: {e}");
+        }
+    }
 }
 
 #[cfg(test)]
