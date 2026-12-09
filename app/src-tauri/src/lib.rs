@@ -195,6 +195,16 @@ async fn history() -> Res<View> {
     blocking(history::view).await
 }
 
+/// Held from a launch's check that its game isn't running until its mark
+/// says it is, and across a save write's check and write, so a launch
+/// never opens a save mid-write.
+static GAME_GATE: Mutex<()> = Mutex::new(());
+
+/// [`GAME_GATE`], held until dropped.
+fn game_gate() -> std::sync::MutexGuard<'static, ()> {
+    GAME_GATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Change history and save it, giving what the change gave.
 fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
     // Tick times write from the watcher's thread while commands write
@@ -240,8 +250,10 @@ fn play(target: String) -> Res<()> {
     };
     let args = t.launch_args(config.game.as_deref()).map_err(text)?;
     let env = t.launch_env(None).map_err(text)?;
+    let gate = game_gate();
     t.claim_settings().map_err(text)?;
     let launching = t.launching();
+    drop(gate);
     platform::open_game(&t.app, &args, &env, t.control.as_deref())
         .map_err(|e| format!("Couldn't open {}: {e:#}", t.app.display()))?;
     let watched = t.clone();

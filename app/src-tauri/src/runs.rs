@@ -18,7 +18,7 @@ use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
-use crate::{Res, app_log, archipelago, blocking, edit_history, items};
+use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
 
 /// One load of the runs at a time, so one's save never drops another's
 /// change and the first load migrates once.
@@ -210,10 +210,12 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
     );
     let args = target.launch_args(config.game.as_deref())?;
     restyle(app, id, steps)?;
+    let gate = game_gate();
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
     target.claim_settings()?;
     let launching = target.launching();
+    drop(gate);
     platform::open_game(&target.app, &args, &env, target.control.as_deref())
         .with_context(|| format!("Couldn't open {}", target.app.display()))?;
     let run = edit(|runs| Ok(runs.launched(id)?.clone()))?;
@@ -240,9 +242,12 @@ fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
     std::thread::spawn(move || {
         app_log::for_run(&id, || {
             zootr::turn::quits(|| target.game_up());
+            // No save write between the mark dropping and the copy back.
+            let gate = game_gate();
             drop(launching);
             let returned = Config::load()
                 .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
+            drop(gate);
             if let Err(e) = returned {
                 log::warn!("Couldn't copy run {id}'s save back: {e:#}");
             }
