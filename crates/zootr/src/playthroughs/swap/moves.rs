@@ -8,14 +8,9 @@ use anyhow::{Result, bail};
 
 use super::super::loans::{Loan, Loans};
 use super::super::{Runs, find, now};
-use super::swapped;
+use super::{NO_RUN, swapped};
 use crate::config::{Config, Target};
 use crate::kept;
-
-/// The run a loan names once its run moved to another target: none, as
-/// for a deleted run. The next swap sets the folder aside and the app's
-/// start leaves it, so it is never copied over the run's newer save.
-const NO_RUN: &str = "";
 
 impl Runs {
     /// Runs `change` on run `id`'s own save with nothing of it left only
@@ -36,13 +31,13 @@ impl Runs {
                 continue;
             };
             if loan.filled {
-                self.give_back(target, folder, &mut loans, true)?;
+                self.give_back(&target.name, folder, &mut loans, true)?;
             } else {
                 self.set_aside(target, folder)?;
             }
             // Unfilled before the change: cut off from here on, the folder
             // is set aside and filled again, never copied back.
-            loans.set(&target.name, Loan::new(id, 0, false));
+            loans.set(&target.name, Loan::new(id, folder, 0, false));
             loans.save()?;
             lent.push((target, folder));
         }
@@ -50,7 +45,7 @@ impl Runs {
         for (target, folder) in lent {
             let mut loans = self.loans(config, target)?;
             self.fill(id, folder, &kept::restore)?;
-            loans.set(&target.name, Loan::new(id, now(), true));
+            loans.set(&target.name, Loan::new(id, folder, now(), true));
             loans.save()?;
         }
         Ok(())
@@ -74,9 +69,9 @@ impl Runs {
         for (target, folder) in self.lent(config, id)? {
             let mut loans = self.loans(config, target)?;
             if (loans.get(&target.name)).is_some_and(|l| l.run == id && l.filled) {
-                self.give_back(target, folder, &mut loans, true)?;
+                self.give_back(&target.name, folder, &mut loans, true)?;
             }
-            loans.set(&target.name, Loan::new(NO_RUN, now(), true));
+            loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
             loans.save()?;
         }
         Ok(())
