@@ -1,15 +1,16 @@
 //! `zootr save`: reading, comparing, watching and editing a save slot by
 //! flag name.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use ounce_formats::Romfs;
 
 use super::args::SaveCommand;
 use super::running::{named, stamp};
 use crate::config::Config;
 use crate::inventory::{Inventory, Pouch};
+use crate::playthroughs::{self, Runs};
 use crate::{kept, presets, recorder, savefile, starting};
 
 /// `zootr save`: a save slot read, compared, watched or edited.
@@ -73,7 +74,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             presets,
         } => {
             let edits = presets::for_save(&presets, &edits)?;
-            let (log, backup) = savefile::edit(&gd, &savefile::path(&slot)?, &edits)?;
+            let (log, backup) = savefile::edit(&gd, &to_write(&slot)?, &edits)?;
             log.iter().for_each(|l| println!("{l}"));
             println!("backup at {}", backup.display());
         }
@@ -83,7 +84,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
                 start.add(word, *n)?;
             }
             let (inv, pouch) = (Inventory::new(&gd, romfs)?, Pouch::load(romfs)?);
-            let path = savefile::path(&slot)?;
+            let path = to_write(&slot)?;
             let mut save = savefile::load(&path)?;
             let log = starting::onto(&gd, &inv, &pouch, &mut save, &start)?;
             log.iter().for_each(|l| println!("{l}"));
@@ -91,6 +92,33 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Slot `slot`'s save, to write: refused while a game playing from its
+/// folder runs. A swap folder lent to a run holds that run's save
+/// ([`Runs::lent_at`]), so the edit is that run's and goes back to it with
+/// the folder, as the output says.
+fn to_write(slot: &str) -> Result<PathBuf> {
+    let path = savefile::path(slot)?;
+    let config = Config::load()?;
+    let dirs: Vec<_> = (config.targets.iter())
+        .filter(|t| t.save_dir.as_deref().is_some_and(|d| path.starts_with(d)))
+        .collect();
+    if let Some(t) = dirs.iter().find(|t| t.running()) {
+        bail!("Close the game first: {} is running", t.name);
+    }
+    let runs = Runs::load_from(&playthroughs::dir()?)?;
+    for dir in dirs.iter().filter_map(|t| t.save_dir.as_deref()) {
+        if let Some(run) = runs.lent_at(&config, dir)? {
+            println!(
+                "{} holds run {}'s save: editing it there, so it goes back to the run",
+                dir.display(),
+                run.name
+            );
+            break;
+        }
+    }
+    Ok(path)
 }
 
 /// A kept save's map, age, time and note on one line.

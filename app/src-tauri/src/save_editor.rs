@@ -20,7 +20,7 @@ use zootr::savefile::Edit;
 use zootr::settings::{NewGame, Settings};
 use zootr::starting::{self, Start};
 
-use crate::{Live, Res, blocking, cached, romfs};
+use crate::{Live, Res, blocking, cached, game_gate, romfs};
 
 /// The grid with no save loaded, and the pouch table.
 struct Grid {
@@ -262,10 +262,11 @@ pub(crate) async fn save_write(
 ) -> Res<SaveEdit> {
     blocking(move || {
         let config = Config::load()?;
+        let gd = app.state::<Live>().gamedata(&config)?;
+        let _gate = game_gate();
         if config.targets.iter().any(|t| t.running()) {
             bail!("Close the game first");
         }
-        let gd = app.state::<Live>().gamedata(&config)?;
         let dir = folder(&config, run.as_deref())?;
         let (log, backup) = editor::write(&gd, &dir, slot, &pending, stamp)?;
         Ok(SaveEdit {

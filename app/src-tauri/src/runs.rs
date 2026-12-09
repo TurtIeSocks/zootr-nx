@@ -18,7 +18,7 @@ use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
-use crate::{Res, app_log, archipelago, blocking, edit_history, items};
+use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items};
 
 /// One load of the runs at a time, so one's save never drops another's
 /// change and the first load migrates once.
@@ -210,10 +210,12 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
     );
     let args = target.launch_args(config.game.as_deref())?;
     restyle(app, id, steps)?;
+    let gate = game_gate();
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
     target.claim_settings()?;
     let launching = target.launching();
+    drop(gate);
     platform::open_game(&target.app, &args, &env, target.control.as_deref())
         .with_context(|| format!("Couldn't open {}", target.app.display()))?;
     let run = edit(|runs| Ok(runs.launched(id)?.clone()))?;
@@ -234,14 +236,18 @@ impl tauri_specta::Event for RunsChanged {
 
 /// Waits on its own thread for run `id`'s game on `target` to quit, then
 /// copies a swapped save back, marks the run played and tells the views.
-/// `launching` holds the target as running until then.
+/// `launching` holds the target as running until then: a launch's mark,
+/// or one taken at the app's start for a game already up.
 fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
     std::thread::spawn(move || {
         app_log::for_run(&id, || {
             zootr::turn::quits(|| target.game_up());
+            // No save write between the mark dropping and the copy back.
+            let gate = game_gate();
             drop(launching);
             let returned = Config::load()
                 .and_then(|config| edit(|runs| runs.returned(&config, &id, Target::running)));
+            drop(gate);
             if let Err(e) = returned {
                 log::warn!("Couldn't copy run {id}'s save back: {e:#}");
             }
@@ -251,14 +257,31 @@ fn watch(app: AppHandle, id: String, target: Target, launching: Launching) {
 }
 
 /// The app-start check: a save left in a swap target's folder is copied
-/// back to its run, and a swap cut off part-way is finished.
-pub(crate) fn check_loans() {
-    let checked = Config::load().and_then(|config| {
-        let history = History::load()?;
-        edit(|runs| runs.reconcile(&config, &history, Target::running))
-    });
+/// back to its run, and a swap cut off part-way is finished. A swap
+/// target whose game still runs is watched as a launch's is, so its save
+/// goes back when it quits.
+pub(crate) fn check_loans(app: AppHandle) {
+    let Ok(config) = Config::load().inspect_err(|e| log::warn!("Checking the runs' saves: {e:#}"))
+    else {
+        return;
+    };
+    // Read first: a game that quits before its watch starts is still
+    // copied back by the watch, never left to the next start.
+    let running = read(|runs| runs.lent_running(&config, Target::running));
+    let checked = History::load()
+        .and_then(|history| edit(|runs| runs.reconcile(&config, &history, Target::running)));
     if let Err(e) = checked {
         log::warn!("Checking the runs' saves: {e:#}");
+    }
+    match running {
+        Ok(running) => {
+            for (target, id) in running {
+                log::info!("Watching {} for run {id}'s save", target.name);
+                let launching = target.launching();
+                watch(app.clone(), id, target, launching);
+            }
+        }
+        Err(e) => log::warn!("Finding the games to watch: {e:#}"),
     }
 }
 
