@@ -81,6 +81,18 @@ export function importedDraft(drafts: Draft[], t: Target): Draft {
   return toDraft({ ...t, name });
 }
 
+/** What `t` sets beyond the fields every card shows, every one that isn't
+ * empty, whether or not developer tools would show it. A shared target
+ * is read through this before it's added, since these run commands and
+ * set the app's environment. */
+export function beyondForm(t: Target): { label: string; value: string }[] {
+  const d = toDraft(t);
+  return ADVANCED_FIELDS.filter((f) => d[f.key] !== "").map((f) => ({
+    label: f.label.replace(" (Optional)", ""),
+    value: d[f.key],
+  }));
+}
+
 /** Whether `d` is what's saved under its name, so its export is what shows. */
 export const isSaved = (targets: Target[], d: Draft) => {
   const t = targets.find((t) => t.name === d.name.trim());

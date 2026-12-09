@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "@/app";
 import { type Config, commands, type RunRow, type Summary } from "@/bindings";
 import { ScopeContext, scopeOf } from "@/lib/scope";
@@ -19,6 +19,7 @@ import { useLive } from "@/stores/live";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
+import { useSetup } from "@/stores/setup";
 import { useUi } from "@/stores/ui";
 import { runRow, summary, toggleDef } from "@/test/fixtures";
 
@@ -33,6 +34,7 @@ const seed = summary({
 
 /** The config each test starts from. */
 const CONFIG: Config = {
+  game: "/oot.nup",
   targets: [{ name: "Emu", app: "/a.app", mod_dir: "/m" }],
 };
 
@@ -118,8 +120,14 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
+beforeEach(() => {
+  // Most tests are of a set up app, with the stepper behind it.
+  useUi.setPath("welcome.done", true);
+});
+
 afterEach(() => {
   cleanup();
+  useSetup.setState({ open: undefined, step: 0, firstRun: null });
   backend.config = CONFIG;
   backend.installed = null;
   backend.running = false;
@@ -426,20 +434,52 @@ test("clicking a group in the app opens its page", async () => {
   expect(item(/^Cutscenes/).getAttribute("aria-current")).toBe("page");
 });
 
-test("a first launch shows the welcome, and Skip lands on Play for good", async () => {
+const WELCOME = { level: 1, name: "Welcome to zootr-nx" } as const;
+
+test("a first launch shows the stepper, and Skip lands on Playthroughs for good", async () => {
   backend.config = {};
+  useUi.setPath("welcome.done", false);
   render(<App />);
-  const welcome = { level: 1, name: "Welcome to zootr-nx" } as const;
-  expect(await screen.findByRole("heading", welcome)).toBeTruthy();
+  expect(await screen.findByRole("heading", WELCOME)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Skip" }));
-  expect(screen.queryByRole("heading", welcome)).toBeNull();
-  expect(useRoute.getState().tab).toBe("Play");
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("heading", WELCOME)).toBeNull();
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
+  // The next launch: the Playthroughs page says what's missing.
   cleanup();
+  useSetup.setState({ open: undefined });
   render(<App />);
   expect(
     await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
   ).toBeTruthy();
-  expect(screen.queryByRole("heading", welcome)).toBeNull();
+  expect(screen.queryByRole("heading", WELCOME)).toBeNull();
+  expect(screen.getByText(/No game dump yet/)).toBeTruthy();
+});
+
+test("Finish Setting Up brings the stepper back on the step that's missing", async () => {
+  backend.config = { game: "/oot.nup" };
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Finish Setting Up" }),
+  );
+  expect(await screen.findByRole("heading", WELCOME)).toBeTruthy();
+  expect(
+    screen
+      .getByRole("listitem", { current: "step" })
+      .textContent?.includes("Where You Play"),
+  ).toBe(true);
+});
+
+test("a dump, a target and a run never see the stepper", async () => {
+  backend.runs = [run("ready", { name: "Ganon's Gauntlet" })];
+  useUi.setPath("welcome.done", false);
+  render(<App />);
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("heading", WELCOME)).toBeNull();
 });
 
 test("Play inside a run is its card, then the Build and Favorites folders", async () => {

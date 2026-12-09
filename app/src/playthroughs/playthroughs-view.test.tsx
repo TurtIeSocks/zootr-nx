@@ -31,6 +31,7 @@ const named = (
 ) => runRow({ id: name, name, target: "Emu", ...over }, patch);
 
 function show(rows: RunRow[], devTools = false) {
+  useConfig.setPath("config.game", "/oot.nup");
   useConfig.setPath("config.targets", [
     { name: "Emu", app: "/a", mod_dir: "/m" },
   ]);
