@@ -1,20 +1,14 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { RunKind } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
-import { Field } from "@/components/field";
-import { PathInput } from "@/components/path-input";
-import { Segmented } from "@/components/ui/segmented";
+import { Separator } from "@/components/ui/separator";
 import { RequestProvider } from "@/lib/request-provider";
 import { type RunDraft, useTargetNames } from "@/playthroughs/run-draft";
 import { RunFields } from "@/playthroughs/run-fields";
+import { SlotFileField } from "@/playthroughs/slot-file-field";
 import { useDevTools } from "@/stores/config";
 import { createRun, listed, useRuns } from "@/stores/runs";
 import { go } from "@/stores/shell";
-
-const KINDS = [
-  { id: "standard", label: "Standard" },
-  { id: "ap", label: "Archipelago" },
-] as const;
 
 /** Props for {@link NewRunDialog}. */
 interface NewRunDialogProps {
@@ -22,8 +16,8 @@ interface NewRunDialogProps {
   onClose: () => void;
 }
 
-/** Asks for a new playthrough's target, name and description, makes it, and opens
- * its Play page. */
+/** Asks for a new playthrough's target, name and description, and an optional
+ * Archipelago slot file, makes it, and opens its Play page. */
 export function NewRunDialog({ open, onClose }: NewRunDialogProps) {
   return (
     <BasicDialog
@@ -39,10 +33,9 @@ export function NewRunDialog({ open, onClose }: NewRunDialogProps) {
   );
 }
 
-/** The dialog's form. Standard or Archipelago is asked only once there is
- * a run to compare with: the first is Standard. */
+/** The dialog's form. The Archipelago section is offered only once there
+ * is a run to compare with: the first is Standard. */
 function NewRunForm({ onMade }: { onMade: () => void }) {
-  const id = useId();
   const names = useTargetNames();
   const [rows] = useRuns.usePath("rows");
   const devTools = useDevTools();
@@ -52,13 +45,15 @@ function NewRunForm({ onMade }: { onMade: () => void }) {
     name: "",
     note: "",
   });
-  const [ap, setAp] = useState(false);
   const [file, setFile] = useState("");
-  const kind: RunKind = ap ? { type: "ap", file } : { type: "standard" };
+  const slot = shown.length > 0 ? file.trim() : "";
+  const kind: RunKind = slot
+    ? { type: "ap", file: slot }
+    : { type: "standard" };
   return (
     <RequestForm
       submit="Create"
-      disabled={!draft.target || (ap && !file.trim())}
+      disabled={!draft.target}
       onSubmit={async () => {
         const made = await createRun(
           draft.target,
@@ -75,27 +70,10 @@ function NewRunForm({ onMade }: { onMade: () => void }) {
         onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
       />
       {shown.length > 0 && (
-        <Segmented
-          aria-label="Kind"
-          options={KINDS}
-          value={ap ? "ap" : "standard"}
-          onValueChange={(k) => setAp(k === "ap")}
-        />
-      )}
-      {ap && (
-        <Field
-          id={`${id}-file`}
-          label="Slot File"
-          hint="Its settings come from the slot's .apznx."
-        >
-          <PathInput
-            id={`${id}-file`}
-            pick="file"
-            extensions={["apznx"]}
-            value={file}
-            onChange={setFile}
-          />
-        </Field>
+        <>
+          <Separator />
+          <SlotFileField file={file} onChange={setFile} />
+        </>
       )}
     </RequestForm>
   );
