@@ -63,8 +63,14 @@ fn dampe(line: &'static Name, after: bool) -> Named {
     own(from, actor::NPC_HYLIA_DAMPE_002, line, item::HOOKSHOT)
 }
 
+/// One of Anju's lines promising her check's bottle.
+fn anju(line: &'static Name) -> Named {
+    let from = From::Gift(flow::MINIGAME_CATCH_CUCCO);
+    own(from, actor::NPC_HYLIA_049_CHILD, line, item::BOTTLE)
+}
+
 /// Each line naming its item.
-static NAMED: LazyLock<[Named; 7]> = LazyLock::new(|| {
+static NAMED: LazyLock<[Named; 10]> = LazyLock::new(|| {
     let gift = |flow| From::Gift(flow);
     [
         own(
@@ -103,6 +109,13 @@ static NAMED: LazyLock<[Named; 7]> = LazyLock::new(|| {
             field::TALK_0100,
             actor::OBJ_SHIELD_DEKU,
         ),
+        // Anju, asking for help ("I'd be happy to reward you with an empty
+        // bottle!"), turned down ("I wish I could offer more than an empty
+        // bottle"), and taken up on it ("I'll reward you with a nice empty
+        // bottle!").
+        anju(field::TALK_12),
+        anju(field::TALK_07),
+        anju(field::TALK_21),
     ]
 });
 
@@ -454,8 +467,19 @@ mod tests {
     /// Dampe's race flow after the gift pass, his Hookshot chest dealt
     /// `item`.
     fn race_after(item: &str, progressive: bool) -> (HashMap<u64, Drop>, Flowchart) {
+        let flow = flow::MINI_GAME_DAMPE_RACE;
+        flow_after(flow, dampe::HOOKSHOT_CHEST, item, progressive)
+    }
+
+    /// `flow` after the gift pass, the check `hash` dealt `item`.
+    fn flow_after(
+        flow: &Name,
+        hash: u64,
+        item: &str,
+        progressive: bool,
+    ) -> (HashMap<u64, Drop>, Flowchart) {
         let romfs = dev_dump().unwrap();
-        let drops = HashMap::from([(dampe::HOOKSHOT_CHEST, Drop::from(item.to_owned()))]);
+        let drops = HashMap::from([(hash, Drop::from(item.to_owned()))]);
         let mut rewrites = Rewrites::default();
         super::super::give_all(
             &romfs,
@@ -470,7 +494,7 @@ mod tests {
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
-        let flow = flows::current(&romfs, &rewrites, flow::MINI_GAME_DAMPE_RACE).unwrap();
+        let flow = flows::current(&romfs, &rewrites, flow).unwrap();
         (drops, flow)
     }
 
@@ -608,6 +632,63 @@ mod tests {
             assert!(named.contains(&crate::ammo::WITHOUT.get()), "{named:?}");
             assert!(named.contains(&ammo.get()), "{named:?}");
         }
+    }
+
+    /// Anju's flow after the gift pass, her check dealt `item`.
+    fn anju_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
+        let flow = flow::MINIGAME_CATCH_CUCCO;
+        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        flow_after(flow, gift.hash(), item, false)
+    }
+
+    /// Anju's message file.
+    fn anjus() -> String {
+        format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD)
+    }
+
+    /// Her lines promising the bottle, by the talk saying each: as she asks
+    /// for help, as she's turned down, and as she's taken up on it.
+    const ANJU_PROMISES: [(u16, &Name); 3] = [
+        (28, field::TALK_12),
+        (11, field::TALK_07),
+        (4, field::TALK_21),
+    ];
+
+    #[test]
+    fn anju_promises_what_her_check_holds() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (drops, flow) = anju_after(item::HAMMER);
+        let file = anjus();
+        for (at, line) in ANJU_PROMISES {
+            let said = said_at(&flow, at);
+            assert_eq!(said, copy(&file, line, item::HAMMER), "#{at}");
+        }
+        let lines = lines(&drops, crate::progressive::Lines::default());
+        let anju: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
+        let labels: Vec<&str> = anju.iter().map(|l| l.like.0).collect();
+        assert_eq!(labels, ANJU_PROMISES.map(|(_, l)| l.get()));
+        for l in anju {
+            assert_eq!(l.like.1, item::BOTTLE.get());
+            let named = [(label(l.like.0, item::HAMMER), item::HAMMER.get())];
+            assert_eq!(l.new, named);
+        }
+    }
+
+    #[test]
+    fn anju_keeps_her_promise_while_her_check_holds_the_bottle() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let (drops, flow) = anju_after(item::BOTTLE);
+        let vanilla = flows::load(&romfs, flow::MINIGAME_CATCH_CUCCO);
+        let vanilla = vanilla.unwrap().unwrap();
+        for (at, _) in ANJU_PROMISES {
+            assert_eq!(said_at(&flow, at), said_at(&vanilla, at), "#{at}");
+        }
+        let lines = lines(&drops, crate::progressive::Lines::default());
+        assert!(lines.iter().all(|l| l.file != anjus()));
     }
 
     fn params_of(flow: &Flowchart, at: u16) -> &Params {
