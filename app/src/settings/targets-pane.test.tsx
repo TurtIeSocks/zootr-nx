@@ -17,13 +17,14 @@ import { TargetsPane } from "@/settings/targets-pane";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
-const importTarget = vi.fn((text: string) =>
-  text.startsWith("{")
-    ? Promise.resolve({
-        status: "ok",
-        data: { name: "FakeTarget", app: "/a", mod_dir: "/m" },
-      })
-    : Promise.resolve({ status: "error", error: 'unknown key "bad"' }),
+const importTarget = vi.fn(
+  (text: string): Promise<unknown> =>
+    text.startsWith("{")
+      ? Promise.resolve({
+          status: "ok",
+          data: { name: "FakeTarget", app: "/a", mod_dir: "/m" },
+        })
+      : Promise.resolve({ status: "error", error: 'unknown key "bad"' }),
 );
 const exportTarget = vi.fn((name: string) =>
   Promise.resolve({ status: "ok", data: `preset of ${name}` }),
@@ -125,6 +126,30 @@ test("imports pasted text as a new draft with its name made unique", async () =>
   });
   submitImport();
   await waitFor(() => expect(screen.getByText("FakeTarget 2")).toBeTruthy());
+});
+
+test("an import that sets a rebuild command shows it and waits for a confirm, with developer tools off", async () => {
+  importTarget.mockResolvedValueOnce({
+    status: "ok",
+    data: {
+      name: "FakeShared",
+      app: "/a",
+      mod_dir: "/m",
+      rebuild: { command: ["make"], manifest: null },
+    },
+  });
+  show();
+  fireEvent.click(button("Import"));
+  fireEvent.change(screen.getByLabelText("Target"), {
+    target: { value: '{"name":"FakeShared"}' },
+  });
+  submitImport();
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(await dialog.findByText("Rebuild Command")).toBeTruthy();
+  expect(screen.queryByDisplayValue("FakeShared")).toBeNull();
+  fireEvent.click(dialog.getByRole("checkbox"));
+  fireEvent.click(dialog.getByRole("button", { name: "Add This Target" }));
+  await waitFor(() => expect(screen.getByText("FakeShared")).toBeTruthy());
 });
 
 test("an import error shows in the dialog and adds nothing", async () => {

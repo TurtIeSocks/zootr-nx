@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Detected, Finding } from "@/bindings";
+import type { Detected, Finding, Target } from "@/bindings";
 import { type FullConfig, full } from "@/lib/config";
 import { Setup } from "@/onboarding/setup";
 import { useConfig } from "@/stores/config";
@@ -35,10 +35,12 @@ const detectTarget = vi.fn(
     data: { shape: null, target: BLANK },
   }),
 );
-const importTarget = vi.fn(async (_text: string) => ({
-  status: "ok",
-  data: { name: "FakeShared", app: "/s.app", mod_dir: "/s/mods" },
-}));
+const importTarget = vi.fn(
+  async (_text: string): Promise<{ status: string; data: Target }> => ({
+    status: "ok",
+    data: { name: "FakeShared", app: "/s.app", mod_dir: "/s/mods" },
+  }),
+);
 const runCreate = vi.fn(async (..._args: unknown[]) => ({
   status: "ok",
   data: runRow({ id: "made-id", name: "FakeMade" }).run,
@@ -211,6 +213,36 @@ test("Open a Shared Target File reads a pasted target into the form", async () =
   expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
     "FakeShared",
   );
+});
+
+test("a shared target that sets commands is held for a confirm before the form has it", async () => {
+  importTarget.mockResolvedValueOnce({
+    status: "ok",
+    data: {
+      name: "FakeShared",
+      app: "/s.app",
+      mod_dir: "/s/mods",
+      rebuild: { command: ["make"], manifest: null },
+    },
+  });
+  show({ game: "/oot.nup" }, true, 1);
+  fireEvent.click(button(/Open a Shared Target File/));
+  fireEvent.change(await screen.findByLabelText("Target"), {
+    target: { value: '{"name":"FakeShared"}' },
+  });
+  fireEvent.click(button("Import"));
+  expect(await screen.findByText("Rebuild Command")).toBeTruthy();
+  // Not in the form yet, and nothing saved.
+  expect(screen.queryByLabelText("App")).toBeNull();
+  expect(setConfig).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(button("Add This Target"));
+  await waitFor(() =>
+    expect((screen.getByLabelText("App") as HTMLInputElement).value).toBe(
+      "/s.app",
+    ),
+  );
+  expect(setConfig).not.toHaveBeenCalled();
 });
 
 /** Picks the game folder and adds the target found there. */
