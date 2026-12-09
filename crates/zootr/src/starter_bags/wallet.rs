@@ -47,12 +47,34 @@ fn stock_entry() -> String {
     format!("PouchData.{SHOWS}.{}", field::STOCK_NUM)
 }
 
+/// The opening's writes: the rupee slot emptied, the Kokiri Wallet's
+/// count zeroed, and the rupees set to the start's `rupees`. A new game
+/// is given the Kokiri Wallet before the opening, and with Full Wallets
+/// the hook fills its 200 then (live, 2026-12-09).
+fn opening_writes(rupees: i32) -> [(&'static str, String, Value); 3] {
+    let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
+    [
+        (
+            flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
+            slot_entry(),
+            flows::string(""),
+        ),
+        (int, stock_entry(), Value::Int(vec![0])),
+        (
+            int,
+            flag::PLAYER_STATUS_CURRENT_RUPEE.get().into(),
+            Value::Int(vec![rupees]),
+        ),
+    ]
+}
+
 /// Before the opening's autosave, empty the rupee slot and the Kokiri
-/// Wallet's count a new game starts with. Both are copies of the gear
-/// timeline's String64 write, the count's turned into an Int write.
-pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+/// Wallet's count a new game starts with, and set the start's `rupees`
+/// back. Each is a copy of the gear timeline's String64 write, with its
+/// action, name and value swapped.
+pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites, rupees: i32) -> Result<()> {
     let gear = flows::timeline(romfs, spawn::GEAR)?;
-    let (actor, action, params) = spawn::event(
+    let (actor, _, params) = spawn::event(
         &gear,
         flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
         (
@@ -60,20 +82,14 @@ pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
             flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON.get(),
         ),
     )?;
-    let set = |name: &str, value: Value| -> Result<_> {
-        let mut p = params.clone();
-        flows::set(&mut p, field::GAME_DATA_NAME, flows::string(name))?;
-        flows::set(&mut p, field::VALUE, value)?;
-        Ok(p)
-    };
-    let events = vec![
-        (actor, action, set(&slot_entry(), flows::string(""))?),
-        (
-            actor,
-            flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get(),
-            set(&stock_entry(), Value::Int(vec![0]))?,
-        ),
-    ];
+    let events = (opening_writes(rupees).into_iter())
+        .map(|(action, name, value)| {
+            let mut p = params.clone();
+            flows::set(&mut p, field::GAME_DATA_NAME, flows::string(&name))?;
+            flows::set(&mut p, field::VALUE, value)?;
+            Ok((actor, action, p))
+        })
+        .collect::<Result<_>>()?;
     flows::edit(romfs, rewrites, starting::OPENING, |flow| {
         starting::before_save(flow, events)
     })
@@ -221,6 +237,19 @@ mod tests {
         // As `zootr save show` reads a fresh save (2026-11-29).
         assert_eq!(hash(&slot_entry()), 0x3e42affa);
         assert_eq!(hash(&stock_entry()), 0x1d74617e);
+    }
+
+    #[test]
+    fn the_opening_sets_the_start_s_rupees_over_the_wallet_s_fill() {
+        let rupees = |n| {
+            let writes = opening_writes(n);
+            let at = (writes.iter())
+                .find(|(_, name, _)| name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
+            at.map(|(action, _, value)| (*action, value.clone()))
+        };
+        let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
+        assert_eq!(rupees(0), Some((int, Value::Int(vec![0]))));
+        assert_eq!(rupees(500), Some((int, Value::Int(vec![500]))));
     }
 
     #[test]

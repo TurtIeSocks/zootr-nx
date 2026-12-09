@@ -233,6 +233,11 @@ impl Start {
             .count()
     }
 
+    /// The rupees it starts with, 0 when it names none.
+    pub fn rupees(&self) -> i32 {
+        self.0.get(RUPEE_WORD).copied().unwrap_or(0)
+    }
+
     /// At least `n` rupees.
     pub fn at_least_rupees(&mut self, n: i32) {
         let held = self.0.entry(RUPEE_WORD.into()).or_default();
