@@ -41,7 +41,7 @@ export function RunHeader({ row }: RunHeaderProps) {
   const [status] = useSeeds.usePath("status.targets");
   const version = row && versionOf(row, targets);
   return (
-    <div className="mb-4 flex flex-col gap-1">
+    <div className="mb-4 flex flex-col gap-4">
       <button
         type="button"
         onClick={() => go({ tab: "Play", run: null })}
