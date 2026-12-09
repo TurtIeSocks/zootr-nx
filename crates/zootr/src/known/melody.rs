@@ -42,6 +42,7 @@ mod tests {
     /// Derive writes a melody's word, so each is one of `abilities.toml`.
     #[test]
     fn every_songs_word_is_an_ability() {
+        needs_names!();
         let book = crate::rules::Book::load().unwrap();
         for w in super::WORDS {
             assert!(book.ability_origin(w).is_some(), "{w}");
