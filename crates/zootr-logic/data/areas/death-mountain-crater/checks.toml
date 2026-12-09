@@ -248,10 +248,12 @@ name = "DMC Upper Grotto Adult Rock 5"
 [[check]]
 hash = 8852244876520518028
 name = "DMC Near GC Child Pot 1"
+gap = "A child reached these only through Darunia's chamber, which his statue shuts (#1291). Ship reaches them as a child only with the Hover Boots or the Hookshot, which the ability words give adult alone: impossible for a child until a both-ages setting opens them, a mark for the maintainer to review."
 
 [[check]]
 hash = 1392611204303480056
 name = "DMC Near GC Child Pot 2"
+gap = "A child reached these only through Darunia's chamber, which his statue shuts (#1291). Ship reaches them as a child only with the Hover Boots or the Hookshot, which the ability words give adult alone: impossible for a child until a both-ages setting opens them, a mark for the maintainer to review."
 
 [[check]]
 hash = 11571574743199210991

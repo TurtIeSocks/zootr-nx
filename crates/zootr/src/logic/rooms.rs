@@ -847,4 +847,46 @@ mod tests {
         assert_eq!(got(mouth, &[item::BOMB_BAG_SMALL]), 3);
         assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
     }
+
+    /// Child Link takes the crater's way into Goron City, but Darunia's
+    /// statue and Darunia before it shut him out of the chamber, and the
+    /// city's way in is the door Zelda's Lullaby opens (#1291).
+    #[test]
+    fn the_child_reaches_darunia_only_through_his_door() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::known::{item, map};
+        let world = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let city = map::GORON_CITY_CHILD.get();
+        let in_city = |i: usize| {
+            let (node, era) = &world.places[i];
+            node.split('#').next() == Some(city) && *era == Era::Child
+        };
+        let from = |map: &crate::known::Name| {
+            (world.edges.iter())
+                .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(map.get())))
+                .find(|e| in_city(e.to))
+                .unwrap()
+                .to
+        };
+        let floor = from(map::DEATH_MOUNTAIN_TRAIL_CHILD);
+        let crater = from(map::DEATH_MOUNTAIN_CRATER_CHILD);
+        let joy = 17308229828817913695;
+        let got = |from: usize, more: &[&crate::known::Name]| {
+            let mut have = crate::fill::start(&Default::default());
+            let kit = [
+                item::OCARINA_FAIRY,
+                item::MELODY_SARIA_SONG,
+                item::BOMB_BAG_SMALL,
+            ];
+            kit.iter().chain(more).for_each(|i| have.add(i.get()));
+            let play = world.play_in(&[from], &in_city, &|_| true, &have, &HashMap::new());
+            play.reached.contains(&joy)
+        };
+        assert!(!got(crater, &[]), "the statue stands in the way");
+        assert!(!got(crater, &[item::MELODY_ZELDA_LULLABY]), "the statue");
+        assert!(!got(floor, &[]), "his door is shut");
+        assert!(got(floor, &[item::MELODY_ZELDA_LULLABY]));
+    }
 }

@@ -23,6 +23,32 @@ evidence = [
     "hand rule kept by the maintainer's word (2026-12-01): the chamber opens to the city from inside",
 ]
 
+# The crater's way in and Darunia's chamber: the child map's walls round
+# the chamber (map-child/spots.toml) cut this map too, where nothing
+# stands in the way.
+[[link]]
+from = "-0.2,98.5,-47.3"
+to = "-0.2,98.5,-40.0"
+needs = "always"
+via = "walk"
+why = "adult walks past Darunia's statue from the crater's way in to his chamber"
+evidence = [
+    "game data: this map has the statue (Goron Statue A 01, -0.2, 98.6, -44.0) and the air wall cubes either side, but neither Darunia nor the air wall across the way at -0.1, 98.5, -42.9 that the child map has",
+    "logic derive (2026-12-08): this map's navmesh walks from the crater's start to the chamber",
+    "Ship: Death Mountain Crater's lower part enters Darunia's chamber with no need",
+]
+
+[[link]]
+from = "-0.2,98.5,-40.0"
+to = "-0.2,98.5,-47.3"
+needs = "always"
+via = "walk"
+why = "adult walks past Darunia's statue from his chamber to the crater's way out"
+evidence = [
+    "game data: this map has the statue (Goron Statue A 01, -0.2, 98.6, -44.0) and the air wall cubes either side, but neither Darunia nor the air wall across the way at -0.1, 98.5, -42.9 that the child map has",
+    "logic derive (2026-12-08): this map's navmesh walks from the chamber to the crater's start",
+]
+
 # The lava room's grotto platform: the float from the Hookshot pillar
 # ends under its edge.
 [[link]]

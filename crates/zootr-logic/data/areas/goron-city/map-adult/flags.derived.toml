@@ -12,11 +12,11 @@ hash = 0x0bc2dc95
 name = "Goron City Secret Hole Appear Treasure Box Clear"
 needs = "always"
 why = "Sign Board A 01 sets it (12): always"
-part = "j"
+part = "l"
 
 [[flag]]
 hash = 0x7416e5c6
 name = "Goron City Secret Hole Appear Treasure Box Faild"
 needs = "always"
 why = "Sign Board A 01 sets it (12): always"
-part = "j"
+part = "l"

@@ -6,6 +6,7 @@ hash = 14691060592470890818
 name = "GC Pot Freestanding PoH"
 needs = "child and bomb-flower and (sticks or dins-fire)"
 setting = "freestanding"
+region = "goron-city-floor"
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
@@ -36,6 +37,7 @@ name = "GC Rolling Goron as Child"
 place = "goron-city-child"
 era = "child"
 needs = "explosives"
+region = "goron-city-floor"
 
 # People who sell one thing, dealt only with merchants on. Medigoron's wall
 # in Goron City needs a blast. The Giant's Knife costs 200 rupees, which
