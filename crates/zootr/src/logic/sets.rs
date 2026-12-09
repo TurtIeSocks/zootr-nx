@@ -341,6 +341,7 @@ mod tests {
                 words: None,
             }],
             vias: vec![],
+            moved: HashSet::new(),
             locations,
             sources,
             obstacles: BTreeMap::new(),

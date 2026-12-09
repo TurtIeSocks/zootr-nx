@@ -161,6 +161,13 @@ why = "gap 0.8 to 1.5 m, falling up to 4.7 m: within a running jump off the edge
 
 [[link]]
 from = "d"
+to = "h"
+needs = "hookshot and flag:#cfc0e03b"
+via = "hookshot"
+why = "confirmed: the Hookshot hooks the Mirror Shield chest up the ledge; the chest is there only once the floor switch in front of it (Step Switch A 01, flag #cfc0e03b) has dropped it"
+
+[[link]]
+from = "d"
 to = "s"
 needs = "always"
 via = "drop"

@@ -314,6 +314,7 @@ impl Sub {
             places: world.places.clone(),
             edges: back.iter().map(|&i| world.edges[i].clone()).collect(),
             vias: vec![],
+            moved: Default::default(),
             locations: vec![],
             sources: world.sources.clone(),
             obstacles: BTreeMap::new(),
@@ -631,6 +632,7 @@ mod tests {
             ],
             edges,
             vias: vec![],
+            moved: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 2,

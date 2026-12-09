@@ -108,6 +108,7 @@ mod tests {
                 edge(0, 3, item(A)),
             ],
             vias: vec![],
+            moved: HashSet::new(),
             locations: vec![Location {
                 hash: 1,
                 place: 3,

@@ -3,25 +3,26 @@
 //! seed's settings from the rule files, the logic graphs and the obstacles.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::entrances::{DUNGEONS, Spawns};
-use crate::known::{Name, actor, flag, item, map};
+use crate::known::{Name, flag, item, map};
 use crate::rules::{Book, Ctx, Expr, Have, Need};
 use crate::tools::Tools;
 use crate::world::{self, Era};
-use crate::{cows, gates, gifts, shops};
+use crate::{cows, gifts, shops};
 
 pub mod added;
 pub mod always;
 pub mod benchmark;
 pub mod bypass;
+mod data;
 mod exits;
 mod fewest;
+pub use data::Data;
 pub use exits::Via;
 pub use fewest::Fewest;
 mod goal;
@@ -115,6 +116,9 @@ pub struct World {
     pub edges: Vec<Edge>,
     /// Each edge a door of the entrance table makes.
     pub vias: Vec<Via>,
+    /// The (from, to) of each edge through a door the seed's roll gave a
+    /// target other than its own.
+    pub moved: HashSet<(usize, usize)>,
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
@@ -142,125 +146,6 @@ pub struct Play {
     /// The round each of the world's locations was reached in, by index:
     /// a check's sphere at each of its eras.
     pub first: Vec<Option<usize>>,
-}
-
-/// What the world reads from the game: the same for every seed with the
-/// same checks, so a seed that rolls new doors reads it once.
-#[derive(Clone)]
-pub struct Data<'a> {
-    tools: Tools<'a>,
-    /// Shared by every copy [`Data::only`] makes: nothing changes it.
-    scan: Arc<Scan>,
-    alternatives: BTreeMap<String, String>,
-    exits: BTreeSet<world::Exit>,
-    table: crate::entrances::Table,
-    gates: BTreeMap<u64, String>,
-    creation_ages: HashMap<String, HashMap<u64, Era>>,
-    shop_slots: Vec<shops::Slot>,
-    cows: Vec<cows::Cow>,
-}
-
-impl<'a> Data<'a> {
-    /// The ages whose map has the arrival an exit of their own era taking
-    /// target `t` lands them at: logic leads every other age nowhere.
-    pub fn arrives(&self, t: usize) -> Vec<Era> {
-        let arrivals = exits::arrivals(&self.exits);
-        let t = self.table.exit(t);
-        (Era::BOTH.into_iter())
-            .filter(|&era| exits::arrival(t, era, era, &arrivals).is_some())
-            .collect()
-    }
-
-    pub fn read(romfs: &'a Romfs, checks: &[ItemCheck]) -> Result<Self> {
-        let (shops, cows) = kinds(checks);
-        Self::read_kinds(romfs, shops, cows)
-    }
-
-    /// The data for any checks, for many seeds to share through
-    /// [`Data::only`].
-    pub fn every(romfs: &'a Romfs) -> Result<Self> {
-        Self::read_kinds(romfs, true, true)
-    }
-
-    /// This data as [`Data::read`] gives it for `checks`.
-    pub fn only(&self, checks: &[ItemCheck]) -> Self {
-        let mut out = self.clone();
-        let (shops, cows) = kinds(checks);
-        if !shops {
-            out.shop_slots.clear();
-        }
-        if !cows {
-            out.cows.clear();
-        }
-        out
-    }
-
-    fn read_kinds(romfs: &'a Romfs, shops: bool, cows: bool) -> Result<Self> {
-        let mut tools = Tools::new(romfs);
-        let scan = Scan::read(romfs, &mut tools)?;
-        let spirit = map::SPIRIT_TEMPLE;
-        let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
-        let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
-        let data = Self {
-            tools,
-            scan: Arc::new(scan),
-            alternatives: world::alternatives(romfs)?,
-            exits: world::exits(romfs)?,
-            table: crate::entrances::Table::read(romfs)?,
-            gates: gates::gates(romfs)?,
-            creation_ages: HashMap::from([(spirit_file, lobby_pots)]),
-            shop_slots: match shops {
-                true => shops::slots(romfs)?,
-                false => Vec::new(),
-            },
-            cows: match cows {
-                true => cows::find(romfs)?,
-                false => Vec::new(),
-            },
-        };
-        data.lands_by_age()?;
-        Ok(data)
-    }
-
-    /// Refuses a target that lands an era nowhere, or in the other era's
-    /// map, where every door after reads the wrong age (landing by age):
-    /// its arrival needs a counterpart.
-    fn lands_by_age(&self) -> Result<()> {
-        use crate::entrances::Kind;
-        let mut wrong = Vec::new();
-        for (i, t) in self.table.exits().iter().enumerate() {
-            if t.kind == Kind::Fixed {
-                continue;
-            }
-            let arrives = self.arrives(i);
-            for era in Era::BOTH {
-                let (map, _) = t.lands_at(era, era).unwrap_or_default();
-                if !arrives.contains(&era) {
-                    wrong.push(format!("{} lands {era} Link nowhere", t.id));
-                } else if !world::node_of(map).1.contains(&era) {
-                    wrong.push(format!(
-                        "{} lands {era} Link in {map}, the other age's map",
-                        t.id
-                    ));
-                }
-            }
-        }
-        anyhow::ensure!(
-            wrong.is_empty(),
-            "give each a counterpart: {}",
-            wrong.join(", ")
-        );
-        Ok(())
-    }
-}
-
-/// Whether `checks` hold a shop's and a cow's, whose data the world reads
-/// only then.
-fn kinds(checks: &[ItemCheck]) -> (bool, bool) {
-    (
-        checks.iter().any(shops::is_shop),
-        checks.iter().any(cows::is_cow),
-    )
 }
 
 impl World {
@@ -344,6 +229,10 @@ impl World {
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
         sources.extend(b.room_flags()?);
+        let moved = (vias.iter())
+            .filter(|v| v.target != v.door)
+            .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))
+            .collect();
         let goal = goal::exits(book, ctx, scan, &at)?;
         let start = ctx.spawns.of(ctx.age);
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
@@ -351,6 +240,7 @@ impl World {
             places,
             edges,
             vias,
+            moved,
             locations,
             sources,
             obstacles: scan.obstacles.clone(),
