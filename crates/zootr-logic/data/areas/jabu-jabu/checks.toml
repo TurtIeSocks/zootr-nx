@@ -9,7 +9,7 @@ hash = 1756007200646888751
 name = "Jabu 2F Barinade"
 place = "barinade-room"
 era = "child"
-needs = "always"
+needs = "kill-barinade"
 
 # Jabu Jabus Belly. OoTR's name wherever the remake keeps the spot: the
 # remake keeps the original's rooms, so pots, chests and Gold Skulltulas
@@ -121,7 +121,3 @@ name = "Jabu 2F Barinade Pot 5"
 [[check]]
 hash = 8321479553829035058
 name = "Jabu 2F Barinade Pot 6"
-
-[[check]]
-hash = 17608884438514432711
-name = "Jabu 2F Barinade Heart"
