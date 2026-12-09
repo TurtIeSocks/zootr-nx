@@ -211,6 +211,16 @@ export const commands = {
 	 *  swapped into the target's folder is copied back.
 	 */
 	runLaunch: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_launch", { id, steps })),
+	/**
+	 *  Show run `id`'s save folder, wherever its save is now, in the
+	 *  system's file browser.
+	 */
+	runReveal: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_reveal", { id })),
+	/**
+	 *  Run `id`'s progress from its last save. None before it has a seed and
+	 *  a save.
+	 */
+	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -1846,6 +1856,11 @@ export type Playthrough = {
 	/**  The last launch, in Unix seconds. */
 	played?: number | null,
 	/**
+	 *  How many times it was launched since its seed was made: its
+	 *  sessions.
+	 */
+	launches?: number,
+	/**
 	 *  Its save folder: `<id>/save` beside the index, or a target's own
 	 *  save folder for the run migrated from its installed seed.
 	 */
@@ -1909,6 +1924,23 @@ export type PopShape = {
 	size: [number, number] | null,
 	/**  Where it sits on the game and when it shows, as an overlay. */
 	overlay: OverlayShape,
+};
+
+/**  A run's progress. */
+export type Progress = {
+	/**
+	 *  Checks done, as the Checks page counts them: checked, got by hand
+	 *  or skipped.
+	 */
+	found: number,
+	/**  The seed's checks, less those it left out as impossible. */
+	total: number,
+	/**  Stones and medallions held, of nine. */
+	rewards: number,
+	/**  Songs held, of twelve. */
+	songs: number,
+	/**  Time played in seconds, when the save holds it. */
+	played: number | null,
 };
 
 export type Rebuild = {

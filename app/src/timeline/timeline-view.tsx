@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { commands, events, type Moment } from "@/bindings";
+import { events, type Moment } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Loading } from "@/components/load-gate";
@@ -8,7 +8,6 @@ import { NoSeed } from "@/components/no-seed";
 import { WhilePlaying } from "@/components/not-playing";
 import { SwitchField } from "@/components/toggle-field";
 import { GotArt } from "@/items/got-art";
-import { call } from "@/lib/api";
 import { count, nameOf } from "@/lib/format";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
@@ -18,7 +17,7 @@ import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useRunSeed } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
-import { elapsed, type Line, lay, span } from "@/timeline/layout";
+import { elapsed, type Line, lay, loadTimeline, span } from "@/timeline/layout";
 
 /** Which seed's timeline to load, and counts that move when its checks
  * and area loads do, so the page loads again as the installed seed's
@@ -28,9 +27,6 @@ interface Key {
   done: number;
   visits: number;
 }
-
-/** Loads a seed's timeline. */
-const loadTimeline = ({ id }: Key) => call(commands.timeline(id));
 
 /** The Timeline page: the open run's checks and area loads in the order
  * they happened, while it plays. Outside a run, the installed seed's. */
@@ -65,7 +61,7 @@ function Timeline({ id, live }: TimelineProps) {
   const [done] = useChecks.usePath("done");
   const visits = useVisits(live);
   const n = live ? done : 0;
-  const key = useMemo(() => ({ id, done: n, visits }), [id, n, visits]);
+  const key = useMemo<Key>(() => ({ id, done: n, visits }), [id, n, visits]);
   const loaded = useLoad(loadTimeline, key, true);
   const [areas, setAreas] = useUi.usePath("timeline.areas");
   const name = useSeeds((s) => {

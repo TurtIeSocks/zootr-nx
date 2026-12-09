@@ -1,10 +1,9 @@
 import { useEffect } from "react";
 import type { RunRow } from "@/bindings";
 import { RoomCard, SlotCard } from "@/play/archipelago-panel";
-import { RerollCard } from "@/play/reroll-card";
 import { RunHero } from "@/play/run-hero";
 import { RunSettings } from "@/play/run-settings";
-import { StartedTabs } from "@/play/run-tabs";
+import { RunStarted } from "@/play/run-started";
 import { Page } from "@/shell/page-header";
 import { init } from "@/stores/ap";
 import { useRoute } from "@/stores/route";
@@ -16,14 +15,7 @@ function Below({ row }: { row: RunRow }) {
   if (row.run.kind.type === "ap") {
     return started ? <RoomCard row={row} /> : <SlotCard row={row} />;
   }
-  return started ? (
-    <>
-      <StartedTabs row={row} />
-      <RerollCard row={row} />
-    </>
-  ) : (
-    <RunSettings row={row} />
-  );
+  return started ? <RunStarted row={row} /> : <RunSettings row={row} />;
 }
 
 /** The open run's Play page: its card, then what its state and kind leave

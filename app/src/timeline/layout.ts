@@ -1,4 +1,5 @@
-import type { Moment } from "@/bindings";
+import { commands, type Moment } from "@/bindings";
+import { call } from "@/lib/api";
 
 /** A gap between two moments over this many seconds is a break. */
 export const BREAK = 15 * 60;
@@ -75,3 +76,7 @@ export function span(seconds: number): string {
   const m = Math.floor((seconds % 3600) / 60);
   return [h && `${h} h`, (m || !h) && `${m} m`].filter(Boolean).join(" ");
 }
+
+/** Loads seed `id`'s timeline: the Timeline page's and Latest finds'. */
+export const loadTimeline = ({ id }: { id: number }) =>
+  call(commands.timeline(id));

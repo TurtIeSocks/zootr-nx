@@ -298,13 +298,37 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("the menu offers Change Target and Delete", async () => {
+test("the menu offers favorites, a new playthrough, the target, the save folder, then Reroll and Delete", async () => {
   showRun(run("ready"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const items = (await screen.findAllByRole("menuitem")).map(
     (i) => i.textContent,
   );
-  expect(items).toEqual(["Change Target", "Delete"]);
+  expect(items).toEqual([
+    "Save settings as favorite…",
+    "New playthrough with these…",
+    "Change target…",
+    "Open save folder",
+    "Reroll…",
+    "Delete…",
+  ]);
+});
+
+test("a started run's menu has no Change target, and a new run's no Reroll", async () => {
+  showRun(run("started"));
+  fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
+  const started = (await screen.findAllByRole("menuitem")).map(
+    (i) => i.textContent,
+  );
+  expect(started).not.toContain("Change target…");
+  expect(started).toContain("Reroll…");
+  cleanup();
+  showRun(run("new"));
+  fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
+  const fresh = (await screen.findAllByRole("menuitem")).map(
+    (i) => i.textContent,
+  );
+  expect(fresh).not.toContain("Reroll…");
 });
 
 test("Change Target moves the run to another target", async () => {
@@ -316,7 +340,7 @@ test("Change Target moves the run to another target", async () => {
       targets: [TARGET, { name: "Native", app: "/b", mod_dir: "/n" }],
     },
   });
-  await menu("Change Target");
+  await menu("Change target…");
   const dialog = await screen.findByRole("dialog", { name: "Change Target" });
   expect(
     within(dialog)
@@ -338,30 +362,12 @@ test("Change Target moves the run to another target", async () => {
   );
 });
 
-test("a started run moves only to a target of its game version", async () => {
-  showRun(run("started"), {
-    config: {
-      targets: [
-        { ...TARGET, release: "1.1.1" },
-        { name: "Same", app: "/b", mod_dir: "/n", release: "1.1.1" },
-        { name: "Base", app: "/c", mod_dir: "/o", release: "1.0.0" },
-      ],
-    },
-  });
-  await menu("Change Target");
-  const dialog = await screen.findByRole("dialog", { name: "Change Target" });
-  const names = within(dialog)
-    .getAllByRole("option")
-    .map((o) => o.textContent);
-  expect(names).toEqual(["Emu", "Same"]);
-});
-
 test("Delete asks twice, deletes the run with its save, and leaves it", async () => {
   const del = vi
     .spyOn(commands, "runDelete")
     .mockResolvedValue({ status: "ok", data: null });
   showRun(run("ready"));
-  await menu("Delete");
+  await menu("Delete…");
   const dialog = await screen.findByRole("dialog", {
     name: "Delete Playthrough",
   });

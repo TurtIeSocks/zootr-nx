@@ -124,7 +124,8 @@ impl Runs {
         replace(&save, &wiped)?;
         std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
         carry(&wiped, &save)?;
-        self.get_mut(id)?.started = None;
+        let run = self.get_mut(id)?;
+        (run.started, run.launches) = (None, 0);
         self.generated(id, seed, history)
     }
 
@@ -352,6 +353,7 @@ mod tests {
         let (config, mut runs, mut history, id) = started(&dir);
         let run = runs.get(&id).unwrap().clone();
         let (save, wiped) = (runs.save_dir(&run), runs.folder(&run).unwrap().join(WIPED));
+        runs.get_mut(&id).unwrap().launches = 3;
         let two = entry(&mut history, 2);
         reroll(&mut runs, &config, &id, &mut history, Ok(two)).unwrap();
         assert_eq!(read(&wiped).unwrap(), "played");
@@ -360,8 +362,8 @@ mod tests {
         assert_eq!(options, "options", "the options carry over");
         let run = runs.get(&id).unwrap();
         assert_eq!(
-            (run.state(), run.seed.as_deref()),
-            (State::Ready, Some("2"))
+            (run.state(), run.seed.as_deref(), run.launches),
+            (State::Ready, Some("2"), 0)
         );
         assert!(history.get(1).is_err(), "the old seed goes");
         slot(&save, "second");

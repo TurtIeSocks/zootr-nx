@@ -64,7 +64,7 @@ export function tickedAt(seconds: number, now = new Date()): string {
   return at.toLocaleTimeString(undefined, { timeStyle: "short" });
 }
 
-/** A day in words: "today", else its date, as a run's hero says it: "today", else its date. */
+/** A day in words, as a run's hero says it: "today", else its date. */
 export function dayOf(seconds: number, now = new Date()): string {
   const at = new Date(seconds * 1000);
   return at.toDateString() === now.toDateString()

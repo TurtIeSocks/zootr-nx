@@ -16,6 +16,7 @@
 mod loans;
 mod migrate;
 mod playing;
+mod progress;
 mod scope;
 mod seed;
 mod store;
@@ -33,6 +34,7 @@ use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
 pub use playing::{Holds, stamp_of};
+pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
 pub use seed::Build;
 use store::INDEX;
@@ -90,6 +92,10 @@ pub struct Playthrough {
     /// The last launch, in Unix seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub played: Option<u64>,
+    /// How many times it was launched since its seed was made: its
+    /// sessions.
+    #[serde(default)]
+    pub launches: u32,
     /// Its save folder: `<id>/save` beside the index, or a target's own
     /// save folder for the run migrated from its installed seed.
     pub save: PathBuf,
@@ -296,6 +302,7 @@ impl Runs {
             seed: None,
             started: None,
             played: None,
+            launches: 0,
             save: Path::new(&id).join("save"),
             test: false,
             other: BTreeMap::new(),

@@ -5,11 +5,14 @@ import { BasicDialog, CancelFooter, RequestForm } from "@/components/dialogs";
 import { Field } from "@/components/field";
 import { NativeSelect } from "@/components/native-select";
 import { RequestError } from "@/components/request-error";
+import { CLOSE_GAME } from "@/lib/config";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { versionOf } from "@/lib/runs";
 import { useConfig } from "@/stores/config";
+import { rerollRun } from "@/stores/run-play";
 import { deleteRun, updateRun } from "@/stores/runs";
+import { useSeeds, useTargetRunning } from "@/stores/seeds";
 
 /** Props for {@link RunDialog}. */
 interface RunDialogProps {
@@ -56,6 +59,40 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
           <DeleteButton row={row} onClose={onClose} />
         </CancelFooter>
       </RequestProvider>
+    </BasicDialog>
+  );
+}
+
+/** Asks twice before a new seed from the same settings, which wipes the
+ * run's save and tracker. Not while its game runs. */
+export function RerollDialog({ row, open, onClose }: RunDialogProps) {
+  const [busy] = useSeeds.usePath("busy");
+  const running = useTargetRunning(row.run.target);
+  return (
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title="Reroll"
+      description={`A new seed for ${row.run.name}, from the same settings?`}
+    >
+      <p className="text-[13px] text-ink-muted">
+        Its save and tracker are wiped. To keep them, start a new playthrough
+        with these settings instead.
+        {running && ` ${CLOSE_GAME}.`}
+      </p>
+      <CancelFooter>
+        <ArmedButton
+          verb="reroll"
+          variant="danger-ghost"
+          disabled={busy || running}
+          onAct={() => {
+            onClose();
+            void rerollRun(row.run.id);
+          }}
+        >
+          Reroll
+        </ArmedButton>
+      </CancelFooter>
     </BasicDialog>
   );
 }

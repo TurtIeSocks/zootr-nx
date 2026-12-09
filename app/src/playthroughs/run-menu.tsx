@@ -1,29 +1,48 @@
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
-import type { RunRow } from "@/bindings";
+import { commands, type RunRow } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DeleteDialog, TargetDialog } from "@/playthroughs/run-dialogs";
+import { call, message } from "@/lib/api";
+import { toast } from "@/lib/toast";
+import { FavoriteDialog } from "@/play/run-settings";
+import { NewRunDialog } from "@/playthroughs/new-run-dialog";
+import {
+  DeleteDialog,
+  RerollDialog,
+  TargetDialog,
+} from "@/playthroughs/run-dialogs";
 
 /** Props for {@link RunMenu}. */
 interface RunMenuProps {
   row: RunRow;
   /** Where the button sits. */
   className?: string;
-  /** Offers Change Target too. */
+  /** Offers the whole menu, as the run's own page does: favorites, a new
+   * playthrough from it, its target, its save folder and Reroll. */
   moves?: boolean;
 }
 
-/** A run's menu: Change Target when it moves, and Delete, each in a dialog of
+/** The dialogs the menu opens. */
+type Dialog = "favorite" | "new" | "target" | "reroll" | "delete";
+
+/** A run's menu. On its page: Save settings as favorite, New playthrough
+ * with these, Change target (until it starts), Open save folder, then
+ * Reroll once it has a seed. Delete everywhere. Each asks in a dialog of
  * its own. */
 export function RunMenu({ row, className, moves = false }: RunMenuProps) {
-  const [dialog, setDialog] = useState<"target" | "delete">();
+  const [dialog, setDialog] = useState<Dialog>();
   const close = () => setDialog(undefined);
+  const started = row.state === "started";
+  const seeded = row.state !== "new";
+  const reveal = () =>
+    call(commands.runReveal(row.run.id)).catch((e) => toast.error(message(e)));
   return (
     <>
       <DropdownMenu>
@@ -39,17 +58,51 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {moves && (
-            <DropdownMenuItem onSelect={() => setDialog("target")}>
-              Change Target
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem onSelect={() => setDialog("favorite")}>
+                Save settings as favorite…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDialog("new")}>
+                New playthrough with these…
+              </DropdownMenuItem>
+              {!started && (
+                <DropdownMenuItem onSelect={() => setDialog("target")}>
+                  Change target…
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => void reveal()}>
+                Open save folder
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {seeded && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setDialog("reroll")}
+                >
+                  Reroll…
+                </DropdownMenuItem>
+              )}
+            </>
           )}
-          <DropdownMenuItem onSelect={() => setDialog("delete")}>
-            Delete
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => setDialog("delete")}
+          >
+            Delete…
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {moves && (
-        <TargetDialog row={row} open={dialog === "target"} onClose={close} />
+        <>
+          <FavoriteDialog open={dialog === "favorite"} onClose={close} />
+          <NewRunDialog
+            open={dialog === "new"}
+            onClose={close}
+            from={row.run.id}
+          />
+          <TargetDialog row={row} open={dialog === "target"} onClose={close} />
+          <RerollDialog row={row} open={dialog === "reroll"} onClose={close} />
+        </>
       )}
       <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
     </>
