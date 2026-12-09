@@ -269,10 +269,12 @@ impl Runs {
         loans.save()
     }
 
-    /// The loans, `target` holding the one of a target sharing its folder.
-    /// Refused when a newer build wrote its loan. A loan of another folder
-    /// than `target`'s now goes back to its run from that folder, and the
-    /// folder `target` has now is lent to no run ([`Runs::stranded`]).
+    /// The loans, `target` holding its folder's one loan, merged from the
+    /// targets sharing it ([`Loans::take_over`]). Refused when a newer
+    /// build wrote its loan. A loan of another folder than `target`'s now
+    /// goes back to its run from that folder ([`Runs::stranded`]), and the
+    /// folder `target` has now, when no other loan names it, is lent to no
+    /// run.
     fn loans(&mut self, config: &Config, target: &Target) -> Result<Loans> {
         let mut loans = Loans::read(&self.dir)?;
         if loans.foreign(&target.name) {
@@ -281,30 +283,24 @@ impl Runs {
                 target.name
             );
         }
+        let Some(folder) = swapped(target) else {
+            return Ok(loans);
+        };
+        let stale = (loans.get(&target.name))
+            .is_some_and(|l| l.folder.as_deref().is_some_and(|was| was != folder));
+        if stale {
+            self.stranded(&target.name, &mut loans)?;
+        }
         let sharing = (config.targets.iter())
             .filter(|t| t.name != target.name && t.save_dir.is_some())
             .filter(|t| t.save_dir == target.save_dir)
             .map(|t| t.name.as_str());
-        if loans.take_over(&target.name, sharing) {
-            loans.save()?;
+        let merged = loans.take_over(&target.name, folder, sharing);
+        if stale && loans.get(&target.name).is_none() {
+            loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
         }
-        let (Some(folder), Some(loan)) = (swapped(target), loans.get(&target.name).cloned()) else {
-            return Ok(loans);
-        };
-        match loan.folder.as_deref() {
-            Some(was) if was == folder => {}
-            Some(_) => {
-                self.stranded(&target.name, &mut loans)?;
-                loans.set(&target.name, Loan::new(NO_RUN, folder, now(), true));
-                loans.save()?;
-            }
-            None => {
-                loans.set(
-                    &target.name,
-                    Loan::new(&loan.run, folder, loan.copied, loan.filled),
-                );
-                loans.save()?;
-            }
+        if merged || stale {
+            loans.save()?;
         }
         Ok(loans)
     }

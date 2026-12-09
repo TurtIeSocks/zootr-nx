@@ -127,20 +127,46 @@ impl Loans {
         }
     }
 
-    /// Moves onto `target` the loan of one of `sharing`, the targets whose
-    /// folder is its own, when it has none: one folder has one loan.
-    /// Whether one moved.
-    pub fn take_over<'a>(&mut self, target: &str, sharing: impl Iterator<Item = &'a str>) -> bool {
-        if self.loans.contains_key(target) {
+    /// Makes `target`'s the one loan of `folder`, its own and those of
+    /// `sharing` (the targets whose folder is its own) naming that folder,
+    /// or no folder as an older build wrote them. One cut off part-way
+    /// wins, so the folder is set aside and filled again; else the one
+    /// copied last, which knew the folder last; else `target`'s own. The
+    /// others end with no copy back. Whether any changed.
+    pub fn take_over<'a>(
+        &mut self,
+        target: &'a str,
+        folder: &Path,
+        sharing: impl Iterator<Item = &'a str>,
+    ) -> bool {
+        let names: Vec<&str> = (std::iter::once(target).chain(sharing))
+            .filter(|t| {
+                (self.loans.get(*t))
+                    .is_some_and(|l| l.folder.as_deref().is_none_or(|f| f == folder))
+            })
+            .collect();
+        let keep = (names.iter().enumerate())
+            .max_by_key(|(n, t)| {
+                let loan = &self.loans[**t];
+                (!loan.filled, loan.copied, std::cmp::Reverse(*n))
+            })
+            .map(|(_, t)| *t);
+        let Some(mut loan) = keep.and_then(|t| self.loans.remove(t)) else {
             return false;
-        }
-        for other in sharing {
-            if let Some(loan) = self.loans.remove(other) {
-                self.loans.insert(target.to_owned(), loan);
-                return true;
+        };
+        let changed = names.len() > 1 || keep != Some(target) || loan.folder.is_none();
+        for other in names.iter().filter(|t| Some(**t) != keep) {
+            if let Some(ended) = self.loans.remove(*other) {
+                log::info!(
+                    "{other}'s loan of {} to {:?} ended: {target} holds its loan",
+                    folder.display(),
+                    ended.run
+                );
             }
         }
-        false
+        loan.folder = Some(folder.to_owned());
+        self.loans.insert(target.to_owned(), loan);
+        changed
     }
 }
 
@@ -173,10 +199,31 @@ mod tests {
         let dir = scratch::dir("zootr-loans-share");
         let mut loans = Loans::read(&dir).unwrap();
         loans.set("FakeA", Loan::new("aaaa", Path::new("/fake"), 1, true));
-        assert!(!loans.take_over("FakeA", ["FakeB"].into_iter()));
-        assert!(loans.take_over("FakeB", ["FakeA"].into_iter()));
+        let fake = Path::new("/fake");
+        assert!(!loans.take_over("FakeA", fake, ["FakeB"].into_iter()));
+        assert!(loans.take_over("FakeB", fake, ["FakeA"].into_iter()));
         assert!(loans.get("FakeA").is_none());
         assert_eq!(loans.get("FakeB").unwrap().run, "aaaa");
         assert_eq!(loans.naming("aaaa").collect::<Vec<_>>(), ["FakeB"]);
+    }
+
+    #[test]
+    fn a_folder_two_loans_name_keeps_one() {
+        let dir = scratch::dir("zootr-loans-merge");
+        let (fake, other) = (Path::new("/fake"), Path::new("/fake-other"));
+        let mut loans = Loans::read(&dir).unwrap();
+        loans.set("FakeA", Loan::new("aaaa", fake, 5, true));
+        loans.set("FakeB", Loan::new("bbbb", fake, 9, true));
+        loans.set("FakeC", Loan::new("cccc", other, 20, true));
+        let sharing = ["FakeB", "FakeC"];
+        assert!(loans.take_over("FakeA", fake, sharing.into_iter()));
+        assert_eq!(loans.get("FakeA").unwrap().run, "bbbb", "the newest");
+        assert!(loans.get("FakeB").is_none());
+        assert_eq!(loans.get("FakeC").unwrap().run, "cccc", "another folder's");
+        assert!(!loans.take_over("FakeA", fake, sharing.into_iter()));
+        loans.set("FakeB", Loan::new("dddd", fake, 0, false));
+        assert!(loans.take_over("FakeA", fake, sharing.into_iter()));
+        let kept = loans.get("FakeA").unwrap();
+        assert!(kept.run == "dddd" && !kept.filled, "cut off part-way");
     }
 }
