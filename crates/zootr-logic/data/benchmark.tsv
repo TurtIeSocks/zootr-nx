@@ -161,7 +161,7 @@ fire-temple	room-21-block-push-room: link to 10 by Jump	looser	geometry
 fire-temple	room-21-block-push-room: link to 10 by Walk	looser	geometry
 fire-temple	room-24-upper-flare-dancer: flag #cbcbc9b8	match	-
 fire-temple	room-24-upper-flare-dancer: flag #f764d7da	looser	enemies
-fire-temple	room-33-volvagia-room: check 9478330070473364248	looser	blocks
+fire-temple	room-33-volvagia-room: check 9478330070473364248	looser	enemies
 forest-temple	room-02-main-hall: link from b to 14 by Drop	stricter	geometry
 forest-temple	room-02-main-hall: link from b to 14 by Hover	match	-
 forest-temple	room-02-main-hall: link from b to 14 by Swim	looser	geometry
@@ -360,6 +360,7 @@ jabu-jabu	room-13-swaying-octorok-room: check 15686356656840817485	looser	enemie
 jabu-jabu	room-13-swaying-octorok-room: check 3104022011556950435	looser	enemies
 jabu-jabu	room-13-swaying-octorok-room: check 3609242017501283521	looser	enemies
 jabu-jabu	room-13-swaying-octorok-room: check 437556170115291814	looser	enemies
+jabu-jabu	room-15-barinade-room: check 17608884438514432711	looser	enemies
 jabu-jabu	room-18-scrub-room: link to 14 by Walk	looser	flags
 kakariko-village	map-burned: check 11639399395084703081	match	-
 kakariko-village	map-burned: check 12023735427638332018	match	-
@@ -454,7 +455,7 @@ spirit-temple	room-30-mirror-hall: link to 31 by Jump	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: flag #79d251c2	looser	blocks
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Hover	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Jump	looser	geometry
-spirit-temple	room-33-twinrova-room: check 4720088048159616469	looser	other
+spirit-temple	room-33-twinrova-room: check 4720088048159616469	looser	enemies
 water-temple	room-00-lobby: link to 24 by Jump	looser	geometry
 water-temple	room-00-lobby: link to 4 by Drop	looser	songs
 water-temple	room-00-lobby: link to 4 by Walk	looser	songs
