@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { RunRow } from "@/bindings";
-import { ArmedButton } from "@/components/armed-button";
 import { BasicDialog, CancelFooter, RequestForm } from "@/components/dialogs";
 import { Field } from "@/components/field";
 import { NativeSelect } from "@/components/native-select";
 import { RequestError } from "@/components/request-error";
+import { Button } from "@/components/ui/button";
 import { CLOSE_GAME } from "@/lib/config";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
@@ -21,15 +21,14 @@ interface RunDialogProps {
   onClose: () => void;
 }
 
-/** The button that deletes the run, on its second click. */
+/** The button that deletes the run. */
 function DeleteButton({ row, onClose }: Omit<RunDialogProps, "open">) {
   const { busy, run } = useRequest();
   return (
-    <ArmedButton
-      verb="delete"
-      variant="danger-ghost"
+    <Button
+      variant="destructive"
       disabled={busy}
-      onAct={() =>
+      onClick={() =>
         run(async () => {
           await deleteRun(row.run.id);
           onClose();
@@ -37,11 +36,11 @@ function DeleteButton({ row, onClose }: Omit<RunDialogProps, "open">) {
       }
     >
       Delete
-    </ArmedButton>
+    </Button>
   );
 }
 
-/** Asks twice before deleting a run with its save. */
+/** Asks before deleting a run with its save. The dialog is the one ask. */
 export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
   return (
     <BasicDialog
@@ -63,8 +62,8 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
   );
 }
 
-/** Asks twice before a new seed from the same settings, which wipes the
- * run's save and tracker. Not while its game runs. */
+/** Asks before a new seed from the same settings, which wipes the run's
+ * save and tracker. The dialog is the one ask. Not while its game runs. */
 export function RerollDialog({ row, open, onClose }: RunDialogProps) {
   const [busy] = useSeeds.usePath("busy");
   const running = useTargetRunning(row.run.target);
@@ -81,17 +80,16 @@ export function RerollDialog({ row, open, onClose }: RunDialogProps) {
         {running && ` ${CLOSE_GAME}.`}
       </p>
       <CancelFooter>
-        <ArmedButton
-          verb="reroll"
-          variant="danger-ghost"
+        <Button
+          variant="destructive"
           disabled={busy || running}
-          onAct={() => {
+          onClick={() => {
             onClose();
             void rerollRun(row.run.id);
           }}
         >
           Reroll
-        </ArmedButton>
+        </Button>
       </CancelFooter>
     </BasicDialog>
   );

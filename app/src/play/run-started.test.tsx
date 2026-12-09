@@ -181,7 +181,7 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("Reroll asks twice, in its dialog and on its button, then rerolls the run", async () => {
+test("Reroll asks once, in its dialog, then rerolls the run", async () => {
   const reroll = vi
     .spyOn(commands, "runReroll")
     .mockResolvedValue({ status: "error", error: "FakeStop" });
@@ -190,10 +190,6 @@ test("Reroll asks twice, in its dialog and on its button, then rerolls the run",
   const dialog = await screen.findByRole("dialog", { name: "Reroll" });
   expect(within(dialog).getByText(/save and tracker are wiped/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Reroll" }));
-  expect(reroll).not.toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: /Really reroll/ }),
-  );
   await waitFor(() =>
     expect(reroll).toHaveBeenCalledWith("fake-run", expect.anything()),
   );

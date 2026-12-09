@@ -362,7 +362,7 @@ test("Change Target moves the run to another target", async () => {
   );
 });
 
-test("Delete asks twice, deletes the run with its save, and leaves it", async () => {
+test("Delete asks once, deletes the run with its save, and leaves it", async () => {
   const del = vi
     .spyOn(commands, "runDelete")
     .mockResolvedValue({ status: "ok", data: null });
@@ -373,10 +373,6 @@ test("Delete asks twice, deletes the run with its save, and leaves it", async ()
   });
   expect(within(dialog).getByText("Delete FakeRun and its save?")).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-  expect(del).not.toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Really delete?" }),
-  );
   await waitFor(() => expect(del).toHaveBeenCalledWith("fake-run"));
   await waitFor(() => expect(useRoute.getState().run).toBeNull());
 });

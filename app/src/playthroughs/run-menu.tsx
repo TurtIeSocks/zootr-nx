@@ -1,4 +1,4 @@
-import { Ellipsis } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useState } from "react";
 import { commands, type RunRow } from "@/bindings";
 import { Button } from "@/components/ui/button";
@@ -48,12 +48,12 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="ghost"
-            size="icon-sm"
+            variant={moves ? "secondary" : "ghost"}
+            size={moves ? "icon-lg" : "icon-sm"}
             aria-label={`${row.run.name} menu`}
             className={className}
           >
-            <Ellipsis />
+            <Menu />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
