@@ -655,6 +655,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Win the first session for the prize",
         ),
         toggle(
+            ONE_BIG_POE,
+            place::TIME_SAVERS,
+            "One Big Poe for Both",
+            "The first Big Poe sold gives both rewards",
+        ),
+        toggle(
             BUNNY_HOOD,
             place::GAMEPLAY,
             "Bunny Hood Speed",

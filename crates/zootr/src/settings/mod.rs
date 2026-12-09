@@ -427,6 +427,7 @@ pub(crate) const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
 pub(crate) const BOWLING_ALL_PRIZES: &str = "bowling-all-prizes";
 pub(crate) const MEMORY_GAME_ONE_ROUND: &str = "memory-game-one-round";
 pub(crate) const FISHING_ANY_SIZE: &str = "fishing-any-size";
+pub(crate) const ONE_BIG_POE: &str = "one-big-poe";
 pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
@@ -782,6 +783,7 @@ mod tests {
         assert_eq!(at(BOWLING_ALL_PRIZES), is(place::TIME_SAVERS));
         assert_eq!(at(MEMORY_GAME_ONE_ROUND), is(place::TIME_SAVERS));
         assert_eq!(at(FISHING_ANY_SIZE), is(place::TIME_SAVERS));
+        assert_eq!(at(ONE_BIG_POE), is(place::TIME_SAVERS));
         for id in rows(place::TIME_SAVERS) {
             let d = schema().into_iter().find(|d| d.id == id).unwrap();
             assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");

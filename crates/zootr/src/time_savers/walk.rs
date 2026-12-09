@@ -11,13 +11,18 @@ use crate::flows::{self, GAME_DATA};
 use crate::known::{Name, field, flow};
 
 pub(super) struct Walk<'a> {
-    flow: &'a Flowchart,
+    pub flow: &'a Flowchart,
     /// The Bools set so far.
     pub bools: BTreeSet<String>,
     /// The Ints set so far. One never set reads 0.
     pub ints: BTreeMap<String, i32>,
     /// Answers to other questions, by query name.
     pub answers: Vec<(&'static str, u32)>,
+    /// The BoolExps the walk holds true or false. Others take the first
+    /// case.
+    pub exps: BTreeMap<String, bool>,
+    /// The local entries whose calls end the walk's talk, as a menu's.
+    pub ends: Vec<&'static str>,
     /// Every event run, in order.
     pub ran: Vec<u16>,
 }
@@ -29,6 +34,8 @@ impl<'a> Walk<'a> {
             bools: BTreeSet::new(),
             ints: BTreeMap::new(),
             answers: Vec::new(),
+            ends: Vec::new(),
+            exps: BTreeMap::new(),
             ran: Vec::new(),
         }
     }
@@ -91,10 +98,14 @@ impl<'a> Walk<'a> {
                     entry_point,
                     ..
                 } => {
-                    if flows::is_local(flow, flowchart) {
+                    if !flows::is_local(flow, flowchart) {
+                        *next
+                    } else if self.ends.contains(&entry_point.as_str()) {
+                        None
+                    } else {
                         self.run(entry_point);
+                        *next
                     }
-                    *next
                 }
                 EventKind::SubFlowSwitch {
                     flowchart,
@@ -150,6 +161,11 @@ impl<'a> Walk<'a> {
         let name = flows::param(params, GAME_DATA);
         if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL.get() {
             return Some(if self.bools.contains(name?) { 0 } else { 1 });
+        }
+        if query == flow::EVENT_QUERY_IS_GAME_DATA_BOOL_EXP.get()
+            && let Some(&held) = self.exps.get(name?)
+        {
+            return Some(if held { 0 } else { 1 });
         }
         if query == flow::EVENT_QUERY_IS_GAME_DATA_INT.get() {
             let held = self.ints.get(name?).copied().unwrap_or_default();

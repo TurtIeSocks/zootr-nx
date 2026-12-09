@@ -134,6 +134,7 @@ pub const OPTIONS: &[&str] = &[
     "anju-one-cucco",
     "bowling-all-prizes",
     "memory-game-one-round",
+    "one-big-poe",
     "scrubs",
     "running-race",
     "pots",

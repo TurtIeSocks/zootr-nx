@@ -11,13 +11,14 @@ use ounce_formats::{EventKind, Flowchart, ModBuilder, Romfs, Value};
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
-    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND,
+    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE,
 };
 
 mod anju;
 mod bowling;
 mod fishing;
 mod memory;
+mod poe;
 #[cfg(test)]
 mod walk;
 
@@ -36,8 +37,9 @@ const EQUAL: u32 = 1;
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each time saver's flow edit.
-const EDITS: [(&str, Edit); 4] = [
+const EDITS: [(&str, Edit); 5] = [
     (ANJU_ONE_CUCCO, anju::flow),
+    (ONE_BIG_POE, poe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
     (MEMORY_GAME_ONE_ROUND, memory::flow),
     (FISHING_ANY_SIZE, fishing::flow),
@@ -59,6 +61,15 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, on: &BTreeSet<String>) -> 
         anju::write(romfs, builder)?;
     }
     Ok(())
+}
+
+/// The Bools the time savers `on` holds set, which a new game adds to its
+/// save data.
+pub fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
+    match on.contains(ONE_BIG_POE) {
+        true => poe::flags(on),
+        false => Ok(Vec::new()),
+    }
 }
 
 /// The events of `flow` running `what` on GameData `name` with `Value`
@@ -169,6 +180,7 @@ mod tests {
                 crate::known::actor::NPC_SKULL_KID_CHILD_02,
             ),
             (FISHING_ANY_SIZE, flow::MINI_GAME_FISHING),
+            (ONE_BIG_POE, crate::known::actor::NPC_HYLIA_048_BOTTLE_SHOP),
         ];
         for (id, name) in named {
             let mut rewrites = Rewrites::default();
