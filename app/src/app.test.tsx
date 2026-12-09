@@ -447,7 +447,7 @@ test("a first launch shows the stepper, and Skip lands on Playthroughs for good"
   ).toBeTruthy();
   expect(screen.queryByRole("heading", WELCOME)).toBeNull();
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
-  // The next launch.
+  // The next launch: the Playthroughs page says what's missing.
   cleanup();
   useSetup.setState({ open: undefined });
   render(<App />);
@@ -455,6 +455,21 @@ test("a first launch shows the stepper, and Skip lands on Playthroughs for good"
     await screen.findByRole("heading", { level: 1, name: "Playthroughs" }),
   ).toBeTruthy();
   expect(screen.queryByRole("heading", WELCOME)).toBeNull();
+  expect(screen.getByText(/No game dump yet/)).toBeTruthy();
+});
+
+test("Finish Setting Up brings the stepper back on the step that's missing", async () => {
+  backend.config = { game: "/oot.nup" };
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Finish Setting Up" }),
+  );
+  expect(await screen.findByRole("heading", WELCOME)).toBeTruthy();
+  expect(
+    screen
+      .getByRole("listitem", { current: "step" })
+      .textContent?.includes("Where You Play"),
+  ).toBe(true);
 });
 
 test("a dump, a target and a run never see the stepper", async () => {

@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LoadGate } from "@/components/load-gate";
 import { cn } from "@/lib/utils";
+import { SetupNote } from "@/onboarding/setup-note";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
 import { RunCard } from "@/playthroughs/run-card";
 import { Page, PageHeader } from "@/shell/page-header";
@@ -37,6 +38,7 @@ export function PlaythroughsView() {
   return (
     <Page>
       <PageHeader title="Playthroughs" />
+      <SetupNote />
       <LoadGate loaded={loaded} error={error}>
         {runs.length === 0 ? (
           <div className="flex flex-col gap-3">
