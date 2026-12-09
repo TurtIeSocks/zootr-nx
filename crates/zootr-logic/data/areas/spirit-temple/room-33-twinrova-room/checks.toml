@@ -3,8 +3,8 @@
 [[check]]
 hash = 4720088048159616469
 name = "Spirit Temple 3F Twinrova Heart"
-needs = "mirror-shield"
-why = "Twinrova falls to her own magic sent back on the Mirror Shield"
+needs = "kill-koume-kotake and kill-twinrova"
+why = "Twinrova falls to her own magic sent back on the Mirror Shield, then a sword"
 evidence = [
-    "both references: the Twinrova heart on the Mirror Shield (Archipelago: can_use(Mirror Shield))",
+    "both references: the Twinrova heart on the Mirror Shield (Archipelago: can_use(Mirror Shield)); Ship CanKillEnemy(RE_TWINROVA) asks the Mirror Shield and a sword or the hammer",
 ]
