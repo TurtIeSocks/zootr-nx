@@ -6,4 +6,7 @@
 hash = 11563468890171962383
 needs = "flag:#a08ebbb9"
 why = "the chest appears once the statue's eyes are shot with the Bow; the room's heat asks the Goron Tunic"
-evidence = ["playtest 2026-12-08, the maintainer: the Eye Statue Chest needs the Bow and the Goron Tunic (the tunic optional with Pro)"]
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Eye Statue Chest needs the Bow and the Goron Tunic (the tunic optional with Pro)",
+    "playtest 2026-12-09, the maintainer: from the ring floor, the eye target over the north door raises the statues, their eyes drain the lava, and the chest opens",
+]
