@@ -244,12 +244,12 @@ test("a run not started lists its settings, with the run's header above", () => 
   ]);
   expect(titles()).toEqual(["Randomizer", "Cosmetics"]);
   expect(screen.getByText("Ganon's Gauntlet")).toBeTruthy();
-  expect(screen.getByText("Emu 1.1.1 · Ready")).toBeTruthy();
+  expect(screen.getByText("Emu 1.1.1 · Ready to play")).toBeTruthy();
 });
 
-test("a run not started and with no seed says New, with no version", () => {
+test("a run not started and with no seed says Not generated yet, with no version", () => {
   sidebar(run("new"));
-  expect(screen.getByText("Emu · New")).toBeTruthy();
+  expect(screen.getByText("Emu · Not generated yet")).toBeTruthy();
 });
 
 test("an AP run not started drops the groups and Plando, and keeps Mods", () => {

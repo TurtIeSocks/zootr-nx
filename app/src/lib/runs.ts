@@ -3,9 +3,9 @@ import { ago } from "@/lib/format";
 
 /** What a run's state is called. */
 export const STATE_LABELS: Record<RunState, string> = {
-  new: "New",
-  ready: "Ready",
-  started: "Started",
+  new: "Not generated yet",
+  ready: "Ready to play",
+  started: "In progress",
 };
 
 /** When a started run was last played, as "played 2h ago". */

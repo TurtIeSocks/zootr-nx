@@ -80,9 +80,9 @@ test("a card names its target, version, kind and state, and a description of two
   expect(gauntlet?.getByText("Tuesday run")).toBeTruthy();
   expect(gauntlet?.getByText("Emu 1.1.1")).toBeTruthy();
   expect(gauntlet?.getByText("Standard")).toBeTruthy();
-  expect(gauntlet?.getByText("Started · played 2h ago")).toBeTruthy();
+  expect(gauntlet?.getByText("In progress · played 2h ago")).toBeTruthy();
   expect(slot?.getByText("AP")).toBeTruthy();
-  expect(slot?.getByText("New")).toBeTruthy();
+  expect(slot?.getByText("Not generated yet")).toBeTruthy();
 });
 
 test("a started run whose seed is tracked shows its checks done", () => {

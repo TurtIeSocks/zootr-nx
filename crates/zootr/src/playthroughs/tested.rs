@@ -129,7 +129,7 @@ mod tests {
             .unwrap()
             .clone();
         assert_eq!(run.kind, Kind::Ap { file: file.into() });
-        assert_eq!(run.name, "Run 1");
+        assert_eq!(run.name, "Playthrough 1");
         let only_old = Config {
             targets: vec![config.targets[0].clone()],
             ..config
