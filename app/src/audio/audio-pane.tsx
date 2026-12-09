@@ -112,6 +112,7 @@ export function AudioPane() {
     <RequestProvider>
       <PageHeader
         title="Audio"
+        defaults
         help="audio"
         description="Shuffle the game's music, Link's voice and the NPCs' voices."
         actions={<Actions />}
