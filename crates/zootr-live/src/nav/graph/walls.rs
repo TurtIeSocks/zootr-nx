@@ -3,8 +3,9 @@
 
 use ounce_formats::par_map;
 
-use super::super::mesh::{WallSet, Walls};
-use super::{Arc, BODY, Cross, DROP_MIN, Graph, RADIUS, Via, body_hits};
+use super::super::mesh::{WallSet, Walls, facing_up, floor_normal, through};
+use super::hops::across;
+use super::{Arc, BODY, Cross, DROP_MIN, Graph, RADIUS, STEP_MIN, Via, body_hits};
 
 /// The height above the floor a jump or fall is tested against solid
 /// walls at: over the lips and curbs a floor's mesh has at its edges.
@@ -144,6 +145,20 @@ impl<'a> Graph<'a> {
             vec![a, [b[0], a[1], b[2]], b]
         };
         walls_hit(self.walls, &path, &BODY) || walls_hit(self.solid, &path, &OVER)
+    }
+
+    /// Whether floor rises into a level gap from `a` to `b`, a step or
+    /// more over the line, under the line's height over the floor: floor
+    /// the mesh refused Link (under a roof too low, inside a wall), so no
+    /// open air to float or jump over, though the line clears it.
+    pub fn risen(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let y = a[1].max(b[1]);
+        across(a, b).into_iter().any(|p| {
+            let (lo, hi) = ([p[0], y + STEP_MIN, p[2]], [p[0], y + OVER[0], p[2]]);
+            (self.solid).any_near(lo, hi, |_, t| {
+                floor_normal(t) && facing_up(t) && through(lo, hi, t)
+            })
+        })
     }
 
     /// Where Link starts down from floor `a` heading for `b` below: over

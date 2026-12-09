@@ -4,16 +4,20 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
-use ounce_formats::murmur3;
+use ounce_formats::{Romfs, murmur3};
 
 use super::all_of;
-use super::reach::Reach;
+use super::floor::Floor;
+use super::inputs::Whole;
+use super::reach::{Reach, kill_reach, switch_reach};
+use super::render::Traced;
 use super::tuning::WITH;
 use crate::derive::{ALWAYS, ENEMY_COUNTER};
 use crate::enemies::shuffle::shuffles_hash;
 use crate::gates::{Atom, Expr as GateExpr};
 use crate::known::field;
-use crate::nav::graph::dist;
+use crate::nav::Level;
+use crate::nav::graph::{Graph, dist};
 use crate::rules::defeat::DEFEAT;
 use crate::rules::kinds::Kind;
 use crate::warp::Placement;
@@ -204,6 +208,153 @@ pub(super) fn flag_rule(
         guess |= reach.guess;
     }
     (all_of(&uses), why, guess)
+}
+
+/// What a map's locks read of it: the flag map, its placements, its graph
+/// and its rooms.
+pub(super) struct Setters<'a, 'k> {
+    pub flagmap: &'a crate::flagmap::Graph,
+    pub level: &'a Level,
+    pub graph: &'a Graph<'a>,
+    pub room: &'a [Option<u32>],
+    pub whole: &'a Whole,
+    pub kind_at: &'a dyn Fn(&Placement) -> Option<&'k Kind>,
+    pub room_at: &'a dyn Fn(&Placement) -> Option<u32>,
+}
+
+impl<'k> Setters<'_, 'k> {
+    /// The flag `name` and what sets it: the placements a graph names
+    /// (`setters`), or else those playing an event. Beating enemies or
+    /// playing an event clears the setters' room.
+    pub fn lock(
+        &self,
+        name: &str,
+        mut setters: BTreeSet<u64>,
+        side: Option<u32>,
+    ) -> (Lock, Vec<&'k Kind>) {
+        let (level, graph, room) = (self.level, self.graph, self.room);
+        let (kind_at, room_at) = (self.kind_at, self.room_at);
+        let played = setters.is_empty();
+        if played {
+            let placed = self.flagmap.played_by(name).into_iter();
+            setters.extend(placed.filter(|h| level.placement(*h).is_ok()));
+        }
+        let placed = || setters.iter().filter_map(|h| level.placement(*h).ok());
+        let foes = !setters.is_empty()
+            && placed().count() == setters.len()
+            && placed().all(|p| p.name.starts_with(crate::enemies::ENEMY));
+        let setter_room = placed().filter_map(room_at).next();
+        let named = (setters.iter())
+            .filter_map(|h| {
+                Some(format!(
+                    "{} {h}",
+                    crate::derive::words(&level.placement(*h).ok()?.name)
+                ))
+            })
+            .collect();
+        let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
+        // A hit switch hung past a blade's reach needs a weapon that
+        // gets there from its room's floor.
+        // An enemy out of melee reach needs what kills it from there,
+        // unless the seed draws it anew (`defeat`).
+        let drawn = |p: &Placement| crate::enemies::shuffle::shuffles(&p.name);
+        let reaches: Vec<Reach> = placed()
+            .filter(|p| !drawn(p))
+            .filter_map(|p| {
+                let (r, k) = (room_at(p)?, kind_at(p)?);
+                let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
+                match k.hit() {
+                    true => switch_reach(graph, stands, p.pose.at),
+                    false => kill_reach(
+                        graph,
+                        stands,
+                        p.pose.at,
+                        &self.whole.kills,
+                        &p.name,
+                        &k.needs,
+                    ),
+                }
+            })
+            .collect();
+        let reach = (!reaches.is_empty()).then(|| Reach {
+            needs: all_of(&reaches.iter().map(|r| r.needs.as_str()).collect::<Vec<_>>()),
+            why: reaches
+                .iter()
+                .map(|r| r.why.as_str())
+                .collect::<Vec<_>>()
+                .join("; "),
+            guess: reaches.iter().any(|r| r.guess),
+        });
+        let defeats = (setters.iter())
+            .filter(|h| {
+                (level.placement(**h)).is_ok_and(|p| crate::enemies::shuffle::shuffles(&p.name))
+            })
+            .copied()
+            .collect();
+        let lock = Lock {
+            room: setter_room.or_else(|| room_in_name(name)),
+            name: name.to_owned(),
+            defeats,
+            setters,
+            named,
+            clears: played || foes,
+            reach,
+            side,
+        };
+        (lock, kinds)
+    }
+
+    /// Each shutter's flags, and the rooms that set them, then each enemy
+    /// counter's, which its enemies set, into `traced` for `map`.
+    pub fn gates(
+        &self,
+        romfs: &Romfs,
+        map: &str,
+        floor: &Floor,
+        area: bool,
+        traced: &mut Traced<'k>,
+    ) -> Result<()> {
+        let level = self.level;
+        let gates = self.whole.shutters.iter().chain(&self.whole.lifts);
+        let mut found = vec![];
+        for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
+            let mut flags = BTreeMap::new();
+            locks_in(&gate.expr, &mut flags);
+            let side = side_of(p, &level.placed, &floor.rooms_of, area);
+            found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
+        }
+        let counters = counter_locks(&level.placed, |h| crate::warp::linked(romfs, map, h, None))?;
+        found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
+        for (h, name, setters, side) in found {
+            let (lock, kinds) = self.lock(&name, setters, side);
+            traced
+                .flags
+                .entry((name, map.to_owned()))
+                .or_insert((lock.clone(), kinds));
+            traced.locks.entry(h).or_default().push(lock);
+        }
+        // A shutter's leaves wait on its flags, but its frame carries none:
+        // an obstacle with no locks of its own shares a locked one's that
+        // stands with it.
+        for (h, _, _) in &floor.obstacles {
+            let Ok(p) = level.placement(*h) else { continue };
+            if traced.locks.contains_key(h) {
+                continue;
+            }
+            let shared: Vec<Lock> = (traced.locks.iter())
+                .filter(|(g, _)| {
+                    level
+                        .placement(**g)
+                        .is_ok_and(|q| dist(q.pose.at, p.pose.at) < WITH)
+                })
+                .flat_map(|(_, l)| l.iter().cloned())
+                .collect();
+            if !shared.is_empty() {
+                traced.locks.insert(*h, shared);
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

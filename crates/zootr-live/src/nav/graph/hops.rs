@@ -340,7 +340,7 @@ impl<'a> Graph<'a> {
 /// The points a gap from `leave` to `land` is tested at: past the edge's
 /// lip and short of the landing, every [`STEP`] m, and the middle always,
 /// however short the gap.
-fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
+pub(super) fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
     let len = (land[0] - leave[0]).hypot(land[2] - leave[2]);
     let at =
         |d: f32| -> [f32; 3] { std::array::from_fn(|i| leave[i] + (land[i] - leave[i]) * d / len) };
@@ -411,6 +411,31 @@ mod tests {
     fn slab(x0: f32, x1: f32, y: f32) -> Wall {
         let (p, q, r, t) = ([x0, y, -1.0], [x1, y, -1.0], [x1, y, 3.0], [x0, y, 3.0]);
         Wall::new("FakeFloor", vec![[p, q, r], [p, r, t]])
+    }
+
+    /// Floor with no mesh face rising a step or more into a level gap is
+    /// floor the mesh refused Link (snow under the Ice Cavern's low ice,
+    /// 2026-12-09), not open air to float over. One rising less isn't.
+    #[test]
+    fn refused_floor_rising_into_a_level_gap_cuts_it() {
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(4.0, 0.0, 6.0, 2.0, 0.0)]);
+        let open = |rise: f32| {
+            // Wound to face up, the side Link stands on.
+            let [p, q, r, t] = [
+                [2.6, rise, -1.0],
+                [2.6, rise, 3.0],
+                [3.4, rise, 3.0],
+                [3.4, rise, -1.0],
+            ];
+            let floor = Wall::new("FakeSnow", vec![[p, q, r], [p, r, t]]);
+            let walls = Walls::solid_only(vec![floor]);
+            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let hops = g.gaps(2.5);
+            assert_eq!(hops.len(), 2);
+            hops.iter().filter(|h| !g.risen(h.leave, h.land)).count()
+        };
+        assert_eq!(open(0.7), 0);
+        assert_eq!(open(0.3), 2);
     }
 
     /// A gap over collision floor level with it is floor the navmesh
