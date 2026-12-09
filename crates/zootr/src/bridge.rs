@@ -208,6 +208,16 @@ mod tests {
         ] {
             tools.add(tool);
         }
+        // The trials' silver rupees, each taken: a search sets them as it
+        // reaches each rupee's route.
+        for slug in [
+            "inside-ganon-castle-forest-trial-fan-room",
+            "inside-ganon-castle-fire-trial-room",
+            "inside-ganon-castle-light-trial-boulder-room",
+            "inside-ganon-castle-spirit-trial-armos-room",
+        ] {
+            book.rupees_of(slug).iter().for_each(|w| tools.set(w));
+        }
         for hash in [
             13727300571360846696,
             10177407372807102311,
