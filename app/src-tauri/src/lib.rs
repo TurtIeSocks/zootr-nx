@@ -40,6 +40,7 @@ mod pop_out;
 mod report;
 mod rescue;
 mod run_log;
+mod run_progress;
 mod runs;
 mod save_editor;
 mod seeds;
@@ -381,6 +382,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_reroll,
             runs::run_restyle,
             runs::run_launch,
+            run_progress::run_progress,
             app_log::app_log_state,
             app_log::app_log_write,
             run_log::run_log,

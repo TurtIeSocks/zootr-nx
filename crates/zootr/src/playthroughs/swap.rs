@@ -71,12 +71,14 @@ impl Runs {
         Ok(None)
     }
 
-    /// Run `id` launched: started the first time, played now.
+    /// Run `id` launched: started the first time, played now, one launch
+    /// more.
     pub fn launched(&mut self, id: &str) -> Result<&Playthrough> {
         let at = now();
         let run = self.get_mut(id)?;
         run.started.get_or_insert(at);
         run.played = Some(at);
+        run.launches += 1;
         Ok(run)
     }
 
@@ -608,8 +610,10 @@ mod tests {
         lend(&mut runs, &config, &a).unwrap();
         assert_eq!(read(&folder).as_deref(), Some("a played"));
         assert_eq!(read(&save(&runs, &b)).as_deref(), Some("b played"));
+        assert_eq!(first.launches, 1);
         let again = runs.launched(&a).unwrap();
         assert_eq!(again.started, first.started, "started once");
+        assert_eq!(again.launches, 2, "each launch counts");
     }
 
     #[test]
