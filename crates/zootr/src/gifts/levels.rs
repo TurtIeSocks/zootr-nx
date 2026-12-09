@@ -287,7 +287,7 @@ mod tests {
             .map(|g| (g.hash(), Drop::from(dealt.to_string())))
             .collect();
         let mut rewrites = Rewrites::default();
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         // Talon's grant is the trade chain's, which a seed adds first.
         crate::trade_chain::deal(&romfs, &mut rewrites, &drops).unwrap();
         give_all(
@@ -478,7 +478,7 @@ mod tests {
         let at = |gift: &Gift| naming(&before, call, gift.item, &BTreeSet::new());
         let drops = HashMap::from([(heart.hash(), Drop::from(item::QUIVER_MEDIUM.to_string()))]);
         let mut rewrites = Rewrites::default();
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         give_all(
             &romfs,
             &flows,

@@ -57,7 +57,7 @@ fn drops(at: &[(usize, impl AsRef<str>)]) -> HashMap<u64, Drop> {
 
 /// The pouch question the chains ask.
 fn model(romfs: &ounce_formats::Romfs) -> Model {
-    let flows = crate::events::Flows::load(romfs).unwrap();
+    let flows = crate::events::Flows::shared(romfs).unwrap();
     crate::gifts::levels::model(&flows).unwrap()
 }
 

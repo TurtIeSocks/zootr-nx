@@ -604,7 +604,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (rewrites, flags) =
             flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
         let read = |name: &crate::known::Name| {
@@ -624,7 +624,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let new_game = NewGame {
             skips: cutscenes::Skips::every(),
             ..NewGame::default()
@@ -640,7 +640,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let sword = actor::WEAPON_SWORD_MASTER.get();
         let opening = |start: serde_json::Value| {
             let settings = crate::settings::Settings::from([

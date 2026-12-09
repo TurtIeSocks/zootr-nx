@@ -2,6 +2,7 @@
 //! labelled and marked met or not. The Checks tab's detail strip reads it.
 
 use std::collections::{BTreeSet, HashMap};
+use std::sync::OnceLock;
 
 use anyhow::Result;
 use serde::Serialize;
@@ -56,6 +57,9 @@ pub struct Term {
     pub more: Option<String>,
 }
 
+/// Ability words' settled rules, each with how it reads ([`Words::forms`]).
+type Forms = Vec<(Need, String)>;
+
 /// The rule book and one seed's settings, with a name for each item.
 pub struct Words {
     book: Book,
@@ -65,6 +69,10 @@ pub struct Words {
     /// Each room flag by its hash: its name, and the rules of the entries
     /// that set it, joined by `or`.
     flags: HashMap<u32, (String, Expr)>,
+    /// [`Self::forms`] by era and way of saying, each settled the first
+    /// time it's asked: they hang on the book and the settings alone, and
+    /// a seed asks for them once a check.
+    forms: [[OnceLock<Forms>; 2]; 2],
 }
 
 impl Words {
@@ -104,6 +112,7 @@ impl Words {
             ctx,
             labels,
             flags,
+            forms: Default::default(),
         })
     }
 
@@ -283,7 +292,7 @@ impl Words {
             .collect();
         for (need, era) in &settled {
             need.items(&mut items);
-            let text = self.read(need, &self.forms(*era, Say::Label), Say::Label);
+            let text = self.read(need, self.forms(*era, Say::Label), Say::Label);
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -302,7 +311,12 @@ impl Words {
     /// `smash` is just `explosives`. A shorthand word is never a form, but
     /// still takes a word that only names it: `kill-tricky-door` reads as
     /// `smash`'s items.
-    fn forms(&self, era: Era, say: Say) -> Vec<(Need, String)> {
+    fn forms(&self, era: Era, say: Say) -> &[(Need, String)] {
+        self.forms[era as usize][say as usize].get_or_init(|| self.settle_forms(era, say))
+    }
+
+    /// [`Self::forms`], worked out.
+    fn settle_forms(&self, era: Era, say: Say) -> Forms {
         let settled: Vec<(&String, Need)> = (self.book.abilities.keys())
             .map(|w| (w, self.need(&Expr::Word(w.clone()), era)))
             .filter(|(_, n)| match n {
@@ -407,7 +421,7 @@ impl Words {
             if matches!(need, Need::Always | Need::Never) {
                 continue;
             }
-            let text = self.read(&need, &self.forms(era, Say::Word), Say::Word);
+            let text = self.read(&need, self.forms(era, Say::Word), Say::Word);
             if !texts.contains(&text) {
                 texts.push(text);
             }

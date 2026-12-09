@@ -88,7 +88,7 @@ mod tests {
         item: &str,
         shuffled: bool,
     ) -> Rewrites {
-        let all = Flows::load(romfs).unwrap();
+        let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let gift = GIFTS
             .iter()

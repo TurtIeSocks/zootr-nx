@@ -146,7 +146,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let zelda = GIFTS
             .iter()
             .find(|g| g.flow == scene::HRL_CASTLE_0050)
@@ -225,7 +225,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let darunia = GIFTS.iter().find(|g| g.flow == scene::GORON_0030).unwrap();
         let How::Later { caller, .. } = darunia.how else {
             panic!("Darunia's gift is granted by its caller")

@@ -129,7 +129,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (all, zelda) = (Flows::load(&romfs).unwrap(), &GIFTS[1]);
+        let (all, zelda) = (Flows::shared(&romfs).unwrap(), &GIFTS[1]);
         let How::Cut { then } = zelda.how else {
             panic!("Zelda's lesson is cut")
         };
@@ -211,7 +211,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let cut_songs = GIFTS.iter().filter(|g| matches!(g.how, How::Cut { .. }));
         for gift in cut_songs.filter(|g| g.setting == Some(SONGS)) {
             let mut flow = flows::load(&romfs, gift.flow).unwrap().unwrap();

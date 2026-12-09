@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn a_quest_the_opening_moves_on_never_moves_back() {
         let Some(romfs) = dev_dump() else { return };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let fire = flow::GET_STONE_OF_FIRE.to_string();
         let mut rewrites = Rewrites::new();
         hold(

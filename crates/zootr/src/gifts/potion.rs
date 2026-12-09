@@ -86,7 +86,7 @@ mod tests {
             return;
         };
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let flows = crate::events::Flows::load(&romfs).unwrap();
+        let flows = crate::events::Flows::shared(&romfs).unwrap();
         let give = |item: &str| {
             let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item.to_owned()))]);
             let mut rewrites = flows::Rewrites::default();

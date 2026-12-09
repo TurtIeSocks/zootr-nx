@@ -129,7 +129,7 @@ fn give_all(
     drops: &HashMap<u64, Drop>,
     progressive: bool,
 ) {
-    let model = levels::model(&crate::events::Flows::load(romfs).unwrap()).unwrap();
+    let model = levels::model(&crate::events::Flows::shared(romfs).unwrap()).unwrap();
     let level = levels::Level {
         model: &model,
         lines: crate::progressive::Lines {

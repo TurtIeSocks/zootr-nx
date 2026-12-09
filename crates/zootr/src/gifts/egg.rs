@@ -114,7 +114,7 @@ mod tests {
         };
         give_all(
             romfs,
-            &Flows::load(romfs).unwrap(),
+            &Flows::shared(romfs).unwrap(),
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),

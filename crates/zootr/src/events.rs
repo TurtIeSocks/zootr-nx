@@ -334,7 +334,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         assert!(flows.shows_off(field::GET_STONE_OF_FOREST_GET_SWORD));
         assert!(flows.shows_off(field::SAGE_OF_SHDAWO_GET_HOVER_BOOTS));
         assert!(!flows.shows_off(field::SAGE_OF_SPIRIT_NABOOR_IS_TAKEN_AWAY));

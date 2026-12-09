@@ -460,7 +460,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        let (out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         let (name, entry) = FIELD_ARRIVE;
         let f = Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
         let vanilla = flows::load(&romfs, name).unwrap().unwrap();
@@ -548,7 +548,7 @@ mod tests {
             ..Default::default()
         };
         for skips in [owl_left, only] {
-            let flows = Flows::load(&romfs).unwrap();
+            let flows = Flows::shared(&romfs).unwrap();
             let (out, _) = skip(&romfs, &flows, &skips).unwrap();
             if let Some(bytes) = out.get(&flows::rel(name)) {
                 let f = Flowchart::parse(bytes).unwrap().unwrap();
@@ -564,11 +564,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         for flag in sword_flags() {
             assert!(flags.contains(&flag), "{flag} not in {flags:?}");
         }
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::default()).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
         assert!(!flags.iter().any(|f| f.contains(&**SWORD)));
     }
 
@@ -581,7 +581,7 @@ mod tests {
             owl: true,
             ..Default::default()
         };
-        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         let parsed = |name: &Name| Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
         // A scene the skip steps over keeps its transition event in the
         // flow; nothing leads to it any more.
@@ -654,7 +654,7 @@ mod tests {
             saria: true,
             ..Default::default()
         };
-        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         let bridge = Flowchart::parse(&out[&flows::rel(BRIDGE)])
             .unwrap()
             .unwrap();

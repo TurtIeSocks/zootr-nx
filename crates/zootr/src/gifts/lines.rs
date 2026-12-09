@@ -342,7 +342,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         super::super::give_all(
             &romfs,
-            &Flows::load(&romfs).unwrap(),
+            &Flows::shared(&romfs).unwrap(),
             &mut rewrites,
             drops,
             crate::progressive::Lines {
@@ -411,7 +411,7 @@ mod tests {
         let drops = HashMap::from([(gift.hash(), Drop::from("Item_A".to_owned()))]);
         super::super::give_all(
             &romfs,
-            &Flows::load(&romfs).unwrap(),
+            &Flows::shared(&romfs).unwrap(),
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
@@ -459,7 +459,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         super::super::give_all(
             &romfs,
-            &Flows::load(&romfs).unwrap(),
+            &Flows::shared(&romfs).unwrap(),
             &mut rewrites,
             &drops,
             crate::progressive::Lines {

@@ -77,7 +77,7 @@ fn every_seed_gets_the_dev_branches() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let all = Flows::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
     let banc = crate::flows::rel(scene::SY_BANC_CHANGE_GO);
     let (rewrites, _) = flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
     let give = zootr_hook::ARG_GIVE;

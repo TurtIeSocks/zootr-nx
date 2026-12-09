@@ -386,7 +386,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (before, after) = skipped(&romfs, &all);
         let mut unwrapped = BTreeSet::new();
         for rel in after.keys() {
@@ -436,7 +436,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (before, after) = skipped(&romfs, &all);
         let (old, new) = (
             chart(&before, flow::DOOR_OF_TIME),
@@ -463,7 +463,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (before, after) = skipped(&romfs, &all);
         let (old, new) = (
             chart(&before, flow::GOTO_HYRULE_CASTLE),
@@ -485,7 +485,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (_, after) = skipped(&romfs, &all);
         let f = chart(&after, flow::GET_STONE_OF_FIRE);
         for at in played(&all, flow::GET_STONE_OF_FIRE, scene::GORON_0020) {

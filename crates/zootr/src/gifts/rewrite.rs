@@ -518,7 +518,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         give_all(
             &romfs,
-            &Flows::load(&romfs).unwrap(),
+            &Flows::shared(&romfs).unwrap(),
             &mut rewrites,
             &dealt,
             crate::progressive::Lines::default(),

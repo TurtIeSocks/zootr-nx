@@ -523,7 +523,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         for area in [
             flag::KOKIRI_FOREST,
             flag::DEATH_MOUNTAIN_TRAIL,
@@ -532,7 +532,7 @@ mod tests {
             let visit = format!("{}.{area}=true", field::IS_VISIT_LOCATION);
             assert!(flags.contains(&visit), "{visit}");
         }
-        let (_, none) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::default()).unwrap();
+        let (_, none) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
         assert!(none.is_empty());
     }
 
@@ -563,7 +563,7 @@ mod tests {
             great_deku: true,
             ..Default::default()
         };
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         for f in [
             &played_set(scene::LAKE_HRL_0010),
             &format!("{}=true", flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK),
@@ -587,7 +587,7 @@ mod tests {
         let caller = flow::GOTO_HYRULE_CASTLE;
         let puts_away = |f: &Flowchart| flows::render(f).contains(&**flow::EVENT_DELETE_SHOW_ITEM);
         assert!(!puts_away(&flows::load(&romfs, caller).unwrap().unwrap()));
-        let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
+        let (out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::every()).unwrap();
         let wake = Flowchart::parse(&out[&flows::rel(caller)])
             .unwrap()
             .unwrap();
@@ -603,7 +603,7 @@ mod tests {
             return;
         };
         let skips = Skips::every();
-        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         let rendered = |flow: &str| {
             let f = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
             flows::render(&f)
@@ -703,7 +703,7 @@ mod tests {
             return;
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         // The arrival skip sets some of the same flags.
         let skips = Skips {
             arrivals: false,
@@ -754,7 +754,7 @@ mod tests {
             return;
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let skips = Skips {
             areas: BTreeSet::from(["goron"]),
             ..Default::default()
@@ -815,7 +815,7 @@ mod tests {
             areas: BTreeSet::from(["goron"]),
             ..Default::default()
         };
-        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         assert!(!flags.contains(&played_set(scene::GORON_0010)), "{flags:?}");
         let rel = flows::rel(flow::GORON_CITY_LARGE_POT);
         let pot = flows::render(&Flowchart::parse(&out[&rel]).unwrap().unwrap());
@@ -841,7 +841,7 @@ mod tests {
             areas: BTreeSet::from(["gerudo", "dodongo"]),
             ..Default::default()
         };
-        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         for n in [scene::GERUDO_VALLEY_0000, scene::DODONGO_CAVE_0000] {
             let c = catalogue.get(n).unwrap();
             assert!(c.map && c.flows.is_empty() && !c.graph, "{}", &**n);
@@ -861,7 +861,7 @@ mod tests {
             areas: BTreeSet::from(["kokiri"]),
             ..Default::default()
         };
-        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
         let escape = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
         let f = Flowchart::parse(&out[&flows::rel(escape)])
             .unwrap()
@@ -885,7 +885,7 @@ mod tests {
         let catalogue = Catalogue::load(&romfs).unwrap();
         let stair = catalogue.get(scene::DODONGO_CAVE_0010).unwrap();
         assert!(stair.graph && stair.flows.is_empty());
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
         assert!(!flags.contains(&played_set(scene::DODONGO_CAVE_0010)));
     }
@@ -899,7 +899,7 @@ mod tests {
             return;
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let (_, flags) = skip(&romfs, &all, &Skips::every()).unwrap();
         for n in [
             scene::INSIDE_GANON_CASTLE_0007,

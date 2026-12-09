@@ -291,7 +291,7 @@ mod tests {
         give: &[String],
     ) -> (Rewrites, Vec<String>) {
         let mut rewrites = Rewrites::new();
-        let flows = Flows::load(romfs).unwrap();
+        let flows = Flows::shared(romfs).unwrap();
         let adult = crate::warp::era(spawn.split('/').next().unwrap()) == Some(false);
         let flags = boot(romfs, &flows, &mut rewrites, spawn, adult, owned, give).unwrap();
         (rewrites, flags)
@@ -434,7 +434,7 @@ mod tests {
         };
         let known = destinations(&romfs).unwrap();
         assert!(known.contains(&adult_start()));
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let refused = |spawn: &str| {
             boot(&romfs, &flows, &mut Rewrites::new(), spawn, false, &[], &[])
                 .unwrap_err()

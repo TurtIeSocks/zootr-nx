@@ -18,7 +18,7 @@ fn a_skipped_scene_leaves_no_fade_behind() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let all = Flows::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
     let new_game = NewGame {
         skips: Skips::every(),
         ..Default::default()
@@ -95,7 +95,7 @@ fn the_fountains_are_trimmed_only_with_their_area() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let all = Flows::load(&romfs).unwrap();
+    let all = Flows::shared(&romfs).unwrap();
     let area = crate::cutscenes::area(fountain::FOUNTAINS[0]).unwrap();
     let mut without = Skips::every();
     without.areas.remove(area);

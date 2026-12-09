@@ -361,7 +361,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();
@@ -385,7 +385,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let flows = Flows::load(&romfs).unwrap();
+        let flows = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let levels = hookshot(&romfs);
         let twins = Twins::load(&romfs).unwrap();

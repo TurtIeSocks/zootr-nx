@@ -121,7 +121,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let on: BTreeSet<String> = [NPC_GIFTS, MERCHANTS, TRADE_CHAIN].map(String::from).into();
         let added: Vec<&Gift> = (GIFTS.iter())
             .filter(|g| g.dealt(&on) && g.added().is_some())

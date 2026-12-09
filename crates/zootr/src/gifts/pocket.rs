@@ -147,7 +147,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let opening = |ids: &[&str], dealt: Option<&Name>| {
             let drops = (dealt.into_iter())
                 .map(|i| (rauru().hash(), Drop::from(i.to_string())))
@@ -199,7 +199,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let drops = [
             (hash_of(IMPA), Drop::from(item::HOOKSHOT.to_string())),
             (hash_of(MALON), Drop::from(item::RANGE_BOW.to_string())),
@@ -247,7 +247,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let mut rewrites = Rewrites::default();
         let mut start = crate::starting::Start::default();
         start.add("hookshot", 1).unwrap();
@@ -277,7 +277,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let all = Flows::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
         let mut flow = flows::load(&romfs, starting::OPENING).unwrap().unwrap();
         let save = only(&flow, starting::AUTOSAVE).unwrap();
         // Away from the autosave, as a branch can't end the flow.
