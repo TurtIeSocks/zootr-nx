@@ -2,7 +2,7 @@
 
 [[link]]
 to = 9
-needs = "flag:#3e9fae66 and blue-fire"
+needs = "jump and flag:#3e9fae66 and blue-fire"
 via = "jump"
 why = "the way back to the Freezard Hall is the shuttered door behind red ice, as the walk asks: no jump goes round it, the reverse of room 9's jump in"
 evidence = [

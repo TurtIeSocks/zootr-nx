@@ -15,7 +15,7 @@ evidence = [
 
 [[link]]
 to = 7
-needs = "swim"
+needs = "jump and swim"
 via = "jump"
 why = "the jump across the pool's corner lands where the walk goes, past the same spike"
 evidence = [
