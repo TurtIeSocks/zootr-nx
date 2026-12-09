@@ -9,6 +9,7 @@ import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
 import { trailNow } from "@/shell/trail";
 import { closeReport, setReportNote, useReport } from "@/stores/report";
+import { useRoute } from "@/stores/route";
 
 /** What the zip holds, as the dialog lists it. */
 const HOLDS = [
@@ -19,13 +20,24 @@ const HOLDS = [
   "Your save's slots and options, never the account",
 ];
 
+/** What the zip holds about a run, as the dialog lists it. */
+const RUN_HOLDS = [
+  "The app's version, your system and the page you're on",
+  "This run's seed settings and its share line",
+  "The seed's spoiler",
+  "This run's logs",
+  "This run's save slots and options, never the account",
+];
+
 /** The page the player is on, as the breadcrumb names it. */
 const pageNow = () => trailNow().join(" / ");
 
-/** Saves the zip where the player picks, then opens the issue it goes
- * with. Nothing happens if the picker is cancelled. */
+/** Saves the zip where the player picks, about the open run when there
+ * is one, then opens the issue it goes with. Nothing happens if the
+ * picker is cancelled. */
 async function send(note: string) {
-  const name = await commands.reportName(null);
+  const run = useRoute.getState().run;
+  const name = await commands.reportName(run);
   const dir = await downloadDir().catch(() => undefined);
   const path = await save({
     defaultPath: dir ? await join(dir, name) : name,
@@ -33,7 +45,7 @@ async function send(note: string) {
   });
   if (!path) return;
   const page = pageNow();
-  await call(commands.reportSave(path, page, note, null));
+  await call(commands.reportSave(path, page, note, run));
   closeReport();
   await openIssue((v) => reportUrl(note, page, v));
 }
@@ -41,6 +53,7 @@ async function send(note: string) {
 /** The Report a bug dialog. Mount it once per window. */
 export function ReportDialog() {
   const { open, note } = useReport();
+  const run = useRoute((s) => s.run);
   return (
     <BasicDialog
       open={open}
@@ -63,7 +76,7 @@ export function ReportDialog() {
           <div className="text-[13px] text-ink-muted">
             <p>The report holds:</p>
             <ul className="mt-1 list-disc pl-5">
-              {HOLDS.map((h) => (
+              {(run === null ? HOLDS : RUN_HOLDS).map((h) => (
                 <li key={h}>{h}</li>
               ))}
             </ul>
