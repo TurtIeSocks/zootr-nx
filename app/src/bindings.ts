@@ -811,8 +811,9 @@ export type Config = {
 /**  What a check takes. */
 export type Details = {
 	/**
-	 *  The steps of its best way there that need something, then its own
-	 *  rule. Empty when it takes nothing.
+	 *  Its area's door unless Link spawns in its area, the steps of its
+	 *  best way inside its area that need something, then its own rule.
+	 *  Empty when it takes nothing.
 	 */
 	steps: NeedStep[],
 	/**  Each age that could ever get it, with what meets each step there. */
@@ -1597,7 +1598,7 @@ export type Moment = {
 export type NeedStep = {
 	/**
 	 *  The places it leads from and to, by name. Both `None` for the
-	 *  check's own rule, `to` alone for a warp.
+	 *  check's own rule, `to` alone for its area's door.
 	 */
 	from: string | null,
 	to: string | null,
@@ -1607,6 +1608,11 @@ export type NeedStep = {
 	met: boolean,
 	/**  The item actors its rule comes down to, for the spoilers' Where. */
 	items: string[],
+	/**
+	 *  The check's area's door: `Enter <area>`, `to` the area. Met when
+	 *  logic reaches any place of the area, by any way.
+	 */
+	reach: boolean,
 };
 
 /**  What a [`ModNote`] counts. */

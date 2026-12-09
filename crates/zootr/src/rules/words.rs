@@ -365,9 +365,20 @@ impl Words {
         if let Some(room) = room {
             return room.file.name.clone();
         }
-        // A place no map lists reads by the ledger's id for it, its folder
-        // and an age: `hyrule-field-adult`.
-        let area = match super::rooms::place_of(&self.book.places, map) {
+        let area = self.area(node);
+        match crate::logic::regions::split(node) {
+            Some((_, region)) => format!("{area}, {}", title(region)),
+            None => area,
+        }
+    }
+
+    /// The area a place stands in, by its `areas/<area>` folder's name:
+    /// `Dodongo's Cavern` for any of its rooms. A place no map lists reads
+    /// by the ledger's id for it, its folder and an age:
+    /// `hyrule-field-adult`.
+    pub fn area(&self, node: &str) -> String {
+        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        match super::rooms::place_of(&self.book.places, map) {
             Some(place) => place.name.clone(),
             None => {
                 let id = crate::ledger::place_name(map);
@@ -376,10 +387,6 @@ impl Words {
                     .find(|p| p.folder == folder)
                     .map_or(id.clone(), |p| p.name.clone())
             }
-        };
-        match crate::logic::regions::split(node) {
-            Some((_, region)) => format!("{area}, {}", title(region)),
-            None => area,
         }
     }
 

@@ -591,6 +591,17 @@ const scrub = {
   words: "beat-deku-scrub",
   met: false,
   items: ["Item_FakeSong"],
+  reach: false,
+};
+
+/** The door into the check's area, which Link doesn't reach yet. */
+const enter = {
+  from: null,
+  to: "Fake Cavern",
+  words: "Enter Fake Cavern",
+  met: false,
+  items: [],
+  reach: true,
 };
 
 /** A check behind the scrub, with nothing of its own. */
@@ -617,6 +628,42 @@ test("Report a bug opens the dialog with the check's details as its note", async
     "Way: Scrub Before Slingshot → Slingshot Room: beat-deku-scrub (lacking)",
   );
   expect(note).not.toMatch(/\/Users|\\|Item_B/);
+});
+
+test("a report's Way starts with the area's door, then the way inside it", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Front left", { status: oneAway }),
+  ];
+  backend.details = {
+    steps: [enter, scrub],
+    ages: [{ age: "Child", items: [null, "Fairy Slingshot"] }],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
+  const { note } = useReport.getState();
+  expect(note).toContain("Needs: Enter Fake Cavern and beat-deku-scrub");
+  expect(note).toContain(
+    "Way: Enter Fake Cavern (lacking); Scrub Before Slingshot → Slingshot Room: beat-deku-scrub (lacking)",
+  );
+});
+
+test("hovering Needs shows the area's door by the area, never as a warp", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Grotto", { status: oneAway }),
+  ];
+  backend.details = {
+    steps: [enter, scrub],
+    ages: [{ age: "Child", items: [null, "Fairy Slingshot"] }],
+  };
+  await show();
+  fireEvent.click(await screen.findByRole("button", { name: "Grotto" }));
+  const detail = await screen.findByLabelText("Check detail");
+  const needs = await within(detail).findByText("Enter Fake Cavern");
+  needs.closest<HTMLElement>("[tabindex]")?.focus();
+  const way = (await screen.findByRole("tooltip")).textContent;
+  expect(way).toContain("Fake Cavern✗ Enter Fake Cavern");
+  expect(way).not.toContain("Warp");
 });
 
 test("the detail says what a check takes, and a click shows what it holds and where", async () => {

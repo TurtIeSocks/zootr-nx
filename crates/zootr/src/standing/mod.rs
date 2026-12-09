@@ -69,6 +69,10 @@ pub struct Standing {
     /// What Link holds, with every event and flag he reaches by it.
     have: Have,
     reached: HashSet<u64>,
+    /// The places Link reaches with what he holds, by index.
+    seen: Vec<bool>,
+    /// Each place's area by name ([`Words::area`]), by index.
+    areas: Vec<String>,
     /// The age each one-age check reached needs something done as first.
     first: HashMap<u64, Age>,
     /// The fewest items found that get each check Link can't get yet.
@@ -108,7 +112,10 @@ impl Standing {
             all.items.insert(actor.to_owned(), 9);
         }
         let ever = world.seen(&world.play(&all, &HashMap::new()).have);
+        let areas = world.places.iter().map(|(p, _)| words.area(p)).collect();
         Ok(Self {
+            seen: world.seen(&Have::default()),
+            areas,
             fewest: Fewest::new(&world),
             world,
             words,
@@ -166,6 +173,7 @@ impl Standing {
             .map(|(h, era)| (h, Age::of(era)))
             .collect();
         (self.have, self.reached) = (play.have, play.reached);
+        self.seen = self.world.seen(&self.have);
         self.left = (spots.iter().filter(|s| s.impossible))
             .map(|s| s.hash)
             .collect();
@@ -267,12 +275,20 @@ mod tests {
 
     /// A vanilla seed's standing, its doors as the player knows them.
     pub(super) fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
+        standing_at(settings, known, &Spawns::default())
+    }
+
+    /// [`standing`], each age starting at its start in `spawns`.
+    pub(super) fn standing_at(
+        settings: &Settings,
+        known: &[(&str, &str)],
+        spawns: &Spawns,
+    ) -> Option<Standing> {
         let romfs = dev_dump()?;
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let extras = Default::default();
         let gd = GameData::load(&romfs).unwrap();
-        let spawns = Default::default();
-        Some(Standing::known(&romfs, 1, &settings, &extras, known, &spawns, &gd).unwrap())
+        Some(Standing::known(&romfs, 1, &settings, &extras, known, spawns, &gd).unwrap())
     }
 
     /// Link holds nine of every item the rules name but `except`.
