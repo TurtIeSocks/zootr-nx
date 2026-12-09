@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import { type Mock, vi } from "vitest";
 import {
   commands,
+  type Playthrough,
   type RunRow,
   type SettingDef,
   type Summary,
@@ -28,6 +29,7 @@ export const choice = (
   id: string,
   label: string,
   options: string[],
+  off?: string,
 ): SettingDef => ({
   ...toggle(id, label),
   kind: {
@@ -40,6 +42,7 @@ export const choice = (
       starts: [],
       archipelago: { ap: "offered" },
     })),
+    off: off?.toLowerCase() ?? null,
   },
 });
 
@@ -63,6 +66,7 @@ export function show({
   section = "General",
   seed = null,
   state = "ready",
+  run = {},
   older = [],
   devTools = false,
   config = {},
@@ -75,6 +79,8 @@ export function show({
   seed?: Summary | null;
   /** Where the run stands, with a seed. */
   state?: RunRow["state"];
+  /** The run's own fields, such as its name and when it started. */
+  run?: Partial<Playthrough>;
   /** History's other seeds, newest first. */
   older?: Summary[];
   devTools?: boolean;
@@ -86,7 +92,7 @@ export function show({
     .mockResolvedValue({ status: "ok", data: [] });
   // What a draft change saved, whether the config or the run's draft.
   const onChange = vi.fn<(saved: unknown) => unknown>();
-  const row = seed ? runRow({}, { state, seed }) : undefined;
+  const row = seed ? runRow(run, { state, seed }) : undefined;
   if (row) {
     vi.spyOn(commands, "runSaveDraft").mockImplementation(async (_, d) => {
       onChange(d);

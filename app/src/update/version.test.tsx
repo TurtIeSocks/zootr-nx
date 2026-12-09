@@ -19,19 +19,20 @@ const tip = async () => {
   );
 };
 
-test("a release shows its version, with no tip", async () => {
+test("a release shows its version, with the commit in the tip", async () => {
   build("abc1234", true);
   expect(screen.getByText("v1.2.3")).toBeTruthy();
-  expect(await tip()).toBeNull();
+  expect(await tip()).toBe("v1.2.3 · abc1234");
 });
 
 test("a source build shows its commit, with the version in the tip", async () => {
   build("abc1234*", false);
   expect(screen.getByText("abc1234*")).toBeTruthy();
-  expect(await tip()).toBe("v1.2.3");
+  expect(await tip()).toBe("v1.2.3 · abc1234*");
 });
 
-test("a source build without git shows its version", () => {
+test("a source build without git shows its version", async () => {
   build("", false);
   expect(screen.getByText("v1.2.3")).toBeTruthy();
+  expect(await tip()).toBe("v1.2.3");
 });

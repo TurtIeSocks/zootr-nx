@@ -40,6 +40,35 @@ test("a two-option choice is a segmented control", () => {
   expect(saved(onChange)).toEqual({ "chest-size": "all small" });
 });
 
+test("a two-option choice with a base game pick is a switch for the change", () => {
+  const trials = choice(
+    "trials",
+    "Skip trials",
+    ["All six", "Done"],
+    "All six",
+  );
+  const onChange = show({ defs: [trials] });
+  const skip = screen.getByRole("switch", { name: "Skip trials" });
+  expect(skip.getAttribute("aria-checked")).toBe("false");
+  expect(screen.queryByRole("group", { name: "Skip trials" })).toBeNull();
+  fireEvent.click(skip);
+  expect(saved(onChange)).toEqual({ trials: "done" });
+});
+
+test("a switch choice shows on at its change, and turns back to the base game", () => {
+  const trials = choice(
+    "trials",
+    "Skip trials",
+    ["All six", "Done"],
+    "All six",
+  );
+  const onChange = show({ defs: [trials], settings: { trials: "done" } });
+  const skip = screen.getByRole("switch", { name: "Skip trials" });
+  expect(skip.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(skip);
+  expect(saved(onChange)).toEqual({ trials: "all six" });
+});
+
 test("a number is a slider and a box that saves on its steps", () => {
   const price: SettingDef = {
     ...toggle("scrub-price-fixed", "Scrub fixed price"),
@@ -69,14 +98,19 @@ test("a number box puts back its value when left empty", () => {
   expect(saved(onChange)).toBeUndefined();
 });
 
-test("a choice of three or more is a select", () => {
+test("three short peers are segmented", () => {
   const ages = choice("age", "Age", ["Child", "Adult", "Random"]);
-  show({ defs: [...schema, ages] });
+  show({ defs: [ages] });
+  const group = screen.getByRole("group", { name: "Age" });
+  expect(within(group).getAllByRole("button")).toHaveLength(3);
+  expect(screen.queryByRole("combobox", { name: "Age" })).toBeNull();
+});
+
+test("a choice of four or more is a select", () => {
+  show();
   const hints = screen.getByRole("combobox", { name: "Gossip stones" });
   expect(hints.textContent).toContain("None");
   expect(screen.queryByRole("group", { name: "Gossip stones" })).toBeNull();
-  expect(screen.getByRole("combobox", { name: "Age" })).toBeTruthy();
-  expect(screen.queryByRole("group", { name: "Age" })).toBeNull();
 });
 
 test("a setting greys out while the toggle it needs, in another section, is off", () => {

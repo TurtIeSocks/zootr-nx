@@ -144,12 +144,12 @@ function inRun(state: "new" | "started") {
   useRoute.setPath("run", "fake-run");
 }
 
-test("outside a run it finds the Playthroughs page and the Global pages, and no run's", () => {
+test("outside a run it finds the Playthroughs page and the Defaults pages, and no run's", () => {
   renderApp();
   expect(pagesFor("playthroughs")).toHaveLength(1);
   cleanup();
   renderApp();
-  expect(pagesFor("shuffles")[0]).toMatch(/^Global › Shuffles/);
+  expect(pagesFor("shuffles")[0]).toMatch(/^Defaults › Shuffles/);
   cleanup();
   renderApp();
   expect(pagesFor("save editor")).toEqual([]);
@@ -158,7 +158,7 @@ test("outside a run it finds the Playthroughs page and the Global pages, and no 
 test("in a run not started it finds its settings pages, in a started one its tracker", () => {
   inRun("new");
   renderApp();
-  expect(pagesFor("shuffles")[0]).toMatch(/^Randomizer › Shuffles/);
+  expect(pagesFor("shuffles")[0]).toMatch(/^Settings › Shuffles/);
   cleanup();
   renderApp();
   expect(pagesFor("save editor")).toEqual([]);

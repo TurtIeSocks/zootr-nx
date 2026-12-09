@@ -6,56 +6,83 @@ import { Textarea } from "@/components/ui/textarea";
 import { type RunDraft, useTargetNames } from "@/playthroughs/run-draft";
 import { nextName, useRuns } from "@/stores/runs";
 
-/** Props for {@link RunFields}. */
-interface RunFieldsProps {
+/** Props shared by the fields: the draft they edit. */
+interface RunFieldProps {
   draft: RunDraft;
   onChange: (patch: Partial<RunDraft>) => void;
 }
 
-/** The target, name and description a playthrough is made from: the New
- * Playthrough dialog's fields, and the first run's. */
-export function RunFields({ draft, onChange }: RunFieldsProps) {
+/** The target a playthrough plays on, the last one used first. */
+export function TargetField({
+  draft,
+  onChange,
+  label = "Target",
+}: RunFieldProps & { label?: string }) {
   const id = useId();
   const names = useTargetNames();
+  return (
+    <Field
+      id={id}
+      label={label}
+      hint={names.length === 0 ? "Add a target in Settings first." : undefined}
+    >
+      <NativeSelect
+        id={id}
+        value={draft.target}
+        onChange={(e) => onChange({ target: e.target.value })}
+      >
+        {names.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </NativeSelect>
+    </Field>
+  );
+}
+
+/** The name, selected when it takes focus so typing replaces it. A blank
+ * one shows the next default as its placeholder. */
+export function NameField({ draft, onChange }: RunFieldProps) {
+  const id = useId();
   const [rows] = useRuns.usePath("rows");
   return (
+    <Field id={id} label="Name">
+      <Input
+        id={id}
+        clearable={false}
+        autoFocus
+        placeholder={nextName(rows)}
+        value={draft.name}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => onChange({ name: e.target.value })}
+      />
+    </Field>
+  );
+}
+
+/** The description. */
+export function NoteField({ draft, onChange }: RunFieldProps) {
+  const id = useId();
+  return (
+    <Field id={id} label="Description">
+      <Textarea
+        id={id}
+        value={draft.note}
+        onChange={(e) => onChange({ note: e.target.value })}
+      />
+    </Field>
+  );
+}
+
+/** The target, name and description a playthrough is made from: the first
+ * run's fields. */
+export function RunFields(props: RunFieldProps) {
+  return (
     <>
-      <Field
-        id={`${id}-target`}
-        label="Target"
-        hint={
-          names.length === 0 ? "Add a target in Settings first." : undefined
-        }
-      >
-        <NativeSelect
-          id={`${id}-target`}
-          value={draft.target}
-          onChange={(e) => onChange({ target: e.target.value })}
-        >
-          {names.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </NativeSelect>
-      </Field>
-      <Field id={`${id}-name`} label="Name">
-        <Input
-          id={`${id}-name`}
-          clearable={false}
-          autoFocus
-          placeholder={nextName(rows)}
-          value={draft.name}
-          onChange={(e) => onChange({ name: e.target.value })}
-        />
-      </Field>
-      <Field id={`${id}-note`} label="Description">
-        <Textarea
-          id={`${id}-note`}
-          value={draft.note}
-          onChange={(e) => onChange({ note: e.target.value })}
-        />
-      </Field>
+      <TargetField {...props} />
+      <NameField {...props} />
+      <NoteField {...props} />
     </>
   );
 }

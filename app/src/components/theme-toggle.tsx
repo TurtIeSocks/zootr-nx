@@ -1,20 +1,22 @@
-import { Moon, Sun, SunMoon } from "lucide-react";
-import { TipButton } from "@/components/tip-button";
-import { nextTheme, useUi } from "@/stores/ui";
+import { Segmented } from "@/components/ui/segmented";
+import type { Theme } from "@/lib/theme";
+import { useUi } from "@/stores/ui";
 
-const ICONS = { system: SunMoon, light: Sun, dark: Moon };
+const OPTIONS: { id: Theme; label: string }[] = [
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+  { id: "system", label: "Auto" },
+];
 
-export function ThemeToggle() {
-  const [theme] = useUi.usePath("theme");
-  const Icon = ICONS[theme];
+/** The theme as Light, Dark or Auto (the system's). */
+export function ThemeSwitch() {
+  const [theme, setTheme] = useUi.usePath("theme");
   return (
-    <TipButton
-      label={`Theme: ${theme}`}
-      tip={`Theme: ${theme}`}
-      variant="ghost"
-      onClick={nextTheme}
-    >
-      <Icon />
-    </TipButton>
+    <Segmented
+      aria-label="Theme"
+      options={OPTIONS}
+      value={theme}
+      onValueChange={setTheme}
+    />
   );
 }

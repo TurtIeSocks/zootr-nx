@@ -1,6 +1,5 @@
-import type { Update } from "@tauri-apps/plugin-updater";
 import { CircleArrowUp, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Callout, InlineError } from "@/components/callout";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
@@ -10,45 +9,18 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { WhyButton } from "@/components/why-button";
-import { message } from "@/lib/api";
 import { CLOSE_GAME } from "@/lib/config";
 import { useSeeds } from "@/stores/seeds";
-import { useUi } from "@/stores/ui";
 import { skip, useUpdate } from "@/stores/update";
-import { install, installable, type Progress } from "@/update/install";
 import { Notes, ReleaseLink } from "@/update/notes";
 import { day, type Release } from "@/update/release";
-
-/** Install & restart, once the updater can install `version`, and never
- * on a source build: the release could hold less than its commit. Held
- * while a game runs: the restart would drop its bridge and tracker. */
-function useInstall(version: string) {
-  const [update, setUpdate] = useState<Update | null>(null);
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [running] = useSeeds.usePath("running");
-  const [release] = useUpdate.usePath("release");
-  useEffect(() => {
-    if (!release) return;
-    let live = true;
-    void installable(version).then((u) => live && setUpdate(u));
-    return () => {
-      live = false;
-    };
-  }, [version, release]);
-  const go = () => {
-    if (!update) return;
-    setError(null);
-    setProgress({ done: 0, total: null });
-    install(update, setProgress).catch((e: unknown) => {
-      setProgress(null);
-      setError(message(e));
-    });
-  };
-  return { update, progress, error, running, go };
-}
-
-type InstallState = ReturnType<typeof useInstall>;
+import {
+  failedInstall,
+  type InstallState,
+  useInstall,
+  useRestart,
+} from "@/update/use-install";
+import { useNewer } from "@/update/use-newer";
 
 /** The install's button, across from skip. */
 function InstallButton({ update, progress, running, go }: InstallState) {
@@ -84,13 +56,7 @@ function InstallStatus({ update, progress, error }: InstallState) {
           />
         </div>
       )}
-      <InlineError
-        error={
-          error
-            ? `The update didn't install. Try again, or download it from the release page\n\n${error}`
-            : undefined
-        }
-      />
+      <InlineError error={error ? failedInstall(error) : undefined} />
     </>
   );
 }
@@ -172,31 +138,51 @@ export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
   );
 }
 
-/** Says a newer release is out, at the foot of the sidebar. Absent while
- * there's none or it was skipped. */
+/** Says a newer release is out, in a line above the foot's status row: its
+ * version opens what changed, and Restart installs it once the updater can.
+ * Absent while there's none or it was skipped. */
 export function UpdateAlert() {
-  const [latest] = useUpdate.usePath("latest");
-  const [skipped] = useUi.usePath("update.skipped");
+  const latest = useNewer();
+  return latest && <UpdateLine latest={latest} />;
+}
+
+function UpdateLine({ latest }: { latest: Release }) {
   const [open, setOpen] = useState(false);
-  if (!latest || latest.version === skipped) return null;
+  const { update, progress, why, go } = useRestart(latest.version);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="soft" size="sm" className="w-full justify-start">
-          <CircleArrowUp className="size-3.5" />
-          Update Available
-          <span className="ml-auto font-mono">v{latest.version}</span>
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent side="right" align="end" className="w-96 p-0">
-        <ReleaseCard
-          release={latest}
-          onSkip={() => {
-            skip(latest.version);
-            setOpen(false);
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+    <div className="flex items-center gap-2 rounded-md bg-primary-soft py-2 pr-2 pl-2.5 text-[12.5px] text-primary-ink">
+      <CircleArrowUp aria-hidden className="size-3.5 shrink-0" />
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="min-w-0 flex-1 cursor-pointer truncate text-left"
+          >
+            <b className="font-semibold">v{latest.version}</b>{" "}
+            {update ? "is ready" : "is out"}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent side="right" align="end" className="w-96 p-0">
+          <ReleaseCard
+            release={latest}
+            onSkip={() => {
+              skip(latest.version);
+              setOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+      {update && (
+        <WhyButton
+          size="sm"
+          className="h-6 px-2 text-xs"
+          disabled={progress !== null}
+          why={why}
+          onClick={go}
+        >
+          {progress ? "Installing…" : "Restart"}
+        </WhyButton>
+      )}
+    </div>
   );
 }

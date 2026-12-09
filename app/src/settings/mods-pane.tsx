@@ -1,22 +1,23 @@
-import { Card } from "@/components/card";
 import { MOD_FIELDS } from "@/settings/app-fields";
-import { ModsList } from "@/settings/mods-list";
+import { ModsHelp } from "@/settings/mods-help";
+import { AddModButton, ModsList } from "@/settings/mods-list";
 import { SwitchRow } from "@/settings/switch-row";
 import { PageHeader } from "@/shell/page-header";
 import { useDraft } from "@/stores/draft";
 
-/** The mods layered over the next seed, and whether it carries the
- * in-game Randomizer tab: the defaults outside a run, the run's own
- * before its seed starts. */
+/** The mods layered over the next seed as a load order, what a mod can
+ * change, and whether it carries the in-game Randomizer tab: the defaults
+ * outside a run, the run's own before its seed starts. */
 export function ModsPane() {
   return (
     <>
-      <PageHeader title="Mods" defaults />
-      <Card>
-        <div className="p-4">
-          <ModsList />
-        </div>
-      </Card>
+      <PageHeader
+        title="Mods"
+        description="Swap the game's models, textures, sounds and text, under every seed"
+        actions={<AddModButton />}
+      />
+      <ModsList />
+      <ModsHelp />
       <RandomizerTab />
     </>
   );

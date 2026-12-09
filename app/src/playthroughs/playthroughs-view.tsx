@@ -1,59 +1,83 @@
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { RunRow } from "@/bindings";
 import { LoadGate } from "@/components/load-gate";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { SetupNote } from "@/onboarding/setup-note";
+import { ContinueCard } from "@/playthroughs/continue-card";
+import { groupRuns, lastPlayedRun } from "@/playthroughs/groups";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
-import { RunCard } from "@/playthroughs/run-card";
+import { PlaythroughsEmpty } from "@/playthroughs/playthroughs-empty";
+import { type RunProgress, useRunProgress } from "@/playthroughs/progress";
+import { PlaythroughRow } from "@/playthroughs/run-row";
 import { Page, PageHeader } from "@/shell/page-header";
 import { useDevTools } from "@/stores/config";
 import { listed, useRuns } from "@/stores/runs";
 
-/** The card that opens the creation dialog. */
-function NewCard({ big, onClick }: { big: boolean; onClick: () => void }) {
+/** A row with its progress, read where a hook may be called. */
+function Row({ row, showTarget }: { row: RunRow; showTarget: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-[1.5px] border-control-border border-dashed bg-surface-sunken font-medium text-[13px] text-ink-muted transition-colors duration-(--duration-fast) ease-out hover:border-ink-muted hover:text-ink",
-        big ? "h-64 w-full" : "aspect-square",
-      )}
-    >
-      <Plus aria-hidden className="size-6" />
-      New Playthrough
-    </button>
+    <PlaythroughRow
+      row={row}
+      progress={useRunProgress(row)}
+      showTarget={showTarget}
+    />
   );
 }
 
-/** Where the app opens: a New Playthrough card, then a card for each run,
- * the most recently played first. */
+/** Continue's card with the progress of its run. */
+function Continue({ row }: { row: RunRow }) {
+  const progress: RunProgress | undefined = useRunProgress(row);
+  return <ContinueCard row={row} progress={progress} />;
+}
+
+/** Where the app opens: the run played last to continue, then every run
+ * grouped by where it is. With none, what a playthrough is. */
 export function PlaythroughsView() {
   const [rows] = useRuns.usePath("rows");
   const [loaded] = useRuns.usePath("loaded");
   const [error] = useRuns.usePath("error");
   const devTools = useDevTools();
   const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
+  const groups = useMemo(() => groupRuns(runs), [runs]);
+  const last = useMemo(() => lastPlayedRun(runs), [runs]);
+  const showTarget = new Set(runs.map((r) => r.run.target)).size > 1;
   const [creating, setCreating] = useState(false);
   return (
     <Page>
-      <PageHeader title="Playthroughs" />
       <SetupNote />
       <LoadGate loaded={loaded} error={error}>
         {runs.length === 0 ? (
-          <div className="flex flex-col gap-3">
-            <NewCard big onClick={() => setCreating(true)} />
-            <p className="text-center text-[13px] text-ink-muted">
-              A playthrough is a seed with its own save.
-            </p>
-          </div>
+          <PlaythroughsEmpty onNew={() => setCreating(true)} />
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
-            <NewCard big={false} onClick={() => setCreating(true)} />
-            {runs.map((r) => (
-              <RunCard key={r.run.id} row={r} />
+          <>
+            <PageHeader
+              title="Playthroughs"
+              description="Each one is a seed with its own save"
+              actions={
+                <Button onClick={() => setCreating(true)}>
+                  <Plus />
+                  New playthrough
+                </Button>
+              }
+            />
+            {last && <Continue row={last} />}
+            {groups.map((g) => (
+              <section key={g.state} className="flex flex-col gap-2">
+                <h3 className="mt-2 flex items-baseline gap-2 type-overline">
+                  {g.title}
+                  <span className="font-normal text-ink-faint text-xs tabular-nums normal-case tracking-normal">
+                    {g.rows.length}
+                  </span>
+                </h3>
+                <div className="divide-y divide-line rounded-lg border border-line bg-surface p-1 shadow-xs">
+                  {g.rows.map((r) => (
+                    <Row key={r.run.id} row={r} showTarget={showTarget} />
+                  ))}
+                </div>
+              </section>
             ))}
-          </div>
+          </>
         )}
       </LoadGate>
       <NewRunDialog open={creating} onClose={() => setCreating(false)} />

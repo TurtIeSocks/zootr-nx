@@ -30,7 +30,10 @@ const RUN_HOLDS = [
 ];
 
 /** The page the player is on, as the breadcrumb names it. */
-const pageNow = () => trailNow().join(" / ");
+const pageNow = () =>
+  trailNow()
+    .map((c) => c.label)
+    .join(" / ");
 
 /** Saves the zip where the player picks, about the open run when there
  * is one, then opens the issue it goes with. Nothing happens if the

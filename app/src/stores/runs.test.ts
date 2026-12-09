@@ -41,11 +41,17 @@ test("a blank name is the first Run N not taken", () => {
   expect(nextName([])).toBe("Playthrough 1");
   expect(nextName([at("a", { name: "Playthrough 1" })])).toBe("Playthrough 2");
   expect(
-    nextName([at("a", { name: "Playthrough 2" }), at("b", { name: "Gauntlet" })]),
+    nextName([
+      at("a", { name: "Playthrough 2" }),
+      at("b", { name: "Gauntlet" }),
+    ]),
   ).toBe("Playthrough 3");
   // It counts from how many runs there are, as the backend does.
   expect(
-    nextName([at("a", { name: "Playthrough 3" }), at("b", { name: "Gauntlet" })]),
+    nextName([
+      at("a", { name: "Playthrough 3" }),
+      at("b", { name: "Gauntlet" }),
+    ]),
   ).toBe("Playthrough 4");
 });
 

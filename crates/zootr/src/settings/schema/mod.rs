@@ -1,7 +1,9 @@
 //! Every setting's definition, as the app and the CLI list them.
 
 use super::*;
-use crate::prices::{MOST, Mode, Part, Seller};
+
+mod economy;
+use economy::economy_defs;
 
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
@@ -41,6 +43,15 @@ pub fn schema() -> Vec<SettingDef> {
     all
 }
 
+/// `def`, a choice of `T`, with `pick` as its base game or off: see
+/// [`Kind::Choice`].
+fn base<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
+    if let Kind::Choice { off, .. } = &mut def.kind {
+        *off = Some(choice_id(pick));
+    }
+    def
+}
+
 /// The Logic panel: how items are placed, the win condition, what stands
 /// open and where doors lead.
 fn logic_defs() -> Vec<SettingDef> {
@@ -62,12 +73,15 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             StartingAge::forces,
         ),
-        choice(
-            GERUDO_FORTRESS,
-            place::LOGIC,
-            "Gerudo Fortress",
-            "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
-            GerudoFortress::label,
+        base(
+            choice(
+                GERUDO_FORTRESS,
+                place::LOGIC,
+                "Gerudo Fortress",
+                "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
+                GerudoFortress::label,
+            ),
+            GerudoFortress::Normal,
         ),
         toggle(
             MET_ZELDA,
@@ -75,41 +89,56 @@ fn logic_defs() -> Vec<SettingDef> {
             "Met Zelda",
             "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
-        choice(
-            BRIDGE,
-            place::WIN_CONDITION,
-            "Rainbow Bridge",
-            "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start",
-            Bridge::label,
+        base(
+            choice(
+                BRIDGE,
+                place::WIN_CONDITION,
+                "Rainbow Bridge",
+                "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start",
+                Bridge::label,
+            ),
+            Bridge::Vanilla,
         ),
-        choice(
-            TRIALS,
-            place::WIN_CONDITION,
-            "Ganon's Trials",
-            "With All Six, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. With Done, all six barriers are down from the start",
-            Trials::label,
+        base(
+            choice(
+                TRIALS,
+                place::WIN_CONDITION,
+                "Skip Ganon's Trials",
+                "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
+                Trials::label,
+            ),
+            Trials::AllSix,
         ),
-        choice(
-            ADULT_JABU,
-            place::AREA_ACCESS,
-            "Adult Jabu-Jabu",
-            "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
-            AdultJabu::label,
+        base(
+            choice(
+                ADULT_JABU,
+                place::AREA_ACCESS,
+                "Adult Jabu-Jabu",
+                "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
+                AdultJabu::label,
+            ),
+            AdultJabu::Off,
         ),
-        choice(
-            DOOR_OF_TIME,
-            place::AREA_ACCESS,
-            "Door of Time",
-            "With Open, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. With Closed, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
-            DoorOfTime::label,
+        base(
+            choice(
+                DOOR_OF_TIME,
+                place::AREA_ACCESS,
+                "Open the Door of Time",
+                "On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
+                DoorOfTime::label,
+            ),
+            DoorOfTime::Closed,
         ),
         forcing(
-            choice(
-                DUNGEON_ENTRANCES,
-                place::ENTRANCES,
-                "Dungeon Entrances",
-                "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
-                DungeonEntrances::label,
+            base(
+                choice(
+                    DUNGEON_ENTRANCES,
+                    place::ENTRANCES,
+                    "Dungeon Entrances",
+                    "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
+                    DungeonEntrances::label,
+                ),
+                DungeonEntrances::Off,
             ),
             DungeonEntrances::forces,
         ),
@@ -251,227 +280,6 @@ fn check_defs() -> Vec<SettingDef> {
     ]
 }
 
-/// The economy: what shops, scrubs and merchants sell, what it costs, and
-/// the wallet that holds it.
-fn economy_defs() -> Vec<SettingDef> {
-    let mut all = vec![
-        toggle(
-            SHOPS,
-            place::ECONOMY,
-            "Shopsanity",
-            "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
-        ),
-        requires(
-            SHOPS,
-            choice(
-                SHOP_SLOTS,
-                place::ECONOMY,
-                "Shop Slots",
-                "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
-                ShopSlots::label,
-            ),
-        ),
-        toggle(
-            GATE_SHOP_SHIELDS,
-            place::ECONOMY,
-            "Gate Shop Shields & Tunics",
-            "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
-        ),
-        choice(
-            SCRUBS,
-            place::ECONOMY,
-            "Business Scrubs",
-            "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
-            Scrubs::label,
-        ),
-        toggle(
-            MERCHANTS,
-            place::ECONOMY,
-            "Merchants",
-            "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
-        ),
-        requires(
-            MERCHANTS,
-            toggle(
-                EARLY_GRANNY,
-                place::ECONOMY,
-                "Early Granny's Shop",
-                "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
-            ),
-        ),
-        choice(
-            BEANS,
-            place::ECONOMY,
-            "Beans",
-            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
-            Beans::label,
-        ),
-        any_of(
-            &[
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-                Requires::holds(MAGIC_BEANS),
-            ],
-            toggle(
-                PLANT_BEANS,
-                place::ECONOMY,
-                "Plant Beans",
-                "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
-            ),
-        ),
-        toggle(
-            BEGGAR,
-            place::ECONOMY,
-            "Shuffle the Beggar",
-            "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
-        ),
-        toggle(
-            FISHERMANS_HAT,
-            place::ECONOMY,
-            "Shuffle the Fisherman's Hat",
-            "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
-        ),
-        toggle(
-            SHUFFLE_KOKIRI_WALLET,
-            place::ECONOMY,
-            "Shuffle the Kokiri Wallet",
-            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
-        ),
-        toggle(
-            FULL_WALLETS,
-            place::ECONOMY,
-            "Full Wallets",
-            "A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full",
-        ),
-    ];
-    // Each seller's prices after its last row: Shop Slots, Business Scrubs
-    // and Plant Beans.
-    for (after, seller) in [
-        (SHOP_SLOTS, Seller::Shop),
-        (SCRUBS, Seller::Scrub),
-        (PLANT_BEANS, Seller::Merchant),
-    ] {
-        let at = all
-            .iter()
-            .position(|d| d.id == after)
-            .expect("a row in Shops & Merchants");
-        all.splice(at + 1..at + 1, price_block(seller));
-    }
-    all
-}
-
-/// What each seller's checks ask while it sells them, and the mode each
-/// starts at: shops their roll from before the blocks, scrubs 40 each,
-/// merchants their own.
-fn price_block(seller: Seller) -> Vec<SettingDef> {
-    let (label, description, default, sells): (_, _, _, &[Requires]) = match seller {
-        Seller::Shop => (
-            "Shop Prices",
-            "What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for",
-            Mode::Balanced,
-            &[Requires::on(SHOPS)],
-        ),
-        Seller::Scrub => (
-            "Scrub Prices",
-            "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
-            Mode::Fixed,
-            &[Requires::not(SCRUBS, SCRUBS_OFF_PICK)],
-        ),
-        Seller::Merchant => (
-            "Merchant Prices",
-            "What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price",
-            Mode::Vanilla,
-            &[
-                Requires::on(MERCHANTS),
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
-            ],
-        ),
-    };
-    let id = |part| seller.id(part);
-    let at = |mode: Mode| Requires::is(id(Part::Mode), mode.pick());
-    let price = |part, label, description, default| {
-        number(
-            id(part),
-            place::ECONOMY,
-            label,
-            description,
-            (0, MOST, 5),
-            default,
-        )
-    };
-    let mut mode = choice(
-        id(Part::Mode),
-        place::ECONOMY,
-        label,
-        description,
-        Mode::label,
-    );
-    if let Kind::Choice { default: d, .. } = &mut mode.kind {
-        *d = choice_id(default);
-    }
-    let mut block = vec![
-        any_of(sells, mode),
-        any_of(
-            &[at(Mode::Fixed)],
-            price(Part::Fixed, "Fixed Price", "What every check asks", 40),
-        ),
-        any_of(
-            &[at(Mode::Range)],
-            price(Part::Low, "Lowest Price", "The cheapest a check can ask", 0),
-        ),
-        any_of(
-            &[at(Mode::Range)],
-            price(
-                Part::High,
-                "Highest Price",
-                "The dearest a check can ask. Either end can be the higher",
-                100,
-            ),
-        ),
-    ];
-    for (part, (label, description)) in Part::WEIGHTS.into_iter().zip(WEIGHTS) {
-        let weight = number(
-            id(part),
-            place::ECONOMY,
-            label,
-            description,
-            (0, 100, 1),
-            25,
-        );
-        block.push(any_of(&[at(Mode::ByWallet)], weight));
-    }
-    let rolled: Vec<Requires> = (Mode::value_variants().iter())
-        .filter(|m| m.rolls())
-        .map(|&m| at(m))
-        .collect();
-    block.push(any_of(
-        &rolled,
-        toggle(
-            id(Part::Affordable),
-            place::ECONOMY,
-            "Affordable",
-            "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
-        ),
-    ));
-    block
-}
-
-/// Set By Wallet's weights, each tier's label and what it weighs.
-const WEIGHTS: [(&str, &str); 4] = [
-    ("Free Weight", "How often Set By Wallet makes a check free"),
-    (
-        "Kokiri Wallet Weight",
-        "How often it picks a price the Kokiri Wallet holds: 5 to 200",
-    ),
-    (
-        "Adult's Wallet Weight",
-        "How often it picks a price only the Adult's Wallet holds: 205 to 500",
-    ),
-    (
-        "Giant's Wallet Weight",
-        "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
-    ),
-];
-
 /// The things Link breaks or cuts that give a check once.
 fn breakable_defs() -> Vec<SettingDef> {
     vec![
@@ -517,12 +325,15 @@ fn pool_defs() -> Vec<SettingDef> {
             "Progressive Items",
             "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
         ),
-        choice(
-            BOMBCHUS,
-            place::ITEM_POOL,
-            "Bombchus",
-            "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
-            Bombchus::label,
+        base(
+            choice(
+                BOMBCHUS,
+                place::ITEM_POOL,
+                "Bombchus",
+                "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
+                Bombchus::label,
+            ),
+            Bombchus::BombBag,
         ),
         toggle(
             SHUFFLE_NUT_BAG,
@@ -592,12 +403,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
             DungeonKeys::label,
         ),
-        choice(
-            BOSS_KEYS,
-            place::DUNGEONS,
-            "Boss Keys",
-            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
-            BossKeys::label,
+        base(
+            choice(
+                BOSS_KEYS,
+                place::DUNGEONS,
+                "Boss Keys",
+                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
+                BossKeys::label,
+            ),
+            BossKeys::Vanilla,
         ),
         unless(
             GERUDO_FORTRESS,
@@ -610,12 +424,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 FortressKeys::label,
             ),
         ),
-        choice(
-            SILVER_RUPEES,
-            place::DUNGEONS,
-            "Silver Rupees",
-            "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
-            SilverRupees::label,
+        base(
+            choice(
+                SILVER_RUPEES,
+                place::DUNGEONS,
+                "Silver Rupees",
+                "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+                SilverRupees::label,
+            ),
+            SilverRupees::Vanilla,
         ),
         toggle(
             BOSS_HEARTS,
@@ -734,12 +551,15 @@ fn enemy_defs() -> Vec<SettingDef> {
     let shuffled = || Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);
     // Not ready for players yet: the app shows them with developer tools.
     let mut defs = vec![
-        experimental(choice(
-            ENEMIES,
-            place::ENEMIES,
-            "Enemies",
-            "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
-            Enemies::label,
+        experimental(base(
+            choice(
+                ENEMIES,
+                place::ENEMIES,
+                "Shuffle Enemies",
+                "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
+                Enemies::label,
+            ),
+            Enemies::Vanilla,
         )),
         experimental(any_of(
             &[shuffled()],
@@ -776,12 +596,15 @@ fn enhancement_defs() -> Vec<SettingDef> {
     let both = (crate::ageless::toggles::TOGGLES.iter())
         .map(|t| toggle(t.id, place::BOTH_AGES, t.label, t.about));
     let mut defs = vec![
-        choice(
-            CHEST_SIZE,
-            place::COMFORT,
-            "Chest Size",
-            "All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change",
-            ChestSize::label,
+        base(
+            choice(
+                CHEST_SIZE,
+                place::COMFORT,
+                "Chest Size",
+                "All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change",
+                ChestSize::label,
+            ),
+            ChestSize::Vanilla,
         ),
         toggle(
             CHEST_LOOKS,
@@ -952,5 +775,46 @@ mod tests {
         );
         let vanilla = choice_id(Enemies::Vanilla);
         assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
+    }
+
+    /// The app draws a choice of two with a base pick as a switch, and a
+    /// choice of three side by side only without one: so a base pick is
+    /// one of the options, and the peers have none.
+    #[test]
+    fn a_base_pick_is_the_default_option_and_peers_have_none() {
+        for d in schema() {
+            let Kind::Choice {
+                default,
+                options,
+                off,
+                ..
+            } = &d.kind
+            else {
+                continue;
+            };
+            match off {
+                Some(pick) => {
+                    assert!(options.iter().any(|o| o.id == *pick), "{} has it", d.id);
+                    assert_eq!(pick, default, "{}: the base game is the default", d.id);
+                }
+                None => assert!(
+                    options.len() > 3 || [LOGIC, STARTING_AGE, ENEMY_ODDS].contains(&d.id.as_str()),
+                    "{} has {} options and no base pick",
+                    d.id,
+                    options.len()
+                ),
+            }
+        }
+        let switches = ["ganons-trials", "door-of-time", "beans", "enemies"];
+        for id in switches {
+            let def = schema()
+                .into_iter()
+                .find(|d| d.id == id)
+                .expect("a setting");
+            let Kind::Choice { options, off, .. } = def.kind else {
+                panic!("{id} is a choice");
+            };
+            assert!(options.len() == 2 && off.is_some(), "{id} is a switch");
+        }
     }
 }

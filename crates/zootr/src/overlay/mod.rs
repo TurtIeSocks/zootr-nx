@@ -7,7 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{ModBuilder, Msbt, Restbl, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::Serialize;
 
 /// A mod folder as zootr reads it: its `romfs/` when it holds one (how
 /// mods ship), else the folder itself.
@@ -35,6 +35,9 @@ pub fn name(dir: &Path) -> String {
         |n| n.to_string_lossy().into_owned(),
     )
 }
+
+mod note;
+pub use note::{ModNote, NoteKind};
 
 /// A mod's files, as the app lists them.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -72,7 +75,12 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, dirs: &[PathBuf]) -> Resul
         let name = name(dir);
         if !dir.is_dir() {
             log::warn!("the mod {name} is skipped: {} is gone", dir.display());
-            notes.push(format!("{name}: folder not found, skipped").into());
+            notes.push(ModNote {
+                line: format!("{name}: folder not found, skipped"),
+                pieces: vec![],
+                name: Some(name),
+                kind: NoteKind::Missing,
+            });
             continue;
         }
         stack.lay(romfs, builder, &root(dir), &name)?;
@@ -90,45 +98,6 @@ pub struct Laid {
     /// Each file a mod put in (a whole file, or an archive it merged
     /// into), which Colors paints without its check against the game.
     pub files: Vec<String>,
-}
-
-/// A note for the player on what a mod lost: one line, and the pieces it
-/// counts, each a file (`rel`), a file in an archive (`rel/inner`) or a
-/// text line (`rel/inner:label`). Colors' notes name no pieces.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct ModNote {
-    pub line: String,
-    pub pieces: Vec<String>,
-}
-
-impl From<String> for ModNote {
-    fn from(line: String) -> Self {
-        Self {
-            line,
-            pieces: vec![],
-        }
-    }
-}
-
-/// Reads a note, or the bare line a seed from before the pieces kept.
-impl<'de> Deserialize<'de> for ModNote {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Read {
-            Line(String),
-            Note {
-                line: String,
-                #[serde(default)]
-                pieces: Vec<String>,
-            },
-        }
-        Ok(match Read::deserialize(d)? {
-            Read::Line(line) => line.into(),
-            Read::Note { line, pieces } => Self { line, pieces },
-        })
-    }
 }
 
 /// A piece of a mod that something above it already changed.
@@ -303,6 +272,11 @@ impl Stack {
                     Some(o) => format!("left to {o}"),
                     None => "left as the seed wrote them".to_owned(),
                 };
+                let kind = match clash {
+                    Clash::File => NoteKind::File,
+                    Clash::Line => NoteKind::Line,
+                    Clash::Refused => NoteKind::Refused,
+                };
                 let line = match clash {
                     Clash::File => format!("{name}: {} {to}", count(n, "file")),
                     Clash::Line => format!("{name}: {} {to}", count(n, "text line")),
@@ -315,7 +289,12 @@ impl Stack {
                 };
                 let mut pieces = pieces.clone();
                 pieces.sort();
-                ModNote { line, pieces }
+                ModNote {
+                    line,
+                    pieces,
+                    name: Some(name.clone()),
+                    kind,
+                }
             })
             .collect()
     }
@@ -875,15 +854,27 @@ mod tests {
     }
 
     #[test]
-    fn a_note_reads_the_bare_line_an_older_seed_kept() {
-        let old: ModNote = serde_json::from_str(r#""Fake: 1 file left to top""#).unwrap();
-        assert_eq!(old, ModNote::from("Fake: 1 file left to top".to_owned()));
-        let note = ModNote {
-            line: "Fake: 1 file left to top".into(),
-            pieces: vec!["Fake/File.bin".into()],
-        };
-        let json = serde_json::to_string(&note).unwrap();
-        assert_eq!(serde_json::from_str::<ModNote>(&json).unwrap(), note);
+    fn a_note_names_its_mod_and_what_it_counts() {
+        let mut stack = Stack::default();
+        stack.owners.insert("Fake/A.bin".into(), "top".into());
+        stack.lose("low", Clash::File, &["Fake/A.bin".into()]);
+        stack.lose("low", Clash::Line, &["Fake/B.sarc/C.msbt:L1".into()]);
+        stack.lose("low", Clash::Refused, &["Fake/B.sarc/C.msbt:L2".into()]);
+        let notes = stack.notes();
+        let kinds: Vec<_> = notes.iter().map(|n| (n.kind, n.name.as_deref())).collect();
+        assert_eq!(
+            kinds,
+            [
+                (NoteKind::File, Some("low")),
+                (NoteKind::Line, Some("low")),
+                (NoteKind::Refused, Some("low")),
+            ]
+        );
+        assert_eq!(notes[0].line, "low: 1 file left to top");
+        assert_eq!(
+            notes[1].line,
+            "low: 1 text line left as the seed wrote them"
+        );
     }
 
     /// A mod picked at its own folder or at its `romfs/` reads the same,

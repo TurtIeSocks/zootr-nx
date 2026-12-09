@@ -24,10 +24,10 @@ test("a page in a run starts with Playthroughs and the run's name", () => {
   ]);
 });
 
-test("outside a run the defaults' pages are Global, the app's App", () => {
+test("outside a run the defaults' pages are Defaults, the app's App", () => {
   expect(crumbs("Play", "x")).toEqual(["Playthroughs"]);
-  expect(crumbs("Settings", "Shuffles")).toEqual(["Global", "Shuffles"]);
-  expect(crumbs("Settings", "plando")).toEqual(["Global", "Plando"]);
+  expect(crumbs("Settings", "Shuffles")).toEqual(["Defaults", "Shuffles"]);
+  expect(crumbs("Settings", "plando")).toEqual(["Defaults", "Plando"]);
   expect(crumbs("Settings", "targets")).toEqual(["App", "Targets"]);
 });
 

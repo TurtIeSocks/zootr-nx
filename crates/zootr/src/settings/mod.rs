@@ -14,6 +14,7 @@ use crate::keys;
 use crate::presets::{self, PRESETS};
 use crate::starting;
 
+mod archipelago;
 mod asked;
 mod choices;
 pub mod favorites;
@@ -22,6 +23,7 @@ mod layout;
 mod new_game;
 mod schema;
 mod upgrade;
+pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
@@ -137,36 +139,6 @@ impl SettingDef {
     }
 }
 
-/// Whether the Archipelago world offers a setting, or one of a choice's
-/// options: the app marks the rest. See [`crate::ap::LEFT_OUT`].
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(tag = "ap", content = "why", rename_all = "kebab-case")]
-pub enum Archipelago {
-    Offered,
-    /// Coming, in this stage of the queue.
-    Later(&'static str),
-    /// Not a setting a multiworld can use, and why.
-    Never(&'static str),
-    /// [`Later`](Self::Later), and on in every Archipelago seed until then.
-    OnUntil(&'static str),
-    /// [`Never`](Self::Never), and on in every Archipelago seed.
-    AlwaysOn(&'static str),
-}
-
-impl Archipelago {
-    /// The reason it's left out, empty when offered.
-    pub fn why(self) -> &'static str {
-        match self {
-            Archipelago::Offered => "",
-            Archipelago::Later(why)
-            | Archipelago::Never(why)
-            | Archipelago::OnUntil(why)
-            | Archipelago::AlwaysOn(why) => why,
-        }
-    }
-}
-
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -178,6 +150,10 @@ pub enum Kind {
     Choice {
         default: String,
         options: Vec<Choice>,
+        /// The pick that is the base game, or the setting off, when one is.
+        /// The app reads it for a choice of two or three: with two, a
+        /// switch; with three, never side by side.
+        off: Option<String>,
         /// Picks the command line takes beside `options`, offered nowhere
         /// else but where the world lists them: a test's pick, like every
         /// chest big for the sweep.
@@ -305,6 +281,7 @@ fn choice<T: ValueEnum + Copy + Default>(
         kind: Kind::Choice {
             default: choice_id(T::default()),
             options: rows(offered),
+            off: None,
             hidden: rows(hidden),
         },
         ..toggle(id, place, label, description)

@@ -1,9 +1,7 @@
-import { Newspaper } from "lucide-react";
 import { useEffect, useState } from "react";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Spinner } from "@/components/load-gate";
-import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,20 +16,17 @@ import { askedRepo, useUpdate } from "@/stores/update";
 import { Notes, ReleaseLink } from "@/update/notes";
 import { day, fetchReleases, type Release } from "@/update/release";
 
-/** Opens every release, newest first, each a fold of its notes with only
- * the newest open. Nothing is fetched until it opens. */
-export function ChangelogButton() {
-  const [open, setOpen] = useState(false);
+/** Props for {@link Changelog}. */
+interface ChangelogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/** Every release, newest first, each a fold of its notes with only the
+ * newest open. Nothing is fetched until it opens. */
+export function Changelog({ open, onOpenChange }: ChangelogProps) {
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <TipButton
-        label="Changelog"
-        tip="Changelog"
-        variant="ghost"
-        onClick={() => setOpen(true)}
-      >
-        <Newspaper />
-      </TipButton>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[80vh] max-w-[min(640px,calc(100%-4rem))] flex-col">
         <DialogHeader>
           <DialogTitle>Changelog</DialogTitle>
