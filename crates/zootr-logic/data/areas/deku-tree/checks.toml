@@ -9,7 +9,7 @@ hash = 7976713952680358969
 name = "Deku Tree B2 Queen Gohma"
 place = "gohma-room"
 era = "child"
-needs = "always"
+needs = "kill-gohma"
 
 # Deku Tree. OoTR's name wherever the remake keeps the spot: chests and
 # Gold Skulltulas matched by room, rule and vanilla item, and the remake
