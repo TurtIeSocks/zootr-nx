@@ -19,7 +19,12 @@ export function checkNote(row: Row, details: Details | null) {
   const { spot } = row;
   const steps = details?.steps ?? [];
   const way = steps
-    .map((s) => `${placeOf(s)}: ${s.words}${s.met ? "" : " (lacking)"}`)
+    .map((s) => {
+      const lacking = s.met ? "" : " (lacking)";
+      return s.reach
+        ? `${s.words}${lacking}`
+        : `${placeOf(s)}: ${s.words}${lacking}`;
+    })
     .join("; ");
   const lines = [
     `Check: ${nameOf(row)}`,
