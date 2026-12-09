@@ -1,4 +1,4 @@
-import type { Archipelago, Choice, SettingDef } from "@/bindings";
+import type { Archipelago, SettingDef } from "@/bindings";
 import type { Settings } from "@/lib/config";
 import { forcer, tucked, unmet } from "@/lib/settings";
 import { useDraft } from "@/stores/draft";
@@ -82,14 +82,3 @@ export const controlId = (def: SettingDef) => `setting-${def.id}`;
 /** The id of a setting's label, which names a control with no id of its
  * own. */
 export const labelId = (def: SettingDef) => `${controlId(def)}-label`;
-
-/** At most this many options show in place, side by side. More take a
- * select. */
-const SEGMENTS = 2;
-/** The longest option label that still fits side by side. */
-const SEGMENT_LABEL = 14;
-
-/** Whether a choice's options are few and short enough to show in place. */
-export const segmented = (options: Choice[]) =>
-  options.length <= SEGMENTS &&
-  options.every((o) => o.label.length <= SEGMENT_LABEL);

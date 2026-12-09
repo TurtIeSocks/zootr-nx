@@ -178,6 +178,10 @@ pub enum Kind {
     Choice {
         default: String,
         options: Vec<Choice>,
+        /// The pick that is the base game, or the setting off, when one is.
+        /// The app reads it for a choice of two or three: with two, a
+        /// switch; with three, never side by side.
+        off: Option<String>,
         /// Picks the command line takes beside `options`, offered nowhere
         /// else but where the world lists them: a test's pick, like every
         /// chest big for the sweep.
@@ -305,10 +309,20 @@ fn choice<T: ValueEnum + Copy + Default>(
         kind: Kind::Choice {
             default: choice_id(T::default()),
             options: rows(offered),
+            off: None,
             hidden: rows(hidden),
         },
         ..toggle(id, place, label, description)
     }
+}
+
+/// `def`, a choice of `T`, with `pick` as its base game or off: see
+/// [`Kind::Choice`].
+fn base<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
+    if let Kind::Choice { off, .. } = &mut def.kind {
+        *off = Some(choice_id(pick));
+    }
+    def
 }
 
 /// A number setting from `min` to `max` in steps of `step`.

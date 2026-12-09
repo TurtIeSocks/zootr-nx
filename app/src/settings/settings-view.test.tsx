@@ -656,6 +656,7 @@ const age: SettingDef = {
   kind: {
     type: "choice",
     default: "child",
+    off: null,
     options: [
       {
         id: "child",

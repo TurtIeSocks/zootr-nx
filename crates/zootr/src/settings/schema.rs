@@ -62,12 +62,15 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             StartingAge::forces,
         ),
-        choice(
-            GERUDO_FORTRESS,
-            place::LOGIC,
-            "Gerudo Fortress",
-            "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
-            GerudoFortress::label,
+        base(
+            choice(
+                GERUDO_FORTRESS,
+                place::LOGIC,
+                "Gerudo Fortress",
+                "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
+                GerudoFortress::label,
+            ),
+            GerudoFortress::Normal,
         ),
         toggle(
             MET_ZELDA,
@@ -75,41 +78,56 @@ fn logic_defs() -> Vec<SettingDef> {
             "Met Zelda",
             "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
-        choice(
-            BRIDGE,
-            place::WIN_CONDITION,
-            "Rainbow Bridge",
-            "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start",
-            Bridge::label,
+        base(
+            choice(
+                BRIDGE,
+                place::WIN_CONDITION,
+                "Rainbow Bridge",
+                "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start",
+                Bridge::label,
+            ),
+            Bridge::Vanilla,
         ),
-        choice(
-            TRIALS,
-            place::WIN_CONDITION,
-            "Ganon's Trials",
-            "With All Six, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. With Done, all six barriers are down from the start",
-            Trials::label,
+        base(
+            choice(
+                TRIALS,
+                place::WIN_CONDITION,
+                "Skip Ganon's Trials",
+                "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
+                Trials::label,
+            ),
+            Trials::AllSix,
         ),
-        choice(
-            ADULT_JABU,
-            place::AREA_ACCESS,
-            "Adult Jabu-Jabu",
-            "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
-            AdultJabu::label,
+        base(
+            choice(
+                ADULT_JABU,
+                place::AREA_ACCESS,
+                "Adult Jabu-Jabu",
+                "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
+                AdultJabu::label,
+            ),
+            AdultJabu::Off,
         ),
-        choice(
-            DOOR_OF_TIME,
-            place::AREA_ACCESS,
-            "Door of Time",
-            "With Open, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. With Closed, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
-            DoorOfTime::label,
+        base(
+            choice(
+                DOOR_OF_TIME,
+                place::AREA_ACCESS,
+                "Open the Door of Time",
+                "On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
+                DoorOfTime::label,
+            ),
+            DoorOfTime::Closed,
         ),
         forcing(
-            choice(
-                DUNGEON_ENTRANCES,
-                place::ENTRANCES,
-                "Dungeon Entrances",
-                "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
-                DungeonEntrances::label,
+            base(
+                choice(
+                    DUNGEON_ENTRANCES,
+                    place::ENTRANCES,
+                    "Dungeon Entrances",
+                    "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
+                    DungeonEntrances::label,
+                ),
+                DungeonEntrances::Off,
             ),
             DungeonEntrances::forces,
         ),
@@ -277,12 +295,15 @@ fn economy_defs() -> Vec<SettingDef> {
             "Gate Shop Shields & Tunics",
             "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
         ),
-        choice(
-            SCRUBS,
-            place::ECONOMY,
-            "Business Scrubs",
-            "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
-            Scrubs::label,
+        base(
+            choice(
+                SCRUBS,
+                place::ECONOMY,
+                "Business Scrubs",
+                "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
+                Scrubs::label,
+            ),
+            Scrubs::Off,
         ),
         toggle(
             MERCHANTS,
@@ -299,12 +320,15 @@ fn economy_defs() -> Vec<SettingDef> {
                 "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
             ),
         ),
-        choice(
-            BEANS,
-            place::ECONOMY,
-            "Beans",
-            "Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Vanilla, he sells them one at a time, less any Link starts with",
-            Beans::label,
+        base(
+            choice(
+                BEANS,
+                place::ECONOMY,
+                "Shuffle Beans",
+                "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
+                Beans::label,
+            ),
+            Beans::Vanilla,
         ),
         any_of(
             &[
@@ -517,12 +541,15 @@ fn pool_defs() -> Vec<SettingDef> {
             "Progressive Items",
             "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
         ),
-        choice(
-            BOMBCHUS,
-            place::ITEM_POOL,
-            "Bombchus",
-            "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
-            Bombchus::label,
+        base(
+            choice(
+                BOMBCHUS,
+                place::ITEM_POOL,
+                "Bombchus",
+                "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
+                Bombchus::label,
+            ),
+            Bombchus::BombBag,
         ),
         toggle(
             SHUFFLE_NUT_BAG,
@@ -592,12 +619,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
             DungeonKeys::label,
         ),
-        choice(
-            BOSS_KEYS,
-            place::DUNGEONS,
-            "Boss Keys",
-            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
-            BossKeys::label,
+        base(
+            choice(
+                BOSS_KEYS,
+                place::DUNGEONS,
+                "Boss Keys",
+                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
+                BossKeys::label,
+            ),
+            BossKeys::Vanilla,
         ),
         unless(
             GERUDO_FORTRESS,
@@ -610,12 +640,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 FortressKeys::label,
             ),
         ),
-        choice(
-            SILVER_RUPEES,
-            place::DUNGEONS,
-            "Silver Rupees",
-            "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
-            SilverRupees::label,
+        base(
+            choice(
+                SILVER_RUPEES,
+                place::DUNGEONS,
+                "Silver Rupees",
+                "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
+                SilverRupees::label,
+            ),
+            SilverRupees::Vanilla,
         ),
         toggle(
             BOSS_HEARTS,
@@ -734,12 +767,15 @@ fn enemy_defs() -> Vec<SettingDef> {
     let shuffled = || Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);
     // Not ready for players yet: the app shows them with developer tools.
     let mut defs = vec![
-        experimental(choice(
-            ENEMIES,
-            place::ENEMIES,
-            "Enemies",
-            "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
-            Enemies::label,
+        experimental(base(
+            choice(
+                ENEMIES,
+                place::ENEMIES,
+                "Shuffle Enemies",
+                "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
+                Enemies::label,
+            ),
+            Enemies::Vanilla,
         )),
         experimental(any_of(
             &[shuffled()],
@@ -776,12 +812,15 @@ fn enhancement_defs() -> Vec<SettingDef> {
     let both = (crate::ageless::toggles::TOGGLES.iter())
         .map(|t| toggle(t.id, place::BOTH_AGES, t.label, t.about));
     let mut defs = vec![
-        choice(
-            CHEST_SIZE,
-            place::COMFORT,
-            "Chest Size",
-            "All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change",
-            ChestSize::label,
+        base(
+            choice(
+                CHEST_SIZE,
+                place::COMFORT,
+                "Chest Size",
+                "All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change",
+                ChestSize::label,
+            ),
+            ChestSize::Vanilla,
         ),
         toggle(
             CHEST_LOOKS,
@@ -952,5 +991,46 @@ mod tests {
         );
         let vanilla = choice_id(Enemies::Vanilla);
         assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
+    }
+
+    /// The app draws a choice of two with a base pick as a switch, and a
+    /// choice of three side by side only without one: so a base pick is
+    /// one of the options, and the peers have none.
+    #[test]
+    fn a_base_pick_is_the_default_option_and_peers_have_none() {
+        for d in schema() {
+            let Kind::Choice {
+                default,
+                options,
+                off,
+                ..
+            } = &d.kind
+            else {
+                continue;
+            };
+            match off {
+                Some(pick) => {
+                    assert!(options.iter().any(|o| o.id == *pick), "{} has it", d.id);
+                    assert_eq!(pick, default, "{}: the base game is the default", d.id);
+                }
+                None => assert!(
+                    options.len() > 3 || [LOGIC, STARTING_AGE, ENEMY_ODDS].contains(&d.id.as_str()),
+                    "{} has {} options and no base pick",
+                    d.id,
+                    options.len()
+                ),
+            }
+        }
+        let switches = ["ganons-trials", "door-of-time", "beans", "enemies"];
+        for id in switches {
+            let def = schema()
+                .into_iter()
+                .find(|d| d.id == id)
+                .expect("a setting");
+            let Kind::Choice { options, off, .. } = def.kind else {
+                panic!("{id} is a choice");
+            };
+            assert!(options.len() == 2 && off.is_some(), "{id} is a switch");
+        }
     }
 }
