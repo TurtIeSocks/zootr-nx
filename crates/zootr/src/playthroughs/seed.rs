@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result, anyhow, bail, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 
 use super::{Kind, Playthrough, Runs, State, carry, find};
 use crate::config::Config;
@@ -196,13 +196,13 @@ fn gone(dir: &Path) -> Result<()> {
     }
 }
 
-/// `text` as a seed number, a new one when blank.
+/// `text` as a seed number, a new one when blank. A share code gives its
+/// seed: a run builds with its own draft, so the app puts the code's
+/// settings in it first.
 fn number(text: Option<&str>) -> Result<u64> {
     match text.map(str::trim) {
         None | Some("") => Ok(crate::generate::time_seed()),
-        Some(s) if crate::share::is_code(s) => {
-            bail!("A run builds with its own settings: give it a seed number")
-        }
+        Some(s) if crate::share::is_code(s) => Ok(crate::share::decode(s)?.seed),
         Some(s) => s.parse().map_err(|_| anyhow!("A seed is a whole number")),
     }
 }
@@ -245,6 +245,9 @@ mod tests {
         assert_eq!(build.extras.release, Some(Release::V111), "its target's");
         assert!(build.extras.no_randomizer_tab, "its draft's tab");
         assert!(runs.to_generate(&config, &id, Some("ZR2-AAAA")).is_err());
+        let code = crate::share::encode(7, &draft.settings, &Default::default());
+        let build = runs.to_generate(&config, &id, Some(&code)).unwrap();
+        assert_eq!(build.seed, 7, "a share code's seed");
         assert!(runs.to_generate(&config, &id, Some("five")).is_err());
         runs.get_mut(&id).unwrap().seed = Some("1".into());
         runs.to_generate(&config, &id, None).unwrap();

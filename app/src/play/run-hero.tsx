@@ -1,44 +1,142 @@
-import { Globe, TriangleAlert } from "lucide-react";
+import { Copy, Globe, Info, TriangleAlert } from "lucide-react";
 import type { RunRow } from "@/bindings";
 import { Callout, ErrorWords } from "@/components/callout";
+import { DriftReview } from "@/components/drift-review";
 import { InlineEdit } from "@/components/inline-edit";
 import { Meter } from "@/components/meter";
 import { SeedIcons } from "@/components/seed-icons";
+import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
-import { shuffled } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { count, dayOf, shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
-import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
-import { summaryParts } from "@/lib/settings";
-import { generateKey } from "@/play/generate";
+import { isPlaying, playedAgo, STATE_LABELS } from "@/lib/runs";
+import { useCopied } from "@/lib/use-copied";
 import { GenerateButton } from "@/play/generate-button";
 import { HookOffNote } from "@/play/hook-off-note";
 import { PlayButton } from "@/play/play-button";
 import { RescueNote } from "@/play/rescue-note";
+import { useRunDrift } from "@/play/run-drift";
+import { useRunSource } from "@/play/run-source";
+import { RunSteps } from "@/play/run-steps";
 import { ExtrasBadges } from "@/play/seed";
-import { SeedInput } from "@/play/seed-input";
 import { RunMenu } from "@/playthroughs/run-menu";
-import { useConfig } from "@/stores/config";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 
-/** Whether the run's card offers a seed to type: a standard run's seed is
- * made on the card, while it hasn't started. An Archipelago run builds from
- * its slot file. */
-const seeds = ({ run, state }: RunRow) =>
-  run.kind.type === "standard" && state !== "started";
-
-/** The actions the run's state offers: the seed box and Generate while it
- * has no seed, Generate Again beside Play once it has one, and Play alone
- * after its start. */
+/** The actions the run's state offers: Generate while it has no seed,
+ * Generate again beside Play once it has one, and Continue after its
+ * start. */
 function Actions({ row }: { row: RunRow }) {
+  if (row.state === "started") return <PlayButton row={row} label="Continue" />;
   return (
     <>
-      {seeds(row) && <SeedInput />}
-      {row.state !== "started" && (
-        <GenerateButton row={row} again={row.state === "ready"} />
-      )}
-      {row.state !== "new" && <PlayButton row={row} />}
+      <GenerateButton row={row} again={row.state === "ready"} />
+      {row.state === "ready" && <PlayButton row={row} />}
     </>
+  );
+}
+
+/** When run `row` was made: "Created today at 7:12 PM". */
+function created({ run }: RunRow) {
+  const time = new Date(run.created * 1000).toLocaleTimeString(undefined, {
+    timeStyle: "short",
+  });
+  return `Created ${dayOf(run.created)} at ${time}`;
+}
+
+/** The seed's share code as a chip that copies it on a click. */
+function ShareChip({ code }: { code: string }) {
+  const { copied, copy } = useCopied();
+  return (
+    <Tip tip={copied ? "Copied" : "Copy the share code"}>
+      <button
+        type="button"
+        aria-label="Copy the share code"
+        className="inline-flex h-6 max-w-[160px] cursor-pointer items-center gap-1.5 rounded-sm bg-surface-sunken px-2 font-mono text-[12px] text-ink-muted hover:text-ink"
+        onClick={() => void copy("share", code)}
+      >
+        <span className="truncate">{code}</span>
+        <Copy className="size-3 shrink-0 text-ink-faint" />
+      </button>
+    </Tip>
+  );
+}
+
+/** The line under the description: the target and when it was made, or
+ * once there's a seed, its glyphs and share code, then the target. The
+ * target's name already carries its version. */
+function Meta({ row }: { row: RunRow }) {
+  const { run, seed } = row;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
+      {seed ? (
+        <>
+          <SeedIcons icons={seed.icons} />
+          <ShareChip code={seed.share} />
+          <span>{run.target}</span>
+        </>
+      ) : (
+        <>
+          <span>{run.target}</span>
+          <span aria-hidden>·</span>
+          <span>{created(row)}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A ready run's settings changed since its seed: Play uses the seed as it
+ * is. Nothing shows while they match. */
+function DriftNote({ row }: { row: RunRow }) {
+  const drift = useRunDrift(row);
+  const n = drift.changes.length + drift.panes.length;
+  if (row.state !== "ready" || n === 0) return null;
+  return (
+    <div className="flex items-center gap-2.5 rounded-md bg-gold-soft py-2.5 pr-2.5 pl-3 text-[13px] text-gold-ink">
+      <Info className="size-4 shrink-0" />
+      <span className="flex-1">
+        <b className="font-semibold">{count(n, "setting")} changed</b> since
+        this seed. Play uses the seed as it is; generate again to use them.
+      </span>
+      <DriftReview drift={drift}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-gold-ink hover:bg-gold-ink/10 hover:text-gold-ink"
+        >
+          Review
+        </Button>
+      </DriftReview>
+    </div>
+  );
+}
+
+/** The hero's foot: the steps and, on the right, what's next for a run
+ * with no seed or how much its seed shuffled. A started run has none. */
+function Foot({ row }: { row: RunRow }) {
+  const { from } = useRunSource();
+  const { seed } = row;
+  if (row.state === "started") return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 border-line border-t pt-4">
+      <RunSteps
+        row={row}
+        from={
+          row.run.kind.type === "ap" ? "from its slot file" : `from ${from}`
+        }
+      />
+      {seed ? (
+        <Meter value={shuffled(seed).value} max={seed.chests}>
+          {shuffled(seed).text}
+        </Meter>
+      ) : (
+        <span className="text-[12.5px] text-ink-muted">
+          Settings stay open until you first play
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -67,24 +165,16 @@ function Notes({ row }: { row: RunRow }) {
   );
 }
 
-/** The run's card, at the top of its Play page: what it is, where it
+/** The run's hero, at the top of its Play page: what it is, where it
  * stands and what to do next. Its Play button's request fails under it. */
 export function RunHero({ row }: { row: RunRow }) {
-  const [schema] = useConfig.usePath("schema");
-  const [targets] = useConfig.usePath("config.targets");
   const [status] = useSeeds.usePath("status.targets");
   const { run, seed } = row;
-  const version = versionOf(row, targets);
-  const played = playedAgo(row);
+  const played = row.state === "started" ? playedAgo(row) : undefined;
   return (
     <RequestProvider>
-      {/* ⌘↵ generates from anywhere on the card, where a seed is typed. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: keys bubble up from its controls */}
-      <section
-        className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm"
-        onKeyDown={seeds(row) ? generateKey : undefined}
-      >
-        <div className="flex flex-wrap items-center gap-4">
+      <section className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
+        <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex h-5 items-center gap-2">
               <p className="type-overline">
@@ -114,31 +204,18 @@ export function RunHero({ row }: { row: RunRow }) {
               label="Description"
               empty="Add a description"
               value={run.note ?? ""}
-              className="mt-1 text-[13px] text-ink-muted"
+              className="mt-1 max-w-[60ch] text-[14px] text-ink-muted leading-5"
               onSave={(note) => updateRun(run.id, run.name, note, run.target)}
             />
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
-              <span>{[run.target, version].filter(Boolean).join(" ")}</span>
-              {seed && <SeedIcons icons={seed.icons} />}
-            </div>
+            <Meta row={row} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Actions row={row} />
             <RunMenu row={row} moves />
           </div>
         </div>
-        {seed && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-line border-t pt-4">
-            <div className="flex flex-wrap gap-1.5">
-              {summaryParts(schema, seed.settings).map((s) => (
-                <Badge key={s}>{s}</Badge>
-              ))}
-            </div>
-            <Meter value={shuffled(seed).value} max={seed.chests}>
-              {shuffled(seed).text}
-            </Meter>
-          </div>
-        )}
+        <DriftNote row={row} />
+        <Foot row={row} />
         <Notes row={row} />
       </section>
     </RequestProvider>

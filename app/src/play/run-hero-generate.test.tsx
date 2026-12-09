@@ -1,6 +1,5 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import {
-  act,
   cleanup,
   fireEvent,
   screen,
@@ -11,7 +10,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
-import { useUi } from "@/stores/ui";
 import { runRow, summary } from "@/test/fixtures";
 import { showRun, TARGET } from "@/test/run-play";
 
@@ -23,7 +21,6 @@ vi.mock("@/stores/ap", async (importOriginal) => ({
 
 beforeEach(() => {
   mockIPC(() => {});
-  useUi.setPath("newSeed.seed", "");
 });
 afterEach(() => {
   cleanup();
@@ -48,102 +45,108 @@ const hero = () =>
     screen.getByRole("heading", { name: "FakeRun" }).closest("section") ??
       document.body,
   );
-const seedBox = () => hero().queryByRole("textbox", { name: "Seed" });
-const names = () =>
-  hero()
-    .getAllByRole("button")
-    .map((b) => b.getAttribute("aria-label") ?? b.textContent);
 
 const spyGenerate = () =>
   vi
     .spyOn(commands, "runGenerate")
     .mockResolvedValue({ status: "error", error: "FakeStop" });
 
-test("a new run's card has the seed box and Generate, and no Play", () => {
-  showRun(run("new"));
-  expect(seedBox()).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
-  expect(hero().queryByRole("button", { name: "Play" })).toBeNull();
-});
-
-test("a ready run's card has the seed box, Generate Again and Play", () => {
-  showRun(run("ready"));
-  expect(seedBox()).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Generate Again" })).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
-  expect(names().indexOf("Play")).toBeGreaterThan(
-    names().indexOf("Generate Again"),
+/** Picks `item` from Generate's menu, and gives the dialog it opens. */
+async function pick(item: string) {
+  fireEvent.keyDown(
+    hero().getByRole("button", { name: "More ways to generate" }),
+    { key: "Enter" },
   );
-});
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+  return within(await screen.findByRole("dialog"));
+}
 
-test("a started run's card has Play alone", () => {
-  showRun(run("started"));
-  expect(seedBox()).toBeNull();
-  expect(hero().queryByRole("button", { name: /Generate/ })).toBeNull();
-  expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
-});
-
-test("an Archipelago run has no seed to type", () => {
-  showRun(run("new", { kind: { type: "ap", file: "/f.apznx" } }));
-  expect(seedBox()).toBeNull();
-  expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
-});
-
-test("the seed typed on the card keeps digits only, and Generate sends it", async () => {
+test("Generate makes a random seed: the hero has no seed box", async () => {
   const generate = spyGenerate();
   showRun(run("new"));
-  fireEvent.change(seedBox() as HTMLElement, { target: { value: "12ab3" } });
-  expect((seedBox() as HTMLInputElement).value).toBe("123");
+  expect(hero().queryByRole("textbox")).toBeNull();
   fireEvent.click(hero().getByRole("button", { name: "Generate" }));
-  await waitFor(() =>
-    expect(generate).toHaveBeenCalledWith("fake-run", "123", expect.anything()),
-  );
-});
-
-test("the dice roll a seed into the card's box", () => {
-  showRun(run("new"));
-  fireEvent.click(hero().getByRole("button", { name: /Roll/ }));
-  expect((seedBox() as HTMLInputElement).value).toMatch(/^\d+$/);
-});
-
-test("Generate Again sends the typed seed on a ready run", async () => {
-  const generate = spyGenerate();
-  showRun(run("ready"));
-  fireEvent.change(seedBox() as HTMLElement, { target: { value: "7" } });
-  fireEvent.click(hero().getByRole("button", { name: "Generate Again" }));
-  await waitFor(() =>
-    expect(generate).toHaveBeenCalledWith("fake-run", "7", expect.anything()),
-  );
-});
-
-test("⌘↵ in the seed box generates, and Enter alone does not", async () => {
-  const generate = spyGenerate();
-  showRun(run("new"));
-  fireEvent.keyDown(seedBox() as HTMLElement, { key: "Enter" });
-  expect(generate).not.toHaveBeenCalled();
-  fireEvent.keyDown(seedBox() as HTMLElement, { key: "Enter", metaKey: true });
   await waitFor(() =>
     expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
   );
 });
 
-test("⌘↵ on a started run generates nothing", async () => {
+test("Generate with a seed… keeps digits only, and sends them", async () => {
   const generate = spyGenerate();
-  showRun(run("started"));
-  fireEvent.keyDown(hero().getByRole("button", { name: "Play" }), {
-    key: "Enter",
-    metaKey: true,
-  });
-  await act(async () => {});
-  expect(generate).not.toHaveBeenCalled();
-  expect(useSeeds.getState().busy).toBe(false);
+  showRun(run("new"));
+  const dialog = await pick("Generate with a seed…");
+  const box = dialog.getByRole("textbox", { name: "Seed" }) as HTMLInputElement;
+  const go = dialog.getByRole("button", { name: "Generate" });
+  expect(go.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(box, { target: { value: "12ab3" } });
+  expect(box.value).toBe("123");
+  fireEvent.click(go);
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith("fake-run", "123", expect.anything()),
+  );
 });
 
-test("the step list counts as on screen only while the Build folder shows, so the toasts follow", () => {
+test("the dice roll a seed into the dialog's box", async () => {
+  showRun(run("new"));
+  const dialog = await pick("Generate with a seed…");
+  fireEvent.click(dialog.getByRole("button", { name: /Roll/ }));
+  expect(
+    (dialog.getByRole("textbox", { name: "Seed" }) as HTMLInputElement).value,
+  ).toMatch(/^\d+$/);
+});
+
+test("Paste a share code… puts its settings in the run, then generates from it", async () => {
+  const generate = spyGenerate();
+  const read = vi.spyOn(commands, "shareSettings").mockResolvedValue({
+    status: "ok",
+    data: { settings: { x: true }, pins: 0, test: {} as never },
+  });
+  const { saveDraft } = showRun(run("new"));
+  const dialog = await pick("Paste a share code…");
+  const go = dialog.getByRole("button", { name: "Generate" });
+  const box = dialog.getByRole("textbox", { name: "Share code" });
+  fireEvent.change(box, { target: { value: "42" } });
+  expect(go.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(box, { target: { value: " ZR2-FAKE " } });
+  fireEvent.click(go);
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith(
+      "fake-run",
+      "ZR2-FAKE",
+      expect.anything(),
+    ),
+  );
+  expect(read).toHaveBeenCalledWith("ZR2-FAKE");
+  expect(saveDraft).toHaveBeenCalledWith(
+    "fake-run",
+    expect.objectContaining({ settings: { x: true } }),
+  );
+});
+
+test("a ready run's Generate again has no menu, and makes a random seed", async () => {
+  const generate = spyGenerate();
+  showRun(run("ready"));
+  expect(
+    hero().queryByRole("button", { name: "More ways to generate" }),
+  ).toBeNull();
+  fireEvent.click(hero().getByRole("button", { name: "Generate again" }));
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
+  );
+});
+
+test("an Archipelago run generates from its file, with no menu", () => {
+  showRun(run("new", { kind: { type: "ap", file: "/f.apznx" } }));
+  expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
+  expect(
+    hero().queryByRole("button", { name: "More ways to generate" }),
+  ).toBeNull();
+});
+
+test("the step list counts as on screen before the start, so the toasts follow", () => {
   showRun(run("new"));
   expect(useSeeds.getState().listed.standard).toBe(1);
-  fireEvent.mouseDown(screen.getByRole("tab", { name: /^Favorites/ }));
+  cleanup();
+  showRun(run("started"));
   expect(useSeeds.getState().listed.standard).toBe(0);
-  // Generate stays on the card, whichever folder is open.
-  expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
 });

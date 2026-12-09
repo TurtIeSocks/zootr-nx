@@ -58,25 +58,130 @@ const hero = () =>
       document.body,
   );
 
-test("a new run offers Generate, and no Play", () => {
-  showRun(run("new"));
+/** The steps in the hero's foot, each as its name and state. */
+const steps = () =>
+  within(hero().getByRole("list", { name: "Steps" }))
+    .getAllByRole("listitem")
+    .filter((li) => li.dataset.state)
+    .map((li) => `${li.dataset.state} ${li.textContent}`);
+
+test("a new run offers Generate with its menu, and the Generate step is now", async () => {
+  showRun(run("new", { created: NOW }));
   expect(hero().getByText("Not generated yet")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: "Play" })).toBeNull();
+  expect(hero().queryByRole("textbox", { name: "Seed" })).toBeNull();
+  expect(hero().getByText(/^Created today at /)).toBeTruthy();
+  expect(steps()).toEqual([
+    "done Settingsfrom your defaults",
+    "now 2Generate",
+    "next 3Play",
+  ]);
+  expect(
+    hero().getByText("Settings stay open until you first play"),
+  ).toBeTruthy();
+  fireEvent.keyDown(button("More ways to generate"), { key: "Enter" });
+  const items = (await screen.findAllByRole("menuitem")).map(
+    (i) => i.textContent,
+  );
+  expect(items).toEqual(["Generate with a seed…", "Paste a share code…"]);
 });
 
-test("a ready run offers Play, with Generate Again beside it", () => {
+test("a ready run offers Generate again then Play, with the share code and the checks shuffled", () => {
   showRun(run("ready"));
   expect(hero().getByText("Ready to play")).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Generate Again" })).toBeTruthy();
+  const names = hero()
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+  expect(names.indexOf("Play")).toBeGreaterThan(
+    names.indexOf("Generate again"),
+  );
+  expect(
+    hero().queryByRole("button", { name: "More ways to generate" }),
+  ).toBeNull();
+  expect(
+    hero().getByRole("button", { name: "Copy the share code" }),
+  ).toBeTruthy();
+  expect(steps()).toEqual([
+    "done Settings",
+    expect.stringMatching(/^done Generate/),
+    "now 3Play",
+  ]);
+  expect(hero().getByText("80 of 100 checks changed")).toBeTruthy();
 });
 
-test("a started run offers Play alone, and says when it was played", () => {
+test("a started run offers Continue alone, says when it was played, and has no steps", () => {
   showRun(run("started", { played: NOW - 2 * 3600 }));
   expect(hero().getByText("In progress · played 2h ago")).toBeTruthy();
-  expect(hero().getByRole("button", { name: "Play" })).toBeTruthy();
+  expect(hero().getByRole("button", { name: "Continue" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: /Generate/ })).toBeNull();
+  expect(hero().queryByRole("list", { name: "Steps" })).toBeNull();
+});
+
+test("the gold note shows only on a ready run with settings changed since its seed", () => {
+  const seed = summary({ id: 4, settings: {} });
+  const note = () => hero().queryByText(/since this seed/);
+  showRun(run("ready", {}, seed));
+  expect(note()).toBeNull();
+  cleanup();
+  showRun(run("ready", {}, seed), { draft: { settings: { x: true } } });
+  expect(note()?.textContent).toBe(
+    "1 setting changed since this seed. Play uses the seed as it is; generate again to use them.",
+  );
+  expect(hero().getByRole("button", { name: "Review" })).toBeTruthy();
+  cleanup();
+  // No seed, nothing to have changed since.
+  showRun(run("new"), { draft: { settings: { x: true } } });
+  expect(note()).toBeNull();
+});
+
+test("the first Play with changes pending asks once: Play anyway launches", async () => {
+  const launch = vi
+    .spyOn(commands, "runLaunch")
+    .mockResolvedValue({ status: "ok", data: run("started").run });
+  showRun(run("ready", {}, summary({ id: 4, settings: {} })), {
+    draft: { settings: { x: true } },
+  });
+  fireEvent.click(hero().getByRole("button", { name: "Play" }));
+  const dialog = await screen.findByRole("dialog", { name: "Play this seed?" });
+  expect(
+    within(dialog).getByText(
+      "1 change won't be in it, and settings lock once you start",
+    ),
+  ).toBeTruthy();
+  expect(launch).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Play anyway" }));
+  await waitFor(() => expect(launch).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Generate again first, from the question, generates instead of playing", async () => {
+  const launch = vi.spyOn(commands, "runLaunch");
+  const generate = vi
+    .spyOn(commands, "runGenerate")
+    .mockResolvedValue({ status: "error", error: "FakeStop" });
+  showRun(run("ready", {}, summary({ id: 4, settings: {} })), {
+    draft: { settings: { x: true } },
+  });
+  fireEvent.click(hero().getByRole("button", { name: "Play" }));
+  const dialog = await screen.findByRole("dialog", { name: "Play this seed?" });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Generate again first" }),
+  );
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
+  );
+  expect(launch).not.toHaveBeenCalled();
+});
+
+test("a ready run with nothing changed plays at once", async () => {
+  const launch = vi
+    .spyOn(commands, "runLaunch")
+    .mockResolvedValue({ status: "ok", data: run("started").run });
+  showRun(run("ready", {}, summary({ id: 4, settings: {} })));
+  fireEvent.click(hero().getByRole("button", { name: "Play" }));
+  await waitFor(() => expect(launch).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("Generate makes the run's seed, and Play launches the run", async () => {
@@ -100,10 +205,10 @@ test("Generate makes the run's seed, and Play launches the run", async () => {
   );
 });
 
-test("the card names the description, the target and its version, and the kind", () => {
+test("the card names the description, the target once, and the kind", () => {
   showRun(run("ready", { note: "Tuesday run" }));
   expect(hero().getByText("Tuesday run")).toBeTruthy();
-  expect(hero().getByText("Emu 1.1.1")).toBeTruthy();
+  expect(hero().getByText("Emu")).toBeTruthy();
   expect(hero().queryByText("Archipelago")).toBeNull();
   cleanup();
   showRun(run("new", { kind: { type: "ap", file: "/f.apznx" } }));

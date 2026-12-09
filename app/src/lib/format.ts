@@ -64,6 +64,14 @@ export function tickedAt(seconds: number, now = new Date()): string {
   return at.toLocaleTimeString(undefined, { timeStyle: "short" });
 }
 
+/** A day in words: "today", else its date, as a run's hero says it: "today", else its date. */
+export function dayOf(seconds: number, now = new Date()): string {
+  const at = new Date(seconds * 1000);
+  return at.toDateString() === now.toDateString()
+    ? "today"
+    : at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 /** How long before `now` a time in milliseconds was: "just now", "3m ago",
  * "2h ago", "4d ago". */
 export function ago(ms: number, now = Date.now()): string {

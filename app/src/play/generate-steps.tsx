@@ -21,16 +21,25 @@ function hint(row: StepRow) {
   }
 }
 
+/** Props for {@link GenerateSteps}. */
+interface GenerateStepsProps {
+  /** Lists a slot's run (Archipelago's folder) rather than a seed's. */
+  ap?: boolean;
+  /** Says how long a finished run took. A run's hero says it in its
+   * Generate step instead. */
+  done?: boolean;
+}
+
 /** The running or last generate run's steps, in the folder that started
  * it: Archipelago for a slot (`ap`), Standard for the rest. Why the last
  * job failed shows right under them. */
-export function GenerateSteps({ ap = false }: { ap?: boolean }) {
+export function GenerateSteps({ ap = false, done = true }: GenerateStepsProps) {
   const [failure] = useSeeds.usePath("steps.failure");
   const [runAp] = useSeeds.usePath("steps.ap");
   useListed(ap);
   return (
     <>
-      <StepList ap={ap} />
+      <StepList ap={ap} done={done} />
       {!ap && <ModNotes />}
       <InlineError error={!!runAp === ap ? failure : undefined} />
     </>
@@ -86,7 +95,7 @@ function Note({ note }: { note: ModNote }) {
 }
 
 /** The run's steps, or nothing before one ran in this folder. */
-function StepList({ ap }: { ap: boolean }) {
+function StepList({ ap, done }: { ap: boolean; done: boolean }) {
   const [steps] = useSeeds.usePath("steps");
   const [generating] = useSeeds.usePath("generating");
   // A rebuild's run has no log of its own.
@@ -96,6 +105,7 @@ function StepList({ ap }: { ap: boolean }) {
   if (!steps || (!steps.rows.length && !generating)) return null;
   if (!!steps.ap !== ap) return null;
   if (steps.end?.kind === "done" && !open) {
+    if (!done) return null;
     return (
       <div className="flex items-center gap-2 text-[13px] text-ink-muted">
         <Check className="size-3.5 text-primary-ink" />

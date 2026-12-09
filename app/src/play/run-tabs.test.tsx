@@ -11,7 +11,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
-import { useUi } from "@/stores/ui";
 import { runRow, summary, toggleDef } from "@/test/fixtures";
 import { showRun, TARGET } from "@/test/run-play";
 
@@ -36,45 +35,6 @@ const run = (
 const button = (name: string | RegExp) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 const tab = (name: RegExp) => screen.queryByRole("tab", { name });
-
-test("before its start a run has the Build and Favorites folders", () => {
-  showRun(run("new"));
-  expect(tab(/^Build/)).toBeTruthy();
-  expect(tab(/^Favorites/)).toBeTruthy();
-  expect(screen.getByText("New Seed")).toBeTruthy();
-  expect(screen.queryByText("Built With")).toBeNull();
-});
-
-test("Favorites lists the saved ones, and its tab counts them", () => {
-  showRun(run("ready"), {
-    config: {
-      favorites: [
-        {
-          name: "FakeFavorite",
-          time: 1,
-          settings: {},
-          place: {},
-          colors: {},
-          audio: {},
-        },
-      ],
-    },
-  });
-  expect(tab(/^Favorites/)?.textContent).toContain("1");
-  fireEvent.mouseDown(tab(/^Favorites/) as HTMLElement);
-  expect(screen.getByText("FakeFavorite")).toBeTruthy();
-});
-
-test("the Build folder has no Generate button or seed box: the card has them", () => {
-  showRun(run("ready"));
-  const folder = within(screen.getByRole("tabpanel"));
-  expect(folder.queryByRole("button", { name: /Generate/ })).toBeNull();
-  expect(folder.queryByRole("textbox", { name: "Seed" })).toBeNull();
-  expect(
-    screen.getAllByRole("button", { name: "Generate Again" }),
-  ).toHaveLength(1);
-  expect(screen.getAllByRole("textbox", { name: "Seed" })).toHaveLength(1);
-});
 
 test("a started run has Built With alone, with Save to Favorites after it", () => {
   showRun(run("started"));
@@ -159,17 +119,6 @@ test("searching Built With opens the tiles that match, and hides the rest", () =
   expect(screen.queryByRole("button", { name: /^h/ })).toBeNull();
 });
 
-test("a run before its start links its tiles to their settings pages", () => {
-  showRun(run("ready"));
-  act(() => useConfig.setPath("groups", [{ name: "g" }]));
-  fireEvent.click(screen.getByRole("button", { name: /^g/ }));
-  expect(useRoute.getState()).toMatchObject({
-    tab: "Settings",
-    section: "g",
-    run: "fake-run",
-  });
-});
-
 test("Built With has the Plando and Mods tiles, and the Randomizer tab's chip", () => {
   showRun(run("started"), {
     draft: {
@@ -189,12 +138,6 @@ test("Built With has the Plando and Mods tiles, and the Randomizer tab's chip", 
   expect(within(mods).getByText(/Randomizer Tab/)).toBeTruthy();
 });
 
-test("a run before its start has no Mods tile", () => {
-  showRun(run("new"));
-  expect(screen.queryByRole("button", { name: /^Mods/ })).toBeNull();
-  expect(screen.getByRole("button", { name: /^Plando/ })).toBeTruthy();
-});
-
 test("a started run's Reroll asks twice, then rerolls the run", async () => {
   const reroll = vi
     .spyOn(commands, "runReroll")
@@ -212,41 +155,4 @@ test("a started run's Reroll asks twice, then rerolls the run", async () => {
 test("a run that hasn't started has no Reroll", () => {
   showRun(run("ready"));
   expect(screen.queryByRole("button", { name: "Reroll" })).toBeNull();
-});
-
-test("the folder open is kept per page, and Favorites stays after a run starts", () => {
-  showRun(run("ready"));
-  fireEvent.mouseDown(tab(/^Favorites/) as HTMLElement);
-  expect(useUi.getState().play.tab).toBe("favorites");
-  cleanup();
-  showRun(run("started"));
-  expect(tab(/^Built With/)).toBeTruthy();
-});
-
-test("using a favorite sets the run's draft, not the defaults'", async () => {
-  const { saveDraft, setConfig } = showRun(run("new"), {
-    config: {
-      favorites: [
-        {
-          name: "FakeFavorite",
-          time: 1,
-          settings: { x: true },
-          place: {},
-          colors: {},
-          audio: {},
-        },
-      ],
-    },
-  });
-  fireEvent.mouseDown(tab(/^Favorites/) as HTMLElement);
-  fireEvent.click(
-    within(screen.getByRole("list", { name: "Your favorites" })).getByRole(
-      "button",
-      { name: "Use settings" },
-    ),
-  );
-  await waitFor(() => expect(saveDraft).toHaveBeenCalled());
-  expect(saveDraft.mock.lastCall?.[0]).toBe("fake-run");
-  expect(saveDraft.mock.lastCall?.[1]).toMatchObject({ settings: { x: true } });
-  expect(setConfig).not.toHaveBeenCalled();
 });
