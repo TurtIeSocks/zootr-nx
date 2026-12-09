@@ -190,6 +190,17 @@ pub struct Row {
     pub got: Option<Got>,
 }
 
+/// The Treasure Chest Game's final prize chest, in the Market.
+const CHEST_GAME_PRIZE: u64 = 16881481538337649070;
+
+/// The Bool a minigame prize's own opened flag never sets, which its
+/// clear flag does: the chest game's prize chest stays unopened to its
+/// flag, and the win's last event sets the game's clear flag.
+fn prize_flag(hash: u64) -> Option<String> {
+    (hash == CHEST_GAME_PRIZE)
+        .then(|| crate::known::flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR.to_string())
+}
+
 impl Tracker {
     /// Spots with no known flag are left out, never checked.
     pub fn new(gd: &GameData, spots: &[Spot]) -> Result<Self> {
@@ -208,6 +219,7 @@ impl Tracker {
                 .or_else(|| goron_pot::flag_at(spot.hash))
                 .or_else(|| crate::carpenters::keys::got(&spot.vanilla, &spot.item))
                 .or_else(|| picked::flag_at(spot))
+                .or_else(|| prize_flag(spot.hash))
                 .or_else(|| keys::loose_taken(spot.hash).map(str::to_owned))
                 .or_else(|| trap_chests::opened_at(spot.hash))
                 .or_else(|| crate::dream::flag_at(spot.hash));
@@ -521,6 +533,19 @@ mod tests {
         (10831981390482426294, 0x316d8a20),
         (9725242744547055868, 0xf870d00b),
     ];
+
+    #[test]
+    fn the_chest_games_prize_ticks_by_the_games_clear_flag() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE), spot(1)]).unwrap();
+        let clear = crate::known::flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
+        assert_eq!(
+            t.flags.get(&CHEST_GAME_PRIZE),
+            Some(&Flag::Bool(murmur3(clear.get().as_bytes())))
+        );
+        assert!(!t.flags.contains_key(&1));
+    }
 
     fn spot(hash: u64) -> Spot {
         Spot {
