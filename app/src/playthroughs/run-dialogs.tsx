@@ -8,7 +8,6 @@ import { RequestError } from "@/components/request-error";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { versionOf } from "@/lib/runs";
-import { NameDialog } from "@/play/label-dialog";
 import { useConfig } from "@/stores/config";
 import { deleteRun, updateRun } from "@/stores/runs";
 
@@ -17,22 +16,6 @@ interface RunDialogProps {
   row: RunRow;
   open: boolean;
   onClose: () => void;
-}
-
-/** Renames a run and sets its description. */
-export function RenameDialog({ row, open, onClose }: RunDialogProps) {
-  const { id, name, note, target } = row.run;
-  return (
-    <NameDialog
-      open={open}
-      onClose={onClose}
-      heading="Rename Playthrough"
-      description={`${name} on ${target}`}
-      formKey={id}
-      label={{ name, note }}
-      onSave={({ name, note }) => updateRun(id, name ?? "", note ?? "", target)}
-    />
-  );
 }
 
 /** The button that deletes the run, on its second click. */

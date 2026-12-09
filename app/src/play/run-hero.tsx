@@ -1,6 +1,7 @@
 import { Globe, TriangleAlert } from "lucide-react";
 import type { RunRow } from "@/bindings";
 import { Callout, ErrorWords } from "@/components/callout";
+import { InlineEdit } from "@/components/inline-edit";
 import { Meter } from "@/components/meter";
 import { SeedIcons } from "@/components/seed-icons";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import { RescueNote } from "@/play/rescue-note";
 import { ExtrasBadges } from "@/play/seed";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { useConfig } from "@/stores/config";
+import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 
 /** The actions the run's state offers: Generate while it has no seed, Play
@@ -81,12 +83,24 @@ export function RunHero({ row }: { row: RunRow }) {
               {seed && <ExtrasBadges entry={seed} />}
               {isPlaying(row, status) && <Badge variant="green">Playing</Badge>}
             </div>
-            <h2 className="type-display-lg mt-1.5 truncate">{run.name}</h2>
-            {run.note && (
-              <p className="mt-1 whitespace-pre-line text-[13px] text-ink-muted">
-                {run.note}
-              </p>
-            )}
+            <InlineEdit
+              as="h2"
+              label="Name"
+              required
+              value={run.name}
+              className="type-display-lg mt-1.5"
+              onSave={(name) =>
+                updateRun(run.id, name, run.note ?? "", run.target)
+              }
+            />
+            <InlineEdit
+              multiline
+              label="Description"
+              empty="Add a description"
+              value={run.note ?? ""}
+              className="mt-1 text-[13px] text-ink-muted"
+              onSave={(note) => updateRun(run.id, run.name, note, run.target)}
+            />
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
               <span>{[run.target, version].filter(Boolean).join(" ")}</span>
               {seed && <SeedIcons icons={seed.icons} />}

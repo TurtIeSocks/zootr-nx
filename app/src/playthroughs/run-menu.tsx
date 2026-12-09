@@ -8,11 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  DeleteDialog,
-  RenameDialog,
-  TargetDialog,
-} from "@/playthroughs/run-dialogs";
+import { DeleteDialog, TargetDialog } from "@/playthroughs/run-dialogs";
 
 /** Props for {@link RunMenu}. */
 interface RunMenuProps {
@@ -23,10 +19,10 @@ interface RunMenuProps {
   moves?: boolean;
 }
 
-/** A run's menu: Rename, Change Target when it moves, and Delete, each in a
- * dialog of its own. */
+/** A run's menu: Change Target when it moves, and Delete, each in a dialog of
+ * its own. */
 export function RunMenu({ row, className, moves = false }: RunMenuProps) {
-  const [dialog, setDialog] = useState<"rename" | "target" | "delete">();
+  const [dialog, setDialog] = useState<"target" | "delete">();
   const close = () => setDialog(undefined);
   return (
     <>
@@ -42,9 +38,6 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDialog("rename")}>
-            Rename
-          </DropdownMenuItem>
           {moves && (
             <DropdownMenuItem onSelect={() => setDialog("target")}>
               Change Target
@@ -55,7 +48,6 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <RenameDialog row={row} open={dialog === "rename"} onClose={close} />
       {moves && (
         <TargetDialog row={row} open={dialog === "target"} onClose={close} />
       )}

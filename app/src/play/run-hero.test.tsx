@@ -100,7 +100,7 @@ test("Generate makes the run's seed, and Play launches the run", async () => {
   );
 });
 
-test("the card names the note, the target and its version, and the kind", () => {
+test("the card names the description, the target and its version, and the kind", () => {
   showRun(run("ready", { note: "Tuesday run" }));
   expect(hero().getByText("Tuesday run")).toBeTruthy();
   expect(hero().getByText("Emu 1.1.1")).toBeTruthy();
@@ -193,13 +193,13 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("the menu offers Rename, Change Target and Delete", async () => {
+test("the menu offers Change Target and Delete", async () => {
   showRun(run("ready"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const items = (await screen.findAllByRole("menuitem")).map(
     (i) => i.textContent,
   );
-  expect(items).toEqual(["Rename", "Change Target", "Delete"]);
+  expect(items).toEqual(["Change Target", "Delete"]);
 });
 
 test("Change Target moves the run to another target", async () => {
