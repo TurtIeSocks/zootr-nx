@@ -15,15 +15,13 @@ use anyhow::{Context, Result, bail};
 mod adopt;
 mod moves;
 mod stranded;
+mod unowned;
 
 use super::loans::{Loan, Loans};
 use super::{Playthrough, Runs, find, now};
 use crate::config::{Config, Target};
 use crate::history::History;
 use crate::kept;
-
-/// Where a folder's save no run holds goes, in the runs' folder.
-const UNOWNED: &str = ".unowned";
 
 /// The run a loan names once its run moved to another target, or its
 /// folder is no longer its target's: none, as for a deleted run. The next
@@ -119,8 +117,9 @@ impl Runs {
     /// The app-start check, for every swap target whose game isn't
     /// running: a folder no loan names takes the run it holds
     /// ([`Runs::adopted`]), one written since its last copy back is copied
-    /// back, and one cut off part-way is set aside and filled again. Each
-    /// target is tried, and the first failure is given.
+    /// back, and one cut off part-way is set aside and filled again. Then
+    /// old set-aside saves are pruned ([`Runs::prune_unowned`]). Each step
+    /// is tried, and the first failure is given.
     pub fn reconcile(
         &mut self,
         config: &Config,
@@ -144,6 +143,10 @@ impl Runs {
             }
         }
         if let Err(e) = self.strays(config) {
+            log::warn!("{e:#}");
+            failed.get_or_insert(e);
+        }
+        if let Err(e) = self.prune_unowned() {
             log::warn!("{e:#}");
             failed.get_or_insert(e);
         }
@@ -373,34 +376,6 @@ impl Runs {
         loans.copied(id, at);
         loans.save()
     }
-
-    /// Copies `folder`'s save, which no run holds, to `.unowned`. Gives
-    /// where, or none when the folder holds no save.
-    fn set_aside(&self, target: &Target, folder: &Path) -> Result<Option<PathBuf>> {
-        if !holds_save(folder) {
-            return Ok(None);
-        }
-        let name: String = (target.name.chars())
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-            .collect();
-        let (dir, at) = (self.dir.join(UNOWNED), now());
-        let to = (0..)
-            .map(|n| match n {
-                0 => dir.join(format!("{name}-{at}")),
-                n => dir.join(format!("{name}-{at}-{n}")),
-            })
-            .find(|p| !p.exists())
-            .expect("some name is free");
-        std::fs::create_dir_all(&dir).with_context(|| format!("making {}", dir.display()))?;
-        kept::replace(folder, &to)
-            .with_context(|| format!("setting {}'s save aside", folder.display()))?;
-        log::info!(
-            "{}'s save folder held no run's save: kept in {}",
-            target.name,
-            to.display()
-        );
-        Ok(Some(to))
-    }
 }
 
 /// A run's own save folder, in its folder.
@@ -563,7 +538,7 @@ pub(super) mod tests {
 
     /// The saves set aside in `.unowned`, by their slot's text.
     pub(in crate::playthroughs) fn unowned(runs: &Runs) -> Vec<Option<String>> {
-        let Ok(dir) = std::fs::read_dir(runs.dir.join(super::UNOWNED)) else {
+        let Ok(dir) = std::fs::read_dir(runs.dir.join(super::unowned::UNOWNED)) else {
             return vec![];
         };
         let mut all: Vec<_> = (dir.flatten())
