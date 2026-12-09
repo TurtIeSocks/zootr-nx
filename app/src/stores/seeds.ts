@@ -79,9 +79,6 @@ interface Seeds {
   /** Why the last status and history read failed, until one works. Shown
    * only where nothing else can be: the load. A failed action is a toast. */
   pollError?: string;
-  /** How many step lists are on screen, for an Archipelago slot's and for
-   * the rest. A run's progress toasts while none of its kind shows. */
-  listed: { ap: number; standard: number };
   /** Why nothing can be installed right now, or "" when something can. */
   blocked: string;
   /** Why no seed can be built right now, even for History alone. */
@@ -92,6 +89,9 @@ interface Seeds {
   steps: Steps | null;
   /** A seed is being generated, so it can be stopped. */
   generating: boolean;
+  /** Whose step lists are on screen: a run's id, or "" for a list of no
+   * run's (a target's rebuild). A run toasts while its own isn't. */
+  listed: string[];
   /** Stop was pressed and the run hasn't ended yet. */
   stopping: boolean;
   /** The target `steps` rebuilt, or null when they generated a seed. */
@@ -110,10 +110,10 @@ export const useSeeds = create<Seeds>()(
       status: { game: false, targets: [] },
       history: { installed: null, entries: [], ap_refresh: false },
       busy: false,
-      listed: { ap: 0, standard: 0 },
       blocked: "",
       unbuildable: "",
       running: false,
+      listed: [],
       steps: null,
       generating: false,
       stopping: false,
@@ -206,9 +206,14 @@ let lastFailure: string | undefined;
 /** Failures a step list on screen already says, so they aren't toasted. */
 const listedFailures = new WeakSet<object>();
 
-/** Whether a step list of a run's kind is on screen. */
-export const isListed = (ap: boolean) =>
-  useSeeds.getState().listed[ap ? "ap" : "standard"] > 0;
+/** Whose steps `steps` are, as a step list on screen lists them. */
+export const stepsOf = (steps: Steps) => steps.of?.run ?? "";
+
+/** Whether the running or last run's own step list is on screen. */
+export function isListed() {
+  const { steps, listed } = useSeeds.getState();
+  return !!steps && listed.includes(stepsOf(steps));
+}
 
 /** Runs a write, then reads what it changed. Says whether the write
  * worked. A failure is a toast, unless the run's step list is on screen or
@@ -295,7 +300,7 @@ export async function stepping(
       text.startsWith("Stopped");
     if (!stopped) {
       useSeeds.setPath("steps.failure", text);
-      if (isListed(!!ap) && typeof e === "object" && e) listedFailures.add(e);
+      if (isListed() && typeof e === "object" && e) listedFailures.add(e);
       throw e;
     }
     useSeeds.setPath("steps.stopped", text);
@@ -306,9 +311,10 @@ export async function stepping(
   }
 }
 
-/** The steps of a run that builds a seed and installs it: every step up to
- * installing. */
-const installed = () => STEPS.findIndex((s) => s.step === "installing") + 1;
+/** The steps of a run that builds a seed and installs it, or installs one
+ * again: every step up to installing. */
+export const installed = () =>
+  STEPS.findIndex((s) => s.step === "installing") + 1;
 
 /** Generates a seed and installs it, or with `install` false only adds it
  * to History. `seed` is typed in, or null for random. */

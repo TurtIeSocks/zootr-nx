@@ -2,6 +2,7 @@ import { CircleAlert, type LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { errorParts } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { reportBug } from "@/stores/report";
 
 const TONES = {
   neutral: "bg-surface-sunken [&>svg]:text-ink-muted",
@@ -89,11 +90,13 @@ export function ErrorWords({ text, lead }: ErrorWordsProps) {
 interface InlineErrorProps {
   error?: string;
   className?: string;
+  /** Offers Report a bug, as a failure's toast would. */
+  report?: boolean;
 }
 
 /** What failed, under the control that failed. Nothing when there's no
  * error. */
-export function InlineError({ error, className }: InlineErrorProps) {
+export function InlineError({ error, className, report }: InlineErrorProps) {
   if (!error) return null;
   return (
     <div
@@ -104,6 +107,15 @@ export function InlineError({ error, className }: InlineErrorProps) {
         text={error}
         lead={<CircleAlert className="size-3.5 shrink-0" />}
       />
+      {report && (
+        <button
+          type="button"
+          className="mt-1 cursor-pointer font-medium text-primary-ink underline underline-offset-2"
+          onClick={() => reportBug(error)}
+        >
+          Report a bug
+        </button>
+      )}
     </div>
   );
 }

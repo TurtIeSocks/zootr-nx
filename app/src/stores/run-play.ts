@@ -1,15 +1,11 @@
 import type { Channel } from "@tauri-apps/api/core";
-import { commands, STEPS, type StepEvent } from "@/bindings";
+import { commands, type StepEvent } from "@/bindings";
 import { call } from "@/lib/api";
 import { load, useRuns } from "@/stores/runs";
-import { run, stepping, useSeeds } from "@/stores/seeds";
+import { installed, run, stepping, useSeeds } from "@/stores/seeds";
 
 /** What a run's command sends its steps down. */
 type Send = (steps: Channel<StepEvent>) => Promise<unknown>;
-
-/** How many steps a run that builds a seed and installs it takes: every
- * step up to installing. */
-const built = () => STEPS.findIndex((s) => s.step === "installing") + 1;
 
 /** The row of run `id`, as the list last read it. */
 const rowOf = (id: string) =>
@@ -49,7 +45,7 @@ const noteMods = (id: string) =>
 /** Generates run `id`'s seed from its draft and installs it on its target.
  * `seed` is typed in, or null for a random one. */
 export async function generateRun(id: string, seed: string | null) {
-  const done = await act(id, built(), (steps) =>
+  const done = await act(id, installed(), (steps) =>
     call(commands.runGenerate(id, seed, steps)),
   );
   noteMods(id);
@@ -59,24 +55,25 @@ export async function generateRun(id: string, seed: string | null) {
 /** Rerolls run `id`: the same draft, a new seed, its save and tracker
  * wiped once the seed is built. */
 export async function rerollRun(id: string) {
-  const done = await act(id, built(), (steps) =>
+  const done = await act(id, installed(), (steps) =>
     call(commands.runReroll(id, steps)),
   );
   noteMods(id);
   return done;
 }
 
-/** Installs run `id`'s seed again in its draft's colors and audio. */
+/** Installs run `id`'s seed again in its draft's colors and audio: the
+ * same steps as building it. */
 export const restyleRun = (id: string) =>
-  act(id, 1, (steps) => call(commands.runRestyle(id, steps)), {
+  act(id, installed(), (steps) => call(commands.runRestyle(id, steps)), {
     working: "Applying",
     done: "Colors and music applied",
   });
 
-/** Launches run `id` on its target. Its seed goes onto the target first
- * when the target holds another one. */
+/** Launches run `id` on its target. Its seed goes onto the target first,
+ * in every build step, when the target holds another one. */
 export const launchRun = (id: string) =>
-  act(id, 1, (steps) => call(commands.runLaunch(id, steps)), {
+  act(id, installed(), (steps) => call(commands.runLaunch(id, steps)), {
     working: "Starting",
     done: "",
   });

@@ -1,6 +1,13 @@
-import { act, cleanup, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { StepEvent } from "@/bindings";
+import { commands, type StepEvent } from "@/bindings";
+import { Toaster } from "@/components/ui/toast";
 import { toasts } from "@/lib/toast";
 import { GenerateSteps } from "@/play/generate-steps";
 import { GenerationToasts } from "@/play/generation-toasts";
@@ -9,10 +16,16 @@ import { stepped, useSeeds } from "@/stores/seeds";
 
 vi.mock("@/bindings", () => ({
   STEPS: [],
-  commands: { appLogWrite: () => Promise.resolve() },
+  commands: {
+    appLogWrite: () => Promise.resolve(),
+    stopGenerate: vi.fn(() => Promise.resolve()),
+  },
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useSeeds.setPath("stopping", false);
+});
 
 const events: StepEvent[] = [
   { kind: "began", step: "dump" },
@@ -26,6 +39,7 @@ function run(listing: boolean) {
     <>
       <GenerationToasts />
       {listing && <GenerateSteps />}
+      <Toaster />
     </>,
   );
   act(() => {
@@ -44,9 +58,44 @@ test("a run off the Play page toasts its progress", () => {
   expect(progress?.step).toBe("Checks (2/7)");
 });
 
-test("a run on the Play page toasts nothing: the step list says it", () => {
+test("a run with its own step list on screen toasts nothing: the list says it", () => {
   run(true);
   expect(toasts()).toEqual([]);
+});
+
+test("another playthrough's step list on screen still toasts the run", () => {
+  run(false);
+  act(() => useSeeds.setPath("steps.of", { run: "fake-run" }));
+  render(<GenerateSteps run="other-run" />);
+  expect(toasts()[0]?.kind).toBe("progress");
+});
+
+test("opening the run's own page takes the progress toast away, leaving it brings it back", () => {
+  run(false);
+  act(() => useSeeds.setPath("steps.of", { run: "fake-run" }));
+  const page = render(<GenerateSteps run="fake-run" />);
+  expect(toasts()).toEqual([]);
+  page.unmount();
+  expect(toasts()[0]?.kind).toBe("progress");
+});
+
+test("a run that ends on its own page leaves no result toast", () => {
+  run(true);
+  act(() => {
+    useSeeds.setPath("steps", (s) =>
+      s ? stepped(s, { kind: "end", end: { kind: "done" }, secs: 3 }) : s,
+    );
+    useSeeds.setPath("generating", false);
+  });
+  expect(toasts()).toEqual([]);
+});
+
+test("Stop on the progress toast stops the run, and the toast stays saying so", () => {
+  run(false);
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(commands.stopGenerate).toHaveBeenCalled();
+  expect(toasts()[0]?.text).toBe("Stopping");
+  expect(toasts()[0]?.action).toBeUndefined();
 });
 
 test("a finished run off the page turns its toast into the result", () => {
@@ -60,13 +109,6 @@ test("a finished run off the page turns its toast into the result", () => {
   expect(toasts().map((t) => [t.kind, t.text])).toEqual([
     ["success", "Seed ready"],
   ]);
-});
-
-test("opening the Play page takes the progress toast away", () => {
-  run(false);
-  expect(toasts()).toHaveLength(1);
-  render(<GenerateSteps />);
-  expect(toasts()).toEqual([]);
 });
 
 /** A run for a playthrough, worded `of`, that has ended. */
