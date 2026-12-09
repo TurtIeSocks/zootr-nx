@@ -4,4 +4,3 @@
 hash = 15633505270333176438
 needs = "(flag:#5ecb991c) and (flag:#46c97e5d)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #5ecb991c; its graph waits on flag #46c97e5d"
-guess = true

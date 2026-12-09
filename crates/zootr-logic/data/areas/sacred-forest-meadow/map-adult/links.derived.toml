@@ -167,7 +167,6 @@ to = "y"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 10 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "c"
@@ -175,7 +174,6 @@ to = "z"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 15 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "c"
@@ -183,7 +181,6 @@ to = "z"
 needs = "song-of-time"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
 
 [[link]]
 from = "e"
@@ -240,7 +237,6 @@ to = "y"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 6 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "j"
@@ -248,7 +244,6 @@ to = "y"
 needs = "song-of-time"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 8666848489074016263; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "j"
@@ -256,7 +251,6 @@ to = "z"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 10 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "j"
@@ -264,7 +258,6 @@ to = "z"
 needs = "(jump) and (song-of-time)"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
 
 [[link]]
 from = "k"
@@ -435,7 +428,6 @@ to = "c"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 10 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "y"
@@ -443,7 +435,6 @@ to = "j"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 6 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "y"
@@ -451,7 +442,6 @@ to = "j"
 needs = "song-of-time"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 8666848489074016263; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "y"
@@ -459,7 +449,6 @@ to = "z"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 13 edges; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
 
 [[link]]
 from = "z"
@@ -467,7 +456,6 @@ to = "c"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 15 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "z"
@@ -475,7 +463,6 @@ to = "c"
 needs = "song-of-time"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
 
 [[link]]
 from = "z"
@@ -483,7 +470,6 @@ to = "j"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 10 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
 
 [[link]]
 from = "z"
@@ -491,7 +477,6 @@ to = "j"
 needs = "song-of-time"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
 
 [[link]]
 from = "z"
@@ -499,4 +484,3 @@ to = "y"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 13 edges; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true

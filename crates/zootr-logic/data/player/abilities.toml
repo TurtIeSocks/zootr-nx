@@ -20,6 +20,8 @@ blue-fire = "adult and bottle"
 # `kill-scrub-deku` counts every melee hit, which can't reach it.
 beat-deku-scrub = "projectile or hammer or fire or bombs or (shield and melee)"
 
+bolero-of-fire = "ocarina and item:bolero-of-fire"
+
 # A blast: a bomb, or a bomb flower the Goron Bracelet picks up.
 bomb-flower = "explosives or goron-bracelet"
 
@@ -86,7 +88,7 @@ flare-dancer = "hammer or hookshot or (explosives and (melee or shoot or boomera
 # the bridge, or the back way, Requiem to the Colossus, the Wasteland with
 # the Lens, and the Hover Boots over the quicksand into the fortress. A
 # check there stands in the valley's fortress side region instead.
-fortress-side = "valley-crossing or (adult and ocarina and item:requiem-of-spirit and lens and hover-boots)"
+fortress-side = "valley-crossing or (adult and requiem-of-spirit and lens and hover-boots)"
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 
@@ -225,7 +227,10 @@ master-sword = "(adult or setting:both-ages-master-sword) and item:master-sword"
 # stick, not any damage.
 melee = "adult-sword or kokiri-sword or sticks"
 
+minuet-of-forest = "ocarina and item:minuet-of-forest"
 mirror-shield = "(adult or setting:both-ages-mirror-shield) and item:mirror-shield"
+
+nocturne-of-shadow = "ocarina and item:nocturne-of-shadow"
 
 # Deku Babas drop them too, and both ages throw them. A shuffled nut bag
 # must be found first, as with sticks.
@@ -239,15 +244,21 @@ ocarina = "item:fairy-ocarina"
 # Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
 pass-gerudo-guards = "item:gerudo-card or bow or hookshot"
 
+prelude-of-light = "ocarina and item:prelude-of-light"
+
 # Anything thrown or fired that hits from afar.
 projectile = "shoot or boomerang or hookshot"
 
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
 push = "lift"
+requiem-of-spirit = "ocarina and item:requiem-of-spirit"
 
 sarias-song = "ocarina and item:sarias-song"
-scarecrow = "hookshot and ocarina and item:scarecrows-song"
+scarecrow = "hookshot and scarecrows-song"
+scarecrows-song = "ocarina and item:scarecrows-song"
+serenade-of-water = "ocarina and item:serenade-of-water"
+
 # A shield Link can hold up: the Deku Shield, the Hylian Shield at either
 # age, the adult's Mirror Shield.
 shield = "deku-shield or hylian-shield or mirror-shield"
@@ -286,6 +297,8 @@ sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-ba
 # maintainer), an adult's Mirror Shield. The Bottle's swing lands too,
 # but nobody can stand close enough to hit one with it.
 stun-scrub = "kill-scrub-business or nuts or shield"
+
+suns-song = "ocarina and item:suns-song"
 
 # Link swims (stays in deep water) with the Bronze Scale or any scale
 # above it, which `item:bronze-scale` knows. Swimming unshuffled, he swims

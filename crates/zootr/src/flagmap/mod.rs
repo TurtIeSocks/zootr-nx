@@ -95,6 +95,10 @@ pub struct Edge {
     /// The flow's event index.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<u16>,
+    /// The song a write waits on: its event plays the ocarina first and
+    /// does it only on the right song, this one's word.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub song: Option<&'static str>,
 }
 
 #[derive(Default)]
@@ -191,10 +195,10 @@ impl Graph {
         g.scene = (std::sync::Arc::unwrap_or_clone(wiring.graphs).into_iter())
             .map(|(name, graph)| (gates::path(&name), graph))
             .collect();
-        let packs = actors::add(&mut g, romfs, &gamedata)?;
+        let (packs, events) = actors::add(&mut g, romfs, &gamedata)?;
         g.scene.extend(packs);
         tables::add(&mut g, romfs)?;
-        placed::add(&mut g, romfs, &flows)?;
+        placed::add(&mut g, romfs, &flows, &events)?;
         g.flows = Some(flows);
         g.gamedata = Some(gamedata);
         Ok(g)
@@ -258,6 +262,7 @@ impl Graph {
             label,
             file: file.to_owned(),
             at,
+            song: None,
         });
         self.outs[from].push(id);
         self.ins[to].push(id);

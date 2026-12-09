@@ -2,6 +2,7 @@
 //! setting each one needs, and the enemies an enemy counter waits on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fmt::Write;
 
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
@@ -45,6 +46,9 @@ pub(super) struct Lock {
     /// Its setters whose kind the seed may draw anew: its rule asks to
     /// `defeat` them rather than for their kinds' needs.
     pub defeats: Vec<u64>,
+    /// The song every setter's event waits on before it sets it (a
+    /// Triforce mark's), its word.
+    pub song: Option<&'static str>,
 }
 
 impl Lock {
@@ -180,6 +184,10 @@ pub(super) fn flag_rule(
         return (ALWAYS.into(), why, true);
     }
     if kinds.is_empty() {
+        if let Some(song) = lock.song {
+            let why = format!("{} sets it on {song}", lock.named.join(", "));
+            return (song.into(), why, false);
+        }
         let why = format!(
             "clearing its room sets it ({}): what that takes isn't traced yet",
             lock.named.join(", ")
@@ -201,6 +209,10 @@ pub(super) fn flag_rule(
         .map(|k| format!("{} sets it ({}): {}", k.name, lock.setters.len(), k.needs))
         .collect::<Vec<_>>()
         .join("; ");
+    if let Some(song) = lock.song {
+        uses.push(song);
+        write!(why, "; its event waits on {song}").unwrap();
+    }
     let mut guess = kinds.iter().any(|k| k.guess);
     if let Some(reach) = &lock.reach {
         uses.push(&reach.needs);
@@ -224,7 +236,8 @@ pub(super) struct Setters<'a, 'k> {
 
 impl<'k> Setters<'_, 'k> {
     /// The flag `name` and what sets it: the placements a graph names
-    /// (`setters`), or else those playing an event. Beating enemies or
+    /// (`setters`), or else those playing an event, and a song spot
+    /// beside a graph's setters that have no kind. Beating enemies or
     /// playing an event clears the setters' room.
     pub fn lock(
         &self,
@@ -235,10 +248,26 @@ impl<'k> Setters<'_, 'k> {
         let (level, graph, room) = (self.level, self.graph, self.room);
         let (kind_at, room_at) = (self.kind_at, self.room_at);
         let played = setters.is_empty();
-        if played {
-            let placed = self.flagmap.played_by(name).into_iter();
-            setters.extend(placed.filter(|h| level.placement(*h).is_ok()));
+        // A graph's setters with no kind (an event proxy) pass on what an
+        // event asks: a song spot whose event sets the flag on its song
+        // joins them.
+        let kindless = !played
+            && (setters.iter()).all(|h| level.placement(*h).ok().and_then(kind_at).is_none());
+        let mut songs = BTreeSet::new();
+        if played || kindless {
+            let placed = self.flagmap.played_with(name).into_iter();
+            for (h, song) in placed.filter(|(h, _)| level.placement(*h).is_ok()) {
+                if played || song.is_some() {
+                    setters.insert(h);
+                    songs.insert(song);
+                }
+            }
         }
+        // A song only when every setter's event waits on the one.
+        let song = match songs.into_iter().collect::<Vec<_>>()[..] {
+            [song] => song,
+            _ => None,
+        };
         let placed = || setters.iter().filter_map(|h| level.placement(*h).ok());
         let foes = !setters.is_empty()
             && placed().count() == setters.len()
@@ -300,6 +329,7 @@ impl<'k> Setters<'_, 'k> {
             clears: played || foes,
             reach,
             side,
+            song,
         };
         (lock, kinds)
     }
@@ -372,6 +402,7 @@ mod tests {
             reach: None,
             side: None,
             defeats: vec![],
+            song: None,
         }
     }
 
@@ -520,6 +551,30 @@ mod tests {
         // Any other setter keeps its own rule.
         let (needs, ..) = flag_rule(&fake_lock(6, false), &[], &sets);
         assert_eq!(needs, ALWAYS);
+    }
+
+    /// A flag a Triforce mark sets waits on the song its event asks for,
+    /// beside what the mark itself needs (nothing).
+    #[test]
+    fn a_flag_a_mark_sets_waits_on_its_song() {
+        let mark: Kind = toml::from_str(
+            "hash = 1\nname = \"Fake Mark\"\nneeds = \"always\"\nsets = \"none\"\nwhy = \"fake\"",
+        )
+        .unwrap();
+        let lock = Lock {
+            song: Some("zeldas-lullaby"),
+            clears: true,
+            ..fake_lock(15, true)
+        };
+        let (needs, why, guess) = flag_rule(&lock, &[&mark], &BTreeMap::new());
+        assert_eq!(needs, "zeldas-lullaby");
+        assert!(why.contains("waits on zeldas-lullaby"), "{why}");
+        assert!(!guess);
+        let named = Lock {
+            named: vec!["Fake Mark 1".into()],
+            ..lock
+        };
+        assert_eq!(flag_rule(&named, &[], &BTreeMap::new()).0, "zeldas-lullaby");
     }
 
     #[test]
