@@ -8,9 +8,11 @@ import { DriftBar } from "@/settings/drift-bar";
 import { GroupPage } from "@/settings/group-page";
 import { ModsPane } from "@/settings/mods-pane";
 import { PlandoPane } from "@/settings/plando-pane";
+import { ScopeBanner } from "@/settings/scope-banner";
 import { TargetsPane } from "@/settings/targets-pane";
 import { Page } from "@/shell/page-header";
 import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
 export function SettingsView() {
@@ -18,9 +20,54 @@ export function SettingsView() {
   if (section === "logs") return <LogsView />;
   return (
     <Page wide={WIDE.has(section)}>
-      {PANES[section] ?? <Group group={section} />}
+      {OWN.has(section) ? (
+        PANES[section]
+      ) : (
+        <Scoped editable={EDITABLE.has(section)}>
+          {PANES[section] ?? <Group group={section} />}
+        </Scoped>
+      )}
       <DriftBar />
     </Page>
+  );
+}
+
+/** The app's own panes, which no playthrough's scope reaches. */
+const OWN = new Set(["settings", "targets"]);
+
+/** Cosmetics, which a started run can still change. */
+const EDITABLE = new Set(["colors", "audio"]);
+
+/** Props for {@link Scoped}. */
+interface ScopedProps {
+  /** The pane stays editable in a started run. */
+  editable: boolean;
+  children: ReactNode;
+}
+
+/** A Randomizer or Cosmetics page under its scope banner. In a started
+ * run the page is read-only: its rows stay readable, their controls dim
+ * and go inert. */
+function Scoped({ editable, children }: ScopedProps) {
+  const [run] = useRoute.usePath("run");
+  const locked = useRuns(
+    (s) => s.rows.find((r) => r.run.id === run)?.state === "started",
+  );
+  return (
+    <>
+      <ScopeBanner editable={editable} />
+      {locked && !editable ? (
+        <div
+          data-testid="locked-rows"
+          inert
+          className="flex flex-col gap-5 [&_button]:opacity-55 [&_input]:opacity-55 [&_[role=switch]]:opacity-55 [&_[role=combobox]]:opacity-55"
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </>
   );
 }
 

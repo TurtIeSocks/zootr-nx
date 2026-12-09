@@ -311,6 +311,16 @@ fn reveal_history() -> Res<()> {
     platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
 }
 
+/// Show a mod's folder in the system's file browser, for the Mods list.
+#[tauri::command]
+#[specta::specta]
+fn reveal_mod(path: PathBuf) -> Res<()> {
+    if !path.is_dir() {
+        return Err(format!("{} isn't a folder", path.display()));
+    }
+    platform::reveal(&path).map_err(|_| format!("Couldn't show {}", path.display()))
+}
+
 /// Move a history this build can't read aside, so the app starts a new
 /// one. Gives where it went.
 #[tauri::command]
@@ -328,6 +338,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             built_in_favorites,
             config,
             mod_files,
+            reveal_mod,
             set_config,
             seeds::generate,
             seeds::share_settings,

@@ -78,7 +78,7 @@ export function isChanged(def: SettingDef, settings: Settings): boolean {
 }
 
 /** A section's count for its header: how many of its toggles are on, or
- * with none, how many of its settings are off their defaults. */
+ * with none, how many of its settings changed from their defaults. */
 export function tally(
   defs: SettingDef[],
   settings: Settings,
@@ -87,7 +87,7 @@ export function tally(
   const toggles = defs.filter((d) => d.kind.type === "toggle");
   if (toggles.length === 0) {
     const changed = defs.filter((d) => isChanged(d, settings));
-    return `${changed.length} of ${defs.length} off default`;
+    return `${changed.length} changed`;
   }
   const on = toggles.filter((d) => isOn(d, settings, schema));
   return `${on.length} of ${toggles.length} on`;

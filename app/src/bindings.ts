@@ -18,6 +18,8 @@ export const commands = {
 	 *  folder is gone.
 	 */
 	modFiles: (path: string) => typedError<Listing | null, string>(__TAURI_INVOKE("mod_files", { path })),
+	/**  Show a mod's folder in the system's file browser, for the Mods list. */
+	revealMod: (path: string) => typedError<null, string>(__TAURI_INVOKE("reveal_mod", { path })),
 	/**
 	 *  Saves the config, and says which targets' mod folders it moved out of
 	 *  the game's mods root.
@@ -1554,6 +1556,13 @@ export type MarkLine = {
 export type ModNote = {
 	line: string,
 	pieces: string[],
+	/**
+	 *  The mod it's about, named as the app names it, so the app can put
+	 *  it under that mod. Left out for Colors' notes and seeds from before.
+	 */
+	name?: string | null,
+	/**  What it counts. Left out for `Other`. */
+	kind?: NoteKind,
 };
 
 /**  A palette left alone or drawn when the seed is built. */
@@ -1581,6 +1590,19 @@ export type NeedStep = {
 	/**  The item actors its rule comes down to, for the spoilers' Where. */
 	items: string[],
 };
+
+/**  What a [`ModNote`] counts. */
+export type NoteKind = 
+/**  Files a mod above won. */
+"file" | 
+/**  Text lines a mod above or the seed wrote. */
+"line" | 
+/**  New text lines the file couldn't take. */
+"refused" | 
+/**  A folder that's gone. */
+"missing" | 
+/**  Anything else: Colors' notes, and notes from before kinds. */
+"other";
 
 /**
  *  An event and where it falls in the stream, so a page that loads
