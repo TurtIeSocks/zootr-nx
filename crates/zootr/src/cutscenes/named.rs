@@ -5,11 +5,11 @@
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Romfs};
 
-use super::{BANC_CHANGE, FIELD_ARRIVAL, played_flag, played_set, transition};
+use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
 use crate::arrivals;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
-use crate::known::{Name, field, flag, flow, map, scene};
+use crate::known::{Name, actor, field, flag, flow, map, scene};
 use crate::prune;
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
@@ -156,65 +156,183 @@ pub(super) fn sword_flags() -> [String; 2] {
     ]
 }
 
-/// The field's first arrival sets the clock where its scene played: in
-/// sight once the scene is skipped, the sky snapped from the bridge's
-/// evening to the morning (#910). The map change off the bridge, and only
-/// it, boots an arrival of its own, run under the loading fade. A copy of
-/// the clock's events, from the time set to the sky's rebuild, starts it,
-/// so the field opens on the morning sky and the copy left in `caller`
-/// changes nothing.
-pub(super) fn field_clock(romfs: &Romfs, out: &mut Rewrites, caller: &str) -> Result<()> {
+/// The field's first entry, which a line past the bridge starts until the
+/// owl's scene there is played. It sets the clock where the field's
+/// arrival scene played: in sight once the scene is skipped, the sky
+/// snapped from the bridge's evening to the morning, and the line's event
+/// stopped Link for a moment as he crossed it (#910).
+///
+/// The map change off the bridge, and only it, boots an arrival of its
+/// own. With the arrival scene skipped, that arrival starts with a copy of
+/// the entry's events up to the sky's rebuild, run under the loading fade.
+/// With the owl's scene skipped too (`whole`), the rest follows before the
+/// arrival's autosave: the owl's played flag among them, so the line never
+/// starts the entry, and its quest step, Navi's line and guide screen come
+/// with the arrival. Without the owl's skip the copy stops at the sky,
+/// and with a scene still playing before the sky there's nothing to copy.
+/// What `caller` keeps changes nothing.
+pub(super) fn field_entry(
+    romfs: &Romfs,
+    out: &mut Rewrites,
+    caller: &str,
+    whole: bool,
+) -> Result<()> {
     let vanilla = flows::load(romfs, caller)?.with_context(|| format!("no {caller}"))?;
-    let [mut at] = gifts::scene_marks(&vanilla, FIELD_ARRIVAL).0[..] else {
+    let [arrives] = gifts::scene_marks(&vanilla, FIELD_ARRIVAL).0[..] else {
         bail!("{caller} doesn't play {FIELD_ARRIVAL} once");
     };
     let from = flows::current(romfs, out, caller)?;
-    let mut clock = Vec::new();
-    loop {
-        let EventKind::Action {
-            actor,
-            action,
-            params,
-            next,
-        } = &from.events[at as usize].kind
-        else {
-            bail!("{caller} event {at} isn't an action");
-        };
-        let actor = from.actor_of(*actor);
-        let action = &actor.actions[*action as usize];
-        clock.push((actor.clone(), action.clone(), params.clone()));
-        if action == flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE {
-            break;
-        }
-        ensure!(clock.len() < CLOCK, "{caller} never rebuilds the sky");
-        at = next.with_context(|| format!("{caller} ends before it rebuilds the sky"))?;
-    }
-    flows::edit(romfs, out, FIELD_CLOCK.0, |f| {
-        let entry = (f.entry_points.iter())
-            .position(|e| e.name == FIELD_CLOCK.1.get())
-            .with_context(|| format!("{} has no {}", FIELD_CLOCK.0, FIELD_CLOCK.1))?;
-        let mut next = f.entry_points[entry].main;
-        for (actor, action, params) in clock.into_iter().rev() {
-            let (actor, action) = f.action(&actor, &action);
-            next = Some(f.push(EventKind::Action {
-                next,
+    let main = (from.entry_points.iter())
+        .map(|e| e.main)
+        .find(|&m| flows::reachable_from(&from, m).contains(&arrives))
+        .flatten()
+        .with_context(|| format!("no entry of {caller} plays {FIELD_ARRIVAL}"))?;
+    let (mut clock, mut rest, mut sky) = (Vec::new(), Vec::new(), false);
+    let mut at = Some(main);
+    while let Some(e) = at {
+        ensure!(
+            clock.len() + rest.len() < ENTRY_LEN,
+            "{caller} runs on past #{e}"
+        );
+        let kind = &from.events[e as usize].kind;
+        let copy = match kind {
+            EventKind::Action {
                 actor,
                 action,
                 params,
-            }));
+                next,
+            } => {
+                at = *next;
+                let actor = from.actor_of(*actor);
+                let action = &actor.actions[*action as usize];
+                if action == TRANSITION {
+                    // A scene still plays before the sky's rebuild (the
+                    // field's own scenes left on): the field's clock is set
+                    // out of sight already.
+                    ensure!(!sky, "{caller} still plays a scene at #{e}");
+                    return Ok(());
+                }
+                let rebuilds = action == flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE;
+                let kept = !LEFT.iter().any(|a| actor.name == a.get());
+                let copy = kept.then(|| Copy::Act(actor.clone(), action.clone(), params.clone()));
+                if rebuilds {
+                    clock.extend(copy);
+                    sky = true;
+                    if !whole {
+                        break;
+                    }
+                    continue;
+                }
+                copy
+            }
+            EventKind::SubFlow {
+                next, flowchart, ..
+            } if !flowchart.is_empty() => {
+                at = *next;
+                Some(Copy::Call(kind.clone()))
+            }
+            EventKind::Fork { join, .. } => {
+                at = Some(*join);
+                None
+            }
+            EventKind::Join { next } => {
+                at = *next;
+                None
+            }
+            _ => bail!("{caller} branches or calls itself at #{e}"),
+        };
+        if sky {
+            rest.extend(copy)
+        } else {
+            clock.extend(copy)
         }
-        f.entry_points[entry].main = next;
+    }
+    ensure!(sky, "{caller} never rebuilds the sky");
+    flows::edit(romfs, out, FIELD_ARRIVE.0, |f| {
+        let entry = (f.entry_points.iter())
+            .position(|e| e.name == FIELD_ARRIVE.1.get())
+            .with_context(|| format!("{} has no {}", FIELD_ARRIVE.0, FIELD_ARRIVE.1))?;
+        let main = f.entry_points[entry].main;
+        if whole {
+            // Its own chain's save, after the loading fade has lifted, not
+            // the one in the entry it calls first.
+            let saves = flows::running(f, SAVE);
+            let mut at = main;
+            let save = loop {
+                let e = at.with_context(|| format!("{} never saves", FIELD_ARRIVE.1))?;
+                if saves.contains(&e) {
+                    break e;
+                }
+                at = match &f.events[e as usize].kind {
+                    EventKind::Action { next, .. } | EventKind::SubFlow { next, .. } => *next,
+                    _ => bail!("{} branches at #{e}", FIELD_ARRIVE.1),
+                };
+            };
+            let links = f.links_to(save);
+            let first = Copy::chain(f, rest, Some(save));
+            for link in links {
+                f.link(link, first)?;
+            }
+        }
+        f.entry_points[entry].main = Copy::chain(f, clock, main);
         Ok(())
     })
 }
 
+/// An event of the field's first entry, copied into the bridge's arrival.
+enum Copy {
+    /// An action: its actor, the action's name and its params.
+    Act(ounce_formats::Actor, String, ounce_formats::Params),
+    /// A call into another flowchart, as it stands.
+    Call(EventKind),
+}
+
+impl Copy {
+    /// `copies` pushed into `f` in order, running into `next`: the first.
+    fn chain(f: &mut Flowchart, copies: Vec<Copy>, mut next: Option<u16>) -> Option<u16> {
+        for copy in copies.into_iter().rev() {
+            let kind = match copy {
+                Copy::Act(actor, action, params) => {
+                    let (actor, action) = f.action(&actor, &action);
+                    EventKind::Action {
+                        next,
+                        actor,
+                        action,
+                        params,
+                    }
+                }
+                Copy::Call(mut call) => {
+                    if let EventKind::SubFlow { next: n, .. } = &mut call {
+                        *n = next;
+                    }
+                    call
+                }
+            };
+            next = Some(f.push(kind));
+        }
+        next
+    }
+}
+
 /// The bridge's arrival in the field: its flow and entry.
-const FIELD_CLOCK: (&Name, &Name) = (
+const FIELD_ARRIVE: (&Name, &Name) = (
     scene::SY_BANC_CHANGE_ARRIVE,
     scene::SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD,
 );
-/// How many events the field's clock may run to.
-const CLOCK: usize = 8;
+/// The actors whose events the copy leaves behind: Link's and the camera's,
+/// which the arrival holds itself, and the music's, which the field's map
+/// plays.
+const LEFT: [&Name; 3] = [
+    actor::PLAYER_EVENT,
+    flow::EVENT_CAMERA,
+    field::SOUND_SYSTEM_ACTOR,
+];
+const SAVE: (&Name, &Name) = (
+    field::GAME_SYSTEM_ACTOR,
+    flow::EVENT_TRIGGER_REQUEST_AUTO_SAVE,
+);
+/// How many events the field's first entry may run to.
+const ENTRY_LEN: usize = 40;
 
 /// How far on from a fade-out the transition it fades into may stand.
 const INTO: usize = 4;
@@ -311,15 +429,17 @@ mod tests {
     use ounce_formats::Flowchart;
 
     /// The bridge's arrival in the field starts on the clock the field's
-    /// own arrival sets, under the loading fade, so the sky doesn't snap
-    /// once Link can see it (#910).
+    /// first entry sets, under the loading fade, so the sky doesn't snap
+    /// once Link can see it, and ends on the rest of that entry before its
+    /// save, the owl's flag among it, so the line past the bridge never
+    /// stops Link to run it (#910).
     #[test]
-    fn the_bridges_arrival_sets_the_fields_clock_first() {
+    fn the_bridges_arrival_runs_the_fields_first_entry() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let (out, _) = skip(&romfs, &Flows::load(&romfs).unwrap(), &Skips::every()).unwrap();
-        let (name, entry) = FIELD_CLOCK;
+        let (name, entry) = FIELD_ARRIVE;
         let f = Flowchart::parse(&out[&flows::rel(name)]).unwrap().unwrap();
         let vanilla = flows::load(&romfs, name).unwrap().unwrap();
         let main = |f: &Flowchart| {
@@ -345,14 +465,74 @@ mod tests {
             ran.push(f.actor_of(*actor).actions[*action as usize].clone());
             at = *next;
         }
-        assert_eq!(
-            ran.first().map(|a| a.as_str()),
-            Some(flow::EVENT_TRIGGER_SET_TIME.get())
-        );
+        assert!(ran.iter().any(|a| a == flow::EVENT_TRIGGER_SET_TIME.get()));
         assert_eq!(
             ran.last().map(|a| a.as_str()),
             Some(flow::EVENT_REBUILD_CONDITION_ENV_TIME_PALETTE.get())
         );
+        // The rest: added before the arrival's own save, Link's, the
+        // camera's and the music's events left behind.
+        let added = &f.events[vanilla.events.len()..];
+        let actions: Vec<&str> = (added.iter())
+            .filter_map(|e| match &e.kind {
+                EventKind::Action { actor, action, .. } => {
+                    let actor = f.actor_of(*actor);
+                    assert!(
+                        !LEFT.iter().any(|a| actor.name == a.get()),
+                        "{}",
+                        actor.name
+                    );
+                    Some(actor.actions[*action as usize].as_str())
+                }
+                _ => None,
+            })
+            .collect();
+        assert!(actions.contains(&flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP.get()));
+        let owl = format!(
+            r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
+            field::GAME_DATA_NAME,
+            scene::HRL_FIELD_0010
+        );
+        let render = flows::render(&f);
+        let set: usize = (render.lines())
+            .find(|l| l.starts_with('#') && l.contains(&owl))
+            .and_then(|l| l[1..].split(' ').next()?.parse().ok())
+            .expect("the arrival sets the owl's flag");
+        let saves = flows::running(&f, SAVE);
+        let EventKind::Action { next, .. } = f.events[set].kind else {
+            panic!("the owl's flag isn't an action");
+        };
+        let mut at = next;
+        while let Some(e) = at.filter(|e| !saves.contains(e)) {
+            let (EventKind::Action { next, .. } | EventKind::SubFlow { next, .. }) =
+                &f.events[e as usize].kind
+            else {
+                panic!("#{e} branches before the save");
+            };
+            at = *next;
+        }
+        assert!(
+            at.is_some_and(|e| saves.contains(&e)),
+            "the owl's flag runs into the arrival's save"
+        );
+        // Without the owl's skip the line still runs his scene, and with
+        // the field's own scenes left on the arrival is left alone.
+        let owl_left = Skips {
+            owl: false,
+            ..Skips::every()
+        };
+        let only = Skips {
+            arrivals: true,
+            ..Default::default()
+        };
+        for skips in [owl_left, only] {
+            let flows = Flows::load(&romfs).unwrap();
+            let (out, _) = skip(&romfs, &flows, &skips).unwrap();
+            if let Some(bytes) = out.get(&flows::rel(name)) {
+                let f = Flowchart::parse(bytes).unwrap().unwrap();
+                assert!(!flows::render(&f).contains(&owl), "{skips:?}");
+            }
+        }
     }
 
     /// The sword's discovery never starts: its played flag and the light

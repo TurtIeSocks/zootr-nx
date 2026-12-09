@@ -145,6 +145,9 @@ const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// on: the 7:30 it eases to, and the owl's cutscene sets again.
 const FIELD_ARRIVAL: &Name = scene::HRL_FIELD_0000;
 const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
+/// The owl's scene on the field's first entry, whose played flag stops the
+/// line past the bridge starting that entry.
+const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
 const WORLD: (&Name, &Name) = (
     flow::EVENT_WORLD_MANAGER_CONTROLLER,
     flow::EVENT_TRIGGER_SET_TIME,
@@ -383,8 +386,9 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
         }
     }
     if let Some(c) = picked.iter().find(|c| c.name == FIELD_ARRIVAL) {
+        let whole = picked.iter().any(|c| c.name == FIELD_OWL);
         for flow in &c.flows {
-            field_clock(romfs, &mut out, flow)?;
+            field_entry(romfs, &mut out, flow, whole)?;
         }
     }
     // A cut scene sets its flag where it played, if anything plays it.
