@@ -26,7 +26,7 @@ export function RunSettings({ row }: { row: RunRow }) {
   const { from, on } = useRunSource();
   return (
     <section aria-label="Settings" className="flex flex-col gap-3">
-      <GenerateSteps done={false} />
+      <GenerateSteps done={false} run={row.run.id} />
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold text-[15px] leading-[22px]">Settings</h2>
         <p className="mr-auto text-[13px] text-ink-faint">

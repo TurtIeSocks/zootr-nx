@@ -103,9 +103,10 @@ function ToastCard({ item }: { item: ToastItem }) {
             {action && (
               <ToastAction
                 label={action.label}
+                stays={kind === "progress"}
                 run={() => {
                   action.run();
-                  toast.dismiss(item.id);
+                  if (kind !== "progress") toast.dismiss(item.id);
                 }}
               />
             )}
@@ -144,19 +145,31 @@ function ToastCard({ item }: { item: ToastItem }) {
 }
 
 /** A toast's text button. */
-function ToastAction({ label, run }: { label: string; run: () => void }) {
+/** Props for {@link ToastAction}. */
+interface ToastActionProps {
+  label: string;
+  run: () => void;
+  /** Leaves the toast up: work under way says how it ended in it. */
+  stays?: boolean;
+}
+
+function ToastAction({ label, run, stays = false }: ToastActionProps) {
+  const button = (
+    <button
+      type="button"
+      className="w-fit cursor-pointer font-medium text-primary-ink underline underline-offset-2"
+      onClick={(e) => {
+        e.stopPropagation();
+        run();
+      }}
+    >
+      {label}
+    </button>
+  );
+  if (stays) return button;
   return (
     <ToastPrimitive.Action altText={label} asChild>
-      <button
-        type="button"
-        className="w-fit cursor-pointer font-medium text-primary-ink underline underline-offset-2"
-        onClick={(e) => {
-          e.stopPropagation();
-          run();
-        }}
-      >
-        {label}
-      </button>
+      {button}
     </ToastPrimitive.Action>
   );
 }

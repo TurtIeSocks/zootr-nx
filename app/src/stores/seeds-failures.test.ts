@@ -31,18 +31,11 @@ vi.mock("@/bindings", () => ({
   ),
 }));
 
-test("a failed generate toasts when no step list is on screen", async () => {
+test("a failed generate toasts, and its step list says it too", async () => {
   await generate(null);
   expect(toasts().map((t) => [t.kind, t.text])).toEqual([
     ["error", "generator crashed"],
   ]);
-  expect(useSeeds.getState().steps?.failure).toBe("generator crashed");
-});
-
-test("a failed generate stays on the step list when one is on screen", async () => {
-  useSeeds.setPath("listed.standard", 1);
-  await generate(null);
-  expect(toasts()).toEqual([]);
   expect(useSeeds.getState().steps?.failure).toBe("generator crashed");
 });
 

@@ -143,10 +143,24 @@ test("an Archipelago run generates from its file, with no menu", () => {
   ).toBeNull();
 });
 
-test("the step list counts as on screen before the start, so the toasts follow", () => {
+test("a playthrough's page lists its own steps, never another one's", () => {
+  useSeeds.setPath("steps", {
+    rows: [{ step: "dump", detail: "", started: 0, secs: null }],
+    end: null,
+    secs: 0,
+    of: { run: "other-run" },
+  });
+  useSeeds.setPath("generating", true);
+  const listed = () =>
+    within(screen.getByRole("region", { name: "Settings" })).queryByRole(
+      "list",
+      { name: "Steps" },
+    );
   showRun(run("new"));
-  expect(useSeeds.getState().listed.standard).toBe(1);
+  expect(listed()).toBeNull();
   cleanup();
-  showRun(run("started"));
-  expect(useSeeds.getState().listed.standard).toBe(0);
+  useSeeds.setPath("steps.of", { run: "fake-run" });
+  showRun(run("new"));
+  expect(listed()).toBeTruthy();
+  useSeeds.setPath("generating", false);
 });

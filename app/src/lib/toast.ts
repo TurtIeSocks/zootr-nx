@@ -98,6 +98,8 @@ export interface Progress {
   text: string;
   step?: string;
   fraction?: number;
+  /** Stop, while the work can stop. */
+  action?: ToastAction;
   onOpen?: () => void;
 }
 
@@ -131,8 +133,8 @@ export const toast = {
   },
   /** Work under way, replaced by its result with the same id. Not written
    * to the app log: its result is. */
-  progress({ id, text, step, fraction, onOpen }: Progress) {
-    return show({ id, kind: "progress", text, step, fraction, onOpen });
+  progress(progress: Progress) {
+    return show({ ...progress, kind: "progress" });
   },
   /** Takes a toast off the screen. */
   dismiss(id: string) {
