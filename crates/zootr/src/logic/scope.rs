@@ -389,6 +389,38 @@ mod tests {
     }
 
     #[test]
+    fn the_colossus_hands_join_as_played() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let new_game = crate::settings::NewGame::default();
+        let ctx = Ctx::new(&new_game);
+        let world = World::build(&romfs, &book, &ctx, &checks::all(&romfs).unwrap()).unwrap();
+        let hand = |key| {
+            (0..world.places.len())
+                .find(|&i| part(&world.places[i].0, map::DESERT_COLOSSUS_ADULT) == Some(key))
+                .unwrap()
+        };
+        let (gauntlets, mirror) = (hand("d"), hand("h"));
+        // Between the two hands alone, never back through the temple.
+        let hands = |i| i == gauntlets || i == mirror;
+        let reaches = |from, to, have: &Have| world.seen_in(&[from], &hands, have)[to];
+        let mut have = fill::start(&new_game);
+        assert!(reaches(mirror, gauntlets, &have), "off the ledge");
+        let hookshot = (crate::rules::vocab::ITEMS.iter())
+            .find(|(w, _)| *w == "hookshot")
+            .unwrap();
+        have.add(hookshot.1.get());
+        assert!(!reaches(gauntlets, mirror, &have), "no chest to hook yet");
+        have.set("#cfc0e03b");
+        assert!(
+            reaches(gauntlets, mirror, &have),
+            "hooked to the dropped chest"
+        );
+    }
+
+    #[test]
     fn a_moved_dungeon_exit_is_a_way_in() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;

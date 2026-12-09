@@ -32,3 +32,29 @@ why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil
 evidence = [
     "play (2026-12-07, the maintainer, position logged each second): on its way back west the leaf rose to the arch (-141.1, 101.6, 10.4), and Link stepped off to -138.3, 103.5, 10.0 and took the heart piece; a second ride did the same",
 ]
+
+# The statue's two outside hands, settled by play (2026-12-08, the
+# maintainer): the Mirror Shield hand is part h, the Silver Gauntlets hand
+# part d.
+[[link]]
+from = "h"
+from-at = "-159.20117,112.1543,-7.8359375"
+to = "d"
+to-at = "-157.97266,106.56055,20.4375"
+needs = "always"
+via = "drop"
+why = "Link walks off the Mirror Shield hand's ledge and across to the Silver Gauntlets hand, with no jump on the right line"
+evidence = [
+    "play (2026-12-08, the maintainer, Switch 2): from the Mirror Shield hand to the Silver Gauntlets hand needs nothing",
+]
+
+[[link]]
+from = "-157.97266,106.56055,20.4375"
+to = "-159.20117,112.1543,-7.8359375"
+needs = "hookshot and flag:#cfc0e03b"
+via = "hookshot"
+why = "the Hookshot hooks the Mirror Shield chest up the ledge; the chest is there only once the floor switch in front of it (Step Switch A 01, flag #cfc0e03b) has dropped it"
+evidence = [
+    "play (2026-12-08, the maintainer, Switch 2): from the Silver Gauntlets hand the Hookshot, aimed at the dropped Mirror Shield chest, gets Link up to the Mirror Shield hand; the Longshot isn't needed",
+    "game data: flags.derived.toml, Step Switch A 01 sets flag #cfc0e03b in part h, and the chest's graph waits on it",
+]
