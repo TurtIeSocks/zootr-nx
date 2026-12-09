@@ -1,4 +1,11 @@
-import { memo, useEffect, useMemo } from "react";
+import {
+  createContext,
+  memo,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+} from "react";
 import type { Level } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
@@ -17,6 +24,8 @@ import { useAttention } from "@/logs/attention";
 import { type AppLog, LEVELS, textOf, visible } from "@/logs/lines";
 import { useAppLog } from "@/stores/app-log";
 import { useDevTools } from "@/stores/config";
+import { useRoute } from "@/stores/route";
+import { followRunLog, useRunLog } from "@/stores/run-log";
 import { useUi } from "@/stores/ui";
 
 /** Each level's badge. */
@@ -27,9 +36,12 @@ const BADGES: Record<Level, "danger" | "gold" | "default"> = {
   debug: "default",
 };
 
+/** The log the page shows: the app's, or in a run the run's. */
+const Source = createContext(useAppLog);
+
 /** The lines shown, after the filter and the hidden levels. */
 function useShown() {
-  const [lines] = useAppLog.usePath("lines");
+  const [lines] = useContext(Source).usePath("lines");
   const [grep] = useUi.usePath("logs.grep");
   const [hidden] = useUi.usePath("logs.hidden");
   const dev = useDevTools();
@@ -93,7 +105,7 @@ function ErrorsOnly() {
  * sidebar's dot, and brings a line asked for into view and picks it. */
 function Attend() {
   const store = useLogStore();
-  const [next] = useAppLog.usePath("next");
+  const [next] = useContext(Source).usePath("next");
   const [reveal, setReveal] = useAttention.usePath("reveal");
   useEffect(() => useAttention.setPath("seen", next), [next]);
   useEffect(() => {
@@ -108,11 +120,11 @@ function Attend() {
 }
 
 /** Says where the log is written, or why it isn't. */
-function FileNote() {
-  const [unsaved] = useAppLog.usePath("unsaved");
+function FileNote({ run }: { run: boolean }) {
+  const [unsaved] = useContext(Source).usePath("unsaved");
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="font-medium text-sm">App Log</span>
+      <span className="font-medium text-sm">{run ? "Run Log" : "App Log"}</span>
       <Help topic="app-logs" />
       {unsaved && (
         <Tip focusable tip={unsaved}>
@@ -123,15 +135,15 @@ function FileNote() {
   );
 }
 
-/** Shows this run's log file in its folder. */
-function LogsFileButton() {
-  const [file] = useAppLog.usePath("file");
-  return <OpenLogButton log={file} what="app's log" />;
+/** Shows the log's file in its folder. */
+function LogsFileButton({ run }: { run: boolean }) {
+  const [file] = useContext(Source).usePath("file");
+  return <OpenLogButton log={file} what={run ? "run's log" : "app's log"} />;
 }
 
 /** Why the store last failed. */
 function LogsError() {
-  const [failed] = useAppLog.usePath("error");
+  const [failed] = useContext(Source).usePath("error");
   return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
@@ -163,24 +175,43 @@ const LogRow = memo(function LogRow({
   );
 });
 
-/** The app's own log, live. It reads nothing itself: only
- * {@link LogLines} follows the lines. */
+/** The app's own log, live, or in a run the run's: what its file kept,
+ * then its new lines. */
 export function LogsView() {
+  const run = useRoute((s) => s.run);
+  if (run === null) return <Logs run={false} />;
+  return <RunLogs key={run} run={run} />;
+}
+
+/** Follows run `run`'s log while the page shows it. */
+function RunLogs({ run }: { run: string }) {
+  useEffect(() => followRunLog(run), [run]);
+  return (
+    <Source.Provider value={useRunLog}>
+      <Logs run />
+    </Source.Provider>
+  );
+}
+
+/** The page over the log in {@link Source}. It reads nothing itself: only
+ * {@link LogLines} follows the lines. The app's log alone clears the
+ * sidebar's dot. */
+function Logs({ run }: { run: boolean }): ReactNode {
   return (
     <LogScope>
       <LogPage
-        note={<FileNote />}
+        note={<FileNote run={run} />}
         tools={
           <>
             <LogsGrep />
             <ErrorsOnly />
             <LevelsMenu />
             <LinesCopyButton<AppLog["lines"][number]> textOf={textOf} />
-            <LogsFileButton />
+            <LogsFileButton run={run} />
           </>
         }
       >
-        <Attend />
+        {!run && <Attend />}
         <LogsError />
         <LogLines />
       </LogPage>
@@ -191,10 +222,11 @@ export function LogsView() {
 /** The lines shown, in a box that follows new ones. */
 function LogLines() {
   const shown = useShown();
+  const source = useContext(Source);
   return (
     <Tail
       shown={shown}
-      next={() => useAppLog.getState().next}
+      next={() => source.getState().next}
       empty="Nothing logged yet"
     >
       {shown.map((l) => (

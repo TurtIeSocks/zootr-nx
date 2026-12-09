@@ -13,11 +13,15 @@ import { showInLogs, useAttention, useLogsDot } from "@/logs/attention";
 import { LogsView } from "@/logs/logs-view";
 import { init } from "@/stores/app-log";
 import { useConfig } from "@/stores/config";
+import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 
 /** A stand-in for the backend: numbers lines and sends them on. */
 const backend = {
-  listener: undefined as ((e: { payload: Line }) => void) | undefined,
+  listeners: new Set<(e: { payload: Line }) => void>(),
+  emit(payload: Line) {
+    for (const heard of backend.listeners) heard({ payload });
+  },
   /** Lines the snapshot holds. */
   held: [] as Line[],
   next: 0,
@@ -26,7 +30,7 @@ const backend = {
   },
   send(level: Line["level"], text: string) {
     const l = backend.line(level, text);
-    act(() => backend.listener?.({ payload: l }));
+    act(() => backend.emit(l));
   },
 };
 
@@ -34,16 +38,34 @@ vi.mock("@/bindings", () => ({
   events: {
     appLog: {
       listen: (cb: (e: { payload: Line }) => void) => {
-        backend.listener = cb;
-        return Promise.resolve(() => {});
+        backend.listeners.add(cb);
+        return Promise.resolve(() => backend.listeners.delete(cb));
       },
     },
   },
   commands: {
+    runLog: (run: string) => {
+      // The file holds what the run logged before; the app's next line
+      // is number `after`.
+      const lines = [
+        { seq: 0, time: "11:00:00", level: "info", text: "built", run },
+        {
+          seq: 1,
+          time: "11:00:01",
+          level: "error",
+          text: "launch failed",
+          run,
+        },
+      ];
+      return Promise.resolve({
+        status: "ok",
+        data: { lines, file: `/runs/${run}/logs/app.log`, after: backend.next },
+      });
+    },
     appLogState: (): Promise<AppLogState> => {
       // A line that lands while the snapshot is on its way arrives twice.
       const late = backend.line("info", "late");
-      backend.listener?.({ payload: late });
+      backend.emit(late);
       return Promise.resolve({
         lines: [...backend.held, late],
         file: "/logs/app-1.log",
@@ -165,4 +187,27 @@ test("Show in Logs finds the line, clears what hides it and picks it", async () 
   const picked = document.querySelector("[data-selected]");
   expect(picked?.textContent).toContain("Install failed: no dump");
   expect(useAttention.getState().reveal).toBeUndefined();
+});
+
+test("in a run, its file's lines show, then its own new lines and no other", async () => {
+  await act(init);
+  useRoute.setPath("run", "abcd1234");
+  render(<LogsView />);
+  await screen.findByText("launch failed");
+  expect(screen.getByText("Run Log")).toBeTruthy();
+  expect(screen.getByText("built")).toBeTruthy();
+  const tagged = (text: string, run: string | null) => {
+    const line = { ...backend.line("warn", text), run };
+    act(() => backend.emit(line));
+  };
+  tagged("its own", "abcd1234");
+  tagged("another run's", "ef567890");
+  tagged("the app's", null);
+  await screen.findByText("its own");
+  expect(screen.queryByText("another run's")).toBeNull();
+  expect(screen.queryByText("the app's")).toBeNull();
+  fireEvent.click(screen.getByRole("switch", { name: "Errors only" }));
+  expect(screen.queryByText("its own")).toBeNull();
+  expect(screen.getByText("launch failed")).toBeTruthy();
+  useRoute.setPath("run", null);
 });

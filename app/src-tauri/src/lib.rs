@@ -39,6 +39,7 @@ mod map_dev;
 mod pop_out;
 mod report;
 mod rescue;
+mod run_log;
 mod runs;
 mod save_editor;
 mod seeds;
@@ -429,6 +430,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_launch,
             app_log::app_log_state,
             app_log::app_log_write,
+            run_log::run_log,
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,

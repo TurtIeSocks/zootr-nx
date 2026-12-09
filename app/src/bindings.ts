@@ -222,6 +222,8 @@ export const commands = {
 	 *  the same `key` (its text, when none) within a minute.
 	 */
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
+	/**  Run `run`'s log so far, for its Logs page. */
+	runLog: (run: string) => typedError<RunLog, string>(__TAURI_INVOKE("run_log", { run })),
 	/**
 	 *  The Checks tab's rows for run `run`, or with none the run playing,
 	 *  else the run played last.
@@ -2025,6 +2027,19 @@ export type RunKind = { type: "standard" } |
  *  Archipelago seed in History, whose file wasn't kept.
  */
 { type: "ap"; file: string };
+
+/**  What the run's Logs page opens on. */
+export type RunLog = {
+	/**  The lines its file holds, oldest first, numbered from 0. */
+	lines: Line[],
+	/**  Its file. */
+	file: string,
+	/**
+	 *  The app's number for the next line: its live lines from this one
+	 *  on are newer than the file.
+	 */
+	after: number,
+};
 
 /**  A run as the list shows it: its state and its seed's summary. */
 export type RunRow = {
