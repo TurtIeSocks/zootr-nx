@@ -205,9 +205,11 @@ pub fn lost(stop: &std::sync::mpsc::Receiver<()>) -> bool {
     )
 }
 
-/// How often [`plays`] looks at the game, and how long it waits for the
-/// game to come up before it gives the game back.
-const LOOK: std::time::Duration = std::time::Duration::from_secs(5);
+/// How often [`plays`] and a launch's watch look at the game, and how long
+/// they wait for it to come up. A launch holds its target as running until
+/// its watch sees the game quit, so a slow look keeps the app's buttons
+/// off that long.
+const LOOK: std::time::Duration = std::time::Duration::from_millis(500);
 const LAUNCH: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// The maintainer pressed Play: take this machine's game in the queue at
@@ -231,7 +233,7 @@ pub fn plays(turn: TurnConfig, running: impl FnMut() -> bool + Send + 'static) {
 }
 
 /// Returns once the game came up and quit, or never came up within two
-/// minutes, looking every five seconds: a launch's watch.
+/// minutes, looking twice a second: a launch's watch.
 pub fn quits(running: impl FnMut() -> bool) {
     played(running, LOOK, LAUNCH)
 }

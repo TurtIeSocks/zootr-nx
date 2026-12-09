@@ -11,7 +11,7 @@ import { call, keep, message } from "@/lib/api";
 import { forgetDraft } from "@/stores/draft";
 import { once } from "@/stores/once";
 import { useRoute } from "@/stores/route";
-import { useSeeds } from "@/stores/seeds";
+import { refresh, useSeeds } from "@/stores/seeds";
 
 /** The playthroughs, as the backend lists them. */
 interface Runs {
@@ -39,9 +39,14 @@ export async function load() {
 }
 
 /** Reads the runs, then again whenever a game quits or another seed is
- * installed, which change what a run's card says. Stopping undoes both. */
+ * installed, which change what a run's card says. A quit reads the
+ * status too, so the buttons a running game held off come back at once
+ * rather than at the next poll. Stopping undoes both. */
 const started = once(async () => {
-  const unlisten = await events.runsChanged.listen(() => void load());
+  const unlisten = await events.runsChanged.listen(() => {
+    void load();
+    void refresh();
+  });
   const unsubscribe = useSeeds.subscribePath("history.installed.id", () => {
     void load();
   });
