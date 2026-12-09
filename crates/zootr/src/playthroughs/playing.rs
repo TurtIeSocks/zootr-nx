@@ -1,0 +1,215 @@
+//! The run that's playing: its target's game runs, and the target's mod
+//! stamp is the run's seed in the run's looks. A stamp no run matches is
+//! another seed's mod. A run that isn't playing reads its last save.
+
+use anyhow::Result;
+use ounce_formats::Save;
+
+use super::{Playthrough, Runs, find};
+use crate::config::{Config, Target};
+use crate::generate::{seed_stamp, stamped_seed};
+use crate::history::{Entry, History};
+
+/// What a target's mod holds, by its stamp.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Holds {
+    /// No stamp: no seed, or one installed before stamps.
+    Nothing,
+    /// Run `id`'s seed, in its looks.
+    Run(String),
+    /// A seed in looks no run has.
+    Foreign,
+}
+
+/// Seed `entry`'s stamp as its install wrote it: [`seed_stamp`].
+pub fn stamp_of(entry: &Entry) -> String {
+    seed_stamp(entry.brief.seed, &entry.settings, &entry.extras)
+}
+
+impl Runs {
+    /// What `target`'s mod holds: the run whose seed it is, among the runs
+    /// on a target with its mod folder, the one played last when several
+    /// are.
+    pub fn holding(&self, config: &Config, history: &History, target: &Target) -> Holds {
+        let Some(stamp) = stamped_seed(&target.mod_dir) else {
+            return Holds::Nothing;
+        };
+        let here = |run: &&Playthrough| {
+            find(config, &run.target).is_ok_and(|t| t.mod_dir == target.mod_dir)
+        };
+        let stamped = |run: &&Playthrough| {
+            (run.seed_id())
+                .and_then(|id| history.get(id).ok())
+                .is_some_and(|entry| stamp_of(entry) == stamp)
+        };
+        let held = self.runs.iter().filter(here).filter(stamped);
+        match held.max_by_key(|run| run.played) {
+            Some(run) => Holds::Run(run.id.clone()),
+            None => Holds::Foreign,
+        }
+    }
+
+    /// Whether run `id` is the one playing: its target's game runs, as
+    /// `running` says, with the run's seed in its mod.
+    pub fn playing(
+        &self,
+        config: &Config,
+        history: &History,
+        id: &str,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<bool> {
+        let run = self.get(id)?;
+        let target = find(config, &run.target)?;
+        Ok(running(target) && self.holding(config, history, target) == Holds::Run(run.id.clone()))
+    }
+
+    /// The run playing on any target, as `running` says.
+    pub fn playing_now(
+        &self,
+        config: &Config,
+        history: &History,
+        running: impl Fn(&Target) -> bool,
+    ) -> Option<&Playthrough> {
+        (config.targets.iter())
+            .filter(|t| running(t))
+            .find_map(|t| match self.holding(config, history, t) {
+                Holds::Run(id) => self.get(&id).ok(),
+                _ => None,
+            })
+    }
+
+    /// Run `id`'s last save, with its stamp: the slot Continue loads in
+    /// its save folder as it is now ([`Runs::save_now`]). None before its
+    /// first save.
+    pub fn last_save(&self, config: &Config, id: &str) -> Result<Option<(u64, Save)>> {
+        crate::save_editor::last(&self.save_now(config, id)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::config::tests::target;
+    use crate::generate::Extras;
+    use crate::playthroughs::Kind;
+
+    /// A config with one target whose mod folder is under `dir`.
+    fn config(dir: &Path) -> Config {
+        Config {
+            targets: vec![Target {
+                mod_dir: dir.join("mods"),
+                ..target("FakeTarget", None)
+            }],
+            ..Default::default()
+        }
+    }
+
+    /// History in `dir` holding a seed with `extras`, and its id.
+    fn seeded(history: &mut History, extras: Extras) -> u32 {
+        let report = crate::history::tests::report(7);
+        history
+            .add(Default::default(), extras, Default::default(), report)
+            .id
+    }
+
+    /// A run on the target, pointing at seed `seed`.
+    fn run(runs: &mut Runs, config: &Config, seed: u32) -> String {
+        let made = runs.create(config, "FakeTarget", "", "", Kind::Standard);
+        let id = made.unwrap().id.clone();
+        runs.get_mut(&id).unwrap().seed = Some(seed.to_string());
+        id
+    }
+
+    /// Writes the stamp an install of `entry` writes into `target`.
+    fn stamp(target: &Target, entry: &Entry) {
+        std::fs::create_dir_all(&target.mod_dir).unwrap();
+        let key = format!("fake build\n/fake/romfs\n{}", stamp_of(entry));
+        std::fs::write(target.mod_dir.join(crate::config::STAMP), key).unwrap();
+    }
+
+    fn looks() -> Extras {
+        Extras {
+            colors: crate::colors::Colors::from([(
+                "FakePalette".into(),
+                crate::colors::Picked {
+                    hex: "#102030".into(),
+                    split: vec![],
+                },
+            )]),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_seed_kept_in_history_stamps_as_its_install_did() {
+        let dir = scratch::dir("zootr-runs-stamp-kept");
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let built = looks();
+        let id = seeded(&mut history, built.clone());
+        history.save().unwrap();
+        let history = History::load_from(dir.join("history")).unwrap();
+        let entry = history.get(id).unwrap();
+        assert_eq!(stamp_of(entry), seed_stamp(7, &Default::default(), &built));
+    }
+
+    #[test]
+    fn a_stamp_names_the_run_whose_seed_and_looks_it_is() {
+        let dir = scratch::dir("zootr-runs-stamp-match");
+        let config = config(&dir);
+        let on = &config.targets[0];
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let plain = seeded(&mut history, Extras::default());
+        let styled = seeded(&mut history, looks());
+        let mut runs = Runs::empty(&dir.join("playthroughs"));
+        let a = run(&mut runs, &config, plain);
+        let b = run(&mut runs, &config, styled);
+        assert_eq!(runs.holding(&config, &history, on), Holds::Nothing);
+        stamp(on, history.get(plain).unwrap());
+        assert_eq!(runs.holding(&config, &history, on), Holds::Run(a.clone()));
+        // The same seed in other looks is the other run's.
+        stamp(on, history.get(styled).unwrap());
+        assert_eq!(runs.holding(&config, &history, on), Holds::Run(b));
+        runs.get_mut(&a).unwrap().seed = None;
+        stamp(on, history.get(plain).unwrap());
+        assert_eq!(runs.holding(&config, &history, on), Holds::Foreign);
+    }
+
+    #[test]
+    fn a_run_plays_while_its_game_runs_with_its_seed_in() {
+        let dir = scratch::dir("zootr-runs-playing");
+        let config = config(&dir);
+        let on = &config.targets[0];
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let seed = seeded(&mut history, Extras::default());
+        let other = seeded(&mut history, looks());
+        let mut runs = Runs::empty(&dir.join("playthroughs"));
+        let id = run(&mut runs, &config, seed);
+        stamp(on, history.get(seed).unwrap());
+        assert!(runs.playing(&config, &history, &id, |_| true).unwrap());
+        assert!(!runs.playing(&config, &history, &id, |_| false).unwrap());
+        assert_eq!(
+            runs.playing_now(&config, &history, |_| true).map(|r| &r.id),
+            Some(&id)
+        );
+        // Another seed in the mod: its game runs, but not this run.
+        stamp(on, history.get(other).unwrap());
+        assert!(!runs.playing(&config, &history, &id, |_| true).unwrap());
+        assert!(runs.playing_now(&config, &history, |_| true).is_none());
+    }
+
+    #[test]
+    fn a_run_reads_its_last_save_from_its_own_folder() {
+        let dir = scratch::dir("zootr-runs-last-save");
+        let config = config(&dir);
+        let mut runs = Runs::empty(&dir.join("playthroughs"));
+        let id = run(&mut runs, &config, 1);
+        assert!(runs.last_save(&config, &id).unwrap().is_none(), "none yet");
+        let slot = crate::savefile::slot_file(&runs.save_dir(runs.get(&id).unwrap()), 0);
+        std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+        std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
+        let (_, save) = runs.last_save(&config, &id).unwrap().unwrap();
+        assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
+    }
+}

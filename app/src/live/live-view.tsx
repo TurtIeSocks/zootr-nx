@@ -17,6 +17,7 @@ import { LinesCopyButton, LogScope } from "@/components/log-view/log-scope";
 import { GrepInput, OpenLogButton } from "@/components/log-view/log-tools";
 import { Tail } from "@/components/log-view/tail";
 import { useLogStore } from "@/components/log-view/use-selection";
+import { WhilePlaying } from "@/components/not-playing";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
 import { Badge } from "@/components/ui/badge";
@@ -295,14 +296,17 @@ function ColumnsBox({ children }: ColumnsBoxProps) {
   );
 }
 
-/** The watcher's log, live. It reads nothing itself: each tool reads
- * its own setting, and only {@link Log} follows the rows, so a new value
- * redraws the log and its new row, not the page. */
+/** The watcher's log, live, in a run while it's the one playing. It reads
+ * nothing itself: each tool reads its own setting, and only {@link Log}
+ * follows the rows, so a new value redraws the log and its new row, not
+ * the page. */
 export function LiveView() {
   return (
-    <LogScope>
-      <LivePage />
-    </LogScope>
+    <WhilePlaying>
+      <LogScope>
+        <LivePage />
+      </LogScope>
+    </WhilePlaying>
   );
 }
 

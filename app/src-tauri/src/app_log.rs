@@ -326,6 +326,23 @@ pub(crate) fn header(config: &anyhow::Result<Config>) {
     }
 }
 
+/// Run `id`'s log file and what `read` makes of it, with the number the
+/// next line will take: no line is written between, so the page takes
+/// the run's live lines from that number on.
+pub(crate) fn with_run_file<T>(
+    id: &str,
+    read: impl FnOnce(&std::path::Path) -> T,
+) -> anyhow::Result<(PathBuf, T, u32)> {
+    let path = playthroughs::logs_in(&playthroughs::dir()?, id)?.join(playthroughs::APP_LOG);
+    let Some(log) = LOG.get() else {
+        let got = read(&path);
+        return Ok((path, got, 0));
+    };
+    let book = log.book.lock().unwrap();
+    let got = read(&path);
+    Ok((path, got, book.next))
+}
+
 /// Where the Logs page picks up after a reload.
 #[tauri::command]
 #[specta::specta]

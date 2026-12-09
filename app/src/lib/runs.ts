@@ -1,4 +1,4 @@
-import type { RunRow, RunState, Summary, TargetStatus } from "@/bindings";
+import type { RunRow, RunState, TargetStatus } from "@/bindings";
 import { ago } from "@/lib/format";
 
 /** What a run's state is called. */
@@ -26,17 +26,13 @@ export function versionOf(
   );
 }
 
-/** Whether run `row`'s game is running: its target runs, with its seed
- * installed on it. */
+/** Whether run `row` is the one playing: its target's game runs, and the
+ * target's mod stamp is the run's seed in its looks. */
 export function isPlaying(
   row: RunRow,
-  targets: Pick<TargetStatus, "name" | "running">[],
-  installed: Pick<Summary, "id"> | null,
+  targets: Pick<TargetStatus, "name" | "running" | "run">[],
 ): boolean {
-  return (
-    row.state === "started" &&
-    !!row.seed &&
-    installed?.id === row.seed.id &&
-    targets.some((t) => t.name === row.run.target && t.running)
+  return targets.some(
+    (t) => t.name === row.run.target && t.running && t.run === row.run.id,
   );
 }

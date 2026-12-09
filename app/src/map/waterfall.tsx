@@ -7,12 +7,16 @@ import { useLoad } from "@/lib/use-load";
 import { usePanel } from "@/map/panel-store";
 import { OpenAt, OverrideButton, RuleLineView } from "@/map/rule-line";
 import { RULE_LOOKS } from "@/map/rule-looks";
-import { seedName } from "@/map/seed-name";
+import { seedName, unkey } from "@/map/seed-name";
 import { SummedUp } from "@/map/summed";
+import { useChecks } from "@/stores/checks";
 
-/** Reads a check's card, by `hash@version`: new logic reads it again. */
-const loadCard = async (key: string): Promise<DevCard> =>
-  call(commands.devCheckCard(key.slice(0, key.indexOf("@"))));
+/** Reads a check's card, by `hash@version@seed`: new logic, or another
+ * run's seed, reads it again. */
+const loadCard = async (key: string): Promise<DevCard> => {
+  const [hash, seed] = unkey(key);
+  return call(commands.devCheckCard(hash, seed));
+};
 
 /** Props for {@link Step}. */
 interface StepProps {
@@ -195,8 +199,8 @@ function Added({ card, acting }: Pick<CopiesProps, "card" | "acting">) {
 export function Waterfall({ hash }: { hash: string }) {
   const version = usePanel((s) => s.dev.logic?.version ?? 0);
   const reload = usePanel((s) => s.dev.reload);
-  const key = `${hash}@${version}`;
-  const loaded = useLoad(loadCard, key, true);
+  const seed = useChecks((s) => s.id);
+  const loaded = useLoad(loadCard, `${hash}@${version}@${seed}`, true);
   const acting = useRequestState();
   if (loaded.status === "loading")
     return <p className="mt-2 text-ink-faint text-xs">Reading its logic…</p>;

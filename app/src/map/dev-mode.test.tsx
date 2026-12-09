@@ -236,7 +236,7 @@ test("with no seed, dev mode shows every check with no status", async () => {
     useChecks.setState({ id: null, rows: [], doors: [] });
     useMap.setState({ state: state({ id: null, pins: [] }) });
   });
-  await screen.findByRole("heading", { name: "No seed is installed" });
+  await screen.findByRole("heading", { name: "No seed yet" });
   act(() => useUi.setPath("mapDev", true));
   await screen.findByRole("img", { name: "World map" });
   await field();
@@ -244,7 +244,7 @@ test("with no seed, dev mode shows every check with no status", async () => {
   expect(screen.getByRole("button", { name: "Off, not dealt" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Near, not dealt" }));
   const card = await screen.findByRole("dialog", { name: "Check detail" });
-  expect(within(card).getByText(/No seed is installed/)).toBeTruthy();
+  expect(within(card).getByText(/The run has no seed yet/)).toBeTruthy();
 });
 
 /** Near's card in dev mode. */

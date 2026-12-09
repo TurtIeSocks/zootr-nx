@@ -1,5 +1,5 @@
-//! The Map tab and its pop out: the pause map's pictures, the installed
-//! seed's checks pinned on them, where Link is for Follow, and dev mode's
+//! The Map tab and its pop out: the pause map's pictures, a run's seed's
+//! checks pinned on them, where Link is for Follow, and dev mode's
 //! warp to a check.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -25,7 +25,7 @@ use zootr_live::dev::{self, Place};
 use zootr_live::map::{sketch, with_plans};
 
 use crate::baked::{Bake, Baked, kept};
-use crate::{Res, blocking, icon_dump, romfs};
+use crate::{Res, blocking, icon_dump, romfs, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
 pub(crate) const SCHEME: &str = "zootr-map";
@@ -43,10 +43,10 @@ impl Bake for MapPictures {
 /// The pause map's pictures.
 pub(crate) type Pictures = Baked<MapPictures>;
 
-/// What the map draws for the installed seed.
+/// What the map draws for a run's seed.
 #[derive(Serialize, Type)]
 pub(crate) struct MapState {
-    /// The installed seed's history entry, if one is installed.
+    /// The run's seed's history entry, once it has one.
     id: Option<u32>,
     areas: Vec<Area>,
     /// Each dungeon's floors that have pictures, by its picture name.
@@ -94,10 +94,10 @@ impl Maps {
         })
     }
 
-    fn state(&self, app: &AppHandle) -> anyhow::Result<MapState> {
+    fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
         let history = History::load()?;
-        let id = history.installed().id;
+        let id = tracked::tracked(run)?.and_then(|t| t.seed);
         let (mut pins, stones) = match id {
             Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
             None => (vec![], vec![]),
@@ -208,11 +208,12 @@ fn held<K: PartialEq, T>(
     Ok(loaded)
 }
 
-/// The map's pictures, pins and doors for the installed seed.
+/// The map's pictures, pins and doors for run `run`'s seed, or with none
+/// the run playing's, else the run played last's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_state(app: AppHandle) -> Res<MapState> {
-    blocking(move || app.state::<Maps>().state(&app)).await
+pub(crate) async fn map_state(app: AppHandle, run: Option<String>) -> Res<MapState> {
+    blocking(move || app.state::<Maps>().state(&app, run.as_deref())).await
 }
 
 /// Every check a plando can pin, and where each stands on the map.

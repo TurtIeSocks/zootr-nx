@@ -39,6 +39,12 @@ fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     f(&Runs::load()?)
 }
 
+/// The runs as saved now.
+pub(crate) fn loaded() -> anyhow::Result<Runs> {
+    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
+    Runs::load()
+}
+
 /// The draft `scope` names: the config's, or a run's.
 pub(crate) fn scoped(scope: &Scope, config: &Config) -> anyhow::Result<Draft> {
     scope.draft(config, || {

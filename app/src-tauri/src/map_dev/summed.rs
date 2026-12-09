@@ -30,18 +30,18 @@ pub(crate) struct SeedLabel {
 
 /// The game a card reads the code's pieces and the sets for.
 pub(crate) struct Seed {
-    /// The installed seed. None for a game with every shuffle on.
+    /// The run's seed. None for a game with every shuffle on.
     pub(crate) label: Option<SeedLabel>,
     pub(crate) new_game: NewGame,
     /// What the seed put at each check.
     placed: HashMap<u64, String>,
 }
 
-/// The installed seed's game, its doors where it rolled them, or with none
+/// History seed `id`'s game, its doors where it rolled them, or with none
 /// a game with every shuffle on.
-pub(crate) fn seed(romfs: &Romfs) -> anyhow::Result<Seed> {
+pub(crate) fn seed(romfs: &Romfs, id: Option<u32>) -> anyhow::Result<Seed> {
     let history = History::load()?;
-    let Some(id) = history.installed().id else {
+    let Some(id) = id else {
         return Ok(Seed {
             label: None,
             new_game: NewGame::from_settings(&zootr::ledger::every_shuffle(), &[])?,

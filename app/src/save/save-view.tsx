@@ -30,6 +30,7 @@ import {
   usePendingCount,
 } from "@/save/tabs";
 import { Page, PageHeader } from "@/shell/page-header";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 
@@ -39,24 +40,34 @@ const TABS: { id: SaveTab; label: string }[] = [
   { id: "presets", label: "Presets" },
 ];
 
-/** What a view of the slot is read with. `version` reads it again. */
+/** What a view of the slot is read with: in a run, the run's save.
+ * `version` reads it again. */
 interface ViewKey {
   slot: number;
   pending: Pending;
   version: number;
+  run: string | null;
 }
 
-const loadSlots = (_version: number) => call(commands.saveSlots());
-const loadItems = ({ slot, pending }: ViewKey) =>
-  call(commands.saveItems(slot, pending));
-const loadFlags = ({ slot, pending, query }: ViewKey & { query: FlagQuery }) =>
-  call(commands.saveFlags(slot, pending, query));
+const loadSlots = ({ run }: { version: number; run: string | null }) =>
+  call(commands.saveSlots(run));
+const loadItems = ({ slot, pending, run }: ViewKey) =>
+  call(commands.saveItems(slot, pending, run));
+const loadFlags = ({
+  slot,
+  pending,
+  query,
+  run,
+}: ViewKey & { query: FlagQuery }) =>
+  call(commands.saveFlags(slot, pending, query, run));
 const loadPresets = (_: null) => commands.savePresets();
 
 /** A save slot's items, status and flags, edited and saved at once. */
 export function SaveView() {
   const [version, setVersion] = useState(0);
-  const slots = useLoad(loadSlots, version, true);
+  const run = useRoute((s) => s.run);
+  const slotsKey = useMemo(() => ({ version, run }), [version, run]);
+  const slots = useLoad(loadSlots, slotsKey, true);
   const [slot] = useUi.usePath("save.slot");
   const [done, setDone] = useState<SaveEdit>();
   const reload = () => setVersion((v) => v + 1);
@@ -111,9 +122,10 @@ function useFollowSlots(slots: Loaded<SlotRow[]>) {
 function SlotTabs({ slot, version }: { slot: number; version: number }) {
   const [tab, setTab] = useUi.usePath("save.tab");
   const pending = usePending();
+  const run = useRoute((s) => s.run);
   const key = useMemo(
-    () => ({ slot, pending, version }),
-    [slot, pending, version],
+    () => ({ slot, pending, version, run }),
+    [slot, pending, version, run],
   );
   return (
     <div className="flex flex-col gap-3">
@@ -203,14 +215,19 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
   if (n === 0 || slot === null) return null;
   const write = () =>
     save.run(async () => {
-      const rows = await call(commands.saveSlots());
+      const run = useRoute.getState().run;
+      const rows = await call(commands.saveSlots(run));
       const now = rows.find((r) => r.slot === slot)?.stamp;
       if (now !== undefined && now !== stamp) return setStale(now);
-      const edit = await call(commands.saveWrite(slot, pending, stamp ?? 0));
+      const edit = await call(
+        commands.saveWrite(slot, pending, stamp ?? 0, run),
+      );
       // The write moved the file's stamp: take it, so the next save here
       // doesn't read as the game's. The file is written either way, so a
       // failed read leaves the stamp for the reload to take.
-      const after = await call(commands.saveSlots()).catch(() => undefined);
+      const after = await call(commands.saveSlots(run)).catch(() => undefined);
+      // Another run opened meanwhile: the work showing is its own.
+      if (useUi.getState().save.run !== run) return onSaved(edit);
       discard();
       setStamp(after?.find((r) => r.slot === slot)?.stamp ?? null);
       onSaved(edit);

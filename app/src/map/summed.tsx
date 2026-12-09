@@ -2,17 +2,21 @@ import { commands, type DevSets, type SetItem } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { call } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
-import { seedName } from "@/map/seed-name";
+import { seedName, unkey } from "@/map/seed-name";
+import { useChecks } from "@/stores/checks";
 
-/** Reads a check's sets, by `hash@version`: new logic reads them again. */
-const loadSets = async (key: string): Promise<DevSets> =>
-  call(commands.devCheckSets(key.slice(0, key.indexOf("@"))));
+/** Reads a check's sets, by `hash@version@seed`: new logic, or another
+ * run's seed, reads them again. */
+const loadSets = async (key: string): Promise<DevSets> => {
+  const [hash, seed] = unkey(key);
+  return call(commands.devCheckSets(hash, seed));
+};
 
 /** A set's items, each once with its copies. */
 const itemsOf = (set: SetItem[]) =>
   set.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name));
 
-/** Whether the installed seed has the check in logic. */
+/** Whether the run's seed has the check in logic. */
 function Status({ sets }: { sets: DevSets }) {
   if (!sets.seed || sets.in_logic == null || !sets.dealt) return null;
   const said = sets.in_logic ? "In logic" : "Out of logic";
@@ -26,10 +30,10 @@ function Status({ sets }: { sets: DevSets }) {
 }
 
 /** Step 5: the item sets that get the check, area, room and check
- * together, cheapest first, and whether the installed seed has it in
- * logic. Searched when the card opens. */
+ * together, cheapest first, and whether the run's seed has it in logic. Searched when the card opens. */
 export function SummedUp({ hash, version }: { hash: string; version: number }) {
-  const loaded = useLoad(loadSets, `${hash}@${version}`);
+  const seed = useChecks((s) => s.id);
+  const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
   if (loaded.status === "loading")
     return <p className="text-ink-faint text-xs">Summing up…</p>;
   if (loaded.status === "error")

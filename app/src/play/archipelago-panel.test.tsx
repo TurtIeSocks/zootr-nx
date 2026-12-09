@@ -99,7 +99,7 @@ test("a slot from the room page brings its server, and Connect uses it", async (
   expect(screen.getByRole("status").textContent).toContain("FakeRoom:38281");
   fireEvent.click(button("Connect"));
   await waitFor(() =>
-    expect(connect).toHaveBeenCalledWith("FakeRoom:38281", null),
+    expect(connect).toHaveBeenCalledWith(null, "FakeRoom:38281", null),
   );
 });
 
@@ -123,7 +123,7 @@ test("no room yet points at the server, then connects to the one typed", async (
   expect(screen.getByRole("status").textContent).toContain("Not connected");
   fireEvent.click(button("Connect"));
   await waitFor(() =>
-    expect(connect).toHaveBeenCalledWith("localhost:38281", null),
+    expect(connect).toHaveBeenCalledWith(null, "localhost:38281", null),
   );
 });
 

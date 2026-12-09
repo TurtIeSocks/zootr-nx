@@ -10,10 +10,12 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import type { Moment, Timeline } from "@/bindings";
 import { useChecks } from "@/stores/checks";
+import { useRoute } from "@/stores/route";
+import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
-import { summary } from "@/test/fixtures";
+import { runRow, summary } from "@/test/fixtures";
 import { TimelineView } from "@/timeline/timeline-view";
 
 const check = (time: number | null, name: string, item: string): Moment => ({
@@ -174,4 +176,28 @@ test("the page loads again when Link arrives in a new area", async () => {
   act(() => backend.visit?.());
   await screen.findByText(/Fake Hill/);
   expect(backend.asked).toEqual([7, 7]);
+});
+
+test("in a run, its seed's timeline shows only while it's the one playing", async () => {
+  useShell.setPath("timeline", undefined);
+  backend.asked = [];
+  const row = runRow({ seed: "9", target: "Emu" }, { state: "started" });
+  useRuns.setState({ loaded: true, rows: [row] });
+  useRoute.setPath("run", row.run.id);
+  const target = { name: "Emu", app: true, mod_dir: true, running: true };
+  useSeeds.setPath("status", {
+    game: true,
+    targets: [{ ...target, run: "other-run" }],
+  });
+  render(<TimelineView />);
+  expect(screen.getByText("Play this run to see it live.")).toBeTruthy();
+  act(() =>
+    useSeeds.setPath("status", {
+      game: true,
+      targets: [{ ...target, run: row.run.id }],
+    }),
+  );
+  await waitFor(() => expect(backend.asked).toEqual([9]));
+  expect(screen.queryByText("Play this run to see it live.")).toBeNull();
+  useRoute.setPath("run", null);
 });

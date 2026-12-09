@@ -16,20 +16,21 @@ import { flip, isDone, rehint, restand, update } from "@/checks/rows";
 import { type AreaHint, hintsByArea, readInGame } from "@/checks/stones";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
-import { useSeeds } from "@/stores/seeds";
+import { onTracked, trackedRun } from "@/stores/tracked";
 
-/** The installed seed's checks, kept current by the backend's events. Kept
- * outside the views, so the sidebar can count them. */
+/** The open run's checks: kept current by the backend's events while it
+ * plays, else read from its last save. Kept outside the views, so the
+ * sidebar can count them. */
 interface Checks {
   /** The checks have come from the backend. */
   loaded: boolean;
-  /** The installed seed's history entry, if one is installed. */
+  /** The run's seed's history entry, once it has one. */
   id: number | null;
-  /** Every check of the installed seed, as the backend last sent it. */
+  /** Every check of the run's seed, as the backend last sent it. */
   rows: Row[];
-  /** The installed seed's shuffled doors, none with the setting off. */
+  /** The seed's shuffled doors, none with the setting off. */
   doors: DoorRow[];
-  /** What Link starts with in the installed seed. */
+  /** What Link starts with in the seed. */
   start: Held[];
   /** Its gossip stones, each hint withheld until read. */
   stones: Stone[];
@@ -92,19 +93,25 @@ const stand = ({ statuses }: StandingEvent) =>
 /** Events that came while a load ran, held for after it. */
 let early: (() => void)[] | undefined;
 
-/** Takes an event now, or after the load that's running. */
-const take = (event: () => void) => (early ? early.push(event) : event());
+/** Takes an event of seed `seed` now, or after the load that's running.
+ * One for another seed than the one shown, which plays while this run
+ * doesn't, is dropped. */
+const take = (seed: number, event: () => void) => {
+  const ours = () => useChecks.getState().id === seed && event();
+  if (early) early.push(ours);
+  else ours();
+};
 /** The last doors sent while a load ran, which win over the load's. */
-let earlyDoors: DoorRow[] | undefined;
+let earlyDoors: { seed: number; doors: DoorRow[] } | undefined;
 
-/** Loads the installed seed's checks. The old rows stay until the new ones
+/** Loads the open run's checks. The old rows stay until the new ones
  * come, and only the latest load is taken. */
 export async function load() {
   const held: (() => void)[] = [];
   early = held;
   try {
     const { id, rows, doors, start, stones, elsewhere } = await call(
-      commands.checksState(),
+      commands.checksState(trackedRun()),
     );
     if (early !== held) return;
     useChecks.setState((s) => ({
@@ -116,7 +123,7 @@ export async function load() {
       stones,
       elsewhere,
       picked: s.id === id ? s.picked : null,
-      doors: earlyDoors ?? doors,
+      doors: earlyDoors?.seed === id ? earlyDoors.doors : doors,
     }));
     useChecks.setPath("error", undefined);
     for (const event of held) event();
@@ -129,32 +136,33 @@ export async function load() {
   }
 }
 
-/** Listens for flips and loads again whenever another seed is installed.
- * Stopping undoes both. */
+/** Listens for flips and loads again whenever the open run, its seed, or
+ * whether it plays changes. Stopping undoes both. */
 const started = once(async () => {
   // Listen first, then load: a flip is safe to apply twice.
   const unlisten = await events.checksEvent.listen(({ payload }) =>
-    take(() => apply(payload)),
+    take(payload.seed, () => apply(payload)),
   );
   const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
-    take(() => stand(payload)),
+    take(payload.seed, () => stand(payload)),
   );
   const unlistenHints = await events.roomHintsEvent.listen(({ payload }) =>
-    take(() => {
+    take(payload.seed, () => {
       useChecks.setPath("rows", (rows) => rehint(rows, payload.hints));
       useChecks.setPath("elsewhere", payload.elsewhere);
     }),
   );
   const unlistenStones = await events.stoneReadEvent.listen(({ payload }) =>
-    take(() => useChecks.setPath("stones", (s) => readInGame(s, payload))),
+    take(payload.seed, () =>
+      useChecks.setPath("stones", (s) => readInGame(s, payload)),
+    ),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
-    if (early) earlyDoors = payload.doors;
-    else useChecks.setPath("doors", payload.doors);
+    if (early) earlyDoors = payload;
+    else if (useChecks.getState().id === payload.seed)
+      useChecks.setPath("doors", payload.doors);
   });
-  const unsubscribe = useSeeds.subscribePath("history.installed.id", () => {
-    void load();
-  });
+  const unsubscribe = onTracked(() => void load());
   await load();
   return () => {
     unlisten();
@@ -170,7 +178,7 @@ const started = once(async () => {
 
 export const { init, stop } = started;
 
-/** Marks the check (skipped, a note, or none) on the installed seed.
+/** Marks the check (skipped, a note, or none) on the run's seed.
  * Throws what saving failed with. */
 export async function mark(hash: string, mark: Mark | null) {
   const { id } = useChecks.getState();
@@ -179,7 +187,7 @@ export async function mark(hash: string, mark: Mark | null) {
   useChecks.setPath("rows", (rows) => update(rows, hash, { mark }));
 }
 
-/** Guesses the dungeon behind a door on the installed seed, or clears the
+/** Guesses the dungeon behind a door on the run's seed, or clears the
  * guess. Throws what saving failed with. */
 export async function pick(door: string, dungeon: string | null) {
   const { id } = useChecks.getState();

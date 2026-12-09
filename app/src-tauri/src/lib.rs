@@ -12,8 +12,7 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::{collect_commands, collect_events};
-use zootr::build;
-use zootr::config::{Config, Target};
+use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::generate::{Door, RoundEvent, Spot, Start};
 use zootr::history::{self, History, Label, View};
@@ -40,11 +39,14 @@ mod map_dev;
 mod pop_out;
 mod report;
 mod rescue;
+mod run_log;
 mod runs;
 mod save_editor;
 mod seeds;
+mod status;
 mod targets;
 mod timeline;
+mod tracked;
 mod ui;
 mod update;
 
@@ -58,82 +60,6 @@ type Res<T> = Result<T, String>;
 fn text(e: anyhow::Error) -> String {
     log::error!("{e:#}");
     zootr::plain::shown(&e)
-}
-
-#[derive(Serialize, Type)]
-struct TargetStatus {
-    name: String,
-    app: bool,
-    mod_dir: bool,
-    running: bool,
-    /// For a game that bakes the hook patch in at build time, whether its
-    /// build has the installed one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    build: Option<Build>,
-    /// What to warn when its mod folder holds another seed than the
-    /// installed one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    foreign: Option<String>,
-    /// Its last run crashed, so its next start runs without the hook.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    hook_off: bool,
-}
-
-#[derive(Serialize, Type)]
-struct Build {
-    status: build::Status,
-    /// What the user is told, when the build isn't current.
-    text: Option<String>,
-    /// The target has a rebuild command.
-    command: bool,
-}
-
-impl Build {
-    fn of(target: &Target) -> Option<Build> {
-        let status = build::status(target)?;
-        Some(Build {
-            text: status.text(&target.name),
-            status,
-            command: target
-                .rebuild
-                .as_ref()
-                .is_some_and(|r| !r.command.is_empty()),
-        })
-    }
-}
-
-#[derive(Serialize, Type)]
-struct Status {
-    /// The game dump's path exists. Save already extracted it.
-    game: bool,
-    targets: Vec<TargetStatus>,
-}
-
-/// Polled, so off the main thread: it probes processes and user paths.
-#[tauri::command]
-#[specta::specta]
-async fn status() -> Res<Status> {
-    blocking(|| {
-        let config = Config::load()?;
-        let history = History::load().ok();
-        let targets = config.targets.iter().map(|t| {
-            let running = t.running();
-            TargetStatus {
-                name: t.name.clone(),
-                app: t.app.exists(),
-                mod_dir: t.mod_dir.is_dir(),
-                running,
-                build: Build::of(t),
-                foreign: history.as_ref().and_then(|h| h.foreign_mod(t)),
-                hook_off: !running && t.hook_held_off(),
-            }
-        });
-        Ok(Status {
-            game: config.game.is_some_and(|g| g.exists()),
-            targets: targets.collect(),
-        })
-    })
-    .await
 }
 
 #[tauri::command]
@@ -440,7 +366,7 @@ async fn history_set_aside() -> Res<PathBuf> {
 fn commands() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::new()
         .commands(collect_commands![
-            status,
+            status::status,
             update::build_info,
             schema,
             built_in_favorites,
@@ -471,7 +397,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             colors::colors_catalog,
             colors::colors_draw,
             colors::colors_follow,
-            seeds::apply_cosmetics,
             audio::audio_catalog,
             save_editor::save_slots,
             save_editor::save_presets,
@@ -484,6 +409,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             save_editor::save_flags,
             save_editor::save_write,
             live_tab::live_state,
+            live_tab::live_follow,
             live_tab::live_label,
             live_tab::live_mark,
             live_tab::live_mute,
@@ -504,6 +430,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_launch,
             app_log::app_log_state,
             app_log::app_log_write,
+            run_log::run_log,
             checks::checks_state,
             checks::checks_mark,
             checks::checks_pick,

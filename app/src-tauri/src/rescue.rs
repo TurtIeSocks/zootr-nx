@@ -1,11 +1,12 @@
 //! The black screen rescue in the app: an error line in the log as one
-//! happens, and the rescue kept on the installed seed's History entry,
+//! happens, and the rescue kept on the History entry of the run playing,
 //! where Play shows it with the issue to file. The save can't keep it:
 //! the frozen game never autosaves after a rescue.
 
 use std::sync::Mutex;
 use std::time::Duration;
 
+use anyhow::Context;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::history::History;
@@ -61,13 +62,15 @@ fn read_failed(at: &mut Stuck) {
     }
 }
 
-/// Logs the rescue at `at` and keeps it on the installed seed. Whatever
-/// can't be read is left out, never the line.
+/// Logs the rescue at `at` and keeps it on the seed of the run playing.
+/// Whatever can't be read is left out, never the line.
 fn keep(at: Stuck) {
     let installed = || -> anyhow::Result<(u32, String, Option<String>)> {
+        let (_, seed) = crate::tracked::playing()?.context("No run is playing")?;
+        let id = seed.context("The run playing has no seed")?;
         let history = History::load()?;
-        let entry = history.installed_entry()?;
-        let doors = history.installed_report()?.entrances;
+        let entry = history.get(id)?;
+        let doors = history.report(id)?.entrances;
         let exit = at.exit(&romfs(&Config::load()?)?, &doors)?;
         Ok((entry.id, entry.called(), exit))
     };
@@ -75,7 +78,7 @@ fn keep(at: Stuck) {
         Ok((id, called, exit)) => (Some(id), called, exit),
         Err(e) => {
             log::debug!("A rescue's seed couldn't be read: {e:#}");
-            (None, "the installed seed".into(), None)
+            (None, "the seed playing".into(), None)
         }
     };
     let rescue = Rescue {

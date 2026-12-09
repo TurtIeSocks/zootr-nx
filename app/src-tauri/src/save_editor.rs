@@ -1,8 +1,9 @@
 //! The Save page's commands. Each takes the slot and the pending edits and
 //! reads the file again, so the page always shows it as Save would leave
-//! it. Only the grid's layout and the pouch table are kept, since they come
+//! it. In a run, the slots are the run's, where its save is now. Only the grid's layout and the pouch table are kept, since they come
 //! from the dump and never change.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::bail;
@@ -53,18 +54,28 @@ struct Ready {
     opened: Opened,
 }
 
-fn ready(app: &AppHandle, slot: u8, pending: &Pending) -> anyhow::Result<Ready> {
+/// The save folder the page edits: run `run`'s, where its save is now
+/// ([`zootr::playthroughs::Runs::save_now`]), else the picked target's.
+fn folder(config: &Config, run: Option<&str>) -> anyhow::Result<PathBuf> {
+    match run {
+        Some(id) => crate::runs::loaded()?.save_now(config, id),
+        None => config.save_dir(),
+    }
+}
+
+fn ready(app: &AppHandle, slot: u8, pending: &Pending, run: Option<&str>) -> anyhow::Result<Ready> {
     let (config, gd, grid) = loaded(app)?;
-    let opened = editor::open(&gd, &config.save_dir()?, slot, pending)?;
+    let opened = editor::open(&gd, &folder(&config, run)?, slot, pending)?;
     Ok(Ready { gd, grid, opened })
 }
 
-/// Every slot holding a save, newest first.
+/// Every slot holding a save, newest first: run `run`'s, else the picked
+/// target's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn save_slots(app: AppHandle) -> Res<Vec<SlotRow>> {
-    with_layout(app, |config, _, grid| {
-        editor::slots(&grid.inv, &config.save_dir()?)
+pub(crate) async fn save_slots(app: AppHandle, run: Option<String>) -> Res<Vec<SlotRow>> {
+    with_layout(app, move |config, _, grid| {
+        editor::slots(&grid.inv, &folder(config, run.as_deref())?)
     })
     .await
 }
@@ -92,9 +103,14 @@ pub(crate) fn save_presets() -> Vec<SavePreset> {
 /// The Items tab.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn save_items(app: AppHandle, slot: u8, pending: Pending) -> Res<ItemsView> {
+pub(crate) async fn save_items(
+    app: AppHandle,
+    slot: u8,
+    pending: Pending,
+    run: Option<String>,
+) -> Res<ItemsView> {
     blocking(move || {
-        let r = ready(&app, slot, &pending)?;
+        let r = ready(&app, slot, &pending, run.as_deref())?;
         Ok(editor::items(&r.gd, &r.grid.inv, &r.grid.pouch, &r.opened))
     })
     .await
@@ -104,9 +120,14 @@ pub(crate) async fn save_items(app: AppHandle, slot: u8, pending: Pending) -> Re
 /// they change. Refuses an edit the save won't take.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn save_stage(app: AppHandle, slot: u8, pending: Pending) -> Res<Staged> {
+pub(crate) async fn save_stage(
+    app: AppHandle,
+    slot: u8,
+    pending: Pending,
+    run: Option<String>,
+) -> Res<Staged> {
     with_layout(app, move |config, gd, grid| {
-        let dir = config.save_dir()?;
+        let dir = folder(config, run.as_deref())?;
         editor::stage(gd, &grid.inv, &grid.pouch, &dir, slot, &pending)
     })
     .await
@@ -121,9 +142,10 @@ pub(crate) async fn save_click(
     pending: Pending,
     at: u32,
     intent: Intent,
+    run: Option<String>,
 ) -> Res<Vec<Edit>> {
     blocking(move || {
-        let r = ready(&app, slot, &pending)?;
+        let r = ready(&app, slot, &pending, run.as_deref())?;
         editor::click(&r.grid.inv, &r.grid.pouch, &r.opened, at as usize, intent)
     })
     .await
@@ -204,9 +226,10 @@ pub(crate) async fn save_flags(
     slot: u8,
     pending: Pending,
     query: FlagQuery,
+    run: Option<String>,
 ) -> Res<FlagsView> {
     blocking(move || {
-        let r = ready(&app, slot, &pending)?;
+        let r = ready(&app, slot, &pending, run.as_deref())?;
         Ok(editor::flags(
             &r.gd,
             &r.opened.edited,
@@ -225,8 +248,9 @@ pub(crate) struct SaveEdit {
     backup: String,
 }
 
-/// Write the pending edits to a slot, keeping a backup. Refused while the
-/// game runs, or when the file changed since `stamp`.
+/// Write the pending edits to a slot, run `run`'s or the picked target's,
+/// keeping a backup. Refused while the game runs, or when the file changed
+/// since `stamp`.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn save_write(
@@ -234,6 +258,7 @@ pub(crate) async fn save_write(
     slot: u8,
     pending: Pending,
     stamp: u64,
+    run: Option<String>,
 ) -> Res<SaveEdit> {
     blocking(move || {
         let config = Config::load()?;
@@ -241,7 +266,8 @@ pub(crate) async fn save_write(
             bail!("Close the game first");
         }
         let gd = app.state::<Live>().gamedata(&config)?;
-        let (log, backup) = editor::write(&gd, &config.save_dir()?, slot, &pending, stamp)?;
+        let dir = folder(&config, run.as_deref())?;
+        let (log, backup) = editor::write(&gd, &dir, slot, &pending, stamp)?;
         Ok(SaveEdit {
             log,
             backup: backup.display().to_string(),

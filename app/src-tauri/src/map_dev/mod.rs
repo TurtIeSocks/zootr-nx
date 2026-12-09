@@ -235,28 +235,28 @@ impl DevLogics {
         Ok((good, logic.version))
     }
 
-    /// The installed seed's game, or every shuffle on with none, and
-    /// what it was read for.
-    fn seed(&self) -> anyhow::Result<(SeedKey, Arc<Seed>)> {
+    /// History seed `id`'s game, the open run's, or every shuffle on with
+    /// none, and what it was read for.
+    fn seed(&self, id: Option<u32>) -> anyhow::Result<(SeedKey, Arc<Seed>)> {
         let config = Config::load()?;
         let dump = config.game.clone().context("Set the game dump first")?;
-        let key = (dump, zootr::history::History::load()?.installed().id);
+        let key = (dump, id);
         let mut slot = self.seed.lock().unwrap();
         if let Some((had, seed)) = slot.as_ref()
             && *had == key
         {
             return Ok((key, seed.clone()));
         }
-        let seed = Arc::new(summed::seed(&romfs(&config)?)?);
+        let seed = Arc::new(summed::seed(&romfs(&config)?, id)?);
         *slot = Some((key.clone(), seed.clone()));
         Ok((key, seed))
     }
 
-    /// The sets for the logic now and the installed seed, searched the
-    /// first time either is asked.
-    fn summed(&self) -> anyhow::Result<Arc<Summed>> {
+    /// The sets for the logic now and seed `id`, searched the first time
+    /// either is asked.
+    fn summed(&self, id: Option<u32>) -> anyhow::Result<Arc<Summed>> {
         let (logic, version) = self.logic()?;
-        let (seed_key, seed) = self.seed()?;
+        let (seed_key, seed) = self.seed(id)?;
         let key = (version, seed_key);
         let mut slot = self.summed.lock().unwrap();
         if let Some((had, summed)) = slot.as_ref()
@@ -340,9 +340,9 @@ pub(crate) struct AddedLine {
 #[derive(Serialize, Type)]
 pub(crate) struct DevCard {
     fall: Waterfall,
-    /// What the solver's code adds, for the installed seed's settings.
+    /// What the solver's code adds, for the run's seed's settings.
     added: Vec<AddedLine>,
-    /// The installed seed `added` is for. None for every shuffle on.
+    /// The seed `added` is for. None for every shuffle on.
     seed: Option<SeedLabel>,
     /// Why `added` couldn't be read, like no game dump.
     added_error: Option<String>,
@@ -350,12 +350,12 @@ pub(crate) struct DevCard {
     disk: bool,
 }
 
-fn card(logics: &DevLogics, hash: u64) -> anyhow::Result<DevCard> {
+fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<DevCard> {
     let (logic, _) = logics.logic()?;
     let fall = waterfall::waterfall(&logic.book, &logic.marks, hash);
     let mut seed = None;
     let added = logics.game().and_then(|game| {
-        let (_, game_of) = logics.seed()?;
+        let (_, game_of) = logics.seed(seed_id)?;
         seed = game_of.label.clone();
         game.added(&logic.book, &Ctx::new(&game_of.new_game), hash)
     });
@@ -396,31 +396,41 @@ pub(crate) async fn dev_logic(app: tauri::AppHandle) -> Res<DevLogic> {
     blocking(move || Ok(app.state::<DevLogics>().refresh()?.1)).await
 }
 
-/// Check `hash`'s card: its waterfall and what the code adds.
+/// Check `hash`'s card: its waterfall and what the code adds on History
+/// seed `seed`, the open run's.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_check_card(app: tauri::AppHandle, hash: String) -> Res<DevCard> {
+pub(crate) async fn dev_check_card(
+    app: tauri::AppHandle,
+    hash: String,
+    seed: Option<u32>,
+) -> Res<DevCard> {
     use tauri::Manager;
     blocking(move || {
         let hash: u64 = hash
             .parse()
             .with_context(|| format!("{hash} isn't a check"))?;
-        card(&app.state::<DevLogics>(), hash)
+        card(&app.state::<DevLogics>(), hash, seed)
     })
     .await
 }
 
-/// Check `hash`'s item sets, and whether the installed seed has it in
-/// logic. The first card for new logic or a new seed searches the world.
+/// Check `hash`'s item sets, and whether History seed `seed`, the open
+/// run's, has it in logic. The first card for new logic or a new seed
+/// searches the world.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_check_sets(app: tauri::AppHandle, hash: String) -> Res<DevSets> {
+pub(crate) async fn dev_check_sets(
+    app: tauri::AppHandle,
+    hash: String,
+    seed: Option<u32>,
+) -> Res<DevSets> {
     use tauri::Manager;
     blocking(move || {
         let hash: u64 = hash
             .parse()
             .with_context(|| format!("{hash} isn't a check"))?;
-        Ok(app.state::<DevLogics>().summed()?.of(hash))
+        Ok(app.state::<DevLogics>().summed(seed)?.of(hash))
     })
     .await
 }

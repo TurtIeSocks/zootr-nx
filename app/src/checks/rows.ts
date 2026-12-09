@@ -133,7 +133,10 @@ export function restand(rows: Row[], statuses: StatusOf[]) {
 
 /** `rows` with the check an event names ticked or unticked. A checked row
  * drops its hint, and says who checked it when the game didn't. */
-export const flip = (rows: Row[], { hash, checked, by, ticked }: ChecksEvent) =>
+export const flip = (
+  rows: Row[],
+  { hash, checked, by, ticked }: Omit<ChecksEvent, "seed">,
+) =>
   update(rows, hash, {
     checked,
     by,

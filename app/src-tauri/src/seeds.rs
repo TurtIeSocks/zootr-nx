@@ -18,7 +18,7 @@ use zootr::settings::Settings;
 use zootr::share;
 
 use crate::generating::{Generating, Place};
-use crate::{Res, archipelago, blocking, colors, items, romfs, text};
+use crate::{Res, archipelago, blocking, items, romfs, text};
 
 /// Generate a seed with the current settings and test setup, and install
 /// it when `install`, else only add it to History. A blank seed is random.
@@ -144,48 +144,19 @@ pub(crate) async fn install(
     id: u32,
     steps: Channel<progress::StepEvent>,
 ) -> Res<()> {
-    blocking(move || reinstall(&app, steps, id, false)).await
+    blocking(move || reinstall(&app, steps, id)).await
 }
 
-/// Reinstall the installed seed in the Colors and Audio drafts: the same
-/// shuffle, painted and scored again. Its history entry keeps them.
-#[tauri::command]
-#[specta::specta]
-pub(crate) async fn apply_cosmetics(
-    app: AppHandle,
-    steps: Channel<progress::StepEvent>,
-) -> Res<()> {
-    blocking(move || reinstall(&app, steps, colors::installed()?, true)).await
-}
-
-/// Install history entry `id` again, in the drafts' cosmetics when
-/// `restyle`.
-fn reinstall(
-    app: &AppHandle,
-    steps: Channel<progress::StepEvent>,
-    id: u32,
-    restyle: bool,
-) -> anyhow::Result<()> {
+/// Install history entry `id` again.
+fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> anyhow::Result<()> {
     let entry = History::load()?.get(id)?.clone();
-    let (seed, settings, mut extras) = (entry.brief.seed, entry.settings, entry.extras);
-    if restyle {
-        extras = extras.styled(Config::load()?.drafts(), seed)?;
-    }
-    // A restyle changes the extras, so only a plain reinstall can find the
-    // seed in place already.
-    let place = if restyle {
-        Place::Install
-    } else {
-        Place::Reinstall
-    };
+    let (seed, settings, extras) = (entry.brief.seed, entry.settings, entry.extras);
+    let place = Place::Reinstall;
     let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place, None);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         let mut history = History::load()?;
         history.get(id)?;
-        if restyle {
-            history.restyle(id, extras.colors, extras.audio, extras.drafts)?;
-        }
         history.install(Some(id));
         history.save()
     });

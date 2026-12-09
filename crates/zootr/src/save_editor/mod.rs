@@ -183,6 +183,18 @@ pub fn stamp(path: &Path) -> Result<u64> {
     Ok(time.duration_since(UNIX_EPOCH)?.as_millis() as u64)
 }
 
+/// The slot under `dir` that Continue loads, the one written last, read,
+/// with its [`stamp`]. None when the folder holds no save, or isn't there.
+pub fn last(dir: &Path) -> Result<Option<(u64, Save)>> {
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    let Some(path) = savefile::newest(dir)? else {
+        return Ok(None);
+    };
+    Ok(Some((stamp(&path)?, savefile::load(&path)?)))
+}
+
 /// Write `pending` to slot `slot`, keeping a backup of the old file.
 /// Refuses when the file changed since `stamp`, the stamp of the view the
 /// edits were made on. Returns each change as `name: old -> new` and the
@@ -277,5 +289,16 @@ mod tests {
         assert_eq!(saved.scalar(saved.get(22).unwrap()), Some(9));
         assert!(open(&gd, &dir, 0, &pending(&[(murmur3(b"Nope"), "1")])).is_err());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn last_reads_the_slot_continue_loads_and_none_without_a_save() {
+        let dir = folder("last");
+        let (stamp, save) = last(&dir).unwrap().unwrap();
+        assert_eq!(stamp, super::stamp(&savefile::slot_file(&dir, 0)).unwrap());
+        assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
+        assert!(last(&dir.join("gone")).unwrap().is_none());
+        std::fs::remove_dir_all(dir.join("slot_00")).unwrap();
+        assert!(last(&dir).unwrap().is_none());
     }
 }

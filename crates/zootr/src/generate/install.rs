@@ -173,11 +173,19 @@ pub fn seed_key(romfs: &Romfs, seed: u64, settings: &Settings, extras: &Extras) 
     format!("{}\n{stamp}", crate::per_dump::key(romfs))
 }
 
+/// The seed's part of the stamp in `mod_dir`, the dump and build left
+/// out: [`seed_stamp`] as the seed's install wrote it. None without one.
+pub fn stamped_seed(mod_dir: &Path) -> Option<String> {
+    let stamp = fs::read_to_string(mod_dir.join(STAMP)).ok()?;
+    // seed_key's dump part is two lines: the build, then the romfs folder.
+    stamp.splitn(3, '\n').nth(2).map(str::to_owned)
+}
+
 /// The seed's part of [`seed_key`]: its share string, then what the
 /// share code leaves out but the mod differs by. Its colors, audio and
 /// mods, so two runs of one seed in different looks don't share a stamp,
 /// and whether it leaves the tab out, which changes the patch.
-fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
+pub fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
     let share = crate::share::encode(seed, settings, extras);
     let looks = Extras {
         colors: extras.colors.clone(),

@@ -4,12 +4,14 @@
 use std::sync::Mutex;
 use std::sync::mpsc::{Sender, channel};
 
+use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::ap::client::{self, Note, Room};
-use zootr::config::Config;
+use zootr::config::{Config, Target};
+use zootr::history::History;
 use zootr_live::live;
 
 use crate::checks::Checks;
@@ -184,21 +186,24 @@ pub(crate) fn ap_state(app: AppHandle) -> ApState {
     app.state::<Ap>().0.lock().unwrap().state.clone()
 }
 
-/// Connect the running game to `server` as the installed seed's slot. It
-/// keeps reconnecting until [`ap_disconnect`], or a refusal.
+/// Connect the game of the run playing to `server` as its seed's slot,
+/// refused unless that's run `run`, when named. It keeps reconnecting until
+/// [`ap_disconnect`], or a refusal.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn ap_connect(
     app: AppHandle,
+    run: Option<String>,
     server: String,
     password: Option<String>,
 ) -> Res<()> {
     let handle = app.clone();
     let mut parts = blocking(move || {
         let config = Config::load()?;
+        let (target, id) = playing(&config, run.as_deref())?;
         let gd = handle.state::<Live>().gamedata(&config)?;
-        let target = live::Game::attach(&config.target()?)?;
-        zootr_live::ap::live::installed(&romfs(&config)?, gd, target)
+        let target = live::Game::attach(&target)?;
+        zootr_live::ap::live::of_seed(&romfs(&config)?, gd, target, id)
     })
     .await?;
     let (send, stop) = channel();
@@ -216,6 +221,21 @@ pub(crate) async fn ap_connect(
         ap.apply(&app, |held| held.end(run));
     });
     Ok(())
+}
+
+/// The target and seed of the run playing, refused unless it's `run`,
+/// when named.
+fn playing(config: &Config, run: Option<&str>) -> anyhow::Result<(Target, u32)> {
+    let history = History::load()?;
+    let runs = crate::runs::loaded()?;
+    let now = runs.playing_now(config, &history, Target::running);
+    let now = now.filter(|p| run.is_none_or(|r| r == p.id));
+    let now = now.context("Play this run first")?;
+    let id = now
+        .seed_id()
+        .context("Generate this run's seed on Play first.")?;
+    let target = config.targets.iter().find(|t| t.name == now.target);
+    Ok((target.context("The run's target is gone")?.clone(), id))
 }
 
 #[tauri::command]

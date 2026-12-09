@@ -11,13 +11,17 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Topbar } from "@/shell/page-header";
 import { ReportDialog } from "@/shell/report-dialog";
 import { reportBug, useReport } from "@/stores/report";
+import { useRoute } from "@/stores/route";
 
 const reportSave = vi.fn((..._: unknown[]) =>
   Promise.resolve({ status: "ok", data: null }),
 );
+const reportName = vi.fn((run: string | null) =>
+  Promise.resolve(`zootr-report-${run ?? "app"}-x.zip`),
+);
 vi.mock("@/bindings", () => ({
   commands: {
-    reportName: () => Promise.resolve("zootr-report-app-x.zip"),
+    reportName: (run: string | null) => reportName(run),
     reportSave: (...args: unknown[]) => reportSave(...args),
   },
 }));
@@ -36,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useReport.setState({ open: false, note: "" });
+  useRoute.setPath("run", null);
 });
 
 test("it lists what the report holds and starts from the note it's given", () => {
@@ -67,6 +72,18 @@ test("Save Report saves the zip where asked, then opens the issue form", async (
   expect(url.searchParams.get("template")).toBe("bug.yml");
   expect(url.searchParams.get("what")).toBe("It broke");
   expect(useReport.getState().open).toBe(false);
+});
+
+test("in a run, the report packs that run", async () => {
+  vi.mocked(save).mockResolvedValue("/dl/zootr-report-abcd1234-x.zip");
+  useRoute.setPath("run", "abcd1234");
+  reportBug();
+  render(<ReportDialog />);
+  expect(screen.getByText("This run's logs")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+  await waitFor(() => expect(reportSave).toHaveBeenCalled());
+  expect(reportName).toHaveBeenCalledWith("abcd1234");
+  expect(reportSave.mock.calls[0]?.[3]).toBe("abcd1234");
 });
 
 test("cancelling the save dialog saves and opens nothing", async () => {

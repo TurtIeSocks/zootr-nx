@@ -96,6 +96,7 @@ vi.mock("@/bindings", () => ({
     runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
     appLogState: () =>
       Promise.resolve({ lines: [], file: null, unsaved: null }),
+    liveFollow: vi.fn(),
     liveState: () =>
       Promise.resolve({
         status: { state: "Waiting", reason: null },
@@ -134,7 +135,11 @@ const TARGET = { name: "Emu" };
 /** A run on the target the tests use, with its seed when it has one. */
 const run = (state: RunRow["state"], over: Partial<RunRow["run"]> = {}) =>
   runRow(
-    { target: TARGET.name, ...over },
+    {
+      target: TARGET.name,
+      seed: state === "new" ? null : String(seed.id),
+      ...over,
+    },
     { state, seed: state === "new" ? null : seed },
   );
 
@@ -271,18 +276,27 @@ test("the header's way back opens the Playthroughs page", () => {
   expect(useRoute.getState()).toMatchObject({ tab: "Play", run: null });
 });
 
-test("the header shows a dot while the run's game plays", () => {
-  useSeeds.setPath("history", {
-    installed: seed,
-    entries: [seed],
-    ap_refresh: false,
-  });
+test("the live watch follows the run the window opens", async () => {
+  vi.mocked(commands.liveFollow).mockClear();
+  open(run("started"));
+  render(<App />);
+  await screen.findByRole("navigation");
+  expect(commands.liveFollow).toHaveBeenLastCalledWith("fake-run");
+  act(() => useRoute.setPath("run", null));
+  expect(commands.liveFollow).toHaveBeenLastCalledWith(null);
+});
+
+test("the header shows a dot while the run's game plays its seed", () => {
   sidebar(run("started"));
   expect(screen.queryByLabelText("playing")).toBeNull();
+  const target = { name: "Emu", app: true, mod_dir: true, running: true };
+  // The game runs, but its mod holds another run's seed.
   act(() =>
-    useSeeds.setPath("status.targets", [
-      { name: "Emu", app: true, mod_dir: true, running: true },
-    ]),
+    useSeeds.setPath("status.targets", [{ ...target, run: "other-run" }]),
+  );
+  expect(screen.queryByLabelText("playing")).toBeNull();
+  act(() =>
+    useSeeds.setPath("status.targets", [{ ...target, run: "fake-run" }]),
   );
   expect(screen.getByLabelText("playing")).toBeTruthy();
 });
@@ -360,10 +374,12 @@ test("while the game runs, the Spoiler tab stays covered until revealed", async 
   ).toBeNull();
 });
 
-test("the Spoiler tab says so with no seed installed", async () => {
-  open(run("started"), "Spoiler");
+test("the Spoiler tab of a run with no seed says where to make it", async () => {
+  open(run("new"), "Spoiler");
   render(<App />);
-  expect(await screen.findByText("No seed is installed")).toBeTruthy();
+  expect(
+    await screen.findByText("Generate this run's seed on Play first."),
+  ).toBeTruthy();
 });
 
 test("each schema group is an item, marked when it holds changes", () => {

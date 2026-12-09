@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type DevSets } from "@/bindings";
 import { SummedUp } from "@/map/summed";
+import { useChecks } from "@/stores/checks";
 
 afterEach(() => {
   cleanup();
@@ -36,7 +37,7 @@ function draw(sets: Partial<DevSets>, hash = "42") {
 test("each set lists its items, a count past one, cheapest first", async () => {
   const ask = draw({});
   expect(await screen.findByText("Fake Hammer")).toBeTruthy();
-  expect(ask).toHaveBeenCalledWith("42");
+  expect(ask).toHaveBeenCalledWith("42", null);
   const sets = screen.getAllByRole("listitem");
   expect(sets.map((s) => s.textContent)).toEqual([
     "Fake Hammer",
@@ -48,6 +49,14 @@ test("each set lists its items, a count past one, cheapest first", async () => {
     ),
   ).toBeTruthy();
   expect(screen.queryByText(/Status/)).toBeNull();
+});
+
+test("the sets are for the open run's seed", async () => {
+  useChecks.setState({ id: 9 });
+  const ask = draw({});
+  await screen.findByText("Fake Hammer");
+  expect(ask).toHaveBeenCalledWith("42", 9);
+  useChecks.setState({ id: null });
 });
 
 test("it says it's summing up until the search answers", () => {

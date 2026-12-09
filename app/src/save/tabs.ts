@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { commands, type Edit, type Pending } from "@/bindings";
 import { call } from "@/lib/api";
+import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 
 /** The Save page's tabs. */
@@ -46,7 +47,11 @@ export function stageFrom(
     const add = await ask(slot, { presets, edits });
     if (add.length === 0) return;
     const staged = await call(
-      commands.saveStage(slot, { presets, edits: merge(edits, add) }),
+      commands.saveStage(
+        slot,
+        { presets, edits: merge(edits, add) },
+        useRoute.getState().run,
+      ),
     );
     const now = useUi.getState().save;
     if (now.slot !== slot || now.edits !== edits) return;

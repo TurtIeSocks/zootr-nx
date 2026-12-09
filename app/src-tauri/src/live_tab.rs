@@ -3,13 +3,15 @@
 
 use std::sync::{Arc, Mutex};
 
+use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
 use tauri_specta::Event as _;
-use zootr::config::Config;
+use zootr::config::{Config, Target};
 use zootr::gamedata::GameData;
 use zootr::known::flag;
+use zootr::playthroughs::Runs;
 use zootr::savefile::Change;
 use zootr_live::recorder::{self, Ask, Event, Hub, LiveStatus, Numbered, Snapshot, Source, Watch};
 
@@ -32,6 +34,8 @@ pub(crate) struct Live {
     gd: Mutex<Option<Arc<GameData>>>,
     hub: Arc<Hub>,
     watch: Mutex<Option<Watch>>,
+    /// The run open in the main window, whose target the watch follows.
+    open: Arc<Mutex<Option<String>>>,
 }
 
 impl Live {
@@ -59,6 +63,7 @@ impl Live {
                 },
             ),
             watch: Mutex::default(),
+            open: Arc::default(),
         }
     }
 
@@ -71,27 +76,44 @@ impl Live {
         self.gd.lock().unwrap().clone()
     }
 
-    /// Records the picked target whenever it runs, for as long as the app
-    /// is open.
+    /// Records the open run's target whenever it runs, or outside a run
+    /// the picked target, for as long as the app is open.
     pub(crate) fn watch(&self, app: &AppHandle) -> anyhow::Result<()> {
         let app = app.clone();
         // GameData, with the tracker and the inventory ready before the
         // first row, so no flip is missed.
         let ready = move || {
             let gd = app.state::<Live>().gamedata(&Config::load()?);
-            if let Err(e) = app.state::<Checks>().state(&app) {
+            if let Err(e) = app.state::<Checks>().live(&app) {
                 log::debug!("Tracker not ready for the game: {e:#}");
             }
-            if let Err(e) = app.state::<Items>().state(&app) {
+            if let Err(e) = app.state::<Items>().live(&app) {
                 log::debug!("Inventory not ready for the game: {e:#}");
             }
             gd
         };
-        let target = || Config::load()?.target();
+        let open = self.open.clone();
+        let target = move || {
+            let run = open.lock().unwrap().clone();
+            let runs = run.as_ref().map(|_| crate::runs::loaded()).transpose()?;
+            target_of(&Config::load()?, runs.as_ref(), run.as_deref())
+        };
         let logs = recorder::logs()?;
         *self.watch.lock().unwrap() = Some(Watch::start(self.hub.clone(), ready, target, logs));
         Ok(())
     }
+}
+
+/// Run `run`'s target in `runs`, or with none open the picked one.
+fn target_of(config: &Config, runs: Option<&Runs>, run: Option<&str>) -> anyhow::Result<Target> {
+    let (Some(runs), Some(id)) = (runs, run) else {
+        return config.target();
+    };
+    let name = &runs.get(id)?.target;
+    let target = config.targets.iter().find(|t| &t.name == name);
+    Ok(target
+        .with_context(|| format!("The run's target {name} is gone"))?
+        .clone())
 }
 
 /// The map name's hash, the value that says where Link is.
@@ -109,17 +131,17 @@ fn arrived(change: &Change, map: u32) -> Option<&str> {
     (!map.is_empty()).then_some(map)
 }
 
-/// Keeps a visit to the map `change` arrived in, in the installed seed,
-/// and tells the Timeline page when it's a new one.
+/// Keeps a visit to the map `change` arrived in, in the seed of the run
+/// playing, and tells the Timeline page when it's a new one.
 fn visited(app: &AppHandle, change: &Change) {
     let Some(map) = arrived(change, *MAP) else {
         return;
     };
+    let Some(id) = app.state::<Checks>().live_seed() else {
+        return;
+    };
     let at = now();
-    let kept = edit_history(|h| match h.installed().id {
-        Some(id) => h.visit(id, map, at),
-        None => Ok(false),
-    });
+    let kept = edit_history(|h| h.visit(id, map, at));
     match kept {
         Ok(true) => _ = VisitEvent(map.to_owned()).emit(app),
         Ok(false) => {}
@@ -141,6 +163,14 @@ fn log_status(status: &LiveStatus) {
         Some(why) => log::info!("Game: {what} ({why})"),
         None => log::info!("Game: {what}"),
     }
+}
+
+/// Follow run `run`'s target from now on, the one the main window opened,
+/// or the picked target with none.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn live_follow(live: State<Live>, run: Option<String>) {
+    *live.open.lock().unwrap() = run;
 }
 
 /// Where the Live tab picks up after a reload.
@@ -177,7 +207,30 @@ pub(crate) fn live_mute(live: State<Live>, hash: u32) -> Res<()> {
 
 #[cfg(test)]
 mod tests {
+    use zootr::playthroughs::Kind;
+
     use super::*;
+
+    #[test]
+    fn the_watch_follows_the_open_runs_target_else_the_picked_one() {
+        let dir = scratch::dir("zootr-app-live-follow");
+        let target = |name: &str| {
+            let t =
+                serde_json::json!({ "name": name, "app": "/nowhere", "mod_dir": dir.join(name) });
+            serde_json::from_value(t).unwrap()
+        };
+        let config = Config {
+            targets: vec![target("FakePicked"), target("FakeOther")],
+            ..Default::default()
+        };
+        let mut runs = Runs::empty(&dir.join("playthroughs"));
+        let made = runs.create(&config, "FakeOther", "", "", Kind::Standard);
+        let id = made.unwrap().id.clone();
+        let name = |run| target_of(&config, Some(&runs), run).unwrap().name;
+        assert_eq!(name(Some(&id)), "FakeOther");
+        assert_eq!(name(None), "FakePicked");
+        assert!(target_of(&config, Some(&runs), Some("gone")).is_err());
+    }
 
     fn change(hash: u32, change: &str) -> Change {
         Change {

@@ -3,9 +3,9 @@ import { dotPath } from "zustand-dot";
 import { commands, type MapState } from "@/bindings";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
-import { useSeeds } from "@/stores/seeds";
+import { onTracked, trackedRun } from "@/stores/tracked";
 
-/** The map's pictures, pins and doors for the installed seed. */
+/** The map's pictures, pins and doors for the open run's seed. */
 interface MapStore {
   loaded: boolean;
   state: MapState | null;
@@ -18,12 +18,12 @@ export const useMap = create<MapStore>()(
   dotPath((): MapStore => ({ loaded: false, state: null })),
 );
 
-/** Loads the map for the installed seed. Only the latest load is taken. */
+/** Loads the map for the open run's seed. Only the latest load is taken. */
 let latest = 0;
 export async function load() {
   const mine = ++latest;
   try {
-    const state = await call(commands.mapState());
+    const state = await call(commands.mapState(trackedRun()));
     if (mine !== latest) return;
     useMap.setState({ loaded: true, state, error: undefined });
   } catch (e) {
@@ -31,11 +31,9 @@ export async function load() {
   }
 }
 
-/** Loads now and again whenever another seed is installed. */
+/** Loads now and again whenever the open run or its seed changes. */
 const started = once(async () => {
-  const unsubscribe = useSeeds.subscribePath("history.installed.id", () => {
-    void load();
-  });
+  const unsubscribe = onTracked(() => void load());
   await load();
   return unsubscribe;
 });
