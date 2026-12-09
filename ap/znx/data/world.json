@@ -16227,7 +16227,7 @@
       "forbid": [],
       "hash": "7975754981590731986",
       "id": 162,
-      "name": "Market 10 Big Poes",
+      "name": "Market 5 Big Poes",
       "unprovable": false,
       "when": {
         "setting": "npc-gifts"
@@ -19292,7 +19292,7 @@
       "forbid": [],
       "hash": "9443244066451772166",
       "id": 168,
-      "name": "GF HBA 1000 Points",
+      "name": "GF HBA 750 Points",
       "unprovable": false,
       "when": {
         "setting": "npc-gifts"
@@ -29816,7 +29816,7 @@
       "forbid": [],
       "hash": "14512106089570646515",
       "id": 187,
-      "name": "GF HBA 1500 Points",
+      "name": "GF HBA 1400 Points",
       "unprovable": false,
       "when": {
         "setting": "npc-gifts"
