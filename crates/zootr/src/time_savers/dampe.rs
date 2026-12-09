@@ -1,10 +1,13 @@
 //! Dampé's first dig finds the prize. Each paid dig asks his lottery what
 //! the soil holds. Its heart piece outcome asks whether the piece is found:
 //! found, a rupee lottery; not yet, his response, a random extra fee, then
-//! the demo raising the piece, which sets the Bool and grants. With the
-//! toggle on, while the piece isn't found, every outcome closes the rupee
-//! display and goes straight to that demo, skipping the response and the
-//! fee. Once it's found, each outcome runs what it runs in the game.
+//! the demo raising the piece, then its spawn, which sets the Bool and
+//! grants. With the toggle on, while the piece isn't found, the piece's
+//! outcome closes the rupee display and goes straight to that demo,
+//! skipping the response and the fee. The demo needs a big hit soil, the
+//! only kind that draws that outcome, so every other outcome digs its soil
+//! the plain way and goes on to the spawn. Once it's found, each outcome
+//! runs what it runs in the game.
 
 use std::collections::BTreeMap;
 
@@ -26,6 +29,8 @@ const FEE: (&Name, &Name) = (
     DAMPE,
     flow::EVENT_QUERY_MINI_GAME_DIGGING_STORED_RANDOM_CHOICE3,
 );
+/// Dampé digging the soil Link picked.
+const DIG_OUT: (&Name, &Name) = (DAMPE, flow::EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT);
 /// Closing the rupee count the dig shows.
 const CLOSE_RUPEES: (&Name, &Name) = (field::UI_SYSTEM_ACTOR, flow::EVENT_CLOSE_RUPEE_DISPLAY);
 /// A Bool question's case: not set.
@@ -133,11 +138,54 @@ fn unset_case(f: &Flowchart, at: u16) -> Result<(usize, u16)> {
     }
 }
 
+/// Push a copy of event `e`, an action, running `next` after it.
+fn copy(f: &mut Flowchart, e: u16, next: Option<u16>) -> Result<u16> {
+    let mut kind = f.events[e as usize].kind.clone();
+    match &mut kind {
+        EventKind::Action { next: to, .. } => *to = next,
+        _ => bail!("{} event {e} isn't an action", f.name),
+    }
+    Ok(f.push(kind))
+}
+
+/// Push the dig of a soil that isn't a big hit, raising the piece where it
+/// lies: a copy of the plain dig at event `from`, its steps up to its first
+/// question, then a copy of `close` closing the rupee count, then `spawn`.
+/// Returns its first step.
+fn dig_here(f: &mut Flowchart, from: u16, close: u16, spawn: Option<u16>) -> Result<u16> {
+    let mut steps = Vec::new();
+    let mut at = Some(from);
+    while let Some(e) = at
+        && let EventKind::Action { next, .. } = &f.events[e as usize].kind
+    {
+        steps.push(e);
+        at = *next;
+    }
+    let mut next = copy(f, close, spawn)?;
+    for e in steps.into_iter().rev() {
+        next = copy(f, e, Some(next))?;
+    }
+    Ok(next)
+}
+
 fn first_dig(f: &mut Flowchart) -> Result<()> {
     let lottery = paid(f)?;
     let demo = demo(f)?;
     let into = closing(f, demo)?;
     let cases = cases(f, lottery)?;
+    // The demo warps Link to anchors only the big hit soils link, and the
+    // game crashes when the soil he picked has none. Only a big hit soil
+    // draws the piece's outcome, so every other outcome digs where it lies
+    // and goes on to the demo's spawn of the piece.
+    let spawn = match &f.events[demo as usize].kind {
+        EventKind::SubFlow { next, .. } => *next,
+        _ => bail!("{} event {demo} isn't a call", f.name),
+    };
+    let digs = flows::running(f, DIG_OUT);
+    let plain = (cases.iter().map(|c| c.1))
+        .find(|to| digs.contains(to))
+        .with_context(|| format!("{}'s lottery has no plain dig", f.name))?;
+    let here = dig_here(f, plain, into, spawn)?;
     // The heart piece's outcome: not found yet, the response and the fee,
     // then the demo.
     let fees = flows::running(f, FEE);
@@ -160,8 +208,8 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
     let bools = Bools::load(f)?;
     let mut asked: BTreeMap<u16, u16> = BTreeMap::new();
     for (n, (_, to)) in cases.into_iter().enumerate() {
-        // An outcome that already asks whether the piece is found: not
-        // yet goes to the demo.
+        // The piece's outcome, a big hit soil's, already asks whether the
+        // piece is found: not yet goes to the demo.
         if asks_found(f, to) {
             let (case, _) = unset_case(f, to)?;
             f.link(Link::Branch(to, case), Some(into))?;
@@ -170,7 +218,7 @@ fn first_dig(f: &mut Flowchart) -> Result<()> {
         let ask = match asked.get(&to) {
             Some(&ask) => ask,
             None => {
-                let ask = bools.ask(f, flows::string(FOUND.get()), to, into)?;
+                let ask = bools.ask(f, flows::string(FOUND.get()), to, here)?;
                 asked.insert(to, ask);
                 ask
             }
@@ -192,7 +240,8 @@ fn soils_file() -> String {
 /// The fallback, should a plain soil frame the piece's rise badly: every
 /// dig soil in Banc file `rel` gets the big hit soil type, as the three by
 /// the demo's camera locators have. Returns how many changed. Off until a
-/// live test picks it over the rewire alone.
+/// live test picks it over the rewire alone. Not safe alone: a soil it
+/// changes still links none of the anchors the demo warps Link to.
 #[allow(dead_code)]
 pub(crate) fn big_hit_soils(rel: &str, root: &mut Byml) -> Result<usize> {
     if rel != soils_file() {
@@ -281,10 +330,34 @@ mod tests {
             assert_eq!(walk.given(FAKE).len(), 1, "outcome {outcome}");
             assert!(!asked_fee(&f, &walk), "outcome {outcome}");
             assert!(walk.bools.contains(FOUND.get()), "outcome {outcome}");
-            // The demo still raises the piece, which the dig shows as the
-            // prize.
-            let shown = walk.given(actor::OBJ_HEART_PIECE.get());
-            assert!(shown.contains(&demo(&f).unwrap()), "outcome {outcome}");
+        }
+    }
+
+    /// Whether the game's lottery outcome `outcome` is the piece's, which
+    /// only a big hit soil draws.
+    fn big_hit(vanilla: &Flowchart, outcome: u32) -> bool {
+        let lottery = paid(vanilla).unwrap();
+        (cases(vanilla, lottery).unwrap().iter())
+            .any(|c| c.0 == outcome && asks_found(vanilla, c.1))
+    }
+
+    #[test]
+    fn only_a_big_hit_soil_s_first_dig_plays_the_demo() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // The demo warps Link to anchors only a big hit soil links: from
+        // any other soil the warp finds none and the game crashes.
+        let vanilla = flows::timeline(&romfs, DAMPE).unwrap();
+        let f = dealt(&romfs, &[DAMPE_FIRST_DIG], GIVER);
+        let digs = flows::running(&f, DIG_OUT);
+        for outcome in outcomes(&vanilla) {
+            let walk = dig(&f, outcome, false);
+            let demoed = walk.ran.contains(&demo(&f).unwrap());
+            assert_eq!(demoed, big_hit(&vanilla, outcome), "outcome {outcome}");
+            // Any other soil is dug where it lies.
+            let dug = walk.ran.iter().any(|e| digs.contains(e));
+            assert!(demoed || dug, "outcome {outcome}");
         }
     }
 

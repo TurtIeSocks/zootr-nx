@@ -40,6 +40,7 @@ pub const EVENT_EVENT_FADE_OUT: &Name = &n!(0x99d7194698bab91d);
 pub const EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP: &Name = &n!(0xb59ba4ffcfe11d44);
 pub const EVENT_GO_OFFSTAGE_FOR_USER: &Name = &n!(0xc8661cc3b197f878);
 pub const EVENT_MEMBER_CREATE_METHOD: &Name = &n!(0x21eefe405563cba0);
+pub const EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT: &Name = &n!(0x0d69d67d47c840af);
 pub const EVENT_MOVE_TO_TARGET_POS_CAMERA: &Name = &n!(0x89e0dc9aed88f573);
 pub const EVENT_NAME: &Name = &n!(0x754e6ac9142bf21c);
 pub const EVENT_NAVI_WARP_TO_PLAYER_HOME_POSITION: &Name = &n!(0x5d21611ac0f94055);
