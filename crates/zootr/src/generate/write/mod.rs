@@ -507,6 +507,7 @@ fn write_text(
         copies.push(crate::songbook::captions());
     }
     copies.push(crate::znx_menu::captions());
+    copies.extend(crate::time_savers::captions(&new_game.on));
     let files = [page];
     text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
 }

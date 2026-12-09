@@ -63,6 +63,14 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, on: &BTreeSet<String>) -> 
     Ok(())
 }
 
+/// The lines the time savers `on` holds reword.
+pub fn captions(on: &BTreeSet<String>) -> Vec<crate::text::Copies<'static>> {
+    match on.contains(ANJU_ONE_CUCCO) {
+        true => vec![anju::captions()],
+        false => Vec::new(),
+    }
+}
+
 /// The Bools the time savers `on` holds set, which a new game adds to its
 /// save data.
 pub fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {

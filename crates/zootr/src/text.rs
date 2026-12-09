@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use ounce_formats::{
     ModBuilder, Msbt, Part, Romfs, add_file, files_with_suffix, messages, replace_file,
 };
@@ -111,6 +111,11 @@ pub enum Says {
     /// Its source, a disguised ice trap's name, as the trap says it in
     /// that language (`ice_traps::Trick`).
     Trick(Trick),
+    /// Its source with each run of words `(old, new)` reworded, in
+    /// English: another language reads its source, as it has no words of
+    /// ours. Its tags (the voice, colors, pauses) stay. It replaces its
+    /// label, which is its source.
+    Reworded(&'static [(&'static str, &'static str)]),
 }
 
 /// A run of a [`Says::Tagged`] line.
@@ -334,7 +339,7 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
     // The language's words, read once its first trap's name needs them.
     let mut words = None;
     for line in &copies.new {
-        let replaces = matches!(line.says, Says::Tagged(_));
+        let replaces = matches!(line.says, Says::Tagged(_) | Says::Reworded(_));
         if !replaces && msbt.get(&line.label)?.is_some() {
             continue;
         }
@@ -361,10 +366,27 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
                 Some(parts) => parts,
                 None => continue,
             },
+            Says::Reworded(runs) => match is_english(rel) {
+                true => reworded(text, runs).with_context(|| format!("{rel} {path}"))?,
+                false => continue,
+            },
         };
         msbt.set(&line.label, &text)?;
     }
     replace_file(data, &path, &msbt.to_binary())
+}
+
+/// `line` with each of `runs`, `(old, new)`, in place of the one run of
+/// words that is `old`.
+fn reworded(mut line: Vec<Part>, runs: &[(&str, &str)]) -> Result<Vec<Part>> {
+    for (old, new) in runs {
+        let mut found = (line.iter_mut()).filter(|p| matches!(p, Part::Text(t) if t == old));
+        let (Some(run), None) = (found.next(), found.next()) else {
+            bail!("no one run of words is {old:?}");
+        };
+        *run = Part::Text((*new).into());
+    }
+    Ok(line)
 }
 
 /// `pieces` as one language's parts, its tags copied from that language's

@@ -3,7 +3,13 @@
 //! to 1. Her flow counts the ones left from 7 for her lines, and asks
 //! whether none is in yet against 7: both go to 1 too. With 2 or more in
 //! the pen, neither the set nor the clear fires, so the Bool keeps its
-//! true. A cucco that leaves un-counts at once, as in the game.
+//! true. A cucco that leaves un-counts at once, as in the game. Two
+//! cuccos landing in one tick take the pen from 0 to 2 past the 1: the
+//! Bool stays unset until one leaves and the pen holds 1 again. Her
+//! English lines asking for all seven, and thanking for them, ask for one
+//! and thank for one. She still says seven flew off.
+
+use std::sync::LazyLock;
 
 use anyhow::{Result, bail};
 use ounce_formats::ainb::{File, Graph, Value};
@@ -12,7 +18,8 @@ use ounce_formats::{ModBuilder, Romfs};
 use super::{SET_INT, revalue};
 use crate::flows::{self, Rewrites};
 use crate::graphs::logic;
-use crate::known::{field, flag, flow, map};
+use crate::known::{Name, actor, field, flag, flow, map};
+use crate::text::{Copies, CopyLine, Says};
 
 /// The game's count: every cucco in the pen.
 const ALL: i32 = 7;
@@ -26,6 +33,60 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
         revalue(f, SET_INT, left, ALL, ONE)?;
         revalue(f, flows::IS_INT, left, ALL, ONE)
     })
+}
+
+/// Her message file.
+static FILE: LazyLock<String> =
+    LazyLock::new(|| format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD));
+
+/// Her lines about the seven, as runs of words `(old, new)`.
+const REWORDED: [(&Name, &[(&str, &str)]); 3] = [
+    // "If you bring back just one of my cuccos, I'll reward you with a
+    // nice empty bottle!"
+    (
+        field::TALK_21,
+        &[
+            ("If you find and return all ", "If you bring back just "),
+            ("seven", "one"),
+            (
+                " cuccos for me, I'll\nreward you with a nice ",
+                " of my cuccos, I'll\nreward you with a nice ",
+            ),
+        ],
+    ),
+    // "...Think you could catch just one and bring it back here?"
+    (
+        field::TALK_21_1,
+        &[(
+            " Think you\ncould catch every last one of them and bring 'em\nback here?",
+            " Think you could catch just one and bring it\nback here?",
+        )],
+    ),
+    // "One of my darling cuccos is back!"
+    (
+        field::TALK_40,
+        &[
+            ("All ", ""),
+            ("seven", "One"),
+            (
+                " of my darling cuccos are back! I was so\nworried about these feathery scamps!",
+                " of my darling cuccos is back! I was so\nworried about these feathery scamps!",
+            ),
+        ],
+    ),
+];
+
+/// Her lines asking for one cucco and thanking for one.
+pub(super) fn captions() -> Copies<'static> {
+    let line = |(label, runs): (&Name, &'static [(&'static str, &'static str)])| CopyLine {
+        label: label.to_string(),
+        sources: vec![label.to_string()],
+        says: Says::Reworded(runs),
+    };
+    Copies {
+        file: FILE.as_str(),
+        new: REWORDED.into_iter().map(line).collect(),
+    }
 }
 
 /// Writes the pen's graph wanting one cucco.
@@ -111,9 +172,14 @@ mod tests {
     /// A pass through her talk with one cucco in the pen, which the graph
     /// marks all in when it wants one: the cuccos left, and what she gives.
     fn one_in(flow: &ounce_formats::Flowchart) -> (i32, Vec<u16>, Vec<u16>) {
+        held_in(flow, 1)
+    }
+
+    /// A pass through her talk with `n` cuccos in the pen, marked all in.
+    fn held_in(flow: &ounce_formats::Flowchart, n: i32) -> (i32, Vec<u16>, Vec<u16>) {
         let mut walk = Walk::new(flow);
         let pen = flag::MINI_GAME_CATCH_CUCCO_IN_FENCE_COUNT.get();
-        walk.ints.insert(pen.into(), 1);
+        walk.ints.insert(pen.into(), n);
         let all_in = flag::NPC_HYLIA_049_CHILD_CUCCO06_IS_IN_THE_CAGE.get();
         walk.bools.insert(all_in.into());
         walk.run(flow::READY_NPC_HYLIA_049_CAGE_TALK);
@@ -133,11 +199,77 @@ mod tests {
         ));
         assert_eq!(left, 0);
         assert_eq!(bottle.len(), 1);
+        // More than one in, past the 1 the graph marks at: still the check.
+        let more = written(&romfs, &[ANJU_ONE_CUCCO], flow::MINIGAME_CATCH_CUCCO);
+        assert_eq!(held_in(&more, 3).1.len(), 1, "three in");
         let (left, _, _) = one_in(&flows::timeline(&romfs, flow::MINIGAME_CATCH_CUCCO).unwrap());
         assert_eq!(left, 6, "the game's count");
         // The gift still finds its grant.
         let (_, bottle, fake) = one_in(&dealt(&romfs, &[ANJU_ONE_CUCCO], "Anju"));
         assert!(bottle.is_empty());
         assert_eq!(fake.len(), 1);
+    }
+
+    /// Her line `label` in the archive `rel` as a seed with the toggle on
+    /// writes it, and as the game has it: its words and its tags.
+    fn line(romfs: &ounce_formats::Romfs, rel: &str, label: &str) -> [(String, usize); 2] {
+        let data = romfs.read(rel).unwrap();
+        let written = crate::text::copied(&data, rel, &captions()).unwrap();
+        let path = format!("{}.msbt", *FILE);
+        let read = |data: &[u8]| {
+            let sarc = roead::sarc::Sarc::new(data).unwrap();
+            let msbt = ounce_formats::Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
+            // A language without the line has nothing to keep.
+            let parts = msbt.get(label).unwrap().unwrap_or_default();
+            let words = (parts.iter()).filter_map(|p| match p {
+                ounce_formats::Part::Text(t) => Some(t.as_str()),
+                ounce_formats::Part::Tag(_) => None,
+            });
+            let tags = parts
+                .iter()
+                .filter(|p| matches!(p, ounce_formats::Part::Tag(_)));
+            (words.collect(), tags.count())
+        };
+        [read(&written), read(&data)]
+    }
+
+    #[test]
+    fn her_english_lines_ask_for_one_and_others_keep_theirs() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let archives = crate::text::archives(&romfs).unwrap();
+        let english: Vec<&String> = archives
+            .iter()
+            .filter(|r| crate::text::is_english(r))
+            .collect();
+        assert!(!english.is_empty());
+        for rel in &archives {
+            let said = |label: &Name| line(&romfs, rel, label.get());
+            let [(asks, asks_tags), (was, was_tags)] = said(field::TALK_21);
+            assert_eq!(asks_tags, was_tags, "{rel}: her voice and colors stay");
+            if !english.contains(&rel) {
+                assert_eq!(asks, was, "{rel}");
+                continue;
+            }
+            assert!(
+                asks.contains("If you bring back just one of my cuccos, I'll\nreward you"),
+                "{asks}"
+            );
+            // 1.0.0's text has no second asking.
+            let [(more, _), (had, _)] = said(field::TALK_21_1);
+            assert!(
+                had.is_empty()
+                    || more.ends_with("Think you could catch just one and bring it\nback here?"),
+                "{more}"
+            );
+            let [(thanks, _), _] = said(field::TALK_40);
+            assert!(
+                thanks.starts_with("One of my darling cuccos is back!"),
+                "{thanks}"
+            );
+            let [(flew, _), (was, _)] = said(field::TALK_19);
+            assert_eq!(flew, was, "seven did fly off");
+        }
     }
 }
