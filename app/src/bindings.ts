@@ -1392,7 +1392,13 @@ export type ItemsView = {
 
 export type Kind = { type: "toggle"; default: boolean } | 
 /**  One of `options`, saved by id. */
-{ type: "choice"; default: string; options: Choice[] } | 
+{ type: "choice"; default: string; options: Choice[]; 
+/**
+ *  The pick that is the base game, or the setting off, when one is.
+ *  The app reads it for a choice of two or three: with two, a
+ *  switch; with three, never side by side.
+ */
+off: string | null } | 
 /**
  *  What a new game starts holding, the save editor's grid: a
  *  [`starting::Start`].

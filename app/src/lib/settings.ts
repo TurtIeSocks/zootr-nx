@@ -29,6 +29,54 @@ export function chosen(
   );
 }
 
+/** At most this many options show in place, side by side. */
+const SEGMENTS = 3;
+/** The longest option label that still fits side by side. */
+const SEGMENT_LABEL = 14;
+
+/** A choice's kind. */
+export type ChoiceKind = Extract<SettingDef["kind"], { type: "choice" }>;
+
+/** How a choice is drawn. */
+export type Control = "switch" | "segmented" | "select";
+
+/** How a choice is drawn, from its schema alone. Two options with a base
+ * game one (`off`) are a switch, labelled for the change. Two or three
+ * short peers, none the base game, sit side by side. Anything else is a
+ * select. */
+export const controlFor = ({ options, off }: ChoiceKind): Control => {
+  if (options.length === 2 && options.some((o) => o.id === off)) {
+    return "switch";
+  }
+  if (
+    !off &&
+    options.length >= 2 &&
+    options.length <= SEGMENTS &&
+    options.every((o) => o.label.length <= SEGMENT_LABEL)
+  ) {
+    return "segmented";
+  }
+  return "select";
+};
+
+/** The pick a choice's switch turns on: the one that isn't `off`. */
+export const switchedOn = (kind: ChoiceKind) =>
+  kind.options.find((o) => o.id !== kind.off);
+
+/** Whether `def` is a choice drawn as a switch. */
+export const isSwitch = (def: SettingDef) =>
+  def.kind.type === "choice" && controlFor(def.kind) === "switch";
+
+/** A forced pick as a caption's word: its label, or nothing for a
+ * switch turned on, which a caption calls "On". */
+export const pickWord = (def: SettingDef, pick: Choice | undefined) =>
+  pick &&
+  isSwitch(def) &&
+  def.kind.type === "choice" &&
+  pick.id !== def.kind.off
+    ? undefined
+    : pick?.label;
+
 /** A number setting's value, its default when unset or not a number.
  * Undefined for any other kind. The app sets it on its steps; one set by
  * hand off them is snapped when a seed reads it. */
@@ -399,7 +447,13 @@ export function allChips(
 /** A setting's effective value as a word: a choice's label, a number, or
  * on/off. */
 function shown(def: SettingDef, settings: Settings, schema: SettingDef[]) {
-  if (def.kind.type === "choice") return chosen(def, settings)?.label ?? "";
+  if (def.kind.type === "choice") {
+    const pick = chosen(def, settings);
+    if (controlFor(def.kind) === "switch") {
+      return pick?.id === def.kind.off ? "off" : "on";
+    }
+    return pick?.label ?? "";
+  }
   if (def.kind.type === "number") return String(numberOf(def, settings));
   if (def.kind.type === "inventory") {
     const start = startOf(def, settings);

@@ -29,6 +29,7 @@ export const choice = (
   id: string,
   label: string,
   options: string[],
+  off?: string,
 ): SettingDef => ({
   ...toggle(id, label),
   kind: {
@@ -41,6 +42,7 @@ export const choice = (
       starts: [],
       archipelago: { ap: "offered" },
     })),
+    off: off?.toLowerCase() ?? null,
   },
 });
 
