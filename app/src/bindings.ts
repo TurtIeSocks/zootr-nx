@@ -634,7 +634,9 @@ export type BuildStatus =
 /**  The build refused the patch, saying why. */
 { kind: "refused"; note: string } | 
 /**  The build lists no patches, so it may not load them. */
-{ kind: "unrecorded" };
+{ kind: "unrecorded" } | 
+/**  A launcher profile's game holds the patch back until it's accepted. */
+{ kind: "unaccepted" };
 
 /**
  *  A favorite that comes with the app: never stored, renamed, updated or

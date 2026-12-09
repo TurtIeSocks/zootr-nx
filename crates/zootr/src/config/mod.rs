@@ -31,7 +31,7 @@ pub use check::{Finding, FindingMark};
 pub use detect::{Detected, Shape};
 pub use draft::Draft;
 pub use preset::home;
-pub use rebuild::Rebuild;
+pub use rebuild::{PROFILE, Rebuild};
 pub use settings_file::SettingsFile;
 pub use target::{Launching, STAMP, Target, with_save};
 

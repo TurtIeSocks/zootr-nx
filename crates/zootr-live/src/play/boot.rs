@@ -208,7 +208,8 @@ fn launch(input: &mut impl Input, target: &Target, save: Option<&Path>) -> Resul
 }
 
 /// Make sure a game that bakes the hook patch in was built with the one
-/// installed: rebuild it when it has a command, since no one waits on a
+/// installed, and takes it: rebuild it when it has a command (which, for
+/// a launcher profile, accepts the patch too), since no one waits on a
 /// harness run, else refuse, since a run on an older hook means nothing.
 pub fn built(target: &Target) -> Result<()> {
     match build::status(target) {
@@ -219,7 +220,10 @@ pub fn built(target: &Target) -> Result<()> {
                 .as_ref()
                 .is_some_and(|r| !r.command.is_empty())
             {
-                bail!("{text}. It has no rebuild command, so rebuild it by hand first");
+                match status {
+                    Status::Unaccepted => bail!("{text}"),
+                    _ => bail!("{text}. It has no rebuild command, so rebuild it by hand first"),
+                }
             }
             eprintln!("{text}: rebuilding it first");
             let game = Config::load()?.game;

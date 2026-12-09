@@ -17,7 +17,9 @@ interface RebuildDialogProps {
 }
 
 /** Asked before Play starts a game whose build has another hook patch
- * than the installed one: Rebuild (then play), Play Anyway, or Cancel. */
+ * than the installed one: Rebuild (then play), Play Anyway, or Cancel.
+ * A game that holds the patch until it's accepted is asked about that
+ * instead: it has to start for the player to accept it. */
 export function RebuildDialog({
   name,
   build,
@@ -33,18 +35,27 @@ export function RebuildDialog({
     onClose();
     f();
   };
+  const text = build?.text ? errorParts(build.text) : undefined;
+  const accept = build?.status.kind === "unaccepted";
   return (
     <BasicDialog
       open={name !== undefined}
       onClose={onClose}
-      title={`Rebuild ${shown} first?`}
+      title={accept ? `Accept zootr in ${shown}?` : `Rebuild ${shown} first?`}
       description={
-        <>
-          {build?.text && <>{errorParts(build.text).said}. </>}
-          {build?.command
-            ? "Until it's rebuilt, some of the randomizer's changes may not work."
-            : "Until it's rebuilt by hand, some of the randomizer's changes may not work."}
-        </>
+        accept ? (
+          <>
+            {text && <>{text.said}. </>}
+            {text?.details}
+          </>
+        ) : (
+          <>
+            {text && <>{text.said}. </>}
+            {build?.command
+              ? "Until it's rebuilt, some of the randomizer's changes may not work."
+              : "Until it's rebuilt by hand, some of the randomizer's changes may not work."}
+          </>
+        )
       }
     >
       <CancelFooter>
@@ -53,7 +64,7 @@ export function RebuildDialog({
           why={running && shown !== undefined && alreadyRunning(shown)}
           onClick={then(onPlay)}
         >
-          Play Anyway
+          {accept ? "Play" : "Play Anyway"}
         </WhyButton>
         {build?.command && (
           <WhyButton

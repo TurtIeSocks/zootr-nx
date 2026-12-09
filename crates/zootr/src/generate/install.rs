@@ -76,8 +76,8 @@ fn taking(targets: &[Target], release: Release) -> Result<Vec<Target>> {
 /// Run `write` once, into the first target taking a seed for `release`
 /// ([`Target::skips`] the rest), copy what it wrote to every other
 /// distinct folder, then write each target's settings line. A folder no target reads the cheat from keeps only the
-/// exefs patch, or, for a game that builds that in, splits it (see
-/// [`patch::split`]). Refuses while another install runs or any target's game
+/// exefs patch, or, for a game that builds that in ([`Target::bakes`]),
+/// splits it (see [`patch::split`]). Refuses while another install runs or any target's game
 /// is open. Returns what `write` did.
 ///
 /// A stop or failure (a panic too) before any folder's mod is replaced
@@ -122,7 +122,7 @@ pub fn install_stamped<T>(
                 if here().any(Target::reads_cheats) {
                     continue;
                 }
-                match here().any(|o| o.rebuild.is_some()) {
+                match here().any(Target::bakes) {
                     true => patch::split(&t.mod_dir)?,
                     false => patch::remove_cheat(&t.mod_dir)?,
                 }
@@ -579,6 +579,23 @@ mod tests {
         assert_eq!(exefs, v100.pchtxt(&v100.code_patches().unwrap()));
         assert!(has("built", Release::V100) && ips("built", Release::V100));
         assert!(!has("built", Release::V111) && !ips("built", Release::V111));
+        // So does a mod folder in a launcher profile, with no rebuild table:
+        // its launcher builds the patch in, and asks again when it changes.
+        let _ = std::fs::remove_dir_all(&*dir);
+        std::fs::create_dir_all(dir.join("profile/mods")).unwrap();
+        std::fs::write(dir.join("profile").join(crate::config::PROFILE), "{}").unwrap();
+        let profiled = target("profile/mods/zootr", "R={romfs}");
+        install(&[profiled], Release::V111, &Run::silent(), |d| {
+            crate::patch::install(d, Release::V111, &climbing())
+        })
+        .unwrap();
+        let exefs = std::fs::read_to_string(dir.join("profile/mods/zootr/exefs/zootr.pchtxt"));
+        let v111 = Hook::of(Release::V111);
+        assert_eq!(exefs.unwrap(), v111.pchtxt(&v111.code_patches().unwrap()));
+        assert!(
+            has("profile/mods/zootr", Release::V111),
+            "the table, as a cheat"
+        );
     }
 
     #[test]
