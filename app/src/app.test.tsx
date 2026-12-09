@@ -378,12 +378,9 @@ test("each schema group is an item, marked when it holds changes", () => {
   });
 });
 
-test("the defaults for new runs have no changes to mark, and show the test setup", () => {
-  useConfig.setPath("config.dev_tools", true);
-  useConfig.setPath("config.test.spawn", "Map/Spot");
+test("the defaults for new runs have no changes to mark", () => {
   sidebar();
   expect(within(item(/^General/)).queryByLabelText("changed")).toBeNull();
-  expect(within(item(/^Test Setup/)).getByText("On")).toBeTruthy();
 });
 
 test("the Checks item counts the seed's checks done", () => {
@@ -397,10 +394,9 @@ test("the Checks item counts the seed's checks done", () => {
   expect(within(item(/^Checks/)).getByText("41/112")).toBeTruthy();
 });
 
-test("without developer tools the sidebar has no Test setup or dev panel", () => {
+test("without developer tools the sidebar has no dev panel", () => {
   useConfig.setPath("config.dev_tools", false);
   sidebar();
-  expect(nav().queryByRole("button", { name: /^Test Setup/ })).toBeNull();
   expect(nav().queryByRole("button", { name: /^Dev panel/ })).toBeNull();
 });
 

@@ -3,7 +3,6 @@ import {
   Backpack,
   Clock,
   FileText,
-  FlaskConical,
   Gamepad2,
   Hammer,
   Heart,
@@ -89,7 +88,6 @@ export const APP_PANES: [Section, string, LucideIcon][] = [
   ["settings", "Settings", Settings],
   ["targets", "Targets", MonitorPlay],
   ["logs", "Logs", FileText],
-  ["test", "Test Setup", FlaskConical],
 ];
 
 /** The randomizer's own panes, after the schema's groups. */
@@ -102,13 +100,6 @@ export const RANDOMIZER_PANES: [Section, string, LucideIcon][] = [
 
 /** Panes that fill the window and scroll their own rows. */
 export const FILL_PANES: ReadonlySet<Section> = new Set(["logs"]);
-
-/** Panes only developer tools show. */
-const DEV_PANES: ReadonlySet<Section> = new Set(["test"]);
-
-/** Whether `section` shows, with developer tools on or off. */
-export const shows = (section: Section, devTools: boolean) =>
-  devTools || !DEV_PANES.has(section);
 
 export const appPane = (section: Section) =>
   APP_PANES.find(([id]) => id === section);
@@ -166,7 +157,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
     { entries: [PLAYTHROUGHS] },
     { title: "Global Randomizer", global: true, entries: RANDOMIZER },
     { title: "Global Cosmetics", global: true, entries: COSMETICS },
-    { title: "App", entries: own("settings", "targets", "logs", "test") },
+    { title: "App", entries: own("settings", "targets", "logs") },
   ],
   unstarted: [
     { entries: [PLAY] },
@@ -194,7 +185,6 @@ export const SIDEBAR: Record<Mode, Block[]> = {
 export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
   "settings",
   "targets",
-  "test",
 ]);
 
 /** Where a page sits, for the topbar: the run's name inside one, else

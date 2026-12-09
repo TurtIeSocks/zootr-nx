@@ -69,11 +69,6 @@ export const commands = {
 	/**  Lets a target's next start run the hook after a crash held it off. */
 	turnHookOn: (name: string) => typedError<null, string>(__TAURI_INVOKE("turn_hook_on", { name })),
 	/**
-	 *  The `zootr shuffle` command that Generate stands for, with the current
-	 *  settings and test setup.
-	 */
-	shuffleCommand: () => typedError<string, string>(__TAURI_INVOKE("shuffle_command")),
-	/**
 	 *  What the plando draft of `scope` can pick from with its settings, and
 	 *  why the deal refuses it, if it does.
 	 */

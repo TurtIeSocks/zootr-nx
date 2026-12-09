@@ -17,7 +17,6 @@ import {
   ownPane,
   type Section,
   SIDEBAR,
-  shows,
   TAB_ICONS,
   type Tab,
   tabLabel,
@@ -237,11 +236,6 @@ function PlandoOn() {
   );
 }
 
-function TestOn() {
-  const [on] = useConfig.usePath("testOn");
-  return on && <Badge variant="info">On</Badge>;
-}
-
 /** Whether the game dump and each target are ready. */
 function StatusPills() {
   const [status] = useSeeds.usePath("status");
@@ -286,17 +280,16 @@ const blockKey = (b: Block) => b.title ?? JSON.stringify(b.entries[0]);
 /** What an own pane's item carries beside its name. */
 function PaneBadge({ section }: { section: Section }) {
   if (section === "plando") return <PlandoOn />;
-  if (section === "test") return <TestOn />;
   if (section === "logs") return <LogsDot />;
   return null;
 }
 
 /** One sidebar entry: a tab, an own pane, or the schema's groups. */
-function EntryItem({ entry, devTools }: { entry: Entry; devTools: boolean }) {
+function EntryItem({ entry }: { entry: Entry }) {
   if (entry === "groups") return <Groups />;
   if ("tab" in entry) return <TabItem {...entry} />;
   const pane = ownPane(entry.section);
-  if (!pane || !shows(entry.section, devTools)) return null;
+  if (!pane) return null;
   const [section, label, icon] = pane;
   return (
     <SectionItem section={section} label={label} icon={icon}>
@@ -306,14 +299,13 @@ function EntryItem({ entry, devTools }: { entry: Entry; devTools: boolean }) {
 }
 
 /** A block of the sidebar, with its title. */
-function BlockItems({ block, devTools }: { block: Block; devTools: boolean }) {
+function BlockItems({ block }: { block: Block }) {
   return (
     <NavGroup title={block.title} global={block.global}>
       {block.entries.map((e) => (
         <EntryItem
           key={typeof e === "string" ? e : "tab" in e ? e.tab : e.section}
           entry={e}
-          devTools={devTools}
         />
       ))}
     </NavGroup>
@@ -343,7 +335,7 @@ export function Sidebar() {
       <nav className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3">
         {mode === "outside" ? null : <RunHeader row={row} />}
         {SIDEBAR[mode].map((block) => (
-          <BlockItems key={blockKey(block)} block={block} devTools={devTools} />
+          <BlockItems key={blockKey(block)} block={block} />
         ))}
       </nav>
       <div className="flex shrink-0 flex-col gap-2 border-line border-t p-3">

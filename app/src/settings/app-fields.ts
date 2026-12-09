@@ -35,7 +35,7 @@ export const APP_FIELDS = {
     id: "dev-tools",
     label: "Developer Tools",
     description:
-      "Shows the dev panel, Test Setup and the targets' fields for scripted play. Off, a hidden setup leaves your seeds alone.",
+      "Shows the dev panel and the targets' fields for scripted play.",
   },
 } satisfies Record<string, AppField>;
 

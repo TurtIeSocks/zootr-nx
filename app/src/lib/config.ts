@@ -1,5 +1,4 @@
 import type { Config, Status, TestSetup } from "@/bindings";
-import { count, LISTED } from "@/lib/format";
 
 /** A test setup with every field present. */
 export type FullTest = Required<TestSetup>;
@@ -52,29 +51,6 @@ export const full = (c: Config): FullConfig => ({
   overlays: c.overlays ?? [],
   editor: c.editor ?? "",
 });
-
-/** Whether a test setup changes anything. */
-export const testOn = (t: FullTest) =>
-  t.spawn !== null ||
-  t.give.length > 0 ||
-  t.defaults.length > 0 ||
-  t.progress.length > 0;
-
-/** A test setup in a few words, a phrase per part: where it starts, its
- * items, flags and quest steps. `items` writes the items themselves, or
- * how many. */
-export function testParts(
-  t: FullTest,
-  items = (give: string[]) =>
-    give.length > LISTED ? count(give.length, "item") : give.join(", "),
-): string[] {
-  return [
-    t.spawn && `starts at ${t.spawn}`,
-    t.give.length > 0 && items(t.give),
-    t.defaults.length > 0 && count(t.defaults.length, "flag"),
-    t.progress.length > 0 && count(t.progress.length, "quest step"),
-  ].filter((p): p is string => !!p);
-}
 
 /** The reasons nothing can be built or installed that a page can fix. */
 export const NEED_DUMP = "Choose your game dump first";

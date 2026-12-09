@@ -3,16 +3,11 @@ import {
   alreadyRunning,
   blocked,
   DUMP_GONE,
-  type FullTest,
   full,
   NEED_DUMP,
   NEED_TARGET,
-  NO_TEST,
   playBlocked,
-  testParts,
 } from "@/lib/config";
-
-const testSummary = (t: FullTest) => testParts(t).join(" · ");
 
 test("installing waits for a dump, a target and a closed game", () => {
   const config = full({ targets: [{ name: "PC", app: "/a", mod_dir: "/m" }] });
@@ -27,26 +22,6 @@ test("installing waits for a dump, a target and a closed game", () => {
   expect(
     blocked({ ...status, targets: [{ ...target, running: true }] }, config),
   ).toBe("Close the game first");
-});
-
-test("a test setup reads as where it starts and what it adds", () => {
-  expect(testSummary(NO_TEST)).toBe("");
-  expect(
-    testSummary({
-      ...NO_TEST,
-      spawn: "Map/Spot",
-      give: ["A", "B"],
-      defaults: ["X=1"],
-      progress: ["SageOfSpirit=Step02"],
-    }),
-  ).toBe("starts at Map/Spot · A, B · 1 flag · 1 quest step");
-  expect(
-    testSummary({
-      ...NO_TEST,
-      give: ["A", "B", "C", "D", "E"],
-      defaults: ["X=1", "Y=2"],
-    }),
-  ).toBe("5 items · 2 flags");
 });
 
 test("play waits for a target that isn't running", () => {

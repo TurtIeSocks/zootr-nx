@@ -1,10 +1,4 @@
-import {
-  ChevronRight,
-  FlaskConical,
-  type LucideIcon,
-  Package,
-  Pin,
-} from "lucide-react";
+import { ChevronRight, type LucideIcon, Package, Pin } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Tip } from "@/components/tip";
 import { ChangedDot } from "@/components/ui/badge";
@@ -17,7 +11,7 @@ import {
   markedChips,
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
-import { groupIcon, type Section, shows } from "@/shell/nav";
+import { groupIcon, type Section } from "@/shell/nav";
 import { useConfig, useDevTools } from "@/stores/config";
 import { openSettings } from "@/stores/shell";
 
@@ -38,7 +32,6 @@ interface TilesProps {
   plando: ExtraView | null;
   /** The mods' tile, for a view that shows them. */
   mods?: ExtraView;
-  test: ExtraView | null;
   /** The tiles open in place and link nowhere: a started run's, whose
    * settings can't change. */
   expanded?: boolean;
@@ -72,7 +65,6 @@ export function Tiles({
   base,
   plando,
   mods,
-  test,
   expanded = false,
   defaults = false,
   query = "",
@@ -106,22 +98,18 @@ export function Tiles({
       empty: "Defaults",
     };
   });
-  // A build that carried a test setup shows it with the tools off too.
   const extras: TileView[] = [
     { name: "Plando", section: "plando", icon: Pin, view: plando },
     ...(mods ? [{ name: "Mods", icon: Package, view: mods }] : []),
-    { name: "Test Setup", section: "test", icon: FlaskConical, view: test },
-  ]
-    .filter((e) => e.view || !e.section || shows(e.section, devTools))
-    .map(({ name, section, icon, view }) => ({
-      key: name,
-      icon,
-      name,
-      meta: view?.meta ?? "Off",
-      section,
-      off: !view,
-      chips: keep(name, view ? extraChips(view) : []),
-    }));
+  ].map(({ name, section, icon, view }) => ({
+    key: name,
+    icon,
+    name,
+    meta: view?.meta ?? "Off",
+    section,
+    off: !view,
+    chips: keep(name, view ? extraChips(view) : []),
+  }));
   const drawn = (list: TileView[]) =>
     list
       .filter((t) => !searching || t.chips.length > 0)

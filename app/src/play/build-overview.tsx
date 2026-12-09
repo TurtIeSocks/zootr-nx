@@ -6,7 +6,6 @@ import { Help } from "@/components/help";
 import { SearchInput } from "@/components/search-input";
 import { SwitchField } from "@/components/toggle-field";
 import { ChangedDot } from "@/components/ui/badge";
-import { type FullTest, testOn, testParts } from "@/lib/config";
 import { count } from "@/lib/format";
 import { savedAs } from "@/lib/plando";
 import { cn } from "@/lib/utils";
@@ -14,7 +13,6 @@ import { type ExtraView, Tiles } from "@/play/build-tiles";
 import { useRunDrift } from "@/play/run-drift";
 import { MOD_FIELDS } from "@/settings/app-fields";
 import { modName } from "@/settings/mods";
-import { useConfig, useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { type DriftView, driftWords } from "@/stores/scope-drift";
 
@@ -25,8 +23,6 @@ import { type DriftView, driftWords } from "@/stores/scope-drift";
 export function BuildOverview({ row }: { row: RunRow }) {
   const started = row.state === "started";
   const settings = useDraft((s) => s.config.settings);
-  const [test] = useConfig.usePath("config.test");
-  const devTools = useDevTools();
   const pins = useDraft((s) => Object.keys(s.config.place).length);
   const name = useDraft((s) => savedAs(s.config));
   const mods = useDraft((s) => s.config.overlays);
@@ -66,7 +62,6 @@ export function BuildOverview({ row }: { row: RunRow }) {
         base={started ? null : (row.seed?.settings ?? {})}
         plando={plandoView(pins, name)}
         mods={started ? modsView(mods, noTab) : undefined}
-        test={devTools ? testView(test) : null}
         expanded={started}
         defaults={defaults}
         query={query}
@@ -100,16 +95,6 @@ const modsView = (
     ],
   };
 };
-
-/** The test setup's tile: where it starts and what it adds. Null while
- * it changes nothing. */
-const testView = (test: FullTest): ExtraView | null =>
-  testOn(test)
-    ? {
-        meta: "On",
-        chips: testParts(test, (give) => count(give.length, "item")),
-      }
-    : null;
 
 /** How many settings differ from the run's seed, with Review, or that
  * nothing does. */

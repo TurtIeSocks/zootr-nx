@@ -178,19 +178,6 @@ fn cached<T>(
     Ok(loaded)
 }
 
-/// The `zootr shuffle` command that Generate stands for, with the current
-/// settings and test setup.
-#[tauri::command]
-#[specta::specta]
-fn shuffle_command() -> Res<String> {
-    let config = Config::load().map_err(text)?;
-    let line = zootr_cli::cli::shuffle_command(&config.draft.settings, &config.extras());
-    let colors = zootr::colors::args(&config.draft.colors).into_iter();
-    let line = colors.fold(line, |line, c| format!("{line} --color {c}"));
-    let audio = zootr::audio::args(&config.draft.audio).into_iter();
-    Ok(audio.fold(line, |line, (f, v)| format!("{line} --{f} {v}")))
-}
-
 /// Run `f` off the UI thread.
 async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> anyhow::Result<T> + Send + 'static,
@@ -357,7 +344,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             targets::save_target,
             targets::read_target_file,
             targets::turn_hook_on,
-            shuffle_command,
             seeds::plando_options,
             colors::colors_catalog,
             colors::colors_draw,

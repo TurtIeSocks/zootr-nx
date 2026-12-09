@@ -9,9 +9,7 @@ import { GroupPage } from "@/settings/group-page";
 import { ModsPane } from "@/settings/mods-pane";
 import { PlandoPane } from "@/settings/plando-pane";
 import { TargetsPane } from "@/settings/targets-pane";
-import { TestPane } from "@/settings/test-pane";
 import { Page } from "@/shell/page-header";
-import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
@@ -34,18 +32,11 @@ const WIDE = new Set(["plando"]);
 const PANES: Partial<Record<string, ReactNode>> = {
   settings: <AppSettings />,
   targets: <TargetsPane />,
-  test: <Test />,
   plando: <PlandoPane />,
   mods: <ModsPane />,
   colors: <ColorsPane />,
   audio: <AudioPane />,
 };
-
-/** The test setup's form, reset whenever the saved setup changes. */
-function Test() {
-  const [test] = useConfig.usePath("config.test");
-  return <TestPane key={JSON.stringify(test)} />;
-}
 
 /** Props for {@link Group}. */
 interface GroupProps {

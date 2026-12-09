@@ -170,7 +170,7 @@ async function readGame() {
   useDev.setPath("clock", clock.status === "ok" ? clock.data : null);
 }
 
-/** Reads the saved setups again, so edits in Settings show. A failed read
+/** Reads the saved setups again, so edits to the config file show. A failed read
  * keeps the last ones. */
 async function readTests() {
   const config = await call(commands.config()).catch(() => undefined);

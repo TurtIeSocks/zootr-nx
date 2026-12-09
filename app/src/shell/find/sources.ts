@@ -26,7 +26,6 @@ import {
   PLAY_FOLDERS,
   type Section,
   SIDEBAR,
-  shows,
   TAB_ICONS,
   tabLabel,
 } from "@/shell/nav";
@@ -122,7 +121,7 @@ const trailOf = (b: Block) =>
 
 /** Every page the sidebar shows in `mode`, in its order: the tabs and, after
  * Play inside a run, its folders, the own panes and the schema's groups. */
-export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
+export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
   const inRun = mode !== "outside";
   return SIDEBAR[mode].flatMap((block) => {
     const trail = trailOf(block);
@@ -151,7 +150,7 @@ export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
         return tab === "Play" && inRun ? [hit, ...folders()] : [hit];
       }
       const pane = ownPane(entry.section);
-      if (!pane || !shows(entry.section, devTools)) return [];
+      if (!pane) return [];
       const [section, label, icon] = pane;
       return [page(section, { section }, trail, label, icon)];
     });
