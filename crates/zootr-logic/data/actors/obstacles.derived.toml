@@ -1115,8 +1115,7 @@ hash = 0xec1c4fe6
 name = "Song Of Time Block A 01"
 needs = "song-of-time"
 sets = "opens"
-why = "its name; its pack says nothing"
-guess = true
+why = "a Song of Time block, its pack the blocks' song event"
 
 [[kind]]
 hash = 0x0e56319f

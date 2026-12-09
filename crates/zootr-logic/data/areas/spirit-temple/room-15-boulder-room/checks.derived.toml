@@ -8,9 +8,8 @@ guess = true
 
 [[check]]
 hash = 8120267919866495114
-needs = "(song-of-time) and (kill-gold-skulltula-far)"
-why = "Song Of Time Block A 01 12526051389673761730 in front: song-of-time; 3.3 m from its room's floor: its token stays there, in each one's range"
-guess = true
+needs = "kill-gold-skulltula"
+why = "1.3 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
 hash = 8942644781111939555
@@ -21,7 +20,6 @@ why = "in reach from its room"
 hash = 14510242595331530655
 needs = "song-of-time"
 why = "it stands in a part of its room closed off; Song Of Time Block A 01 816426928096534912 in front: song-of-time"
-guess = true
 
 [[check]]
 hash = 15588846086688340690

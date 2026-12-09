@@ -18,7 +18,6 @@ rupee = 1765482613674183927
 puzzle = "spirit-temple-boulder-room"
 needs = "song-of-time"
 why = "it stands in a part of its room closed off; Song Of Time Block A 01 816426928096534912 in front: song-of-time"
-guess = true
 
 [[rupee]]
 rupee = 3904832257620837571

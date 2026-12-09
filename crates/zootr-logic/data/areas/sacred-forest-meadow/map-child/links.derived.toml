@@ -100,7 +100,6 @@ to = "w"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 35 edges; Song Of Time Block A 01 279307805810712559: song-of-time; Song Of Time Block A 01 1997902344428138545: song-of-time"
-guess = true
 
 [[link]]
 from = "e"
@@ -375,4 +374,3 @@ to = "d"
 needs = "song-of-time"
 via = "walk"
 why = "walk, 35 edges; Song Of Time Block A 01 279307805810712559: song-of-time; Song Of Time Block A 01 1997902344428138545: song-of-time"
-guess = true

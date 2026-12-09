@@ -440,7 +440,7 @@ spirit-temple	room-09-sun-block-room: flag #834c77fa	stricter	other
 spirit-temple	room-10-sun-block-alcove: check 10127391959410674946	match	-
 spirit-temple	room-13-adult-junction: flag #918ed889	looser	enemies
 spirit-temple	room-14-compass-room: check 15633505270333176438	looser	reach
-spirit-temple	room-15-boulder-room: check 8120267919866495114	stricter	enemies
+spirit-temple	room-15-boulder-room: check 8120267919866495114	match	-
 spirit-temple	room-15-boulder-room: flag #dc943ffa	looser	songs
 spirit-temple	room-18-mirror-room: flag #0f91b475	looser	blocks
 spirit-temple	room-18-mirror-room: flag #bfc10905	looser	blocks

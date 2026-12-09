@@ -35,7 +35,6 @@ to = 12
 needs = "song-of-time"
 via = "walk"
 why = "walk, 1 edges; Song Of Time Block A 01 18213160908111148771: song-of-time"
-guess = true
 
 [[link]]
 to = 14
