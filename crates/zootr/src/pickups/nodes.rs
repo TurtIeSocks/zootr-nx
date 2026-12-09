@@ -474,7 +474,10 @@ mod tests {
         }
         // Five of them lie loose: two of Hyrule Field's green rupees and
         // Lake Hylia's Deku Nut, Seed and Stick.
-        assert_eq!((loud.len(), by_graph.len()), (85, 29));
+        // Thirteen wait on another placement's life: the four Gold
+        // Skulltulas hidden in a crate and the crate each one's death
+        // makes, and five pots made once another breaks.
+        assert_eq!((loud.len(), by_graph.len()), (98, 32));
         let donor = donor(&romfs).unwrap();
         for (graph, nodes) in &by_graph {
             let rel = format!("{LOGIC}/{graph}.ainb");

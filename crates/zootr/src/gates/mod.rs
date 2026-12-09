@@ -133,8 +133,11 @@ pub struct Creator {
     /// How many times the graph is placed, in any map.
     pub placed: usize,
     /// Whether every node its `AiGroup` runs, nested modules included, only
-    /// reads state or asks for actors, so a copy's duplicate of the group is
-    /// safe (`pickups::groups`).
+    /// reads state or asks for actors, and nothing it makes waits on another
+    /// placement of the group, so a copy's duplicate of the group is safe
+    /// (`pickups::groups`). A duplicate binds that placement a second time,
+    /// and only one group sees it: a Gold Skulltula hidden in a crate stayed
+    /// in it once a step copy's group duplicated the crate's.
     pub quiet: bool,
 }
 
@@ -156,27 +159,44 @@ fn find_creators(romfs: &Romfs) -> Result<Vec<Creator>> {
         let group = quiet.entry((inst.banc, inst.group)).or_insert(true);
         *group &= world.graph(i).nodes.iter().all(reads_only);
     }
+    let mut made = Vec::new();
     for (i, inst) in world.instances.iter().enumerate() {
         let nodes = world.graph(i).nodes.iter().enumerate();
         for (n, node) in nodes.filter(|(_, n)| n.input(CREATE).is_some()) {
             let Some(hash) = world.placement(i, node.str(field::INSTANCE_NAME)) else {
                 continue;
             };
-            let banc = &world.bancs[inst.banc];
-            out.push(Creator {
-                hash,
-                gyaml: world.gyaml(hash).to_owned(),
-                area: banc.area.clone(),
-                file: banc.file.clone(),
-                graph: inst.graph.clone(),
-                node: n,
-                gate: world.named_input(i, n, CREATE, &Seen::default()),
-                placed: placed[inst.graph.as_str()],
-                quiet: quiet[&(inst.banc, inst.group)],
-            });
+            let gate = world.named_input(i, n, CREATE, &Seen::default());
+            if gate.atoms().iter().any(|a| lives_of_another(a, hash)) {
+                quiet.insert((inst.banc, inst.group), false);
+            }
+            made.push((i, n, hash, gate));
         }
     }
+    for (i, n, hash, gate) in made {
+        let inst = &world.instances[i];
+        let banc = &world.bancs[inst.banc];
+        out.push(Creator {
+            hash,
+            gyaml: world.gyaml(hash).to_owned(),
+            area: banc.area.clone(),
+            file: banc.file.clone(),
+            graph: inst.graph.clone(),
+            node: n,
+            gate,
+            placed: placed[inst.graph.as_str()],
+            quiet: quiet[&(inst.banc, inst.group)],
+        });
+    }
     Ok(out)
+}
+
+/// Whether `atom` is whether a placement other than `hash` lives, as a
+/// hiding crate's `Dead` makes its Gold Skulltula. A sensor's reading
+/// isn't: a copy's group names a clone of each `Area` (`pickups::groups`).
+fn lives_of_another(atom: &Atom, hash: u64) -> bool {
+    let life = |output: &str| output == field::DEAD.get() || output == ALIVE.get();
+    matches!(atom, Atom::Actor { hash: Some(h), output, .. } if *h != hash && life(output))
 }
 
 /// Whether `node` only reads state or asks for actors: a module, its input
