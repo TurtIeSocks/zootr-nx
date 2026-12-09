@@ -52,17 +52,17 @@ use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
-use locks::{Lock, counter_locks, locks_in, room_in_name, side_of};
+use locks::{Setters, locks_in};
 use reach::{
-    REACH_MAX, Reach, Shows, UNDER_WATER, break_reach, kill_reach, loose_reach, paid_only,
-    skulltula_part, skulltula_parts, skulltula_reach, switch_reach,
+    REACH_MAX, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
+    skulltula_parts, skulltula_reach,
 };
 use render::scope_files;
 use render::{CheckOut, Traced, all_of};
 use spots::flat;
 use tuning::{
     BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE,
-    PIERRE_BODY, WITH,
+    PIERRE_BODY,
 };
 
 /// A straight path between two points, or a link's two ends.
@@ -189,114 +189,16 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             &mut traced.spots,
             &mut exitless,
         )?;
-        // The flag `name` and what sets it: the placements a graph names
-        // (`setters`), or else those playing an event. Beating enemies or
-        // playing an event clears the setters' room.
-        let lock_of = |name: &str, mut setters: BTreeSet<u64>, side| -> (Lock, Vec<&Kind>) {
-            let played = setters.is_empty();
-            if played {
-                let placed = flagmap.played_by(name).into_iter();
-                setters.extend(placed.filter(|h| level.placement(*h).is_ok()));
-            }
-            let placed = || setters.iter().filter_map(|h| level.placement(*h).ok());
-            let foes = !setters.is_empty()
-                && placed().count() == setters.len()
-                && placed().all(|p| p.name.starts_with(crate::enemies::ENEMY));
-            let setter_room = placed().filter_map(room_at).next();
-            let named = (setters.iter())
-                .filter_map(|h| {
-                    Some(format!(
-                        "{} {h}",
-                        super::words(&level.placement(*h).ok()?.name)
-                    ))
-                })
-                .collect();
-            let kinds: Vec<&Kind> = placed().filter_map(kind_at).collect();
-            // A hit switch hung past a blade's reach needs a weapon that
-            // gets there from its room's floor.
-            // An enemy out of melee reach needs what kills it from there,
-            // unless the seed draws it anew (`defeat`).
-            let drawn = |p: &Placement| crate::enemies::shuffle::shuffles(&p.name);
-            let reaches: Vec<Reach> = placed()
-                .filter(|p| !drawn(p))
-                .filter_map(|p| {
-                    let (r, k) = (room_at(p)?, kind_at(p)?);
-                    let stands = |f: usize| room[f] == Some(r) && !graph.deep(graph.centers[f]);
-                    match k.hit() {
-                        true => switch_reach(&graph, stands, p.pose.at),
-                        false => {
-                            kill_reach(&graph, stands, p.pose.at, &whole.kills, &p.name, &k.needs)
-                        }
-                    }
-                })
-                .collect();
-            let reach = (!reaches.is_empty()).then(|| Reach {
-                needs: all_of(&reaches.iter().map(|r| r.needs.as_str()).collect::<Vec<_>>()),
-                why: reaches
-                    .iter()
-                    .map(|r| r.why.as_str())
-                    .collect::<Vec<_>>()
-                    .join("; "),
-                guess: reaches.iter().any(|r| r.guess),
-            });
-            let defeats = (setters.iter())
-                .filter(|h| {
-                    (level.placement(**h)).is_ok_and(|p| crate::enemies::shuffle::shuffles(&p.name))
-                })
-                .copied()
-                .collect();
-            let lock = Lock {
-                room: setter_room.or_else(|| room_in_name(name)),
-                name: name.to_owned(),
-                defeats,
-                setters,
-                named,
-                clears: played || foes,
-                reach,
-                side,
-            };
-            (lock, kinds)
+        let flags = Setters {
+            flagmap,
+            level,
+            graph: &graph,
+            room,
+            whole: &whole,
+            kind_at: &kind_at,
+            room_at: &room_at,
         };
-        // Each shutter's flags, and the rooms that set them, then each enemy
-        // counter's, which its enemies set.
-        let gates = whole.shutters.iter().chain(&whole.lifts);
-        let mut found = vec![];
-        for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
-            let mut flags = BTreeMap::new();
-            locks_in(&gate.expr, &mut flags);
-            let side = side_of(p, &level.placed, rooms_of, scope.is_area());
-            found.extend(flags.into_iter().map(|(n, s)| (gate.hash, n, s, side)));
-        }
-        let counters = counter_locks(&level.placed, |h| crate::warp::linked(romfs, map, h, None))?;
-        found.extend(counters.into_iter().map(|(h, n, s)| (h, n, s, None)));
-        for (h, name, setters, side) in found {
-            let (lock, kinds) = lock_of(&name, setters, side);
-            traced
-                .flags
-                .entry((name, map.to_owned()))
-                .or_insert((lock.clone(), kinds));
-            traced.locks.entry(h).or_default().push(lock);
-        }
-        // A shutter's leaves wait on its flags, but its frame carries none:
-        // an obstacle with no locks of its own shares a locked one's that
-        // stands with it.
-        for (h, _, _) in obstacles {
-            let Ok(p) = level.placement(*h) else { continue };
-            if traced.locks.contains_key(h) {
-                continue;
-            }
-            let shared: Vec<Lock> = (traced.locks.iter())
-                .filter(|(g, _)| {
-                    level
-                        .placement(**g)
-                        .is_ok_and(|q| dist(q.pose.at, p.pose.at) < WITH)
-                })
-                .flat_map(|(_, l)| l.iter().cloned())
-                .collect();
-            if !shared.is_empty() {
-                traced.locks.insert(*h, shared);
-            }
-        }
+        flags.gates(romfs, map, &floor, scope.is_area(), &mut traced)?;
         // A bomb flower Link lifts blasts what stands in reach of it, from
         // the flower's own room.
         let flowers: Vec<(u32, [f32; 3])> = (level.placed.iter())
@@ -831,7 +733,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     guess = true;
                 }
                 for (name, setters) in found {
-                    let (lock, kinds) = lock_of(&name, setters, None);
+                    let (lock, kinds) = flags.lock(&name, setters, None);
                     write!(why, "; its graph waits on flag #{:08x}", lock.hash()).unwrap();
                     guess |= lock.room.is_none();
                     waits.push(format!("flag:#{:08x}", lock.hash()));
