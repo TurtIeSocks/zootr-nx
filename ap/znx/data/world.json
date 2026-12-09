@@ -37761,7 +37761,7 @@
       }
     }
   ],
-  "compat": 2,
+  "compat": 3,
   "copies": {
     "Bottom of the Well Compass": "Bottom of the Well",
     "Bottom of the Well Map": "Bottom of the Well",
