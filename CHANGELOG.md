@@ -5,6 +5,8 @@ What changed in each release of zootr-nx, newest first. Releases before
 
 ## [0.31.0] - 2026-12-09
 
+Archipelago games started on v0.30.0 can't carry on in this release: the AP contract went from 1 to 3.
+
 ### Added
 
 - Offer the tricks and Roc's Feather
