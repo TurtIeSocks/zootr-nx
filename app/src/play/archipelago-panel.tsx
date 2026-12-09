@@ -94,7 +94,7 @@ export function SlotCard({ row }: { row: RunRow }) {
           <InlineError error={`The file wasn't opened. ${why}`} />
         )}
         <InlineError error={error} />
-        <GenerateSteps ap />
+        <GenerateSteps ap run={row.run.id} />
         <p className="text-[12.5px] text-ink-muted leading-[17px]">
           Your host sends your .apznx and the room's server.{" "}
           <button

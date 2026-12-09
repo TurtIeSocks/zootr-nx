@@ -9,7 +9,7 @@ import {
   restyleRun,
 } from "@/stores/run-play";
 import { useRuns } from "@/stores/runs";
-import { useSeeds } from "@/stores/seeds";
+import { installed, useSeeds } from "@/stores/seeds";
 import { runRow, summary } from "@/test/fixtures";
 import { toasted } from "@/test/toasts";
 
@@ -82,6 +82,23 @@ test("launching words its toast as starting, and says nothing once done", async 
   });
   expect(await launchRun(run.id)).toBe(true);
   expect.assertions(2);
+});
+
+test("launching and restyling count every build step, since either can install the seed again", async () => {
+  backend();
+  const totals: (number | undefined)[] = [];
+  const total = async () => {
+    totals.push(useSeeds.getState().steps?.total);
+    return { status: "ok" as const, data: made };
+  };
+  vi.spyOn(commands, "runLaunch").mockImplementation(total);
+  vi.spyOn(commands, "runRestyle").mockImplementation(async () => {
+    await total();
+    return { status: "ok", data: null };
+  });
+  await launchRun(run.id);
+  await restyleRun(run.id);
+  expect(totals).toEqual([installed(), installed()]);
 });
 
 test("restyling words its toast as applying colors", async () => {

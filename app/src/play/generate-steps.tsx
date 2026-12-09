@@ -28,32 +28,44 @@ interface GenerateStepsProps {
   /** Says how long a finished run took. A run's hero says it in its
    * Generate step instead. */
   done?: boolean;
+  /** The playthrough whose steps these are: another one's don't show.
+   * None for a target's rebuild. */
+  run?: string;
 }
 
 /** The running or last generate run's steps, in the folder that started
  * it: Archipelago for a slot (`ap`), Standard for the rest. Why the last
  * job failed shows right under them. */
-export function GenerateSteps({ ap = false, done = true }: GenerateStepsProps) {
+export function GenerateSteps({
+  ap = false,
+  done = true,
+  run,
+}: GenerateStepsProps) {
   const [failure] = useSeeds.usePath("steps.failure");
   const [runAp] = useSeeds.usePath("steps.ap");
-  useListed(ap);
+  const [of] = useSeeds.usePath("steps.of");
+  useListed(run ?? "");
+  if (run !== undefined && of?.run !== run) return null;
   return (
     <>
       <StepList ap={ap} done={done} />
       {!ap && <ModNotes />}
-      <InlineError error={!!runAp === ap ? failure : undefined} />
+      <InlineError report error={!!runAp === ap ? failure : undefined} />
     </>
   );
 }
 
-/** Counts this step list as on screen while it is, so a run of its kind
- * doesn't toast its progress. */
-function useListed(ap: boolean) {
+/** Counts run `run`'s step list as on screen while it's mounted, so its
+ * progress and failure stay off the toasts. */
+function useListed(run: string) {
   useEffect(() => {
-    const path = ap ? "listed.ap" : "listed.standard";
-    useSeeds.setPath(path, (n) => n + 1);
-    return () => useSeeds.setPath(path, (n) => n - 1);
-  }, [ap]);
+    useSeeds.setPath("listed", (l) => [...l, run]);
+    return () =>
+      useSeeds.setPath("listed", (l) => {
+        const at = l.indexOf(run);
+        return at < 0 ? l : [...l.slice(0, at), ...l.slice(at + 1)];
+      });
+  }, [run]);
 }
 
 /** What the last seed's mods lost to the seed or each other, once it's
