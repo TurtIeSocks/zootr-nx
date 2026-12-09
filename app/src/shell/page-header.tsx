@@ -102,11 +102,13 @@ interface PanelPageProps {
 }
 
 /** A full-width page filled by one bordered panel, its tools along the
- * top: Checks, the Spoiler and the logs. */
+ * top: Checks, the Spoiler and the logs. The panel is `relative` so an
+ * absolutely placed descendant (a `sr-only` label in a long list) is held
+ * inside it, not at the window, whose own scrollbar it would add. */
 export function PanelPage({ bar, barClassName, children }: PanelPageProps) {
   return (
     <Page wide className="min-h-0 flex-1">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
+      <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
         {bar && (
           <div
             className={cn(

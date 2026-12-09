@@ -456,7 +456,7 @@ function Checks() {
       }
     >
       <InlineError error={error} className="px-3 pt-2" />
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="relative min-h-0 flex-1 overflow-auto">
         <Areas />
       </div>
       <CheckDetail />
