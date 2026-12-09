@@ -3,21 +3,47 @@
 //! writes ([`crate::return_start::starts`], with its spawns). No item
 //! needed.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::Result;
 use zootr_hook::starts::{Arrival, From};
 
-use super::{Build, Edge};
+use super::{Build, Edge, Place};
 use crate::entrances::DUNGEONS;
+use crate::entrances::Spawns;
 use crate::rules::Need;
 use crate::world::Era;
 
+/// Where a new file starts at `age`: the child forest, or adult in the
+/// Temple of Time, which sits in the adult market.
+/// The map `age` starts on, with `spawns`.
+pub fn start_of(spawns: &Spawns, age: Era) -> Place {
+    (spawns.of(age).map.clone(), age)
+}
+
+/// Each age's Return to Start edge to its spawn, by index in
+/// [`super::World::edges`].
+pub type Returns = Vec<(Era, usize)>;
+
+/// What a world that rolls the starts itself reads of each one.
+#[derive(Clone, Debug, Default)]
+pub struct Starts {
+    pub returns: Returns,
+    /// Where each of [`crate::rules::Ctx::landing`]'s starts lands, if anywhere.
+    pub landings: Vec<Option<usize>>,
+    /// The checks the opening gives, at the starting age's spawn.
+    pub pocket: BTreeSet<u64>,
+}
+
 impl Build<'_> {
-    /// The warp's edges. `maps` names the map of each place the rooms and
-    /// regions added. A dungeon's boss room is a room of its map in the
-    /// game, so it counts as the dungeon.
-    pub(super) fn start_edges(&self, maps: &HashMap<String, String>) -> Result<Vec<Edge>> {
+    /// The warp's edges, and each age's edge to its spawn among them, by
+    /// index. `maps` names the map of each place the rooms and regions
+    /// added. A dungeon's boss room is a room of its map in the game, so
+    /// it counts as the dungeon.
+    pub(super) fn start_edges(
+        &self,
+        maps: &HashMap<String, String>,
+    ) -> Result<(Vec<Edge>, Returns)> {
         let bosses = DUNGEONS
             .iter()
             .filter_map(|d| Some((d.boss?.get(), d.node.get())));
@@ -31,7 +57,7 @@ impl Build<'_> {
             })
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
-        let mut edges = Vec::new();
+        let (mut edges, mut returns) = (Vec::new(), Vec::new());
         for start in crate::return_start::starts(&self.ctx.spawns) {
             let Some(to) = start.to else { continue };
             match start.from {
@@ -41,6 +67,7 @@ impl Build<'_> {
                     } else {
                         Era::Adult
                     };
+                    returns.push((era, edges.len()));
                     edges.push(Edge {
                         from: None,
                         to: self.lands(&to, era)?,
@@ -64,7 +91,19 @@ impl Build<'_> {
                 }
             }
         }
-        Ok(edges)
+        Ok((edges, returns))
+    }
+
+    /// What a world that rolls the starts reads: `returns`, where each of
+    /// the context's starts lands, and the opening's checks.
+    pub(super) fn starts(&self, returns: Returns) -> Starts {
+        Starts {
+            returns,
+            landings: (self.ctx.landing.iter())
+                .map(|(era, map, spot)| self.lands_at(map, spot, *era).ok())
+                .collect(),
+            pocket: crate::gifts::pocket(&self.ctx.on),
+        }
     }
 
     /// The place an arrival lands at in `era`: its room in a live dungeon,

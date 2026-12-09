@@ -49,7 +49,10 @@ pub fn shuffle(
     // off rolls the doors it always did.
     let spawned = |mut entrances: Entrances, rng: &mut Rng| -> Result<Entrances> {
         if let Some(pool) = &starts {
-            entrances.spawns = pool.roll(rng)?;
+            entrances.spawns = match &new_game.spawn_pins {
+                Some(pins) => pool.pinned(pins)?,
+                None => pool.roll(rng)?,
+            };
         }
         Ok(entrances)
     };
@@ -466,6 +469,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
             Some(ap) => ap.rolls.doors.clone(),
             None => extras.doors.clone(),
         },
+        spawn_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.spawns.clone()),
         random_age,
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
@@ -514,8 +518,8 @@ pub fn generate(
     if ap.is_some() {
         let shuffle = Shuffle::of(&new_game);
         ensure!(
-            !shuffle.spawns,
-            "an Archipelago seed can't shuffle starts yet"
+            shuffle.spawns == new_game.spawn_pins.is_some(),
+            "an Archipelago seed carries the starts its world rolled, and only then"
         );
         Entrances::all_pinned(&Table::read(romfs)?, shuffle, &new_game.door_pins)
             .context("an Archipelago seed carries the doors its world rolled")?;
@@ -712,6 +716,14 @@ mod tests {
             assert!(spoiler.contains(&format!("{age} spawn")), "{spoiler}");
             assert!(report.return_to.contains(&(age.into(), name.clone())));
         }
+        // Pinned, as an Archipelago seed carries them, another seed starts
+        // there instead of rolling.
+        let pinned = NewGame {
+            spawn_pins: Some(spawns.pins()),
+            ..new_game.clone()
+        };
+        let again = shuffle(&romfs, &dir, 2, &fixed, &pinned, &Run::silent()).unwrap();
+        assert_eq!(&again.spawns, spawns);
         // Off, the same seed starts where it always did.
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         let report = shuffle(&romfs, &dir, 1, &fixed, &off, &Run::silent()).unwrap();

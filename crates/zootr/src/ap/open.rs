@@ -116,6 +116,9 @@ pub struct Rolls {
     /// the seed's settings shuffle.
     #[serde(default)]
     pub doors: Vec<String>,
+    /// Each age's start, when the seed shuffles them.
+    #[serde(default)]
+    pub spawns: Option<crate::entrances::SpawnPins>,
 }
 
 /// One hint: where one of this slot's items is.
@@ -744,8 +747,8 @@ mod tests {
         refused.unwrap_err().to_string()
     }
 
-    /// The world rolls the doors, so a seed that moves any carries every
-    /// one. It doesn't roll starts yet.
+    /// The world rolls the doors and starts, so a seed that moves any
+    /// carries every one.
     #[test]
     fn a_seed_from_ap_refuses_doors_its_world_didnt_roll() {
         let Some(romfs) = dev_dump() else { return };
@@ -763,7 +766,7 @@ mod tests {
             (
                 crate::settings::SPAWNS,
                 serde_json::Value::from(true),
-                "can't shuffle starts",
+                "starts its world rolled",
             ),
         ] {
             let refused = refusal(&romfs, setting, value);

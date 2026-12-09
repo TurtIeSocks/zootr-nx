@@ -134,12 +134,12 @@ class Doors:
     def beaten(self) -> bool:
         """Whether the whole pool beats the seed through the doors as they
         might lead."""
-        state = self.world.multiworld.get_all_state(allow_partial_entrances=True)
-        return state.has(self.world.victory, self.world.player)
+        return self.world.beaten()
 
     def roll(self) -> None:
         """Rolls where the moved doors lead, each with its way back when
-        coupled."""
+        coupled, until a layout beats the seed and leaves AP's fill room
+        at the start."""
         random, start = self.world.random, {t: set(ds) for t, ds in self.might.items()}
         # A door that found no target goes first next time, before the
         # others take what it needs.
@@ -148,9 +148,9 @@ class Doors:
             self.might, self.led = {t: set(ds) for t, ds in start.items()}, set()
             rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda _: random.random())
             door = self.place(stuck + rest)
-            if door is None:
+            if door is None and self.world.roomy():
                 return self.close()
-            if door not in stuck:
+            if door is not None and door not in stuck:
                 stuck.append(door)
         raise RollError(f"no door layout beat the seed in {TRIES} rolls")
 

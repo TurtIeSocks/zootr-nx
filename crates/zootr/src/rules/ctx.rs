@@ -44,6 +44,9 @@ pub struct Ctx {
     pub age: Era,
     /// Where each age starts, and where Warp (N64) takes it.
     pub spawns: Spawns,
+    /// Starts (age, map, spot) the world says where each lands
+    /// ([`crate::logic::Starts::landings`]). Only the export asks.
+    pub landing: Vec<(Era, String, String)>,
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
@@ -86,6 +89,7 @@ impl Ctx {
                 .then(|| new_game.entrances.clone()),
             age: new_game.age,
             spawns: new_game.entrances.spawns.clone(),
+            landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
@@ -109,6 +113,7 @@ impl Ctx {
             entrances: None,
             age: Era::Child,
             spawns: Spawns::default(),
+            landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),

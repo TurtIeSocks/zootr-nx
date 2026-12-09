@@ -116,6 +116,13 @@
     "label": "Decoupled Entrances"
   },
   {
+    "default": false,
+    "description": "Child Link and adult Link each start somewhere else in the overworld: where an exit, a warp song or the owl lands, never in a dungeon, and never both in one area. A new file starts at its age's spot, and Warp (N64) takes Link back to it",
+    "id": "shuffle-spawns",
+    "kind": "toggle",
+    "label": "Overworld Spawns"
+  },
+  {
     "default": "normal",
     "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",

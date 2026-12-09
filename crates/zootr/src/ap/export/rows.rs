@@ -3,6 +3,8 @@
 
 use super::*;
 
+static ALWAYS: Need = Need::Always;
+
 /// What the world's rows read: the base's world, what any seed reaches,
 /// the names, and the variants the rows' settings pick out.
 pub(super) struct Ctx<'a> {
@@ -58,6 +60,7 @@ impl Ctx<'_> {
             .map(|i| self.names.place(*i))
             .collect();
         places.extend([Namer::hub(Era::Child), Namer::hub(Era::Adult)]);
+        places.push(namer::OPENING.into());
         let mut seen = BTreeSet::new();
         if let Some(twice) = places.iter().find(|p| !seen.insert(*p)) {
             bail!("two places share the name {twice}");
@@ -127,9 +130,14 @@ impl Ctx<'_> {
                 by_hash.entry(l.hash).or_default().push((l.place, &l.need));
             }
             for (hash, found) in by_hash {
+                // The opening gives a pocketed check, wherever Link starts.
+                let at = match seed.world.starts.pocket.contains(&hash) {
+                    true => vec![(names.opening(), rules.spot(vec![&ALWAYS], Era::Child))],
+                    false => self.at(rules, found),
+                };
                 if seed.dealt.kept.contains_key(&hash) {
                     if reach.checks.contains(&hash) {
-                        let (name, at) = (vanilla(hash), self.at(rules, found));
+                        let name = vanilla(hash);
                         let row = || Ok(json!({ "name": vanilla(hash) }));
                         Row::add(&mut events, name, held, row, at)?;
                     }
@@ -163,7 +171,6 @@ impl Ctx<'_> {
                     }
                     Ok(row)
                 };
-                let at = self.at(rules, found);
                 Row::add(&mut checks, hash, held, row, at)?;
             }
             // A flag each age's map sets is one event, set at either's spots.

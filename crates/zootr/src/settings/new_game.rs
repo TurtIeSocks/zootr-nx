@@ -101,6 +101,8 @@ pub struct NewGame {
     /// Exits pinned by hand for a test, as `EXIT=TARGET` (a dungeon door
     /// by its dungeon's id).
     pub door_pins: Vec<String>,
+    /// Each age's start an Archipelago seed carries, when starts shuffle.
+    pub spawn_pins: Option<crate::entrances::SpawnPins>,
     /// Where each exit leads, rolled with the seed.
     pub entrances: Entrances,
     /// The seed, for what's rolled while writing.
@@ -346,6 +348,7 @@ impl NewGame {
             decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
+            spawn_pins: None,
             entrances: Entrances::default(),
             shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
             slot_parts: carried(settings, SHOP_SLOTS),
@@ -619,6 +622,7 @@ mod tests {
                 decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
+                spawn_pins: None,
                 entrances: Entrances::default(),
                 seed: 0,
                 carried_prices: Default::default(),

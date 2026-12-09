@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use crate::checks::ItemCheck;
-use crate::entrances::{DUNGEONS, Spawns};
+use crate::entrances::DUNGEONS;
 use crate::known::{Name, flag, item, map};
 use crate::rules::{Book, Ctx, Expr, Have, Need};
 use crate::tools::Tools;
@@ -37,6 +37,7 @@ pub mod scope;
 pub mod sets;
 use scan::{Scan, eras_of, places_of};
 mod start;
+pub use start::{Returns, Starts, start_of};
 mod way;
 
 /// Whether an exit to a map's spot lands in `book`'s live rooms: not on a
@@ -51,13 +52,6 @@ pub(crate) fn landings(
 }
 
 pub type Place = (String, Era);
-
-/// Where a new file starts at `age`: the child forest, or adult in the
-/// Temple of Time, which sits in the adult market.
-/// The map `age` starts on, with `spawns`.
-pub fn start_of(spawns: &Spawns, age: Era) -> Place {
-    (spawns.of(age).map.clone(), age)
-}
 
 /// What every Business Scrub wants before it sells.
 const STUN_SCRUB: &str = "stun-scrub";
@@ -119,6 +113,7 @@ pub struct World {
     /// The (from, to) of each edge through a door the seed's roll gave a
     /// target other than its own.
     pub moved: HashSet<(usize, usize)>,
+    pub starts: Starts,
     pub locations: Vec<Location>,
     pub sources: Vec<Source>,
     /// Obstacle counts by tool, per node.
@@ -224,7 +219,9 @@ impl World {
         edges.extend(doors);
         edges.extend(b.ride_edges()?);
         edges.extend(b.room_edges()?);
-        edges.extend(b.start_edges(&maps)?);
+        let (warps, mut returns) = b.start_edges(&maps)?;
+        returns.iter_mut().for_each(|(_, e)| *e += edges.len());
+        edges.extend(warps);
         edges.extend(b.regions.edges(book, ctx, &scan.places, &at)?);
         let locations = b.locations(checks, tools)?;
         let mut sources = b.sources(checks)?;
@@ -236,11 +233,13 @@ impl World {
         let goal = goal::exits(book, ctx, scan, &at)?;
         let start = ctx.spawns.of(ctx.age);
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
+        let starts = b.starts(returns);
         Ok(Self {
             places,
             edges,
             vias,
             moved,
+            starts,
             locations,
             sources,
             obstacles: scan.obstacles.clone(),
@@ -469,7 +468,7 @@ pub(super) mod tests {
     use super::exits::tests::shuffled;
     use super::*;
     use crate::checks;
-    use crate::entrances::Entrances;
+    use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
     use crate::scrubs;
 

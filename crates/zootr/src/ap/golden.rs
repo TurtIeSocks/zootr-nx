@@ -74,7 +74,7 @@ pub fn case(
     n: usize,
     settings: &Settings,
     seed: &Seed,
-    doors: &[String],
+    rolled: &super::seed::Rolled,
     ids: &Ids,
     item_ids: &HashMap<&str, u64>,
     slots: &[crate::shops::Slot],
@@ -118,10 +118,13 @@ pub fn case(
         .collect();
     let mut case =
         json!({ "settings": changed(settings)?, "prices": prices, "parts": parts, "rows": rows });
-    // The world rolls its own doors too: a case that moves any takes the
-    // seed's, each as `EXIT=TARGET`.
-    if !doors.is_empty() {
-        case["doors"] = doors.into();
+    // The world rolls its own doors and starts too: a case that moves any
+    // takes the seed's, each door as `EXIT=TARGET`.
+    if !rolled.doors.is_empty() {
+        case["doors"] = rolled.doors.clone().into();
+    }
+    if let Some(spawns) = &rolled.spawns {
+        case["spawns"] = serde_json::to_value(spawns)?;
     }
     Ok(case)
 }

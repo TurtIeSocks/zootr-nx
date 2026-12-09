@@ -109,6 +109,7 @@ mod tests {
             ],
             vias: vec![],
             moved: HashSet::new(),
+            starts: Default::default(),
             locations: vec![Location {
                 hash: 1,
                 place: 3,

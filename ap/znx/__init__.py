@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, prices, rules, split
+from . import doors, prices, rules, spawns, split
 from .exported import (
     CLASSES,
     COMPAT,
@@ -192,11 +192,18 @@ def rolled(values: dict, random) -> dict:
     return {**out, **split.parts(out, random)}
 
 
-def start(values: dict) -> str:
-    """Where these options start Link: the first of the world's starts
+def age(values: dict) -> str:
+    """The age these options start Link at: the first of the world's ages
     that holds, else its own."""
-    held = (s["place"] for s in WORLD["starts"] if rules.fold(s["when"], values) is True)
-    return next(held, WORLD["start"])
+    held = (a["age"] for a in WORLD["ages"] if rules.fold(a["when"], values) is True)
+    return next(held, WORLD["age"])
+
+
+# The fewest checks Link must reach with only what he starts with. The
+# app's fill tries again from new starts and doors when it runs out of
+# room early, and AP's can't: a child on the trail by Dodongo's Cavern
+# reaches two.
+FREE = 5
 
 
 class ZnxItem(Item):
@@ -236,9 +243,8 @@ class ZnxWorld(World):
     options: ZnxOptions
     item_name_to_id = ITEM_NAME_TO_ID
     location_name_to_id = LOCATION_NAME_TO_ID
-    origin_region_name = WORLD["start"]
+    origin_region_name = WORLD["opening"]
     topology_present = True
-    victory = VICTORY
 
     setting_values: dict[str, Any]
     # Each priced check's price, by hash, as the world rolled it.
@@ -249,6 +255,8 @@ class ZnxWorld(World):
     levels: dict
     # The door table's regions, with any door moved.
     table: "doors.Doors | None" = None
+    # Each age's start, from the export's spawn table.
+    starts: dict
 
     def generate_early(self) -> None:
         values = {}
@@ -259,7 +267,9 @@ class ZnxWorld(World):
         self.setting_values = forced(rolled(forced(values), self.random))
         self.prices = prices.roll(self.setting_values, self.random)
         self.words = {**self.setting_values, **prices.words(self.prices)}
-        self.origin_region_name = start(self.setting_values)
+        table = WORLD["spawns"]
+        rolls = self.setting_values.get(spawns.SHUFFLE)
+        self.starts = spawns.roll(table, self.random) if rolls else spawns.vanilla(table)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
         self.dealt = trapped(*dealt(self.rows()), share, self.random)
@@ -302,6 +312,7 @@ class ZnxWorld(World):
     def create_regions(self) -> None:
         open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
         exits = list(filter(open_, WORLD["exits"]))
+        exits += spawns.exits(WORLD["spawns"], self.starts, WORLD["opening"], age(self.setting_values))
         layout = doors.Layout.of(self.setting_values)
         regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"]}
         live = self.live_places(exits + list(filter(open_, doors.ways(layout))))
@@ -309,7 +320,9 @@ class ZnxWorld(World):
         self.multiworld.regions.extend(regions.values())
         for exit_ in exits:
             if exit_["from"] in regions:
-                regions[exit_["from"]].connect(regions[exit_["to"]], rule=self.rule(exit_["rule"]))
+                regions[exit_["from"]].connect(
+                    regions[exit_["to"]], name=exit_.get("name"), rule=self.rule(exit_["rule"])
+                )
         if layout.moved:
             # Each door left where it is leads to its own target, which
             # adds what it does with anything moved: a dungeon's inside.
@@ -427,10 +440,38 @@ class ZnxWorld(World):
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY, self.player)
 
     def connect_entrances(self) -> None:
+        self.beatable_starts()
         if self.table:
             self.table.roll()
         # Which checks the doors leave a way to, once they lead somewhere.
         self.exclude_unprovable()
+
+    def beaten(self) -> bool:
+        """Whether the whole pool beats the seed, each moved door leading
+        anywhere it still might."""
+        state = self.multiworld.get_all_state(allow_partial_entrances=True)
+        return state.has(VICTORY, self.player)
+
+    def roomy(self) -> bool:
+        """Whether Link reaches at least `FREE` checks with only what he
+        starts with."""
+        reached = self.multiworld.get_reachable_locations(CollectionState(self.multiworld), self.player)
+        return sum(1 for location in reached if location.address is not None) >= FREE
+
+    def beatable_starts(self) -> None:
+        """Starts logic can't beat the seed from, as a child's at the
+        Colossus with the songs vanilla, roll again, as the app's do, and
+        so do starts too short of checks for AP's fill. Only a start at a
+        place the world has will do."""
+        table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
+        for _ in range(spawns.TRIES):
+            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.roomy()):
+                return
+            starts = spawns.roll(table, self.random)
+            if all(s["place"] in places for s in starts.values()):
+                self.starts = starts
+                spawns.lead(self, spawns.exits(table, starts, WORLD["opening"], age(self.setting_values)))
+        raise OptionError(f"no starts beat the seed in {spawns.TRIES} rolls")
 
     def exclude_unprovable(self) -> None:
         """A check our logic doesn't reach with the whole pool in hand gets
@@ -492,6 +533,8 @@ class ZnxWorld(World):
         }
         if self.table:
             seed["rolls"]["doors"] = self.table.pins()
+        if self.setting_values.get(spawns.SHUFFLE):
+            seed["rolls"]["spawns"] = spawns.pins(self.starts)
         locations = list(self.multiworld.get_locations())
         # The stones speak at every pick but Off, which is a name now.
         if self.setting_values.get(STONE_HINTS, "off") != "off":
