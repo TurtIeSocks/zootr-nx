@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
-import { commands, type Summary } from "@/bindings";
+import { commands } from "@/bindings";
 import type { Edit } from "@/checks/rows";
 import { call } from "@/lib/api";
 import { DUMP_GONE, NEED_DUMP, NEED_TARGET } from "@/lib/config";
@@ -11,16 +11,8 @@ import { type PlayTab, useUi } from "@/stores/ui";
 
 /** The main window's moments: what's open, and what was sent where. */
 interface Shell {
-  /** The seed whose spoiler History opened, as it was when clicked. */
-  spoiler?: Summary;
-  /** The seed whose timeline History opened, in place of the installed
-   * seed's. */
-  timeline?: number;
   /** The installed seed whose spoiler was revealed. */
   revealed?: number;
-  /** The seed being labelled, as it was when clicked, so a poll never
-   * clobbers a label being typed. */
-  labeling?: Summary;
   /** The check whose note or name is being edited. Kept by hash, so the
    * dialog follows the row through a reload and outlives its filter. */
   checkText?: { hash: string; edit: Edit };
@@ -30,8 +22,6 @@ interface Shell {
   drafts?: Record<string, number>;
   /** The search over the whole app is open. */
   find?: boolean;
-  /** How many History rows are drawn, a page more each time it's asked. */
-  historyDrawn?: number;
 }
 
 /** The shell store. Not saved: every launch starts with nothing open. */
@@ -120,32 +110,9 @@ export const useHasDraft = (key: string) =>
 /** Opens the dev panel in its own window. */
 export const openDev = () => call(commands.devPopOut());
 
-/** Opens the spoiler of History's `entry`, as it is now, in a dialog. */
-export const openSpoiler = (entry: Summary) =>
-  useShell.setPath("spoiler", entry);
-
-/** Closes the spoiler sheet. */
-export const closeSpoiler = () => useShell.setPath("spoiler", undefined);
-
-/** Opens the label dialog on `entry`, as it is now. */
-export const openLabel = (entry: Summary) =>
-  useShell.setPath("labeling", entry);
-
-/** Closes the label dialog. */
-export const closeLabel = () => useShell.setPath("labeling", undefined);
-
 /** Opens the text dialog on a check's note or name. */
 export const openCheckText = (hash: string, edit: Edit) =>
   useShell.setPath("checkText", { hash, edit });
 
 /** Closes the check text dialog. */
 export const closeCheckText = () => useShell.setPath("checkText", undefined);
-
-/** Opens the Timeline page on History's seed `id`. */
-export function openTimeline(id: number) {
-  useShell.setPath("timeline", id);
-  go({ tab: "Timeline" });
-}
-
-/** Points the Timeline page at the installed seed again. */
-export const closeTimeline = () => useShell.setPath("timeline", undefined);

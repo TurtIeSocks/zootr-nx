@@ -28,6 +28,7 @@ import type { Reveal } from "@/map/reveal";
 import type { SpoilerTab } from "@/play/spoiler/rows";
 import { SAVE_UI, type SaveUi } from "@/save/state";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
+import { dropGone } from "@/stores/ui-gone";
 
 /** Live's resizable columns, in pixels. Change takes whatever is left. */
 export const COLUMNS = { time: 48, name: 360, type: 112 };
@@ -35,10 +36,7 @@ export const COLUMNS = { time: 48, name: 360, type: 112 };
 export type Widths = typeof COLUMNS;
 
 /** The Play page's folders. */
-export type PlayTab = "standard" | "archipelago" | "history" | "favorites";
-
-/** Which seeds History lists. */
-export type HistoryFilter = "all" | "standard" | "archipelago" | "starred";
+export type PlayTab = "standard" | "favorites";
 
 /** The dev panel's tabs. */
 export type DevTab = "warp" | "actors" | "give" | "values" | "tests";
@@ -163,9 +161,8 @@ export interface Ui {
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
   /** The seed or share code typed into New seed. */
   newSeed: { seed: string };
-  /** The Play page's open folder, or null to pick by the installed seed,
-   * and History's filter. */
-  play: { tab: PlayTab | null; history: HistoryFilter };
+  /** The Play page's open folder, or null for the first. */
+  play: { tab: PlayTab | null };
   /** Each Archipelago seed's server and password, by history id. */
   ap: { rooms: Record<number, { server: string; password: string }> };
   /** The Timeline lists the areas Link loaded between its checks. */
@@ -177,8 +174,6 @@ export interface Ui {
   items: { bannerDismissed: boolean };
   /** The first-launch welcome screen was finished or skipped. */
   welcome: { done: boolean };
-  /** Play's Get started card was dismissed. */
-  getStarted: { dismissed: boolean };
   /** The release the update notice was told to skip. */
   update: { skipped: string | null };
   /** The sections closed on the settings pages, by `group/section`, and
@@ -271,13 +266,12 @@ const INITIAL: Ui = {
   mapDev: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   newSeed: { seed: "" },
-  play: { tab: null, history: "all" },
+  play: { tab: null },
   ap: { rooms: {} },
   timeline: { areas: true },
   plando: { view: "table", level: WORLD, drawer: true },
   items: { bannerDismissed: false },
   welcome: { done: false },
-  getStarted: { dismissed: false },
   update: { skipped: null },
   settings: { closed: [], reset: "defaults" },
   find: { recent: [] },
@@ -346,6 +340,7 @@ const UPGRADES: Upgrade[] = [
     return { ...saved, dev: { ...dev, teleport } };
   },
   upgradeRoute,
+  dropGone,
 ];
 
 type Saved = StorageValue<Ui>;

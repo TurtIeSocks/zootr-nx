@@ -6,7 +6,6 @@ import {
   type Build,
   commands,
   type End,
-  type Label,
   type ModNote,
   type Scope,
   STEPS,
@@ -380,15 +379,6 @@ export async function stopGenerate() {
 }
 /** Takes the mod off every target. */
 export const uninstall = () => run(() => call(commands.uninstall()));
-/** Deletes history entries, starred ones too, but never an installed one. */
-export const deleteSeeds = (ids: number[]) =>
-  run(() => call(commands.deleteSeeds(ids)));
-/** Stars history entries so trimming and Clear pass them by, or unstars
- * them. */
-export const starSeeds = (ids: number[], starred: boolean) =>
-  run(() => call(commands.starSeeds(ids, starred)));
-/** Deletes every entry but the installed and starred ones. */
-export const clearHistory = () => run(() => call(commands.clearHistory()));
 /** The panes a draft covers, beside the settings. */
 const PANES = ["colors", "audio", "plando"] as const;
 
@@ -420,12 +410,6 @@ export const useBuild = (name: string | undefined) =>
 /** Whether the game would run another hook than the installed one. */
 export const stale = (build: Build | null | undefined) =>
   build?.status.kind === "stale" || build?.status.kind === "refused";
-
-/** Names a seed and notes what it's for. Throws what saving failed with. */
-export async function label(id: number, label: Label) {
-  await call(commands.labelSeed(id, label));
-  await refresh();
-}
 
 /** Why there's no game dump to read, or "" when there is one. */
 export function useNoDump(): string {

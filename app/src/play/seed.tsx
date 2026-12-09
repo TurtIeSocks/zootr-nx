@@ -8,18 +8,10 @@ import {
 import type { Summary } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { nameOf } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
-/** Props for {@link ExtrasBadges} and {@link Name}. */
+/** Props for {@link ExtrasBadges}. */
 interface SeedProps {
   entry: Summary;
-  className?: string;
 }
 
 /** Props for {@link TipBadge}. */
@@ -84,25 +76,5 @@ export function ExtrasBadges({ entry }: SeedProps) {
         />
       )}
     </>
-  );
-}
-
-/** A seed's name, showing the whole name and its note on hover. */
-export function Name({ entry, className }: SeedProps) {
-  const name = nameOf(entry);
-  const { note } = entry.label;
-  if (!name) return null;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild tabIndex={0}>
-        <p className={cn("truncate", className)}>{name}</p>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" align="start">
-        <p className="font-medium">{name}</p>
-        {note && (
-          <p className="mt-0.5 whitespace-pre-line opacity-70">{note}</p>
-        )}
-      </TooltipContent>
-    </Tooltip>
   );
 }

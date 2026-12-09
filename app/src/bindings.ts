@@ -52,14 +52,6 @@ export const commands = {
 	/**  Take the mod off every target so the game runs vanilla. */
 	uninstall: () => typedError<null, string>(__TAURI_INVOKE("uninstall")),
 	history: () => typedError<View, string>(__TAURI_INVOKE("history")),
-	/**  Delete seeds, starred ones too: how many it kept for being installed. */
-	deleteSeeds: (ids: number[]) => typedError<number, string>(__TAURI_INVOKE("delete_seeds", { ids })),
-	/**  Star seeds so trimming and Clear pass them by, or unstar them. */
-	starSeeds: (ids: number[], starred: boolean) => typedError<null, string>(__TAURI_INVOKE("star_seeds", { ids, starred })),
-	/**  Name a seed and note what it's for. */
-	labelSeed: (id: number, label: Label) => typedError<null, string>(__TAURI_INVOKE("label_seed", { id, label })),
-	/**  Delete every seed but the installed and starred ones. */
-	clearHistory: () => typedError<null, string>(__TAURI_INVOKE("clear_history")),
 	spoiler: (id: number) => typedError<Spoiler, string>(__TAURI_INVOKE("spoiler", { id })),
 	play: (target: string) => typedError<null, string>(__TAURI_INVOKE("play", { target })),
 	/**

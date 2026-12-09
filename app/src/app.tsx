@@ -10,7 +10,6 @@ import { LiveView } from "@/live/live-view";
 import { MapTab } from "@/map/map-tab";
 import { GenerationToasts } from "@/play/generation-toasts";
 import { PlayView } from "@/play/play-view";
-import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
 import { SpoilerView } from "@/play/spoiler/spoiler-view";
 import { PlaythroughsView } from "@/playthroughs/playthroughs-view";
 import { followSaveRun } from "@/save/by-run";
@@ -138,7 +137,6 @@ function Shell() {
             </ErrorBoundary>
           </div>
         </main>
-        <SpoilerSheet />
         <Find />
       </div>
     </ScopeContext.Provider>

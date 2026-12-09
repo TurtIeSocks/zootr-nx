@@ -23,7 +23,7 @@ test("a Connect that can't start says why beside its button, with no panel open"
     status: "error",
     error: "The game isn't running",
   });
-  render(<RoomStatus entry={slot} />);
+  render(<RoomStatus entry={slot} onSetUp={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Connect" }));
   expect((await screen.findByRole("alert")).textContent).toContain(
     "The game isn't running",

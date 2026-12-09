@@ -15,7 +15,7 @@ use tauri_specta::{collect_commands, collect_events};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::generate::{Door, RoundEvent, Spot, Start};
-use zootr::history::{self, History, Label, View};
+use zootr::history::{self, History, View};
 use zootr::inventory;
 use zootr::platform;
 use zootr::progress::{self, Run};
@@ -219,37 +219,6 @@ fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> 
     Ok(done)
 }
 
-/// Delete seeds, starred ones too: how many it kept for being installed.
-#[tauri::command]
-#[specta::specta]
-fn delete_seeds(ids: Vec<u32>) -> Res<u32> {
-    edit_history(|h| Ok(h.remove(&ids)? as u32))
-}
-
-/// Star seeds so trimming and Clear pass them by, or unstar them.
-#[tauri::command]
-#[specta::specta]
-fn star_seeds(ids: Vec<u32>, starred: bool) -> Res<()> {
-    edit_history(|h| h.star(&ids, starred))
-}
-
-/// Name a seed and note what it's for.
-#[tauri::command]
-#[specta::specta]
-fn label_seed(id: u32, label: Label) -> Res<()> {
-    edit_history(|h| h.relabel(id, label))
-}
-
-/// Delete every seed but the installed and starred ones.
-#[tauri::command]
-#[specta::specta]
-fn clear_history() -> Res<()> {
-    edit_history(|h| {
-        h.clear();
-        Ok(())
-    })
-}
-
 /// A seed's spots with their logic, and the checks logic can't show a way into.
 #[derive(Serialize, Type)]
 struct Spoiler {
@@ -381,10 +350,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             generating::stop_generate,
             seeds::uninstall,
             history,
-            delete_seeds,
-            star_seeds,
-            label_seed,
-            clear_history,
             spoiler,
             play,
             targets::import_target,

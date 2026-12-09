@@ -2,19 +2,11 @@ import { EyeOff } from "lucide-react";
 import { useState } from "react";
 import { commands, type Spoiler } from "@/bindings";
 import { InlineError } from "@/components/callout";
-import { ErrorBoundary } from "@/components/error-boundary";
 import { Help } from "@/components/help";
 import { Loading } from "@/components/load-gate";
 import { type EdgeMark, ScrollEdges } from "@/components/scroll-edges";
 import { CheckboxField } from "@/components/toggle-field";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
 import { call } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -30,7 +22,7 @@ import {
   useSpoiler,
 } from "@/play/spoiler/spoiler-context";
 import { useSeeds } from "@/stores/seeds";
-import { closeSpoiler, useShell } from "@/stores/shell";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** The tabs a seed with logic shows, in order. */
@@ -73,35 +65,6 @@ const GLOW_MARKS: EdgeMark[] = [
 
 /** Loads a seed's spoiler by its history id. */
 const loadSpoiler = (id: number) => call(commands.spoiler(id));
-
-/** A seed's spoiler from History, in a dialog. The installed seed's is the
- * Spoiler tab. */
-export function SpoilerSheet() {
-  const [entry] = useShell.usePath("spoiler");
-  return (
-    <Dialog
-      open={entry !== undefined}
-      onOpenChange={(open) => !open && closeSpoiler()}
-    >
-      <DialogContent className="flex h-[85vh] max-w-[min(1200px,calc(100%-4rem))] flex-col">
-        <DialogHeader>
-          <DialogTitle>Spoiler Log</DialogTitle>
-          <DialogDescription>
-            Seed <span className="font-mono text-ink">{entry?.seed}</span>
-          </DialogDescription>
-        </DialogHeader>
-        <div className="-mx-5 -mb-5 flex min-h-0 flex-1 flex-col border-line border-t">
-          {/* Another seed starts a fresh load and pick. */}
-          {entry && (
-            <ErrorBoundary label="The Spoiler Log" resetKey={entry.id}>
-              <CoveredSpoiler id={entry.id} />
-            </ErrorBoundary>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 /** A seed's spoiler, covered until revealed when it's the installed seed's
  * (once per seed), so nobody sees the seed they're playing by accident. */

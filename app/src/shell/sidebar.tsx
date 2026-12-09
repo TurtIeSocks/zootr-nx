@@ -32,13 +32,7 @@ import { useRoute } from "@/stores/route";
 import { useRunRow } from "@/stores/runs";
 import { useGroupDrifted } from "@/stores/scope-drift";
 import { useSeeds } from "@/stores/seeds";
-import {
-  closeTimeline,
-  openDev,
-  openSettings,
-  pageKey,
-  useHasDraft,
-} from "@/stores/shell";
+import { openDev, openSettings, pageKey, useHasDraft } from "@/stores/shell";
 import { ChangelogButton } from "@/update/changelog";
 import { CheckButton } from "@/update/check-button";
 import { UpdateAlert } from "@/update/update-alert";
@@ -119,11 +113,7 @@ function TabItem({ tab, label, icon }: TabItemProps) {
       icon={icon ?? TAB_ICONS[tab]}
       label={label ?? tabLabel(tab)}
       current={current === tab}
-      onClick={() => {
-        // The sidebar's page is the installed seed's.
-        if (tab === "Timeline") closeTimeline();
-        setTab(tab);
-      }}
+      onClick={() => setTab(tab)}
     >
       {tab === "Checks" && <ChecksCount />}
       {tab === "Live" && <LiveState />}

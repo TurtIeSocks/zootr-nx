@@ -1,7 +1,6 @@
 import {
   Bug,
   CircleStop,
-  History,
   ListChecks,
   type LucideIcon,
   Play,
@@ -9,13 +8,11 @@ import {
   Sparkles,
   SunMoon,
 } from "lucide-react";
-import type { Row, RunRow, SettingDef, Summary } from "@/bindings";
+import type { Row, RunRow, SettingDef } from "@/bindings";
 import { areaOf, areas, type Filter, placeOf } from "@/checks/rows";
 import type { PaletteItem } from "@/components/palette/palette";
 import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
-import { nameOf } from "@/lib/format";
 import { hasAll, words } from "@/lib/matching";
-import { drawTo, HISTORY_SHOWS } from "@/play/history-filter";
 import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import { untested } from "@/settings/setting";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
@@ -41,7 +38,6 @@ export const GROUPS = [
   { id: "pages", title: "Pages" },
   { id: "settings", title: "Settings" },
   { id: "actions", title: "Actions" },
-  { id: "seeds", title: "Seeds" },
   { id: "checks", title: "Checks" },
 ] as const;
 
@@ -243,30 +239,6 @@ export function settings(
       }),
     ),
   ];
-}
-
-/** Opens History with `entry` showing, then reveals its row. */
-function openSeed(entry: Summary) {
-  if (!HISTORY_SHOWS[useUi.getPath("play.history")](entry))
-    useUi.setPath("play.history", "all");
-  drawTo(entry.id);
-  go({ tab: "Play", folder: "history" });
-  reveal(rowId.seed(entry.id));
-}
-
-/** Every seed in History, by its name and note. */
-export function seeds(entries: Summary[]): Hit[] {
-  return entries.map((e) =>
-    hit({
-      group: "seeds",
-      key: String(e.id),
-      trail: ["History"],
-      title: nameOf(e) || `Seed ${e.seed}`,
-      icon: History,
-      body: [`#${e.id}`, e.label.note].filter(Boolean).join(" · "),
-      run: () => openSeed(e),
-    }),
-  );
 }
 
 /** Opens Checks with `row` showing, then reveals it. */

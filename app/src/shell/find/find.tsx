@@ -12,7 +12,6 @@ import {
   pages,
   recents,
   search,
-  seeds,
   settings,
 } from "@/shell/find/sources";
 import { useMode } from "@/shell/hooks";
@@ -126,17 +125,6 @@ function useActionHits(): Hit[] {
   );
 }
 
-/** The seeds in history, kept until it changes. */
-function useSeedHits(): Hit[] {
-  const [entries] = useSeeds.usePath("history.entries");
-  const mode = useMode();
-  // History is a folder of a run's Play page.
-  return useMemo(
-    () => (mode === "outside" ? [] : seeds(entries)),
-    [entries, mode],
-  );
-}
-
 /** The open run's checks, kept until they change. */
 function useCheckHits(): Hit[] {
   const seeded = useChecks((s) => s.id !== null);
@@ -154,25 +142,17 @@ function useHits(): Hit[] {
   const pageHits = usePageHits();
   const settingHits = useSettingHits();
   const actionHits = useActionHits();
-  const seedHits = useSeedHits();
   const checkHits = useCheckHits();
   return useMemo(
-    () => [
-      ...pageHits,
-      ...settingHits,
-      ...actionHits,
-      ...seedHits,
-      ...checkHits,
-    ],
-    [pageHits, settingHits, actionHits, seedHits, checkHits],
+    () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
+    [pageHits, settingHits, actionHits, checkHits],
   );
 }
 
 const open = () => useShell.setPath("find", true);
 const close = () => useShell.setPath("find", false);
 
-/** The search over the whole app: pages, settings, actions, seeds and
- * checks. Opens on ⌘K (Ctrl+K) or the top bar's button. */
+/** The search over the whole app: pages, settings, actions and checks. Opens on ⌘K (Ctrl+K) or the top bar's button. */
 export function Find() {
   const [shown] = useShell.usePath("find");
   usePaletteKey(open);

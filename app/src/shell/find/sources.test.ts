@@ -10,13 +10,12 @@ import {
   pages,
   recents,
   search,
-  seeds,
   settings,
 } from "@/shell/find/sources";
 import type { Mode } from "@/shell/nav";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
-import { runRow, summary, toggleDef } from "@/test/fixtures";
+import { runRow, toggleDef } from "@/test/fixtures";
 
 vi.mock("@/shell/find/reveal", async (real) => ({
   ...(await real<typeof import("@/shell/find/reveal")>()),
@@ -255,20 +254,7 @@ test("Map dev mode lists only with Developer Tools on, and opens the map turning
   expect(useRoute.getPath("tab")).toBe("Play");
 });
 
-test("seeds by name and note, checks by place and label", () => {
-  const [named, bare] = seeds([
-    summary({
-      id: 142,
-      label: { name: "Fake forest test", note: "open the fake gate" },
-    }),
-    summary({ id: 9, seed: "77" }),
-  ]);
-  expect(named).toMatchObject({
-    trail: ["History"],
-    title: "Fake forest test",
-    body: "#142 · open the fake gate",
-  });
-  expect(bare).toMatchObject({ title: "Seed 77", body: "#9" });
+test("checks by place and label", () => {
   const [plain, labelled] = checks([row("a"), row("b", "fake skull")]);
   expect(plain).toMatchObject({
     trail: ["Checks", "Fake Forest"],
@@ -296,15 +282,16 @@ test("search wants every word in any order, title hits first", () => {
   ]);
 });
 
-test("recents come back newest first, and a gone one drops", () => {
-  const hits = seeds([summary({ id: 1 }), summary({ id: 2 })]);
+test("recents come back newest first, and a gone one drops, a Seeds one too", () => {
+  const hits = checks([row("a"), row("b")]);
   const back = recents(hits, [
+    { group: "checks", key: hits[1]?.found.key ?? "" },
+    { group: "checks", key: "404" },
     { group: "seeds", key: "2" },
-    { group: "seeds", key: "404" },
-    { group: "seeds", key: "1" },
+    { group: "checks", key: hits[0]?.found.key ?? "" },
   ]);
-  expect(back.map((h) => [h.group, h.found.key])).toEqual([
-    ["recent", "2"],
-    ["recent", "1"],
+  expect(back.map((h) => [h.group, h.title])).toEqual([
+    ["recent", "Fake Place b"],
+    ["recent", "Fake Place a"],
   ]);
 });

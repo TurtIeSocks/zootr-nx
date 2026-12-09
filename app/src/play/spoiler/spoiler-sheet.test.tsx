@@ -7,10 +7,9 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Spoiler, Spot, Summary } from "@/bindings";
+import type { Spoiler, Spot } from "@/bindings";
 import { oldSeed, seed } from "@/play/spoiler/fixture";
-import { SpoilerSheet } from "@/play/spoiler/spoiler-sheet";
-import { useShell } from "@/stores/shell";
+import { CoveredSpoiler } from "@/play/spoiler/spoiler-sheet";
 import { useUi } from "@/stores/ui";
 
 const backend = {
@@ -34,13 +33,10 @@ afterEach(() => {
   backend.load = undefined;
 });
 
-const entry = { id: 7, seed: "482913" } as Summary;
-
-async function open(spoiler = seed()) {
+/** A seed's spoiler body, for a seed that isn't the installed one. */
+function open(spoiler = seed()) {
   backend.spoiler = spoiler;
-  useShell.setPath("spoiler", entry);
-  render(<SpoilerSheet />);
-  return within(await screen.findByRole("dialog"));
+  return within(render(<CoveredSpoiler id={7} />).container);
 }
 
 const tab = (name: string) => screen.getByRole("button", { name });
@@ -50,9 +46,7 @@ const detail = () =>
 test("while the spoiler loads, the panel says so", async () => {
   let finish: (s: Spoiler) => void = () => {};
   backend.load = () => new Promise((resolve) => (finish = resolve));
-  useShell.setPath("spoiler", entry);
-  render(<SpoilerSheet />);
-  const sheet = within(await screen.findByRole("dialog"));
+  const sheet = open();
   expect(sheet.getByText("Loading…")).toBeTruthy();
   await act(async () => finish(seed()));
   expect(await sheet.findByText("Round 4")).toBeTruthy();
@@ -60,7 +54,7 @@ test("while the spoiler loads, the panel says so", async () => {
 });
 
 test("Spheres shows a column a round, and picking a card links its rule", async () => {
-  const sheet = await open();
+  const sheet = open();
   await sheet.findByText("Round 4");
   const round2 = within(sheet.getByRole("list", { name: "Round 2" }));
   expect(round2.getByText("Beat King Dodongo")).toBeTruthy();
@@ -79,7 +73,7 @@ test("Spheres shows a column a round, and picking a card links its rule", async 
 });
 
 test("a picked card makes the cards giving what it needs glow", async () => {
-  const sheet = await open();
+  const sheet = open();
   const round = async (n: number) =>
     within(await sheet.findByRole("list", { name: `Round ${n}` }));
   const card = async (n: number, name: RegExp) =>
@@ -106,7 +100,7 @@ test("a picked card makes a Start item it needs glow", async () => {
     need: "Item_H",
     need_items: ["Item_H"],
   };
-  const sheet = await open(spoiler);
+  const sheet = open(spoiler);
   const round3 = within(await sheet.findByRole("list", { name: "Round 3" }));
   const ocarina = () =>
     within(sheet.getByRole("list", { name: "Start" }))
@@ -119,7 +113,7 @@ test("a picked card makes a Start item it needs glow", async () => {
 });
 
 test("pressing the picked card again clears the pick and its glow", async () => {
-  const sheet = await open();
+  const sheet = open();
   const round2 = within(await sheet.findByRole("list", { name: "Round 2" }));
   const bag = () => round2.getByRole("button", { name: /Bomb Bag/ });
   fireEvent.click(bag());
@@ -132,7 +126,7 @@ test("pressing the picked card again clears the pick and its glow", async () => 
 });
 
 test("Spheres starts with what Link has before round 1", async () => {
-  const sheet = await open();
+  const sheet = open();
   const start = within(await sheet.findByRole("list", { name: "Start" }));
   expect(start.getByText("Fairy Ocarina")).toBeTruthy();
   expect(start.getByText("Open Forest")).toBeTruthy();
@@ -144,7 +138,7 @@ test("a Start item names the checks and the preset it came from", async () => {
     { item: "Item_D", name: "Megaton Hammer", count: 2, from: ["6"] },
     { item: "Obj_A", name: "Fairy", count: 1, via: "No Pickup Texts" },
   );
-  const sheet = await open(spoiler);
+  const sheet = open(spoiler);
   const start = within(await sheet.findByRole("list", { name: "Start" }));
   const item = (name: string) =>
     within(start.getByText(name).closest("li") as HTMLElement);
@@ -155,13 +149,13 @@ test("a Start item names the checks and the preset it came from", async () => {
 });
 
 test("a seed from before the start was kept has no Start column", async () => {
-  const sheet = await open({ ...seed(), start: { items: [], settings: [] } });
+  const sheet = open({ ...seed(), start: { items: [], settings: [] } });
   await sheet.findByText("Round 4");
   expect(sheet.queryByRole("list", { name: "Start" })).toBeNull();
 });
 
 test("Spheres keeps only the Way of the Hero with the toggle on", async () => {
-  const sheet = await open();
+  const sheet = open();
   await sheet.findByText("Round 4");
   fireEvent.click(
     sheet.getByRole("checkbox", { name: "Way of the Hero Only" }),
@@ -173,7 +167,7 @@ test("Spheres keeps only the Way of the Hero with the toggle on", async () => {
 });
 
 test("Way of the Hero lists its checks by area with their rounds", async () => {
-  const sheet = await open();
+  const sheet = open();
   await sheet.findByText("Round 4");
   fireEvent.click(tab("Way of the Hero"));
   const castle = within(sheet.getByRole("list", { name: "Hyrule Castle" }));
@@ -185,7 +179,7 @@ test("Way of the Hero lists its checks by area with their rounds", async () => {
 });
 
 test("All Checks has the round, the star and the rule, then the filler", async () => {
-  const sheet = await open();
+  const sheet = open();
   await sheet.findByText("Round 4");
   fireEvent.click(tab("All Checks"));
   const row = sheet.getByText("Map").closest("tr") as HTMLElement;
@@ -211,7 +205,7 @@ test("All Checks marks a check the opening gives", async () => {
   given.spots = given.spots.map((s) =>
     s.chest_name === "Grotto" ? { ...s, given: true } : s,
   );
-  const sheet = await open(given);
+  const sheet = open(given);
   await sheet.findByText("Round 4");
   fireEvent.click(tab("All Checks"));
   const row = sheet.getByText("Grotto").closest("tr") as HTMLElement;
@@ -225,7 +219,7 @@ test("All Checks lists the checks left vanilla as impossible", async () => {
   left.spots = left.spots.map((s) =>
     s.chest_name === "Bridge" ? { ...s, impossible: true } : s,
   );
-  const sheet = await open(left);
+  const sheet = open(left);
   await sheet.findByText("Round 4");
   fireEvent.click(tab("All Checks"));
   expect(sheet.getByText("Left vanilla: impossible on this seed")).toBeTruthy();
@@ -234,7 +228,7 @@ test("All Checks lists the checks left vanilla as impossible", async () => {
 });
 
 test("a seed from before the logic fields shows only its checks, with a note", async () => {
-  const sheet = await open(oldSeed());
+  const sheet = open(oldSeed());
   await sheet.findByText(/predates/);
   expect(screen.queryByRole("button", { name: "Spheres" })).toBeNull();
   expect(sheet.getByText("Mido's House")).toBeTruthy();
@@ -242,7 +236,7 @@ test("a seed from before the logic fields shows only its checks, with a note", a
 });
 
 test("the tab, the hero filter and the search are kept for the next spoiler", async () => {
-  const sheet = await open();
+  const sheet = open();
   await sheet.findByText("Round 4");
   fireEvent.click(
     sheet.getByRole("checkbox", { name: "Way of the Hero Only" }),
@@ -251,13 +245,10 @@ test("the tab, the hero filter and the search are kept for the next spoiler", as
   fireEvent.change(sheet.getByPlaceholderText("Search areas and items"), {
     target: { value: "bow" },
   });
-  fireEvent.keyDown(sheet.getByPlaceholderText("Search areas and items"), {
-    key: "Escape",
-  });
-  expect(useShell.getState().spoiler).toBeUndefined();
   cleanup();
 
-  const again = await open();
+  const again = open();
+  await again.findByRole("button", { name: "All Checks" });
   expect(tab("All Checks").getAttribute("aria-pressed")).toBe("true");
   expect(
     (again.getByPlaceholderText("Search areas and items") as HTMLInputElement)
@@ -273,10 +264,9 @@ test("the tab, the hero filter and the search are kept for the next spoiler", as
 test("a slow load for a seed no longer shown is dropped", async () => {
   const answers = new Map<number, (s: Spoiler) => void>();
   backend.load = (id) => new Promise((resolve) => answers.set(id, resolve));
-  useShell.setPath("spoiler", entry);
-  render(<SpoilerSheet />);
+  const view = render(<CoveredSpoiler id={7} />);
   await vi.waitFor(() => expect(answers.has(7)).toBe(true));
-  act(() => useShell.setPath("spoiler", { id: 8, seed: "1" } as Summary));
+  view.rerender(<CoveredSpoiler id={8} />);
   await vi.waitFor(() => expect(answers.has(8)).toBe(true));
   await act(async () => answers.get(8)?.(seed()));
   await act(async () => answers.get(7)?.(oldSeed()));
@@ -292,17 +282,17 @@ test("Entrances lists each shuffled door, and shows only when doors move", async
     dungeon,
     dungeon_name: dungeon,
   });
-  await open();
+  await open().findByRole("button", { name: "All Checks" });
   expect(screen.queryByRole("button", { name: "Entrances" })).toBeNull();
   cleanup();
-  const sheet = await open({
+  const sheet = open({
     ...seed(),
     entrances: [
       door("Kokiri Forest", "Deku Tree", "Fire Temple"),
       door("Death Mountain Crater", "Fire Temple", "Deku Tree"),
     ],
   });
-  fireEvent.click(tab("Entrances"));
+  fireEvent.click(await sheet.findByRole("button", { name: "Entrances" }));
   const list = within(sheet.getByRole("list", { name: "Entrances" }));
   const row = list.getByText("Kokiri Forest, Deku Tree door").closest("li");
   expect(within(row as HTMLElement).getByText("Fire Temple")).toBeTruthy();
@@ -313,6 +303,6 @@ test("Entrances lists each shuffled door, and shows only when doors move", async
 
 test("a kept Entrances tab on a seed without doors presses All Checks", async () => {
   useUi.setPath("spoiler.tab", "entrances");
-  await open();
+  await open().findByRole("button", { name: "All Checks" });
   expect(tab("All Checks").getAttribute("aria-pressed")).toBe("true");
 });

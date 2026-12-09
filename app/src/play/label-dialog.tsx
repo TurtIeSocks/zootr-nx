@@ -4,31 +4,6 @@ import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RequestProvider } from "@/lib/request-provider";
-import { useKept } from "@/play/use-kept";
-import { label } from "@/stores/seeds";
-import { closeLabel, useShell } from "@/stores/shell";
-
-/** Names a history seed and notes what it's for. */
-export function LabelDialog() {
-  const [labeling] = useShell.usePath("labeling");
-  // The form keeps its seed while the dialog fades out.
-  const entry = useKept(labeling);
-  return (
-    <NameDialog
-      open={labeling !== undefined}
-      onClose={closeLabel}
-      heading="Label Seed"
-      description={
-        <>
-          Seed <span className="font-mono text-ink">{entry?.seed}</span>
-        </>
-      }
-      formKey={entry?.id}
-      label={entry?.label}
-      onSave={(l) => (entry ? label(entry.id, l) : Promise.resolve())}
-    />
-  );
-}
 
 /** Props for {@link NameDialog}. */
 export interface NameDialogProps {

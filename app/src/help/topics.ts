@@ -37,15 +37,6 @@ export const TOPICS = {
       "The settings the next seed uses, a tile per group. Gold marks what changed since the last seed.",
     ],
   },
-  history: {
-    title: "History",
-    at: { tab: "Play" },
-    body: [
-      "Every seed you've made, newest first. Install any of them again, or open its Spoiler Log.",
-      "Star a seed to keep it: the oldest seeds make way for new ones, and Clear deletes every seed but the installed and starred ones.",
-      "History keeps 1000 seeds, stars included. Select picks many at once to star, unstar or delete: shift-click picks a run.",
-    ],
-  },
   favorites: {
     title: "Favorites",
     at: { tab: "Play", folder: "favorites" },

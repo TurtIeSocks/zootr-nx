@@ -1,8 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { count } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -100,41 +98,6 @@ export function UseSettings({ differs, tip, onUse }: UseSettingsProps) {
     >
       <SlidersHorizontal />
     </TipButton>
-  );
-}
-
-/** Props for {@link ConfirmText}. */
-export interface ConfirmTextProps {
-  /** What it says until clicked. */
-  label: string;
-  tip: string;
-  /** What it says once armed, waiting for the second click. */
-  confirm: string;
-  disabled?: boolean;
-  onConfirm: () => void;
-}
-
-/** A text button that acts on a second click, saying `confirm` between. */
-export function ConfirmText({
-  label,
-  tip,
-  confirm,
-  disabled,
-  onConfirm,
-}: ConfirmTextProps) {
-  const { armed, ...handlers } = useArmed(onConfirm);
-  return (
-    // A disabled button gets no pointer events: the wrap keeps its tip.
-    <Tip tip={tip} wrap={disabled}>
-      <Button
-        variant={armed ? "destructive" : "ghost"}
-        size="sm"
-        disabled={disabled}
-        {...handlers}
-      >
-        {armed ? confirm : label}
-      </Button>
-    </Tip>
   );
 }
 
