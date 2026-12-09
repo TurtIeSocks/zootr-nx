@@ -301,6 +301,12 @@ impl Name {
         &name[..name.rfind('_').map_or(0, |i| i + 1)]
     }
 
+    /// The name, or `None` when the dump lacks it: a name only one
+    /// version's files hold.
+    pub fn find(self) -> Option<&'static str> {
+        lookup(self.0)
+    }
+
     /// The name. In tests, its hash in hex when there's no dump or the dump
     /// lacks it. Outside tests either is a bug, and panics: the name would
     /// reach the game as its hash.

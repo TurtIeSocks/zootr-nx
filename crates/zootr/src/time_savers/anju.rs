@@ -78,14 +78,23 @@ const REWORDED: [(&Name, &[(&str, &str)]); 3] = [
 
 /// Her lines asking for one cucco and thanking for one.
 pub(super) fn captions() -> Copies<'static> {
-    let line = |(label, runs): (&Name, &'static [(&'static str, &'static str)])| CopyLine {
-        label: label.to_string(),
-        sources: vec![label.to_string()],
-        says: Says::Reworded(runs),
+    reworded(&REWORDED)
+}
+
+/// `lines` as her file's reworded lines, leaving out each whose label the
+/// dump's names lack: 1.0.0's text has no Talk_21_1 to reword.
+fn reworded(lines: &[(&Name, &'static [(&'static str, &'static str)])]) -> Copies<'static> {
+    let line = |&(label, runs): &(&Name, _)| {
+        let label = label.find()?;
+        Some(CopyLine {
+            label: label.into(),
+            sources: vec![label.into()],
+            says: Says::Reworded(runs),
+        })
     };
     Copies {
         file: FILE.as_str(),
-        new: REWORDED.into_iter().map(line).collect(),
+        new: lines.iter().filter_map(line).collect(),
     }
 }
 
@@ -271,5 +280,19 @@ mod tests {
             let [(flew, _), (was, _)] = said(field::TALK_19);
             assert_eq!(flew, was, "seven did fly off");
         }
+    }
+
+    #[test]
+    fn a_line_the_dumps_names_lack_is_left_out() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        // A hash no name of the game's has.
+        let missing = Name(0x0123_4567_89ab_cdef);
+        assert_eq!(missing.find(), None);
+        let runs: &[(&str, &str)] = &[("seven", "one")];
+        let copies = reworded(&[(&missing, runs), (field::TALK_21, runs)]);
+        let labels: Vec<&str> = copies.new.iter().map(|l| l.label.as_str()).collect();
+        assert_eq!(labels, [field::TALK_21.get()]);
     }
 }
