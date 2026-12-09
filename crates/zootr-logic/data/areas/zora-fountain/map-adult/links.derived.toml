@@ -18,7 +18,7 @@ guess = true
 [[link]]
 from = "d"
 to = "h"
-needs = "always"
+needs = "jump or hover-boots"
 via = "jump"
 why = "confirmed: hop from floe to floe off Jabu-Jabu's old altar to the ledge before the Ice Cavern's mouth"
 guess = true
@@ -26,7 +26,7 @@ guess = true
 [[link]]
 from = "d"
 to = "l"
-needs = "always"
+needs = "jump or hover-boots"
 via = "jump"
 why = "confirmed: hop from floe to floe off Jabu-Jabu's old altar onto the heart piece's floe"
 guess = true

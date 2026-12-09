@@ -515,41 +515,66 @@ mod tests {
         assert!(!seen(&[song, bean]));
     }
 
+    /// Whether Link gets the check `hash` with jumping shuffled, every
+    /// item in hand but each case's `without`.
+    fn got_with_jump_shuffled<const N: usize>(
+        new_game: crate::settings::NewGame,
+        hash: u64,
+        cases: [&[&str]; N],
+    ) -> Option<[bool; N]> {
+        let romfs = crate::game::dev_dump()?;
+        let book = crate::rules::Book::load().unwrap();
+        let new_game = crate::settings::NewGame {
+            on: [format!("{}=on", crate::settings::SHUFFLE_JUMP)].into(),
+            shuffle_jump: true,
+            ..new_game
+        };
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let ctx = crate::rules::Ctx::new(&new_game);
+        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+        Some(cases.map(|without| {
+            let pool = checks.iter().map(crate::keys::held);
+            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            // No vanilla check holds Roc's Feather.
+            all.add(crate::rocs_feather::FEATHER.get());
+            for item in without {
+                all.items.remove(*item);
+            }
+            let sources = |s: &super::super::Source| !without.contains(&s.item.as_str());
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            (world.locations.iter())
+                .filter(|l| l.hash == hash && seen[l.place])
+                .any(|l| l.need.met(&play.have, world.places[l.place].1))
+        }))
+    }
+
     /// The Kokiri Sword chest stands on a block in the boulder maze, which
     /// only a jump from the maze's rim reaches (#908): with jumping
     /// shuffled, the child gets it only with Roc's Feather.
     #[test]
     fn the_kokiri_sword_chest_waits_on_a_jump() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let book = crate::rules::Book::load().unwrap();
+        let feather = crate::rocs_feather::FEATHER.get();
+        let got =
+            got_with_jump_shuffled(Default::default(), 16757992849254467386, [&[], &[feather]]);
+        assert!(got.is_none_or(|got| got == [true, false]));
+    }
+
+    /// The Ice Cavern's ledge lies across the fountain's floes, which only
+    /// hops or the Hover Boots reach: with jumping shuffled, its Freezard
+    /// Corridor Pot 2 waits on either (the maintainer, 2026-12-09).
+    #[test]
+    fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
         let new_game = crate::settings::NewGame {
-            on: [format!("{}=on", crate::settings::SHUFFLE_JUMP)].into(),
-            shuffle_jump: true,
+            pots: true,
             ..Default::default()
         };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
-        let ctx = crate::rules::Ctx::new(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let feather = crate::rocs_feather::FEATHER.get();
-        let got = |with_feather: bool| {
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
-            match with_feather {
-                true => all.add(feather),
-                false => drop(all.items.remove(feather)),
-            }
-            let sources = |s: &super::super::Source| with_feather || s.item != feather;
-            let at = [world.start()];
-            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
-            let seen = world.seen(&play.have);
-            (world.locations.iter())
-                .filter(|l| l.hash == 16757992849254467386 && seen[l.place])
-                .any(|l| l.need.met(&play.have, world.places[l.place].1))
-        };
-        assert!(got(true));
-        assert!(!got(false));
+        let hover = crate::known::item::HOVER_BOOT.get();
+        let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
+        let got = got_with_jump_shuffled(new_game, 15712947819189423505, cases);
+        assert!(got.is_none_or(|got| got == [true, true, false]), "{got:?}");
     }
 
     /// The Training Ground's Statue Room and Lava Room are scorching in the

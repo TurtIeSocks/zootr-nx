@@ -3,11 +3,13 @@
 [[link]]
 from = "88.6,101.05,-27.1"
 to = "88.3,103.26,-29.6"
-needs = "always"
+needs = "jump or hover-boots"
 via = "jump"
 why = "hop from floe to floe off Jabu-Jabu's old altar onto the heart piece's floe"
 guess = true
 evidence = [
+    "the maintainer (2026-12-09): the Ice Cavern is inaccessible without jumping",
+    "play (the maintainer, 2026-12-09): the Hover Boots reach the Ice Cavern and the freestanding heart piece",
     "guide (raw/game8/zora-s-fountain.md:49): climb the icy cliff where Jabu-Jabu used to be, then jump across the icy platforms toward the east wall to the platform with the heart piece",
     "guide (raw/thewayfinder/ice-cavern.md:49): step off Jabu-Jabu's old altar and hop from floe to floe; some spin, so jump again as soon as you land",
     "Archipelago: ZF Iceberg Freestanding PoH asks is_adult in the fountain; Ship the same",
@@ -19,11 +21,13 @@ evidence = [
 [[link]]
 from = "88.6,101.05,-27.1"
 to = "50.276043,108.42969,-69.16146"
-needs = "always"
+needs = "jump or hover-boots"
 via = "jump"
 why = "hop from floe to floe off Jabu-Jabu's old altar to the ledge before the Ice Cavern's mouth"
 guess = true
 evidence = [
+    "the maintainer (2026-12-09): the Ice Cavern is inaccessible without jumping",
+    "play (the maintainer, 2026-12-09): the Hover Boots reach the Ice Cavern and the freestanding heart piece",
     "guide (raw/thewayfinder/ice-cavern.md:49): step off Jabu-Jabu's old altar and hop from floe to floe; some spin, so jump again as soon as you land",
     "Archipelago and Ship: the Ice Cavern's way in from the fountain asks only an adult",
     "logic explain: the ledge (part h, 817 faces) holds the Ice Cavern's door and its way back, with no arc from the rest of the fountain",
