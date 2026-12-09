@@ -45,6 +45,10 @@ pub(crate) const EXCLUDED: &[u64] = &[
     10448158396041431760,
     1337254747199514230,
     16158747032522515754,
+    // The arrow refill pot that takes Pot 1's spot once Pot 1 breaks while
+    // Link has a quiver and no arrows. It has no placement key, so the hook
+    // counts it broken and ticks it on Pot 1's break (#1367).
+    18069611988256927347,
 ];
 
 pub(crate) fn canonical(hash: u64) -> u64 {

@@ -138,10 +138,6 @@ hash = 13098892055243633233
 name = "Forest Temple 2F Upper Stalfos Pot 1"
 
 [[check]]
-hash = 18069611988256927347
-name = "Forest Temple 2F Upper Stalfos Pot 2" # guess: a respawning pot on the same spot as Pot 1
-
-[[check]]
 hash = 11701653450964348630
 name = "Forest Temple 2F Upper Stalfos Pot 3"
 

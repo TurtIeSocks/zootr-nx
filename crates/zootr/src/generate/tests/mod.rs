@@ -951,6 +951,7 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
         8668774813841012997,  // Adult shortcut boulder
         14654205574115276454, // Marsh grotto crate
         1337254747199514230,  // Escape pot
+        18069611988256927347, // Arrow refill pot
     ] {
         assert!(!hashes.contains(&hash), "extra check {hash}");
     }
