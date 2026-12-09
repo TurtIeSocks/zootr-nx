@@ -28,7 +28,8 @@ interface GenerateStepsProps {
   /** Says how long a finished run took. A run's hero says it in its
    * Generate step instead. */
   done?: boolean;
-  /** The playthrough whose steps these are: another one's don't show. */
+  /** The playthrough whose steps these are: another one's don't show.
+   * None for a target's rebuild. */
   run?: string;
 }
 
@@ -43,14 +44,28 @@ export function GenerateSteps({
   const [failure] = useSeeds.usePath("steps.failure");
   const [runAp] = useSeeds.usePath("steps.ap");
   const [of] = useSeeds.usePath("steps.of");
+  useListed(run ?? "");
   if (run !== undefined && of?.run !== run) return null;
   return (
     <>
       <StepList ap={ap} done={done} />
       {!ap && <ModNotes />}
-      <InlineError error={!!runAp === ap ? failure : undefined} />
+      <InlineError report error={!!runAp === ap ? failure : undefined} />
     </>
   );
+}
+
+/** Counts run `run`'s step list as on screen while it's mounted, so its
+ * progress and failure stay off the toasts. */
+function useListed(run: string) {
+  useEffect(() => {
+    useSeeds.setPath("listed", (l) => [...l, run]);
+    return () =>
+      useSeeds.setPath("listed", (l) => {
+        const at = l.indexOf(run);
+        return at < 0 ? l : [...l.slice(0, at), ...l.slice(at + 1)];
+      });
+  }, [run]);
 }
 
 /** What the last seed's mods lost to the seed or each other, once it's

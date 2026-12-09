@@ -89,6 +89,9 @@ interface Seeds {
   steps: Steps | null;
   /** A seed is being generated, so it can be stopped. */
   generating: boolean;
+  /** Whose step lists are on screen: a run's id, or "" for a list of no
+   * run's (a target's rebuild). A run toasts while its own isn't. */
+  listed: string[];
   /** Stop was pressed and the run hasn't ended yet. */
   stopping: boolean;
   /** The target `steps` rebuilt, or null when they generated a seed. */
@@ -110,6 +113,7 @@ export const useSeeds = create<Seeds>()(
       blocked: "",
       unbuildable: "",
       running: false,
+      listed: [],
       steps: null,
       generating: false,
       stopping: false,
@@ -199,6 +203,18 @@ export const { init, stop } = started;
 /** What the last action failed with, for a caller that has to say why. */
 let lastFailure: string | undefined;
 
+/** Failures a step list on screen already says, so they aren't toasted. */
+const listedFailures = new WeakSet<object>();
+
+/** Whose steps `steps` are, as a step list on screen lists them. */
+export const stepsOf = (steps: Steps) => steps.of?.run ?? "";
+
+/** Whether the running or last run's own step list is on screen. */
+export function isListed() {
+  const { steps, listed } = useSeeds.getState();
+  return !!steps && listed.includes(stepsOf(steps));
+}
+
 /** Runs a write, then reads what it changed. Says whether the write
  * worked. A failure is a toast, unless the run's step list is on screen or
  * the caller is `quiet` and says why itself. */
@@ -211,7 +227,8 @@ export async function run(action: () => Promise<unknown>, quiet = false) {
     return true;
   } catch (e) {
     lastFailure = message(e);
-    if (!quiet) toast.error(e);
+    const listed = typeof e === "object" && e && listedFailures.has(e);
+    if (!listed && !quiet) toast.error(e);
     return false;
   } finally {
     useSeeds.setPath("busy", false);
@@ -283,6 +300,7 @@ export async function stepping(
       text.startsWith("Stopped");
     if (!stopped) {
       useSeeds.setPath("steps.failure", text);
+      if (isListed() && typeof e === "object" && e) listedFailures.add(e);
       throw e;
     }
     useSeeds.setPath("steps.stopped", text);

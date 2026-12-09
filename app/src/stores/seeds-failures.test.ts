@@ -31,12 +31,20 @@ vi.mock("@/bindings", () => ({
   ),
 }));
 
-test("a failed generate toasts, and its step list says it too", async () => {
+test("a failed generate toasts when its step list isn't on screen", async () => {
   await generate(null);
   expect(toasts().map((t) => [t.kind, t.text])).toEqual([
     ["error", "generator crashed"],
   ]);
   expect(useSeeds.getState().steps?.failure).toBe("generator crashed");
+});
+
+test("a failed generate stays on its step list when that's on screen", async () => {
+  useSeeds.setPath("listed", [""]);
+  await generate(null);
+  expect(toasts()).toEqual([]);
+  expect(useSeeds.getState().steps?.failure).toBe("generator crashed");
+  useSeeds.setPath("listed", []);
 });
 
 test("a failed poll is a status, not a toast, and clears when one works", async () => {
