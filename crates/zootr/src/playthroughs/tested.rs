@@ -47,9 +47,7 @@ pub fn record_test(seed: u32, file: Option<&Path>) -> Result<()> {
         return Ok(());
     }
     let history = History::load()?;
-    let mut runs = Runs::load()?;
-    runs.add_test(&config, &history, seed, file)?;
-    runs.save()
+    Runs::edit(|runs| runs.add_test(&config, &history, seed, file).map(drop))
 }
 
 #[cfg(test)]
