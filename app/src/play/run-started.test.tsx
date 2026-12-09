@@ -14,6 +14,7 @@ import { forgetProgress } from "@/playthroughs/progress";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
+import { useSeeds } from "@/stores/seeds";
 import { runRow, summary, toggleDef } from "@/test/fixtures";
 import { showRun, TARGET } from "@/test/run-play";
 
@@ -64,6 +65,23 @@ function view(settings: Record<string, boolean>) {
   fireEvent.click(region("Settings").getByRole("button", { name: "View" }));
   return shown;
 }
+
+test("a launch from a started run's own page lists its steps there, not in a toast", () => {
+  const row = run();
+  showRun(row);
+  act(() => {
+    useSeeds.setPath("steps", {
+      rows: [{ step: "installing", detail: "", started: 0, secs: null }],
+      end: null,
+      secs: 0,
+      of: { run: row.run.id, working: "Starting" },
+    });
+    useSeeds.setPath("generating", true);
+  });
+  expect(screen.getByRole("list", { name: "Steps" })).toBeTruthy();
+  expect(useSeeds.getState().listed).toContain(row.run.id);
+  act(() => useSeeds.setPath("generating", false));
+});
 
 test("the tiles show the run's progress from its last save, and its sessions", async () => {
   const progress = vi.spyOn(commands, "runProgress").mockResolvedValue({
