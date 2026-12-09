@@ -45,8 +45,9 @@ death-mountain-trail	map-adult: check 351345377871782696	stricter	enemies
 death-mountain-trail	map-adult: check 832677387023638406	looser	blocks
 death-mountain-trail	map-child: check 351345377871782696	stricter	enemies
 deku-tree	room-00-lobby: check 185722044654914961	looser	enemies
+deku-tree	room-00-lobby: link from b to 3 by Jump	looser	geometry
+deku-tree	room-00-lobby: link to 0b by Climb	looser	enemies
 deku-tree	room-00-lobby: link to 1 by Hover	looser	geometry
-deku-tree	room-00-lobby: link to 3 by Jump	looser	geometry
 deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
 deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	match	-
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry

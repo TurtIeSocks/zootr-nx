@@ -14,18 +14,6 @@ why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 
 guess = true
 
 [[link]]
-to = 3
-needs = "always"
-via = "walk"
-why = "walk, 19 edges"
-
-[[link]]
-to = 3
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 to 2.2 m: within a running jump (2.7 m)"
-
-[[link]]
 to = 4
 needs = "(swim) and (fire)"
 via = "drop"
@@ -37,3 +25,30 @@ needs = "always"
 via = "climb"
 why = "climb 14670770652390206064, 17725402113092522180; on terrain floor no live run has walked"
 guess = true
+
+[[link]]
+to = "b"
+needs = "always"
+via = "climb"
+why = "climb 10820675793917272290"
+
+[[link]]
+from = "b"
+to = 0
+needs = "always"
+via = "climb"
+why = "climb 10820675793917272290"
+
+[[link]]
+from = "b"
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 19 edges"
+
+[[link]]
+from = "b"
+to = 3
+needs = "jump"
+via = "jump"
+why = "level gap 0.8 to 2.2 m: within a running jump (2.7 m)"

@@ -11,8 +11,24 @@ evidence = [
     "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting",
 ]
 
+# The 3F walkway is up the ivy by the Map chest, whose Skullwalltulas
+# knock a climbing Link off: they're shot down from the ivy's foot first.
+[[link]]
+to = "b"
+to-at = "-3.2,121.4,-10.7"
+needs = "kill-skullwalltula-far"
+via = "climb"
+why = "up the ivy by the Map chest to the 3F walkway, past the three Skullwalltulas on it, killed from the ivy's foot"
+evidence = [
+    "game data: Enemy Skullwalltula 3995458350586152163 (6.0, 116.4, 7.4), 2729587378952040865 (8.6, 113.5, 5.8) and 16183956171357380613 (4.6, 112.9, 9.5) hang on Land Ivy Climbable A 10 10820675793917272290 (foot 6.5, 108.2, 7.4), 4.5 to 8 m over the Map chest's floor",
+    "guides (raw/ign/deku-tree.md:70-80, raw/game8/deku-tree.md:81-85, raw/zeldadungeon/deku-tree.md:75, raw/polygon/deku-tree.md:51, raw/nintendolife/deku-tree.md:45): shoot the Skullwalltulas on the vines with the Slingshot before climbing to 3F",
+    "issue #1292: a player found the 3F checks need range to get past the wall Skulltula, where logic asked for nothing",
+]
+
 # The walk to the compass room covers it, so logic loses nothing.
 [[link]]
+from = "b"
+from-at = "-3.2,121.4,-10.7"
 to = 3
 needs = "never"
 via = "jump"
