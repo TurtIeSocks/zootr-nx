@@ -9,42 +9,57 @@ import { call } from "@/lib/api";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 
-/** Props for {@link ImportTargetDialog}. */
-interface ImportTargetDialogProps {
+/** Props for {@link ImportDialog}. */
+interface ImportDialogProps {
+  open: boolean;
+  onClose: () => void;
   /** Takes the target read from the pasted text. */
   onImport: (target: Target) => void;
 }
 
 /** An Import button that opens a dialog to paste a shared target in. */
-export function ImportTargetDialog({ onImport }: ImportTargetDialogProps) {
+export function ImportTargetDialog({
+  onImport,
+}: Pick<ImportDialogProps, "onImport">) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <Upload /> Import
       </Button>
-      <BasicDialog
+      <ImportDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Import a Target"
-        description="Paste a target someone shared, or open its file. It is added as a new target for you to check, then save."
-      >
-        <RequestProvider inline>
-          <ImportForm
-            onImport={(t) => {
-              onImport(t);
-              setOpen(false);
-            }}
-          />
-        </RequestProvider>
-      </BasicDialog>
+        onImport={onImport}
+      />
     </>
+  );
+}
+
+/** The dialog to paste a shared target in, or open its file. */
+export function ImportDialog({ open, onClose, onImport }: ImportDialogProps) {
+  return (
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title="Import a Target"
+      description="Paste a target someone shared, or open its file. It is added as a new target for you to check, then save."
+    >
+      <RequestProvider inline>
+        <ImportForm
+          onImport={(t) => {
+            onImport(t);
+            onClose();
+          }}
+        />
+      </RequestProvider>
+    </BasicDialog>
   );
 }
 
 /** The pasted or opened text and its request. It mounts with the dialog's
  * content, so each opening starts empty. */
-function ImportForm({ onImport }: ImportTargetDialogProps) {
+function ImportForm({ onImport }: Pick<ImportDialogProps, "onImport">) {
   const [text, setText] = useState("");
   const { busy, run } = useRequest();
   const openFile = () =>
