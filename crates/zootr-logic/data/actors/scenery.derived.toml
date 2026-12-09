@@ -2880,6 +2880,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0x0007eb9c
+name = "Pot A 02 Respawn"
+needs = "always"
+sets = "none"
+why = "damage table: Life 1; broken by lifted at grade None, Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Boomerang, Slingshot, Bow, Hookshot, Longshot, Din's Fire"
+
+[[kind]]
 hash = 0xba4cc86a
 name = "Pot A 03 Dream"
 needs = "always"
