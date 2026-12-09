@@ -12,7 +12,7 @@ use crate::history::History;
 use crate::settings::Settings;
 
 /// The folder a reroll moves a run's save to, in the run's folder.
-const WIPED: &str = "save-wiped";
+pub(super) const WIPED: &str = "save-wiped";
 
 /// What a run's seed builds with.
 #[derive(Debug)]
@@ -108,7 +108,8 @@ impl Runs {
     /// `seed`, is built: the save moves to `save-wiped` in the run's
     /// folder, in place of the last reroll's, a fresh save keeps only the
     /// options and account, and the run points at the new seed, no longer
-    /// started. Refused while its target's game runs, and for an
+    /// started. A save on loan in a target's folder is wiped there too
+    /// ([`Runs::rewrite_save`]). Refused while its target's game runs, and for an
     /// Archipelago run, whose seed is the multiworld's.
     pub fn rerolled(
         &mut self,
@@ -117,13 +118,14 @@ impl Runs {
         seed: u32,
         history: &mut History,
     ) -> Result<()> {
-        let run = self.get(id)?.clone();
-        rerolls(config, &run)?;
-        let save = self.save_dir(&run);
-        let wiped = self.folder(&run)?.join(WIPED);
-        replace(&save, &wiped)?;
-        std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
-        carry(&wiped, &save)?;
+        rerolls(config, self.get(id)?)?;
+        self.rewrite_save(config, id, |runs| {
+            let run = runs.get(id)?;
+            let (save, wiped) = (runs.save_dir(run), runs.folder(run)?.join(WIPED));
+            replace(&save, &wiped)?;
+            std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
+            carry(&wiped, &save)
+        })?;
         let run = self.get_mut(id)?;
         (run.started, run.launches) = (None, 0);
         self.generated(id, seed, history)
