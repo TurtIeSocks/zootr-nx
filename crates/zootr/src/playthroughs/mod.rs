@@ -669,7 +669,10 @@ mod tests {
         runs.update(&config, &id, "", "a note", "FakeB", None)
             .unwrap();
         let run = runs.get(&id).unwrap();
-        assert_eq!((run.name.as_str(), run.target.as_str()), ("Playthrough 1", "FakeB"));
+        assert_eq!(
+            (run.name.as_str(), run.target.as_str()),
+            ("Playthrough 1", "FakeB")
+        );
     }
 
     #[test]
