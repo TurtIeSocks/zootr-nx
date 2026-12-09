@@ -12,7 +12,7 @@ interface RunFieldsProps {
   onChange: (patch: Partial<RunDraft>) => void;
 }
 
-/** The target, name and note a playthrough is made from: the New
+/** The target, name and description a playthrough is made from: the New
  * Playthrough dialog's fields, and the first run's. */
 export function RunFields({ draft, onChange }: RunFieldsProps) {
   const id = useId();
@@ -49,7 +49,7 @@ export function RunFields({ draft, onChange }: RunFieldsProps) {
           onChange={(e) => onChange({ name: e.target.value })}
         />
       </Field>
-      <Field id={`${id}-note`} label="Note">
+      <Field id={`${id}-note`} label="Description">
         <Textarea
           id={`${id}-note`}
           value={draft.note}

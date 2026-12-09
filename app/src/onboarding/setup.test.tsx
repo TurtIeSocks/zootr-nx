@@ -349,7 +349,7 @@ test("Create makes a Standard run on the target and opens its first Randomizer g
     2,
   );
   type("Name", " FakeName ");
-  type("Note", "first");
+  type("Description", "first");
   fireEvent.click(button("Create"));
   await waitFor(() => expect(useUi.getState().welcome.done).toBe(true));
   expect(runCreate).toHaveBeenCalledWith("Emu", "FakeName", "first", {

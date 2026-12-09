@@ -12,12 +12,12 @@ import { openSettings } from "@/stores/shell";
 
 /** Props for {@link FirstRunStep}. */
 interface FirstRunStepProps {
-  /** Its name and note, kept while the player goes back. */
+  /** Its name and description, kept while the player goes back. */
   draft: RunDraft;
   onChange: (patch: Partial<RunDraft>) => void;
 }
 
-/** The third step: the first playthrough's target, name and note, in the
+/** The third step: the first playthrough's target, name and description, in the
  * New Playthrough dialog's fields. It is Standard, with no choice. Create
  * makes it and opens its Randomizer pages. Call it inside a request. */
 export function FirstRunStep({ draft, onChange }: FirstRunStepProps) {

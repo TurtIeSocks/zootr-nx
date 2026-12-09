@@ -19,7 +19,7 @@ interface RunDialogProps {
   onClose: () => void;
 }
 
-/** Renames a run and sets its note. */
+/** Renames a run and sets its description. */
 export function RenameDialog({ row, open, onClose }: RunDialogProps) {
   const { id, name, note, target } = row.run;
   return (

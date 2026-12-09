@@ -22,7 +22,7 @@ interface NewRunDialogProps {
   onClose: () => void;
 }
 
-/** Asks for a new playthrough's target, name and note, makes it, and opens
+/** Asks for a new playthrough's target, name and description, makes it, and opens
  * its Play page. */
 export function NewRunDialog({ open, onClose }: NewRunDialogProps) {
   return (

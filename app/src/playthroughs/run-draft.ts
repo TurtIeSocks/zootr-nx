@@ -1,6 +1,6 @@
 import { useConfig } from "@/stores/config";
 
-/** What a new playthrough is asked: its target, name and note. */
+/** What a new playthrough is asked: its target, name and description. */
 export interface RunDraft {
   target: string;
   name: string;

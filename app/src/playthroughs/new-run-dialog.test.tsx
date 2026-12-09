@@ -74,7 +74,7 @@ test("Create makes the run and opens its Play page", async () => {
   useRoute.setState({ ...ROUTE, tab: "Settings", section: "Shuffles" });
   show([], "Native");
   fireEvent.change(field("Name"), { target: { value: " Gauntlet " } });
-  fireEvent.change(field("Note"), { target: { value: "Tuesday" } });
+  fireEvent.change(field("Description"), { target: { value: "Tuesday" } });
   fireEvent.click(screen.getByRole("button", { name: "Create" }));
   await waitFor(() =>
     expect(create).toHaveBeenCalledWith("Native", "Gauntlet", "Tuesday", {
