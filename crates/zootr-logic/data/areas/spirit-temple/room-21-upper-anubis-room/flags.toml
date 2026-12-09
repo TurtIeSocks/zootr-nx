@@ -13,3 +13,25 @@ evidence = [
     "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap, with no Song of Time, by walking off the ledge, which costs a heart",
     "the Beamos's hand row: explosives or the Mirror Shield",
 ]
+
+# The room's two enemy counters count the same three Anubis and Beamos,
+# so they clear on the same kills, the fire trap's included.
+[[flag]]
+hash = 0x1bd2eb53
+name = "Enemy Counter A 09 3818704965131892585"
+needs = "defeat or explosives or mirror-shield"
+why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
+evidence = [
+    "game data: flags.derived.toml lists the same four defeats for this counter as for #b01e10bd",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap",
+]
+
+[[flag]]
+hash = 0xb01e10bd
+name = "Enemy Counter A 09 13547558550158380706"
+needs = "defeat or explosives or mirror-shield"
+why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
+evidence = [
+    "game data: flags.derived.toml lists the same four defeats for this counter as for #1bd2eb53",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap",
+]

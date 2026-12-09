@@ -2,9 +2,9 @@
 
 [[link]]
 to = 22
-needs = "flag:#e0103d5e"
+needs = "flag:#e0103d5e and flag:#1bd2eb53"
 via = "jump"
 why = "the room meets room 22 only at its east doorway, so a jump there crosses the same shutter the walk does"
 evidence = [
-    "game data: `logic explain --picture` of rooms 21 and 22: room 21 is walled on every side but the east doorway (48.3, 130.0, -17.5), where Switch Shutter A 06 15410948085878511211 stands shut until flag #e0103d5e; derive's 1.8 to 2.2 m level gap is the doorway's threshold, and its jump arcs don't read shutters",
+    "game data: `logic explain --picture` of rooms 21 and 22: room 21 is walled on every side but the east doorway (48.3, 130.0, -17.5), where Switch Shutter A 06 15410948085878511211 stands shut until flags #e0103d5e and #1bd2eb53 (the enemy counter, since #1253); derive's 1.8 to 2.2 m level gap is the doorway's threshold, and its jump arcs don't read shutters",
 ]
