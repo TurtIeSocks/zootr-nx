@@ -4,11 +4,12 @@ import {
   ClipboardCopy,
   Download,
   FolderInput,
+  ListChecks,
   Plus,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { commands, type TargetStatus } from "@/bindings";
+import { commands, type Finding, type TargetStatus } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Field } from "@/components/field";
@@ -25,6 +26,7 @@ import { RequestProvider } from "@/lib/request-provider";
 import { useCopied } from "@/lib/use-copied";
 import { BuildNote } from "@/settings/build-note";
 import { ImportTargetDialog } from "@/settings/import-target-dialog";
+import { TargetFindings } from "@/settings/target-findings";
 import { keyed, useCards } from "@/settings/targets-cards";
 import {
   ADVANCED_FIELDS,
@@ -131,11 +133,17 @@ function TargetsForm({ notes, onSaved }: TargetsFormProps) {
           {note}
         </Callout>
       ))}
-      {cards.map(({ key, draft }) => (
+      {cards.map(({ key, draft, findings }) => (
         <TargetCard
           key={key}
           id={String(key)}
           draft={draft}
+          findings={findings}
+          onChecked={(found) =>
+            setCards((cs) =>
+              cs.map((c) => (c.key === key ? { ...c, findings: found } : c)),
+            )
+          }
           onChange={(patch) =>
             setCards((cs) =>
               cs.map((c) =>
@@ -210,12 +218,23 @@ interface TargetCardProps {
   /** Unique on the page, for the field ids. */
   id: string;
   draft: Draft;
+  /** What the last Check found, until the draft changes. */
+  findings?: Finding[];
+  onChecked: (findings: Finding[]) => void;
   onChange: (patch: Partial<Draft>) => void;
   onRemove: () => void;
 }
 
-/** One target's fields, with Copy and Download once it's saved, and Remove. */
-function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
+/** One target's fields, with Check, Remove, and Copy and Download once
+ * it's saved. */
+function TargetCard({
+  id,
+  draft,
+  findings,
+  onChecked,
+  onChange,
+  onRemove,
+}: TargetCardProps) {
   const devTools = useDevTools();
   const advanced = shown(ADVANCED_FIELDS, devTools);
   const [targets] = useConfig.usePath("config.targets");
@@ -236,6 +255,10 @@ function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
       );
       flash("target");
     });
+  const check = () =>
+    run(async () =>
+      onChecked(await call(commands.checkTarget(toTarget(draft)))),
+    );
   const download = () =>
     run(async () => {
       const file = await pickFile({
@@ -261,6 +284,14 @@ function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
       title={draft.release ? `${title} (${draft.release})` : title}
       action={
         <>
+          <TipButton
+            label={`Check ${title}`}
+            tip="Test this target's app and folders"
+            variant="ghost"
+            onClick={check}
+          >
+            <ListChecks />
+          </TipButton>
           <TipButton
             label={`Copy ${title}`}
             tip={
@@ -294,6 +325,7 @@ function TargetCard({ id, draft, onChange, onRemove }: TargetCardProps) {
     >
       <div className="grid gap-4 px-4 pt-2 pb-4">
         <BuildNote name={name} />
+        {findings && <TargetFindings findings={findings} />}
         {FIELDS.map((field) =>
           fieldRow(field, saved ? missing(found, field.key) : undefined),
         )}
