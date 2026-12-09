@@ -3,7 +3,7 @@
 [[check]]
 hash = 17599164808183510748
 name = "Shadow Temple B4 Bongo Bongo Heart"
-needs = "lens and adult-sword and (bow or hookshot)"
+needs = "kill-bongo-bongo"
 why = "beating Bongo Bongo drops it: the Lens to see him, the Bow or Hookshot to stun his hands, a sword"
 evidence = [
     "playtest 2026-12-09, the maintainer: the Hookshot stuns the eye, so Bongo Bongo falls and can be slashed",
