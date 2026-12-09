@@ -1,8 +1,8 @@
 name: Dump tests
-# After every merge to main, one chain on the self-hosted dump runner,
-# which holds the game dump: a fresh export of the AP world, then the
-# tests this merge owes (dump-suite.sh picks them). A PR runs only the
-# name guards there (ci.yml).
+# After every merge to main, the tests this merge owes (dump-suite.sh
+# picks them) on the self-hosted dump runner, which holds the game dump,
+# and a fresh export of the AP world in the zootr shard's job. A PR runs
+# only the name guards there (ci.yml).
 #
 # Every night the nightly release asks for the sweep instead (nightly.yml,
 # a dispatch with `sweep`): every test, then the tests too slow for every
@@ -42,28 +42,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A fresh export of the AP world (ap/znx/data), on every merge: it takes
-  # seconds after a build the suite needs anyway. The next job keeps one PR
-  # that brings main's committed export up to it. Logic PRs don't export:
-  # this does (CLAUDE.md).
+  # The export's result, as its own job, so a red export reads as one in
+  # the red-main issue and the suite's own result stays the tests'. The
+  # export itself runs in Suite (zootr), whose box has the dump.
   export:
     name: Export the AP world
-    # A dispatch from another branch does nothing: the chain is main's.
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
-    runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 90
+    needs: suite
+    if: ${{ !cancelled() && needs.suite.result != 'skipped' }}
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: ./.github/actions/dump-toolchain
-
-      - name: Export
-        run: .github/scripts/ap-export.sh
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ap-data
-          path: ap/znx/data
+      - name: The export in Suite (zootr)
+        env:
+          EXPORT: ${{ needs.suite.outputs.export }}
+          UPLOAD: ${{ needs.suite.outputs.upload }}
+        run: |
+          if [ "$EXPORT" = success ] && [ "$UPLOAD" = success ]; then
+            echo "exported and uploaded"
+            exit 0
+          fi
+          echo "::error::export: ${EXPORT:-not run}, upload: ${UPLOAD:-not run}. The export step in Suite (zootr) says why"
+          exit 1
 
   # Keeps one PR, from the ap-export branch, that merges itself once its
   # checks pass. On a hosted runner, which has gh: the dump runner only
@@ -72,7 +70,8 @@ jobs:
   # here or in ci.yml either.
   pr:
     name: Open, update or close the AP export PR
-    needs: export
+    needs: suite
+    if: ${{ !cancelled() && needs.suite.outputs.upload == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -154,18 +153,56 @@ jobs:
               echo "::warning::couldn't approve run $id: approve it on the PR"
           done
 
-  # The tests this merge owes, after the export so the two never share
-  # the box, and whatever the export did: a red export says nothing about
-  # the tests. Two shards, one job each (dump-suite.sh), so they run at
-  # once on the two dump boxes: each box takes one job at a time.
+  # The tests this merge owes, whatever the export did: a red export says
+  # nothing about the tests. Two shards, one job each (dump-suite.sh), so
+  # they run at once on the two dump boxes: each box takes one job at a
+  # time. The zootr shard's job exports the AP world first, into the
+  # runner's temp folder so the tests' copy of the checkout never sees it.
+  # The live shard doesn't wait for it.
   suite:
     name: Suite (zootr)
-    needs: export
-    if: ${{ !cancelled() && needs.export.result != 'skipped' }}
+    # A dispatch from another branch does nothing: the chain is main's.
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
     runs-on: [self-hosted, X64, zootr-nx]
     timeout-minutes: 120
     env:
       SHARD: zootr
+    outputs:
+      failed: ${{ steps.tests.outputs.failed }}
+      export: ${{ steps.export.outcome }}
+      upload: ${{ steps.upload.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/dump-toolchain
+
+      # A fresh export of the AP world (ap/znx/data), on every merge. The
+      # pr job keeps one PR that brings main's committed export up to it.
+      # Logic PRs don't export: this does (CLAUDE.md).
+      - name: Export the AP world
+        id: export
+        continue-on-error: true
+        run: .github/scripts/ap-export.sh "$RUNNER_TEMP/ap-data"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: ${{ steps.export.outcome == 'success' }}
+        continue-on-error: true
+        with:
+          name: ap-data
+          path: ${{ runner.temp }}/ap-data
+
+      - name: cargo test, with the dump
+        id: tests
+        run: .github/scripts/dump-suite.sh "$SHARD"
+
+  suite-live:
+    name: Suite (live)
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.sweep }}
+    runs-on: [self-hosted, X64, zootr-nx]
+    timeout-minutes: 120
+    env:
+      SHARD: live
     outputs:
       failed: ${{ steps.tests.outputs.failed }}
     steps: &tests
@@ -176,18 +213,6 @@ jobs:
       - name: cargo test, with the dump
         id: tests
         run: .github/scripts/dump-suite.sh ${MODE:+"$MODE"} "$SHARD"
-
-  suite-live:
-    name: Suite (live)
-    needs: export
-    if: ${{ !cancelled() && needs.export.result != 'skipped' }}
-    runs-on: [self-hosted, X64, zootr-nx]
-    timeout-minutes: 120
-    env:
-      SHARD: live
-    outputs:
-      failed: ${{ steps.tests.outputs.failed }}
-    steps: *tests
 
   # The sweep, alone in its run: every test (a merge's run leaves the slow
   # ones whose module didn't change), timed for the merges after it, then

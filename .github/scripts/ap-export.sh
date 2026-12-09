@@ -1,10 +1,12 @@
 #!/bin/bash
-# A fresh AP export of the checkout into its ap/znx/data, on the
-# self-hosted dump runner (dump.yml). It builds in the suite's build
-# folder (dump-build.sh), so the suite after it reuses the build.
+# ap-export.sh [OUT]: a fresh AP export of the checkout into OUT, an
+# absolute path (default its ap/znx/data), on the self-hosted dump runner
+# (dump.yml). It builds in the suite's build folder (dump-build.sh), so
+# the suite after it reuses the build. A folder outside the checkout keeps
+# the export out of the copy the tests build from.
 set -uo pipefail
 
-out="$PWD/ap/znx/data"
+out=${1:-$PWD/ap/znx/data}
 . "$(dirname "$0")/dump-build.sh"
 
 # Built first, so the log says how long the build took and how long the
