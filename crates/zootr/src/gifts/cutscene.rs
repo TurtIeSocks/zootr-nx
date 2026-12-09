@@ -30,18 +30,6 @@ pub(super) fn stay(flow: &mut Flowchart, entry: &str) -> Result<()> {
     }
 }
 
-/// Open `flow` straight onto its grant, then its "You got" window, past
-/// the cutscene around them. Both stay single, so `in_place` still swaps
-/// the item.
-pub fn straight(flow: &mut Flowchart) -> Result<()> {
-    let grant = only(flow, GRANT)?;
-    let window = only_call(flow, WINDOW, None)?;
-    flow.link(Link::Next(grant), Some(window))?;
-    flow.link(Link::Next(window), None)?;
-    let entry = flow.entry_points.iter().position(|e| e.name == ENTRY);
-    flow.link(Link::Entry(entry.context("no entry point")?), Some(grant))
-}
-
 /// The events of `flow`'s cutscene to keep when it's cut: whatever changes
 /// the save, in flow order, past the grants of `items`, any call that names
 /// one, and the song lesson. Bolero's scene also sets its song's `IsGet`
@@ -240,35 +228,6 @@ mod tests {
                 assert!(!line.contains(&**LESSON), "{}: {line}", gift.flow);
             }
         }
-    }
-
-    #[test]
-    fn saria_opens_straight_onto_her_gift() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut flow = flows::load(&romfs, scene::KOKIRI_0155).unwrap().unwrap();
-        straight(&mut flow).unwrap();
-        in_place(&mut flow, item::BOOMERANG).unwrap();
-        let chain = chain(&flow);
-        let chain: Vec<&str> = chain.iter().map(|l| strip(l)).collect();
-        assert_eq!(chain.len(), 2, "{chain:?}");
-        assert!(chain[0].starts_with(&format!(
-            "{}.{}",
-            field::POUCH_SYSTEM_ACTOR,
-            flow::EVENT_TRIGGER_ADD_OR_REMOVE_POUCH_CONTENT
-        )));
-        assert!(chain[0].contains(&format!(r#"Actor="{}""#, item::BOOMERANG)));
-        assert_eq!(
-            chain[1],
-            format!(
-                r#"call {}::{}({}="{}")"#,
-                flow::GET_POUCH_CONTENT,
-                flow::DISPLAY_GET_BY_ACTOR_NAME,
-                flag::ACTOR_NAME,
-                item::BOOMERANG
-            )
-        );
     }
 
     const STONE: &Name = flow::GET_STONE_OF_FIRE;

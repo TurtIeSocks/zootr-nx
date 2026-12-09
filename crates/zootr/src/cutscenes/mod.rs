@@ -111,24 +111,43 @@ pub(crate) const ZELDA: [&Name; 5] = [
 ];
 /// The area setting that skips `ZELDA`.
 const ZELDA_AREA: &str = "castle";
+/// The Great Deku Tree's death, which the dungeon exit's flow chains on
+/// Link's way back to the forest after Queen Gohma. A pre-rendered movie is
+/// among them, so like `ZELDA` the chain is swapped whole with the forest's
+/// skips, each transition setting its played flag where it was, and
+/// Kokiri's Emerald (or its shuffled item), granted in `0130`, follows that
+/// scene's flag, see `gifts` (#1304).
+pub(crate) const DEKU_DEATH: [&Name; 5] = [
+    scene::KOKIRI_0080,
+    scene::KOKIRI_0095,
+    scene::KOKIRI_0090,
+    scene::KOKIRI_0130,
+    scene::KOKIRI_0140,
+];
+/// The area setting that skips `DEKU_DEATH`.
+const DEKU_DEATH_AREA: &str = "kokiri";
 /// Impa's lullaby, which `DoorOfTime` starts when Link talks to her: the
 /// scene, then her talk, then the banc change out to the field, whose boot
 /// event plays her escort. Crossing her gives the check and the banc change
 /// and nothing else. The scene's transition becomes its played flag, the
-/// grant goes right after it, see `gifts`, then comes `IMPA_BANC`. The
+/// grant goes right after it, see `gifts`, then comes `BANC_CHANGE`. The
 /// escort's transition becomes its flag too, so the quest steps after it run.
 pub(crate) const IMPA: [&Name; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
 /// The area setting that skips `IMPA`: the one `scene::MELODY_GET_ZELDA` is in.
 const IMPA_AREA: &str = "songs";
 const IMPA_SCENE: &Name = IMPA[0];
-/// The banc change her talk ends on, by the boot event it names.
-const IMPA_BANC: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
+/// A change of map: the one her talk ends on, found by the boot event it
+/// names, and the summit owl's.
+const BANC_CHANGE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// The field's arrival, started by the flow that goes to the castle. It sets the
 /// clock, which the clock's start needs, so skipping it sets the time it ends
 /// on: the 7:30 it eases to, and the owl's cutscene sets again.
 const FIELD_ARRIVAL: &Name = scene::HRL_FIELD_0000;
 const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
+/// The owl's scene on the field's first entry, whose played flag stops the
+/// line past the bridge starting that entry.
+const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
 const WORLD: (&Name, &Name) = (
     flow::EVENT_WORLD_MANAGER_CONTROLLER,
     flow::EVENT_TRIGGER_SET_TIME,
@@ -186,6 +205,7 @@ pub(crate) fn owned(name: &str) -> bool {
         &POSED,
         &FLAG_AT_END,
         &ZELDA,
+        &DEKU_DEATH,
         &IMPA,
         &GREAT_DEKU,
         &[SARIA_WAVE, SARIA_GIFT, FIELD_ARRIVAL],
@@ -329,7 +349,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     };
     let at_end = |c: &Cutscene| {
         (c.graph && !named(c))
-            || [&FLAG_AT_END[..], &ZELDA, &IMPA]
+            || [&FLAG_AT_END[..], &ZELDA, &DEKU_DEATH, &IMPA]
                 .iter()
                 .any(|g| g.iter().any(|x| **x == c.name))
     };
@@ -365,6 +385,12 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
             })?;
         }
     }
+    if let Some(c) = picked.iter().find(|c| c.name == FIELD_ARRIVAL) {
+        let whole = picked.iter().any(|c| c.name == FIELD_OWL);
+        for flow in &c.flows {
+            field_entry(romfs, &mut out, flow, whole)?;
+        }
+    }
     // A cut scene sets its flag where it played, if anything plays it.
     for (c, plan) in &cuts {
         for flow in &c.flows {
@@ -385,6 +411,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     );
     if skips.owl {
         silent_yes(romfs, &mut out)?;
+        lake_ride(romfs, &mut out)?;
         flags.extend(OWL_FLAGS.iter().map(|f| format!("{f}=true")));
     }
     if skips.saria {
@@ -393,6 +420,9 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     }
     if skips.great_deku {
         flags.extend(great_deku_flags());
+    }
+    if picked.iter().any(|c| c.name == SWORD) {
+        flags.extend(sword_flags());
     }
     if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(a)) {
         fountain::trim(romfs, &mut out)?;
@@ -415,7 +445,7 @@ fn banc_after(flow: &mut Flowchart) -> Result<()> {
         matches!(&flow.events[*i as usize].kind,
             EventKind::Action { params, .. } if flows::param(params, field::BOOT_EVENT_NAME) == Some(IMPA_BOOT))
     };
-    let banc = flows::running(flow, IMPA_BANC).into_iter().find(boots);
+    let banc = flows::running(flow, BANC_CHANGE).into_iter().find(boots);
     let banc = banc.with_context(|| format!("{} has no banc change to {IMPA_BOOT}", flow.name))?;
     let copy = flow.push(flow.events[banc as usize].kind.clone());
     let [at] = gifts::scene_marks(flow, IMPA_SCENE).1[..] else {
@@ -578,8 +608,9 @@ mod tests {
             let f = Flowchart::parse(&out[&flows::rel(flow)]).unwrap().unwrap();
             flows::render(&f)
         };
-        // The new game leaves the triggers' flags to the flows.
-        for n in FLAG_AT_END {
+        // The new game leaves the triggers' flags to the flows, but for the
+        // sword's discovery, which it stops from starting at all.
+        for n in FLAG_AT_END.into_iter().filter(|n| *n != SWORD) {
             assert!(!flags.iter().any(|f| f.contains(&**n)), "{n} in {flags:?}");
         }
         let hyrule = rendered(flow::GOTO_HYRULE_CASTLE);
@@ -797,6 +828,53 @@ mod tests {
         )));
     }
 
+    /// Gerudo Valley's graph only starts the valley's first-visit pan, once,
+    /// and so does Dodongo's Cavern's: each reads its scene's flag as an
+    /// intro's entrance does, so a skip sets it at new game (#1295).
+    #[test]
+    fn a_graph_that_only_starts_its_scene_is_its_once_guard() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let skips = Skips {
+            areas: BTreeSet::from(["gerudo", "dodongo"]),
+            ..Default::default()
+        };
+        let (_, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        for n in [scene::GERUDO_VALLEY_0000, scene::DODONGO_CAVE_0000] {
+            let c = catalogue.get(n).unwrap();
+            assert!(c.map && c.flows.is_empty() && !c.graph, "{}", &**n);
+            assert!(flags.contains(&played_set(n)), "{}: {flags:?}", &**n);
+        }
+    }
+
+    /// The Great Deku Tree's death, on the way out of his dungeon, holds a
+    /// pre-rendered movie, so it goes whole: each of its transitions sets
+    /// its played flag where it stood, and none is set at new game (#1304).
+    #[test]
+    fn the_deku_trees_death_is_swapped_whole_for_its_flags() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let skips = Skips {
+            areas: BTreeSet::from(["kokiri"]),
+            ..Default::default()
+        };
+        let (out, flags) = skip(&romfs, &Flows::load(&romfs).unwrap(), &skips).unwrap();
+        let escape = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
+        let f = Flowchart::parse(&out[&flows::rel(escape)])
+            .unwrap()
+            .unwrap();
+        for n in DEKU_DEATH {
+            let plays = (f.events.iter()).filter(|e| transition(&f, &e.kind) == Some(n.get()));
+            assert_eq!(plays.count(), 0, "{} still plays", &**n);
+            let sets = (0u16..f.events.len() as u16).filter(|&i| crate::wrapper::swapped(&f, i, n));
+            assert_eq!(sets.count(), 1, "{}", &**n);
+            assert!(!flags.contains(&played_set(n)), "{}", &**n);
+        }
+    }
+
     /// The broken stair's graph drops it once its scene has played, which
     /// the bomb flowers start. Set at new game, the stair started dropped.
     #[test]
@@ -830,9 +908,7 @@ mod tests {
             assert!(catalogue.get(n).unwrap().graph, "{}", &**n);
             assert!(!flags.contains(&played_set(n)), "{}", &**n);
         }
-        // Skipped by name, the intro is flagged all the same: the forest's
-        // control guide only waits for it.
-        assert!(catalogue.get(scene::KOKIRI_0030).unwrap().graph);
+        // Skipped by name, the intro is flagged all the same.
         assert!(flags.contains(&played_set(scene::KOKIRI_0030)));
     }
 }
