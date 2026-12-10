@@ -1,4 +1,12 @@
-import { Ellipsis } from "lucide-react";
+import {
+  Check,
+  Ellipsis,
+  type LucideIcon,
+  Pencil,
+  SkipForward,
+  StickyNote,
+  X,
+} from "lucide-react";
 import { memo } from "react";
 import type { Row } from "@/bindings";
 import { type Edit, isDone, nameOf } from "@/checks/rows";
@@ -32,44 +40,114 @@ interface RowProps {
   row: Row;
 }
 
-/** Skip, get by hand, note, rename or clear a check's mark, through the
- * row's request. Note and Rename open the text dialog. */
-function MarkMenu({ row }: RowProps) {
+/** One thing a row's actions do. */
+interface Action {
+  label: string;
+  /** What a screen reader hears on its inline button. */
+  aria: string;
+  icon: LucideIcon;
+  run: () => void;
+  /** Left off the inline buttons: the status icon does it. */
+  menuOnly?: boolean;
+}
+
+/** What can be done to `row`, through its request: skip, get by hand,
+ * note, rename (a check with a flag), clear its mark (a marked one). Note
+ * and Rename open the text dialog. */
+function useActions(row: Row): Action[] {
   const marking = useRequest();
   const edit = (e: Edit) => openCheckText(row.spot.hash, e);
   const setMark = (m: Parameters<typeof mark>[1]) =>
     marking.run(() => mark(row.spot.hash, m));
+  const name = nameOf(row);
+  return [
+    {
+      label: "Skip",
+      aria: `Skip ${name}`,
+      icon: SkipForward,
+      run: () => setMark({ kind: "Skipped" }),
+    },
+    {
+      label: "Got it",
+      aria: `Got it ${name}`,
+      icon: Check,
+      run: () => setMark({ kind: "Got" }),
+      menuOnly: true,
+    },
+    {
+      label: "Note…",
+      aria: `Note on ${name}`,
+      icon: StickyNote,
+      run: () => edit("Note"),
+    },
+    ...(row.flag !== null
+      ? [
+          {
+            label: "Rename…",
+            aria: `Rename ${name}`,
+            icon: Pencil,
+            run: () => edit("Name"),
+          },
+        ]
+      : []),
+    ...(row.mark
+      ? [
+          {
+            label: "Clear Mark",
+            aria: `Clear the mark on ${name}`,
+            icon: X,
+            run: () => setMark(null),
+          },
+        ]
+      : []),
+  ];
+}
+
+/** A row's actions: icon buttons across the row where the list is wide
+ * enough, else one menu. Both are drawn, and the list's width picks one
+ * (a container query), so a resize needs no redraw. */
+function RowActions({ row }: RowProps) {
+  const actions = useActions(row);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={`Mark ${nameOf(row)}`}
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => setMark({ kind: "Skipped" })}>
-          Skip
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setMark({ kind: "Got" })}>
-          Got it
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => edit("Note")}>Note…</DropdownMenuItem>
-        {row.flag !== null && (
-          <DropdownMenuItem onSelect={() => edit("Name")}>
-            Rename…
-          </DropdownMenuItem>
-        )}
-        {row.mark && (
-          <DropdownMenuItem onSelect={() => setMark(null)}>
-            Clear Mark
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <span className="hidden justify-end gap-0.5 @4xl:flex">
+        {actions
+          .filter((a) => !a.menuOnly)
+          .map((a) => (
+            <Tip key={a.label} tip={a.label.replace("…", "")}>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={a.aria}
+                className="text-ink-faint group-focus-within:text-ink group-hover:text-ink"
+                onClick={a.run}
+              >
+                <a.icon />
+              </Button>
+            </Tip>
+          ))}
+      </span>
+      <span className="@4xl:hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Mark ${nameOf(row)}`}
+            >
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {actions.map((a) => (
+              <DropdownMenuItem key={a.label} onSelect={a.run}>
+                {a.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </span>
+    </>
   );
 }
 
@@ -128,7 +206,7 @@ export const CheckRow = memo(function CheckRow({
         id={rowId.check(row.spot.hash)}
         data-reveal
         className={cn(
-          "transition-colors duration-(--duration-fast) hover:bg-surface-hover",
+          "group transition-colors duration-(--duration-fast) hover:bg-surface-hover",
           done && "text-ink-faint",
           picked && "bg-surface-hover",
         )}
@@ -176,8 +254,8 @@ export const CheckRow = memo(function CheckRow({
             <Badge shape="square">Given at Start</Badge>
           )}
         </td>
-        <td className={cn(cellClass, "w-12 text-right")}>
-          <MarkMenu row={row} />
+        <td className={cn(cellClass, "text-right")}>
+          <RowActions row={row} />
         </td>
       </tr>
     </RequestProvider>

@@ -272,7 +272,7 @@ function Columns() {
       <th className={cn(head, "w-[36%]")}>Name</th>
       <th className={cn(head, "w-[30%]")}>Contents</th>
       <th className={head}>Note</th>
-      <th className={cn(head, "w-12")}>
+      <th className={cn(head, "w-12 @4xl:w-36")}>
         <span className="sr-only">Actions</span>
       </th>
     </tr>
@@ -301,7 +301,7 @@ export function CheckList() {
   return (
     <GroupedTableVirtuoso
       ref={handle}
-      className="relative min-h-0 flex-1"
+      className="@container relative min-h-0 flex-1"
       context={list}
       groupCounts={list.counts}
       computeItemKey={(index, _, context) => context.keys[index] ?? index}

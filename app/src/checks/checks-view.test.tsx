@@ -251,6 +251,23 @@ test("a note is saved on the seed and shown", async () => {
   expect(await screen.findByText("behind the bed")).toBeTruthy();
 });
 
+test("a wide list spreads a row's actions across it, Got on the status icon", async () => {
+  await show();
+  const skip = await screen.findByLabelText("Skip Front left");
+  // A container query picks the buttons or the menu by the list's width.
+  expect(skip.parentElement?.className).toContain("@4xl:flex");
+  expect(
+    screen.getByLabelText("Mark Front left").parentElement?.className,
+  ).toContain("@4xl:hidden");
+  expect(screen.queryByLabelText("Got it Front left")).toBeNull();
+  fireEvent.click(skip);
+  await waitFor(() =>
+    expect(checksMark).toHaveBeenCalledWith(7, "1", { kind: "Skipped" }),
+  );
+  fireEvent.click(await screen.findByLabelText("Clear the mark on Front left"));
+  await waitFor(() => expect(checksMark).toHaveBeenCalledWith(7, "1", null));
+});
+
 test("renaming labels the check's flag and the label wins", async () => {
   await show();
   await openMenu("Front left");
