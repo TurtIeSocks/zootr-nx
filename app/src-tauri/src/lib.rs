@@ -42,6 +42,7 @@ mod report;
 mod rescue;
 mod run_log;
 mod run_progress;
+mod run_saves;
 mod runs;
 mod save_editor;
 mod seeds;
@@ -419,6 +420,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_launch,
             runs::run_reveal,
             run_progress::run_progress,
+            run_saves::run_snapshots,
+            run_saves::run_restore,
             app_log::app_log_state,
             app_log::app_log_write,
             run_log::run_log,

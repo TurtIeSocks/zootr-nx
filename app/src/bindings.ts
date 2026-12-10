@@ -250,6 +250,17 @@ export const commands = {
 	 *  a save.
 	 */
 	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
+	/**
+	 *  Run `id`'s snapshots, newest first: when, why and the furthest slot's
+	 *  play time.
+	 */
+	runSnapshots: (id: string) => typedError<SaveSnapshot[], string>(__TAURI_INVOKE("run_snapshots", { id })),
+	/**
+	 *  Restores run `id`'s save from its snapshot `name`, snapshotting the save
+	 *  first so the restore can be undone. A save lent to its target's folder
+	 *  is restored there. Refused while its game runs.
+	 */
+	runRestore: (id: string, name: string) => typedError<null, string>(__TAURI_INVOKE("run_restore", { id, name })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -2210,6 +2221,27 @@ export type SavePreset = {
 	name: string,
 	label: string,
 	what: string,
+};
+
+/**  One snapshot of a run's save. */
+export type SaveSnapshot = {
+	/**  Its folder's name, which names it to restore. */
+	name: string,
+	/**  When it was taken, in Unix seconds. */
+	at: number,
+	/**
+	 *  What it was taken before: `launch`, `reinstall`, `seed`,
+	 *  `restore`, `return`, or `old` and `wiped` for the copies kept
+	 *  before snapshots.
+	 */
+	why: string,
+	/**  The furthest slot's play time in seconds. */
+	played: number | null,
+	/**
+	 *  Checks found in the slot progress shows, which only the app can
+	 *  read. None here.
+	 */
+	found: number | null,
 };
 
 export type Scope = 

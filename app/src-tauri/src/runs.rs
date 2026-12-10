@@ -25,13 +25,13 @@ use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items}
 static EDITING: Mutex<()> = Mutex::new(());
 
 /// Change the runs and save them, giving what the change gave.
-fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
+pub(crate) fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     Runs::edit(f)
 }
 
 /// What `f` reads of the runs.
-fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
+pub(crate) fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     f(&Runs::load()?)
 }

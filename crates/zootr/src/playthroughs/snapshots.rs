@@ -7,12 +7,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use jiff::tz::TimeZone;
 use serde::Serialize;
 
 use super::slots::slots_in;
-use super::{Config, Playthrough, Runs, now};
+use super::swap::busy;
+use super::{Config, Playthrough, Runs, Target, find, now};
 use crate::kept;
 
 /// The snapshots' folder, in a run's folder.
@@ -66,6 +67,7 @@ impl Why {
 /// One snapshot of a run's save.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename = "SaveSnapshot")]
 pub struct Snapshot {
     /// Its folder's name, which names it to restore.
     pub name: String,
@@ -145,6 +147,37 @@ impl Runs {
         let dir = self.snapshots_dir(run)?;
         migrate(&self.folder(run)?, &dir)?;
         Ok(list_in(&dir))
+    }
+
+    /// Makes run `id`'s save its snapshot `name`, the save as it is now
+    /// snapshotted first, so a restore can be undone. A save lent to a
+    /// target's folder is restored there too: the folder is copied back,
+    /// the run's own save restored, then the folder made it again
+    /// ([`Runs::rewrite_save`]). Refused while a game using its save runs.
+    pub fn restore(
+        &mut self,
+        config: &Config,
+        id: &str,
+        name: &str,
+        running: impl Fn(&Target) -> bool,
+    ) -> Result<()> {
+        let run = self.get(id)?.clone();
+        let target = find(config, &run.target)?;
+        if let Some(busy) = busy(config, target, &running) {
+            bail!("Close the game first: {} is running", busy.name);
+        }
+        if let Some(on) = self.on_loan(config, &run, &running)? {
+            bail!("Close the game first: {} is running", on);
+        }
+        let from = self.snapshot_dir(id, name)?;
+        self.snapshot_unpruned(config, id, Why::Restore)?;
+        self.rewrite_save(config, id, |runs| {
+            let save = runs.save_dir(runs.get(id)?);
+            kept::restore(&from, &save)
+                .with_context(|| format!("restoring {}'s save from {name}", run.name))
+        })?;
+        self.prune_snapshots(id);
+        Ok(())
     }
 
     /// Run `id`'s snapshot `name`'s folder, which must be there.
@@ -504,5 +537,53 @@ mod tests {
         let taken = runs.snapshot_dir(&a, &list[0].name).unwrap();
         assert_eq!(read(&taken).as_deref(), Some("a played"), "where it is now");
         assert!(runs.snapshot_dir(&a, "1-launch/../..").is_err());
+    }
+
+    #[test]
+    fn a_restore_snapshots_the_save_first_so_it_can_be_undone() {
+        let dir = scratch::dir("zootr-snapshots-restore");
+        let (config, mut runs, _) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        let own = save(&runs, &a);
+        slot(&own, "two hours in");
+        runs.snapshot(&config, &a, Why::Launch).unwrap();
+        slot(&own, "a fresh file");
+        std::fs::create_dir_all(own.join("slot_04")).unwrap();
+        std::fs::write(own.join("slot_04/progress.sav"), "new slot").unwrap();
+        let back = runs.snapshots(&a).unwrap()[0].name.clone();
+        runs.restore(&config, &a, &back, |_| false).unwrap();
+        assert_eq!(read(&own).as_deref(), Some("two hours in"));
+        assert!(!own.join("slot_04").exists(), "a slot it lacks goes");
+        let list = runs.snapshots(&a).unwrap();
+        assert_eq!(list[0].why, "restore");
+        let undo = runs.snapshot_dir(&a, &list[0].name).unwrap();
+        assert_eq!(read(&undo).as_deref(), Some("a fresh file"));
+        runs.restore(&config, &a, &list[0].name, |_| false).unwrap();
+        assert_eq!(read(&own).as_deref(), Some("a fresh file"), "undone");
+        assert!(runs.restore(&config, &a, "1-launch", |_| false).is_err());
+        assert!(runs.restore(&config, &a, "../save", |_| false).is_err());
+    }
+
+    #[test]
+    fn a_restore_is_refused_while_the_game_runs_and_reaches_a_lent_save() {
+        let dir = scratch::dir("zootr-snapshots-restore-lent");
+        let (config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        slot(&save(&runs, &a), "before");
+        lend(&mut runs, &config, &a).unwrap();
+        slot(&folder, "played");
+        let back = runs.snapshots(&a).unwrap()[0].name.clone();
+        let err = runs.restore(&config, &a, &back, |_| true).unwrap_err();
+        assert!(err.to_string().contains("Close the game first"), "{err}");
+        assert_eq!(read(&folder).as_deref(), Some("played"), "untouched");
+        assert_eq!(runs.snapshots(&a).unwrap().len(), 1, "no snapshot");
+        runs.restore(&config, &a, &back, |_| false).unwrap();
+        assert_eq!(read(&folder).as_deref(), Some("before"), "where it plays");
+        assert_eq!(read(&save(&runs, &a)).as_deref(), Some("before"));
+        assert_eq!(runs.save_now(&config, &a).unwrap(), folder, "still lent");
+        let list = runs.snapshots(&a).unwrap();
+        let undo = list.iter().find(|s| s.why == "restore").unwrap();
+        let undo = runs.snapshot_dir(&a, &undo.name).unwrap();
+        assert_eq!(read(&undo).as_deref(), Some("played"), "the newest kept");
     }
 }
