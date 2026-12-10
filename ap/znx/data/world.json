@@ -333,7 +333,7 @@
       "name": "Shadow Temple B3 After Wind Hidden Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -341,7 +341,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -488,7 +488,7 @@
         {
           "place": "graveyard-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         }
       ],
@@ -982,7 +982,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -1025,13 +1025,13 @@
         {
           "place": "boss-rush-rest-room-child",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         },
         {
           "place": "boss-rush-rest-room-adult",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         }
       ],
@@ -1837,13 +1837,13 @@
         {
           "place": "dodongos-cavern-room-02-child",
           "rule": {
-            "ref": 421
+            "ref": 499
           }
         },
         {
           "place": "dodongos-cavern-room-02-adult",
           "rule": {
-            "ref": 300
+            "ref": 310
           }
         }
       ],
@@ -2051,7 +2051,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 424
+            "ref": 423
           }
         }
       ],
@@ -2062,7 +2062,7 @@
       "name": "Shadow Temple B2 Early Silver Rupee Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -2218,7 +2218,7 @@
       "name": "Forest Temple 1F First Room Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -2325,13 +2325,13 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 615
+            "ref": 614
           }
         },
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 615
+            "ref": 614
           }
         }
       ],
@@ -2712,7 +2712,7 @@
                         "setting": "price@1333489285124955016=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -2923,7 +2923,7 @@
                     "setting": "price@1403700953474659107=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -3030,7 +3030,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -3163,7 +3163,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -3244,7 +3244,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 424
+            "ref": 423
           }
         }
       ],
@@ -3330,19 +3330,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 616
+            "ref": 615
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 616
+            "ref": 615
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 616
+            "ref": 615
           }
         }
       ],
@@ -3548,7 +3548,7 @@
       "name": "Fire Temple 1F Big Lava Room Blocked Door Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -3556,7 +3556,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -3604,7 +3604,7 @@
       "name": "Shadow Temple B2 Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -3612,13 +3612,13 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 617
+            "ref": 616
           }
         },
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 617
+            "ref": 616
           }
         }
       ],
@@ -3871,7 +3871,7 @@
       "name": "Gerudo Training Ground Maze Right Key Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -3896,19 +3896,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 618
+            "ref": 617
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 618
+            "ref": 617
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 618
+            "ref": 617
           }
         }
       ],
@@ -3964,7 +3964,7 @@
         {
           "place": "hyrule-field-room-01bd-adult",
           "rule": {
-            "ref": 598
+            "ref": 597
           }
         }
       ],
@@ -4043,7 +4043,7 @@
                 ]
               },
               {
-                "ref": 586
+                "ref": 585
               },
               {
                 "all": [
@@ -4063,7 +4063,7 @@
                   {
                     "any": [
                       {
-                        "ref": 595
+                        "ref": 594
                       },
                       {
                         "all": [
@@ -4324,7 +4324,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -4460,10 +4460,10 @@
           "rule": {
             "any": [
               {
-                "ref": 256
+                "ref": 255
               },
               {
-                "ref": 256
+                "ref": 255
               }
             ]
           }
@@ -4575,7 +4575,7 @@
       "name": "Spirit Temple 2F Statue Room Hand Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -4631,7 +4631,7 @@
                         "setting": "price@2214083465643671502=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -5023,7 +5023,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -5062,7 +5062,7 @@
                     "setting": "price@2470662836017610480=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -5190,7 +5190,7 @@
       "name": "Water Temple 1F Dragon Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -5244,7 +5244,7 @@
                         "setting": "price@2518138296199711695=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -5376,13 +5376,13 @@
         {
           "place": "goron-city-room-01h-adult",
           "rule": {
-            "ref": 619
+            "ref": 618
           }
         },
         {
           "place": "goron-city-room-02f-child",
           "rule": {
-            "ref": 619
+            "ref": 618
           }
         }
       ],
@@ -5442,7 +5442,7 @@
                         "setting": "price@2569517939889411425=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -5561,7 +5561,7 @@
                         "setting": "price@2613616008539497854=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -5805,49 +5805,49 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02ch-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02cj-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02cq-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02cx-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02cy-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02cz-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         },
         {
           "place": "hyrule-field-room-02da-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         }
       ],
@@ -6314,7 +6314,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -6368,13 +6368,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 620
+            "ref": 619
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 620
+            "ref": 619
           }
         }
       ],
@@ -6391,7 +6391,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -6418,7 +6418,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -6626,7 +6626,7 @@
       "name": "Forest Temple 1F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -6743,7 +6743,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -7014,7 +7014,7 @@
                 "ref": 7
               },
               {
-                "ref": 354
+                "ref": 353
               }
             ]
           }
@@ -7162,7 +7162,7 @@
       "name": "Forest Temple 2F Red Poe Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -7262,7 +7262,7 @@
       "name": "Jabu 1F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -7270,13 +7270,13 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 621
+            "ref": 620
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 621
+            "ref": 620
           }
         }
       ],
@@ -7318,13 +7318,13 @@
         {
           "place": "boss-rush-rest-room-child",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         },
         {
           "place": "boss-rush-rest-room-adult",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         }
       ],
@@ -7681,7 +7681,7 @@
       "name": "Fire Temple 3F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -7707,7 +7707,7 @@
         {
           "place": "water-temple-room-20-adult",
           "rule": {
-            "ref": 298
+            "ref": 297
           }
         }
       ],
@@ -7718,7 +7718,7 @@
       "name": "Water Temple 1F Central Bow Target Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -7775,7 +7775,7 @@
       "name": "Gerudo Training Ground Underwater Silver Rupee Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -7823,7 +7823,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -7963,7 +7963,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -8031,7 +8031,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -8099,7 +8099,7 @@
         {
           "place": "bottom-of-the-well-room-07-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -8285,7 +8285,7 @@
       "name": "Fire Temple 1F Big Lava Room Lower Open Door Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -8542,7 +8542,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -8842,7 +8842,7 @@
       "name": "Spirit Temple 1F Early Adult Right Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -8891,7 +8891,7 @@
       "name": "Gerudo Training Ground Hidden Ceiling Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -8911,7 +8911,7 @@
                         "setting": "price@4328741615941752705=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -9105,7 +9105,7 @@
       "name": "Gerudo Training Ground Hammer Room Switch Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -9151,10 +9151,10 @@
           "rule": {
             "any": [
               {
-                "ref": 137
+                "ref": 136
               },
               {
-                "ref": 137
+                "ref": 136
               }
             ]
           }
@@ -9162,7 +9162,7 @@
         {
           "place": "goron-city-room-02c-child",
           "rule": {
-            "ref": 255
+            "ref": 254
           }
         }
       ],
@@ -9296,7 +9296,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 303
+            "ref": 300
           }
         }
       ],
@@ -9432,13 +9432,13 @@
         {
           "place": "boss-rush-rest-room-child",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         },
         {
           "place": "boss-rush-rest-room-adult",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         }
       ],
@@ -9676,7 +9676,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 303
+            "ref": 300
           }
         }
       ],
@@ -9789,7 +9789,7 @@
         {
           "place": "hyrule-field-room-01bd-adult",
           "rule": {
-            "ref": 598
+            "ref": 597
           }
         }
       ],
@@ -9821,7 +9821,7 @@
       "name": "Gerudo Training Ground Beamos Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -9982,7 +9982,7 @@
                     "setting": "price@4804777660082210636=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -10084,7 +10084,7 @@
                 "ref": 84
               },
               {
-                "ref": 590
+                "ref": 589
               },
               {
                 "ref": 765
@@ -10125,7 +10125,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -10217,7 +10217,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -10548,7 +10548,7 @@
           "rule": {
             "all": [
               {
-                "ref": 421
+                "ref": 499
               },
               {
                 "ref": 864
@@ -10561,7 +10561,7 @@
           "rule": {
             "all": [
               {
-                "ref": 300
+                "ref": 310
               },
               {
                 "ref": 864
@@ -10627,7 +10627,7 @@
                     "setting": "price@5101608369586255705=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -10738,7 +10738,7 @@
             "ref": 21
           },
           {
-            "ref": 145
+            "ref": 144
           }
         ]
       }
@@ -11118,7 +11118,7 @@
       "name": "Gerudo Training Ground Heavy Block Third Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -11172,7 +11172,7 @@
                         "setting": "price@5406759280757349546=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -11267,7 +11267,7 @@
         {
           "place": "death-mountain-crater-room-02-child",
           "rule": {
-            "ref": 253
+            "ref": 252
           }
         }
       ],
@@ -11319,13 +11319,13 @@
         {
           "place": "goron-city-room-01h-adult",
           "rule": {
-            "ref": 622
+            "ref": 621
           }
         },
         {
           "place": "goron-city-room-02f-child",
           "rule": {
-            "ref": 622
+            "ref": 621
           }
         }
       ],
@@ -11588,7 +11588,7 @@
                     "setting": "price@5615457568081558860=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -11702,7 +11702,7 @@
         {
           "place": "ganons-castle-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         },
         {
@@ -11740,7 +11740,7 @@
       "name": "Fire Temple 1F Near Boss Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -11872,7 +11872,7 @@
       "name": "Spirit Temple 1F Child Early Torches Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -12035,7 +12035,7 @@
       "name": "Shadow Temple B3 Falling Spikes Switch Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -12053,7 +12053,7 @@
                     "setting": "price@5784220025515362731=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -12441,7 +12441,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -12542,7 +12542,7 @@
                     "setting": "price@6011696378209808077=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -12937,7 +12937,7 @@
                 "ref": 84
               },
               {
-                "ref": 590
+                "ref": 589
               }
             ]
           }
@@ -12957,7 +12957,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -13070,7 +13070,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -13412,7 +13412,7 @@
       "name": "Forest Temple B1 Well Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -13498,13 +13498,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 623
+            "ref": 622
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 623
+            "ref": 622
           }
         }
       ],
@@ -13773,7 +13773,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 424
+            "ref": 423
           }
         }
       ],
@@ -13813,7 +13813,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -13848,19 +13848,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 624
+            "ref": 623
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 624
+            "ref": 623
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 624
+            "ref": 623
           }
         }
       ],
@@ -13877,7 +13877,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -13904,7 +13904,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -14013,7 +14013,7 @@
                     "setting": "price@6796029720660653103=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -14382,7 +14382,7 @@
       "name": "Forest Temple 2F Blue Poe Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -14704,7 +14704,7 @@
         {
           "place": "zora-fountain-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -14888,13 +14888,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 625
+            "ref": 624
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 625
+            "ref": 624
           }
         }
       ],
@@ -15025,7 +15025,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 665
+            "ref": 668
           }
         }
       ],
@@ -15119,7 +15119,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -15137,7 +15137,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -15201,7 +15201,7 @@
       "name": "GF Hideout 1 Torch Jail Gerudo Key",
       "unprovable": false,
       "when": {
-        "ref": 248
+        "ref": 247
       }
     },
     {
@@ -15209,13 +15209,13 @@
         {
           "place": "boss-rush-rest-room-child",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         },
         {
           "place": "boss-rush-rest-room-adult",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         }
       ],
@@ -15271,7 +15271,7 @@
           "rule": {
             "all": [
               {
-                "ref": 626
+                "ref": 625
               },
               {
                 "ref": 847
@@ -15284,7 +15284,7 @@
           "rule": {
             "all": [
               {
-                "ref": 626
+                "ref": 625
               },
               {
                 "ref": 841
@@ -15343,19 +15343,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 627
+            "ref": 626
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 627
+            "ref": 626
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 627
+            "ref": 626
           }
         }
       ],
@@ -15434,13 +15434,13 @@
         {
           "place": "boss-rush-rest-room-child",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         },
         {
           "place": "boss-rush-rest-room-adult",
           "rule": {
-            "ref": 297
+            "ref": 296
           }
         }
       ],
@@ -15525,7 +15525,7 @@
         {
           "place": "dodongos-cavern-room-01b-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         },
         {
@@ -15549,7 +15549,7 @@
           "rule": {
             "all": [
               {
-                "ref": 252
+                "ref": 251
               },
               {
                 "all": [
@@ -15593,7 +15593,7 @@
       "name": "Forest Temple 1F Floormaster Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -16020,7 +16020,7 @@
                     "setting": "price@7804057436886816165=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -16304,7 +16304,7 @@
                         "setting": "price@7981518132387036590=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -16644,13 +16644,13 @@
         {
           "place": "kokiri-forest-adult",
           "rule": {
-            "ref": 628
+            "ref": 627
           }
         },
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
-            "ref": 628
+            "ref": 627
           }
         }
       ],
@@ -16724,7 +16724,7 @@
                 ]
               },
               {
-                "ref": 586
+                "ref": 585
               },
               {
                 "all": [
@@ -16744,7 +16744,7 @@
                   {
                     "any": [
                       {
-                        "ref": 595
+                        "ref": 594
                       },
                       {
                         "all": [
@@ -16911,7 +16911,7 @@
       "name": "Dodongos Cavern 1F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -17008,7 +17008,7 @@
       "name": "BotW B1 Right Bottom Fake Wall Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -17163,7 +17163,7 @@
       "name": "Deku Tree 2F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -17190,7 +17190,7 @@
         {
           "place": "dodongos-cavern-room-01-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         },
         {
@@ -17383,7 +17383,7 @@
                         "setting": "price@8721287453021850502=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -17594,7 +17594,7 @@
           "rule": {
             "all": [
               {
-                "ref": 247
+                "ref": 258
               },
               {
                 "ref": 859
@@ -17713,7 +17713,7 @@
                     "setting": "price@8862936792925648296=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -18040,7 +18040,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -18419,13 +18419,13 @@
         {
           "place": "goron-city-room-01h-adult",
           "rule": {
-            "ref": 629
+            "ref": 628
           }
         },
         {
           "place": "goron-city-room-02f-child",
           "rule": {
-            "ref": 629
+            "ref": 628
           }
         }
       ],
@@ -18764,19 +18764,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 630
+            "ref": 629
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 630
+            "ref": 629
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 630
+            "ref": 629
           }
         }
       ],
@@ -18960,7 +18960,7 @@
         {
           "place": "deku-tree-room-03-child",
           "rule": {
-            "ref": 257
+            "ref": 256
           }
         },
         {
@@ -18977,7 +18977,7 @@
       "name": "Deku Tree 3F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -19019,13 +19019,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 631
+            "ref": 630
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 631
+            "ref": 630
           }
         }
       ],
@@ -19042,7 +19042,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -19069,7 +19069,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -19219,13 +19219,13 @@
         {
           "place": "kakariko-village-adult",
           "rule": {
-            "ref": 632
+            "ref": 631
           }
         },
         {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": {
-            "ref": 632
+            "ref": 631
           }
         }
       ],
@@ -19397,7 +19397,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -19408,7 +19408,7 @@
       "name": "BotW B2 Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -19416,7 +19416,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -19502,7 +19502,7 @@
                         "setting": "price@9496373148524757782=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -19649,13 +19649,13 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 633
+            "ref": 632
           }
         },
         {
           "place": "goron-city-room-02-child",
           "rule": {
-            "ref": 633
+            "ref": 632
           }
         }
       ],
@@ -19945,7 +19945,7 @@
       "name": "Fire Temple 3F Boulder Maze Upper Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -20006,7 +20006,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -20024,19 +20024,19 @@
         {
           "place": "zora-domain-adult",
           "rule": {
-            "ref": 634
+            "ref": 633
           }
         },
         {
           "place": "zora-domain-adult-alternative-adult",
           "rule": {
-            "ref": 634
+            "ref": 633
           }
         },
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 634
+            "ref": 633
           }
         }
       ],
@@ -20534,7 +20534,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -20562,7 +20562,7 @@
       "name": "Gerudo Training Ground Near Scarecrow Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -20631,7 +20631,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -20759,10 +20759,10 @@
           "rule": {
             "any": [
               {
-                "ref": 667
+                "ref": 666
               },
               {
-                "ref": 667
+                "ref": 666
               }
             ]
           }
@@ -20852,7 +20852,7 @@
                         "setting": "price@10043319116785133483=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -20902,7 +20902,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -20929,7 +20929,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -21097,7 +21097,7 @@
           "rule": {
             "all": [
               {
-                "ref": 316
+                "ref": 315
               },
               {
                 "ref": 863
@@ -21677,7 +21677,7 @@
                         "setting": "price@10364468093017215295=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -21944,7 +21944,7 @@
       "name": "Fire Temple 3F Highest Goron Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -22017,7 +22017,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -22173,7 +22173,7 @@
                 ]
               },
               {
-                "ref": 586
+                "ref": 585
               },
               {
                 "all": [
@@ -22193,7 +22193,7 @@
                   {
                     "any": [
                       {
-                        "ref": 595
+                        "ref": 594
                       },
                       {
                         "all": [
@@ -23181,7 +23181,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -23320,7 +23320,7 @@
         {
           "place": "jabu-jabu-room-03-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -23426,7 +23426,7 @@
         {
           "place": "market-child",
           "rule": {
-            "ref": 96
+            "ref": 95
           }
         }
       ],
@@ -23738,7 +23738,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 665
+            "ref": 668
           }
         }
       ],
@@ -23796,7 +23796,7 @@
       "name": "Ice Cavern Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -23875,7 +23875,7 @@
         {
           "place": "jabu-jabu-room-14-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -23921,7 +23921,7 @@
                     "setting": "price@11528490284966062201=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -24032,7 +24032,7 @@
       "name": "Gerudo Training Ground Eye Statue Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -24115,7 +24115,7 @@
           "rule": {
             "all": [
               {
-                "ref": 590
+                "ref": 589
               },
               {
                 "ref": 511
@@ -24154,7 +24154,7 @@
                 "ref": 828
               },
               {
-                "ref": 354
+                "ref": 353
               }
             ]
           }
@@ -24613,7 +24613,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -24856,7 +24856,7 @@
         {
           "place": "hyrule-field-room-02bg-child",
           "rule": {
-            "ref": 604
+            "ref": 603
           }
         }
       ],
@@ -24947,7 +24947,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -24982,7 +24982,7 @@
       "name": "Spirit Temple 3F Near Four Armos Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -25305,7 +25305,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -25373,7 +25373,7 @@
         {
           "place": "dodongos-cavern-room-10b-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         },
         {
@@ -25447,7 +25447,7 @@
                     "setting": "price@12274555791381804315=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -25495,7 +25495,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -25522,7 +25522,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -25883,7 +25883,7 @@
                         "setting": "price@12426385834471778854=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -26010,7 +26010,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -26129,7 +26129,7 @@
                         "setting": "price@12535663762055135836=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -26269,7 +26269,7 @@
       "name": "Shadow Temple B3 Freestanding Key",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -26288,7 +26288,7 @@
       "name": "Fire Temple 3F Boulder Maze Lower Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -26758,7 +26758,7 @@
                         "setting": "price@12901354557574090016=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -26900,7 +26900,7 @@
       "name": "Fire Temple 3F Boulder Maze Side Room Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -26918,7 +26918,7 @@
       "name": "GF Hideout 3 Torches Jail Gerudo Key",
       "unprovable": false,
       "when": {
-        "ref": 248
+        "ref": 247
       }
     },
     {
@@ -27008,7 +27008,7 @@
         {
           "place": "goron-city-adult",
           "rule": {
-            "ref": 606
+            "ref": 605
           }
         }
       ],
@@ -27140,7 +27140,7 @@
                     "setting": "price@13037119094293428679=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -27188,7 +27188,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -27215,7 +27215,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -27366,7 +27366,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -27575,7 +27575,7 @@
                         "setting": "price@13242971960259401995=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -28057,7 +28057,7 @@
       "name": "Gerudo Training Ground Stalfos Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -28157,7 +28157,7 @@
       "name": "Shadow Temple B1 Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -28174,7 +28174,7 @@
       "name": "Ice Cavern Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -28308,7 +28308,7 @@
           "rule": {
             "all": [
               {
-                "ref": 257
+                "ref": 256
               },
               {
                 "ref": 830
@@ -28697,7 +28697,7 @@
       "name": "Spirit Temple 2F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -28705,7 +28705,7 @@
         {
           "place": "jabu-jabu-room-03-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -28786,7 +28786,7 @@
                         "setting": "price@13904446280042756301=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -28879,7 +28879,7 @@
         {
           "place": "hyrule-field-room-01bd-adult",
           "rule": {
-            "ref": 598
+            "ref": 597
           }
         }
       ],
@@ -28897,7 +28897,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -28986,7 +28986,7 @@
         {
           "place": "death-mountain-crater-room-02-child",
           "rule": {
-            "ref": 253
+            "ref": 252
           }
         }
       ],
@@ -29067,7 +29067,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -29230,7 +29230,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -29293,7 +29293,7 @@
         {
           "place": "inside-ganons-castle-room-04-adult",
           "rule": {
-            "ref": 480
+            "ref": 479
           }
         }
       ],
@@ -29357,7 +29357,7 @@
                     "setting": "price@14164799327792384879=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -30023,7 +30023,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -30212,12 +30212,12 @@
           "rule": {
             "all": [
               {
-                "ref": 606
+                "ref": 605
               },
               {
                 "any": [
                   {
-                    "ref": 141
+                    "ref": 140
                   },
                   {
                     "ref": 512
@@ -30264,7 +30264,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -30311,7 +30311,7 @@
       "name": "Forest Temple 1F First Stalfos Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -30319,7 +30319,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -30514,7 +30514,7 @@
       "name": "BotW B1 Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -30572,7 +30572,7 @@
       "name": "Jabu B1 Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -30635,7 +30635,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -30674,7 +30674,7 @@
         {
           "place": "death-mountain-crater-room-02-child",
           "rule": {
-            "ref": 255
+            "ref": 254
           }
         }
       ],
@@ -30856,7 +30856,7 @@
         {
           "place": "death-mountain-crater-room-02-child",
           "rule": {
-            "ref": 253
+            "ref": 252
           }
         }
       ],
@@ -30886,7 +30886,7 @@
                         "setting": "price@15048088372638595204=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -30940,7 +30940,7 @@
         {
           "place": "zora-fountain-room-01d-adult",
           "rule": {
-            "ref": 247
+            "ref": 258
           }
         }
       ],
@@ -31175,7 +31175,7 @@
                 "ref": 853
               },
               {
-                "ref": 423
+                "ref": 422
               }
             ]
           }
@@ -31350,7 +31350,7 @@
         {
           "place": "gerudo-valley-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -31479,7 +31479,7 @@
       "name": "Ganons Castle Light Trial Invisible Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -31582,7 +31582,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -31618,7 +31618,7 @@
                         "setting": "price@15351736782374583877=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -31993,7 +31993,7 @@
       "name": "Spirit Temple 1F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -32017,7 +32017,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -32404,7 +32404,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -32551,7 +32551,7 @@
                         "setting": "price@15945446340598299551=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -32625,7 +32625,7 @@
         {
           "place": "jabu-jabu-room-05-child",
           "rule": {
-            "ref": 316
+            "ref": 315
           }
         }
       ],
@@ -32861,7 +32861,7 @@
         {
           "place": "deku-tree-room-04-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -33033,7 +33033,7 @@
         {
           "place": "inside-ganons-castle-room-04-adult",
           "rule": {
-            "ref": 480
+            "ref": 479
           }
         }
       ],
@@ -33377,7 +33377,7 @@
                     "setting": "price@16342679806948549224=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -33425,7 +33425,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -33452,7 +33452,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -33565,7 +33565,7 @@
       "name": "Water Temple 3F Map Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -33640,7 +33640,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 303
+            "ref": 300
           }
         }
       ],
@@ -33651,7 +33651,7 @@
       "name": "Water Temple 1F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -33707,7 +33707,7 @@
       "name": "Water Temple 2F Cracked Wall Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -33812,7 +33812,7 @@
                     "setting": "price@16594423016797951568=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -34035,7 +34035,7 @@
                         "setting": "price@16672855544778411393=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -34181,7 +34181,7 @@
       "name": "Fire Temple 3F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -34220,7 +34220,7 @@
                         "setting": "price@16722769607033707959=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -34305,7 +34305,7 @@
       "name": "Fire Temple 2F Boulder Maze Shortcut Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -34577,7 +34577,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 542
+            "ref": 562
           }
         }
       ],
@@ -34647,7 +34647,7 @@
           "rule": {
             "all": [
               {
-                "ref": 142
+                "ref": 141
               },
               {
                 "ref": 860
@@ -34744,7 +34744,7 @@
                 "setting": "shopsanity"
               },
               {
-                "ref": 302
+                "ref": 299
               },
               {
                 "any": [
@@ -34771,7 +34771,7 @@
             ]
           },
           {
-            "ref": 305
+            "ref": 302
           }
         ]
       }
@@ -34928,7 +34928,7 @@
                         "setting": "price@17038515111946271548=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -35009,7 +35009,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 888
+            "ref": 889
           }
         }
       ],
@@ -35087,7 +35087,7 @@
       "name": "Ganons Castle Tower Boss Key Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -35311,7 +35311,7 @@
         {
           "place": "shadow-temple-room-17-adult",
           "rule": {
-            "ref": 888
+            "ref": 889
           }
         }
       ],
@@ -35656,7 +35656,7 @@
       "name": "Spirit Temple 3F Sun Block Room Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -35703,7 +35703,7 @@
                         "setting": "price@17418042722045679657=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -35785,7 +35785,7 @@
         {
           "place": "death-mountain-crater-room-02j-child",
           "rule": {
-            "ref": 253
+            "ref": 252
           }
         }
       ],
@@ -35991,7 +35991,7 @@
       "name": "Dodongos Cavern 1F Compass Chest",
       "unprovable": false,
       "when": {
-        "ref": 301
+        "ref": 298
       }
     },
     {
@@ -36051,7 +36051,7 @@
                         "setting": "price@17558451189872819062=1"
                       },
                       {
-                        "ref": 252
+                        "ref": 251
                       }
                     ]
                   },
@@ -36277,7 +36277,7 @@
       "name": "BotW B1 Freestanding Key",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -36353,7 +36353,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 119
+            "ref": 118
           }
         }
       ],
@@ -36716,7 +36716,7 @@
       "name": "Shadow Temple B4 Invisible Floormaster Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -37148,7 +37148,7 @@
                     "setting": "price@18084221514669050690=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -37222,7 +37222,7 @@
       "name": "Water Temple 1F Torches Chest",
       "unprovable": false,
       "when": {
-        "ref": 140
+        "ref": 139
       }
     },
     {
@@ -37276,7 +37276,7 @@
                     "setting": "price@18157355906313333023=1"
                   },
                   {
-                    "ref": 252
+                    "ref": 251
                   }
                 ]
               },
@@ -37591,7 +37591,7 @@
           "rule": {
             "all": [
               {
-                "ref": 142
+                "ref": 141
               },
               {
                 "ref": 852
@@ -37625,7 +37625,7 @@
       "name": "GF Hideout 4 Torches Jail Gerudo Key",
       "unprovable": false,
       "when": {
-        "ref": 248
+        "ref": 247
       }
     },
     {
@@ -38125,7 +38125,7 @@
           {
             "from": "death-mountain-trail-room-02g-child",
             "rule": {
-              "ref": 606
+              "ref": 605
             }
           }
         ]
@@ -38142,7 +38142,7 @@
         {
           "from": "death-mountain-trail-room-02g-child",
           "rule": {
-            "ref": 606
+            "ref": 605
           },
           "to": "dodongos-cavern-child"
         }
@@ -38504,7 +38504,7 @@
           {
             "from": "gerudo-fortress-adult",
             "rule": {
-              "ref": 308
+              "ref": 305
             }
           }
         ]
@@ -38514,7 +38514,7 @@
         {
           "from": "gerudo-fortress-adult",
           "rule": {
-            "ref": 308
+            "ref": 305
           },
           "to": "gerudo-training-ground-adult"
         }
@@ -39377,7 +39377,7 @@
           {
             "from": "hyrule-field-adult",
             "rule": {
-              "ref": 250
+              "ref": 249
             }
           }
         ],
@@ -39393,7 +39393,7 @@
         {
           "from": "hyrule-field-adult",
           "rule": {
-            "ref": 250
+            "ref": 249
           },
           "to": "water-temple-adult"
         }
@@ -39794,7 +39794,7 @@
           {
             "from": "kakariko-village-child",
             "rule": {
-              "ref": 96
+              "ref": 95
             }
           }
         ]
@@ -39814,7 +39814,7 @@
         {
           "from": "kakariko-village-child",
           "rule": {
-            "ref": 96
+            "ref": 95
           },
           "to": "death-mountain-trail-room-02e-child"
         }
@@ -40344,7 +40344,7 @@
           {
             "from": "market-adult",
             "rule": {
-              "ref": 614
+              "ref": 613
             }
           }
         ],
@@ -40360,7 +40360,7 @@
         {
           "from": "market-adult",
           "rule": {
-            "ref": 614
+            "ref": 613
           },
           "to": "ganons-castle-adult"
         },
@@ -41448,7 +41448,7 @@
         {
           "place": "phantom-ganon-room-adult",
           "rule": {
-            "ref": 142
+            "ref": 141
           }
         }
       ],
@@ -41566,7 +41566,7 @@
                 ]
               },
               {
-                "ref": 144
+                "ref": 143
               },
               {
                 "ref": 156
@@ -41636,7 +41636,7 @@
                   {
                     "all": [
                       {
-                        "ref": 97
+                        "ref": 96
                       },
                       {
                         "ref": 541
@@ -42393,7 +42393,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -42710,7 +42710,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -42923,7 +42923,7 @@
         {
           "place": "gerudo-training-ground-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -42981,7 +42981,7 @@
         {
           "place": "gerudo-training-ground-room-03-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -43011,7 +43011,7 @@
                 ]
               },
               {
-                "ref": 422
+                "ref": 421
               }
             ]
           }
@@ -43071,7 +43071,7 @@
         {
           "place": "gerudo-training-ground-room-10-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -43173,7 +43173,7 @@
           "rule": {
             "all": [
               {
-                "ref": 422
+                "ref": 421
               },
               {
                 "ref": 910
@@ -43533,7 +43533,7 @@
                 "ref": 30
               },
               {
-                "ref": 590
+                "ref": 589
               },
               {
                 "ref": 801
@@ -43697,7 +43697,7 @@
           "rule": {
             "any": [
               {
-                "ref": 543
+                "ref": 542
               },
               {
                 "all": [
@@ -43804,7 +43804,7 @@
                 "ref": 541
               },
               {
-                "ref": 668
+                "ref": 667
               }
             ]
           }
@@ -43822,7 +43822,7 @@
                 "ref": 541
               },
               {
-                "ref": 668
+                "ref": 667
               }
             ]
           }
@@ -44103,7 +44103,7 @@
         {
           "place": "deku-tree-room-05-adult",
           "rule": {
-            "ref": 422
+            "ref": 421
           }
         }
       ],
@@ -44179,7 +44179,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -44201,7 +44201,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -44605,6 +44605,21 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": {
+            "count": 1,
+            "items": [
+              "Fairy Ocarina",
+              "Ocarina of Time"
+            ]
+          }
+        }
+      ],
+      "name": "Recorded the Scarecrow's Song"
+    },
+    {
+      "at": [
+        {
           "place": "desert-colossus-adult",
           "rule": true
         }
@@ -44676,21 +44691,6 @@
       "when": {
         "setting": "songs=off"
       }
-    },
-    {
-      "at": [
-        {
-          "place": "hyrule-field-adult",
-          "rule": {
-            "count": 1,
-            "items": [
-              "Fairy Ocarina",
-              "Ocarina of Time"
-            ]
-          }
-        }
-      ],
-      "name": "Scarecrow's Song"
     },
     {
       "at": [
@@ -44767,10 +44767,10 @@
                     ]
                   },
                   {
-                    "ref": 139
+                    "ref": 138
                   },
                   {
-                    "ref": 147
+                    "ref": 146
                   }
                 ]
               }
@@ -44954,7 +44954,7 @@
                 ]
               },
               {
-                "ref": 152
+                "ref": 151
               },
               {
                 "ref": 165
@@ -45368,7 +45368,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -46209,7 +46209,7 @@
           "rule": {
             "any": [
               {
-                "ref": 422
+                "ref": 421
               },
               {
                 "ref": 418
@@ -46409,7 +46409,7 @@
                 "ref": 522
               },
               {
-                "ref": 590
+                "ref": 589
               },
               {
                 "ref": 413
@@ -46431,7 +46431,7 @@
                 "ref": 571
               },
               {
-                "ref": 422
+                "ref": 421
               },
               {
                 "ref": 742
@@ -46830,7 +46830,7 @@
         {
           "place": "shadow-temple-room-06-adult",
           "rule": {
-            "ref": 424
+            "ref": 423
           }
         }
       ],
@@ -47231,7 +47231,7 @@
         {
           "place": "water-temple-room-03-adult",
           "rule": {
-            "ref": 303
+            "ref": 300
           }
         }
       ],
@@ -47730,7 +47730,7 @@
         {
           "place": "water-temple-room-20-adult",
           "rule": {
-            "ref": 298
+            "ref": 297
           }
         }
       ],
@@ -47923,6 +47923,31 @@
         }
       ],
       "name": "vanilla-5350594583391365806"
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "all": [
+              {
+                "count": 1,
+                "items": [
+                  "Fairy Ocarina",
+                  "Ocarina of Time"
+                ]
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Recorded the Scarecrow's Song"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "name": "vanilla-5561091072153798601"
     },
     {
       "at": [
@@ -48179,7 +48204,7 @@
         {
           "place": "deku-tree-room-03-child",
           "rule": {
-            "ref": 257
+            "ref": 256
           }
         },
         {
@@ -48199,7 +48224,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 590
+            "ref": 589
           }
         }
       ],
@@ -48286,21 +48311,21 @@
     {
       "from": "anywhere-adult",
       "rule": {
-        "ref": 97
+        "ref": 96
       },
       "to": "desert-colossus-adult"
     },
     {
       "from": "anywhere-adult",
       "rule": {
-        "ref": 120
+        "ref": 119
       },
       "to": "graveyard-room-01ab-adult"
     },
     {
       "from": "anywhere-adult",
       "rule": {
-        "ref": 98
+        "ref": 97
       },
       "to": "hyrule-field-adult"
     },
@@ -48328,21 +48353,21 @@
     {
       "from": "anywhere-child",
       "rule": {
-        "ref": 97
+        "ref": 96
       },
       "to": "desert-colossus-child"
     },
     {
       "from": "anywhere-child",
       "rule": {
-        "ref": 120
+        "ref": 119
       },
       "to": "graveyard-room-02y-child"
     },
     {
       "from": "anywhere-child",
       "rule": {
-        "ref": 98
+        "ref": 97
       },
       "to": "hyrule-field-child"
     },
@@ -48462,7 +48487,7 @@
           {
             "all": [
               {
-                "ref": 119
+                "ref": 118
               },
               {
                 "ref": 541
@@ -48818,7 +48843,7 @@
     {
       "from": "death-mountain-crater-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-crater-room-02e-child"
     },
@@ -49026,7 +49051,7 @@
     {
       "from": "death-mountain-crater-room-01b-adult",
       "rule": {
-        "ref": 683
+        "ref": 685
       },
       "to": "death-mountain-crater-room-01f-adult"
     },
@@ -49178,7 +49203,7 @@
     {
       "from": "death-mountain-crater-room-01f-adult",
       "rule": {
-        "ref": 585
+        "ref": 606
       },
       "to": "death-mountain-crater-room-01e-adult"
     },
@@ -49487,7 +49512,7 @@
             ]
           },
           {
-            "ref": 258
+            "ref": 257
           }
         ]
       },
@@ -49565,7 +49590,7 @@
     {
       "from": "death-mountain-crater-room-02b-child",
       "rule": {
-        "ref": 257
+        "ref": 256
       },
       "to": "death-mountain-crater-room-02g-child"
     },
@@ -49579,7 +49604,7 @@
     {
       "from": "death-mountain-crater-room-02b-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "death-mountain-crater-room-02u-child"
     },
@@ -49598,7 +49623,7 @@
     {
       "from": "death-mountain-crater-room-02d-child",
       "rule": {
-        "ref": 257
+        "ref": 256
       },
       "to": "death-mountain-crater-room-02j-child"
     },
@@ -49660,7 +49685,7 @@
     {
       "from": "death-mountain-crater-room-02j-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "death-mountain-crater-room-02p-child"
     },
@@ -49710,7 +49735,7 @@
     {
       "from": "death-mountain-crater-room-02p-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "death-mountain-crater-room-02j-child"
     },
@@ -49763,7 +49788,7 @@
             "ref": 16
           },
           {
-            "ref": 258
+            "ref": 257
           }
         ]
       },
@@ -49772,7 +49797,7 @@
     {
       "from": "death-mountain-crater-room-02u-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "death-mountain-crater-room-02b-child"
     },
@@ -49868,7 +49893,7 @@
     {
       "from": "death-mountain-trail-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02ae-child"
     },
@@ -50588,7 +50613,7 @@
     {
       "from": "death-mountain-trail-room-02ad-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02u-child"
     },
@@ -50600,14 +50625,14 @@
     {
       "from": "death-mountain-trail-room-02ae-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-child"
     },
     {
       "from": "death-mountain-trail-room-02ae-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02n-child"
     },
@@ -50691,14 +50716,14 @@
     {
       "from": "death-mountain-trail-room-02ak-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02i-child"
     },
     {
       "from": "death-mountain-trail-room-02ak-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02m-child"
     },
@@ -50729,7 +50754,7 @@
     {
       "from": "death-mountain-trail-room-02am-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02e-child"
     },
@@ -50815,10 +50840,10 @@
       "rule": {
         "all": [
           {
-            "ref": 590
+            "ref": 589
           },
           {
-            "ref": 257
+            "ref": 256
           }
         ]
       },
@@ -50834,7 +50859,7 @@
     {
       "from": "death-mountain-trail-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02j-child"
     },
@@ -50848,7 +50873,7 @@
     {
       "from": "death-mountain-trail-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02u-child"
     },
@@ -50874,7 +50899,7 @@
     {
       "from": "death-mountain-trail-room-02e-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02am-child"
     },
@@ -50925,7 +50950,7 @@
     {
       "from": "death-mountain-trail-room-02i-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02ak-child"
     },
@@ -50937,7 +50962,7 @@
     {
       "from": "death-mountain-trail-room-02i-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02v-child"
     },
@@ -50954,14 +50979,14 @@
     {
       "from": "death-mountain-trail-room-02j-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02t-child"
     },
     {
       "from": "death-mountain-trail-room-02j-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02v-child"
     },
@@ -51022,7 +51047,7 @@
     {
       "from": "death-mountain-trail-room-02n-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02ae-child"
     },
@@ -51046,7 +51071,7 @@
     {
       "from": "death-mountain-trail-room-02t-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02j-child"
     },
@@ -51058,14 +51083,14 @@
     {
       "from": "death-mountain-trail-room-02u-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02ad-child"
     },
     {
       "from": "death-mountain-trail-room-02u-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02c-child"
     },
@@ -51084,7 +51109,7 @@
     {
       "from": "death-mountain-trail-room-02v-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "death-mountain-trail-room-02j-child"
     },
@@ -51145,7 +51170,7 @@
       "rule": {
         "any": [
           {
-            "ref": 422
+            "ref": 421
           },
           {
             "count": 1,
@@ -51172,7 +51197,7 @@
           {
             "all": [
               {
-                "ref": 119
+                "ref": 118
               },
               {
                 "ref": 742
@@ -51180,7 +51205,7 @@
             ]
           },
           {
-            "ref": 119
+            "ref": 118
           }
         ]
       },
@@ -51225,7 +51250,7 @@
           {
             "all": [
               {
-                "ref": 119
+                "ref": 118
               },
               {
                 "ref": 745
@@ -51233,7 +51258,7 @@
             ]
           },
           {
-            "ref": 119
+            "ref": 118
           }
         ]
       },
@@ -51567,7 +51592,7 @@
     {
       "from": "deku-tree-room-07-adult",
       "rule": {
-        "ref": 353
+        "ref": 352
       },
       "to": "deku-tree-room-08-adult"
     },
@@ -51589,7 +51614,7 @@
     {
       "from": "deku-tree-room-07-child",
       "rule": {
-        "ref": 353
+        "ref": 352
       },
       "to": "deku-tree-room-08-child"
     },
@@ -51785,7 +51810,7 @@
     {
       "from": "desert-colossus-adult",
       "rule": {
-        "ref": 599
+        "ref": 598
       },
       "to": "desert-colossus-room-01i-adult"
     },
@@ -53027,7 +53052,7 @@
     {
       "from": "dodongos-cavern-room-07-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "dodongos-cavern-room-06-child"
     },
@@ -53267,7 +53292,7 @@
     {
       "from": "dodongos-cavern-room-10b-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "dodongos-cavern-room-10-child"
     },
@@ -53442,10 +53467,10 @@
       "rule": {
         "any": [
           {
-            "ref": 251
+            "ref": 250
           },
           {
-            "ref": 251
+            "ref": 250
           }
         ]
       },
@@ -53856,7 +53881,7 @@
     {
       "from": "dodongos-cavern-room-18-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "dodongos-cavern-room-01b-child"
     },
@@ -53956,7 +53981,7 @@
     {
       "from": "dodongos-cavern-room-20-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "dodongos-cavern-room-19-child"
     },
@@ -54000,7 +54025,7 @@
     {
       "from": "dodongos-cavern-room-21-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "dodongos-cavern-room-22-child"
     },
@@ -54062,7 +54087,7 @@
             "ref": 18
           },
           {
-            "ref": 254
+            "ref": 253
           }
         ]
       },
@@ -54313,10 +54338,10 @@
       "rule": {
         "any": [
           {
-            "ref": 247
+            "ref": 258
           },
           {
-            "ref": 299
+            "ref": 309
           }
         ]
       },
@@ -54452,7 +54477,7 @@
             "ref": 18
           },
           {
-            "ref": 254
+            "ref": 253
           },
           {
             "all": [
@@ -54962,10 +54987,10 @@
             ]
           },
           {
-            "ref": 119
+            "ref": 118
           },
           {
-            "ref": 119
+            "ref": 118
           }
         ]
       },
@@ -55373,14 +55398,14 @@
     {
       "from": "forest-temple-room-14c-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "forest-temple-room-02-adult"
     },
     {
       "from": "forest-temple-room-14c-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "forest-temple-room-14-adult"
     },
@@ -55651,7 +55676,7 @@
     {
       "from": "forest-temple-room-24-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "forest-temple-room-14-adult"
     },
@@ -56207,7 +56232,7 @@
                 "ref": 14
               },
               {
-                "ref": 247
+                "ref": 258
               }
             ]
           }
@@ -56840,7 +56865,7 @@
     {
       "from": "gerudo-fortress-room-01x-adult",
       "rule": {
-        "ref": 299
+        "ref": 309
       },
       "to": "gerudo-fortress-room-01g-adult"
     },
@@ -57071,7 +57096,7 @@
                 ]
               },
               {
-                "ref": 247
+                "ref": 258
               },
               {
                 "ref": 18
@@ -57121,7 +57146,7 @@
     {
       "from": "gerudo-training-ground-room-04-adult",
       "rule": {
-        "ref": 247
+        "ref": 258
       },
       "to": "gerudo-training-ground-room-04b-adult"
     },
@@ -57479,10 +57504,10 @@
       "rule": {
         "any": [
           {
-            "ref": 249
+            "ref": 248
           },
           {
-            "ref": 249
+            "ref": 248
           }
         ]
       },
@@ -57574,7 +57599,7 @@
     {
       "from": "gerudo-valley-adult",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-adult"
     },
@@ -57711,7 +57736,7 @@
     {
       "from": "gerudo-valley-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "gerudo-valley-room-02c-child"
     },
@@ -57751,7 +57776,7 @@
     {
       "from": "gerudo-valley-room-01-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "gerudo-valley-room-01c-adult"
     },
@@ -58270,7 +58295,7 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-adult"
     },
@@ -58440,7 +58465,7 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 606
+        "ref": 605
       },
       "to": "goron-city-room-01b-adult"
     },
@@ -58499,7 +58524,7 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 601
+        "ref": 600
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -58518,7 +58543,7 @@
     {
       "from": "goron-city-room-01-adult",
       "rule": {
-        "ref": 600
+        "ref": 599
       },
       "to": "goron-city-room-01j-adult"
     },
@@ -58591,7 +58616,7 @@
     {
       "from": "goron-city-room-01aa-adult",
       "rule": {
-        "ref": 136
+        "ref": 135
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -58799,7 +58824,7 @@
     {
       "from": "goron-city-room-01al-adult",
       "rule": {
-        "ref": 136
+        "ref": 135
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59371,14 +59396,14 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 601
+        "ref": 600
       },
       "to": "goron-city-room-01-adult"
     },
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 136
+        "ref": 135
       },
       "to": "goron-city-room-01aa-adult"
     },
@@ -59424,7 +59449,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 136
+        "ref": 135
       },
       "to": "goron-city-room-01al-adult"
     },
@@ -59530,7 +59555,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 137
+        "ref": 136
       },
       "to": "goron-city-room-01br-adult"
     },
@@ -59591,7 +59616,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 602
+        "ref": 601
       },
       "to": "goron-city-room-01n-adult"
     },
@@ -59630,7 +59655,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 137
+        "ref": 136
       },
       "to": "goron-city-room-01x-adult"
     },
@@ -59653,7 +59678,7 @@
     {
       "from": "goron-city-room-01br-adult",
       "rule": {
-        "ref": 137
+        "ref": 136
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59810,7 +59835,7 @@
     {
       "from": "goron-city-room-01j-adult",
       "rule": {
-        "ref": 600
+        "ref": 599
       },
       "to": "goron-city-room-01-adult"
     },
@@ -59912,7 +59937,7 @@
     {
       "from": "goron-city-room-01n-adult",
       "rule": {
-        "ref": 602
+        "ref": 601
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -60178,7 +60203,7 @@
     {
       "from": "goron-city-room-01x-adult",
       "rule": {
-        "ref": 137
+        "ref": 136
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -60266,14 +60291,14 @@
     {
       "from": "goron-city-room-02ab-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02c-child"
     },
     {
       "from": "goron-city-room-02ab-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02n-child"
     },
@@ -60336,21 +60361,21 @@
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ai-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ao-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ar-child"
     },
@@ -60364,7 +60389,7 @@
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02av-child"
     },
@@ -60378,28 +60403,28 @@
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02az-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02bb-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02bc-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02bd-child"
     },
@@ -60462,7 +60487,7 @@
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02u-child"
     },
@@ -60483,14 +60508,14 @@
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02x-child"
     },
     {
       "from": "goron-city-room-02af-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02y-child"
     },
@@ -60514,7 +60539,7 @@
     {
       "from": "goron-city-room-02ah-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ak-child"
     },
@@ -60534,14 +60559,14 @@
     {
       "from": "goron-city-room-02ah-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02c-child"
     },
     {
       "from": "goron-city-room-02ah-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02f-child"
     },
@@ -60553,7 +60578,7 @@
     {
       "from": "goron-city-room-02ai-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60577,7 +60602,7 @@
     {
       "from": "goron-city-room-02ak-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ah-child"
     },
@@ -60632,7 +60657,7 @@
     {
       "from": "goron-city-room-02ao-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60644,7 +60669,7 @@
     {
       "from": "goron-city-room-02ap-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02aq-child"
     },
@@ -60656,28 +60681,28 @@
     {
       "from": "goron-city-room-02aq-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ap-child"
     },
     {
       "from": "goron-city-room-02aq-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02as-child"
     },
     {
       "from": "goron-city-room-02aq-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ax-child"
     },
     {
       "from": "goron-city-room-02aq-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02c-child"
     },
@@ -60696,7 +60721,7 @@
     {
       "from": "goron-city-room-02ar-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60708,14 +60733,14 @@
     {
       "from": "goron-city-room-02as-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02aq-child"
     },
     {
       "from": "goron-city-room-02as-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02d-child"
     },
@@ -60770,14 +60795,14 @@
     {
       "from": "goron-city-room-02av-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
     {
       "from": "goron-city-room-02av-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02r-child"
     },
@@ -60794,7 +60819,7 @@
     {
       "from": "goron-city-room-02ax-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02aq-child"
     },
@@ -60818,7 +60843,7 @@
     {
       "from": "goron-city-room-02az-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60840,7 +60865,7 @@
     {
       "from": "goron-city-room-02bb-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60852,7 +60877,7 @@
     {
       "from": "goron-city-room-02bc-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60864,7 +60889,7 @@
     {
       "from": "goron-city-room-02bd-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -60888,7 +60913,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-child"
     },
@@ -60912,7 +60937,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ab-child"
     },
@@ -60939,7 +60964,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ah-child"
     },
@@ -60979,7 +61004,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02aq-child"
     },
@@ -61053,7 +61078,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02z-child"
     },
@@ -61072,7 +61097,7 @@
     {
       "from": "goron-city-room-02d-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02as-child"
     },
@@ -61096,7 +61121,7 @@
     {
       "from": "goron-city-room-02e-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02y-child"
     },
@@ -61108,7 +61133,7 @@
     {
       "from": "goron-city-room-02f-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ah-child"
     },
@@ -61120,7 +61145,7 @@
     {
       "from": "goron-city-room-02g-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02s-child"
     },
@@ -61177,7 +61202,7 @@
     {
       "from": "goron-city-room-02l-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "goron-city-room-02p-child"
     },
@@ -61208,7 +61233,7 @@
     {
       "from": "goron-city-room-02n-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02ab-child"
     },
@@ -61222,7 +61247,7 @@
     {
       "from": "goron-city-room-02n-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02z-child"
     },
@@ -61260,7 +61285,7 @@
     {
       "from": "goron-city-room-02p-child",
       "rule": {
-        "ref": 255
+        "ref": 254
       },
       "to": "goron-city-room-02l-child"
     },
@@ -61274,7 +61299,7 @@
     {
       "from": "goron-city-room-02p-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02w-child"
     },
@@ -61293,7 +61318,7 @@
     {
       "from": "goron-city-room-02r-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02av-child"
     },
@@ -61312,14 +61337,14 @@
     {
       "from": "goron-city-room-02s-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02c-child"
     },
     {
       "from": "goron-city-room-02s-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02g-child"
     },
@@ -61343,7 +61368,7 @@
     {
       "from": "goron-city-room-02u-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -61381,7 +61406,7 @@
     {
       "from": "goron-city-room-02w-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02p-child"
     },
@@ -61393,7 +61418,7 @@
     {
       "from": "goron-city-room-02x-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
@@ -61405,14 +61430,14 @@
     {
       "from": "goron-city-room-02y-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02af-child"
     },
     {
       "from": "goron-city-room-02y-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02e-child"
     },
@@ -61424,14 +61449,14 @@
     {
       "from": "goron-city-room-02z-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02c-child"
     },
     {
       "from": "goron-city-room-02z-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "goron-city-room-02n-child"
     },
@@ -61616,7 +61641,7 @@
     {
       "from": "graveyard-child",
       "rule": {
-        "ref": 685
+        "ref": 684
       },
       "to": "graveyard-room-02ae-child"
     },
@@ -61697,7 +61722,7 @@
     {
       "from": "graveyard-child",
       "rule": {
-        "ref": 685
+        "ref": 684
       },
       "to": "graveyard-room-02z-child"
     },
@@ -62066,7 +62091,7 @@
     {
       "from": "graveyard-room-01c-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "graveyard-room-01q-adult"
     },
@@ -62229,7 +62254,7 @@
     {
       "from": "graveyard-room-02ae-child",
       "rule": {
-        "ref": 685
+        "ref": 684
       },
       "to": "graveyard-child"
     },
@@ -62260,7 +62285,7 @@
     {
       "from": "graveyard-room-02ag-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "graveyard-room-02h-child"
     },
@@ -62462,7 +62487,7 @@
     {
       "from": "graveyard-room-02h-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "graveyard-room-02ag-child"
     },
@@ -62506,7 +62531,7 @@
     {
       "from": "graveyard-room-02z-child",
       "rule": {
-        "ref": 685
+        "ref": 684
       },
       "to": "graveyard-child"
     },
@@ -62716,7 +62741,7 @@
     {
       "from": "hyrule-castle-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-castle-room-01z-child"
     },
@@ -62728,7 +62753,7 @@
     {
       "from": "hyrule-castle-room-01-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-castle-room-01c-child"
     },
@@ -62760,7 +62785,7 @@
     {
       "from": "hyrule-castle-room-01d-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-castle-room-01w-child"
     },
@@ -62808,7 +62833,7 @@
     {
       "from": "hyrule-castle-room-01g-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-castle-room-01j-child"
     },
@@ -62859,7 +62884,7 @@
     {
       "from": "hyrule-castle-room-01j-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-castle-room-01g-child"
     },
@@ -62994,7 +63019,7 @@
     {
       "from": "hyrule-castle-room-01w-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-castle-room-01d-child"
     },
@@ -63051,7 +63076,7 @@
     {
       "from": "hyrule-castle-room-01z-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-castle-child"
     },
@@ -63117,10 +63142,10 @@
       "rule": {
         "any": [
           {
-            "ref": 247
+            "ref": 258
           },
           {
-            "ref": 299
+            "ref": 309
           },
           {
             "count": 1,
@@ -63316,7 +63341,7 @@
     {
       "from": "hyrule-field-adult",
       "rule": {
-        "ref": 585
+        "ref": 606
       },
       "to": "hyrule-field-room-01ci-adult"
     },
@@ -63325,7 +63350,7 @@
       "rule": {
         "all": [
           {
-            "ref": 119
+            "ref": 118
           },
           {
             "count": 1,
@@ -63523,7 +63548,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02am-child"
     },
@@ -63555,14 +63580,14 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02av-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02ax-child"
     },
@@ -63574,7 +63599,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02az-child"
     },
@@ -63608,21 +63633,21 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bi-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bk-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bl-child"
     },
@@ -63634,21 +63659,21 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bn-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bo-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bp-child"
     },
@@ -63660,7 +63685,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bs-child"
     },
@@ -63672,7 +63697,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 257
+        "ref": 256
       },
       "to": "hyrule-field-room-02bu-child"
     },
@@ -63723,7 +63748,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02cg-child"
     },
@@ -63737,7 +63762,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02ci-child"
     },
@@ -63878,7 +63903,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02j-child"
     },
@@ -64363,7 +64388,7 @@
     {
       "from": "hyrule-field-room-01cg-adult",
       "rule": {
-        "ref": 299
+        "ref": 309
       },
       "to": "hyrule-field-room-01al-adult"
     },
@@ -64586,7 +64611,7 @@
     {
       "from": "hyrule-field-room-01cx-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-adult"
     },
@@ -64801,14 +64826,14 @@
     {
       "from": "hyrule-field-room-02am-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02am-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02az-child"
     },
@@ -64820,7 +64845,7 @@
     {
       "from": "hyrule-field-room-02am-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02cg-child"
     },
@@ -64881,7 +64906,7 @@
     {
       "from": "hyrule-field-room-02au-child",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-child"
     },
@@ -64905,7 +64930,7 @@
     {
       "from": "hyrule-field-room-02av-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02j-child"
     },
@@ -64929,14 +64954,14 @@
     {
       "from": "hyrule-field-room-02ax-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02ax-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02ad-child"
     },
@@ -64958,21 +64983,21 @@
     {
       "from": "hyrule-field-room-02az-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02az-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02am-child"
     },
     {
       "from": "hyrule-field-room-02az-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02cg-child"
     },
@@ -65029,7 +65054,7 @@
     {
       "from": "hyrule-field-room-02bi-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
@@ -65041,14 +65066,14 @@
     {
       "from": "hyrule-field-room-02bk-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02bk-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02an-child"
     },
@@ -65060,14 +65085,14 @@
     {
       "from": "hyrule-field-room-02bl-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02bl-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02af-child"
     },
@@ -65084,14 +65109,14 @@
     {
       "from": "hyrule-field-room-02bn-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02bn-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02ac-child"
     },
@@ -65103,14 +65128,14 @@
     {
       "from": "hyrule-field-room-02bo-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02bo-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02bg-child"
     },
@@ -65122,14 +65147,14 @@
     {
       "from": "hyrule-field-room-02bp-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02bp-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02cf-child"
     },
@@ -65156,7 +65181,7 @@
     {
       "from": "hyrule-field-room-02bs-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
@@ -65285,21 +65310,21 @@
     {
       "from": "hyrule-field-room-02cg-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02am-child"
     },
     {
       "from": "hyrule-field-room-02cg-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02az-child"
     },
     {
       "from": "hyrule-field-room-02cg-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02j-child"
     },
@@ -65330,14 +65355,14 @@
     {
       "from": "hyrule-field-room-02ci-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-child"
     },
     {
       "from": "hyrule-field-room-02ci-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "hyrule-field-room-02s-child"
     },
@@ -65730,14 +65755,14 @@
     {
       "from": "hyrule-field-room-02j-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02av-child"
     },
     {
       "from": "hyrule-field-room-02j-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "hyrule-field-room-02cg-child"
     },
@@ -66256,7 +66281,7 @@
     {
       "from": "inside-ganons-castle-room-01-adult",
       "rule": {
-        "ref": 254
+        "ref": 253
       },
       "to": "inside-ganons-castle-room-10-adult"
     },
@@ -66994,7 +67019,7 @@
       "rule": {
         "any": [
           {
-            "ref": 119
+            "ref": 118
           },
           {
             "count": 1,
@@ -67102,7 +67127,7 @@
     {
       "from": "jabu-jabu-room-04-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "jabu-jabu-room-13-child"
     },
@@ -67129,7 +67154,7 @@
     {
       "from": "jabu-jabu-room-05-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "jabu-jabu-room-14-child"
     },
@@ -67445,7 +67470,7 @@
     {
       "from": "jabu-jabu-room-17-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "jabu-jabu-room-18-child"
     },
@@ -67487,7 +67512,7 @@
     {
       "from": "kakariko-village-adult",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-adult"
     },
@@ -67583,14 +67608,14 @@
     {
       "from": "kakariko-village-child",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-child"
     },
     {
       "from": "kakariko-village-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "kakariko-village-room-03ab-child"
     },
@@ -67873,14 +67898,14 @@
     {
       "from": "kakariko-village-room-03ab-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "kakariko-village-child"
     },
     {
       "from": "kakariko-village-room-03ab-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "kakariko-village-room-03k-child"
     },
@@ -68324,7 +68349,7 @@
     {
       "from": "kokiri-forest-room-01g-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "kokiri-forest-adult"
     },
@@ -68823,7 +68848,7 @@
     {
       "from": "kokiri-forest-room-02n-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "kokiri-forest-room-02c-child"
     },
@@ -69060,7 +69085,7 @@
     {
       "from": "lost-woods-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "lost-woods-room-01n-adult"
     },
@@ -69096,13 +69121,13 @@
       "rule": {
         "any": [
           {
-            "ref": 590
+            "ref": 589
           },
           {
-            "ref": 590
+            "ref": 589
           },
           {
-            "ref": 590
+            "ref": 589
           }
         ]
       },
@@ -69111,7 +69136,7 @@
     {
       "from": "lost-woods-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "lost-woods-room-02n-child"
     },
@@ -69206,7 +69231,7 @@
     {
       "from": "lost-woods-room-02d-child",
       "rule": {
-        "ref": 257
+        "ref": 256
       },
       "to": "lost-woods-child"
     },
@@ -69245,14 +69270,14 @@
     {
       "from": "lost-woods-room-02n-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "lost-woods-child"
     },
     {
       "from": "lost-woods-room-02n-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "lost-woods-room-02h-child"
     },
@@ -69264,14 +69289,14 @@
     {
       "from": "lost-woods-room-02o-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "lost-woods-child"
     },
     {
       "from": "lost-woods-room-02o-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "lost-woods-room-02i-child"
     },
@@ -69308,7 +69333,7 @@
     {
       "from": "market-child",
       "rule": {
-        "ref": 149
+        "ref": 148
       },
       "to": "boss-rush-rest-room-child"
     },
@@ -69350,7 +69375,7 @@
     {
       "from": "market-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "market-room-02e-child"
     },
@@ -69362,7 +69387,7 @@
     {
       "from": "market-room-01d-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "market-adult"
     },
@@ -69550,7 +69575,7 @@
     {
       "from": "sacred-forest-meadow-adult",
       "rule": {
-        "ref": 299
+        "ref": 309
       },
       "to": "sacred-forest-meadow-room-01h-adult"
     },
@@ -69673,7 +69698,7 @@
     {
       "from": "sacred-forest-meadow-room-01b-adult",
       "rule": {
-        "ref": 299
+        "ref": 309
       },
       "to": "sacred-forest-meadow-room-01h-adult"
     },
@@ -69709,7 +69734,7 @@
     {
       "from": "sacred-forest-meadow-room-01c-adult",
       "rule": {
-        "ref": 315
+        "ref": 314
       },
       "to": "sacred-forest-meadow-room-01z-adult"
     },
@@ -69773,7 +69798,7 @@
     {
       "from": "sacred-forest-meadow-room-01j-adult",
       "rule": {
-        "ref": 315
+        "ref": 314
       },
       "to": "sacred-forest-meadow-room-01y-adult"
     },
@@ -69828,7 +69853,7 @@
     {
       "from": "sacred-forest-meadow-room-01m-adult",
       "rule": {
-        "ref": 683
+        "ref": 685
       },
       "to": "sacred-forest-meadow-room-01h-adult"
     },
@@ -69921,7 +69946,7 @@
     {
       "from": "sacred-forest-meadow-room-01y-adult",
       "rule": {
-        "ref": 315
+        "ref": 314
       },
       "to": "sacred-forest-meadow-room-01j-adult"
     },
@@ -69940,14 +69965,14 @@
     {
       "from": "sacred-forest-meadow-room-01z-adult",
       "rule": {
-        "ref": 315
+        "ref": 314
       },
       "to": "sacred-forest-meadow-room-01c-adult"
     },
     {
       "from": "sacred-forest-meadow-room-01z-adult",
       "rule": {
-        "ref": 315
+        "ref": 314
       },
       "to": "sacred-forest-meadow-room-01j-adult"
     },
@@ -70025,7 +70050,7 @@
     {
       "from": "sacred-forest-meadow-room-02c-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "sacred-forest-meadow-room-02q-child"
     },
@@ -70101,14 +70126,14 @@
     {
       "from": "sacred-forest-meadow-room-02q-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "sacred-forest-meadow-room-02c-child"
     },
     {
       "from": "sacred-forest-meadow-room-02q-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "sacred-forest-meadow-room-02d-child"
     },
@@ -72827,14 +72852,14 @@
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-02-adult"
     },
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-03-adult"
     },
@@ -72843,10 +72868,10 @@
       "rule": {
         "any": [
           {
-            "ref": 666
+            "ref": 665
           },
           {
-            "ref": 666
+            "ref": 665
           }
         ]
       },
@@ -72855,7 +72880,7 @@
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-06-adult"
     },
@@ -72905,7 +72930,7 @@
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-12-adult"
     },
@@ -72917,7 +72942,7 @@
     {
       "from": "water-temple-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-20-adult"
     },
@@ -73009,14 +73034,14 @@
     {
       "from": "water-temple-room-06-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-07-adult"
     },
     {
       "from": "water-temple-room-06-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-11-adult"
     },
@@ -73038,14 +73063,14 @@
     {
       "from": "water-temple-room-07-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-06-adult"
     },
     {
       "from": "water-temple-room-07-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-11-adult"
     },
@@ -73054,7 +73079,7 @@
       "rule": {
         "all": [
           {
-            "ref": 119
+            "ref": 118
           },
           {
             "count": 1,
@@ -73104,21 +73129,21 @@
     {
       "from": "water-temple-room-11-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-06-adult"
     },
     {
       "from": "water-temple-room-11-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-07-adult"
     },
     {
       "from": "water-temple-room-11-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-22-adult"
     },
@@ -73194,7 +73219,7 @@
                 ]
               },
               {
-                "ref": 605
+                "ref": 604
               }
             ]
           },
@@ -73246,7 +73271,7 @@
     {
       "from": "water-temple-room-17-adult",
       "rule": {
-        "ref": 666
+        "ref": 665
       },
       "to": "water-temple-room-25-adult"
     },
@@ -73318,7 +73343,7 @@
             "ref": 14
           },
           {
-            "ref": 119
+            "ref": 118
           },
           {
             "count": 1,
@@ -73345,7 +73370,7 @@
             "ref": 14
           },
           {
-            "ref": 119
+            "ref": 118
           }
         ]
       },
@@ -73354,7 +73379,7 @@
     {
       "from": "water-temple-room-22-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-11-adult"
     },
@@ -73459,7 +73484,7 @@
     {
       "from": "water-temple-room-24-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "water-temple-room-12-adult"
     },
@@ -73558,7 +73583,7 @@
     {
       "from": "zora-domain-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-domain-room-03d-child"
     },
@@ -73643,14 +73668,14 @@
     {
       "from": "zora-domain-room-03d-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-domain-child"
     },
     {
       "from": "zora-domain-room-03d-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-domain-room-03c-child"
     },
@@ -73682,21 +73707,21 @@
     {
       "from": "zora-fountain-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-02h-child"
     },
     {
       "from": "zora-fountain-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-02j-child"
     },
     {
       "from": "zora-fountain-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-fountain-room-02t-child"
     },
@@ -73729,7 +73754,7 @@
     {
       "from": "zora-fountain-room-01d-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-01p-adult"
     },
@@ -73789,14 +73814,14 @@
     {
       "from": "zora-fountain-room-01e-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-01m-adult"
     },
     {
       "from": "zora-fountain-room-01e-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-01o-adult"
     },
@@ -73878,7 +73903,7 @@
     {
       "from": "zora-fountain-room-01m-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-room-01e-adult"
     },
@@ -73999,7 +74024,7 @@
     {
       "from": "zora-fountain-room-02h-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-child"
     },
@@ -74018,7 +74043,7 @@
     {
       "from": "zora-fountain-room-02i-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-fountain-room-02t-child"
     },
@@ -74030,7 +74055,7 @@
     {
       "from": "zora-fountain-room-02j-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-fountain-child"
     },
@@ -74047,14 +74072,14 @@
     {
       "from": "zora-fountain-room-02t-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-fountain-child"
     },
     {
       "from": "zora-fountain-room-02t-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-fountain-room-02i-child"
     },
@@ -74097,7 +74122,7 @@
     {
       "from": "zora-river-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-river-room-02d-child"
     },
@@ -74162,7 +74187,7 @@
     {
       "from": "zora-river-room-01af-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-01p-adult"
     },
@@ -74248,7 +74273,7 @@
     {
       "from": "zora-river-room-01am-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-01g-adult"
     },
@@ -74388,7 +74413,7 @@
     {
       "from": "zora-river-room-01e-adult",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-01h-adult"
     },
@@ -74541,7 +74566,7 @@
     {
       "from": "zora-river-room-02aa-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-02n-child"
     },
@@ -74563,7 +74588,7 @@
     {
       "from": "zora-river-room-02ac-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-02h-child"
     },
@@ -74582,7 +74607,7 @@
     {
       "from": "zora-river-room-02ad-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-river-room-02d-child"
     },
@@ -74682,7 +74707,7 @@
     {
       "from": "zora-river-room-02ak-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-02g-child"
     },
@@ -74720,7 +74745,7 @@
       "rule": {
         "any": [
           {
-            "ref": 590
+            "ref": 589
           },
           {
             "ref": 14
@@ -74732,7 +74757,7 @@
     {
       "from": "zora-river-room-02d-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-river-room-02ad-child"
     },
@@ -74806,7 +74831,7 @@
     {
       "from": "zora-river-room-02e-child",
       "rule": {
-        "ref": 119
+        "ref": 118
       },
       "to": "zora-river-room-02h-child"
     },
@@ -74823,7 +74848,7 @@
     {
       "from": "zora-river-room-02f-child",
       "rule": {
-        "ref": 590
+        "ref": 589
       },
       "to": "zora-river-room-02ab-child"
     },
@@ -77914,23 +77939,6 @@
       ]
     },
     {
-      "all": [
-        {
-          "count": 1,
-          "items": [
-            "Fairy Ocarina",
-            "Ocarina of Time"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Scarecrow's Song"
-          ]
-        }
-      ]
-    },
-    {
       "any": [
         {
           "setting": "kakariko-gate"
@@ -78739,6 +78747,23 @@
           "count": 5,
           "items": [
             "Shadow Temple Silver Rupee (Invisible Spikes)"
+          ]
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Fairy Ocarina",
+            "Ocarina of Time"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "vanilla-5561091072153798601"
           ]
         }
       ]
@@ -79995,7 +80020,7 @@
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "count": 1,
@@ -80014,7 +80039,7 @@
           ]
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -80089,7 +80114,7 @@
           "setting": "both-ages-deku-sticks"
         },
         {
-          "ref": 141
+          "ref": 140
         }
       ]
     },
@@ -80110,24 +80135,10 @@
     {
       "all": [
         {
-          "count": 1,
-          "items": [
-            "Hookshot",
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 95
-        }
-      ]
-    },
-    {
-      "all": [
-        {
           "setting": "gerudo-fortress=normal"
         },
         {
-          "ref": 145
+          "ref": 144
         }
       ]
     },
@@ -80251,6 +80262,20 @@
         },
         {
           "ref": 16
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Hookshot",
+            "Longshot"
+          ]
+        },
+        {
+          "ref": 152
         }
       ]
     },
@@ -80670,7 +80695,7 @@
           "ref": 14
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -80700,14 +80725,14 @@
           "ref": 14
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 17
@@ -80758,7 +80783,7 @@
           "ref": 20
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -80794,16 +80819,6 @@
         },
         {
           "ref": 243
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 30
-        },
-        {
-          "ref": 95
         }
       ]
     },
@@ -80864,32 +80879,6 @@
         },
         {
           "ref": 15
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "count": 1,
-          "items": [
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 247
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "count": 1,
-          "items": [
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 247
         }
       ]
     },
@@ -81051,14 +81040,36 @@
     {
       "all": [
         {
+          "ref": 30
+        },
+        {
+          "ref": 152
+        }
+      ]
+    },
+    {
+      "all": [
+        {
           "count": 1,
           "items": [
-            "Hookshot",
             "Longshot"
           ]
         },
         {
-          "ref": 247
+          "ref": 258
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Longshot"
+          ]
+        },
+        {
+          "ref": 258
         }
       ]
     },
@@ -81128,7 +81139,7 @@
           "setting": "price@1212183037605930043=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81138,7 +81149,7 @@
           "setting": "price@1608689548758434535=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81148,7 +81159,7 @@
           "setting": "price@1748192465494650957=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81158,7 +81169,7 @@
           "setting": "price@1896019874810434988=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81168,7 +81179,7 @@
           "setting": "price@2540830164358535343=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81178,7 +81189,7 @@
           "setting": "price@3063235766944682979=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81188,7 +81199,7 @@
           "setting": "price@3512162152062029293=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81198,7 +81209,7 @@
           "setting": "price@5465750003560413462=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81208,7 +81219,7 @@
           "setting": "price@6472964510849521373=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81218,7 +81229,7 @@
           "setting": "price@6783598093601493412=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81228,7 +81239,7 @@
           "setting": "price@7242922901245289051=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81238,7 +81249,7 @@
           "setting": "price@7388739057158296701=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81248,7 +81259,7 @@
           "setting": "price@7406968007557772004=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81258,7 +81269,7 @@
           "setting": "price@8161552603046357963=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81268,7 +81279,7 @@
           "setting": "price@9081723785715040392=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81278,7 +81289,7 @@
           "setting": "price@9176923586745152655=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81288,7 +81299,7 @@
           "setting": "price@9329787277345810673=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81298,7 +81309,7 @@
           "setting": "price@9419965511399476345=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81308,7 +81319,7 @@
           "setting": "price@9587346236695312499=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81318,7 +81329,7 @@
           "setting": "price@9694617930296799159=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81328,7 +81339,7 @@
           "setting": "price@10093301156052781138=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81338,7 +81349,7 @@
           "setting": "price@10770932550933339193=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81348,7 +81359,7 @@
           "setting": "price@10981256749588857721=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81358,7 +81369,7 @@
           "setting": "price@11066753475037239452=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81368,7 +81379,7 @@
           "setting": "price@11476986716356933396=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81378,7 +81389,7 @@
           "setting": "price@11595064306709942551=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81388,7 +81399,7 @@
           "setting": "price@11639399395084703081=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81398,7 +81409,7 @@
           "setting": "price@12023735427638332018=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81408,7 +81419,7 @@
           "setting": "price@12416733255464110660=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81418,7 +81429,7 @@
           "setting": "price@13192127861177212694=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81428,7 +81439,7 @@
           "setting": "price@14612795868360326117=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81438,7 +81449,7 @@
           "setting": "price@15323969315798721959=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81448,7 +81459,7 @@
           "setting": "price@16693599174313571081=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81458,7 +81469,7 @@
           "setting": "price@16994919311159696078=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81468,7 +81479,7 @@
           "setting": "price@17252547494024141430=1"
         },
         {
-          "ref": 252
+          "ref": 251
         }
       ]
     },
@@ -81488,10 +81499,24 @@
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 93
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "count": 1,
+          "items": [
+            "Hookshot",
+            "Longshot"
+          ]
+        },
+        {
+          "ref": 258
         }
       ]
     },
@@ -81508,10 +81533,10 @@
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -81678,7 +81703,7 @@
           "ref": 166
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -82036,7 +82061,7 @@
           "ref": 18
         },
         {
-          "ref": 254
+          "ref": 253
         }
       ]
     },
@@ -82179,7 +82204,7 @@
           "setting": "shuffle-masks=off"
         },
         {
-          "ref": 96
+          "ref": 95
         },
         {
           "ref": 166
@@ -82192,10 +82217,10 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 139
+          "ref": 138
         },
         {
-          "ref": 147
+          "ref": 146
         }
       ]
     },
@@ -82282,7 +82307,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 143
+          "ref": 142
         },
         {
           "ref": 154
@@ -82295,7 +82320,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 144
+          "ref": 143
         },
         {
           "ref": 156
@@ -82308,7 +82333,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 148
+          "ref": 147
         },
         {
           "ref": 159
@@ -82357,7 +82382,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 150
+          "ref": 149
         },
         {
           "ref": 163
@@ -82370,7 +82395,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 151
+          "ref": 150
         },
         {
           "ref": 164
@@ -82383,7 +82408,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 152
+          "ref": 151
         },
         {
           "ref": 165
@@ -82401,7 +82426,7 @@
           ]
         },
         {
-          "ref": 306
+          "ref": 303
         }
       ]
     },
@@ -82425,16 +82450,6 @@
         },
         {
           "ref": 171
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 11
-        },
-        {
-          "ref": 296
         }
       ]
     },
@@ -83438,6 +83453,16 @@
     {
       "any": [
         {
+          "ref": 11
+        },
+        {
+          "ref": 308
+        }
+      ]
+    },
+    {
+      "any": [
+        {
           "setting": "silver-rupees=vanilla"
         },
         {
@@ -83487,13 +83512,13 @@
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 14
         },
         {
-          "ref": 119
+          "ref": 118
         }
       ]
     },
@@ -83555,7 +83580,7 @@
     {
       "any": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 287
@@ -83656,7 +83681,7 @@
     {
       "all": [
         {
-          "ref": 141
+          "ref": 140
         },
         {
           "ref": 242
@@ -83675,7 +83700,17 @@
           "ref": 86
         },
         {
-          "ref": 354
+          "ref": 353
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "setting": "silver-rupees=vanilla"
+        },
+        {
+          "ref": 436
         }
       ]
     },
@@ -83695,17 +83730,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 438
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "setting": "silver-rupees=vanilla"
-        },
-        {
-          "ref": 445
+          "ref": 444
         }
       ]
     },
@@ -83718,7 +83743,7 @@
           "ref": 16
         },
         {
-          "ref": 258
+          "ref": 257
         }
       ]
     },
@@ -83734,7 +83759,17 @@
           ]
         },
         {
-          "ref": 141
+          "ref": 140
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "setting": "silver-rupees=vanilla"
+        },
+        {
+          "ref": 480
         }
       ]
     },
@@ -83759,16 +83794,6 @@
       ]
     },
     {
-      "all": [
-        {
-          "setting": "silver-rupees=vanilla"
-        },
-        {
-          "ref": 483
-        }
-      ]
-    },
-    {
       "any": [
         {
           "count": 1,
@@ -83788,7 +83813,7 @@
           "setting": "silver-rupees=vanilla"
         },
         {
-          "ref": 494
+          "ref": 493
         }
       ]
     },
@@ -83908,17 +83933,17 @@
           "ref": 193
         },
         {
-          "ref": 307
+          "ref": 304
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 253
+          "ref": 252
         },
         {
-          "ref": 253
+          "ref": 252
         }
       ]
     },
@@ -84016,23 +84041,6 @@
         },
         {
           "ref": 513
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 240
-        },
-        {
-          "ref": 247
-        },
-        {
-          "count": 1,
-          "items": [
-            "Magic Bean",
-            "Magic Beans"
-          ]
         }
       ]
     },
@@ -84265,10 +84273,27 @@
     {
       "any": [
         {
-          "ref": 254
+          "ref": 240
         },
         {
-          "ref": 304
+          "ref": 258
+        },
+        {
+          "count": 1,
+          "items": [
+            "Magic Bean",
+            "Magic Beans"
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 253
+        },
+        {
+          "ref": 301
         }
       ]
     },
@@ -84577,16 +84602,6 @@
       ]
     },
     {
-      "any": [
-        {
-          "ref": 311
-        },
-        {
-          "ref": 299
-        }
-      ]
-    },
-    {
       "all": [
         {
           "setting": "keys=rings"
@@ -84774,20 +84789,20 @@
     {
       "any": [
         {
-          "ref": 314
+          "ref": 313
         },
         {
-          "ref": 317
+          "ref": 316
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 316
+          "ref": 315
         },
         {
-          "ref": 316
+          "ref": 315
         }
       ]
     },
@@ -84820,6 +84835,16 @@
             "Goron's Bracelet",
             "Silver Gauntlets"
           ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 354
+        },
+        {
+          "ref": 309
         }
       ]
     },
@@ -84888,25 +84913,6 @@
     {
       "all": [
         {
-          "ref": 90
-        },
-        {
-          "ref": 242
-        },
-        {
-          "count": 1,
-          "items": [
-            "Longshot"
-          ]
-        },
-        {
-          "ref": 247
-        }
-      ]
-    },
-    {
-      "all": [
-        {
           "ref": 226
         },
         {
@@ -84920,7 +84926,7 @@
           "setting": "rainbow-bridge=open"
         },
         {
-          "ref": 468
+          "ref": 467
         },
         {
           "ref": 173
@@ -84933,10 +84939,10 @@
           "setting": "price@1212183037605930043=0"
         },
         {
-          "ref": 318
+          "ref": 317
         },
         {
-          "ref": 99
+          "ref": 98
         },
         {
           "ref": 38
@@ -84949,10 +84955,10 @@
           "setting": "price@1608689548758434535=0"
         },
         {
-          "ref": 319
+          "ref": 318
         },
         {
-          "ref": 100
+          "ref": 99
         },
         {
           "ref": 39
@@ -84965,10 +84971,10 @@
           "setting": "price@1748192465494650957=0"
         },
         {
-          "ref": 320
+          "ref": 319
         },
         {
-          "ref": 101
+          "ref": 100
         },
         {
           "ref": 40
@@ -84981,10 +84987,10 @@
           "setting": "price@1896019874810434988=0"
         },
         {
-          "ref": 321
+          "ref": 320
         },
         {
-          "ref": 102
+          "ref": 101
         },
         {
           "ref": 41
@@ -84997,10 +85003,10 @@
           "setting": "price@2540830164358535343=0"
         },
         {
-          "ref": 322
+          "ref": 321
         },
         {
-          "ref": 103
+          "ref": 102
         },
         {
           "ref": 42
@@ -85013,10 +85019,10 @@
           "setting": "price@3063235766944682979=0"
         },
         {
-          "ref": 323
+          "ref": 322
         },
         {
-          "ref": 104
+          "ref": 103
         },
         {
           "ref": 43
@@ -85029,10 +85035,10 @@
           "setting": "price@3512162152062029293=0"
         },
         {
-          "ref": 324
+          "ref": 323
         },
         {
-          "ref": 105
+          "ref": 104
         },
         {
           "ref": 44
@@ -85045,10 +85051,10 @@
           "setting": "price@5465750003560413462=0"
         },
         {
-          "ref": 325
+          "ref": 324
         },
         {
-          "ref": 106
+          "ref": 105
         },
         {
           "ref": 45
@@ -85061,10 +85067,10 @@
           "setting": "price@6472964510849521373=0"
         },
         {
-          "ref": 326
+          "ref": 325
         },
         {
-          "ref": 107
+          "ref": 106
         },
         {
           "ref": 46
@@ -85077,10 +85083,10 @@
           "setting": "price@6783598093601493412=0"
         },
         {
-          "ref": 327
+          "ref": 326
         },
         {
-          "ref": 108
+          "ref": 107
         },
         {
           "ref": 47
@@ -85093,10 +85099,10 @@
           "setting": "price@7242922901245289051=0"
         },
         {
-          "ref": 328
+          "ref": 327
         },
         {
-          "ref": 109
+          "ref": 108
         },
         {
           "ref": 48
@@ -85109,10 +85115,10 @@
           "setting": "price@7388739057158296701=0"
         },
         {
-          "ref": 329
+          "ref": 328
         },
         {
-          "ref": 110
+          "ref": 109
         },
         {
           "ref": 49
@@ -85125,10 +85131,10 @@
           "setting": "price@7406968007557772004=0"
         },
         {
-          "ref": 330
+          "ref": 329
         },
         {
-          "ref": 111
+          "ref": 110
         },
         {
           "ref": 50
@@ -85141,10 +85147,10 @@
           "setting": "price@8161552603046357963=0"
         },
         {
-          "ref": 331
+          "ref": 330
         },
         {
-          "ref": 112
+          "ref": 111
         },
         {
           "ref": 51
@@ -85157,10 +85163,10 @@
           "setting": "price@9081723785715040392=0"
         },
         {
-          "ref": 332
+          "ref": 331
         },
         {
-          "ref": 113
+          "ref": 112
         },
         {
           "ref": 52
@@ -85173,10 +85179,10 @@
           "setting": "price@9176923586745152655=0"
         },
         {
-          "ref": 333
+          "ref": 332
         },
         {
-          "ref": 114
+          "ref": 113
         },
         {
           "ref": 53
@@ -85189,10 +85195,10 @@
           "setting": "price@9329787277345810673=0"
         },
         {
-          "ref": 334
+          "ref": 333
         },
         {
-          "ref": 115
+          "ref": 114
         },
         {
           "ref": 54
@@ -85205,10 +85211,10 @@
           "setting": "price@9419965511399476345=0"
         },
         {
-          "ref": 335
+          "ref": 334
         },
         {
-          "ref": 116
+          "ref": 115
         },
         {
           "ref": 55
@@ -85221,10 +85227,10 @@
           "setting": "price@9587346236695312499=0"
         },
         {
-          "ref": 336
+          "ref": 335
         },
         {
-          "ref": 117
+          "ref": 116
         },
         {
           "ref": 56
@@ -85237,13 +85243,32 @@
           "setting": "price@9694617930296799159=0"
         },
         {
-          "ref": 337
+          "ref": 336
         },
         {
-          "ref": 118
+          "ref": 117
         },
         {
           "ref": 57
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 90
+        },
+        {
+          "ref": 242
+        },
+        {
+          "count": 1,
+          "items": [
+            "Longshot"
+          ]
+        },
+        {
+          "ref": 258
         }
       ]
     },
@@ -85253,10 +85278,10 @@
           "setting": "price@10093301156052781138=0"
         },
         {
-          "ref": 338
+          "ref": 337
         },
         {
-          "ref": 121
+          "ref": 120
         },
         {
           "ref": 59
@@ -85269,10 +85294,10 @@
           "setting": "price@10770932550933339193=0"
         },
         {
-          "ref": 339
+          "ref": 338
         },
         {
-          "ref": 122
+          "ref": 121
         },
         {
           "ref": 60
@@ -85285,10 +85310,10 @@
           "setting": "price@10981256749588857721=0"
         },
         {
-          "ref": 340
+          "ref": 339
         },
         {
-          "ref": 123
+          "ref": 122
         },
         {
           "ref": 61
@@ -85301,10 +85326,10 @@
           "setting": "price@11066753475037239452=0"
         },
         {
-          "ref": 341
+          "ref": 340
         },
         {
-          "ref": 124
+          "ref": 123
         },
         {
           "ref": 62
@@ -85317,10 +85342,10 @@
           "setting": "price@11476986716356933396=0"
         },
         {
-          "ref": 342
+          "ref": 341
         },
         {
-          "ref": 125
+          "ref": 124
         },
         {
           "ref": 63
@@ -85333,10 +85358,10 @@
           "setting": "price@11595064306709942551=0"
         },
         {
-          "ref": 343
+          "ref": 342
         },
         {
-          "ref": 126
+          "ref": 125
         },
         {
           "ref": 64
@@ -85349,10 +85374,10 @@
           "setting": "price@11639399395084703081=0"
         },
         {
-          "ref": 344
+          "ref": 343
         },
         {
-          "ref": 127
+          "ref": 126
         },
         {
           "ref": 65
@@ -85365,10 +85390,10 @@
           "setting": "price@12023735427638332018=0"
         },
         {
-          "ref": 345
+          "ref": 344
         },
         {
-          "ref": 128
+          "ref": 127
         },
         {
           "ref": 66
@@ -85381,10 +85406,10 @@
           "setting": "price@12416733255464110660=0"
         },
         {
-          "ref": 346
+          "ref": 345
         },
         {
-          "ref": 129
+          "ref": 128
         },
         {
           "ref": 67
@@ -85397,10 +85422,10 @@
           "setting": "price@13192127861177212694=0"
         },
         {
-          "ref": 347
+          "ref": 346
         },
         {
-          "ref": 130
+          "ref": 129
         },
         {
           "ref": 68
@@ -85413,10 +85438,10 @@
           "setting": "price@14612795868360326117=0"
         },
         {
-          "ref": 348
+          "ref": 347
         },
         {
-          "ref": 131
+          "ref": 130
         },
         {
           "ref": 69
@@ -85429,10 +85454,10 @@
           "setting": "price@15323969315798721959=0"
         },
         {
-          "ref": 349
+          "ref": 348
         },
         {
-          "ref": 132
+          "ref": 131
         },
         {
           "ref": 70
@@ -85445,10 +85470,10 @@
           "setting": "price@16693599174313571081=0"
         },
         {
-          "ref": 350
+          "ref": 349
         },
         {
-          "ref": 133
+          "ref": 132
         },
         {
           "ref": 71
@@ -85461,10 +85486,10 @@
           "setting": "price@16994919311159696078=0"
         },
         {
-          "ref": 351
+          "ref": 350
         },
         {
-          "ref": 134
+          "ref": 133
         },
         {
           "ref": 72
@@ -85477,10 +85502,10 @@
           "setting": "price@17252547494024141430=0"
         },
         {
-          "ref": 352
+          "ref": 351
         },
         {
-          "ref": 135
+          "ref": 134
         },
         {
           "ref": 73
@@ -85493,7 +85518,7 @@
           "setting": "keys=mixed"
         },
         {
-          "ref": 603
+          "ref": 602
         }
       ]
     },
@@ -85557,7 +85582,7 @@
     {
       "any": [
         {
-          "ref": 606
+          "ref": 605
         },
         {
           "count": 1,
@@ -85703,16 +85728,6 @@
     {
       "all": [
         {
-          "ref": 166
-        },
-        {
-          "ref": 542
-        }
-      ]
-    },
-    {
-      "all": [
-        {
           "ref": 90
         },
         {
@@ -85746,7 +85761,7 @@
     {
       "any": [
         {
-          "ref": 543
+          "ref": 542
         },
         {
           "count": 1,
@@ -85756,6 +85771,16 @@
         },
         {
           "ref": 75
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 166
+        },
+        {
+          "ref": 562
         }
       ]
     },
@@ -85801,7 +85826,7 @@
           "ref": 14
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
@@ -85811,14 +85836,14 @@
           "ref": 16
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 16
@@ -85831,14 +85856,14 @@
           "ref": 16
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 16
@@ -85851,7 +85876,7 @@
           "ref": 20
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
@@ -85875,7 +85900,7 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "count": 1,
@@ -85894,7 +85919,7 @@
           "ref": 20
         },
         {
-          "ref": 606
+          "ref": 605
         }
       ]
     },
@@ -85915,25 +85940,6 @@
         },
         {
           "ref": 400
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 14
-        },
-        {
-          "count": 1,
-          "items": [
-            "Hover Boots"
-          ]
-        },
-        {
-          "ref": 311
-        },
-        {
-          "ref": 299
         }
       ]
     },
@@ -85964,6 +85970,25 @@
       ]
     },
     {
+      "any": [
+        {
+          "ref": 14
+        },
+        {
+          "count": 1,
+          "items": [
+            "Hover Boots"
+          ]
+        },
+        {
+          "ref": 354
+        },
+        {
+          "ref": 309
+        }
+      ]
+    },
+    {
       "all": [
         {
           "setting": "keys=mixed"
@@ -85989,7 +86014,7 @@
           "ref": 518
         },
         {
-          "ref": 148
+          "ref": 147
         },
         {
           "ref": 159
@@ -86012,7 +86037,7 @@
           "ref": 519
         },
         {
-          "ref": 150
+          "ref": 149
         },
         {
           "ref": 163
@@ -86035,7 +86060,7 @@
           "ref": 241
         },
         {
-          "ref": 589
+          "ref": 588
         }
       ]
     },
@@ -86052,7 +86077,17 @@
     {
       "any": [
         {
-          "ref": 466
+          "ref": 465
+        },
+        {
+          "ref": 483
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 465
         },
         {
           "ref": 484
@@ -86062,7 +86097,7 @@
     {
       "any": [
         {
-          "ref": 466
+          "ref": 465
         },
         {
           "ref": 485
@@ -86072,7 +86107,7 @@
     {
       "any": [
         {
-          "ref": 466
+          "ref": 465
         },
         {
           "ref": 486
@@ -86082,7 +86117,7 @@
     {
       "any": [
         {
-          "ref": 466
+          "ref": 465
         },
         {
           "ref": 487
@@ -86102,7 +86137,7 @@
     {
       "any": [
         {
-          "ref": 467
+          "ref": 466
         },
         {
           "ref": 489
@@ -86112,7 +86147,7 @@
     {
       "any": [
         {
-          "ref": 467
+          "ref": 466
         },
         {
           "ref": 490
@@ -86122,7 +86157,7 @@
     {
       "any": [
         {
-          "ref": 467
+          "ref": 466
         },
         {
           "ref": 491
@@ -86132,20 +86167,10 @@
     {
       "any": [
         {
-          "ref": 467
+          "ref": 466
         },
         {
           "ref": 492
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 467
-        },
-        {
-          "ref": 493
         }
       ]
     },
@@ -86165,7 +86190,17 @@
     {
       "any": [
         {
-          "ref": 479
+          "ref": 478
+        },
+        {
+          "ref": 494
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 478
         },
         {
           "ref": 495
@@ -86175,7 +86210,7 @@
     {
       "any": [
         {
-          "ref": 479
+          "ref": 478
         },
         {
           "ref": 496
@@ -86185,7 +86220,7 @@
     {
       "any": [
         {
-          "ref": 479
+          "ref": 478
         },
         {
           "ref": 497
@@ -86195,20 +86230,10 @@
     {
       "any": [
         {
-          "ref": 479
+          "ref": 478
         },
         {
           "ref": 498
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 479
-        },
-        {
-          "ref": 499
         }
       ]
     },
@@ -86313,7 +86338,7 @@
     {
       "all": [
         {
-          "ref": 252
+          "ref": 251
         },
         {
           "ref": 609
@@ -86486,7 +86511,7 @@
           "ref": 526
         },
         {
-          "ref": 422
+          "ref": 421
         }
       ]
     },
@@ -86503,10 +86528,10 @@
     {
       "all": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
-          "ref": 316
+          "ref": 315
         }
       ]
     },
@@ -86580,7 +86605,7 @@
           "ref": 512
         },
         {
-          "ref": 543
+          "ref": 542
         }
       ]
     },
@@ -86597,7 +86622,7 @@
     {
       "all": [
         {
-          "ref": 605
+          "ref": 604
         },
         {
           "ref": 412
@@ -86670,7 +86695,7 @@
     {
       "any": [
         {
-          "ref": 562
+          "ref": 561
         },
         {
           "ref": 565
@@ -86680,7 +86705,7 @@
     {
       "any": [
         {
-          "ref": 562
+          "ref": 561
         },
         {
           "ref": 566
@@ -86690,7 +86715,7 @@
     {
       "any": [
         {
-          "ref": 562
+          "ref": 561
         },
         {
           "ref": 567
@@ -86700,7 +86725,7 @@
     {
       "any": [
         {
-          "ref": 562
+          "ref": 561
         },
         {
           "ref": 568
@@ -86710,7 +86735,7 @@
     {
       "any": [
         {
-          "ref": 562
+          "ref": 561
         },
         {
           "ref": 569
@@ -86720,7 +86745,7 @@
     {
       "any": [
         {
-          "ref": 606
+          "ref": 605
         },
         {
           "ref": 512
@@ -86826,14 +86851,14 @@
           "ref": 571
         },
         {
-          "ref": 599
+          "ref": 598
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 141
+          "ref": 140
         },
         {
           "ref": 745
@@ -86843,40 +86868,40 @@
     {
       "all": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
     {
       "any": [
+        {
+          "ref": 594
+        },
         {
           "ref": 595
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 594
         },
         {
           "ref": 596
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 595
-        },
-        {
-          "ref": 597
         }
       ]
     },
@@ -86909,7 +86934,7 @@
           "ref": 526
         },
         {
-          "ref": 684
+          "ref": 683
         }
       ]
     },
@@ -86942,7 +86967,7 @@
           "ref": 14
         },
         {
-          "ref": 599
+          "ref": 598
         }
       ]
     },
@@ -86972,7 +86997,7 @@
           "ref": 276
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 200
@@ -87014,7 +87039,7 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 677
@@ -87083,7 +87108,7 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 14
@@ -87146,7 +87171,7 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 236
@@ -87168,7 +87193,7 @@
           "ref": 242
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 30
@@ -87187,7 +87212,7 @@
           "ref": 742
         },
         {
-          "ref": 545
+          "ref": 544
         }
       ]
     },
@@ -87285,7 +87310,7 @@
           "ref": 738
         },
         {
-          "ref": 667
+          "ref": 666
         }
       ]
     },
@@ -87311,7 +87336,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 28
@@ -87340,14 +87365,14 @@
           "ref": 745
         },
         {
-          "ref": 141
+          "ref": 140
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 791
@@ -87376,7 +87401,7 @@
           "ref": 571
         },
         {
-          "ref": 599
+          "ref": 598
         }
       ]
     },
@@ -87422,7 +87447,7 @@
     {
       "all": [
         {
-          "ref": 146
+          "ref": 145
         },
         {
           "ref": 795
@@ -87445,7 +87470,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 236
@@ -87503,7 +87528,7 @@
     {
       "all": [
         {
-          "ref": 119
+          "ref": 118
         },
         {
           "ref": 797
@@ -87516,7 +87541,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "count": 1,
@@ -87541,7 +87566,7 @@
           "ref": 571
         },
         {
-          "ref": 422
+          "ref": 421
         },
         {
           "ref": 512
@@ -87551,16 +87576,16 @@
     {
       "any": [
         {
-          "ref": 313
-        },
-        {
-          "ref": 310
-        },
-        {
-          "ref": 309
-        },
-        {
           "ref": 312
+        },
+        {
+          "ref": 307
+        },
+        {
+          "ref": 306
+        },
+        {
+          "ref": 311
         },
         {
           "ref": 650
@@ -87576,7 +87601,7 @@
           "ref": 571
         },
         {
-          "ref": 422
+          "ref": 421
         },
         {
           "count": 1,
@@ -87635,7 +87660,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 413
@@ -87648,10 +87673,10 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 677
@@ -87664,7 +87689,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 200
@@ -87686,7 +87711,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 236
@@ -87727,7 +87752,7 @@
           "ref": 276
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 200
@@ -87746,10 +87771,10 @@
     {
       "any": [
         {
-          "ref": 606
+          "ref": 605
         },
         {
-          "ref": 606
+          "ref": 605
         },
         {
           "ref": 680
@@ -87762,7 +87787,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 413
@@ -87810,7 +87835,7 @@
           "ref": 571
         },
         {
-          "ref": 422
+          "ref": 421
         },
         {
           "count": 1,
@@ -87826,7 +87851,7 @@
     {
       "any": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 790
@@ -87839,14 +87864,14 @@
           "ref": 790
         },
         {
-          "ref": 590
+          "ref": 589
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 422
+          "ref": 421
         },
         {
           "count": 1,
@@ -87865,14 +87890,14 @@
           ]
         },
         {
-          "ref": 613
+          "ref": 612
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 316
+          "ref": 315
         },
         {
           "ref": 817
@@ -87902,7 +87927,7 @@
     {
       "all": [
         {
-          "ref": 257
+          "ref": 256
         },
         {
           "ref": 828
@@ -87931,7 +87956,7 @@
           "ref": 522
         },
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 413
@@ -88090,6 +88115,25 @@
     {
       "any": [
         {
+          "ref": 455
+        },
+        {
+          "ref": 426
+        },
+        {
+          "ref": 424
+        },
+        {
+          "ref": 445
+        },
+        {
+          "ref": 719
+        }
+      ]
+    },
+    {
+      "any": [
+        {
           "ref": 456
         },
         {
@@ -88102,7 +88146,7 @@
           "ref": 446
         },
         {
-          "ref": 719
+          "ref": 724
         }
       ]
     },
@@ -88115,13 +88159,13 @@
           "ref": 428
         },
         {
-          "ref": 426
+          "ref": 424
         },
         {
           "ref": 447
         },
         {
-          "ref": 724
+          "ref": 720
         }
       ]
     },
@@ -88140,7 +88184,7 @@
           "ref": 448
         },
         {
-          "ref": 720
+          "ref": 725
         }
       ]
     },
@@ -88153,13 +88197,13 @@
           "ref": 430
         },
         {
-          "ref": 426
+          "ref": 424
         },
         {
           "ref": 449
         },
         {
-          "ref": 725
+          "ref": 721
         }
       ]
     },
@@ -88178,7 +88222,7 @@
           "ref": 450
         },
         {
-          "ref": 721
+          "ref": 726
         }
       ]
     },
@@ -88191,13 +88235,13 @@
           "ref": 432
         },
         {
-          "ref": 426
+          "ref": 424
         },
         {
           "ref": 451
         },
         {
-          "ref": 726
+          "ref": 722
         }
       ]
     },
@@ -88216,7 +88260,7 @@
           "ref": 452
         },
         {
-          "ref": 722
+          "ref": 727
         }
       ]
     },
@@ -88229,13 +88273,13 @@
           "ref": 434
         },
         {
-          "ref": 426
+          "ref": 424
         },
         {
           "ref": 453
         },
         {
-          "ref": 727
+          "ref": 723
         }
       ]
     },
@@ -88254,26 +88298,26 @@
           "ref": 454
         },
         {
-          "ref": 723
+          "ref": 728
         }
       ]
     },
     {
       "any": [
         {
-          "ref": 465
+          "ref": 473
         },
         {
-          "ref": 436
+          "ref": 439
         },
         {
-          "ref": 426
+          "ref": 438
         },
         {
-          "ref": 455
+          "ref": 468
         },
         {
-          "ref": 728
+          "ref": 729
         }
       ]
     },
@@ -88286,13 +88330,13 @@
           "ref": 440
         },
         {
-          "ref": 439
+          "ref": 438
         },
         {
           "ref": 469
         },
         {
-          "ref": 729
+          "ref": 730
         }
       ]
     },
@@ -88305,13 +88349,13 @@
           "ref": 441
         },
         {
-          "ref": 439
+          "ref": 438
         },
         {
           "ref": 470
         },
         {
-          "ref": 730
+          "ref": 731
         }
       ]
     },
@@ -88324,13 +88368,13 @@
           "ref": 442
         },
         {
-          "ref": 439
+          "ref": 438
         },
         {
           "ref": 471
         },
         {
-          "ref": 731
+          "ref": 732
         }
       ]
     },
@@ -88343,29 +88387,10 @@
           "ref": 443
         },
         {
-          "ref": 439
+          "ref": 438
         },
         {
           "ref": 472
-        },
-        {
-          "ref": 732
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 478
-        },
-        {
-          "ref": 444
-        },
-        {
-          "ref": 439
-        },
-        {
-          "ref": 473
         },
         {
           "ref": 733
@@ -88388,7 +88413,7 @@
     {
       "all": [
         {
-          "ref": 590
+          "ref": 589
         },
         {
           "ref": 828
@@ -88512,7 +88537,7 @@
     {
       "all": [
         {
-          "ref": 138
+          "ref": 137
         },
         {
           "ref": 864
@@ -88612,20 +88637,20 @@
     {
       "all": [
         {
-          "ref": 299
+          "ref": 825
         },
         {
-          "ref": 859
+          "ref": 716
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 825
+          "ref": 309
         },
         {
-          "ref": 716
+          "ref": 859
         }
       ]
     },
@@ -88685,7 +88710,7 @@
           "ref": 853
         },
         {
-          "ref": 423
+          "ref": 422
         }
       ]
     },
@@ -88754,7 +88779,7 @@
           "ref": 853
         },
         {
-          "ref": 423
+          "ref": 422
         }
       ]
     },
@@ -88771,10 +88796,29 @@
     {
       "all": [
         {
-          "ref": 612
+          "ref": 634
         },
         {
           "ref": 859
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 556
+        },
+        {
+          "ref": 546
+        },
+        {
+          "ref": 545
+        },
+        {
+          "ref": 551
+        },
+        {
+          "ref": 757
         }
       ]
     },
@@ -88787,13 +88831,13 @@
           "ref": 547
         },
         {
-          "ref": 546
+          "ref": 545
         },
         {
           "ref": 552
         },
         {
-          "ref": 757
+          "ref": 758
         }
       ]
     },
@@ -88806,13 +88850,13 @@
           "ref": 548
         },
         {
-          "ref": 546
+          "ref": 545
         },
         {
           "ref": 553
         },
         {
-          "ref": 758
+          "ref": 759
         }
       ]
     },
@@ -88825,13 +88869,13 @@
           "ref": 549
         },
         {
-          "ref": 546
+          "ref": 545
         },
         {
           "ref": 554
         },
         {
-          "ref": 759
+          "ref": 760
         }
       ]
     },
@@ -88844,29 +88888,10 @@
           "ref": 550
         },
         {
-          "ref": 546
+          "ref": 545
         },
         {
           "ref": 555
-        },
-        {
-          "ref": 760
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 561
-        },
-        {
-          "ref": 551
-        },
-        {
-          "ref": 546
-        },
-        {
-          "ref": 556
         },
         {
           "ref": 761
@@ -89105,16 +89130,16 @@
     {
       "any": [
         {
-          "ref": 593
-        },
-        {
-          "ref": 587
+          "ref": 592
         },
         {
           "ref": 586
         },
         {
-          "ref": 591
+          "ref": 585
+        },
+        {
+          "ref": 590
         },
         {
           "ref": 773
@@ -89124,16 +89149,16 @@
     {
       "any": [
         {
-          "ref": 594
+          "ref": 593
         },
         {
-          "ref": 588
+          "ref": 587
         },
         {
-          "ref": 586
+          "ref": 585
         },
         {
-          "ref": 592
+          "ref": 591
         },
         {
           "ref": 774
@@ -89456,7 +89481,7 @@
           ]
         },
         {
-          "ref": 544
+          "ref": 543
         }
       ]
     },
@@ -89508,7 +89533,7 @@
           "ref": 949
         },
         {
-          "ref": 544
+          "ref": 543
         },
         {
           "count": 1,
