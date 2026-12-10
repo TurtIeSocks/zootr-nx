@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { VirtuosoMockContext } from "react-virtuoso";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { row } from "@/checks/fixture";
 import { CheckList } from "@/checks/list";
 import { listScrolls, revealCheck } from "@/checks/reveal-check";
@@ -33,6 +33,13 @@ test("the list draws the rows in view, not every check", () => {
 });
 
 test("a check asked for before the list opens is scrolled to once it does", () => {
+  // No row draws, so reveal keeps retrying: hold its timers, or one fires
+  // after the file's document is gone.
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
   revealCheck("fake-hash");
   const scroll = vi.fn(() => true);
   const stop = listScrolls(scroll);
