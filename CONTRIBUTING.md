@@ -72,7 +72,9 @@ and signs it, and `make live` runs `zootr live`.
 
 ## The gate
 
-Run all of it before every commit. CI runs the same commands.
+Run all of it before every commit. CI runs the same commands, and
+`make ci` runs them all. `make help` lists every build, test, generator
+and CI step the repo has.
 
 ```sh
 cargo fmt --check
