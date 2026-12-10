@@ -1,3 +1,4 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   act,
   cleanup,
@@ -23,7 +24,6 @@ import { row } from "@/checks/fixture";
 import { tickedAt } from "@/lib/format";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
-import { useReport } from "@/stores/report";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { toasted } from "@/test/toasts";
@@ -103,6 +103,7 @@ const liveLabel = vi.fn((_hash: number, _label: string) =>
   Promise.resolve({ status: "ok", data: null }),
 );
 
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 vi.mock("@/bindings", () => ({
   events: {
     checksEvent: {
@@ -153,6 +154,7 @@ afterEach(() => {
   backend.details = { steps: [], ages: [] };
   useChecks.setPath("picked", null);
   useRoute.setPath("run", null);
+  vi.mocked(openUrl).mockClear();
 });
 
 const openMenu = async (name: string) =>
@@ -610,7 +612,14 @@ const behindScrub: Details = {
   ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
 };
 
-test("Report a bug opens the dialog with the check's details as its note", async () => {
+/** The "what happened" of the issue form Report a bug last opened. */
+async function issueNote() {
+  await waitFor(() => expect(openUrl).toHaveBeenCalled());
+  const url = new URL(vi.mocked(openUrl).mock.calls.at(-1)?.[0] ?? "");
+  return url.searchParams.get("what") ?? "";
+}
+
+test("Report a bug opens the issue form with the check's details", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Front left", { status: oneAway }),
   ];
@@ -618,8 +627,7 @@ test("Report a bug opens the dialog with the check's details as its note", async
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
   fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
-  const { open, note } = useReport.getState();
-  expect(open).toBe(true);
+  const note = await issueNote();
   expect(note).toContain("Check: Front left");
   expect(note).toContain("Area: Kokiri Forest");
   expect(note).toContain("Hash: 1");
@@ -641,7 +649,7 @@ test("a report's Way starts with the area's door, then the way inside it", async
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Front left" }));
   fireEvent.click(await screen.findByRole("button", { name: "Report a bug" }));
-  const { note } = useReport.getState();
+  const note = await issueNote();
   expect(note).toContain("Needs: Enter Fake Cavern and beat-deku-scrub");
   expect(note).toContain(
     "Way: Enter Fake Cavern (lacking); Scrub Before Slingshot → Slingshot Room: beat-deku-scrub (lacking)",

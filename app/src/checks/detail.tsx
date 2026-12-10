@@ -26,7 +26,7 @@ import {
   whereOf,
 } from "@/play/spoiler/rows";
 import { useChecks } from "@/stores/checks";
-import { reportBug } from "@/stores/report";
+import { fileIssue } from "@/stores/report";
 
 const link =
   "cursor-pointer font-medium text-ink underline decoration-line-strong underline-offset-2 hover:decoration-ink";
@@ -66,9 +66,9 @@ interface ReportBugProps {
   details: Details | null;
 }
 
-/** Opens the Report a bug dialog with the check's details as its note. */
+/** Opens the bug issue form with the check's details as its note. */
 function ReportBug({ row, details }: ReportBugProps) {
-  const report = () => reportBug(checkNote(row, details));
+  const report = () => void fileIssue(checkNote(row, details));
   return (
     <p className="mt-2 text-xs">
       <button

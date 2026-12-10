@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/popover";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { reportBug } from "@/stores/report";
+import { fileIssue } from "@/stores/report";
 import { useUpdate } from "@/stores/update";
 import { Changelog } from "@/update/changelog";
 import { RELEASES_REPO, type Release } from "@/update/release";
@@ -198,7 +198,7 @@ export function AppMenu() {
             external
             onClick={() => {
               close();
-              reportBug();
+              void fileIssue();
             }}
           >
             Report a bug
