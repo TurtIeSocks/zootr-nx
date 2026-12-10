@@ -98,6 +98,9 @@ hammer = "(adult or setting:both-ages-hammer) and item:megaton-hammer"
 hookshot = "(adult or setting:both-ages-hookshot) and item:hookshot"
 hover-boots = "(adult or setting:both-ages-hover-boots) and item:hover-boots"
 
+# A small gap that can be jumped or hovered
+hover-jump = "jump or hover-boots"
+
 # Either age holds it up: child Link sends a scrub's nut back off it in
 # the remake (playtest 2026-12-09, the maintainer).
 hylian-shield = "item:hylian-shield-chest"
