@@ -899,6 +899,41 @@
     "label": "Fast Fishing"
   },
   {
+    "default": false,
+    "description": "Any fish you keep wins the prize",
+    "id": "fishing-any-size",
+    "kind": "toggle",
+    "label": "Any Fish Wins"
+  },
+  {
+    "default": false,
+    "description": "One cucco in the pen is enough",
+    "id": "anju-one-cucco",
+    "kind": "toggle",
+    "label": "Anju Wants One Cucco"
+  },
+  {
+    "default": false,
+    "description": "The first win gives all three prizes",
+    "id": "bowling-all-prizes",
+    "kind": "toggle",
+    "label": "All Bowling Prizes on One Win"
+  },
+  {
+    "default": false,
+    "description": "Win the first session for the prize",
+    "id": "memory-game-one-round",
+    "kind": "toggle",
+    "label": "One Round of Skull Kid's Game"
+  },
+  {
+    "default": false,
+    "description": "The first Big Poe sold gives both rewards",
+    "id": "one-big-poe",
+    "kind": "toggle",
+    "label": "One Big Poe for Both"
+  },
+  {
     "default": "off",
     "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",

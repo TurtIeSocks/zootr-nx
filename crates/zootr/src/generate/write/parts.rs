@@ -166,7 +166,9 @@ impl<'a> Parts<'a> {
             trade_chain::by_pouch(root)?;
         }
         let defaults = presets::apply(gd, root, edits)?;
-        gamedata::add_bools(root, &self.bools(slots, shelves))?;
+        let mut bools = self.bools(slots, shelves);
+        bools.extend(crate::time_savers::flags(&new_game.on)?);
+        gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, shelves)?)?;

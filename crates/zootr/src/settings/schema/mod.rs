@@ -626,9 +626,39 @@ fn enhancement_defs() -> Vec<SettingDef> {
         ),
         toggle(
             FAST_FISHING,
-            place::COMFORT,
+            place::TIME_SAVERS,
             "Fast Fishing",
             "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
+        ),
+        toggle(
+            FISHING_ANY_SIZE,
+            place::TIME_SAVERS,
+            "Any Fish Wins",
+            "Any fish you keep wins the prize",
+        ),
+        toggle(
+            ANJU_ONE_CUCCO,
+            place::TIME_SAVERS,
+            "Anju Wants One Cucco",
+            "One cucco in the pen is enough",
+        ),
+        toggle(
+            BOWLING_ALL_PRIZES,
+            place::TIME_SAVERS,
+            "All Bowling Prizes on One Win",
+            "The first win gives all three prizes",
+        ),
+        toggle(
+            MEMORY_GAME_ONE_ROUND,
+            place::TIME_SAVERS,
+            "One Round of Skull Kid's Game",
+            "Win the first session for the prize",
+        ),
+        toggle(
+            ONE_BIG_POE,
+            place::TIME_SAVERS,
+            "One Big Poe for Both",
+            "The first Big Poe sold gives both rewards",
         ),
         toggle(
             BUNNY_HOOD,

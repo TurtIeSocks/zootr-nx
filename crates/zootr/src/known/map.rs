@@ -63,6 +63,7 @@ pub const MARKET_ADULT_PREFAB_7F43: &Name = &n!(0xd53d3f0527f3ca4e);
 pub const MARKET_ADULT_PREFAB_89DA: &Name = &n!(0xe87e05edd184ea1a);
 pub const MARKET_CHILD: &Name = &n!(0x2997b59b4ce1c130);
 pub const MARKET_COMMON_F252: &Name = &n!(0x22980c4174e4b7db);
+pub const MINI_GAME_CATCH_CUCCO_C69B: &Name = &n!(0xdabdd8603ef3cdde);
 pub const MORPHA_STAGE: &Name = &n!(0x41d4fe58cc7b6f0a);
 pub const NPC_HYLIA_017_ADULT_7D7E: &Name = &n!(0x9ab2670a3abab402);
 pub const NPC_KOKIRI_FADO_ADULT_7409: &Name = &n!(0xfe105eaf14ecbf9d);

@@ -423,6 +423,11 @@ pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const ENEMIES: &str = "enemies";
 pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
 pub(crate) const FAST_FISHING: &str = "fast-fishing";
+pub(crate) const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
+pub(crate) const BOWLING_ALL_PRIZES: &str = "bowling-all-prizes";
+pub(crate) const MEMORY_GAME_ONE_ROUND: &str = "memory-game-one-round";
+pub(crate) const FISHING_ANY_SIZE: &str = "fishing-any-size";
+pub(crate) const ONE_BIG_POE: &str = "one-big-poe";
 pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.
@@ -771,6 +776,18 @@ mod tests {
         assert_eq!(place::ENTRANCES.group, group::LOGIC);
         assert_eq!(place::DUNGEONS.group, group::SHUFFLES);
         assert!(!GROUPS.contains(&"Dungeons"));
+        // Time Savers: Fast Fishing, then each minigame's, all off.
+        assert_eq!(place::TIME_SAVERS.group, group::ENHANCEMENTS);
+        assert_eq!(at(FAST_FISHING), is(place::TIME_SAVERS));
+        assert_eq!(at(ANJU_ONE_CUCCO), is(place::TIME_SAVERS));
+        assert_eq!(at(BOWLING_ALL_PRIZES), is(place::TIME_SAVERS));
+        assert_eq!(at(MEMORY_GAME_ONE_ROUND), is(place::TIME_SAVERS));
+        assert_eq!(at(FISHING_ANY_SIZE), is(place::TIME_SAVERS));
+        assert_eq!(at(ONE_BIG_POE), is(place::TIME_SAVERS));
+        for id in rows(place::TIME_SAVERS) {
+            let d = schema().into_iter().find(|d| d.id == id).unwrap();
+            assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+        }
         // Pro: every trick off, so default logic stays strict.
         for id in rows(place::TRICKS) {
             let d = schema().into_iter().find(|d| d.id == id).unwrap();

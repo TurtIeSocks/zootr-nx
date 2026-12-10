@@ -263,7 +263,7 @@ mod tests {
         };
         let read = (s.asked.settings(), s.asked.extras(), s.asked.seed, drafts);
         let read = serde_json::to_string(&read).unwrap();
-        let settings = r#"{"bombchus":"free","chest-size":"small","chests":false,"clock":true,"door-of-time":"open","early-granny":true,"kakariko-gate":true,"menus":true,"no-pickup-texts":true,"no-tutorials":true,"open-forest":true,"progressive-items":true,"quiet-navi":true,"scrubs":"all","skip-arrivals":true,"skip-cutscenes":true,"skip-intro":false,"skip-owl":true,"start-inventory":{"bombs":20,"kokiri-sword":1}}"#;
+        let settings = r#"{"anju-one-cucco":true,"bombchus":"free","bowling-all-prizes":true,"chest-size":"small","chests":false,"clock":true,"door-of-time":"open","early-granny":true,"fast-fishing":true,"fishing-any-size":true,"kakariko-gate":true,"memory-game-one-round":true,"menus":true,"no-pickup-texts":true,"no-tutorials":true,"one-big-poe":true,"open-forest":true,"progressive-items":true,"quiet-navi":true,"scrubs":"all","skip-arrivals":true,"skip-cutscenes":true,"skip-intro":false,"skip-owl":true,"start-inventory":{"bombs":20,"kokiri-sword":1}}"#;
         let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"],"no_randomizer_tab":true}"#;
         let drafts = r##"{"colors":{"kokiri-tunic":{"hex":"#123456"}},"audio":{"pools":{"area":"shuffle"},"tracks":{"market":"vanilla"}}}"##;
         assert_eq!(read, format!("[{settings},{extras},7,{drafts}]"));

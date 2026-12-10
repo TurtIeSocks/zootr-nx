@@ -752,6 +752,7 @@
       "after-morpha"
     ],
     "altar-hint": "toggle",
+    "anju-one-cucco": "toggle",
     "beans": [
       "vanilla",
       "shuffled"
@@ -770,6 +771,7 @@
       "shuffled"
     ],
     "boss-rush-chests": "toggle",
+    "bowling-all-prizes": "toggle",
     "breakables-respawn": "toggle",
     "bunny-hood": "toggle",
     "chest-looks": "toggle",
@@ -797,6 +799,7 @@
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
     "fishermans-hat": "toggle",
+    "fishing-any-size": "toggle",
     "fishsanity": "toggle",
     "fortress-keys": [
       "vanilla",
@@ -867,6 +870,7 @@
       "anywhere"
     ],
     "master-sword-shuffle": "toggle",
+    "memory-game-one-round": "toggle",
     "menus": "toggle",
     "merchant-price-fixed": {
       "max": 1000,
@@ -920,6 +924,7 @@
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
     "ocarina-of-time-hint": "toggle",
+    "one-big-poe": "toggle",
     "one-tap-songs": "toggle",
     "open-forest": "toggle",
     "open-waterfall": "toggle",
