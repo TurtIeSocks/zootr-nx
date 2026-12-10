@@ -3,6 +3,28 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.32.0] - 2026-12-10
+
+### Added
+
+- A Time Savers section with four minigame toggles
+- One Big Poe for Both
+- Anju asks for one cucco, in English
+- A sure win at the Treasure Chest Game, and one super cucco for Talon
+- Dampe's first paid dig finds the prize, with no extra fee
+- Open the bug issue without a report zip
+
+### Fixed
+
+- A golden case rolls its starts again until they beat the seed
+- Anju's reworded lines skip a label the dump lacks
+- The names table reads message labels from their tables
+- Anju promises the item her check was dealt
+- A spot a live area map lacks lands no one through any door
+- Dampe's first dig on a plain soil digs it in place, not through the demo
+- Child out of the Ice Cavern lands at Zora's Domain's arrival
+- The runs' lock test waits for the lock to free before calling it stuck
+
 ## [0.31.0] - 2026-12-09
 
 Archipelago games started on v0.30.0 can't carry on in this release: the AP contract went from 1 to 3.
