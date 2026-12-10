@@ -36,8 +36,10 @@ impl Generating {
     /// Build a seed, each step sent to `steps`, and write it where `place`
     /// says: onto every target, or a run's ([`onto`]) when `run` names its
     /// target, the generate log then in the run's logs folder it names.
-    /// With `frozen`, the seed's stored report, it's built from that with
-    /// every placement pinned ([`generate::frozen`]). A stop that took the
+    /// With `frozen`, which loads the seed's stored report, it's built from
+    /// that with every placement pinned ([`generate::frozen`]). The report
+    /// loads only once a build is due: a reinstall that keeps the targets'
+    /// install never reads it, so an unreadable report can't block it. A stop that took the
     /// mod off leaves History with nothing installed. `None` when a
     /// reinstall found the targets holding the seed already, nothing built.
     #[allow(clippy::too_many_arguments)]
@@ -47,7 +49,7 @@ impl Generating {
         seed: u64,
         settings: &Settings,
         extras: &Extras,
-        frozen: Option<&Report>,
+        frozen: Option<&(dyn Fn() -> anyhow::Result<Report> + Sync)>,
         place: Place,
         run: Option<(&str, &Path)>,
     ) -> anyhow::Result<Option<Report>> {
@@ -92,7 +94,8 @@ impl Generating {
                         return Ok(None);
                     }
                 }
-                let write = |d: &std::path::Path| match frozen {
+                let frozen = frozen.map(|load| load()).transpose()?;
+                let write = |d: &std::path::Path| match &frozen {
                     Some(report) => {
                         generate::frozen(&romfs, d, seed, settings, extras, report, &run)
                     }

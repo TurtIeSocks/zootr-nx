@@ -332,12 +332,13 @@ fn restyle(
     steps: Channel<StepEvent>,
     always: bool,
 ) -> anyhow::Result<()> {
-    let (entry, build, report, run, logs) = read(|runs| {
-        let history = History::load()?;
+    let history = History::load()?;
+    let (entry, build, run, logs) = read(|runs| {
         let (entry, build) = runs.to_restyle(id, &history)?;
-        let report = history.report(entry)?;
-        Ok((entry, build, report, runs.get(id)?.clone(), runs.logs(id)?))
+        Ok((entry, build, runs.get(id)?.clone(), runs.logs(id)?))
     })?;
+    // Read only once a build is due ([`Generating::build`]).
+    let report = || history.report(entry);
     let Build {
         seed,
         settings,

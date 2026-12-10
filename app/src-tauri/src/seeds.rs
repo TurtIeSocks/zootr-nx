@@ -157,7 +157,8 @@ pub(crate) async fn install(
 /// Install history entry `id` again.
 fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> anyhow::Result<()> {
     let history = History::load()?;
-    let (entry, report) = (history.get(id)?.clone(), history.report(id)?);
+    let entry = history.get(id)?.clone();
+    let report = || history.report(id);
     let (seed, settings, extras) = (entry.brief.seed, entry.settings, entry.extras);
     let place = Place::Reinstall { test: false };
     let generating = app.state::<Generating>();
