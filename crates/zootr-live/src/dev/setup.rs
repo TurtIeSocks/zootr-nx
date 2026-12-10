@@ -86,8 +86,12 @@ impl<M: Memory> Dev<M> {
                 self.ask(&Request::Time(hour))?;
                 Ok(format!("set the hour to {hour}"))
             }
-            Job::Go(place) => {
-                let went = self.go(&place)?;
+            Job::Go {
+                place,
+                child,
+                arrive,
+            } => {
+                let went = self.arrive(&place, child, arrive.as_deref())?;
                 self.land(&place.map)?;
                 Ok(format!("{went} to {place}"))
             }
@@ -268,7 +272,13 @@ pub(super) enum Job {
     Give(String, Gift),
     Step(String, String),
     Hour(u32),
-    Go(Place),
+    /// The teleport, at the age a childhood line asks for, else the map's,
+    /// playing the setup's arrival event.
+    Go {
+        place: Place,
+        child: Option<bool>,
+        arrive: Option<String>,
+    },
     Near(String, [f32; 3]),
 }
 
@@ -279,7 +289,7 @@ impl fmt::Display for Job {
             Job::Give(actor, _) => write!(f, "give {actor}"),
             Job::Step(challenge, step) => write!(f, "run quest step {challenge}={step}"),
             Job::Hour(hour) => write!(f, "set the hour to {hour}"),
-            Job::Go(place) => write!(f, "go to {place}"),
+            Job::Go { place, .. } => write!(f, "go to {place}"),
             Job::Near(actor, _) => write!(f, "warp beside {actor}"),
         }
     }
@@ -321,6 +331,15 @@ pub(super) fn plan(
     Ok(jobs)
 }
 
+/// Whether Link is a child by `line` when it's the childhood flag's
+/// (`NAME=true` or `false`), else `None`.
+fn childhood(line: &str) -> Option<Result<bool>> {
+    let (name, value) = name_value(line).ok()?;
+    (*name == **super::IS_CHILD).then(|| {
+        (value.parse()).with_context(|| format!("{line}: the childhood flag is true or false"))
+    })
+}
+
 /// Each of `errors` as a line.
 fn lines(errors: &[anyhow::Error]) -> Vec<String> {
     errors.iter().map(|e| format!("{e:#}")).collect()
@@ -338,7 +357,17 @@ fn jobs(
         Ok(job) => jobs.push(job),
         Err(e) => bad.push(e),
     };
+    // With a teleport, a childhood line is its age: written alone, the flag
+    // turns Link adult in name only, a child's body under it.
+    let mut child = None;
     for line in &setup.defaults {
+        if let Some(adult) = setup.spawn.as_ref().and(childhood(line)) {
+            match adult {
+                Ok(is) => child = Some(is),
+                Err(e) => take(Err(e)),
+            }
+            continue;
+        }
         take(name_value(line).and_then(|(name, value)| {
             Ok(Job::Set {
                 hash: live::hash(name)?,
@@ -364,7 +393,11 @@ fn jobs(
         );
     }
     if let Some(spawn) = &setup.spawn {
-        take(Place::parse(spawn).map(Job::Go));
+        take(Place::parse(spawn).map(|place| Job::Go {
+            place,
+            child,
+            arrive: setup.arrive.clone(),
+        }));
     }
     if let Some(actor) = &setup.near {
         let at = near.with_context(|| format!("no spot beside {actor} to warp to"));
@@ -828,7 +861,7 @@ mod tests {
                 Job::Give(..) => "give",
                 Job::Step(..) => "step",
                 Job::Hour(_) => "hour",
-                Job::Go(_) => "go",
+                Job::Go { .. } => "go",
                 Job::Near(..) => "near",
             })
             .collect();
@@ -849,6 +882,44 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_childhood_line_is_the_teleports_age_and_its_arrival_rides_along() {
+        let childhood = |v: &str| format!("{}={v}", flag::SEQUENCE_IS_CHILDHOOD);
+        let go = |setup: &TestSetup| {
+            let jobs = plan(setup, None, |_, _| Ok(()), any).unwrap();
+            let sets = (jobs.iter())
+                .filter(|j| matches!(j, Job::Set { .. }))
+                .count();
+            let go = jobs.into_iter().find_map(|j| match j {
+                Job::Go { child, arrive, .. } => Some((child, arrive)),
+                _ => None,
+            });
+            (sets, go)
+        };
+        let adult = TestSetup {
+            defaults: vec![childhood("false"), "A=1".into()],
+            arrive: Some("FakeArrive".into()),
+            near: None,
+            ..full()
+        };
+        assert_eq!(
+            go(&adult),
+            (1, Some((Some(false), Some("FakeArrive".into()))))
+        );
+        // With no teleport to turn him, the flag is written as it stands.
+        let stay = TestSetup {
+            spawn: None,
+            ..adult.clone()
+        };
+        assert_eq!(go(&stay), (2, None));
+        let bad = TestSetup {
+            defaults: vec![childhood("adult")],
+            ..adult
+        };
+        let err = plan(&bad, None, |_, _| Ok(()), any).unwrap_err();
+        assert!(err.to_string().contains("true or false"), "{err:#}");
     }
 
     #[test]

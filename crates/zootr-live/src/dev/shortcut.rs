@@ -3,7 +3,7 @@
 //! leaves. The panel lists each under its area's warps, and Apply runs it.
 
 use crate::config::TestSetup;
-use crate::known::{Name, actor, field, flag, flow, item, map};
+use crate::known::{Name, actor, field, flag, flow, item, map, scene};
 
 /// A warp to a moment of the game, under an area's warps.
 #[derive(Clone, Debug)]
@@ -30,10 +30,13 @@ pub fn named(label: &str) -> Option<Shortcut> {
 /// The escape from Ganon's tower, as Ganondorf's death leaves it: Link
 /// adult at its start with the Master Sword and the Longshot it needs,
 /// Zelda live ahead of him (#1389). The map has no `_Adult` in its name,
-/// so the childhood flag makes him adult. Listed under the castle's world
-/// map area and the inside's plan, which has no place on the world map.
+/// so the childhood line makes the teleport turn him adult. He lands as
+/// Ganondorf's defeat sends him there, through its arrival event, which
+/// moves the quest on to its first step and frees Zelda to run: through
+/// the usual one, she stands frozen beside him (a playtest, 2026-12-10).
+/// Listed under the castle's world map area and the inside's plan, which
+/// has no place on the world map.
 fn tower_escape() -> Shortcut {
-    let on = |f: &Name| format!("{f}=true");
     Shortcut {
         label: "Tower escape",
         maps: &[map::GANON_CASTLE, map::INSIDE_GANON_CASTLE],
@@ -49,17 +52,14 @@ fn tower_escape() -> Shortcut {
             ],
             defaults: vec![
                 format!("{}=false", flag::SEQUENCE_IS_CHILDHOOD),
-                on(flag::INSIDE_GANON_CASTELE_DUNGEON_GANONDORF_DIE),
-                on(flag::IS_APPEAR_GANONDORF_DEAD_BODY),
-                on(flag::ESCAPE_FROM_CRUMBLING_GANON_CASTLE_ERASE_COLLAPSE_TOWER),
-                on(flag::ESCAPE_FROM_CRUMBLING_GANON_CASTLE_SET_BACK_RUBBLE),
-                format!("{}=false", flag::NPC_HYLIA_ZELDA_ADULT_CAN_TALK),
+                format!("{}=true", flag::INSIDE_GANON_CASTELE_DUNGEON_GANONDORF_DIE),
                 format!("{}=false", flag::NAVI_BAN),
             ],
             progress: vec![
                 format!("{}=Step06", flow::DEFEAT_GANON),
-                format!("{}=Step01", flow::ESCAPE_FROM_CRUMBLING_GANON_CASTLE),
+                format!("{}=Ready", flow::ESCAPE_FROM_CRUMBLING_GANON_CASTLE),
             ],
+            arrive: Some(scene::CRUMBLING_GANON_CASTLE_ARRIVE.to_string()),
             ..TestSetup::default()
         },
     }

@@ -10,6 +10,7 @@ pub const AWAKE_SPIRIT: &Name = &n!(0xe330dce61f31a8ea);
 pub const AWAKE_SPIRIT_GET: &Name = &n!(0x0b0eefddf5d88409);
 pub const AWAKE_WATER: &Name = &n!(0x3fa3f42acd1a849e);
 pub const AWAKE_WATER_GET: &Name = &n!(0xfc4388fac1fae7dd);
+pub const CRUMBLING_GANON_CASTLE_ARRIVE: &Name = &n!(0x186f16bf94145c63);
 pub const DEATH_MT_CRATER_0000: &Name = &n!(0xf361680c81161742);
 pub const DEATH_MT_CRATER_0000_FROM_TOP: &Name = &n!(0x83404b49cc79d512);
 pub const DEATH_MT_CRATER_0010: &Name = &n!(0xf3646e0c8118574b);

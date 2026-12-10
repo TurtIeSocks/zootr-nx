@@ -19,6 +19,7 @@ export const NO_TEST: FullTest = {
   near: null,
   side: null,
   hour: null,
+  arrive: null,
   goals: [],
   expect: "",
 };

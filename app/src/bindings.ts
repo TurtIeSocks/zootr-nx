@@ -2711,6 +2711,12 @@ export type TestSetup = {
 	side?: Side | null,
 	/**  The hour to set before the teleport, when applied live. */
 	hour?: number | null,
+	/**
+	 *  The event the live teleport to `spawn` plays as Link arrives, by
+	 *  name, when not the usual one: the game's own arrival there, whose
+	 *  actors wait for it (Zelda at the tower escape).
+	 */
+	arrive?: string | null,
 	/**  `NAME=VALUE` lines that hold once the test passes. Live only. */
 	goals?: string[],
 	/**  What a flag can't show, like the item a check should give. */
