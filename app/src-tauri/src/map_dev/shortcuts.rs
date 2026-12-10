@@ -29,7 +29,7 @@ fn listed(areas: &[Area], shortcuts: &[shortcut::Shortcut]) -> Vec<MapShortcut> 
                 a.maps
                     .iter()
                     .flatten()
-                    .any(|m| s.maps.iter().any(|n| **n == **m))
+                    .any(|m| s.maps.iter().any(|n| n.get() == m))
             };
             (areas.iter()).filter(holds).map(|a| MapShortcut {
                 area: a.name.clone(),

@@ -33,6 +33,7 @@ pub mod collect;
 pub mod event;
 pub mod evidence;
 pub mod fight;
+mod give;
 mod here;
 mod hide;
 pub mod hold;
@@ -55,14 +56,14 @@ pub mod timing;
 mod warp;
 
 pub use event::Started;
+pub use give::Ungiven;
+use give::{Grant, KeyCounter, gift, grants, key_counter};
 pub use hide::Near;
 pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
-    APPLY, Applied, Goal, Halted, NoSpot, Ungiven, Value, near, refusals, refused, value,
-    value_shown,
+    APPLY, Applied, Goal, Halted, NoSpot, Value, near, refusals, refused, value, value_shown,
 };
-use setup::{Grant, KeyCounter, gift, grants, key_counter};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain, WITHIN, enemies, hunted};
 pub use switch::{Stick, Switches};

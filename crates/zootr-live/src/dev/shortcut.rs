@@ -85,7 +85,7 @@ mod tests {
                 &s.setup,
                 None,
                 |challenge, step| crate::steps::check(&gd, challenge, step),
-                |word| super::super::setup::gift(&gd, word, 1),
+                |word| super::super::give::gift(&gd, word, 1),
             )
             .unwrap_or_else(|e| panic!("{}: {e:#}", s.label));
             let spawn = s.setup.spawn.as_deref().unwrap();
@@ -94,7 +94,7 @@ mod tests {
                 a.maps
                     .iter()
                     .flatten()
-                    .any(|m| s.maps.iter().any(|n| **n == **m))
+                    .any(|m| s.maps.iter().any(|n| n.get() == m))
             });
             assert!(listed, "{}: no area on the world map lists it", s.label);
         }
