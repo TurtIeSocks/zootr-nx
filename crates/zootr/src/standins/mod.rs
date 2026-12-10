@@ -142,8 +142,9 @@ pub enum Stand {
         gap: Option<f32>,
         plank: Option<f32>,
     },
-    /// Placed where this actor stood.
-    Placed(ActorPack),
+    /// Placed where this actor stood, or on the floor at its placement
+    /// without one (a boulder's seat: the rock reaches into the ground).
+    Placed(Option<ActorPack>),
     /// Falling or hovering, so its body sets its height.
     Body,
 }
@@ -469,7 +470,7 @@ impl StandIn<'_> {
             }
             Stand::Placed(goods) => {
                 let pose = rest_pose(&tables.actor, template, item)?;
-                placed.rise = placed_rise(tables, goods, template, item, Some(&pose))?;
+                placed.rise = placed_rise(tables, goods.as_ref(), template, item, Some(&pose))?;
                 pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,

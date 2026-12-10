@@ -207,11 +207,11 @@ pub(crate) fn seat(
 
 /// How far `item`, built on `template` and playing `pose` beside the spin
 /// (its own archives when `None`), rises where `goods` stood, so its
-/// lowest point meets theirs. A placement's turn here is a yaw, which
-/// moves neither.
+/// lowest point meets theirs, or the floor at the placement's origin
+/// without goods. A placement's turn here is a yaw, which moves neither.
 pub(crate) fn placed_rise(
     tables: &Tables,
-    goods: &ActorPack,
+    goods: Option<&ActorPack>,
     template: &ActorPack,
     item: &ActorPack,
     pose: Option<&str>,
@@ -219,11 +219,11 @@ pub(crate) fn placed_rise(
     let at_rest = |template: &ActorPack, item: &ActorPack, pose| -> Result<Hull> {
         heights::shown(template, item, Role::Rest, pose)?.hull(&tables.actor, &item.name)
     };
-    Ok(heights::rise(
-        &at_rest(goods, goods, None)?,
-        &at_rest(template, item, pose)?,
-        &UPRIGHT,
-    ))
+    let item = at_rest(template, item, pose)?;
+    Ok(match goods {
+        Some(goods) => heights::rise(&at_rest(goods, goods, None)?, &item, &UPRIGHT),
+        None => -item.lo(&UPRIGHT),
+    })
 }
 
 /// The Deku Shield's shelf pose, which stands a flat model up: what a

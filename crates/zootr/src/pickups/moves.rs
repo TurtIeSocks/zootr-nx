@@ -175,11 +175,14 @@ pub fn write(
         .then(|| ActorPack::load(romfs, super::drops::DROPPED))
         .transpose()?;
     for (m, next) in moved.iter().zip(nexts) {
-        // A placed item reaches down to where the actor placed there did.
+        // A placed item reaches down to where the actor placed there did,
+        // or to the floor in a boulder's seat, the rock being half buried.
         // A falling or hovering one moves its body instead.
-        let goods = (m.field == GYAML)
-            .then(|| ActorPack::load(romfs, m.holder))
-            .transpose()?;
+        let goods = match m.field == GYAML {
+            true if seats::places(m.holder) => Some(None),
+            true => Some(Some(ActorPack::load(romfs, m.holder)?)),
+            false => None,
+        };
         let placed = if m.built() {
             let pickup = StandIn {
                 name: &m.actor,
@@ -203,7 +206,7 @@ pub fn write(
                 Some(goods) => {
                     let own = ActorPack::load(romfs, &m.actor)?;
                     Placed {
-                        rise: placed_rise(tables, &goods, &own, &own, None)?,
+                        rise: placed_rise(tables, goods.as_ref(), &own, &own, None)?,
                         ..Placed::default()
                     }
                 }
@@ -563,6 +566,46 @@ mod tests {
             assert_eq!(row.get(user.get()), None, "{}", user.get());
         }
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A boulder reaches down into the ground, the red ones over a metre:
+    /// the item in its seat lies on the floor at its origin instead, as a
+    /// loose pickup does, not sunk to the rock's lowest point.
+    #[test]
+    fn a_boulders_item_lies_on_the_floor_not_in_its_rock() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = seats::RED_BOULDERS.checks(&romfs).unwrap();
+        let boulder = checks[0].hash;
+        let blue = actor::OBJ_RUPEE_BLUE.get();
+        let drops = HashMap::from([(boulder, Drop::from(blue.to_string()))]);
+        let dir = scratch::dir("zootr-seat-rise");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = NewGame::rings();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &new_game,
+        )
+        .unwrap();
+        let lines = crate::progressive::Lines::of(&new_game);
+        let seat = (moved(&checks, &drops, lines).into_iter())
+            .find(|m| m.of == boulder)
+            .unwrap()
+            .hash;
+        let prefix = format!("{seat}.{}.1+=", crate::checks::TRANSLATE);
+        let rise: f32 = (fields.iter().find_map(|f| f.strip_prefix(&prefix)))
+            .unwrap_or_else(|| panic!("no {prefix} in {fields:?}"))
+            .parse()
+            .unwrap();
+        let own = ActorPack::load(&romfs, blue).unwrap();
+        let shown = crate::heights::shown(&own, &own, crate::heights::Role::Rest, None).unwrap();
+        let lo = (shown.hull(&tables.actor, &own.name).unwrap()).lo(&crate::heights::UPRIGHT);
+        assert!((rise + lo).abs() < 1e-4, "rises {rise}, lowest point {lo}");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
