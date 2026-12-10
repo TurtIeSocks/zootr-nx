@@ -6,7 +6,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -166,14 +165,11 @@ test("Theme picks the theme", async () => {
   ).toBe("true");
 });
 
-test("Report a bug opens the issue form, not the report dialog", async () => {
+test("Report a bug opens the report dialog, where the zip can be saved", async () => {
   await open();
   fireEvent.click(screen.getByRole("button", { name: "Report a bug" }));
-  await waitFor(() => expect(openUrl).toHaveBeenCalled());
-  const url = new URL(vi.mocked(openUrl).mock.calls.at(-1)?.[0] ?? "");
-  expect(url.searchParams.get("template")).toBe("bug.yml");
-  expect(useReport.getState().open).toBe(false);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(useReport.getState()).toMatchObject({ open: true, kind: "bug" });
+  expect(openUrl).not.toHaveBeenCalled();
 });
 
 test("Source on GitHub opens the repo", async () => {

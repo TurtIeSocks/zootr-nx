@@ -144,7 +144,7 @@ export const TOPICS = {
     at: { section: "logs" },
     body: [
       "What the app did and what went wrong, newest at the bottom.",
-      "Report a bug in the zootr-nx menu opens an issue. When something fails, the Report a bug beside its error also saves these logs with your settings and save.",
+      "To report a bug, use Report a bug in the zootr-nx menu: Save Report packs these logs with your settings and save.",
     ],
   },
   "save-editor": {
