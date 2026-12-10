@@ -5,13 +5,12 @@ The full reference: features, settings, targets and the CLI. The
 
 ## What you need
 
-- Your own dump of the game with the 1.1.1 update, as a `.nup` file or a
+- Your own dump of the game, version 1.0.0 or 1.1.1, as a `.nup` file or a
   folder of its extracted romfs. zootr extracts the files it reads into a
   cache on first use.
 - Somewhere to play it that loads a mod's `romfs` folder over the game's.
-  zootr calls this a target. You add targets in the app's settings: the app
-  to launch, the mod folder to install to, and optionally the save folder
-  and settings lines.
+  zootr calls this a target. The first launch sets one up from the folder
+  you pick, and the Targets page adds more.
 
 On Linux, the `.deb` and `.rpm` add zootr-nx to your apps with its icon.
 The AppImage runs from anywhere, but shows its icon only once an AppImage
@@ -32,48 +31,74 @@ The builds aren't signed yet, so macOS and Windows warn the first time:
 |---|---|
 | Shuffle | Moves items to new places, from chests out to whatever the Shuffles settings add, with glitchless logic so the seed can be beaten |
 | Generate | Writes a mod folder with only the game files it changed, a code patch for progressive items, and a spoiler log |
-| Install | Writes the mod into each target's mod folder, plus any settings lines the target needs to load it |
-| Track | Watches the running game and ticks off checks and items as Link finds them, on a target zootr can read the game from (see `bridge`) |
+| Install | Writes the mod into the playthrough's target, plus any settings lines the target needs to load it |
+| Track | Ticks off checks and items as Link finds them, from the running game on a target zootr can read (see `bridge`), or from the playthrough's save |
 
 ## Features
 
-### Play
+### First launch
 
-- The Play page has four tabs: Standard, Archipelago, History and
-  Favorites.
-- Generate a seed from your settings, from a seed number, or from a friend's
-  share code, which carries the seed and its settings together. Generate &
-  install (⌘↵) installs it, Generate only (⇧⌘↵) just adds it to History,
-  and the button shows each step while it runs, with Stop on hover.
-- Each seed shows as a row of icons instead of a number.
-- Every seed stays in the history with its spoiler, a name and a note, and
-  can be installed again. History filters by Standard or Archipelago.
-- Favorites keeps setting sets by name. Save your current settings, then
-  Use, Update, rename or delete them. Vanilla+ (nothing shuffled, comfort
-  enhancements on) and Randomizer (the usual setup) come built in. The
-  CLI takes any of them with `--favorite NAME`.
-- A bar flags settings you've changed since the installed seed (or from the
-  defaults, before the first seed, or the last standard seed while an
-  Archipelago slot is installed), lists them, and makes a new seed from
-  them.
-- Play launches the game through whichever target you pick.
+- Three steps: Your Game, Where You Play and First Playthrough.
+- Where You Play takes the folder of the app you play on, fills in a target
+  from what it finds there, and checks it in plain words: each line passes
+  or says what's missing.
+- Skipping a step is fine. The Playthroughs page says what the setup still
+  lacks.
+
+![The first launch's second step](assets/setup.png)
+
+### Playthroughs
+
+- A playthrough is one seed with its own settings, save, tracker, spoiler
+  and log. The Playthroughs page groups them: In progress, Ready to play
+  and Not generated yet. Continue on top picks up the last one played,
+  with a ring for its progress.
+- New playthrough starts one from your defaults, a favorite, another
+  playthrough or an Archipelago slot file, and picks the target it plays
+  on.
+- Its Play page goes Settings, Generate, Play. Generate takes a seed
+  number or a share code from its menu, and each seed shows as a row of
+  icons.
+- Settings stay open until you first play. Then they lock, and New
+  playthrough with these starts a fresh one from them.
+- A started playthrough's page shows where the game stands: checks found,
+  songs, dungeon rewards, time played and the latest finds.
+- Play installs the seed and launches the game. The save is the
+  playthrough's own: zootr lends it to the target's save folder while the
+  game runs, and copies it back when the game quits.
+- Its menu saves the settings as a favorite, changes the target before the
+  first play, opens the save folder, rerolls the seed or deletes the
+  playthrough. A reroll starts the save over.
+- Rename a playthrough and edit its description on its card.
+
+![A playthrough not generated yet, on its Play page](assets/run-new.png)
+
+### Defaults and favorites
+
+- The pages under Defaults in the sidebar set what new playthroughs start
+  from. Playthroughs you already made keep their own.
+- Inside a playthrough, the same pages edit that playthrough's settings
+  until it starts. A bar counts what changed since its seed, Generate
+  Again makes a new one from them, and Reset to This Seed puts them back.
+- Favorites keep setting sets by name. Vanilla+ (nothing shuffled, comfort
+  enhancements on) and Randomizer (the usual setup) come built in. The CLI
+  takes any of them with `--favorite NAME`.
+
+![The New playthrough dialog, starting from your defaults](assets/new-playthrough.png)
 
 ### Archipelago
 
 - Joining a friend's game needs only what the host sends: your `.apznx`
   and the room's server. No Archipelago install.
-- Hosting needs Archipelago and `znx.apworld` from the same release. The
-  Archipelago tab's Save apworld saves the copy built with your app. The
-  [setup guide](ap/znx/docs/setup_en.md) has the steps for both.
-- The Play page's Archipelago tab installs your slot from its `.apznx`
-  (drop it on the window, or Browse…), with the settings the host
-  generated it with.
+- Drop the `.apznx` on New playthrough's Archipelago slot. The playthrough
+  takes the settings the host generated it with, and its slot file can be
+  replaced until it starts.
+- Hosting needs Archipelago and `znx.apworld` from the same release. Save
+  apworld on the playthrough's page saves the copy built with your app.
+  The [setup guide](ap/znx/docs/setup_en.md) has the steps for both.
 - Its Room section connects the running game to a room. It sends your
   checks, gives Link what other players find for him, and reports your
-  goal. The server and password are kept for each seed, and the room's
-  status shows under the installed seed from every tab.
-- Its Client log lists what was sent and received, filterable by items or
-  room notes.
+  goal.
 - An item from another world shows at the top of the screen with its
   sender once Link is in play: "Hookshot from Saria". A big release shows
   3, then a count of the rest.
@@ -81,182 +106,403 @@ The builds aren't signed yet, so macOS and Windows warn the first time:
   Archipelago class, and its get names the player it goes to.
 - DeathLink works when your options turn it on.
 
+![An Archipelago playthrough's page](assets/archipelago.png)
+
+### Plando
+
+- Pin an item to a check from the table or the map. The shuffle fills in
+  the rest around your pins.
+- Save a set of pins under a name and load it again from Saved Plandos.
+
+![The Plando page](assets/plando.png)
+
 ### Checks
 
-- Every check in the installed seed, by area. It reads the running game
-  and ticks each one off as Link gets it, by itself.
-- What a check holds shows as hidden until Link gets it. A check marked
+- Every check in the playthrough's seed, by area. It reads the running game
+  and ticks each one off as Link gets it, by itself, or reads the save
+  while the game is closed.
+- What a check holds stays hidden until you click it. A check marked
   untracked has no flag zootr knows, so it never ticks.
 - Filter to every check, those not done, or those you've marked.
-- Rename a check, add a note to it, or set it aside as skipped.
+- Rename a check, add a note to it, or set it aside as skipped. Report a
+  bug on a check sends its details along.
+
+![The checks list](assets/checks.png)
 
 ### Items
 
 - An item tracker that fills in as Link picks things up, with counts and
-  upgrade levels.
+  upgrade levels. Missing items show faded, or in a color you pick.
 - Draws zootr-nx's own icons. zootr-nx ships none of the game's art, so the
   game's icons are an opt-in that builds them from your own dump.
-- Each section can move, hide and change width, and the tracker takes any
-  background color.
+- Hover a section to move, hide or resize it. The tracker takes any size
+  and background color.
 - Pop it out into its own window, sized to the grid, for OBS to capture.
+
+![The item tracker](assets/item-tracker.png)
+
+### Map, Timeline and Live
+
+- Map pins the playthrough's checks on the pause map's pictures, read
+  from your dump. Follow tracks where Link is, and the map pops out too.
+- Timeline lays out the checks and area loads in the order Link got them,
+  with the time of each.
+- Live is a log of the game's values as they change, for working out what
+  a flag means. Name a value once and it keeps that name, or mute it for
+  the session.
+- Timeline and Live wait for the playthrough to be playing.
 
 ### Save Editor
 
-Changes a save you already have, without starting a new game. It reads the
-saves in the target's save folder.
+Changes the open playthrough's save, without starting a new game.
 
 - Slots: each one shows when the game wrote it, Link's hearts, songs, Gold
   Skulltulas and rupees, and his stones and medallions.
-- Items: Link's status, then his items laid out like the tracker. A click
-  steps an item up a tier, a right click steps it down.
+- Inventory: Link's status, then his items laid out like the tracker. A
+  click steps an item up a tier, a right click steps it down.
 - Flags: every value in the save, grouped by name. Search by name, hash or
   label, filter by type, or show only what differs from a new game
   (Changed) or what you're about to write (Staged).
 - Presets: the presets a save can take. Turning one on stages its changes,
   which then show in Flags. Presets that give items or move a quest on
   only work on a new game, so they aren't here.
-- Nothing is written until you save. The bar counts your changes and
-  Discard drops them.
+- Nothing is written until you save. Each playthrough keeps its own
+  pending edits, the bar counts them, and Discard drops them.
 - Close the game first. zootr won't write while a target is running.
 - The old save stays beside the new one as a backup.
 - If the game writes the slot after you opened it, zootr says so. Reload
   puts your changes on the new file.
 
-### Live
-
-- A log of the game's values as they change, for working out what a flag
-  means. Name a value once and it keeps that name, or mute it for the session.
+![The Save Editor](assets/save-editor.png)
 
 ### Spoiler
 
-- Rounds: what Link can reach at the start, then what each round of finds
-  opens up, column by column.
+- Hidden until you reveal it, so a glance doesn't spoil the run.
+- Spheres: what Link can reach at the start, then what each sphere of
+  finds opens up, column by column. The start column says where each item
+  came from.
 - Way of the Hero: the checks Link can't reach Ganondorf without, starred
   everywhere else too.
-- All checks: every check and what it holds, searchable.
-- Pick a check to see why it's in its round. What it needs glows gold,
+- All Checks: every check and what it holds, searchable. Entrances shows
+  where each door leads when they're shuffled.
+- Pick a check to see why it's in its sphere. What it needs glows gold,
   dashed when it's one option of several, and what it opens up glows blue.
-- The installed seed's stays covered, so a glance doesn't spoil the run.
-  Reveal it if you're stuck.
+
+![The spoiler's spheres](assets/spoiler.png)
+
+### Cosmetics
+
+- Colors recolors Link's tunics, his gear, Navi and the HUD. Pick a color,
+  draw one at random, or keep the game's.
+- Audio shuffles the music within each pool, Link's voice and the NPCs'
+  voices. Any track can keep its own song or take one you pick.
+- Both save as named sets, and a started playthrough can change them and
+  install again.
+
+![The Colors page](assets/colors.png)
+
+![The Audio page](assets/audio.png)
+
+### Logs and bug reports
+
+- Logs shows the app's log, or the open playthrough's own. A dot on it
+  flags a new error, and an error's toast has Show in Logs.
+- Report a bug, in the app menu under the wordmark, saves a zip with the
+  logs, the seed's settings and spoiler, and the save's slots (never the
+  account), about the open playthrough when there is one. Then it opens
+  the issue form.
+- Any part of the window that breaks shows what went wrong, and the rest
+  keeps working.
 
 ### For testing
 
 - Test setup picks where a new game starts and what Link holds. Seeds built
-  with one are marked in the history, and setups save by name.
+  with one are marked, and setups save by name.
 - The dev panel gives items, sets values and teleports Link in the running
   game.
 
 ### Everything else
 
 - Light and dark themes, or follow the system.
-- Any part of the window that breaks shows what went wrong, with a button to
-  copy it for a bug report, and the rest keeps working.
-- The sidebar says when a newer release is out, with its notes and a link
-  to it. It asks GitHub at launch and every 6 hours. App → Settings turns
-  it off.
+- The app says when a newer release is out, with its notes, and installs
+  it on Install & restart. It asks GitHub at launch and every 6 hours.
+  Settings turns it off.
 
 ## Settings
 
-Each page under Randomizer in the app's sidebar, with what every setting does. Every setting starts at the game's own behavior, so a new seed with nothing changed is the game as it is. The Randomizer favorite turns on the usual setup.
+Each page under Defaults in the app's sidebar, with what every setting
+does. Every setting starts at the game's own behavior, so a new seed with
+nothing changed is the game as it is. The Randomizer favorite turns on the
+usual setup. Plando, Mods, Colors and Audio have their own sections.
 
-### General
+### Logic & Access
 
-| Setting | What it does |
-|---|---|
-| Menus open | Menu pages skip their guide pop-up the first time they fill, and the challenge tapestry is open from the start |
-| Clock runs | Time passes from the start, as it does once Link first walks into Hyrule Field |
-| No tutorials | Every guide screen counts as already shown, except the Great Fairy's |
-| Chest size | All small makes every chest a small one, which opens without the big chest's long animation. What a chest holds doesn't change |
-| Progressive items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size. Business scrubs, cows and the three merchants give the level too, and a scrub's offer names it. Minigame prize chests give the level too, as any chest does, and a Red Rupee in place of arrows, seeds, bombs or Bombchus until Link has what fires them. A shop shelf shows the level Link would get, moves up once he buys one elsewhere, and keeps the level it sold. The spoiler calls each strength level Strength |
-| Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40. Until Link has what caps them, a check holding Bombchus gives a Red Rupee, as bombs do before the bag |
-| Quiet Navi | Navi never stops Link to talk on her own. Hints you ask her for still work |
-| Fast fishing | At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in |
-| Gossip stone hints | Each gossip stone names where an item Link needs is hidden, without the Mask of Truth or any small talk |
+#### Logic
 
-### Enhancements
-
-Changes to how Link plays. All start off.
+How items are placed and where Link's story starts.
 
 | Setting | What it does |
 |---|---|
-| Bunny Hood speed | Link runs half again as fast while he wears the Bunny Hood |
+| Logic | Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere, so a seed may not be |
+| Starting Age | How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest whichever it rolls |
+| Gerudo Fortress | How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks |
+| Met Zelda | Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool |
 
-### Logic & access
+#### Win Condition
 
-Its sections are Logic, Win Condition, Area Access, Entrances and Both Ages.
+What stands between Link and Ganondorf.
 
 | Setting | What it does |
 |---|---|
-| Logic | Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere |
-| Gerudo Fortress | Normal has Link free all four carpenters. Fast frees all four with the first. Freed starts with them free, the membership card in hand and the valley bridge up. Their thieves still stand, and beating one frees no one twice |
-| Met Zelda | Start with Zelda met: her letter in hand, her lullaby learned and Talon and Malon at the ranch. Impa's and Malon's checks come at the start |
-| Rainbow bridge | Vanilla raises the bridge once Zelda has given Link the Light Arrows. Six medallions raises it once he holds all six. Open has it standing from the start |
-| Ganon's trials | All six, or done: every barrier in Ganon's Castle down from the start |
-| Open forest | Mido and the forest exit stop blocking Link, as child or adult |
-| Open Kakariko gate | The Death Mountain trail is open from the start |
-| Door of Time | Open has the door standing open from the start, so Link can grow up without the stones or the Song of Time. Closed, the default, opens it as in the game |
-| Both Ages | One toggle per item lets the other Link use it, and logic expects him to: a child with the Megaton Hammer on breaks the red boulders only the child's Crater has. All off by default. The Giant's Knife stays out of logic, since it breaks |
+| Rainbow Bridge | What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start |
+| Skip Ganon's Trials | Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start |
 
-### Inventory
+#### Area Access
 
-The Save Editor's item grid and two of its Status fields, on a new game. Click a tile for its next tier and right click for the one before, set a count on its badge, and set the heart containers and rupees. A new game starts with whatever the grid shows. Each item it holds leaves the shuffle, and wherever it was found holds a Blue Rupee instead. Ammo counts swap nothing out. Dungeon keys, maps and compasses aren't offered here: the Dungeon keys setting covers them.
+What stands open from the start, and at which age.
+
+| Setting | What it does |
+|---|---|
+| Open Forest | Mido and the forest exit stop blocking Link, as child or adult |
+| Open Kakariko Gate | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
+| King Zora Moved | King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake |
+| Jabu-Jabu Open | Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish |
+| Adult Jabu-Jabu | Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link |
+| Zora's River Waterfall Open | The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby |
+| Adult Deku Tree | The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out |
+| Open the Door of Time | On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time |
+
+#### Entrances
+
+Where each dungeon's door leads.
+
+| Setting | What it does |
+|---|---|
+| Dungeon Entrances | Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age |
+
+#### Both Ages
+
+Items either Link can use.
+
+One toggle per item, all off by default. Logic expects the other Link to
+use each one turned on.
+
+- Child Link: Master Sword, Giant's Knife, Biggoron's Sword, Mirror
+  Shield, Bow, Megaton Hammer, Hookshot, Longshot, Iron Boots, Hover Boots,
+  Zora Tunic, Goron Tunic
+- Adult Link: Kokiri Sword, Deku Shield, Slingshot, Boomerang, Deku Sticks
+
+The Mirror Shield reflects light only for adult Link.
 
 ### Shuffles
 
-| Setting | What it does |
-|---|---|
-| Chests | Each chest is a check. Off, each chest holds what it always does and the other checks shuffle among themselves. A gift that can't give its item by what Link has, like a pot holding a bag upgrade, keeps it too |
-| NPC gifts | Heart pieces and items people hand over become checks, from the Skull Kid to Darunia's bracelet. A gift dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them, as a chest does |
-| Songs | Twelve songs become checks, given without the lesson. The Scarecrow's Song stays where it is |
-| Freestanding heart pieces | The fourteen heart pieces lying out in the world are checks |
-| Cows | Each of the eight cows gives a check once, for Epona's Song. A cow dealt arrows, seeds, bombs or Bombchus gives a Red Rupee until Link has what fires them |
-| Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: 18 bass and the loach, child and adult. Landing a fish gives its item once, whether Link keeps it or lets it go, and the pond's size prizes pay out as before. Needs the rod rented, and as adult the lake refilled |
-| Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check, and a token for each goes in the pool |
-| Pots | Each pot placed with a drop is a check. A broken pot may come back when the area reloads, and its item with it |
-| Crates | Each wooden crate placed with a drop is a check. Link breaks one by rolling into it |
-| Rocks | Each small rock placed with a drop is a check. Link lifts and throws one to break it |
-| Beehives | Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down |
+#### Checks
 
-### Shops & Merchants
-
-A section of the Shuffles page.
+Which places and people give a check.
 
 | Setting | What it does |
 |---|---|
-| Shopsanity | 1 to 8 slots in each of the eight shops sell a check once (Random: each shop rolls 1 to 7), at the price Shop prices sets. A slot dealt arrows, seeds, bombs or Bombchus shows a Red Rupee until Link has what fires them |
-| Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else. A Shopsanity check slot isn't gated |
-| Business scrubs | Which Business Scrubs outside the Dream World sell a check once, at the price Scrub prices sets. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
-| Merchants | Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion are checks. A merchant dealt arrows, seeds, bombs or Bombchus sells a Red Rupee until Link has what fires them |
-| Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder, and logic waits for that |
-| Beans | Shuffled, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool |
-| Shop, Scrub and Merchant prices | What each seller's checks ask, each check its own price. Vanilla: the price it asks in the vanilla game. Cheap Balanced: 0 to 95, mostly cheap. Balanced: 5 to 300, mostly cheap. Fixed: one price you pick, up to 1000. Range: anything between two prices you pick. Set By Wallet: a wallet picked by the weight you give each (free, Kokiri, Adult, Giant's), then any price that wallet holds. Affordable drops a rolled price to the lowest of its wallet: 0, 5, 205 or 505. Logic counts the wallet each price needs |
-| Shuffle the Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar (the Market as a child, Kakariko as an adult) also gives a check. Its vanilla item is a Purple Rupee |
-| Shuffle the Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged with the rod gives a check, as an adult. Its vanilla item is a Purple Rupee |
+| Ice Traps | Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him |
+| Ice Trap Names | What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook). Misspelled changes one vowel. Identical keeps its disguise's name. Revealed says Ice Trap |
+| Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds a Blue Rupee |
+| NPC Gifts | What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades |
+| 100-Token Reward | With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100 |
+| Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
+| Freestanding Heart Pieces | The fourteen heart pieces lying out in the world are checks. One that holds something else shows it, spinning where the piece was |
+| Loose Items | Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was |
+| Cows | Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle |
+| Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are |
+| Adult Trade Quest | Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg |
+| Master Sword | The pedestal holds an item from the pool, and the Master Sword can turn up anywhere. Pulling or returning the sword still travels through time without it. Adult Link without it has no sword |
+| Running Man's Race | The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed |
+| Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check when killed. A token for each goes in the pool, so the House of Skulltula still counts them. Logic wants the Boomerang or Hookshot for every one |
+
+#### Shops & Merchants
+
+What shops, scrubs and merchants sell, and what it costs.
+
+| Setting | What it does |
+|---|---|
+| Shopsanity | Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic |
+| Shop Slots | How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed |
+| Shop Prices | What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for |
+| Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else |
+| Business Scrubs | Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
+| Scrub Prices | What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first |
+| Merchants | People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that |
+| Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder |
+| Shuffle Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
+| Plant Beans | Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his |
+| Merchant Prices | What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price |
+| Shuffle the Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game |
+| Shuffle the Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game |
+| Shuffle the Kokiri Wallet | The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game |
 | Full Wallets | A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full |
 
-### Dungeons
+Shop Prices, Scrub Prices and Merchant Prices take the same picks.
 
-A section of the Shuffles page.
+| Pick | What it asks |
+|---|---|
+| Vanilla | What the sale the check replaced asked |
+| Cheap Balanced | Steps of 5 from 0 to 95, most of them cheap |
+| Balanced | Steps of 5 from 5 to 300, most of them cheap |
+| Fixed | One price for every check, up to 1000 |
+| Range | Steps of 5 between a lowest and a highest price. Either end can be the higher |
+| Set By Wallet | A wallet picked by weight (free, Kokiri up to 200, Adult's up to 500, Giant's up to 1000), then steps of 5 inside it. With every weight at 0, any price from 0 to 1000 |
+
+Affordable drops a rolled price to the cheapest its wallet holds beyond
+the last: free stays free, then 5, 205 or 505 rupees. Logic counts the
+wallet each price needs.
+
+#### Breakables
+
+Things Link breaks or cuts that give a check once.
 
 | Setting | What it does |
 |---|---|
-| Dungeon rewards | The Spiritual Stones and five medallions become checks. Light stays with Rauru |
-| Maps and compasses | Each dungeon's map and compass turn up at random checks anywhere, and mark their own dungeon wherever Link finds them |
-| Boss heart containers | The heart container each of the eight bosses leaves behind is a check |
-| Keys | Start with every dungeon's small keys and boss key, and their 43 chests become checks |
-| Fortress keys | Start with the four Gerudo Fortress keys, and the keys the thieves carry become checks |
+| Pots | Each pot is a check, flying pots included. One placed with no drop of its own brings a Recovery Heart, a Deku Stick and the like to the pool. Its item stays until Link picks it up. After that the pot drops what it always did |
+| Crates | Each wooden crate is a check. Link breaks a big one by rolling into it |
+| Rocks | Each small rock is a check. Link lifts and throws one to break it |
+| Grass | Each grass shrub Link can cut or lift is a check, like those outside Saria's house |
+| Beehives | Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down |
 
-### Cutscenes
+#### Item Pool
+
+Items that join the pool or change how it gives them.
 
 | Setting | What it does |
 |---|---|
-| Skip all cutscenes | Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play |
-| Skip the intro | A new game starts with Link in control |
-| Skip Saria's greeting | Link leaves his house without Saria running up |
-| Skip Kaepora Gaebora | The owl never stops Link to talk |
-| Skip meeting the Great Deku Tree | His mouth is open from the start |
-| Skip area intros | Reaching an area for the first time skips its camera pan |
-| By area | For each of 27 areas, dungeons and events, skip every cutscene that only plays, changing nothing |
+| Progressive Items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size |
+| Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first |
+| Shuffle the Nut Bag | The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game |
+| Shuffle the Stick Bag | The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game |
+| Shuffle lifting (Power Bracelet) | The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game |
+| Shuffle swimming (Bronze Scale) | The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game |
+| Shuffle jumping (Roc's Feather) | Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake |
+| Shuffle Masks | The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game |
+| Magic Comes with the First Magic Item | The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double |
+
+#### Dungeons
+
+What bosses and dungeons give, and where keys can land.
+
+| Setting | What it does |
+|---|---|
+| Dungeon Rewards | The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru |
+| Maps and Compasses | Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks |
+| Boss Heart Containers | The heart container each of the eight bosses leaves behind is a check |
+| Small Keys | With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise |
+| Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now |
+| Fortress Keys | One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks |
+| Silver Rupees | With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch |
+
+#### Dream World
+
+The Hall of Fallen Foes and its Boss Rush, a side area only the remake has.
+
+| Setting | What it does |
+|---|---|
+| Boss Rush Chests | With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always |
+
+#### Hints
+
+What gossip stones tell Link.
+
+| Setting | What it does |
+|---|---|
+| Gossip Stone Hints | What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk |
+| Dampe's Diary Hint | The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game |
+| Token Reward Hints | The cursed sons freed at 10, 20, 30, 40 and 50 tokens, and the rich man at 100, each name what this seed's reward is. One toggle each. Off, they read as in the game |
+| Altar Legend Hint | Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game |
+| Zelda's Light Arrows Hint | Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game |
+| Ganondorf Hint | Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game |
+| Ocarina of Time Hint | Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game |
+| Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game |
+| Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
+
+### Enhancements
+
+#### Comfort
+
+Fewer stops, pop-ups and waits.
+
+| Setting | What it does |
+|---|---|
+| Menus Open | Menu pages skip their guide pop-up the first time they fill, and the challenge tapestry is open from the start, without the reveal it plays the first time it opens |
+| Clock Runs | Time passes from the start, as it does once Link first walks into Hyrule Field. Off, the clock waits for the field, even in a seed that starts past it |
+| No Tutorials | Every guide screen counts as already shown, so none pops up the first time, such as the Echo Gem's in the House of Skulltula. The Great Fairy's guide still shows |
+| No Pickup Texts | Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text |
+| Chest Size | All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change |
+| Chest Looks Match Contents | A chest's metal turns gold when it holds an item the seed needs, or its dungeon's color when it holds a key. A chest holding a Gold Skulltula token is stained dark with a skull, and one holding a heart is tinted rose with a heart. Anything else looks as it always does. Works with every Chest Size |
+| Quiet Navi | Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, and reminders. Hints you ask her for still work |
+| One-Tap Songs | With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview |
+
+#### Time Savers
+
+Minigame rewards on the first try.
+
+| Setting | What it does |
+|---|---|
+| Fast Fishing | At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in |
+| Any Fish Wins | Any fish you keep wins the prize |
+| Anju Wants One Cucco | One cucco in the pen is enough |
+| All Bowling Prizes on One Win | The first win gives all three prizes |
+| One Round of Skull Kid's Game | Win the first session for the prize |
+| One Big Poe for Both | The first Big Poe sold gives both rewards |
+| Sure Win at the Treasure Chest Game | Every room's chests both hold the key |
+| One Super Cucco | Talon's game ends at the first super cucco found |
+
+#### Gameplay
+
+Changes to what Link can do.
+
+| Setting | What it does |
+|---|---|
+| Bunny Hood Speed | Link runs half again as fast while he wears the Bunny Hood |
+| Gold Skulltulas by Day | Gold Skulltulas that only come out at night show at any hour |
+| Breakables Respawn | Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area |
+
+#### Cutscenes
+
+Skip the cutscenes that only play, all at once or by name.
+
+| Setting | What it does |
+|---|---|
+| Skip All Cutscenes | Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play |
+| Skip the Intro | A new game starts with Link in control, without the opening movie and Navi's wake-up |
+| Skip Saria's Greeting | Link leaves his house without the forest pan or Saria running up to greet him |
+| Skip Kaepora Gaebora | The owl never stops Link to talk, and his flights are cut. His rides still take Link where he offers |
+| Skip Meeting the Great Deku Tree | His mouth is open from the start, and the forest quest is where his talk leaves it |
+| Skip Area Intros | Reaching an area for the first time skips its camera pan. Any quest step the arrival sets still happens |
+
+#### Cutscenes by Area
+
+Every cutscene in an area that only plays, changing nothing.
+
+One toggle each for 27 areas, dungeons and events, from Kokiri Forest to
+Ending.
+
+### Inventory
+
+The Save Editor's item grid and two of its Status fields, on a new game.
+Click a tile for its next tier and right click for the one before, set a
+count on its badge, and set the heart containers and rupees. A new game
+starts with whatever the grid shows. Each item it holds leaves the
+shuffle, and wherever it was found holds a Blue Rupee instead. Ammo counts
+swap nothing out. Dungeon keys, maps and compasses aren't offered here:
+the Dungeons settings cover them.
+
+### Pro
+
+#### Tricks
+
+What logic expects Link to manage without, all off by default.
+
+| Setting | What it does |
+|---|---|
+| No Lens of Truth | Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it |
+| No Goron Tunic | Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic |
+| No Zora Tunic | Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic |
 
 ## Targets
 
@@ -265,7 +511,7 @@ has these fields:
 
 | Field | What it is |
 |---|---|
-| `name` | Shown in the Play picker |
+| `name` | Shown in a playthrough's target picker |
 | `app` | What Play opens. Without a `bridge`, its process also tells zootr the game is running |
 | `mod_dir` | The mod folder. Install writes `romfs/` and the code patch, `exefs/zootr.pchtxt`, here. The same patch goes in `cheats/` too when a settings line names `{cheats}` |
 | `args` | Optional launch arguments. `{game}` becomes your game dump |
@@ -273,7 +519,8 @@ has these fields:
 | `settings_file` | Optional. A `file` and the `lines` to set in it on install, for apps that read the mod path from a settings file |
 | `control` | Optional. A file the game reads input lines from, for the play harness. A settings line names it with `{control}` |
 | `bridge` | Optional. A control socket the app opens for zootr: a socket path on macOS and Linux, a pipe name on Windows. The tracker, Live log and dev panel read the game through it, and the game counts as running while it answers |
-| `env` | Optional. `NAME=VALUE` lines set when Play starts the app. `{bridge}` becomes the socket |
+| `env` | Optional. `NAME=VALUE` lines set when Play starts the app. `{bridge}` becomes the socket, and `{save}` the playthrough's save folder |
+| `release` | Optional. The game version it runs, `1.0.0` or `1.1.1`. Left out, it takes a seed of either, for an app that picks the patch by build ID |
 
 Some apps apply the code patch only when they build the game, not each
 time it starts. With one of those, rebuild the game in that app after
@@ -283,6 +530,12 @@ share one patch, so a new seed on its own needs no rebuild.
 In a settings line, `{romfs}` becomes the mod's romfs folder, `{cheats}` its
 cheat folder and `{control}` the target's control file. Install replaces
 lines with the same key and keeps the rest of the file.
+
+Check on a target card, or `zootr target check`, tests the setup and says
+what's wrong: its app, mod folder, save folder and patch list.
+`zootr target detect FOLDER` prints the target a folder pick would fill in.
+
+![The Targets page, after a check](assets/targets.png)
 
 A target is plain JSON, the same as in `config.json`:
 
@@ -309,12 +562,17 @@ Both write your home folder back as `~`.
 ## Mods
 
 Folders of files laid out like the game's romfs (a mod's own folder works
-too, when its files sit in a `romfs/` inside). Add them in App › Settings ›
-Mods, switch each on or off, and drag them into order. On the command line,
-pass `shuffle --overlay DIR` once for each, the first on top.
+too, when its files sit in a `romfs/` inside). Add them on the Mods page,
+switch each on or off, and drag them into order. The page lays them out as
+the game loads them: your colors and audio on top, then the seed, then the
+mods, then the game. Under Defaults it sets the mods for new playthroughs,
+and inside one, that playthrough's. On the command line, pass `shuffle
+--overlay DIR` once for each, the first on top.
+
+![The Mods page](assets/mods.png)
 
 - Higher in the list wins: where two mods change the same file, the higher
-  one's goes in. Settings shows each overlap under the lower mod.
+  one's goes in. The Mods page shows each overlap under the lower mod.
 - The seed wins over every mod. Item names, hints, maps and the seed's
   other changes stay, so a mod never breaks a seed.
 - An archive both sides changed (a pack, a language's text) merges file by
@@ -338,8 +596,8 @@ Name each file as the game does, `.zs` and all: zootr reads it by that name
 and writes it into the seed the way the game stores it.
 
 A mod with its own code that changes the − menu's tabs (a co-op mod) can't
-share them with the Randomizer tab. Switch off App › Settings › In-Game
-Randomizer Tab (`shuffle --no-randomizer-tab`), and seeds leave the tab out
+share them with the Randomizer tab. Switch off In-Game Randomizer Tab on
+the Mods page (`shuffle --no-randomizer-tab`), and seeds leave the tab out
 of their code patch: the − menu keeps the game's own tabs. The next seed you
 install rebuilds a game that builds patches in, once.
 
@@ -389,7 +647,7 @@ maps = ["Nrm", "Rgh", "AO"]
 zootr model import --base MODEL --gltf my.gltf --map map.toml --out my-model/
 ```
 
-Shapes the map doesn't name are hidden. Add `my-model/` in Settings › Mods
+Shapes the map doesn't name are hidden. Add `my-model/` on the Mods page
 and generate a seed.
 
 ## The CLI
@@ -407,13 +665,15 @@ cargo run -p zootr-cli -- --game path/to/oot.nup shuffle --help
 |---|---|
 | `shuffle` | Generate a seed into a mod folder |
 | `extract` | Extract the files zootr reads into the cache and print where |
-| `target` | Add a target from a shared preset, or print one to share |
+| `target` | Add a target from a shared preset, print one to share, fill one in from a folder, or check one |
 | `save` | Read, compare or edit a save slot by flag name |
+| `colors`, `audio` | The palettes and music tracks a seed can use |
 | `live` | Print game values as the running game changes them |
 | `give`, `set` | Give Link an item (with the game's own grant, needs the dev panel seed) or write one value in the running game |
-| `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `logic`, `probe` | Research: questions about the game's data |
+| `census`, `items`, `flags`, `flag`, `exits`, `spawns`, `cutscenes`, `chest-events`, `effects`, `flow`, `flagmap`, `logic`, `probe`, `ap` | Research: questions about the game's data |
 | `selftest` | Round-trip the game's files through the format code |
 | `set-drop` | Make one placed actor drop a different item |
 | `model` | Export a model to glTF, or import a glTF over one as a mod |
+| `mem`, `dev`, `listen`, `gauntlet` | Development: the running game's memory, dev panel requests, its audio and a sweep of every holder |
 
 `zootr help <command>` explains each one.
