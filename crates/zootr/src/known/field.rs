@@ -125,6 +125,7 @@ pub const COMPONENT_NAME: &Name = &n!(0x1229523bf2a520e3);
 pub const CONDITION_FROZEN: &Name = &n!(0x72d07165d33febf5);
 pub const CONDITION_REF: &Name = &n!(0x741cdd63ef614e8f);
 pub const CONTROLLER_SET_PATH: &Name = &n!(0xe70f57243f31deb0);
+pub const CRUMBLING_GANON_CASTLE_START_POS: &Name = &n!(0x7efe388a8a96b5aa);
 pub const CYLINDER: &Name = &n!(0x508151e60612c66f);
 pub const C_COL_SENSOR_NAME_PATH_ARY: &Name = &n!(0x1f513381fcc69694);
 pub const DAMAGE_EVENT_NAME: &Name = &n!(0x2cf0fbe23b55e08b);

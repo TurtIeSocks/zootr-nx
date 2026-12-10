@@ -65,6 +65,7 @@ vi.mock("@/bindings", () => ({
       }),
     // Dev mode's warp menus: no parts here.
     devMapParts: () => Promise.resolve({ status: "ok", data: [] }),
+    devShortcuts: () => Promise.resolve({ status: "ok", data: [] }),
     gameOptions: () =>
       Promise.resolve({
         status: "ok",

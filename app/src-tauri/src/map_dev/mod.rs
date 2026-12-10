@@ -28,6 +28,7 @@ use zootr::shops;
 use crate::{Res, blocking, editor, romfs};
 
 pub(crate) mod parts;
+pub(crate) mod shortcuts;
 mod summed;
 use summed::{DevSets, Seed, SeedLabel, Summed};
 

@@ -44,6 +44,7 @@ pub mod quest;
 mod redirect;
 mod rescue;
 mod setup;
+pub mod shortcut;
 pub mod slay;
 pub mod stand;
 pub mod status;

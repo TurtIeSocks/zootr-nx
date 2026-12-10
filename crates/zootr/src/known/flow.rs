@@ -31,6 +31,7 @@ pub const DOOR_OF_TIME: &Name = &n!(0x59bb50ac7cbe341d);
 pub const DOOR_OF_TIME_NAVI_REPEAT: &Name = &n!(0x5e2a17664a75eef5);
 pub const ENEMY_SCRUB_BUSINESS_COMMON: &Name = &n!(0x2a530c845c9c2e46);
 pub const ENTRY_LON_LON_RANCH: &Name = &n!(0x8e28ada2c31dd56c);
+pub const ESCAPE_FROM_CRUMBLING_GANON_CASTLE: &Name = &n!(0x45ffb4a1fb4a54c8);
 pub const EVENT_CAMERA: &Name = &n!(0x48cf53d31ccc6a50);
 pub const EVENT_CLOSE_RUPEE_DISPLAY: &Name = &n!(0xaa96101ebe412e0c);
 pub const EVENT_DELETE_SHOW_ITEM: &Name = &n!(0xc14c058a71b17cf6);
