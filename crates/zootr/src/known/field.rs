@@ -764,4 +764,5 @@ pub const Z: &Name = &n!(0xaf64174c860250cd);
 pub const ZORA_DOMAIN_FROM_LAKE_HYLIA: &Name = &n!(0xb7a9a7d4a70db6b6);
 pub const ZORA_FOUNTAIN_FROM_ICE_CAVERN: &Name = &n!(0xa43c51f2d51d6d52);
 pub const ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY: &Name = &n!(0x85142ca7c9be1cdc);
+pub const ZORA_FOUNTAIN_FROM_ZORA_DOMAIN: &Name = &n!(0x074e6294044f6442);
 pub const Z_SIDE_LENGTH: &Name = &n!(0xeae6cfd2a0c9f4e2);
