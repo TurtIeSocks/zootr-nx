@@ -30,12 +30,23 @@ use crate::start::numbered;
 use crate::timings::part;
 use crate::world::{Known, Seeded, World};
 
-/// Which slots `start` waits for: any of the queue's.
-const SLOTS: &str = "other";
+/// Which slots `start` waits for: the game of the machine the server runs
+/// on (the Mac's own, or any of the other machine's slots).
+const SLOTS: &str = if cfg!(target_os = "macos") {
+    "mac"
+} else {
+    "other"
+};
 
-/// Why a run starts on Linux alone.
-const OFF_LINUX: &str = "a run starts on Linux only: elsewhere the server can't read the process \
-     serving the slot's game, so it can't be sure which game it would quit";
+/// Why a slot's game reached through a socket can't be played off Linux.
+const OFF_LINUX: &str = "a game reached through a socket is quit through that socket's peer, which \
+     only Linux reads: elsewhere the server can't be sure which game it would quit";
+
+/// Why no run can start for a game reached through a socket (`bridged`)
+/// or not, on Linux (`linux`) or not.
+fn refusal(bridged: bool, linux: bool) -> Option<&'static str> {
+    (bridged && !linux).then_some(OFF_LINUX)
+}
 
 /// The real world for session `session`, its starts in `starts`.
 pub struct Slot {
@@ -68,7 +79,9 @@ impl Slot {
 
 impl World for Slot {
     fn refuses(&self) -> Option<&'static str> {
-        (!cfg!(target_os = "linux")).then_some(OFF_LINUX)
+        // Without a config the read that follows says why.
+        let target = Config::load().and_then(|c| c.target()).ok()?;
+        refusal(target.bridge.is_some(), cfg!(target_os = "linux"))
     }
 
     fn read(&self, name: &str, build: &Build) -> Result<Checked> {
@@ -342,5 +355,18 @@ impl Play for Live {
             input: &mut self.input,
             deadline: &self.deadline,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_bridged_game_off_linux_is_refused() {
+        assert_eq!(refusal(true, false), Some(OFF_LINUX));
+        assert_eq!(refusal(true, true), None);
+        assert_eq!(refusal(false, false), None);
+        assert_eq!(refusal(false, true), None);
     }
 }
