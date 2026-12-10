@@ -23,6 +23,7 @@ import { useRunSource } from "@/play/run-source";
 import { RunSteps } from "@/play/run-steps";
 import { ExtrasBadges } from "@/play/seed";
 import { ShareSplit } from "@/play/share-split";
+import { SlotPicker } from "@/play/slot-picker";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -79,6 +80,7 @@ function Meta({ row }: { row: RunRow }) {
           <ShareChip code={seed.share} />
           <span>{run.target}</span>
           <BuiltBy row={row} />
+          {row.state === "started" && <SlotPicker row={row} />}
         </>
       ) : (
         <>

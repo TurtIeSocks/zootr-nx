@@ -175,11 +175,10 @@ impl Runs {
         self.empty_save(config, id)
     }
 
-    /// Empties run `id`'s save folder but for the options and account, and
-    /// forgets its picked slot, then prunes its snapshots.
+    /// Empties run `id`'s save folder but for the options and account, then
+    /// prunes its snapshots.
     fn empty_save(&mut self, config: &Config, id: &str) -> Result<()> {
         self.rewrite_save(config, id, |runs| empty(&runs.save_dir(runs.get(id)?)))?;
-        self.get_mut(id)?.slot = None;
         self.prune_snapshots(id);
         Ok(())
     }
@@ -460,11 +459,9 @@ mod tests {
         std::fs::write(save.join("account.sav"), "account").unwrap();
         std::fs::write(save.join("notes.txt"), "not a save").unwrap();
         runs.get_mut(&id).unwrap().launches = 3;
-        runs.get_mut(&id).unwrap().slot = Some(0);
         let two = entry(&mut history, 2);
         reroll(&mut runs, &config, &id, &mut history, Ok(two)).unwrap();
         assert_eq!(snapshots(&runs, &id), ["played"]);
-        assert_eq!(runs.get(&id).unwrap().slot, None, "the pick goes");
         assert!(read(&save).is_err(), "a fresh save");
         let kept = |name: &str| std::fs::read_to_string(save.join(name)).ok();
         assert_eq!(kept("option.sav").as_deref(), Some("options"));

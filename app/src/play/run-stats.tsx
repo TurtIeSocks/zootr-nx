@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { RunRow } from "@/bindings";
 import { count } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { SlotPicker } from "@/play/slot-picker";
 import { useRunProgress } from "@/playthroughs/progress";
 import { playedFor } from "@/playthroughs/row-text";
 
@@ -59,14 +58,13 @@ function Pips({ on, of }: { on: number; of: number }) {
 }
 
 /** A started run's four tiles: checks, dungeon rewards, songs and time
- * played, from the save slot it shows, with the picker for that slot. */
+ * played, from the save slot its card's picker shows. */
 export function RunStats({ row }: { row: RunRow }) {
   const progress = useRunProgress(row);
   const share = progress?.total ? progress.found / progress.total : 0;
   const played = progress?.played;
   return (
     <div className="flex flex-col gap-1.5">
-      <SlotPicker row={row} />
       <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
         <Stat
           label="Checks"

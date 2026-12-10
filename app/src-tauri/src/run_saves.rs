@@ -1,6 +1,9 @@
 //! A run's saves: its slots and the one its progress shows, its
 //! snapshots, and restoring one.
 
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::{Config, Target};
@@ -12,8 +15,18 @@ use crate::live_tab::Live;
 use crate::runs::{self, RunsChanged};
 use crate::{Res, app_log, blocking, game_gate, run_progress};
 
-/// Run `id`'s slots that hold a save, with the one its progress shows:
-/// its pick, else the one played longest.
+/// The slot each run's page views in place of its latest, by run id. Held
+/// in memory only: the latest is the run's real state, and an older slot
+/// is only looked at while its page is open, which clears it on leaving.
+static VIEWING: Mutex<BTreeMap<String, u8>> = Mutex::new(BTreeMap::new());
+
+/// The slot run `id`'s page views, if not its latest.
+pub(crate) fn viewing(id: &str) -> Option<u8> {
+    VIEWING.lock().unwrap().get(id).copied()
+}
+
+/// Run `id`'s slots that hold a save, with its latest and the one its
+/// progress shows: the one its page views, else the latest.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_slots(id: String) -> Res<RunSlots> {
@@ -21,8 +34,13 @@ pub(crate) async fn run_slots(id: String) -> Res<RunSlots> {
         let config = Config::load()?;
         runs::read(|runs| {
             let slots = runs.slots(&config, &id)?;
-            let shown = shown(&slots, runs.get(&id)?.slot);
-            Ok(RunSlots { slots, shown })
+            let latest = shown(&slots, None);
+            let shown = shown(&slots, viewing(&id));
+            Ok(RunSlots {
+                slots,
+                latest,
+                shown,
+            })
         })
     })
     .await
@@ -32,16 +50,23 @@ pub(crate) async fn run_slots(id: String) -> Res<RunSlots> {
 #[derive(serde::Serialize, specta::Type)]
 pub(crate) struct RunSlots {
     slots: Vec<Slot>,
+    /// The slot written last, while one holds a save.
+    latest: Option<u8>,
     /// The slot its progress shows, while one holds a save.
     shown: Option<u8>,
 }
 
-/// Picks the slot run `id`'s progress reads, for its page and its row:
-/// none for the one played longest.
+/// Views slot `slot` of run `id` on its page, its progress, Checks and
+/// items read from it, or with none its latest again. Kept in memory
+/// only, never in the run.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn run_pick_slot(id: String, slot: Option<u8>) -> Res<()> {
-    blocking(move || runs::edit(|runs| runs.pick_slot(&id, slot))).await
+pub(crate) fn run_view_slot(id: String, slot: Option<u8>) {
+    let mut viewing = VIEWING.lock().unwrap();
+    match slot {
+        Some(slot) => viewing.insert(id, slot),
+        None => viewing.remove(&id),
+    };
 }
 
 /// Run `id`'s snapshots, newest first: when, why, the furthest slot's
@@ -84,7 +109,7 @@ fn count_found(
             break;
         }
         let dir = runs.snapshot_dir(id, &snapshot.name)?;
-        let Some(slot) = shown(&slots_in(&dir), run.slot) else {
+        let Some(slot) = shown(&slots_in(&dir), None) else {
             continue;
         };
         let Ok(save) = savefile::load(&savefile::slot_file(&dir, slot)) else {

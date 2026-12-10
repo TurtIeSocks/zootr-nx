@@ -1,7 +1,8 @@
 //! A save folder's slots as a run's page lists them: each one's label,
 //! play time and when it was saved, and the one its progress reads: the
-//! run's pick, else the one played longest. The newest isn't it: a new
-//! file autosaves into a slot of its own, as a game started by mistake.
+//! latest, the one written last, since the game's autosave moves from
+//! slot to slot. Any other is only viewed, on the run's page, for as long
+//! as it stays open.
 
 use std::path::{Path, PathBuf};
 
@@ -52,16 +53,16 @@ pub fn slots_in(dir: &Path) -> Vec<Slot> {
         .collect()
 }
 
-/// The slot progress reads among `slots`: `pick` while it holds a save,
-/// else the one played longest, the newest of those played as long.
-pub fn shown(slots: &[Slot], pick: Option<u8>) -> Option<u8> {
-    if let Some(pick) = pick
-        && slots.iter().any(|s| s.slot == pick)
+/// The slot progress reads among `slots`: `view` while it holds a save,
+/// else the latest, the one written last (played longest on a tie).
+pub fn shown(slots: &[Slot], view: Option<u8>) -> Option<u8> {
+    if let Some(view) = view
+        && slots.iter().any(|s| s.slot == view)
     {
-        return Some(pick);
+        return Some(view);
     }
     (slots.iter())
-        .max_by_key(|s| (s.played, s.saved))
+        .max_by_key(|s| (s.saved, s.played))
         .map(|s| s.slot)
 }
 
@@ -72,26 +73,30 @@ impl Runs {
         Ok(slots_in(&self.save_now(config, id)?))
     }
 
-    /// Picks the slot run `id`'s progress reads: none for the one played
-    /// longest.
-    pub fn pick_slot(&mut self, id: &str, slot: Option<u8>) -> Result<()> {
-        self.get_mut(id)?.slot = slot;
-        Ok(())
-    }
-
-    /// The slot file run `id`'s progress and trackers read ([`shown`]),
-    /// with its slot. None before its first save.
-    pub fn shown_file(&self, config: &Config, id: &str) -> Result<Option<(u8, PathBuf)>> {
+    /// The slot file run `id`'s progress and trackers read ([`shown`]):
+    /// `view` while it holds a save, else the latest. None before its
+    /// first save.
+    pub fn shown_file(
+        &self,
+        config: &Config,
+        id: &str,
+        view: Option<u8>,
+    ) -> Result<Option<(u8, PathBuf)>> {
         let dir = self.save_now(config, id)?;
-        let shown = shown(&slots_in(&dir), self.get(id)?.slot);
+        let shown = shown(&slots_in(&dir), view);
         Ok(shown.map(|slot| (slot, savefile::slot_file(&dir, slot))))
     }
 
     /// The save run `id`'s progress reads ([`Runs::shown_file`]), with its
     /// slot and its stamp ([`crate::save_editor::stamp`]). None before its
     /// first save.
-    pub fn shown_save(&self, config: &Config, id: &str) -> Result<Option<(u8, u64, Save)>> {
-        let Some((slot, path)) = self.shown_file(config, id)? else {
+    pub fn shown_save(
+        &self,
+        config: &Config,
+        id: &str,
+        view: Option<u8>,
+    ) -> Result<Option<(u8, u64, Save)>> {
+        let Some((slot, path)) = self.shown_file(config, id, view)? else {
             return Ok(None);
         };
         let stamp = crate::save_editor::stamp(&path)?;
@@ -126,30 +131,29 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn progress_reads_the_slot_played_longest_not_the_newest() {
-        // As on 2026-12-10: two hours in slot 5, a new file in slots 0 and 4.
+    fn progress_reads_the_latest_slot_as_the_autosave_moves() {
+        // The autosave wrote slot 2, then slot 5: slot 5 is the latest.
         let slots = [
-            at(0, Some(117), 900),
-            at(2, Some(6_641), 100),
-            at(4, Some(11), 800),
+            at(0, Some(6_505), 100),
+            at(2, Some(6_641), 200),
             at(5, Some(7_246), 300),
         ];
         assert_eq!(shown(&slots, None), Some(5));
-        let tie = [at(1, Some(60), 100), at(3, Some(60), 200), at(4, None, 900)];
-        assert_eq!(shown(&tie, None), Some(3), "the newest of a tie");
+        let tie = [at(1, Some(60), 200), at(3, Some(90), 200)];
+        assert_eq!(shown(&tie, None), Some(3), "the longer played of a tie");
         assert_eq!(shown(&[at(4, None, 900)], None), Some(4), "unreadable");
         assert_eq!(shown(&[], None), None);
     }
 
     #[test]
-    fn a_saved_pick_wins_while_its_slot_holds_a_save() {
+    fn a_viewed_slot_wins_while_it_holds_a_save() {
         let slots = [at(0, Some(117), 900), at(5, Some(7_246), 300)];
-        assert_eq!(shown(&slots, Some(0)), Some(0));
-        assert_eq!(shown(&slots, Some(3)), Some(5), "an empty slot's pick");
+        assert_eq!(shown(&slots, Some(5)), Some(5));
+        assert_eq!(shown(&slots, Some(3)), Some(0), "an empty slot's view");
     }
 
     #[test]
-    fn a_runs_pick_is_kept_in_the_index_and_its_progress_reads_it() {
+    fn a_runs_progress_reads_its_latest_slot_or_the_one_viewed() {
         use super::super::Kind;
         let dir = scratch::dir("zootr-slots-pick");
         let config = Config {
@@ -161,22 +165,19 @@ pub(super) mod tests {
             .unwrap()
             .id
             .clone();
-        assert!(runs.shown_save(&config, &id).unwrap().is_none(), "none yet");
+        assert!(
+            runs.shown_save(&config, &id, None).unwrap().is_none(),
+            "none yet"
+        );
         let save = runs.save_dir(runs.get(&id).unwrap());
-        played(&save, 0, 117);
         played(&save, 5, 7_246);
-        let (slot, _, read) = runs.shown_save(&config, &id).unwrap().unwrap();
-        assert_eq!((slot, play_time(&read)), (5, Some(7_246)));
+        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        played(&save, 0, 7_300);
+        let (slot, _, read) = runs.shown_save(&config, &id, None).unwrap().unwrap();
+        assert_eq!((slot, play_time(&read)), (0, Some(7_300)));
         assert_eq!(runs.slots(&config, &id).unwrap().len(), 2);
-        runs.save().unwrap();
-        let index = std::fs::read_to_string(dir.join(super::super::INDEX)).unwrap();
-        assert!(!index.contains("\"slot\""), "no pick, no field: {index}");
-        runs.pick_slot(&id, Some(0)).unwrap();
-        runs.save().unwrap();
-        let back = Runs::load_from(&dir).unwrap();
-        assert_eq!(back.get(&id).unwrap().slot, Some(0));
-        let (slot, _, read) = back.shown_save(&config, &id).unwrap().unwrap();
-        assert_eq!((slot, play_time(&read)), (0, Some(117)));
+        let (slot, _, read) = runs.shown_save(&config, &id, Some(5)).unwrap().unwrap();
+        assert_eq!((slot, play_time(&read)), (5, Some(7_246)));
     }
 
     #[test]

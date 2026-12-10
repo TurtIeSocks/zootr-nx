@@ -17,8 +17,8 @@ pub(crate) struct Tracked {
     pub(crate) seed: Option<u32>,
     /// It's the one playing, so the live game is ahead of its save.
     pub(crate) playing: bool,
-    /// The slot file its progress shows ([`Runs::shown_file`]): the one
-    /// picked, else the one played longest. None before its first save.
+    /// The slot file its progress shows ([`Runs::shown_file`]): the one its
+    /// page views, else the latest. None before its first save.
     shown: Option<PathBuf>,
 }
 
@@ -44,16 +44,26 @@ impl Tracked {
 pub(crate) fn tracked(run: Option<&str>) -> anyhow::Result<Option<Tracked>> {
     let config = Config::load()?;
     let history = History::load()?;
-    tracked_in(&runs::loaded()?, &config, &history, run, Target::running)
+    let view = crate::run_saves::viewing;
+    tracked_in(
+        &runs::loaded()?,
+        &config,
+        &history,
+        run,
+        Target::running,
+        view,
+    )
 }
 
-/// [`tracked`], with `running` saying which targets' games run.
+/// [`tracked`], with `running` saying which targets' games run and `view`
+/// which slot a run's page views in place of its latest.
 fn tracked_in(
     runs: &Runs,
     config: &Config,
     history: &History,
     run: Option<&str>,
     running: impl Fn(&Target) -> bool,
+    view: impl Fn(&str) -> Option<u8>,
 ) -> anyhow::Result<Option<Tracked>> {
     let played = || {
         (runs.runs.iter())
@@ -70,7 +80,9 @@ fn tracked_in(
     Ok(Some(Tracked {
         seed: runs.get(&id)?.seed_id(),
         playing: runs.playing(config, history, &id, &running)?,
-        shown: runs.shown_file(config, &id)?.map(|(_, path)| path),
+        shown: runs
+            .shown_file(config, &id, view(&id))?
+            .map(|(_, path)| path),
         run: id,
     }))
 }
@@ -147,7 +159,7 @@ mod tests {
         std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
         std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
         // Its game runs, but its seed isn't in the mod.
-        let shown = tracked_in(&runs, &config, &history, Some(&a), |_| true);
+        let shown = tracked_in(&runs, &config, &history, Some(&a), |_| true, |_| None);
         let shown = shown.unwrap().unwrap();
         assert!(!shown.playing);
         assert_eq!(shown.seed, Some(seed));
@@ -157,27 +169,26 @@ mod tests {
     }
 
     #[test]
-    fn a_run_not_playing_reads_the_slot_its_progress_shows() {
+    fn a_run_not_playing_reads_its_latest_slot_or_the_one_viewed() {
         let dir = scratch::dir("zootr-app-tracked-slot");
         let config = config(&dir);
         let (history, seed) = history();
-        let (mut runs, a, _) = runs(&dir, &config, seed);
+        let (runs, a, _) = runs(&dir, &config, seed);
         let own = runs.save_dir(runs.get(&a).unwrap());
-        // Slot 3 played longest, slot 0 is a fresh file written after it.
-        for (n, secs) in [(3, 7000), (0, 100)] {
+        // The autosave wrote slot 3, then moved on to slot 0.
+        for (n, secs) in [(3, 7000), (0, 7100)] {
             let slot = zootr::savefile::slot_file(&own, n);
             std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
             std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
-            std::thread::sleep(std::time::Duration::from_millis(20));
+            std::thread::sleep(std::time::Duration::from_millis(1_100));
         }
-        let read = |runs: &Runs| {
-            let shown = tracked_in(runs, &config, &history, Some(&a), |_| false);
+        let read = |view: Option<u8>| {
+            let shown = tracked_in(&runs, &config, &history, Some(&a), |_| false, |_| view);
             let (_, save) = shown.unwrap().unwrap().last_save().unwrap().unwrap();
             save.scalar(save.get(PLAY_TIME).unwrap())
         };
-        assert_eq!(read(&runs), Some(7000));
-        runs.get_mut(&a).unwrap().slot = Some(0);
-        assert_eq!(read(&runs), Some(100));
+        assert_eq!(read(None), Some(7100));
+        assert_eq!(read(Some(3)), Some(7000));
     }
 
     #[test]
@@ -191,7 +202,7 @@ mod tests {
         let stamp = format!("build\nromfs\n{}", stamp_of(history.get(seed).unwrap()));
         std::fs::write(mods.join(zootr::config::STAMP), stamp).unwrap();
         let shown = |run, running: bool| {
-            tracked_in(&runs, &config, &history, run, |_| running)
+            tracked_in(&runs, &config, &history, run, |_| running, |_| None)
                 .unwrap()
                 .unwrap()
         };

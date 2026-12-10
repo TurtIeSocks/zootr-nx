@@ -39,7 +39,8 @@ fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let Some(seed) = runs.get(id)?.seed_id() else {
         return Ok(None);
     };
-    let Some((slot, stamp, save)) = runs.shown_save(&config, id)? else {
+    let Some((slot, stamp, save)) = runs.shown_save(&config, id, crate::run_saves::viewing(id))?
+    else {
         return Ok(None);
     };
     let key = (seed, slot, stamp);

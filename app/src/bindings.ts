@@ -251,15 +251,16 @@ export const commands = {
 	 */
 	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
 	/**
-	 *  Run `id`'s slots that hold a save, with the one its progress shows:
-	 *  its pick, else the one played longest.
+	 *  Run `id`'s slots that hold a save, with its latest and the one its
+	 *  progress shows: the one its page views, else the latest.
 	 */
 	runSlots: (id: string) => typedError<RunSlots, string>(__TAURI_INVOKE("run_slots", { id })),
 	/**
-	 *  Picks the slot run `id`'s progress reads, for its page and its row:
-	 *  none for the one played longest.
+	 *  Views slot `slot` of run `id` on its page, its progress, Checks and
+	 *  items read from it, or with none its latest again. Kept in memory
+	 *  only, never in the run.
 	 */
-	runPickSlot: (id: string, slot: number | null) => typedError<null, string>(__TAURI_INVOKE("run_pick_slot", { id, slot })),
+	runViewSlot: (id: string, slot: number | null) => __TAURI_INVOKE<void>("run_view_slot", { id, slot }),
 	/**
 	 *  Run `id`'s snapshots, newest first: when, why, the furthest slot's
 	 *  play time and the checks found in the slot it would show, for those
@@ -1950,11 +1951,6 @@ export type Playthrough = {
 	save: string,
 	/**  Made by the CLI, shown only with developer tools on. */
 	test?: boolean,
-	/**
-	 *  The save slot its progress reads, picked on its page. None for the
-	 *  one played longest ([`slots::shown`]).
-	 */
-	slot?: number | null,
 };
 
 /**  A track's kind. Tracks shuffle only within their pool. */
@@ -2213,6 +2209,8 @@ export type RunRow = {
 /**  A run's slots ([`run_slots`]). */
 export type RunSlots = {
 	slots: SaveSlot[],
+	/**  The slot written last, while one holds a save. */
+	latest: number | null,
 	/**  The slot its progress shows, while one holds a save. */
 	shown: number | null,
 };
