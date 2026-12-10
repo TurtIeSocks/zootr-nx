@@ -18,6 +18,7 @@ import {
   RerollDialog,
   TargetDialog,
 } from "@/playthroughs/run-dialogs";
+import { reinstallRun } from "@/stores/run-play";
 
 /** Props for {@link RunMenu}. */
 interface RunMenuProps {
@@ -73,6 +74,13 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
               <DropdownMenuItem onSelect={() => void reveal()}>
                 Open save folder
               </DropdownMenuItem>
+              {seeded && (
+                <DropdownMenuItem
+                  onSelect={() => void reinstallRun(row.run.id)}
+                >
+                  Reinstall with this app
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               {seeded && (
                 <DropdownMenuItem

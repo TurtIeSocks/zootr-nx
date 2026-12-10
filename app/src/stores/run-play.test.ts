@@ -5,6 +5,7 @@ import { toasts } from "@/lib/toast";
 import {
   generateRun,
   launchRun,
+  reinstallRun,
   rerollRun,
   restyleRun,
 } from "@/stores/run-play";
@@ -109,6 +110,19 @@ test("restyling words its toast as applying colors", async () => {
   });
   await restyleRun(run.id);
   expect(useSeeds.getState().steps?.of?.working).toBe("Applying");
+});
+
+test("reinstalling builds the run's seed again with this app, in every build step", async () => {
+  backend();
+  const reinstall = vi
+    .spyOn(commands, "runReinstall")
+    .mockImplementation(async () => {
+      expect(useSeeds.getState().steps?.total).toBe(installed());
+      expect(useSeeds.getState().steps?.of?.working).toBe("Reinstalling");
+      return { status: "ok", data: null };
+    });
+  expect(await reinstallRun(run.id)).toBe(true);
+  expect(reinstall).toHaveBeenCalledWith(run.id, expect.anything());
 });
 
 test("a failure toasts why, says it didn't finish, and still reads the runs", async () => {

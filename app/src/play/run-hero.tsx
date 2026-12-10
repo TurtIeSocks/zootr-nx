@@ -12,6 +12,7 @@ import { count, dayOf, shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { isPlaying, playedAgo, STATE_LABELS } from "@/lib/runs";
 import { useCopied } from "@/lib/use-copied";
+import { BuiltBy } from "@/play/built-by";
 import { GenerateButton } from "@/play/generate-button";
 import { GenerateSteps } from "@/play/generate-steps";
 import { HookOffNote } from "@/play/hook-off-note";
@@ -76,6 +77,7 @@ function Meta({ row }: { row: RunRow }) {
           <SeedIcons icons={seed.icons} />
           <ShareChip code={seed.share} />
           <span>{run.target}</span>
+          <BuiltBy row={row} />
         </>
       ) : (
         <>

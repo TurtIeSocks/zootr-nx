@@ -410,6 +410,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_generate,
             runs::run_reroll,
             runs::run_restyle,
+            runs::run_reinstall,
+            runs::run_built_by,
             runs::run_launch,
             runs::run_reveal,
             run_progress::run_progress,

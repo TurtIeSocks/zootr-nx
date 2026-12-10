@@ -165,7 +165,33 @@ pub(crate) async fn run_reroll(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepEvent>) -> Res<()> {
-    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps))).await
+    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps, false))).await
+}
+
+/// Installs a run's seed onto its target again, built with this app from
+/// its stored report with every placement pinned, whatever the target
+/// holds.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_reinstall(
+    app: AppHandle,
+    id: String,
+    steps: Channel<StepEvent>,
+) -> Res<()> {
+    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps, true))).await
+}
+
+/// The version of the app that built the install on a run's target, while
+/// it holds the run's seed. None otherwise, or for an install from before
+/// installs kept it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_built_by(id: String) -> Res<Option<String>> {
+    blocking(move || {
+        let config = Config::load()?;
+        read(|runs| runs.built_by(&config, &History::load()?, &id))
+    })
+    .await
 }
 
 /// Launches a run on its target: its seed installed there unless the
@@ -206,7 +232,7 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
         target.name
     );
     let args = target.launch_args(config.game.as_deref())?;
-    restyle(app, id, steps)?;
+    restyle(app, id, steps, false)?;
     let gate = game_gate();
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
@@ -283,11 +309,16 @@ pub(crate) fn check_loans(app: AppHandle) {
 }
 
 /// Installs run `id`'s seed onto its target in its draft's colors and
-/// audio, built from its stored report with every placement pinned,
-/// unless the target holds an install of it Continue keeps: a test run
-/// keeps any build of its seed, any other run one this version or a newer
-/// one built.
-fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<()> {
+/// audio, built from its stored report with every placement pinned. Unless
+/// `always`, a target holding an install of it Continue keeps is left as
+/// it is: a test run keeps any build of its seed, any other run one this
+/// version or a newer one built.
+fn restyle(
+    app: &AppHandle,
+    id: &str,
+    steps: Channel<StepEvent>,
+    always: bool,
+) -> anyhow::Result<()> {
     let (entry, build, report, run, logs) = read(|runs| {
         let history = History::load()?;
         let (entry, build) = runs.to_restyle(id, &history)?;
@@ -306,7 +337,10 @@ fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resu
         &settings,
         &extras,
         Some(&report),
-        Place::Reinstall { test: run.test },
+        match always {
+            true => Place::Install,
+            false => Place::Reinstall { test: run.test },
+        },
         Some((&run.target, &logs)),
     );
     let done = built.and_then(|_| {

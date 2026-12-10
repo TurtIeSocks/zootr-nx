@@ -70,6 +70,15 @@ export const restyleRun = (id: string) =>
     done: "Colors and music applied",
   });
 
+/** Builds run `id`'s seed again with this app, from its stored report with
+ * every item where it was, whatever its target holds: the same steps as
+ * building it. */
+export const reinstallRun = (id: string) =>
+  act(id, installed(), (steps) => call(commands.runReinstall(id, steps)), {
+    working: "Reinstalling",
+    done: "Reinstalled with this app",
+  });
+
 /** Launches run `id` on its target. Its seed goes onto the target first,
  * in every build step, when the target holds another one. */
 export const launchRun = (id: string) =>

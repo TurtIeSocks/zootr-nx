@@ -38,7 +38,10 @@ export const commands = {
 	 *  file brings its own settings, placements and seed.
 	 */
 	generateAp: (path: string, steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("generate_ap", { path, steps })),
-	/**  Reinstall a history entry from its seed and settings. */
+	/**
+	 *  Reinstall a history entry from its stored report, every placement
+	 *  pinned.
+	 */
 	install: (id: number, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("install", { id, steps })),
 	/**
 	 *  Rebuild a target's game, its output each a detail of the rebuilding
@@ -204,6 +207,18 @@ export const commands = {
 	 *  audio. A target holding it in those already is left as it is.
 	 */
 	runRestyle: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_restyle", { id, steps })),
+	/**
+	 *  Installs a run's seed onto its target again, built with this app from
+	 *  its stored report with every placement pinned, whatever the target
+	 *  holds.
+	 */
+	runReinstall: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_reinstall", { id, steps })),
+	/**
+	 *  The version of the app that built the install on a run's target, while
+	 *  it holds the run's seed. None otherwise, or for an install from before
+	 *  installs kept it.
+	 */
+	runBuiltBy: (id: string) => typedError<string | null, string>(__TAURI_INVOKE("run_built_by", { id })),
 	/**
 	 *  Launches a run on its target: its seed installed there unless the
 	 *  target holds it in the run's looks already, its save put in place,
