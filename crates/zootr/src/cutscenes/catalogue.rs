@@ -218,7 +218,10 @@ impl Catalogue {
         if skips.areas.contains(IMPA_AREA) {
             named.extend(IMPA);
         }
-        let area = |c: &&Cutscene| c.area.is_some_and(|a| skips.areas.contains(a));
+        // The final battle and the ending play whole, whatever the areas.
+        let area = |c: &&Cutscene| {
+            c.area.is_some_and(|a| skips.areas.contains(a)) && !super::whole(&c.name)
+        };
         let mut out: Vec<&Cutscene> = self
             .0
             .iter()
@@ -513,6 +516,30 @@ mod tests {
 
     fn effects_tier(catalogue: &Catalogue) -> impl Iterator<Item = &Cutscene> {
         catalogue.0.iter().filter(|c| !c.tier.skippable())
+    }
+
+    #[test]
+    fn every_skip_leaves_the_final_battle_and_the_ending_whole() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
+        let every = Skips::every();
+        for n in [
+            scene::FINAL_BATTLE_0005,
+            scene::ENDING_0000,
+            scene::STAFF_CREDIT_0010,
+        ] {
+            assert!(catalogue.get(n).is_some(), "{n} isn't a cutscene");
+        }
+        let skipped = (catalogue.picked(&every).into_iter())
+            .chain(catalogue.cut(&every, &all).into_iter().map(|(c, _)| c));
+        let whole: Vec<&str> = skipped
+            .filter(|c| crate::cutscenes::whole(&c.name))
+            .map(|c| c.name.as_str())
+            .collect();
+        assert!(whole.is_empty(), "skipped: {whole:?}");
     }
 
     #[test]

@@ -69,6 +69,13 @@ pub const AREAS: [(&str, &str, &[&str]); 27] = [
     ("ending", "Ending", &["Ending", "StaffCredit"]),
 ];
 
+/// The name prefixes after `Dm_`, as in [`AREAS`], whose scenes play
+/// whole whatever the setting: the final battle with Ganon, and the ending
+/// and the credits past his defeat. Cut, one froze the game past his
+/// defeat (maintainer, 2026-12-10), and nothing is left to skip toward.
+// Text: read the way AREAS is.
+pub const WHOLE: [&str; 3] = ["FinalBattle", "Ending", "StaffCredit"];
+
 /// Area intros whose one change is a warp that walks Link in from the door,
 /// where he stands anyway. Skipped with their area.
 const POSED: [&Name; 1] = [scene::TIME_TEMPLE_0000];
@@ -234,12 +241,20 @@ pub fn area(name: &str) -> Option<&'static str> {
     let rest = name.strip_prefix("Dm_")?;
     AREAS
         .iter()
-        .find(|(_, _, prefixes)| {
-            prefixes
-                .iter()
-                .any(|p| rest.strip_prefix(p).is_some_and(|r| r.starts_with('_')))
-        })
+        .find(|(_, _, prefixes)| starts(rest, prefixes))
         .map(|a| a.0)
+}
+
+/// Whether `rest`, a name past `Dm_`, starts with one of `prefixes` and
+/// an underscore.
+fn starts(rest: &str, prefixes: &[&str]) -> bool {
+    (prefixes.iter()).any(|p| rest.strip_prefix(p).is_some_and(|r| r.starts_with('_')))
+}
+
+/// Whether `name` plays whole, whatever the setting: see [`WHOLE`].
+pub fn whole(name: &str) -> bool {
+    name.strip_prefix("Dm_")
+        .is_some_and(|rest| starts(rest, &WHOLE))
 }
 
 /// Which skips are on.
@@ -550,6 +565,16 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), AREAS.len());
+    }
+
+    #[test]
+    fn the_final_battle_and_the_ending_play_whole() {
+        needs_names!();
+        assert!(whole(scene::FINAL_BATTLE_0005));
+        assert!(whole(scene::ENDING_0000));
+        assert!(whole(scene::STAFF_CREDIT_0010));
+        assert!(!whole(scene::INSIDE_GANON_CASTLE_0150));
+        assert!(!whole(scene::KOKIRI_0060));
     }
 
     #[test]

@@ -55,6 +55,7 @@ const LISTENED: &str = "an actor or the map listens to it from inside";
 const CHOICE_EFFECTS: &str = "its choices lead to different effects";
 const CLOCK: &str = "its timeline sets the clock, which a flag can't";
 const CARRIES: &str = "its warps carry Link across, which no cut copies";
+const FINALE: &str = "the final battle and the ending play whole";
 
 /// Scenes the rule would cut that stay, and why. These need a judgement the
 /// flows can't give: Link started them, the actor or the map listens from
@@ -367,6 +368,9 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     let kept = |why: &str| Verdict::Kept(why.to_owned());
     if let Some((_, why)) = KEPT.iter().find(|k| c.name == *k.0) {
         return kept(why);
+    }
+    if cutscenes::whole(&c.name) {
+        return kept(FINALE);
     }
     if owned(&c.name) {
         return kept("has a skip of its own");
