@@ -497,10 +497,7 @@ mod tests {
         put(&root.join("mod/romfs/a/b.bin"), b"b");
         put(&root.join("mod/exefs/main.npdm"), b"npdm");
         put(&root.join("mod/spoiler.txt"), b"spoiler");
-        put(
-            &root.join("mod/.zootr-seed"),
-            b"build\n/fake/romfs\nZR2-x",
-        );
+        put(&root.join("mod/.zootr-seed"), b"build\n/fake/romfs\nZR2-x");
         let out = root.join("mod.zip");
         write_folder(&root.join("mod"), "mod", &[crate::config::STAMP], &out).unwrap();
         assert_eq!(

@@ -95,7 +95,7 @@ export function PlaythroughRow({
       </button>
       <RunMenu
         row={row}
-        className="absolute top-1/2 right-3 -translate-y-1/2 opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+        className="absolute inset-y-0 right-3 my-auto opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
       />
     </article>
   );

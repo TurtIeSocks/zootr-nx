@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { versionOf } from "@/lib/runs";
+import type { RunDraft } from "@/playthroughs/run-draft";
+import { NameField, NoteField } from "@/playthroughs/run-fields";
 import { useConfig } from "@/stores/config";
 import { deleteRun, updateRun } from "@/stores/runs";
 
@@ -54,6 +56,39 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
         <CancelFooter>
           <DeleteButton row={row} onClose={onClose} />
         </CancelFooter>
+      </RequestProvider>
+    </BasicDialog>
+  );
+}
+
+/** Changes a run's name and description. */
+export function EditDialog({ row, open, onClose }: RunDialogProps) {
+  const { id, name, note, target } = row.run;
+  const [draft, setDraft] = useState<RunDraft>({
+    target,
+    name,
+    note: note ?? "",
+  });
+  const change = (patch: Partial<RunDraft>) =>
+    setDraft((d) => ({ ...d, ...patch }));
+  return (
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title="Edit"
+      description="Its name and description"
+    >
+      <RequestProvider inline>
+        <RequestForm
+          disabled={!draft.name.trim()}
+          onSubmit={async () => {
+            await updateRun(id, draft.name.trim(), draft.note.trim(), target);
+            onClose();
+          }}
+        >
+          <NameField draft={draft} onChange={change} />
+          <NoteField draft={draft} onChange={change} />
+        </RequestForm>
       </RequestProvider>
     </BasicDialog>
   );

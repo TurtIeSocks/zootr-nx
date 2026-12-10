@@ -59,7 +59,7 @@ function SeedForm({ id, onDone }: { id: string; onDone: () => void }) {
           variant="ghost"
           size="icon-sm"
           aria-label="Roll a seed"
-          className="-translate-y-1/2 absolute top-1/2 right-1.5"
+          className="absolute inset-y-0 right-1.5 my-auto"
           onClick={() =>
             setSeed(String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)))
           }
