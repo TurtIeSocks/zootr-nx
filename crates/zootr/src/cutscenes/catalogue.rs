@@ -465,12 +465,16 @@ mod tests {
     ];
 
     /// Class A scenes the rule leaves out, where the audit read them as
-    /// starting from a flow. Each starts from the map, calls the horse, or
-    /// calls a flow its caller's event doesn't bind, so a transition to swap
-    /// or an effect to copy is missing.
-    const LEFT_OUT: [&Name; 9] = [
+    /// starting from a flow. Each starts from the map, calls the horse,
+    /// calls a flow its caller's event doesn't bind, or moves Link by a warp
+    /// no cut copies, so a transition to swap or an effect to copy is
+    /// missing.
+    const LEFT_OUT: [&Name; 10] = [
         // The map starts it, and it moves a quest step.
         scene::FOREST_TEMPLE_0000,
+        // Its warps carry Link and Zelda across the tower escape's gap
+        // from the Longshot target (#1389).
+        scene::INSIDE_GANON_CASTLE_0150,
         // The map starts it, and it sets a flag that is its effect.
         scene::LAKE_HRL_0005,
         // Malon's call brings Epona with `EventTriggerCallHorseAround`.
