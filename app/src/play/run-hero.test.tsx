@@ -300,7 +300,7 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("the menu offers favorites, a new playthrough, the target, the save folder, then Change seed, Restore a save and Delete", async () => {
+test("the menu offers favorites, a new playthrough, the target, the save folder, Reinstall with this app, then Change seed, Restore a save and Delete", async () => {
   showRun(run("ready"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const items = (await screen.findAllByRole("menuitem")).map(
@@ -311,6 +311,7 @@ test("the menu offers favorites, a new playthrough, the target, the save folder,
     "New playthrough with these…",
     "Change target…",
     "Open save folder",
+    "Reinstall with this app",
     "Change seed…",
     "Restore a save…",
     "Delete…",

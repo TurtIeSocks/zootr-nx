@@ -212,7 +212,7 @@ export const commands = {
 	/**
 	 *  Changes a run's seed, started or not: a new one from the same draft, or
 	 *  `seed` (a number, or a share code as [`run_generate`] reads it). Once
-	 *  it's built, the save is wiped. A failed build leaves the run as it
+	 *  it's built, the save is snapshotted and wiped. A failed build leaves the run as it
 	 *  was.
 	 */
 	runReroll: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, seed, steps })),

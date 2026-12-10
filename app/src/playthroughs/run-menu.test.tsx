@@ -93,7 +93,7 @@ test("hovering the row and the tracker changing keep the same trigger", async ()
   expect(screen.getByRole("menu")).toBeTruthy();
 });
 
-test("a started run's menu: Continue, Share, Edit, Change seed, Delete", async () => {
+test("a started run's menu: Continue, Share, Edit, Change seed, Restore a save, Delete", async () => {
   show(run("started"));
   press(trigger());
   expect(await items()).toEqual([
@@ -101,6 +101,7 @@ test("a started run's menu: Continue, Share, Edit, Change seed, Delete", async (
     "Share",
     "Edit…",
     "Change seed…",
+    "Restore a save…",
     "Delete…",
   ]);
 });
