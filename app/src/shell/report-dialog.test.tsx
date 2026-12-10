@@ -95,3 +95,15 @@ test("cancelling the save dialog saves and opens nothing", async () => {
   expect(openUrl).not.toHaveBeenCalled();
   expect(useReport.getState().open).toBe(true);
 });
+
+test("Open Issue opens the issue form with the note, saving nothing", async () => {
+  reportBug("Check: Front left");
+  render(<ReportDialog />);
+  fireEvent.click(screen.getByRole("button", { name: "Open Issue" }));
+  await waitFor(() => expect(openUrl).toHaveBeenCalled());
+  expect(save).not.toHaveBeenCalled();
+  expect(reportSave).not.toHaveBeenCalled();
+  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
+  expect(url.searchParams.get("what")).toBe("Check: Front left");
+  expect(useReport.getState().open).toBe(false);
+});

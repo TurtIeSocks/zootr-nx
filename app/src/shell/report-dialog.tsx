@@ -1,14 +1,19 @@
 import { downloadDir, join } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { commands } from "@/bindings";
-import { openIssue, reportUrl } from "@/checks/report";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
-import { trailNow } from "@/shell/trail";
-import { closeReport, setReportNote, useReport } from "@/stores/report";
+import {
+  closeReport,
+  fileIssue,
+  pageNow,
+  setReportNote,
+  useReport,
+} from "@/stores/report";
 import { useRoute } from "@/stores/route";
 
 /** What the zip holds, as the dialog lists it. */
@@ -29,12 +34,6 @@ const RUN_HOLDS = [
   "This run's save slots and options, never the account",
 ];
 
-/** The page the player is on, as the breadcrumb names it. */
-const pageNow = () =>
-  trailNow()
-    .map((c) => c.label)
-    .join(" / ");
-
 /** Saves the zip where the player picks, about the open run when there
  * is one, then opens the issue it goes with. Nothing happens if the
  * picker is cancelled. */
@@ -47,10 +46,15 @@ async function send(note: string) {
     filters: [{ name: "Zip", extensions: ["zip"] }],
   });
   if (!path) return;
-  const page = pageNow();
-  await call(commands.reportSave(path, page, note, run));
+  await call(commands.reportSave(path, pageNow(), note, run));
   closeReport();
-  await openIssue((v) => reportUrl(note, page, v));
+  await fileIssue(note);
+}
+
+/** Opens the issue with the note and no zip. */
+async function issueOnly(note: string) {
+  closeReport();
+  await fileIssue(note);
 }
 
 /** The Report a bug dialog. Mount it once per window. */
@@ -62,10 +66,23 @@ export function ReportDialog() {
       open={open}
       onClose={closeReport}
       title="Report a bug"
-      description="This saves a zip with your settings, spoiler, save and logs. Attach it to the issue that opens next. It includes the spoiler, so whoever reads the issue can see your seed."
+      description="Open Issue is enough for most bugs. When the game or a seed fails, Save Report first: it saves a zip with your settings, spoiler, save and logs to attach to the issue. It includes the spoiler, so whoever reads the issue can see your seed."
     >
       <RequestProvider inline>
-        <RequestForm submit="Save Report" onSubmit={() => send(note)}>
+        <RequestForm
+          submit="Save Report"
+          onSubmit={() => send(note)}
+          start={
+            <Button
+              type="button"
+              variant="secondary"
+              className="sm:mr-auto"
+              onClick={() => void issueOnly(note)}
+            >
+              Open Issue
+            </Button>
+          }
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="report-note">What happened</Label>
             <Textarea
