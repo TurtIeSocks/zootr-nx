@@ -1,15 +1,11 @@
 import { Dices } from "lucide-react";
 import { useState } from "react";
-import { commands } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { call } from "@/lib/api";
 import { isShareCode } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
-import { scopeOf } from "@/lib/scope";
 import { digits } from "@/play/generate";
-import { saveDraft } from "@/stores/draft";
 import { generateRun } from "@/stores/run-play";
 
 /** Props for the seed dialogs. */
@@ -63,7 +59,7 @@ function SeedForm({ id, onDone }: { id: string; onDone: () => void }) {
           variant="ghost"
           size="icon-sm"
           aria-label="Roll a seed"
-          className="-translate-y-1/2 absolute top-1/2 right-1.5"
+          className="absolute inset-y-0 right-1.5 my-auto"
           onClick={() =>
             setSeed(String(Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)))
           }
@@ -75,15 +71,15 @@ function SeedForm({ id, onDone }: { id: string; onDone: () => void }) {
   );
 }
 
-/** Generates run `id`'s seed from a share code: its settings go into the
- * run first, then its seed is built from them. */
+/** Generates run `id`'s seed from a share code: its seed, its settings and
+ * its plando, which the run takes once it's built. */
 export function ShareDialog({ id, open, onClose }: SeedDialogProps) {
   return (
     <BasicDialog
       open={open}
       onClose={onClose}
       title="Paste a share code"
-      description="Its settings replace this playthrough's, then its seed is generated"
+      description="Its seed and settings replace this playthrough's"
     >
       <RequestProvider inline>
         <ShareForm id={id} onDone={onClose} />
@@ -99,8 +95,6 @@ function ShareForm({ id, onDone }: { id: string; onDone: () => void }) {
       submit="Generate"
       disabled={!isShareCode(code)}
       onSubmit={async () => {
-        const shared = await call(commands.shareSettings(code.trim()));
-        await saveDraft(() => ({ settings: shared.settings }), scopeOf(id));
         onDone();
         await generateRun(id, code.trim());
       }}

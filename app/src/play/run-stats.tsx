@@ -58,42 +58,44 @@ function Pips({ on, of }: { on: number; of: number }) {
 }
 
 /** A started run's four tiles: checks, dungeon rewards, songs and time
- * played, from its last save. */
+ * played, from the save slot its card's picker shows. */
 export function RunStats({ row }: { row: RunRow }) {
   const progress = useRunProgress(row);
   const share = progress?.total ? progress.found / progress.total : 0;
   const played = progress?.played;
   return (
-    <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
-      <Stat
-        label="Checks"
-        value={progress?.found.toLocaleString("en-US")}
-        of={progress?.total}
-      >
-        <span
-          aria-hidden
-          className="mt-auto h-1.5 overflow-hidden rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset"
+    <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
+        <Stat
+          label="Checks"
+          value={progress?.found.toLocaleString("en-US")}
+          of={progress?.total}
         >
           <span
-            className="block h-full rounded-full bg-primary"
-            style={{ width: `${share * 100}%` }}
-          />
-        </span>
-      </Stat>
-      <Stat label="Dungeon rewards" value={progress?.rewards} of={9}>
-        <Pips on={progress?.rewards ?? 0} of={9} />
-      </Stat>
-      <Stat label="Songs" value={progress?.songs} of={12}>
-        <Pips on={progress?.songs ?? 0} of={12} />
-      </Stat>
-      <Stat
-        label="Played"
-        value={played === undefined ? undefined : playedFor(played)}
-      >
-        <span className="text-ink-muted text-xs">
-          {count(row.run.launches ?? 0, "session")}
-        </span>
-      </Stat>
+            aria-hidden
+            className="mt-auto h-1.5 overflow-hidden rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset"
+          >
+            <span
+              className="block h-full rounded-full bg-primary"
+              style={{ width: `${share * 100}%` }}
+            />
+          </span>
+        </Stat>
+        <Stat label="Dungeon rewards" value={progress?.rewards} of={9}>
+          <Pips on={progress?.rewards ?? 0} of={9} />
+        </Stat>
+        <Stat label="Songs" value={progress?.songs} of={12}>
+          <Pips on={progress?.songs ?? 0} of={12} />
+        </Stat>
+        <Stat
+          label="Played"
+          value={played === undefined ? undefined : playedFor(played)}
+        >
+          <span className="text-ink-muted text-xs">
+            {count(row.run.launches ?? 0, "session")}
+          </span>
+        </Stat>
+      </div>
     </div>
   );
 }

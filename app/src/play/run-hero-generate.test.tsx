@@ -95,11 +95,13 @@ test("the dice roll a seed into the dialog's box", async () => {
   ).toMatch(/^\d+$/);
 });
 
-test("Paste a share code… puts its settings in the run, then generates from it", async () => {
-  const generate = spyGenerate();
-  const read = vi.spyOn(commands, "shareSettings").mockResolvedValue({
+test("Paste a share code… generates from the whole code, and the run's draft is read again after", async () => {
+  const generate = vi
+    .spyOn(commands, "runGenerate")
+    .mockResolvedValue({ status: "ok", data: run("ready").run });
+  const draft = vi.spyOn(commands, "runDraft").mockResolvedValue({
     status: "ok",
-    data: { settings: { x: true }, pins: 0, test: {} as never },
+    data: { settings: { x: true } } as never,
   });
   const { saveDraft } = showRun(run("new"));
   const dialog = await pick("Paste a share code…");
@@ -116,11 +118,8 @@ test("Paste a share code… puts its settings in the run, then generates from it
       expect.anything(),
     ),
   );
-  expect(read).toHaveBeenCalledWith("ZR2-FAKE");
-  expect(saveDraft).toHaveBeenCalledWith(
-    "fake-run",
-    expect.objectContaining({ settings: { x: true } }),
-  );
+  await waitFor(() => expect(draft).toHaveBeenCalledWith("fake-run"));
+  expect(saveDraft).not.toHaveBeenCalled();
 });
 
 test("a ready run's Generate again has no menu, and makes a random seed", async () => {

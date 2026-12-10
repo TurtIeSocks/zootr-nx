@@ -28,7 +28,8 @@ export const commands = {
 	/**
 	 *  Generate a seed with the current settings and test setup, and install
 	 *  it when `install`, else only add it to History. A blank seed is random.
-	 *  A share code brings its own settings and extras.
+	 *  A share code brings its own settings and extras, and its seed unless
+	 *  it names none.
 	 */
 	generate: (seed: string | null, install: boolean, steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("generate", { seed, install, steps })),
 	/**  Reads a share code's settings and extras without generating a seed. */
@@ -38,7 +39,10 @@ export const commands = {
 	 *  file brings its own settings, placements and seed.
 	 */
 	generateAp: (path: string, steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("generate_ap", { path, steps })),
-	/**  Reinstall a history entry from its seed and settings. */
+	/**
+	 *  Reinstall a history entry from its stored report, every placement
+	 *  pinned.
+	 */
 	install: (id: number, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("install", { id, steps })),
 	/**
 	 *  Rebuild a target's game, its output each a detail of the rebuilding
@@ -163,6 +167,16 @@ export const commands = {
 	 *  it in the file browser.
 	 */
 	reportSave: (path: string, page: string, note: string, run: string | null) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note, run })),
+	/**  The file name `what` of run `run` is saved under to begin with. */
+	exportName: (run: string, what: Export) => typedError<string, string>(__TAURI_INVOKE("export_name", { run, what })),
+	/**
+	 *  Saves `what` of run `run` at `path`, then shows it in the file browser.
+	 *  The mod and the spoiler are the run's only while its seed is the one
+	 *  installed.
+	 */
+	exportSave: (run: string, what: Export, path: string) => typedError<null, string>(__TAURI_INVOKE("export_save", { run, what, path })),
+	/**  `code` as a share string with no seed: pasting it draws a new one. */
+	shareWithoutSeed: (code: string) => typedError<string, string>(__TAURI_INVOKE("share_without_seed", { code })),
 	/**
 	 *  Move a history this build can't read aside, so the app starts a new
 	 *  one. Gives where it went.
@@ -189,21 +203,36 @@ export const commands = {
 	runSaveDraft: (id: string, draft: Draft) => typedError<null, string>(__TAURI_INVOKE("run_save_draft", { id, draft })),
 	/**
 	 *  Generates a run's seed from its draft and installs it onto its target,
-	 *  in place of the seed it had. A blank seed draws one. Refused once the
+	 *  in place of the seed it had. A blank seed draws one, a number is the
+	 *  seed, and a share code brings its seed (a new one when it names none),
+	 *  its settings and its plando, which the draft takes. Refused once the
 	 *  run has started.
 	 */
 	runGenerate: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_generate", { id, seed, steps })),
 	/**
-	 *  Rerolls a run: a new seed from the same draft, then, once it's built,
-	 *  its save moves to `save-wiped`. A failed build leaves the run as it
+	 *  Changes a run's seed, started or not: a new one from the same draft, or
+	 *  `seed` (a number, or a share code as [`run_generate`] reads it). Once
+	 *  it's built, the save is snapshotted and wiped. A failed build leaves the run as it
 	 *  was.
 	 */
-	runReroll: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, steps })),
+	runReroll: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, seed, steps })),
 	/**
 	 *  Installs a run's seed onto its target again in its draft's colors and
 	 *  audio. A target holding it in those already is left as it is.
 	 */
 	runRestyle: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_restyle", { id, steps })),
+	/**
+	 *  Installs a run's seed onto its target again, built with this app from
+	 *  its stored report with every placement pinned, whatever the target
+	 *  holds.
+	 */
+	runReinstall: (id: string, steps: Channel<StepEvent>) => typedError<null, string>(__TAURI_INVOKE("run_reinstall", { id, steps })),
+	/**
+	 *  The version of the app that built the install on a run's target, while
+	 *  it holds the run's seed. None otherwise, or for an install from before
+	 *  installs kept it.
+	 */
+	runBuiltBy: (id: string) => typedError<string | null, string>(__TAURI_INVOKE("run_built_by", { id })),
 	/**
 	 *  Launches a run on its target: its seed installed there unless the
 	 *  target holds it in the run's looks already, its save put in place,
@@ -217,10 +246,33 @@ export const commands = {
 	 */
 	runReveal: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_reveal", { id })),
 	/**
-	 *  Run `id`'s progress from its last save. None before it has a seed and
-	 *  a save.
+	 *  Run `id`'s progress from the slot it shows: its pick, else the one
+	 *  played longest. None before it has a seed and a save.
 	 */
 	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
+	/**
+	 *  Run `id`'s slots that hold a save, with its latest and the one its
+	 *  progress shows: the one its page views, else the latest.
+	 */
+	runSlots: (id: string) => typedError<RunSlots, string>(__TAURI_INVOKE("run_slots", { id })),
+	/**
+	 *  Views slot `slot` of run `id` on its page, its progress, Checks and
+	 *  items read from it, or with none its latest again. Kept in memory
+	 *  only, never in the run.
+	 */
+	runViewSlot: (id: string, slot: number | null) => __TAURI_INVOKE<void>("run_view_slot", { id, slot }),
+	/**
+	 *  Run `id`'s snapshots, newest first: when, why, the furthest slot's
+	 *  play time and the checks found in the slot it would show, for those
+	 *  since its last seed change.
+	 */
+	runSnapshots: (id: string) => typedError<SaveSnapshot[], string>(__TAURI_INVOKE("run_snapshots", { id })),
+	/**
+	 *  Restores run `id`'s save from its snapshot `name`, snapshotting the save
+	 *  first so the restore can be undone. A save lent to its target's folder
+	 *  is restored there. Refused while its game runs.
+	 */
+	runRestore: (id: string, name: string) => typedError<null, string>(__TAURI_INVOKE("run_restore", { id, name })),
 	/**  Where the Logs page picks up after a reload. */
 	appLogState: () => __TAURI_INVOKE<AppLogState>("app_log_state"),
 	/**
@@ -1102,6 +1154,15 @@ export type Event = { type: "Started"; session: Session } |
 { type: "Muted"; hash: number; name: string; manual: boolean } | 
 /**  A marker `at` seconds into the session, saying what happened. */
 { type: "Marked"; at: number; text: string } | { type: "Unsaved"; reason: string } | { type: "Ended"; reason: string } | { type: "Status"; status: LiveStatus };
+
+/**  What a run's Share menu saves to a file. */
+export type Export = 
+/**  The installed mod folder, as a zip. */
+"Mod" | 
+/**  The run's save folder, as a zip. */
+"Save" | 
+/**  The spoiler log. */
+"Spoiler";
 
 /**
  *  A draft the player keeps by name: its settings, plando, colors and
@@ -2145,6 +2206,15 @@ export type RunRow = {
 	seed: Summary | null,
 };
 
+/**  A run's slots ([`run_slots`]). */
+export type RunSlots = {
+	slots: SaveSlot[],
+	/**  The slot written last, while one holds a save. */
+	latest: number | null,
+	/**  The slot its progress shows, while one holds a save. */
+	shown: number | null,
+};
+
 /**  Where a run is: what it can still change. */
 export type RunState = 
 /**  No seed yet: everything can change. */
@@ -2172,6 +2242,42 @@ export type SavePreset = {
 	name: string,
 	label: string,
 	what: string,
+};
+
+/**  One slot of a save folder that holds a save. */
+export type SaveSlot = {
+	/**  Its folder's number: `slot_02` is 2. */
+	slot: number,
+	/**
+	 *  `Slot N`. The game's `caption.sav` holds the save's map, its date
+	 *  and a picture, but no name for the file.
+	 */
+	label: string,
+	/**  Time played in seconds, when the save holds it. */
+	played: number | null,
+	/**  When it was saved, in Unix seconds. */
+	saved: number,
+};
+
+/**  One snapshot of a run's save. */
+export type SaveSnapshot = {
+	/**  Its folder's name, which names it to restore. */
+	name: string,
+	/**  When it was taken, in Unix seconds. */
+	at: number,
+	/**
+	 *  What it was taken before: `launch`, `reinstall`, `seed`,
+	 *  `restore`, `return`, or `old` and `wiped` for the copies kept
+	 *  before snapshots.
+	 */
+	why: string,
+	/**  The furthest slot's play time in seconds. */
+	played: number | null,
+	/**
+	 *  Checks found in the slot progress shows, which only the app can
+	 *  read. None here.
+	 */
+	found: number | null,
 };
 
 export type Scope = 
@@ -2293,6 +2399,8 @@ export type Shaped = {
 
 /**  What a share code builds with, read without building it. */
 export type SharedBuild = {
+	/**  Its seed, as text: none when it shares only the settings. */
+	seed: string | null,
 	settings: { [key in string]: Value },
 	/**  How many checks its plando pins. */
 	pins: number,

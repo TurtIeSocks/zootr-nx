@@ -7,12 +7,14 @@
 
 mod args;
 mod extras;
+mod frozen;
 mod install;
 pub mod kind;
 mod place;
 pub mod plando;
 mod report;
 mod seed;
+mod stamp;
 pub use seed::DOOR_TRIES;
 mod write;
 
@@ -23,15 +25,13 @@ pub use args::SeedArgs;
 pub use extras::{Drafts, Extras};
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
-pub use install::{
-    install, install_stamped, refresh, running, seed_key, seed_stamp, stamped_seed, throwaway,
-    uninstall,
-};
+pub use install::{install, install_stamped, refresh, running, throwaway, uninstall};
 pub use place::{Out, Placed, Put, place, place_warned};
 pub use report::u64_text;
 pub use report::{
     Door, DoorKind, Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Spot, Start, StoneHint, Written,
 };
 pub(crate) use seed::known_world;
-pub use seed::{generate, known_game, shuffle, time_seed};
+pub use seed::{frozen, generate, known_game, shuffle, time_seed};
+pub use stamp::{Stamp, VERSION, keeps, seed_key, seed_stamp, stamped_seed};
 pub use write::write_mod;

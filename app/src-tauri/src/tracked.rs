@@ -17,21 +17,25 @@ pub(crate) struct Tracked {
     pub(crate) seed: Option<u32>,
     /// It's the one playing, so the live game is ahead of its save.
     pub(crate) playing: bool,
-    /// Where its save is now ([`Runs::save_now`]).
-    save: PathBuf,
+    /// The slot file its progress shows ([`Runs::shown_file`]): the one its
+    /// page views, else the latest. None before its first save.
+    shown: Option<PathBuf>,
 }
 
 impl Tracked {
-    /// Its last save, with its stamp. None before the first.
+    /// The save its progress shows, with its stamp. None before the first.
     pub(crate) fn last_save(&self) -> anyhow::Result<Option<(u64, Save)>> {
-        zootr::save_editor::last(&self.save)
+        let Some(path) = &self.shown else {
+            return Ok(None);
+        };
+        let stamp = zootr::save_editor::stamp(path)?;
+        Ok(Some((stamp, zootr::savefile::load(path)?)))
     }
 
-    /// When its last save was written, which a tracker built from it is
-    /// kept under.
+    /// When that save was written, which a tracker built from it is kept
+    /// under: picking another slot reads another file, so another stamp.
     pub(crate) fn save_stamp(&self) -> Option<u64> {
-        let newest = zootr::savefile::newest(&self.save).ok()??;
-        zootr::save_editor::stamp(&newest).ok()
+        zootr::save_editor::stamp(self.shown.as_ref()?).ok()
     }
 }
 
@@ -40,16 +44,26 @@ impl Tracked {
 pub(crate) fn tracked(run: Option<&str>) -> anyhow::Result<Option<Tracked>> {
     let config = Config::load()?;
     let history = History::load()?;
-    tracked_in(&runs::loaded()?, &config, &history, run, Target::running)
+    let view = crate::run_saves::viewing;
+    tracked_in(
+        &runs::loaded()?,
+        &config,
+        &history,
+        run,
+        Target::running,
+        view,
+    )
 }
 
-/// [`tracked`], with `running` saying which targets' games run.
+/// [`tracked`], with `running` saying which targets' games run and `view`
+/// which slot a run's page views in place of its latest.
 fn tracked_in(
     runs: &Runs,
     config: &Config,
     history: &History,
     run: Option<&str>,
     running: impl Fn(&Target) -> bool,
+    view: impl Fn(&str) -> Option<u8>,
 ) -> anyhow::Result<Option<Tracked>> {
     let played = || {
         (runs.runs.iter())
@@ -66,7 +80,9 @@ fn tracked_in(
     Ok(Some(Tracked {
         seed: runs.get(&id)?.seed_id(),
         playing: runs.playing(config, history, &id, &running)?,
-        save: runs.save_now(config, &id)?,
+        shown: runs
+            .shown_file(config, &id, view(&id))?
+            .map(|(_, path)| path),
         run: id,
     }))
 }
@@ -83,7 +99,7 @@ pub(crate) fn playing() -> anyhow::Result<Option<(String, Option<u32>)>> {
 #[cfg(test)]
 mod tests {
     use zootr::generate::Extras;
-    use zootr::playthroughs::{Kind, stamp_of};
+    use zootr::playthroughs::{Kind, PLAY_TIME, stamp_of};
 
     use super::*;
 
@@ -143,13 +159,36 @@ mod tests {
         std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
         std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
         // Its game runs, but its seed isn't in the mod.
-        let shown = tracked_in(&runs, &config, &history, Some(&a), |_| true);
+        let shown = tracked_in(&runs, &config, &history, Some(&a), |_| true, |_| None);
         let shown = shown.unwrap().unwrap();
         assert!(!shown.playing);
         assert_eq!(shown.seed, Some(seed));
         let (stamp, save) = shown.last_save().unwrap().unwrap();
         assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
         assert_eq!(shown.save_stamp(), Some(stamp));
+    }
+
+    #[test]
+    fn a_run_not_playing_reads_its_latest_slot_or_the_one_viewed() {
+        let dir = scratch::dir("zootr-app-tracked-slot");
+        let config = config(&dir);
+        let (history, seed) = history();
+        let (runs, a, _) = runs(&dir, &config, seed);
+        let own = runs.save_dir(runs.get(&a).unwrap());
+        // The autosave wrote slot 3, then moved on to slot 0.
+        for (n, secs) in [(3, 7000), (0, 7100)] {
+            let slot = zootr::savefile::slot_file(&own, n);
+            std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(1_100));
+        }
+        let read = |view: Option<u8>| {
+            let shown = tracked_in(&runs, &config, &history, Some(&a), |_| false, |_| view);
+            let (_, save) = shown.unwrap().unwrap().last_save().unwrap().unwrap();
+            save.scalar(save.get(PLAY_TIME).unwrap())
+        };
+        assert_eq!(read(None), Some(7100));
+        assert_eq!(read(Some(3)), Some(7000));
     }
 
     #[test]
@@ -163,7 +202,7 @@ mod tests {
         let stamp = format!("build\nromfs\n{}", stamp_of(history.get(seed).unwrap()));
         std::fs::write(mods.join(zootr::config::STAMP), stamp).unwrap();
         let shown = |run, running: bool| {
-            tracked_in(&runs, &config, &history, run, |_| running)
+            tracked_in(&runs, &config, &history, run, |_| running, |_| None)
                 .unwrap()
                 .unwrap()
         };

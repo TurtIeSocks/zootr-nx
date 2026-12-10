@@ -62,6 +62,16 @@ export function loadDraft(id: string): Promise<FullDraft> {
   return read;
 }
 
+/** Reads run `id`'s draft again and keeps it: for a seed built from a
+ * share string, which put its settings in the run. A failed read leaves
+ * what was kept. */
+export async function refreshDraft(id: string) {
+  const read = await commands.runDraft(id);
+  if (read.status !== "ok") return;
+  const draft = fullDraft(read.data);
+  useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+}
+
 /** Drops what is kept of run `id`'s draft, so the next read asks again. */
 export const forgetDraft = (id: string) =>
   useRunDrafts.setState((s) => {
@@ -100,7 +110,15 @@ const EMPTY = fullDraft();
  * state: `useDraft((s) => s.config.settings)`. Global is the config's
  * draft, a run's is read from the backend. */
 export function useDraft<T>(select: (s: ConfigState) => T): T {
-  const run = runOf(useScope());
+  return useDraftOf(runOf(useScope()), select);
+}
+
+/** {@link useDraft} for run `run`'s draft, or Global's with null, whatever
+ * scope is around the component. */
+export function useDraftOf<T>(
+  run: string | null,
+  select: (s: ConfigState) => T,
+): T {
   const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
   useEffect(() => {
     if (run !== null) void loadDraft(run).catch(() => {});

@@ -5,12 +5,11 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Save;
 
 use super::loans::Loans;
 use super::{Playthrough, Runs, find};
 use crate::config::{Config, Target};
-use crate::generate::{seed_stamp, stamped_seed};
+use crate::generate::{Stamp, seed_stamp, stamped_seed};
 use crate::history::{Entry, History};
 
 /// What a target's mod holds, by its stamp.
@@ -50,6 +49,20 @@ impl Runs {
             Some(run) => Holds::Run(run.id.clone()),
             None => Holds::Foreign,
         }
+    }
+
+    /// The version of zootr that built the install on run `id`'s target,
+    /// while it holds the run's seed in the run's looks. None for another
+    /// seed or none, and for a stamp from before stamps kept it.
+    pub fn built_by(&self, config: &Config, history: &History, id: &str) -> Result<Option<String>> {
+        let run = self.get(id)?;
+        let target = find(config, &run.target)?;
+        let entry = run.seed_id().and_then(|seed| history.get(seed).ok());
+        let Some(entry) = entry else {
+            return Ok(None);
+        };
+        let stamp = Stamp::read(&target.mod_dir).filter(|s| s.seed == stamp_of(entry));
+        Ok(stamp.and_then(|s| s.version))
     }
 
     /// Whether run `id` is the one playing: its target's game runs, as
@@ -112,13 +125,6 @@ impl Runs {
             .filter_map(|(name, loan)| Some((find(config, name).ok()?, self.get(&loan.run).ok()?)))
             .filter(|(target, _)| !target.takes_save())
             .collect())
-    }
-
-    /// Run `id`'s last save, with its stamp: the slot Continue loads in
-    /// its save folder as it is now ([`Runs::save_now`]). None before its
-    /// first save.
-    pub fn last_save(&self, config: &Config, id: &str) -> Result<Option<(u64, Save)>> {
-        crate::save_editor::last(&self.save_now(config, id)?)
     }
 }
 
@@ -212,6 +218,31 @@ mod tests {
         assert_eq!(runs.holding(&config, &history, on), Holds::Foreign);
     }
 
+    /// A target holding the run's seed names the version that built it.
+    /// Another seed, or a stamp from before versions, names none.
+    #[test]
+    fn a_target_holding_a_runs_seed_names_the_version_that_built_it() {
+        let dir = scratch::dir("zootr-runs-built-by");
+        let config = config(&dir);
+        let on = &config.targets[0];
+        let mut history = History::load_from(dir.join("history")).unwrap();
+        let seed = seeded(&mut history, Extras::default());
+        let other = seeded(&mut history, looks());
+        let mut runs = Runs::empty(&dir.join("playthroughs"));
+        let id = run(&mut runs, &config, seed);
+        let built_by = |runs: &Runs| runs.built_by(&config, &history, &id).unwrap();
+        assert_eq!(built_by(&runs), None, "nothing installed");
+        let versioned = |entry: &Entry| format!("version 0.0.1\n{}", stamp_of(entry));
+        std::fs::create_dir_all(&on.mod_dir).unwrap();
+        let at = on.mod_dir.join(crate::config::STAMP);
+        std::fs::write(&at, versioned(history.get(seed).unwrap())).unwrap();
+        assert_eq!(built_by(&runs).as_deref(), Some("0.0.1"));
+        std::fs::write(&at, versioned(history.get(other).unwrap())).unwrap();
+        assert_eq!(built_by(&runs), None, "another seed");
+        stamp(on, history.get(seed).unwrap());
+        assert_eq!(built_by(&runs), None, "a stamp from before versions");
+    }
+
     #[test]
     fn a_run_plays_while_its_game_runs_with_its_seed_in() {
         let dir = scratch::dir("zootr-runs-playing");
@@ -233,20 +264,6 @@ mod tests {
         stamp(on, history.get(other).unwrap());
         assert!(!runs.playing(&config, &history, &id, |_| true).unwrap());
         assert!(runs.playing_now(&config, &history, |_| true).is_none());
-    }
-
-    #[test]
-    fn a_run_reads_its_last_save_from_its_own_folder() {
-        let dir = scratch::dir("zootr-runs-last-save");
-        let config = config(&dir);
-        let mut runs = Runs::empty(&dir.join("playthroughs"));
-        let id = run(&mut runs, &config, 1);
-        assert!(runs.last_save(&config, &id).unwrap().is_none(), "none yet");
-        let slot = crate::savefile::slot_file(&runs.save_dir(runs.get(&id).unwrap()), 0);
-        std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-        std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
-        let (_, save) = runs.last_save(&config, &id).unwrap().unwrap();
-        assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
     }
 
     #[test]

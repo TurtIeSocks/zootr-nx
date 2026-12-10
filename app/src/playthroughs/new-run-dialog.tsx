@@ -8,10 +8,12 @@ import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { type RunDraft, useTargetNames } from "@/playthroughs/run-draft";
 import { NameField, NoteField, TargetField } from "@/playthroughs/run-fields";
+import { seedReady, useSeedRead } from "@/playthroughs/seed-read";
 import { draftSource } from "@/playthroughs/source-counts";
 import { SourcePicker, type Start } from "@/playthroughs/source-picker";
 import { useConfig, useDevTools } from "@/stores/config";
 import { loadDraft } from "@/stores/draft";
+import { generateRun } from "@/stores/run-play";
 import { createRun, listed, nextName, useRuns } from "@/stores/runs";
 import { takeDraft } from "@/stores/seeds";
 import { go } from "@/stores/shell";
@@ -26,7 +28,8 @@ interface NewRunDialogProps {
 }
 
 /** Asks for a new playthrough's name, where its settings start from and
- * its target, makes it, and opens its Play page. */
+ * its target, makes it, and opens its Play page. From a share string or a
+ * seed number it also builds that seed. */
 export function NewRunDialog({ open, onClose, from }: NewRunDialogProps) {
   return (
     <BasicDialog
@@ -61,17 +64,22 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
     kind: from && rows.some((r) => r.run.id === from) ? "run" : "defaults",
     favorite: favorites[0]?.name ?? "",
     run: from ?? shown[0]?.run.id ?? "",
+    share: "",
     file: "",
   }));
   const change = (patch: Partial<RunDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
   const slot = start.kind === "slot";
+  const shared = start.kind === "share";
+  const seed = useSeedRead(start.share);
   const file = start.file.trim();
   const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
   return (
     <RequestForm
       submit="Create playthrough"
-      disabled={!draft.target || (slot && !file)}
+      disabled={
+        !draft.target || (slot && !file) || (shared && !seedReady(seed))
+      }
       onSubmit={async () => {
         const made = await createRun(
           draft.target,
@@ -89,6 +97,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
         }
         onMade();
         go({ tab: "Play", run: made.id });
+        if (shared) await generateRun(made.id, start.share.trim());
       }}
     >
       <div className="flex flex-col gap-1.5">
@@ -116,6 +125,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
           onChange={(patch) => setStart((s) => ({ ...s, ...patch }))}
           runs={shown}
           favorites={favorites}
+          seed={seed}
         />
       </div>
       <TargetField draft={draft} onChange={change} label="Plays on" />

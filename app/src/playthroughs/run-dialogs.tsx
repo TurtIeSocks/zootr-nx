@@ -5,14 +5,13 @@ import { Field } from "@/components/field";
 import { NativeSelect } from "@/components/native-select";
 import { RequestError } from "@/components/request-error";
 import { Button } from "@/components/ui/button";
-import { CLOSE_GAME } from "@/lib/config";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { versionOf } from "@/lib/runs";
+import type { RunDraft } from "@/playthroughs/run-draft";
+import { NameField, NoteField } from "@/playthroughs/run-fields";
 import { useConfig } from "@/stores/config";
-import { rerollRun } from "@/stores/run-play";
 import { deleteRun, updateRun } from "@/stores/runs";
-import { useSeeds, useTargetRunning } from "@/stores/seeds";
 
 /** Props for {@link RunDialog}. */
 interface RunDialogProps {
@@ -62,35 +61,35 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
   );
 }
 
-/** Asks before a new seed from the same settings, which wipes the run's
- * save and tracker. The dialog is the one ask. Not while its game runs. */
-export function RerollDialog({ row, open, onClose }: RunDialogProps) {
-  const [busy] = useSeeds.usePath("busy");
-  const running = useTargetRunning(row.run.target);
+/** Changes a run's name and description. */
+export function EditDialog({ row, open, onClose }: RunDialogProps) {
+  const { id, name, note, target } = row.run;
+  const [draft, setDraft] = useState<RunDraft>({
+    target,
+    name,
+    note: note ?? "",
+  });
+  const change = (patch: Partial<RunDraft>) =>
+    setDraft((d) => ({ ...d, ...patch }));
   return (
     <BasicDialog
       open={open}
       onClose={onClose}
-      title="Reroll"
-      description={`A new seed for ${row.run.name}, from the same settings?`}
+      title="Edit"
+      description="Its name and description"
     >
-      <p className="text-[13px] text-ink-muted">
-        Its save and tracker are wiped. To keep them, start a new playthrough
-        with these settings instead.
-        {running && ` ${CLOSE_GAME}.`}
-      </p>
-      <CancelFooter>
-        <Button
-          variant="destructive"
-          disabled={busy || running}
-          onClick={() => {
+      <RequestProvider inline>
+        <RequestForm
+          disabled={!draft.name.trim()}
+          onSubmit={async () => {
+            await updateRun(id, draft.name.trim(), draft.note.trim(), target);
             onClose();
-            void rerollRun(row.run.id);
           }}
         >
-          Reroll
-        </Button>
-      </CancelFooter>
+          <NameField draft={draft} onChange={change} />
+          <NoteField draft={draft} onChange={change} />
+        </RequestForm>
+      </RequestProvider>
     </BasicDialog>
   );
 }

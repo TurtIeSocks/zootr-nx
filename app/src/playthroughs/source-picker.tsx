@@ -1,10 +1,19 @@
-import { Copy, Globe, Heart, type LucideIcon, Network } from "lucide-react";
+import {
+  ClipboardPaste,
+  Copy,
+  Globe,
+  Heart,
+  type LucideIcon,
+  Network,
+} from "lucide-react";
 import { RadioGroup } from "radix-ui";
 import { type ReactNode, useId, useMemo } from "react";
 import type { Favorite, RunRow } from "@/bindings";
 import { Field } from "@/components/field";
 import { NativeSelect } from "@/components/native-select";
 import { cn } from "@/lib/utils";
+import { SeedEntry } from "@/playthroughs/seed-entry";
+import type { SeedRead } from "@/playthroughs/seed-read";
 import { SlotFileField } from "@/playthroughs/slot-file-field";
 import {
   changesFromBase,
@@ -15,7 +24,7 @@ import { useConfig } from "@/stores/config";
 import { useRunDrafts } from "@/stores/draft";
 
 /** What a new playthrough's settings start from. */
-export type StartKind = "defaults" | "favorite" | "run" | "slot";
+export type StartKind = "defaults" | "favorite" | "run" | "share" | "slot";
 
 /** The choice and what each row's picker holds. */
 export interface Start {
@@ -24,6 +33,8 @@ export interface Start {
   favorite: string;
   /** The playthrough's id. */
   run: string;
+  /** The share string or seed number typed in, or "". */
+  share: string;
   /** The slot's `.apznx`, or "". */
   file: string;
 }
@@ -36,6 +47,8 @@ interface SourcePickerProps {
    * only once there is one. */
   runs: RunRow[];
   favorites: Favorite[];
+  /** What the share string or seed typed in is. */
+  seed: SeedRead;
 }
 
 /** Props for {@link Choice}. */
@@ -143,6 +156,7 @@ export function SourcePicker({
   onChange,
   runs,
   favorites,
+  seed,
 }: SourcePickerProps) {
   const [schema] = useConfig.usePath("schema");
   const [config] = useConfig.usePath("config");
@@ -201,6 +215,20 @@ export function SourcePicker({
           options={favoriteOptions}
         />
         {hint}
+      </Choice>
+      <Choice
+        kind="share"
+        picked={picked}
+        icon={ClipboardPaste}
+        label="From a share string or seed"
+        line="Someone's settings and seed"
+      >
+        <SeedEntry
+          value={value.share}
+          onChange={(share) => onChange({ share })}
+          read={seed}
+          numberNote="settings from your defaults"
+        />
       </Choice>
       {runs.length > 0 && (
         <>

@@ -1,5 +1,3 @@
-import { downloadDir, join } from "@tauri-apps/api/path";
-import { save } from "@tauri-apps/plugin-dialog";
 import { commands } from "@/bindings";
 import { zipText } from "@/checks/report";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -8,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
+import { askSavePath, ZIP } from "@/lib/save-file";
 import {
   closeReport,
   fileIssue,
@@ -43,11 +42,7 @@ async function send() {
   const report = reportNow();
   const run = useRoute.getState().run;
   const name = await commands.reportName(run);
-  const dir = await downloadDir().catch(() => undefined);
-  const path = await save({
-    defaultPath: dir ? await join(dir, name) : name,
-    filters: [{ name: "Zip", extensions: ["zip"] }],
-  });
+  const path = await askSavePath(name, ZIP);
   if (!path) return;
   await call(commands.reportSave(path, pageNow(), zipText(report), run));
   closeReport();

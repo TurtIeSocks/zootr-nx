@@ -31,6 +31,7 @@ mod checks;
 mod colors;
 mod dev_panel;
 mod editor;
+mod export;
 mod generating;
 mod items;
 mod live_tab;
@@ -41,6 +42,7 @@ mod report;
 mod rescue;
 mod run_log;
 mod run_progress;
+mod run_saves;
 mod runs;
 mod save_editor;
 mod seeds;
@@ -400,6 +402,9 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             reveal_history,
             report::report_name,
             report::report_save,
+            export::export_name,
+            export::export_save,
+            export::share_without_seed,
             history_set_aside,
             runs::runs,
             runs::run_create,
@@ -410,9 +415,15 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_generate,
             runs::run_reroll,
             runs::run_restyle,
+            runs::run_reinstall,
+            runs::run_built_by,
             runs::run_launch,
             runs::run_reveal,
             run_progress::run_progress,
+            run_saves::run_slots,
+            run_saves::run_view_slot,
+            run_saves::run_snapshots,
+            run_saves::run_restore,
             app_log::app_log_state,
             app_log::app_log_write,
             run_log::run_log,

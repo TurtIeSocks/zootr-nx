@@ -1,3 +1,4 @@
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { open as pickFile } from "@tauri-apps/plugin-dialog";
 import {
   act,
@@ -38,6 +39,7 @@ vi.mock("@/stores/seeds", async (original) => ({
 
 afterEach(() => {
   cleanup();
+  clearMocks();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -297,4 +299,121 @@ test("why a run couldn't be made shows in the dialog", async () => {
   create();
   expect(await screen.findByText(/No such target/)).toBeTruthy();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+/** Makes `shareSettings` read a code as seed 31 with one setting on and
+ * two checks pinned. */
+const spyShare = (seed: string | null = "31") =>
+  vi.spyOn(commands, "shareSettings").mockResolvedValue({
+    status: "ok",
+    data: { seed, settings: { a: true }, pins: 2, test: {} as never },
+  });
+
+/** Makes `runGenerate` stop at once, as the steps aren't under test. */
+const spyGenerate = () => {
+  mockIPC(() => {});
+  return vi
+    .spyOn(commands, "runGenerate")
+    .mockResolvedValue({ status: "error", error: "FakeStop" });
+};
+
+test("From a share string or seed is offered with no runs, and needs a code or a number", () => {
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  const create = screen.getByRole("button", {
+    name: "Create playthrough",
+  }) as HTMLButtonElement;
+  expect(create.disabled).toBe(true);
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: "five" },
+  });
+  expect(create.disabled).toBe(true);
+  fireEvent.change(field("Share string or seed"), { target: { value: "5" } });
+  expect(create.disabled).toBe(false);
+});
+
+test("a pasted share string shows its seed and settings before Create", async () => {
+  const read = spyShare();
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: " ZR2-FAKE " },
+  });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect(read).toHaveBeenCalledWith("ZR2-FAKE");
+  const line = screen.getByText(/Seed 31/).textContent;
+  expect(line).toContain("1 change from the base game");
+  expect(line).toContain("2 pinned checks");
+});
+
+test("a share string with no seed says a new one is drawn", async () => {
+  spyShare(null);
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: "ZR2-FAKE" },
+  });
+  expect(await screen.findByText(/A new seed is drawn/)).toBeTruthy();
+});
+
+test("a share string that can't be read says why and can't be created", async () => {
+  vi.spyOn(commands, "shareSettings").mockResolvedValue({
+    status: "error",
+    error: "a share code got cut",
+  });
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: "ZR2-FAKE" },
+  });
+  expect(await screen.findByText("a share code got cut")).toBeTruthy();
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "Create playthrough",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+});
+
+test("Create from a share string makes the run, opens it, and generates its seed from the string", async () => {
+  const made = spyCreate();
+  spyShare();
+  const generate = spyGenerate();
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: " ZR2-FAKE " },
+  });
+  await screen.findByText(/Seed 31/);
+  create();
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith(
+      "made-id",
+      "ZR2-FAKE",
+      expect.anything(),
+    ),
+  );
+  expect(made).toHaveBeenCalled();
+  expect(takeDraft).not.toHaveBeenCalled();
+  expect(useRoute.getState()).toMatchObject({ tab: "Play", run: "made-id" });
+});
+
+test("Create from a seed number generates that seed on the defaults", async () => {
+  spyCreate();
+  const generate = spyGenerate();
+  show([]);
+  fireEvent.click(radio(/From a share string or seed/));
+  fireEvent.change(field("Share string or seed"), {
+    target: { value: " 12345 " },
+  });
+  expect(screen.getByText(/Seed 12345/)).toBeTruthy();
+  create();
+  await waitFor(() =>
+    expect(generate).toHaveBeenCalledWith(
+      "made-id",
+      "12345",
+      expect.anything(),
+    ),
+  );
 });

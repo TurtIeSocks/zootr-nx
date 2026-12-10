@@ -14,7 +14,7 @@ use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Launching, Target};
 use zootr::history::{History, Label};
 use zootr::platform;
-use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
+use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope, Why};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
@@ -25,13 +25,13 @@ use crate::{Res, app_log, archipelago, blocking, edit_history, game_gate, items}
 static EDITING: Mutex<()> = Mutex::new(());
 
 /// Change the runs and save them, giving what the change gave.
-fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
+pub(crate) fn edit<T>(f: impl FnOnce(&mut Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     Runs::edit(f)
 }
 
 /// What `f` reads of the runs.
-fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
+pub(crate) fn read<T>(f: impl FnOnce(&Runs) -> anyhow::Result<T>) -> anyhow::Result<T> {
     let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
     f(&Runs::load()?)
 }
@@ -133,7 +133,9 @@ pub(crate) async fn run_save_draft(id: String, draft: Draft) -> Res<()> {
 }
 
 /// Generates a run's seed from its draft and installs it onto its target,
-/// in place of the seed it had. A blank seed draws one. Refused once the
+/// in place of the seed it had. A blank seed draws one, a number is the
+/// seed, and a share code brings its seed (a new one when it names none),
+/// its settings and its plando, which the draft takes. Refused once the
 /// run has started.
 #[tauri::command]
 #[specta::specta]
@@ -143,21 +145,32 @@ pub(crate) async fn run_generate(
     seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, Some(seed.as_deref()), steps)))
-        .await
+    blocking(move || {
+        app_log::for_run(&id, || {
+            next_seed(&app, &id, Next::Generate, seed.as_deref(), steps)
+        })
+    })
+    .await
 }
 
-/// Rerolls a run: a new seed from the same draft, then, once it's built,
-/// its save moves to `save-wiped`. A failed build leaves the run as it
+/// Changes a run's seed, started or not: a new one from the same draft, or
+/// `seed` (a number, or a share code as [`run_generate`] reads it). Once
+/// it's built, the save is snapshotted and wiped. A failed build leaves the run as it
 /// was.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_reroll(
     app: AppHandle,
     id: String,
+    seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, None, steps))).await
+    blocking(move || {
+        app_log::for_run(&id, || {
+            next_seed(&app, &id, Next::Reroll, seed.as_deref(), steps)
+        })
+    })
+    .await
 }
 
 /// Installs a run's seed onto its target again in its draft's colors and
@@ -165,7 +178,33 @@ pub(crate) async fn run_reroll(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_restyle(app: AppHandle, id: String, steps: Channel<StepEvent>) -> Res<()> {
-    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps))).await
+    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps, false))).await
+}
+
+/// Installs a run's seed onto its target again, built with this app from
+/// its stored report with every placement pinned, whatever the target
+/// holds.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_reinstall(
+    app: AppHandle,
+    id: String,
+    steps: Channel<StepEvent>,
+) -> Res<()> {
+    blocking(move || app_log::for_run(&id, || restyle(&app, &id, steps, true))).await
+}
+
+/// The version of the app that built the install on a run's target, while
+/// it holds the run's seed. None otherwise, or for an install from before
+/// installs kept it.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn run_built_by(id: String) -> Res<Option<String>> {
+    blocking(move || {
+        let config = Config::load()?;
+        read(|runs| runs.built_by(&config, &History::load()?, &id))
+    })
+    .await
 }
 
 /// Launches a run on its target: its seed installed there unless the
@@ -206,7 +245,9 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
         target.name
     );
     let args = target.launch_args(config.game.as_deref())?;
-    restyle(app, id, steps)?;
+    // The launch's snapshot first, so the reinstall's finds it taken.
+    edit(|runs| runs.snapshot(&config, id, Why::Launch))?;
+    restyle(app, id, steps, false)?;
     let gate = game_gate();
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
     let env = target.launch_env(save.as_deref())?;
@@ -283,16 +324,31 @@ pub(crate) fn check_loans(app: AppHandle) {
 }
 
 /// Installs run `id`'s seed onto its target in its draft's colors and
-/// audio, unless the target holds it so already.
-fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<()> {
-    let (entry, build, target, logs) = read(|runs| {
-        let (entry, build) = runs.to_restyle(id, &History::load()?)?;
-        Ok((entry, build, runs.get(id)?.target.clone(), runs.logs(id)?))
+/// audio, built from its stored report with every placement pinned. Unless
+/// `always`, a target holding an install of it Continue keeps is left as
+/// it is: a test run keeps any build of its seed, any other run one this
+/// version or a newer one built. Its save is snapshotted first, and a
+/// snapshot that fails stops it.
+fn restyle(
+    app: &AppHandle,
+    id: &str,
+    steps: Channel<StepEvent>,
+    always: bool,
+) -> anyhow::Result<()> {
+    let config = Config::load()?;
+    edit(|runs| runs.snapshot(&config, id, Why::Reinstall))?;
+    let history = History::load()?;
+    let (entry, build, run, logs) = read(|runs| {
+        let (entry, build) = runs.to_restyle(id, &history)?;
+        Ok((entry, build, runs.get(id)?.clone(), runs.logs(id)?))
     })?;
+    // Read only once a build is due ([`Generating::build`]).
+    let report = || history.report(entry);
     let Build {
         seed,
         settings,
         extras,
+        ..
     } = build;
     let generating = app.state::<Generating>();
     let built = generating.build(
@@ -300,8 +356,12 @@ fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resu
         seed,
         &settings,
         &extras,
-        Place::Reinstall,
-        Some((&target, &logs)),
+        Some(&report),
+        match always {
+            true => Place::Install,
+            false => Place::Reinstall { test: run.test },
+        },
+        Some((&run.target, &logs)),
     );
     let done = built.and_then(|_| {
         edit_history(|history| {
@@ -315,27 +375,39 @@ fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resu
     done
 }
 
-/// Builds run `id`'s next seed and installs it onto its target, then
-/// points the run at it: a generate from `seed`, or a reroll without one,
-/// which wipes the save only once the seed is built.
+/// How run `id`'s next seed comes.
+#[derive(Clone, Copy)]
+enum Next {
+    /// A first seed, or a new one for a run that hasn't started.
+    Generate,
+    /// A change of seed, which wipes the save once the seed is built.
+    Reroll,
+}
+
+/// Builds run `id`'s next seed (`seed`: a number, a share code, or blank
+/// to draw) and installs it onto its target, then points the run at it.
+/// A reroll wipes the save only once the seed is built.
 fn next_seed(
     app: &AppHandle,
     id: &str,
-    seed: Option<Option<&str>>,
+    how: Next,
+    seed: Option<&str>,
     steps: Channel<StepEvent>,
 ) -> anyhow::Result<Playthrough> {
     let config = Config::load()?;
     let (build, target, logs) = read(|runs| {
-        let build = match seed {
-            Some(seed) => runs.to_generate(&config, id, seed)?,
-            None => runs.to_reroll(&config, id)?,
+        let build = match how {
+            Next::Generate => runs.to_generate(&config, id, seed)?,
+            Next::Reroll => runs.to_reroll(&config, id, seed)?,
         };
         Ok((build, runs.get(id)?.target.clone(), runs.logs(id)?))
     })?;
+    let adopted = build.clone();
     let Build {
         seed: number,
         settings,
         extras,
+        ..
     } = build;
     let generating = app.state::<Generating>();
     let built = generating.build(
@@ -343,6 +415,7 @@ fn next_seed(
         number,
         &settings,
         &extras,
+        None,
         Place::Install,
         Some((&target, &logs)),
     );
@@ -351,10 +424,11 @@ fn next_seed(
         let summary = History::record(settings, extras, Label::default(), report, true)?;
         edit(|runs| {
             edit_history(|history| {
-                match seed {
-                    Some(_) => runs.generated(id, summary.id, history)?,
-                    None => runs.rerolled(&config, id, summary.id, history)?,
+                match how {
+                    Next::Generate => runs.generated(id, summary.id, history)?,
+                    Next::Reroll => runs.rerolled(&config, id, summary.id, history)?,
                 }
+                runs.adopt(id, &adopted)?;
                 runs.save()
             })
             .map_err(|e| anyhow!(e))?;

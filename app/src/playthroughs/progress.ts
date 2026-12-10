@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { commands, type Progress, type RunRow } from "@/bindings";
 import { useChecks } from "@/stores/checks";
+import { useRoute } from "@/stores/route";
+import { usePlayingRun } from "@/stores/tracked";
 
 /** How far a started run has got, from its save. */
 export interface RunProgress {
@@ -46,21 +48,36 @@ async function readFor(row: RunRow) {
 /** Forgets every read: for tests. */
 export const forgetProgress = () => useRead.setState({}, true);
 
+/** Reads `row`'s progress again, as after its save was restored. */
+export function rereadProgress(row: RunRow) {
+  const { [row.run.id]: _, ...rest } = useRead.getState();
+  useRead.setState(rest, true);
+  void readFor(row);
+}
+
 /** The progress of `row`'s run, or undefined while it isn't known or it
- * hasn't started. It's read from the run's last save; the run the tracker
- * follows counts its checks live, ahead of that save. */
+ * hasn't started. It's read from the run's last save. The run the tracker
+ * follows counts its checks live, ahead of that save: the run open, or
+ * on Home the run playing. A tracker left on the run's seed with nothing
+ * read (no rows yet, or another run's page is open) never stands in for
+ * the save. */
 export function useRunProgress(row: RunRow): RunProgress | undefined {
   const started = row.state === "started";
   const read = useRead((s) => s[row.run.id]?.progress);
   const [id] = useChecks.usePath("id");
   const [done] = useChecks.usePath("done");
   const [total] = useChecks.usePath("total");
+  const open = useRoute((s) => s.run);
+  const playing = usePlayingRun(row);
   useEffect(() => {
     if (started) void readFor(row);
   }, [started, row]);
   if (!started) return undefined;
+  const following = open === row.run.id || (open === null && playing);
   const live =
-    id !== null && id === row.seed?.id ? { found: done, total } : undefined;
+    following && total > 0 && id !== null && id === row.seed?.id
+      ? { found: done, total }
+      : undefined;
   if (!read) return live;
   return {
     found: read.found,

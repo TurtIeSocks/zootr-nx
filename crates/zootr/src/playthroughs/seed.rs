@@ -1,25 +1,27 @@
-//! A run's seed: what a new one builds with, the save a reroll wipes, and
-//! the seed it has in new colors and audio.
+//! A run's seed: what a new one builds with, the save a seed change
+//! wipes, and the seed it has in new colors and audio.
 
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::{Kind, Playthrough, Runs, State, carry, find};
+use super::snapshots::Why;
+use super::{CARRIED, Kind, Playthrough, Runs, State, find};
 use crate::config::{Config, Target};
 use crate::generate::Extras;
 use crate::history::History;
+use crate::kept;
 use crate::settings::Settings;
 
-/// The folder a reroll moves a run's save to, in the run's folder.
-pub(super) const WIPED: &str = "save-wiped";
-
 /// What a run's seed builds with.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Build {
     pub seed: u64,
     pub settings: Settings,
     pub extras: Extras,
+    /// The settings and plando came from a share code, not the run's
+    /// draft: [`Runs::adopt`] puts them in the draft once it's built.
+    pub shared: bool,
 }
 
 impl Runs {
@@ -35,18 +37,22 @@ impl Runs {
         self.build(config, run, seed)
     }
 
-    /// What a reroll of run `id` builds with: a new seed from the same
-    /// draft. Changes nothing: the save is wiped only once that seed is
-    /// built ([`Runs::rerolled`]). Refused as [`Runs::rerolled`] is.
-    pub fn to_reroll(&self, config: &Config, id: &str) -> Result<Build> {
+    /// What a reroll of run `id` builds with: a new seed, or `seed` (a
+    /// number or a share code, as [`Runs::to_generate`] reads it), from
+    /// the same draft. Changes nothing: the save is wiped only once that
+    /// seed is built ([`Runs::rerolled`]). Refused as [`Runs::rerolled`]
+    /// is.
+    pub fn to_reroll(&self, config: &Config, id: &str, seed: Option<&str>) -> Result<Build> {
         let run = self.get(id)?;
         rerolls(config, run)?;
-        self.build(config, run, None)
+        self.build(config, run, seed)
     }
 
     /// What `run`'s next seed builds with: its draft, for its target's
-    /// game version. A blank `seed` draws one. An Archipelago run's seed
-    /// and settings are its file's.
+    /// game version. A blank `seed` draws one. A share code brings its
+    /// seed, if it names one, its settings and its plando; the draft's
+    /// mods and tab stay. An Archipelago run's seed and settings are its
+    /// file's.
     fn build(&self, config: &Config, run: &Playthrough, seed: Option<&str>) -> Result<Build> {
         let target = find(config, &run.target)?;
         let draft = &run.draft;
@@ -54,8 +60,23 @@ impl Runs {
             release: target.release,
             ..draft.extras()
         };
+        let mut shared = false;
         let (seed, settings, extras) = match &run.kind {
-            Kind::Standard => (number(seed)?, draft.settings.clone(), extras),
+            Kind::Standard => match seed.map(str::trim).filter(|s| crate::share::is_code(s)) {
+                Some(code) => {
+                    let code = crate::share::decode(code)?;
+                    shared = true;
+                    let extras = Extras {
+                        release: extras.release,
+                        overlays: extras.overlays,
+                        no_randomizer_tab: extras.no_randomizer_tab,
+                        ..code.extras
+                    };
+                    let seed = code.seed.unwrap_or_else(crate::generate::time_seed);
+                    (seed, code.settings, extras)
+                }
+                None => (number(seed)?, draft.settings.clone(), extras),
+            },
             Kind::Ap { file } => {
                 ensure!(
                     !file.as_os_str().is_empty(),
@@ -83,7 +104,21 @@ impl Runs {
             seed,
             settings,
             extras,
+            shared,
         })
+    }
+
+    /// Puts what a share code built with in run `id`'s draft, so the run's
+    /// settings read as its seed's. A build from the draft changes
+    /// nothing. Done once the seed is built, which a started run's
+    /// [`Runs::save_draft`] wouldn't take.
+    pub fn adopt(&mut self, id: &str, build: &Build) -> Result<()> {
+        if build.shared {
+            let run = self.get_mut(id)?;
+            run.draft.settings = build.settings.clone();
+            run.draft.place = build.extras.place.clone();
+        }
+        Ok(())
     }
 
     /// Points run `id` at its new seed, History entry `seed`, and forgets
@@ -105,12 +140,11 @@ impl Runs {
     }
 
     /// Finishes a reroll of run `id` once its new seed, History entry
-    /// `seed`, is built: the save moves to `save-wiped` in the run's
-    /// folder, in place of the last reroll's, a fresh save keeps only the
-    /// options and account, and the run points at the new seed, no longer
-    /// started. A save on loan in a target's folder is wiped there too
-    /// ([`Runs::rewrite_save`]). Refused while its target's game runs, and for an
-    /// Archipelago run, whose seed is the multiworld's.
+    /// `seed`, is built: the save is snapshotted, the run points at the new
+    /// seed, no longer started, then the save is emptied but for the
+    /// options and account ([`Runs::wipe_save`]). Refused while its
+    /// target's game runs, and for an Archipelago run, whose seed is the
+    /// multiworld's.
     pub fn rerolled(
         &mut self,
         config: &Config,
@@ -119,17 +153,34 @@ impl Runs {
         history: &mut History,
     ) -> Result<()> {
         rerolls(config, self.get(id)?)?;
-        // The new seed first: a reroll refused there wipes nothing.
+        // The snapshot first: a reroll that can't take one changes nothing.
+        self.snapshot_unpruned(config, id, Why::Seed)?;
         let run = self.get_mut(id)?;
         (run.started, run.launches) = (None, 0);
         self.generated(id, seed, history)?;
-        self.rewrite_save(config, id, |runs| {
-            let run = runs.get(id)?;
-            let (save, wiped) = (runs.save_dir(run), runs.folder(run)?.join(WIPED));
-            replace(&save, &wiped)?;
-            std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
-            carry(&wiped, &save)
-        })
+        self.empty_save(config, id)
+    }
+
+    /// Wipes run `id`'s save for a new seed: a snapshot of it first, which
+    /// a failure to take stops the wipe at, then its save folder emptied
+    /// but for the options and account, as a new run's, wherever it is
+    /// ([`Runs::rewrite_save`]). Refused while a game using its save
+    /// folder runs.
+    pub fn wipe_save(&mut self, config: &Config, id: &str) -> Result<()> {
+        let target = find(config, &self.get(id)?.target)?;
+        if let Some(busy) = super::swap::busy(config, target, &Target::running) {
+            bail!("Close the game first: {} is running", busy.name);
+        }
+        self.snapshot_unpruned(config, id, Why::Seed)?;
+        self.empty_save(config, id)
+    }
+
+    /// Empties run `id`'s save folder but for the options and account, then
+    /// prunes its snapshots.
+    fn empty_save(&mut self, config: &Config, id: &str) -> Result<()> {
+        self.rewrite_save(config, id, |runs| empty(&runs.save_dir(runs.get(id)?)))?;
+        self.prune_snapshots(id);
+        Ok(())
     }
 
     /// What run `id`'s seed builds with in the colors and audio of its
@@ -146,6 +197,7 @@ impl Runs {
             seed,
             settings: entry.settings.clone(),
             extras,
+            shared: false,
         };
         Ok((entry.id, build))
     }
@@ -166,45 +218,32 @@ fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
     }
 }
 
-/// Moves the folder `from` to `to`, in place of what `to` held. `to` is
-/// set aside first and put back when the move fails. Nothing to move
-/// leaves `to` as it was.
-fn replace(from: &Path, to: &Path) -> Result<()> {
-    if !from.exists() {
-        return Ok(());
-    }
-    let aside = to.with_extension("old");
-    gone(&aside)?;
-    let had = to.exists();
-    if had {
-        std::fs::rename(to, &aside).with_context(|| format!("moving {}", to.display()))?;
-    }
-    if let Err(e) = std::fs::rename(from, to) {
-        if had {
-            std::fs::rename(&aside, to).ok();
+/// Empties the save folder `save` of its save but the [`CARRIED`] files:
+/// its slots and other `.sav` files go, and what isn't a save stays.
+fn empty(save: &Path) -> Result<()> {
+    std::fs::create_dir_all(save).with_context(|| format!("making {}", save.display()))?;
+    let entries = std::fs::read_dir(save).with_context(|| format!("reading {}", save.display()))?;
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let dir = entry.file_type()?.is_dir();
+        if !kept::is_save(&name, dir) || CARRIED.contains(&name.as_str()) {
+            continue;
         }
-        return Err(e).with_context(|| format!("moving {} to {}", from.display(), to.display()));
+        let path = entry.path();
+        match dir {
+            true => std::fs::remove_dir_all(&path),
+            false => std::fs::remove_file(&path),
+        }
+        .with_context(|| format!("removing {}", path.display()))?;
     }
-    gone(&aside)
+    Ok(())
 }
 
-/// Removes the folder `dir`, done when it's not there.
-fn gone(dir: &Path) -> Result<()> {
-    match std::fs::remove_dir_all(dir) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(e).with_context(|| format!("removing {}", dir.display()))
-        }
-        _ => Ok(()),
-    }
-}
-
-/// `text` as a seed number, a new one when blank. A share code gives its
-/// seed: a run builds with its own draft, so the app puts the code's
-/// settings in it first.
+/// `text` as a seed number, a new one when blank.
 fn number(text: Option<&str>) -> Result<u64> {
     match text.map(str::trim) {
         None | Some("") => Ok(crate::generate::time_seed()),
-        Some(s) if crate::share::is_code(s) => Ok(crate::share::decode(s)?.seed),
         Some(s) => s.parse().map_err(|_| anyhow!("A seed is a whole number")),
     }
 }
@@ -259,6 +298,62 @@ mod tests {
     }
 
     #[test]
+    fn a_share_code_builds_with_its_seed_settings_and_plando_and_the_drafts_mods() {
+        let dir = scratch::dir("zootr-runs-share");
+        let config = config(None);
+        let mut runs = Runs::empty(&dir);
+        let id = (runs.create(&config, "FakeTarget", "", "", Kind::Standard))
+            .unwrap()
+            .id
+            .clone();
+        let draft = Draft {
+            settings: Settings::from([("chests".into(), false.into())]),
+            no_randomizer_tab: true,
+            ..Default::default()
+        };
+        runs.save_draft(&id, draft.clone()).unwrap();
+        let shared = Settings::from([("chests".into(), true.into())]);
+        let extras = Extras {
+            place: [(7, "FakeItem".to_string())].into(),
+            ..Default::default()
+        };
+        let code = crate::share::encode(31, &shared, &extras);
+        let build = runs.to_generate(&config, &id, Some(&code)).unwrap();
+        assert_eq!((build.seed, &build.settings), (31, &shared));
+        assert_eq!(build.extras.place, extras.place, "its plando");
+        assert!(build.extras.no_randomizer_tab, "this machine's tab");
+        assert_eq!(build.extras.release, Some(Release::V111), "its target's");
+        assert!(build.shared);
+        let build = runs.to_generate(&config, &id, Some("31")).unwrap();
+        assert_eq!((build.seed, &build.settings), (31, &draft.settings));
+        assert!(!build.shared, "a number keeps the draft");
+        let code = crate::share::encode_settings(&shared, &Default::default());
+        let build = runs.to_generate(&config, &id, Some(&code)).unwrap();
+        assert_eq!(&build.settings, &shared, "a code with no seed");
+        assert!(build.shared);
+        let drawn = runs.to_generate(&config, &id, Some(&code)).unwrap().seed;
+        assert!(drawn > 0, "a new seed is drawn");
+        runs.adopt(&id, &build).unwrap();
+        let run = runs.get(&id).unwrap();
+        assert_eq!(run.draft.settings, shared, "the run's draft follows");
+        assert!(run.draft.no_randomizer_tab, "and keeps its other parts");
+    }
+
+    #[test]
+    fn a_reroll_takes_a_number_a_share_code_or_draws() {
+        let dir = scratch::dir("zootr-runs-reroll-seed");
+        let (config, runs, _history, id) = started(&dir);
+        assert_eq!(runs.to_reroll(&config, &id, Some(" 9 ")).unwrap().seed, 9);
+        let shared = Settings::from([("chests".into(), true.into())]);
+        let code = crate::share::encode(12, &shared, &Default::default());
+        let build = runs.to_reroll(&config, &id, Some(&code)).unwrap();
+        assert_eq!((build.seed, &build.settings), (12, &shared));
+        assert!(runs.to_reroll(&config, &id, Some("nine")).is_err());
+        assert!(runs.to_reroll(&config, &id, None).unwrap().seed > 0);
+        assert!(runs.get(&id).unwrap().started.is_some(), "changes nothing");
+    }
+
+    #[test]
     fn a_new_seed_replaces_the_runs_last_unless_another_run_has_it() {
         let dir = scratch::dir("zootr-runs-generated");
         let config = config(None);
@@ -302,7 +397,7 @@ mod tests {
         history: &mut History,
         built: Result<u32>,
     ) -> Result<()> {
-        runs.to_reroll(config, id)?;
+        runs.to_reroll(config, id, None)?;
         runs.rerolled(config, id, built?, history)
     }
 
@@ -348,19 +443,30 @@ mod tests {
         .id
     }
 
+    /// The slot text of run `id`'s snapshots, newest first.
+    fn snapshots(runs: &Runs, id: &str) -> Vec<String> {
+        (runs.snapshots(id).unwrap().iter())
+            .map(|s| read(&runs.snapshot_dir(id, &s.name).unwrap()).unwrap())
+            .collect()
+    }
+
     #[test]
-    fn a_reroll_moves_the_save_to_save_wiped_and_keeps_only_the_last() {
+    fn a_reroll_snapshots_the_save_then_empties_it_but_the_options() {
         let dir = scratch::dir("zootr-runs-reroll");
         let (config, mut runs, mut history, id) = started(&dir);
         let run = runs.get(&id).unwrap().clone();
-        let (save, wiped) = (runs.save_dir(&run), runs.folder(&run).unwrap().join(WIPED));
+        let save = runs.save_dir(&run);
+        std::fs::write(save.join("account.sav"), "account").unwrap();
+        std::fs::write(save.join("notes.txt"), "not a save").unwrap();
         runs.get_mut(&id).unwrap().launches = 3;
         let two = entry(&mut history, 2);
         reroll(&mut runs, &config, &id, &mut history, Ok(two)).unwrap();
-        assert_eq!(read(&wiped).unwrap(), "played");
+        assert_eq!(snapshots(&runs, &id), ["played"]);
         assert!(read(&save).is_err(), "a fresh save");
-        let options = std::fs::read_to_string(save.join("option.sav")).unwrap();
-        assert_eq!(options, "options", "the options carry over");
+        let kept = |name: &str| std::fs::read_to_string(save.join(name)).ok();
+        assert_eq!(kept("option.sav").as_deref(), Some("options"));
+        assert_eq!(kept("account.sav").as_deref(), Some("account"));
+        assert_eq!(kept("notes.txt").as_deref(), Some("not a save"));
         let run = runs.get(&id).unwrap();
         assert_eq!(
             (run.state(), run.seed.as_deref(), run.launches),
@@ -371,16 +477,34 @@ mod tests {
         runs.get_mut(&id).unwrap().started = Some(2);
         let three = entry(&mut history, 3);
         reroll(&mut runs, &config, &id, &mut history, Ok(three)).unwrap();
-        assert_eq!(read(&wiped).unwrap(), "second", "the last one only");
-        assert!(!wiped.with_extension("old").exists());
+        assert_eq!(snapshots(&runs, &id), ["second", "played"], "both kept");
         runs.get_mut(&id).unwrap().kind = Kind::Ap {
             file: "/fake/seed.apznx".into(),
         };
         slot(&save, "third");
-        assert!(runs.to_reroll(&config, &id).is_err());
+        assert!(runs.to_reroll(&config, &id, None).is_err());
         let four = entry(&mut history, 4);
         assert!(runs.rerolled(&config, &id, four, &mut history).is_err());
         assert_eq!(read(&save).unwrap(), "third", "an Archipelago run's stays");
+    }
+
+    #[test]
+    fn a_reroll_that_cant_snapshot_the_save_changes_nothing() {
+        let dir = scratch::dir("zootr-runs-reroll-blocked");
+        let (config, mut runs, mut history, id) = started(&dir);
+        let before = runs.get(&id).unwrap().clone();
+        let folder = runs.folder(&before).unwrap();
+        std::fs::write(folder.join("snapshots"), "in the way").unwrap();
+        let two = entry(&mut history, 2);
+        let err = runs.rerolled(&config, &id, two, &mut history).unwrap_err();
+        assert!(format!("{err:#}").contains("Couldn't snapshot"), "{err:#}");
+        assert_eq!(runs.get(&id).unwrap(), &before);
+        assert_eq!(read(&runs.save_dir(&before)).unwrap(), "played");
+        assert!(history.get(1).is_ok(), "its seed stays");
+        std::fs::remove_file(folder.join("snapshots")).unwrap();
+        runs.wipe_save(&config, &id).unwrap();
+        assert_eq!(snapshots(&runs, &id), ["played"]);
+        assert!(read(&runs.save_dir(&before)).is_err(), "wiped");
     }
 
     #[test]
@@ -388,7 +512,7 @@ mod tests {
         let dir = scratch::dir("zootr-runs-reroll-fails");
         let (config, mut runs, mut history, id) = started(&dir);
         let before = runs.get(&id).unwrap().clone();
-        let built = runs.to_reroll(&config, &id).unwrap();
+        let built = runs.to_reroll(&config, &id, None).unwrap();
         assert_eq!(
             built.settings, before.draft.settings,
             "a started run builds"
@@ -398,7 +522,7 @@ mod tests {
         assert_eq!(runs.get(&id).unwrap(), &before);
         let save = runs.save_dir(&before);
         assert_eq!(read(&save).unwrap(), "played");
-        assert!(!runs.folder(&before).unwrap().join(WIPED).exists());
+        assert!(runs.snapshots(&id).unwrap().is_empty(), "nothing wiped");
         assert!(history.get(1).is_ok(), "its seed stays");
     }
 

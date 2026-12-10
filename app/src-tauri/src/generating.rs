@@ -26,23 +26,30 @@ pub(crate) enum Place {
     Nowhere,
     /// On the targets.
     Install,
-    /// On the targets, unless they hold this very seed already.
-    Reinstall,
+    /// On the targets, unless they hold an install of this very seed that
+    /// Continue keeps ([`generate::keeps`]): `test` for a test run's,
+    /// which keeps any build of its seed.
+    Reinstall { test: bool },
 }
 
 impl Generating {
     /// Build a seed, each step sent to `steps`, and write it where `place`
     /// says: onto every target, or a run's ([`onto`]) when `run` names its
-    /// target, the generate log then in the run's logs folder it names. A
-    /// stop that took the mod off leaves History with nothing installed.
-    /// `None` when a reinstall found the targets holding the seed already,
-    /// nothing built.
+    /// target, the generate log then in the run's logs folder it names.
+    /// With `frozen`, which loads the seed's stored report, it's built from
+    /// that with every placement pinned ([`generate::frozen`]). The report
+    /// loads only once a build is due: a reinstall that keeps the targets'
+    /// install never reads it, so an unreadable report can't block it. A stop that took the
+    /// mod off leaves History with nothing installed. `None` when a
+    /// reinstall found the targets holding the seed already, nothing built.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build(
         &self,
         steps: Channel<StepEvent>,
         seed: u64,
         settings: &Settings,
         extras: &Extras,
+        frozen: Option<&(dyn Fn() -> anyhow::Result<Report> + Sync)>,
         place: Place,
         run: Option<(&str, &Path)>,
     ) -> anyhow::Result<Option<Report>> {
@@ -80,12 +87,19 @@ impl Generating {
         let report = self.stoppable(&run, || {
             progress::caught(|| {
                 let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
-                let key = generate::seed_key(&romfs, seed, settings, extras);
-                if place == Place::Reinstall && generate::refresh(targets, release, &key, &run)? {
-                    return Ok(None);
+                let key = generate::seed_key(seed, settings, extras);
+                if let Place::Reinstall { test } = place {
+                    let stamp = generate::seed_stamp(seed, settings, extras);
+                    if generate::refresh(targets, release, &stamp, test, &run)? {
+                        return Ok(None);
+                    }
                 }
-                let write = |d: &std::path::Path| {
-                    generate::generate(&romfs, d, seed, settings, extras, &run)
+                let frozen = frozen.map(|load| load()).transpose()?;
+                let write = |d: &std::path::Path| match &frozen {
+                    Some(report) => {
+                        generate::frozen(&romfs, d, seed, settings, extras, report, &run)
+                    }
+                    None => generate::generate(&romfs, d, seed, settings, extras, &run),
                 };
                 match install {
                     true => generate::install_stamped(targets, release, &run, Some(&key), write),

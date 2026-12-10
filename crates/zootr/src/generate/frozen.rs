@@ -1,0 +1,296 @@
+//! A seed built again from its report with every placement pinned, the
+//! way an Archipelago seed is built from its file: what a run's reinstall
+//! builds, so a change to fill never moves an item under its save.
+
+use std::collections::{HashMap, HashSet};
+
+use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::Romfs;
+
+use super::{Report, StoneHint};
+use crate::checks::ItemCheck;
+use crate::entrances::{Entrances, Shuffle, Table};
+use crate::fill::{self, Filled};
+use crate::hints::{Hint, Place};
+use crate::logic::{Data, World};
+use crate::rules::{Book, Ctx};
+use crate::settings::NewGame;
+use crate::shuffle::{self, Placement};
+use crate::{ice_traps, keys, prices};
+
+/// Pin `new_game`'s doors, starts and stone hints to `report`'s. Prices
+/// roll from the seed as they always did: reports don't keep them.
+pub(super) fn pin(romfs: &Romfs, new_game: &mut NewGame, report: &Report) -> Result<()> {
+    let shuffle = Shuffle::of(new_game);
+    if shuffle.any() {
+        let table = Table::read(romfs)?;
+        let known: Vec<(&str, &str)> = (report.entrances.iter())
+            .map(|d| (d.id.as_str(), d.dungeon.as_str()))
+            .collect();
+        let doors = Entrances::known(&table, &shuffle, &known)?;
+        let hidden: Vec<&str> = (shuffle.shuffled(&table)?.into_iter())
+            .map(|e| table.exit(e).id.as_str())
+            .filter(|id| doors.hidden(id))
+            .collect();
+        ensure!(
+            hidden.is_empty(),
+            "the seed's report doesn't say where {} leads",
+            hidden.join(", ")
+        );
+        let pins = doors.pins(&table, shuffle)?;
+        Entrances::all_pinned(&table, shuffle, &pins)
+            .context("the seed's report doesn't pin every door")?;
+        new_game.door_pins = pins;
+    }
+    if shuffle.spawns {
+        new_game.spawn_pins = Some(report.spawns.pins());
+    }
+    if new_game.stone_hints.on() {
+        match report.stones.is_empty() {
+            true => log::info!(
+                "Seed {}: its report keeps no stone hints, so they're chosen again",
+                report.seed
+            ),
+            false => new_game.given_hints = Some(hints(&report.stones)),
+        }
+    }
+    let rolled = (prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
+    if rolled {
+        log::info!(
+            "Seed {}: its report keeps no prices, so they roll from the seed as before",
+            report.seed
+        );
+    }
+    Ok(())
+}
+
+/// The hints `stones` read, once each: the stones take them in turn,
+/// repeating from the first when there are fewer hints than stones.
+fn hints(stones: &[StoneHint]) -> Vec<Hint> {
+    let same =
+        |a: &StoneHint, b: &StoneHint| (&a.area, &a.item, a.hash) == (&b.area, &b.item, b.hash);
+    let once = (stones.iter().skip(1))
+        .position(|s| same(s, &stones[0]))
+        .map_or(stones.len(), |at| at + 1);
+    (stones[..once].iter())
+        .map(|s| Hint {
+            place: Place::Area(s.area.clone()),
+            item: s.item.clone(),
+            hash: s.hash,
+        })
+        .collect()
+}
+
+/// What a frozen seed places: each of `report`'s spots holding its item,
+/// a disguised trap as the trap the disguise is drawn for again, then each
+/// check the seed shuffles that the report lacks (it went live after the
+/// seed was made) holding its own. With the spots kept and impossible on
+/// the seed, by hash. A report check `checks` doesn't have refuses it.
+#[allow(clippy::type_complexity)]
+pub(super) fn placements<'a>(
+    checks: &'a [ItemCheck],
+    report: &'a Report,
+    new_game: &NewGame,
+) -> Result<(Vec<Placement<'a>>, Vec<u64>, HashSet<u64>)> {
+    let mut placements = Vec::new();
+    let mut gone = Vec::new();
+    for s in &report.spots {
+        let Some(check) = checks.iter().find(|c| c.hash == s.hash) else {
+            gone.push(format!(
+                "{}: {} holding {}",
+                s.area_name,
+                s.name(),
+                s.item_name
+            ));
+            continue;
+        };
+        let item = match ice_traps::is_trap(&s.item) {
+            true => ice_traps::POOLED,
+            false => s.item.as_str(),
+        };
+        placements.push(Placement { check, item });
+    }
+    if !gone.is_empty() {
+        bail!(
+            "this version doesn't know the seed's check {}",
+            gone.join(", ")
+        );
+    }
+    let mut kept: Vec<u64> = (report.spots.iter())
+        .filter(|s| s.kept)
+        .map(|s| s.hash)
+        .collect();
+    let placed: HashSet<u64> = report.spots.iter().map(|s| s.hash).collect();
+    for p in shuffle::unshuffled(checks, new_game)? {
+        if !placed.contains(&p.check.hash) {
+            kept.push(p.check.hash);
+            placements.push(p);
+        }
+    }
+    let impossible = (report.spots.iter())
+        .filter(|s| s.impossible)
+        .map(|s| s.hash)
+        .collect();
+    Ok((placements, kept, impossible))
+}
+
+/// The logic world `new_game` makes, and the seed `placements` hold played
+/// through it from a new game: what the report's rounds, Way of the Hero
+/// and rules read, with no fill run.
+pub(super) fn played<'a>(
+    romfs: &Romfs,
+    checks: &'a [ItemCheck],
+    placements: &[Placement<'a>],
+    new_game: &NewGame,
+) -> Result<(World, Filled<'a>)> {
+    let book = Book::load()?;
+    let mut data = Data::read(romfs, checks)?;
+    let world = World::from_data(&mut data, &book, &Ctx::new(new_game), checks)?;
+    let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
+    at.extend(placements.iter().map(|p| (p.check.hash, p.item)));
+    let play = world.play(&fill::start(new_game), &at);
+    let filled = Filled {
+        placements: placements.to_vec(),
+        unprovable: vec![],
+        play,
+        at,
+    };
+    Ok((world, filled))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::generate::{Extras, Spot, frozen, generate};
+    use crate::narrowing::tests::chest;
+    use crate::progress::Run;
+    use crate::settings::{self, Settings};
+
+    /// A report of `spots`, each `(hash, item)` in area `FakeArea`.
+    fn report(spots: &[(u64, &str)]) -> Report {
+        Report {
+            spots: (spots.iter())
+                .map(|&(hash, item)| Spot {
+                    hash,
+                    area: "FakeArea".into(),
+                    area_name: "Fake Area".into(),
+                    chest_name: format!("Fake Chest {hash}"),
+                    item: item.into(),
+                    item_name: format!("Fake {item}"),
+                    ..Default::default()
+                })
+                .collect(),
+            ..crate::history::tests::report(7)
+        }
+    }
+
+    #[test]
+    fn a_frozen_seed_places_its_reports_items() {
+        needs_names!();
+        let checks = [chest(1, "Item_A"), chest(2, "Item_B")];
+        let report = report(&[(1, "Item_B"), (2, "Item_A")]);
+        let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let at: Vec<(u64, &str)> = placed.iter().map(|p| (p.check.hash, p.item)).collect();
+        assert_eq!(at, [(1, "Item_B"), (2, "Item_A")]);
+        assert!(kept.is_empty());
+    }
+
+    /// A check that went live after the seed was made holds its own item,
+    /// kept out of the shuffle.
+    #[test]
+    fn a_check_the_report_lacks_keeps_its_own_item() {
+        needs_names!();
+        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
+        let report = report(&[(1, "Item_B"), (2, "Item_A")]);
+        let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let new = placed.iter().find(|p| p.check.hash == 3).unwrap();
+        assert_eq!(new.item, "Item_C");
+        assert_eq!(kept, [3]);
+    }
+
+    /// A check this version dropped stops the build, naming the check and
+    /// what it held, rather than leave its item out.
+    #[test]
+    fn a_report_check_the_code_dropped_refuses_the_build() {
+        needs_names!();
+        let checks = [chest(1, "Item_A")];
+        let report = report(&[(1, "Item_A"), (9, "Item_B")]);
+        let Err(e) = placements(&checks, &report, &NewGame::default()) else {
+            panic!("a dropped check built");
+        };
+        let e = e.to_string();
+        assert!(
+            e.contains("Fake Area: Fake Chest 9 holding Fake Item_B"),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn a_disguised_trap_is_pinned_as_the_trap() {
+        needs_names!();
+        let checks = [chest(1, "Item_A")];
+        let disguised = ice_traps::DISGUISED[0].clone();
+        let report = report(&[(1, &disguised)]);
+        let (placed, ..) = placements(&checks, &report, &NewGame::default()).unwrap();
+        assert_eq!(placed[0].item, ice_traps::POOLED);
+    }
+
+    #[test]
+    fn stones_give_back_each_hint_once() {
+        let stone = |name: &str, hash| StoneHint {
+            name: name.into(),
+            area: format!("FakeArea{hash}"),
+            area_name: String::new(),
+            item: "Item_A".into(),
+            item_name: String::new(),
+            hash: Some(hash),
+        };
+        let stones = [1, 2, 3, 1, 2, 3, 1].map(|h| stone(&format!("FakeStone{h}"), h));
+        let hashes: Vec<_> = hints(&stones).iter().map(|h| h.hash).collect();
+        assert_eq!(hashes, [Some(1), Some(2), Some(3)]);
+        let few = [stone("FakeStone", 4)];
+        assert_eq!(hints(&few).len(), 1);
+    }
+
+    /// A seed built again from its report under another seed number, whose
+    /// fill would draw another seed, places, leads and hints as the report
+    /// says.
+    #[test]
+    fn a_frozen_build_keeps_the_reports_seed_whatever_the_draw() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("frozen");
+        let settings = settings::favorites::randomizer_and(Settings::from([
+            ("open-forest".into(), true.into()),
+            ("kakariko-gate".into(), true.into()),
+            ("shuffle-dungeon-entrances".into(), "on".into()),
+            (settings::SPAWNS.into(), true.into()),
+            ("hints".into(), "always".into()),
+            (settings::ICE_TRAPS.into(), "lots".into()),
+        ]));
+        let extras = Extras::default();
+        let run = Run::silent();
+        let made = generate(&romfs, &dir.join("a"), 1, &settings, &extras, &run).unwrap();
+        assert!(!made.entrances.is_empty() && !made.stones.is_empty());
+        assert!(made.spots.iter().any(|s| ice_traps::is_trap(&s.item)));
+        let drawn = generate(&romfs, &dir.join("b"), 2, &settings, &extras, &run).unwrap();
+        // A trap's disguise is drawn again, from the seed: it stays a trap.
+        let items = |r: &Report| -> Vec<(u64, String)> {
+            let item = |s: &Spot| match ice_traps::is_trap(&s.item) {
+                true => ice_traps::POOLED.to_owned(),
+                false => s.item.clone(),
+            };
+            let mut at: Vec<_> = r.spots.iter().map(|s| (s.hash, item(s))).collect();
+            at.sort();
+            at
+        };
+        assert_ne!(items(&made), items(&drawn), "the other draw moves items");
+        let again = frozen(&romfs, &dir.join("c"), 2, &settings, &extras, &made, &run).unwrap();
+        assert_eq!(items(&again), items(&made));
+        assert_eq!(again.entrances, made.entrances);
+        assert_eq!(again.spawns, made.spawns);
+        assert_eq!(again.stones, made.stones);
+        assert_eq!(again.start, made.start);
+    }
+}

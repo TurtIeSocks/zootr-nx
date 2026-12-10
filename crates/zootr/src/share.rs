@@ -10,6 +10,9 @@ use crate::settings::{Settings, SettingsVersion};
 /// Starts every code, and names the format so a later one can differ:
 /// `ZR2-` codes are read with vanilla defaults.
 const PREFIX: &str = "ZR2-";
+/// Starts a code for settings alone, so a player can tell at a glance
+/// that it names no seed. Read as `ZR2-` codes are, with vanilla defaults.
+const SETTINGS_PREFIX: &str = "ZRS-";
 /// Started codes from before the defaults went vanilla.
 const OLD_PREFIX: &str = "ZR1-";
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -18,7 +21,11 @@ const MAX_JSON: usize = 1 << 20;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shared {
-    pub seed: u64,
+    /// The seed, or none for a code that shares only the settings:
+    /// whoever reads it draws a new one. Codes from before it could be
+    /// left out always have one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
     pub settings: Settings,
     #[serde(default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
@@ -36,13 +43,25 @@ fn unwritten() -> SettingsVersion {
 /// Whether `text` looks like a share code rather than a seed number.
 pub fn is_code(text: &str) -> bool {
     let text = text.trim();
-    text.starts_with(PREFIX) || text.starts_with(OLD_PREFIX)
+    [PREFIX, SETTINGS_PREFIX, OLD_PREFIX]
+        .iter()
+        .any(|p| text.starts_with(p))
 }
 
 /// The code for a seed. It leaves the build out: placements are the same
 /// on both, and the receiver's own target picks theirs. It leaves the
 /// colors and music out too: the receiver uses their own.
 pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
+    pack(Some(seed), settings, extras)
+}
+
+/// The code for settings alone: it names no seed, so whoever pastes it
+/// draws a new one. Built as [`encode`] builds one.
+pub fn encode_settings(settings: &Settings, extras: &Extras) -> String {
+    pack(None, settings, extras)
+}
+
+fn pack(seed: Option<u64>, settings: &Settings, extras: &Extras) -> String {
     let shared = Shared {
         seed,
         settings: settings.clone(),
@@ -54,22 +73,34 @@ pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
     };
     let json = serde_json::to_vec(&shared).expect("plain data serializes");
     let packed = zstd::bulk::compress(&json, 19).expect("compressing to memory works");
-    format!("{PREFIX}{}", to_base64(&packed))
+    let prefix = match seed {
+        Some(_) => PREFIX,
+        None => SETTINGS_PREFIX,
+    };
+    format!("{prefix}{}", to_base64(&packed))
 }
 
 pub fn decode(code: &str) -> Result<Shared> {
     let code = code.trim();
-    let (body, old) = match code.strip_prefix(PREFIX) {
-        Some(body) => (body, false),
-        None => (
-            code.strip_prefix(OLD_PREFIX).context("not a share code")?,
-            true,
-        ),
+    // Each prefix's body, whether it's from before the defaults went
+    // vanilla, and whether it names a seed.
+    let (body, old, seeded) = if let Some(body) = code.strip_prefix(PREFIX) {
+        (body, false, true)
+    } else if let Some(body) = code.strip_prefix(SETTINGS_PREFIX) {
+        (body, false, false)
+    } else {
+        let body = code.strip_prefix(OLD_PREFIX).context("not a share code")?;
+        (body, true, true)
     };
     let packed = from_base64(body).context("a share code got cut or changed")?;
     let json = zstd::bulk::decompress(&packed, MAX_JSON).context("a share code got cut")?;
     let mut shared: Shared =
         serde_json::from_slice(&json).context("a share code from another version")?;
+    ensure!(
+        shared.seed.is_some() == seeded,
+        "a share code got changed: its start says {} a seed",
+        if seeded { "it names" } else { "it leaves out" }
+    );
     let from = match old {
         true => SettingsVersion::RANDOMIZER,
         false => shared.settings_version,
@@ -146,8 +177,40 @@ mod tests {
         let back = decode(&format!("  {code}\n")).unwrap();
         assert_eq!(
             (back.seed, back.settings, back.extras),
-            (u64::MAX, settings, extras)
+            (Some(u64::MAX), settings, extras)
         );
+    }
+
+    #[test]
+    fn each_prefix_says_whether_a_seed_comes_with_it() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let extras = Extras::default();
+        let whole = encode(7, &settings, &extras);
+        let bare = encode_settings(&settings, &extras);
+        let swap = |code: &str, from: &str, to: &str| code.replacen(from, to, 1);
+        assert!(decode(&swap(&whole, "ZR2-", "ZRS-")).is_err());
+        assert!(decode(&swap(&bare, "ZRS-", "ZR2-")).is_err());
+    }
+
+    #[test]
+    fn a_code_can_leave_the_seed_out() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let extras = Extras {
+            give: vec![item::HOOKSHOT.to_string()],
+            ..Default::default()
+        };
+        let code = encode_settings(&settings, &extras);
+        assert!(code.starts_with("ZRS-") && is_code(&code));
+        let back = decode(&code).unwrap();
+        assert_eq!(
+            (back.seed, back.settings, back.extras),
+            (None, settings.clone(), extras.clone())
+        );
+        assert_eq!(
+            decode(&encode(0, &settings, &extras)).unwrap().seed,
+            Some(0)
+        );
+        assert_ne!(code, encode(0, &settings, &extras));
     }
 
     #[test]
@@ -165,7 +228,7 @@ mod tests {
         assert_eq!(code, encode(7, &Settings::new(), &without));
         assert_eq!(decode(&code).unwrap().extras, without);
         let old = Shared {
-            seed: 7,
+            seed: Some(7),
             settings: Settings::new(),
             extras,
             settings_version: SettingsVersion::SHUFFLED,

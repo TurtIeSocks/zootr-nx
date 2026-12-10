@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react";
+import { Menu, Play, Share2 } from "lucide-react";
 import { useState } from "react";
 import { commands, type RunRow } from "@/bindings";
 import { Button } from "@/components/ui/button";
@@ -7,17 +7,27 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { call, message } from "@/lib/api";
+import { useRequestState } from "@/lib/request";
+import { ScopeContext, scopeOf } from "@/lib/scope";
 import { toast } from "@/lib/toast";
 import { FavoriteDialog } from "@/play/run-settings";
+import { SHARE_ORDER, useShareOptions } from "@/play/share-options";
+import { usePlay } from "@/play/use-play";
+import { ChangeSeedDialog } from "@/playthroughs/change-seed-dialog";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
+import { RestoreDialog } from "@/playthroughs/restore-dialog";
 import {
   DeleteDialog,
-  RerollDialog,
+  EditDialog,
   TargetDialog,
 } from "@/playthroughs/run-dialogs";
+import { reinstallRun } from "@/stores/run-play";
 
 /** Props for {@link RunMenu}. */
 interface RunMenuProps {
@@ -25,22 +35,67 @@ interface RunMenuProps {
   /** Where the button sits. */
   className?: string;
   /** Offers the whole menu, as the run's own page does: favorites, a new
-   * playthrough from it, its target, its save folder and Reroll. */
+   * playthrough from it, its target, its save folder and Change seed. */
   moves?: boolean;
 }
 
 /** The dialogs the menu opens. */
-type Dialog = "favorite" | "new" | "target" | "reroll" | "delete";
+type Dialog =
+  | "favorite"
+  | "new"
+  | "target"
+  | "edit"
+  | "seed"
+  | "restore"
+  | "delete";
+
+/** The Share submenu: each way to share the run, as the page's Share
+ * button lists them. */
+function ShareSub({ row }: { row: RunRow }) {
+  const { options } = useShareOptions(row);
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <Share2 />
+        Share
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        {SHARE_ORDER.map((to) => {
+          const { icon: Icon, label, why, act } = options[to];
+          return (
+            <DropdownMenuItem key={to} disabled={why !== false} onSelect={act}>
+              <Icon />
+              {label}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
 
 /** A run's menu. On its page: Save settings as favorite, New playthrough
  * with these, Change target (until it starts), Open save folder, then
- * Reroll once it has a seed. Delete everywhere. Each asks in a dialog of
- * its own. */
-export function RunMenu({ row, className, moves = false }: RunMenuProps) {
+ * Change seed once it has a seed. On Home's row: Play or Continue, Share,
+ * Edit and Change seed. Restore a save and Delete everywhere. Each asks in a dialog of its
+ * own. */
+export function RunMenu(props: RunMenuProps) {
+  // Whoever draws it, what it asks of the draft (Play's drift) is the
+  // run's own.
+  return (
+    <ScopeContext.Provider value={scopeOf(props.row.run.id)}>
+      <RunMenuItems {...props} />
+    </ScopeContext.Provider>
+  );
+}
+
+/** {@link RunMenu}'s buttons, items and dialogs. */
+function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
   const [dialog, setDialog] = useState<Dialog>();
   const close = () => setDialog(undefined);
   const started = row.state === "started";
   const seeded = row.state !== "new";
+  const play = usePlay(row, useRequestState());
   const reveal = () =>
     call(commands.runReveal(row.run.id)).catch((e) => toast.error(message(e)));
   return (
@@ -57,7 +112,7 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {moves && (
+          {moves ? (
             <>
               <DropdownMenuItem onSelect={() => setDialog("favorite")}>
                 Save settings as favorite…
@@ -73,17 +128,46 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
               <DropdownMenuItem onSelect={() => void reveal()}>
                 Open save folder
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               {seeded && (
                 <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDialog("reroll")}
+                  onSelect={() => void reinstallRun(row.run.id)}
                 >
-                  Reroll…
+                  Reinstall with this app
                 </DropdownMenuItem>
               )}
+              <DropdownMenuSeparator />
+            </>
+          ) : (
+            <>
+              {seeded && (
+                <DropdownMenuItem
+                  disabled={play.disabled || !!play.why}
+                  onSelect={play.click}
+                >
+                  <Play />
+                  {started ? "Continue" : "Play"}
+                </DropdownMenuItem>
+              )}
+              <ShareSub row={row} />
+              <DropdownMenuItem onSelect={() => setDialog("edit")}>
+                Edit…
+              </DropdownMenuItem>
             </>
           )}
+          {seeded && (
+            <DropdownMenuItem
+              variant={moves ? "destructive" : "default"}
+              onSelect={() => setDialog("seed")}
+            >
+              Change seed…
+            </DropdownMenuItem>
+          )}
+          {seeded && (
+            <DropdownMenuItem onSelect={() => setDialog("restore")}>
+              Restore a save…
+            </DropdownMenuItem>
+          )}
+          {!moves && <DropdownMenuSeparator />}
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => setDialog("delete")}
@@ -101,10 +185,15 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
             from={row.run.id}
           />
           <TargetDialog row={row} open={dialog === "target"} onClose={close} />
-          <RerollDialog row={row} open={dialog === "reroll"} onClose={close} />
         </>
       )}
+      {!moves && (
+        <EditDialog row={row} open={dialog === "edit"} onClose={close} />
+      )}
+      <ChangeSeedDialog row={row} open={dialog === "seed"} onClose={close} />
+      <RestoreDialog row={row} open={dialog === "restore"} onClose={close} />
       <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
+      {play.dialogs}
     </>
   );
 }

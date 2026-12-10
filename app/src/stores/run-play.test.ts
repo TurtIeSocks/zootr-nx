@@ -5,6 +5,7 @@ import { toasts } from "@/lib/toast";
 import {
   generateRun,
   launchRun,
+  reinstallRun,
   rerollRun,
   restyleRun,
 } from "@/stores/run-play";
@@ -67,7 +68,27 @@ test("rerolling asks for a new seed of the same draft", async () => {
     .spyOn(commands, "runReroll")
     .mockResolvedValue({ status: "ok", data: made });
   expect(await rerollRun(run.id)).toBe(true);
-  expect(reroll).toHaveBeenCalledWith(run.id, expect.anything());
+  expect(reroll).toHaveBeenCalledWith(run.id, null, expect.anything());
+});
+
+test("changing the seed passes a number or a share string, and a string's settings are read back", async () => {
+  backend();
+  const reroll = vi
+    .spyOn(commands, "runReroll")
+    .mockResolvedValue({ status: "ok", data: made });
+  const draft = vi
+    .spyOn(commands, "runDraft")
+    .mockResolvedValue({ status: "ok", data: {} as never });
+  await rerollRun(run.id, "77");
+  expect(reroll).toHaveBeenLastCalledWith(run.id, "77", expect.anything());
+  expect(draft).not.toHaveBeenCalled();
+  await rerollRun(run.id, "ZR2-FAKE");
+  expect(reroll).toHaveBeenLastCalledWith(
+    run.id,
+    "ZR2-FAKE",
+    expect.anything(),
+  );
+  expect(draft).toHaveBeenCalledWith(run.id);
 });
 
 test("launching words its toast as starting, and says nothing once done", async () => {
@@ -109,6 +130,19 @@ test("restyling words its toast as applying colors", async () => {
   });
   await restyleRun(run.id);
   expect(useSeeds.getState().steps?.of?.working).toBe("Applying");
+});
+
+test("reinstalling builds the run's seed again with this app, in every build step", async () => {
+  backend();
+  const reinstall = vi
+    .spyOn(commands, "runReinstall")
+    .mockImplementation(async () => {
+      expect(useSeeds.getState().steps?.total).toBe(installed());
+      expect(useSeeds.getState().steps?.of?.working).toBe("Reinstalling");
+      return { status: "ok", data: null };
+    });
+  expect(await reinstallRun(run.id)).toBe(true);
+  expect(reinstall).toHaveBeenCalledWith(run.id, expect.anything());
 });
 
 test("a failure toasts why, says it didn't finish, and still reads the runs", async () => {

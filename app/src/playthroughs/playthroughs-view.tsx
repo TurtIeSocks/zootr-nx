@@ -9,6 +9,7 @@ import { groupRuns, lastPlayedRun } from "@/playthroughs/groups";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
 import { PlaythroughsEmpty } from "@/playthroughs/playthroughs-empty";
 import { type RunProgress, useRunProgress } from "@/playthroughs/progress";
+import { RestoreVanilla } from "@/playthroughs/restore-vanilla";
 import { PlaythroughRow } from "@/playthroughs/run-row";
 import { Page, PageHeader } from "@/shell/page-header";
 import { useDevTools } from "@/stores/config";
@@ -55,10 +56,13 @@ export function PlaythroughsView() {
               title="Playthroughs"
               description="Each one is a seed with its own save"
               actions={
-                <Button onClick={() => setCreating(true)}>
-                  <Plus />
-                  New playthrough
-                </Button>
+                <>
+                  <RestoreVanilla />
+                  <Button onClick={() => setCreating(true)}>
+                    <Plus />
+                    New playthrough
+                  </Button>
+                </>
               }
             />
             {last && <Continue row={last} />}

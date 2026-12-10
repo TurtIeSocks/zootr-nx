@@ -1,6 +1,8 @@
 import type { Channel } from "@tauri-apps/api/core";
 import { commands, type StepEvent } from "@/bindings";
 import { call } from "@/lib/api";
+import { isShareCode } from "@/lib/format";
+import { refreshDraft } from "@/stores/draft";
 import { load, useRuns } from "@/stores/runs";
 import { installed, run, stepping, useSeeds } from "@/stores/seeds";
 
@@ -42,23 +44,33 @@ function act(id: string, total: number, send: Send, words?: Words) {
 const noteMods = (id: string) =>
   useSeeds.setPath("modNotes", rowOf(id)?.seed?.custom_files ?? []);
 
+/** Reads run `id`'s draft again when `seed` is a share string: the build
+ * put the string's settings in it. */
+async function followShare(id: string, seed: string | null) {
+  if (seed && isShareCode(seed)) await refreshDraft(id);
+}
+
 /** Generates run `id`'s seed from its draft and installs it on its target.
- * `seed` is typed in, or null for a random one. */
+ * `seed` is a number or a share string typed in (its seed, settings and
+ * plando become the run's), or null for a random one. */
 export async function generateRun(id: string, seed: string | null) {
   const done = await act(id, installed(), (steps) =>
     call(commands.runGenerate(id, seed, steps)),
   );
   noteMods(id);
+  await followShare(id, seed);
   return done;
 }
 
-/** Rerolls run `id`: the same draft, a new seed, its save and tracker
+/** Changes run `id`'s seed, started or not: a random one from the same
+ * draft, or `seed`, a number or a share string. The save and tracker are
  * wiped once the seed is built. */
-export async function rerollRun(id: string) {
+export async function rerollRun(id: string, seed: string | null = null) {
   const done = await act(id, installed(), (steps) =>
-    call(commands.runReroll(id, steps)),
+    call(commands.runReroll(id, seed, steps)),
   );
   noteMods(id);
+  await followShare(id, seed);
   return done;
 }
 
@@ -68,6 +80,15 @@ export const restyleRun = (id: string) =>
   act(id, installed(), (steps) => call(commands.runRestyle(id, steps)), {
     working: "Applying",
     done: "Colors and music applied",
+  });
+
+/** Builds run `id`'s seed again with this app, from its stored report with
+ * every item where it was, whatever its target holds: the same steps as
+ * building it. */
+export const reinstallRun = (id: string) =>
+  act(id, installed(), (steps) => call(commands.runReinstall(id, steps)), {
+    working: "Reinstalling",
+    done: "Reinstalled with this app",
   });
 
 /** Launches run `id` on its target. Its seed goes onto the target first,

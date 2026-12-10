@@ -250,7 +250,7 @@ function Room({ entry }: { entry: Summary }) {
             <Button
               variant="ghost"
               size="icon-xs"
-              className="-translate-y-1/2 absolute top-1/2 right-1"
+              className="absolute inset-y-0 right-1 my-auto"
               aria-label={shown ? "Hide password" : "Show password"}
               aria-pressed={shown}
               onClick={() => setShown(!shown)}

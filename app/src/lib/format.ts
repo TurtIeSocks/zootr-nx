@@ -7,9 +7,9 @@ export const LISTED = 4;
 export const count = (n: number, one: string) =>
   `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** Starts every share code, as `share.rs` writes it: `ZR2-`, or `ZR1-`
- * from before the defaults went vanilla. */
-const SHARE_PREFIX = /^ZR[12]-/;
+/** Starts every share code, as `share.rs` writes it: `ZR2-`, `ZRS-` for
+ * settings alone, or `ZR1-` from before the defaults went vanilla. */
+const SHARE_PREFIX = /^ZR[12S]-/;
 
 /** Whether `text` is a share code rather than a seed number. */
 export const isShareCode = (text: string) => SHARE_PREFIX.test(text.trim());

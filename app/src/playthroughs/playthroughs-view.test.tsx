@@ -16,6 +16,7 @@ import { PlaythroughRow } from "@/playthroughs/run-row";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
+import { useSeeds } from "@/stores/seeds";
 import { runRow, summary } from "@/test/fixtures";
 
 beforeEach(() => mockIPC(() => {}));
@@ -290,4 +291,72 @@ test("Delete says it deletes the save, and its dialog is the one ask", async () 
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(del).toHaveBeenCalledWith("Gauntlet"));
   await act(async () => {});
+});
+
+/** Says a mod is installed, and whether a game runs. */
+function installed(running = false) {
+  useSeeds.setPath("history", {
+    installed: summary({ id: 4 }),
+    entries: [],
+    ap_refresh: false,
+  });
+  useSeeds.setPath("status", {
+    game: true,
+    targets: running ? [{ name: "Emu", running: true } as never] : [],
+  });
+}
+
+const restore = () =>
+  screen.getByRole("button", { name: "Restore vanilla game" });
+
+test("Restore vanilla game sits beside New playthrough and asks before it takes the mod off", async () => {
+  const uninstall = vi
+    .spyOn(commands, "uninstall")
+    .mockResolvedValue({ status: "ok", data: null });
+  vi.spyOn(commands, "status").mockResolvedValue({
+    status: "ok",
+    data: { game: true, targets: [] },
+  });
+  vi.spyOn(commands, "history").mockResolvedValue({
+    status: "ok",
+    data: { installed: null, entries: [], ap_refresh: false },
+  });
+  installed();
+  show([named("Gauntlet")]);
+  const head = restore().parentElement as HTMLElement;
+  expect(
+    within(head).getByRole("button", { name: "New playthrough" }),
+  ).toBeTruthy();
+  fireEvent.click(restore());
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/saves stay as they are/i)).toBeTruthy();
+  expect(uninstall).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("button", { name: "Restore vanilla game" }));
+  await waitFor(() => expect(uninstall).toHaveBeenCalledOnce());
+});
+
+test("Cancel leaves the mod on", async () => {
+  const uninstall = vi.spyOn(commands, "uninstall");
+  installed();
+  show([named("Gauntlet")]);
+  fireEvent.click(restore());
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  expect(uninstall).not.toHaveBeenCalled();
+});
+
+test("Restore vanilla game is absent with nothing installed, and waits while a game runs", () => {
+  useSeeds.setPath("history", {
+    installed: null,
+    entries: [],
+    ap_refresh: false,
+  });
+  show([named("Gauntlet")]);
+  expect(
+    screen.queryByRole("button", { name: "Restore vanilla game" }),
+  ).toBeNull();
+  cleanup();
+  installed(true);
+  show([named("Gauntlet")]);
+  expect(restore().getAttribute("aria-disabled")).toBe("true");
 });

@@ -300,7 +300,7 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("the menu offers favorites, a new playthrough, the target, the save folder, then Reroll and Delete", async () => {
+test("the menu offers favorites, a new playthrough, the target, the save folder, Reinstall with this app, then Change seed, Restore a save and Delete", async () => {
   showRun(run("ready"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const items = (await screen.findAllByRole("menuitem")).map(
@@ -311,26 +311,28 @@ test("the menu offers favorites, a new playthrough, the target, the save folder,
     "New playthrough with these…",
     "Change target…",
     "Open save folder",
-    "Reroll…",
+    "Reinstall with this app",
+    "Change seed…",
+    "Restore a save…",
     "Delete…",
   ]);
 });
 
-test("a started run's menu has no Change target, and a new run's no Reroll", async () => {
+test("a started run's menu has no Change target, and a new run's no Change seed", async () => {
   showRun(run("started"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const started = (await screen.findAllByRole("menuitem")).map(
     (i) => i.textContent,
   );
   expect(started).not.toContain("Change target…");
-  expect(started).toContain("Reroll…");
+  expect(started).toContain("Change seed…");
   cleanup();
   showRun(run("new"));
   fireEvent.keyDown(button("FakeRun menu"), { key: "Enter" });
   const fresh = (await screen.findAllByRole("menuitem")).map(
     (i) => i.textContent,
   );
-  expect(fresh).not.toContain("Reroll…");
+  expect(fresh).not.toContain("Change seed…");
 });
 
 test("Change Target moves the run to another target", async () => {
@@ -377,4 +379,12 @@ test("Delete asks once, deletes the run with its save, and leaves it", async () 
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(del).toHaveBeenCalledWith("fake-run"));
   await waitFor(() => expect(useRoute.getState().run).toBeNull());
+});
+
+test("the hero has a Share button beside the menu, leading with the share string", () => {
+  showRun(run("ready"));
+  expect(hero().getByRole("button", { name: "Share string" })).toBeTruthy();
+  expect(
+    hero().getByRole("button", { name: "More ways to share" }),
+  ).toBeTruthy();
 });

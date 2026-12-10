@@ -12,6 +12,7 @@ import { count, dayOf, shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { isPlaying, playedAgo, STATE_LABELS } from "@/lib/runs";
 import { useCopied } from "@/lib/use-copied";
+import { BuiltBy } from "@/play/built-by";
 import { GenerateButton } from "@/play/generate-button";
 import { GenerateSteps } from "@/play/generate-steps";
 import { HookOffNote } from "@/play/hook-off-note";
@@ -21,6 +22,8 @@ import { useRunDrift } from "@/play/run-drift";
 import { useRunSource } from "@/play/run-source";
 import { RunSteps } from "@/play/run-steps";
 import { ExtrasBadges } from "@/play/seed";
+import { ShareSplit } from "@/play/share-split";
+import { SlotPicker } from "@/play/slot-picker";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -76,6 +79,8 @@ function Meta({ row }: { row: RunRow }) {
           <SeedIcons icons={seed.icons} />
           <ShareChip code={seed.share} />
           <span>{run.target}</span>
+          <BuiltBy row={row} />
+          {row.state === "started" && <SlotPicker row={row} />}
         </>
       ) : (
         <>
@@ -215,6 +220,7 @@ export function RunHero({ row }: { row: RunRow }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Actions row={row} />
+            <ShareSplit row={row} />
             <RunMenu row={row} moves />
           </div>
         </div>

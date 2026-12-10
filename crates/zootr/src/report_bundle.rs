@@ -174,18 +174,31 @@ impl Seed {
     }
 }
 
-/// `zootr-report-<seed name or app>-<time>.zip`.
-pub fn file_name(seed: Option<&str>) -> String {
-    let name: String = seed
-        .unwrap_or_default()
+/// `name` as a file name's words: letters and digits, the rest dashes,
+/// `fallback` for none, at most 40 long.
+fn slug(name: &str, fallback: &str) -> String {
+    let name: String = name
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect();
     let name = name.trim_matches('-');
-    let name = if name.is_empty() { "app" } else { name };
-    let name: String = name.chars().take(40).collect();
+    let name = if name.is_empty() { fallback } else { name };
+    name.chars().take(40).collect()
+}
+
+/// `zootr-report-<seed name or app>-<time>.zip`.
+pub fn file_name(seed: Option<&str>) -> String {
+    let name = slug(seed.unwrap_or_default(), "app");
     let time = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S");
     format!("zootr-report-{name}-{time}.zip")
+}
+
+/// `zootr-<run's name>-<what>-<time>.<ext>`: what a run's Share menu
+/// saves, `what` being `mod`, `save` or `spoiler`.
+pub fn export_file_name(run: &str, what: &str, ext: &str) -> String {
+    let name = slug(run, "run");
+    let time = jiff::Zoned::now().strftime("%Y-%m-%d-%H%M%S");
+    format!("zootr-{name}-{what}-{time}.{ext}")
 }
 
 /// `text` with the home folder written `~`.
@@ -269,14 +282,18 @@ fn summary(input: &Input) -> String {
     scrub(&lines.join("\n"), input.home.as_deref())
 }
 
-/// Adds `path`'s `slot_NN` folders and `option.sav` under `save/`.
-fn add_save(zip: &mut ZipWriter<File>, dir: &Path) -> Result<()> {
+/// Adds the file `path` to `zip` as `name`.
+fn add_file(zip: &mut ZipWriter<File>, name: String, path: &Path) -> Result<()> {
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    let mut add = |name: String, path: &Path| -> Result<()> {
-        zip.start_file(name, options)?;
-        zip.write_all(&std::fs::read(path)?)?;
-        Ok(())
-    };
+    zip.start_file(name, options)?;
+    zip.write_all(&std::fs::read(path).with_context(|| format!("reading {}", path.display()))?)?;
+    Ok(())
+}
+
+/// Adds `path`'s `slot_NN` folders and `option.sav` under `save/`, and
+/// says how many files that was.
+fn add_save(zip: &mut ZipWriter<File>, dir: &Path) -> Result<usize> {
+    let mut added = 0;
     for slot in SLOTS {
         let Ok(files) = std::fs::read_dir(dir.join(slot)) else {
             continue;
@@ -285,13 +302,64 @@ fn add_save(zip: &mut ZipWriter<File>, dir: &Path) -> Result<()> {
         files.sort();
         for file in files.iter().filter(|f| f.is_file()) {
             let name = file.file_name().unwrap_or_default().to_string_lossy();
-            add(format!("save/{slot}/{name}"), file)?;
+            add_file(zip, format!("save/{slot}/{name}"), file)?;
+            added += 1;
         }
     }
     let option = dir.join(OPTIONS);
     if option.is_file() {
-        add(format!("save/{OPTIONS}"), &option)?;
+        add_file(zip, format!("save/{OPTIONS}"), &option)?;
+        added += 1;
     }
+    Ok(added)
+}
+
+/// Adds every file under `dir` to `zip`, named by its path from `dir`
+/// below `root/`, folders in name order. Files named in `skip` stay out
+/// wherever they are.
+fn add_tree(zip: &mut ZipWriter<File>, dir: &Path, root: &str, skip: &[&str]) -> Result<()> {
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .filter_map(|e| e.ok())
+        .collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        if skip.contains(&file.as_str()) {
+            continue;
+        }
+        let name = format!("{root}/{file}");
+        match entry.file_type()? {
+            t if t.is_dir() => add_tree(zip, &entry.path(), &name, skip)?,
+            t if t.is_file() => add_file(zip, name, &entry.path())?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Writes the save folder `dir` as a zip at `out`: its slots and options,
+/// under `save/`, never the account. A folder with none is an error, so an
+/// empty zip is never handed over.
+pub fn write_save(dir: &Path, out: &Path) -> Result<()> {
+    let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
+    let mut zip = ZipWriter::new(file);
+    anyhow::ensure!(
+        add_save(&mut zip, dir)? > 0,
+        "{} holds no save yet",
+        dir.display()
+    );
+    zip.finish()?;
+    Ok(())
+}
+
+/// Writes every file of the folder `dir` as a zip at `out`, under `name/`,
+/// leaving out the files named in `skip`.
+pub fn write_folder(dir: &Path, name: &str, skip: &[&str], out: &Path) -> Result<()> {
+    let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
+    let mut zip = ZipWriter::new(file);
+    add_tree(&mut zip, dir, name, skip)?;
+    zip.finish()?;
     Ok(())
 }
 
@@ -400,6 +468,56 @@ mod tests {
         let mut text = String::new();
         z.by_name(name).unwrap().read_to_string(&mut text).unwrap();
         text
+    }
+
+    #[test]
+    fn a_save_zip_holds_the_slots_and_options_and_never_the_account() {
+        let root = scratch::dir("zootr-report-save");
+        let input = input(&root);
+        let out = root.join("save.zip");
+        write_save(input.save_dir.as_deref().unwrap(), &out).unwrap();
+        assert_eq!(
+            names(&out),
+            [
+                "save/option.sav",
+                "save/slot_00/progress.sav",
+                "save/slot_05/progress.sav"
+            ]
+        );
+        assert_eq!(read(&out, "save/slot_05/progress.sav"), "slot5");
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let err = write_save(&empty, &root.join("none.zip")).unwrap_err();
+        assert!(err.to_string().contains("no save yet"), "{err}");
+    }
+
+    #[test]
+    fn a_folder_zip_holds_every_file_below_its_name_but_the_install_stamp() {
+        let root = scratch::dir("zootr-report-folder");
+        put(&root.join("mod/romfs/a/b.bin"), b"b");
+        put(&root.join("mod/exefs/main.npdm"), b"npdm");
+        put(&root.join("mod/spoiler.txt"), b"spoiler");
+        put(&root.join("mod/.zootr-seed"), b"build\n/fake/romfs\nZR2-x");
+        let out = root.join("mod.zip");
+        write_folder(&root.join("mod"), "mod", &[crate::config::STAMP], &out).unwrap();
+        assert_eq!(
+            names(&out),
+            [
+                "mod/exefs/main.npdm",
+                "mod/romfs/a/b.bin",
+                "mod/spoiler.txt"
+            ]
+        );
+        assert_eq!(read(&out, "mod/romfs/a/b.bin"), "b");
+        assert!(write_folder(&root.join("gone"), "mod", &[], &root.join("x.zip")).is_err());
+    }
+
+    #[test]
+    fn an_export_is_named_for_its_run_and_what_it_holds() {
+        let name = export_file_name("My run: 2!", "mod", "zip");
+        assert!(name.starts_with("zootr-My-run--2-mod-"), "{name}");
+        assert!(name.ends_with(".zip"));
+        assert!(export_file_name("", "save", "zip").starts_with("zootr-run-save-"));
     }
 
     #[test]
