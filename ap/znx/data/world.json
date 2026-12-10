@@ -42447,7 +42447,7 @@
         {
           "place": "spirit-temple-room-01-child",
           "rule": {
-            "ref": 955
+            "ref": 954
           }
         }
       ],
@@ -42543,7 +42543,7 @@
         {
           "place": "spirit-temple-room-01-child",
           "rule": {
-            "ref": 955
+            "ref": 954
           }
         }
       ],
@@ -45950,7 +45950,7 @@
         {
           "place": "spirit-temple-room-01-child",
           "rule": {
-            "ref": 955
+            "ref": 954
           }
         }
       ],
@@ -48213,7 +48213,7 @@
         {
           "place": "inside-ganons-castle-adult",
           "rule": {
-            "ref": 954
+            "ref": 955
           }
         }
       ],
@@ -66880,7 +66880,7 @@
     {
       "from": "inside-ganons-castle-room-63-adult",
       "rule": {
-        "ref": 954
+        "ref": 955
       },
       "to": "ganondorf-room-adult"
     },
@@ -89469,6 +89469,9 @@
         },
         {
           "ref": 571
+        },
+        {
+          "ref": 178
         }
       ]
     },
@@ -89491,16 +89494,6 @@
         },
         {
           "ref": 788
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 952
-        },
-        {
-          "ref": 808
         }
       ]
     },
@@ -89520,6 +89513,16 @@
         },
         {
           "ref": 830
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 952
+        },
+        {
+          "ref": 808
         }
       ]
     }
