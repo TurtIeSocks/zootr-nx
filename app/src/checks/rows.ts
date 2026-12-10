@@ -69,11 +69,16 @@ export function statusLabel(status: CheckStatus) {
 /** In logic now: Link can get it with what he holds. */
 export const isInLogic = (r: Row) => r.status === "in_logic";
 
+/** Link has it: the game ticked it, or it's marked got by hand. A skipped
+ * check is done, but not had. */
+export const isHad = (r: Row) => r.checked || r.mark?.kind === "Got";
+
 /** Which rows show, in the picker's order: every one, those not done,
- * those in logic, or those with a mark. */
+ * those Link has, those in logic, or those with a mark. */
 export const FILTERS = [
   { id: "all", label: "All", keep: () => true },
   { id: "remaining", label: "Remaining", keep: (r: Row) => !isDone(r) },
+  { id: "have", label: "Have", keep: isHad },
   { id: "logic", label: "Available", keep: isInLogic },
   { id: "marked", label: "Marked", keep: (r: Row) => r.mark !== null },
 ] as const;
