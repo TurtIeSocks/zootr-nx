@@ -75,15 +75,6 @@ pub fn flag_at(hash: u64) -> Option<String> {
     (hash == HASH).then(|| TAKEN.to_string())
 }
 
-/// What the pot shows and gives for `item`: its first step when it's shown
-/// a step at a time.
-fn shown(item: &str, lines: Lines) -> &str {
-    match shows::steps(item, lines) {
-        Some(steps) => steps[0].0,
-        None => item,
-    }
-}
-
 /// Have the pot drop what the seed deals it, as a stand-in built on the
 /// heart piece.
 pub fn write(
@@ -97,7 +88,7 @@ pub fn write(
     if *item == **PIECE {
         return Ok(());
     }
-    let shown = shown(item, Lines::of(new_game));
+    let shown = shows::shown(item, Lines::of(new_game));
     StandIn {
         name: NEW,
         template: ActorPack::load(romfs, PIECE)?,
@@ -105,6 +96,7 @@ pub fn write(
         price: None,
         // Its drop has no placement of its own: the body moves.
         stand: standins::Stand::Body,
+        display: false,
     }
     .build(builder, tables)
     .with_context(|| format!("the Goron pot's stand-in for {shown}"))?;
@@ -254,8 +246,8 @@ mod tests {
     fn a_line_shows_its_first_step() {
         needs_names!();
         let lines = Lines::widest(true);
-        assert_eq!(shown(item::LONGSHOT, lines), item::HOOKSHOT.get());
-        assert_eq!(shown(item::HOOKSHOT, lines), item::HOOKSHOT.get());
-        assert_eq!(shown(item::BOOMERANG, lines), item::BOOMERANG.get());
+        assert_eq!(shows::shown(item::LONGSHOT, lines), item::HOOKSHOT.get());
+        assert_eq!(shows::shown(item::HOOKSHOT, lines), item::HOOKSHOT.get());
+        assert_eq!(shows::shown(item::BOOMERANG, lines), item::BOOMERANG.get());
     }
 }

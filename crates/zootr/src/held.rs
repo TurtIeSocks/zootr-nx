@@ -134,6 +134,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         item: ActorPack::load(romfs, UNTURNED)?,
         price: None,
         stand: Stand::Body,
+        display: false,
     }
     .build(builder, tables)
     .context("the Master Sword's get copy")?;

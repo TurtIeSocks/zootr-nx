@@ -283,6 +283,9 @@ impl<'a> Parts<'a> {
         }
         self.steps.write(romfs, builder)?;
         held::write(romfs, builder, tables)?;
+        fields.extend(gifts::potion::write(
+            romfs, builder, tables, drops, new_game,
+        )?);
         if new_game.freestanding {
             goron_pot::write(romfs, builder, tables, drops, new_game)?;
         }

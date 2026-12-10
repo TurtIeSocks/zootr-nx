@@ -190,6 +190,7 @@ pub fn write(
                 item: item_pack(romfs, m.item, new_game)?,
                 price: None,
                 stand: goods.map_or(Stand::Body, Stand::Placed),
+                display: false,
             };
             pickup
                 .build_with_drop_ai(
