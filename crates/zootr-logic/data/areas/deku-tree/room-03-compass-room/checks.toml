@@ -3,7 +3,7 @@
 [[check]]
 hash = 13609975487234437568
 name = "Deku Tree 3F GS Compass Room"
-needs = "jump and (melee or smash or projectile or dins-fire)"
+needs = "hover-jump and kill-gold-skulltula"
 why = "on the alcove's ledge past the pit, which Link jumps to off the risen platforms; 0.8 m from the floor: any damage kills it"
 evidence = [
     "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
@@ -17,7 +17,7 @@ evidence = [
 # pit's floor at 117.5).
 [[check]]
 hash = 9284193025315608699
-needs = "jump"
+needs = "hover-jump"
 why = "on the far side of the pit, too high to climb from its floor: Link jumps across the platforms the floor switch raises"
 evidence = [
     "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms reach the pit's west end and stop at a 3 m cliff under the chest's ledge; the pit's north and south ends are walls; no way up without a jump",
@@ -27,19 +27,19 @@ evidence = [
 
 [[check]]
 hash = 1977371275298064713
-needs = "jump and break-grass"
+needs = "hover-jump and break-grass"
 why = "behind the Compass Chest, past the pit"
 evidence = ["as the Compass Chest", "guides (raw/ign/deku-tree.md:107, raw/game8/deku-tree.md:107): the grass behind the chest"]
 
 [[check]]
 hash = 1816878459590690022
-needs = "jump and break-grass"
+needs = "hover-jump and break-grass"
 why = "as Grass 1"
 evidence = ["as Grass 1"]
 
 [[check]]
 hash = 11368028582977069031
-needs = "jump and break-grass"
+needs = "hover-jump and break-grass"
 why = "past the pit, through the crawlway the grass behind the Compass Chest hides, then up the vines"
 evidence = [
     "playtest 2026-12-07, a slot, jumping shuffled with no feather: the risen platforms stop at a 3 m cliff under the chest's ledge, so nothing past the pit is reached without a jump",

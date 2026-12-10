@@ -10,7 +10,7 @@ hash = 3350061319058231770
 name = "SFM Song from Saria"
 place = "sacred-forest-meadow-child"
 era = "child"
-needs = "setting:met-zelda or event:met-zelda"
+needs = "(setting:met-zelda or event:met-zelda) and (swim or minuet-of-forest)"
 
 [[check]]
 hash = 4233716466148257051

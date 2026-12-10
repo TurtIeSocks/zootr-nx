@@ -7,9 +7,14 @@ hash = 1764383515296652106
 # OoTR's held two scrubs; the remake's holds a Gossip Stone and this
 # chest, behind Song of Time blocks.
 name = "SFM Near FT Grotto Chest"
-needs = "song-of-time"
+needs = "song-of-time and (swim or minuet-of-forest)"
 why = "two stacks of Song of Time blocks wall the hole's floor off from the chest; the child's navmesh slips past the wall's west end, which the game doesn't let him do"
 evidence = [
     "logic explain: four Song Of Time Block A 01 in two stacks (5.0,96.7,-79.9 and 6.8,96.7,-81.7), turned 45 degrees, close the waist between the hole's floor and the chest; the adult's arcs through them split his floor from the chest's (parts g and q), but the child's navmesh runs round the wall's west end (faces 39984, 39987, 6685, 1802, x 2.2 to 3.0) and keeps both in part f",
     "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
 ]
+
+[[check]]
+hash = 11584460719857891610
+needs = "break-grass and (swim or minuet-of-forest)"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"

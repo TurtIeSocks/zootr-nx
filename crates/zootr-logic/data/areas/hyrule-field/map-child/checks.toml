@@ -65,3 +65,8 @@ hash = 9814903750835309225
 needs = "push"
 why = "the child pushes the silo's crates to reach the heart piece"
 evidence = ["maintainer playtest"]
+
+[[check]]
+hash = 4115284299259285529
+needs = "swim"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
