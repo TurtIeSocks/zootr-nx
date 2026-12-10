@@ -295,7 +295,7 @@ fn language<'l>(
     let mut missed = Vec::new();
     for (label, item) in &lines.new {
         let text = match old.as_ref().zip(name(item)) {
-            Some(((old, at), new)) => swap(&like, old, &spellings(new)[*at]),
+            Some(((old, at), new)) => swap(&like, old, &respelled(new, *at)),
             None => {
                 missed.push(label.as_str());
                 fallback.clone()
@@ -478,14 +478,26 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
 }
 
 /// `name` as written, then with a lower case first letter, the way most
-/// European languages write an item mid-sentence.
-fn spellings(name: &str) -> [String; 2] {
+/// European languages write an item mid-sentence, then all in lower case,
+/// the way English writes a plain thing (Anju's "empty bottle").
+fn spellings(name: &str) -> [String; 3] {
     let mut chars = name.chars();
     let lower = chars
         .next()
         .map(|c| c.to_lowercase().chain(chars).collect())
         .unwrap_or_default();
-    [name.to_owned(), lower]
+    [name.to_owned(), lower, name.to_lowercase()]
+}
+
+/// The spelling of a new name in place of an old one's [`spellings`] at
+/// `at`: the same, but as written for a plain thing's, as the new item
+/// may not be one.
+fn respelled(name: &str, at: usize) -> String {
+    let [written, lower, _] = spellings(name);
+    match at {
+        1 => lower,
+        _ => written,
+    }
 }
 
 /// Whether a text run of `line` holds `name`.
@@ -802,21 +814,7 @@ mod tests {
         let chest = crate::dampe::HOOKSHOT_CHEST;
         let drops = HashMap::from([(chest, Drop::from(item::HAMMER.to_string()))]);
         let lines = crate::gifts::lines(&drops, Default::default());
-        let rel = archives(&romfs)
-            .unwrap()
-            .into_iter()
-            .find(|r| r.contains("USen"));
-        let rel = rel.unwrap();
-        let mut data = romfs.read(&rel).unwrap();
-        for l in &lines {
-            let items = l.new.iter().map(|(_, i)| *i).chain([l.like.1]);
-            let labels = name_labels(&romfs, items).unwrap();
-            data = language(&data, &rel, l, &labels).unwrap().0;
-        }
-        let sarc = Sarc::new(&data).unwrap();
-        let file = lines[0].file;
-        let msbt = Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap();
-        let line = |label: &str| split(&msbt.get(label).unwrap().unwrap()).0;
+        let line = in_english(&romfs, &[], &lines, lines[0].file);
         assert_eq!(lines.len(), 3);
         for l in &lines {
             let (new, old) = (line(&l.new[0].0), line(l.like.0));
@@ -833,6 +831,85 @@ mod tests {
             line(&ten).contains("The Megaton Hammer's in that"),
             "{}",
             line(&ten)
+        );
+    }
+
+    /// The words of each line of `file` in English, as a seed writes
+    /// `copies`, then `lines`.
+    fn in_english(
+        romfs: &Romfs,
+        copies: &[Copies],
+        lines: &[Lines],
+        file: &str,
+    ) -> impl Fn(&str) -> String {
+        let rels = archives(romfs).unwrap();
+        let rel = rels.iter().find(|r| r.contains("USen")).unwrap();
+        let mut data = romfs.read(rel).unwrap();
+        for c in copies {
+            data = copied(&data, rel, c).unwrap();
+        }
+        for l in lines {
+            let items = l.new.iter().map(|(_, i)| *i).chain([l.like.1]);
+            let labels = name_labels(romfs, items).unwrap();
+            data = language(&data, rel, l, &labels).unwrap().0;
+        }
+        let sarc = Sarc::new(&data).unwrap();
+        let msbt = Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap();
+        move |label: &str| split(&msbt.get(label).unwrap().unwrap()).0
+    }
+
+    /// Anju's promises in English, her check dealt the Hammer, with her
+    /// one cucco time saver on or off: each line's words, and its copy's.
+    fn anju_promises(one_cucco: bool) -> Vec<(String, String)> {
+        let romfs = dev_dump().unwrap();
+        let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
+        let anju = crate::gifts::GIFTS.iter().find(|g| g.flow == flow);
+        let hash = anju.unwrap().hash();
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let lines = crate::gifts::lines(&drops, Default::default());
+        let on = (one_cucco.then_some(crate::settings::ANJU_ONE_CUCCO.to_owned()))
+            .into_iter()
+            .collect();
+        let copies = crate::time_savers::captions(&on);
+        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD);
+        let line = in_english(&romfs, &copies, &lines, &file);
+        let anju = lines.iter().filter(|l| l.file == file);
+        anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
+    }
+
+    #[test]
+    fn anju_promises_the_hammer_her_check_holds_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let promises = anju_promises(false);
+        assert_eq!(promises.len(), 3);
+        for (old, new) in &promises {
+            assert!(old.contains("empty bottle"), "{old}");
+            assert_eq!(*new, old.replace("empty bottle", "Megaton Hammer"));
+        }
+        let (_, taken_up) = &promises[2];
+        assert!(
+            taken_up.contains(
+                "If you find and return all seven cuccos for me, I'll\nreward you with a nice Megaton Hammer!"
+            ),
+            "{taken_up}"
+        );
+    }
+
+    /// Her one cucco rewording and the dealt item's name both hold.
+    #[test]
+    fn anju_promises_the_hammer_for_one_cucco() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let promises = anju_promises(true);
+        let (_, taken_up) = &promises[2];
+        assert!(
+            taken_up.contains(
+                "If you bring back just one of my cuccos, I'll\nreward you with a nice Megaton Hammer!"
+            ),
+            "{taken_up}"
         );
     }
 
