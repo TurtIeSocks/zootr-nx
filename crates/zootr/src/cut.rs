@@ -54,10 +54,13 @@ const BOSS: &str = "a boss fight's own scene, which carries its spawn";
 const LISTENED: &str = "an actor or the map listens to it from inside";
 const CHOICE_EFFECTS: &str = "its choices lead to different effects";
 const CLOCK: &str = "its timeline sets the clock, which a flag can't";
+const CARRIES: &str = "its warps carry Link across, which no cut copies";
+const FINALE: &str = "the final battle and the ending play whole";
 
 /// Scenes the rule would cut that stay, and why. These need a judgement the
 /// flows can't give: Link started them, the actor or the map listens from
-/// inside, a movie covers them, or Link is carried to another map.
+/// inside, a movie covers them, or Link is carried to another map or across
+/// this one.
 pub(crate) const KEPT: &[(&Name, &str)] = &[
     (scene::DEKU_0010, EXIT),
     (scene::DESERT_COLOSSUS_0040, EXIT),
@@ -102,6 +105,9 @@ pub(crate) const KEPT: &[(&Name, &str)] = &[
     (scene::GERUDO_0025, CHOICE_EFFECTS),
     (scene::KAKARIKO_0030, CLOCK),
     (scene::KAKARIKO_0040, CLOCK),
+    // The tower escape's Longshot target: the scene, not the Longshot, takes
+    // Link and Zelda over the gap. Cut, Link voided out there for ever (#1389).
+    (scene::INSIDE_GANON_CASTLE_0150, CARRIES),
 ];
 
 /// One lasting effect of a scene, as it runs in a caller.
@@ -362,6 +368,9 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
     let kept = |why: &str| Verdict::Kept(why.to_owned());
     if let Some((_, why)) = KEPT.iter().find(|k| c.name == *k.0) {
         return kept(why);
+    }
+    if cutscenes::whole(&c.name) {
+        return kept(FINALE);
     }
     if owned(&c.name) {
         return kept("has a skip of its own");

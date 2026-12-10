@@ -1,4 +1,4 @@
-import type { Area, MapPart } from "@/bindings";
+import type { Area, MapPart, MapShortcut } from "@/bindings";
 
 /** `area`'s parts in `parts`: its maps first, the one at `age` leading,
  * then the other age's, each followed by its alternative, then its rooms
@@ -17,3 +17,9 @@ export function partsOf(parts: MapPart[], area: Area, age: 0 | 1): MapPart[] {
         (a.room ?? 0) - (b.room ?? 0),
     );
 }
+
+/** `area`'s shortcuts in `shortcuts`, in their order. */
+export const shortcutsOf = (
+  shortcuts: MapShortcut[] | undefined,
+  area: Area,
+): MapShortcut[] => (shortcuts ?? []).filter((s) => s.area === area.name);

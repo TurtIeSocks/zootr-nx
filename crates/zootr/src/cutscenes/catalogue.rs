@@ -218,7 +218,10 @@ impl Catalogue {
         if skips.areas.contains(IMPA_AREA) {
             named.extend(IMPA);
         }
-        let area = |c: &&Cutscene| c.area.is_some_and(|a| skips.areas.contains(a));
+        // The final battle and the ending play whole, whatever the areas.
+        let area = |c: &&Cutscene| {
+            c.area.is_some_and(|a| skips.areas.contains(a)) && !super::whole(&c.name)
+        };
         let mut out: Vec<&Cutscene> = self
             .0
             .iter()
@@ -465,12 +468,16 @@ mod tests {
     ];
 
     /// Class A scenes the rule leaves out, where the audit read them as
-    /// starting from a flow. Each starts from the map, calls the horse, or
-    /// calls a flow its caller's event doesn't bind, so a transition to swap
-    /// or an effect to copy is missing.
-    const LEFT_OUT: [&Name; 9] = [
+    /// starting from a flow. Each starts from the map, calls the horse,
+    /// calls a flow its caller's event doesn't bind, or moves Link by a warp
+    /// no cut copies, so a transition to swap or an effect to copy is
+    /// missing.
+    const LEFT_OUT: [&Name; 10] = [
         // The map starts it, and it moves a quest step.
         scene::FOREST_TEMPLE_0000,
+        // Its warps carry Link and Zelda across the tower escape's gap
+        // from the Longshot target (#1389).
+        scene::INSIDE_GANON_CASTLE_0150,
         // The map starts it, and it sets a flag that is its effect.
         scene::LAKE_HRL_0005,
         // Malon's call brings Epona with `EventTriggerCallHorseAround`.
@@ -509,6 +516,30 @@ mod tests {
 
     fn effects_tier(catalogue: &Catalogue) -> impl Iterator<Item = &Cutscene> {
         catalogue.0.iter().filter(|c| !c.tier.skippable())
+    }
+
+    #[test]
+    fn every_skip_leaves_the_final_battle_and_the_ending_whole() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
+        let every = Skips::every();
+        for n in [
+            scene::FINAL_BATTLE_0005,
+            scene::ENDING_0000,
+            scene::STAFF_CREDIT_0010,
+        ] {
+            assert!(catalogue.get(n).is_some(), "{n} isn't a cutscene");
+        }
+        let skipped = (catalogue.picked(&every).into_iter())
+            .chain(catalogue.cut(&every, &all).into_iter().map(|(c, _)| c));
+        let whole: Vec<&str> = skipped
+            .filter(|c| crate::cutscenes::whole(&c.name))
+            .map(|c| c.name.as_str())
+            .collect();
+        assert!(whole.is_empty(), "skipped: {whole:?}");
     }
 
     #[test]

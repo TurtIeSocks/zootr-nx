@@ -323,6 +323,13 @@ export const commands = {
 	 *  `spot` when one is given: a warp to a map's part. Says what the game did.
 	 */
 	devWarpPart: (place: string, beside: string | null, spot: WarpSpot) => typedError<string, string>(__TAURI_INVOKE("dev_warp_part", { place, beside, spot })),
+	/**  Every shortcut, under its area. */
+	devShortcuts: () => typedError<MapShortcut[], string>(__TAURI_INVOKE("dev_shortcuts")),
+	/**
+	 *  Take the shortcut called `label`: Apply its setup live, saying what it
+	 *  did.
+	 */
+	devTakeShortcut: (label: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_take_shortcut", { label })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	/**
 	 *  Gives the calling pop out `shape`: its frame and level for the mode,
@@ -1535,6 +1542,14 @@ export type MapPart = {
 	landings: Landing[],
 };
 
+/**  A shortcut as the menu lists it. */
+export type MapShortcut = {
+	/**  The pause map's area it's listed under, by name. */
+	area: string,
+	/**  What the menu calls it, and its name for the warp. */
+	label: string,
+};
+
 /**  What the map draws for a run's seed. */
 export type MapState = {
 	/**  The run's seed's history entry, once it has one. */
@@ -2696,6 +2711,12 @@ export type TestSetup = {
 	side?: Side | null,
 	/**  The hour to set before the teleport, when applied live. */
 	hour?: number | null,
+	/**
+	 *  The event the live teleport to `spawn` plays as Link arrives, by
+	 *  name, when not the usual one: the game's own arrival there, whose
+	 *  actors wait for it (Zelda at the tower escape).
+	 */
+	arrive?: string | null,
 	/**  `NAME=VALUE` lines that hold once the test passes. Live only. */
 	goals?: string[],
 	/**  What a flag can't show, like the item a check should give. */

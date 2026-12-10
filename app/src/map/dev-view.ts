@@ -2,6 +2,7 @@ import type {
   DevLogic,
   DoorRow,
   MapPart,
+  MapShortcut,
   MapState,
   PlandoPins,
   Row,
@@ -26,6 +27,8 @@ export interface DevView {
   reload?: () => void;
   /** Each part of the map a warp lands in, once read. */
   parts?: MapPart[];
+  /** Each warp to a moment of the game, under its area, once read. */
+  shortcuts?: MapShortcut[];
 }
 
 /** Dev mode off. */

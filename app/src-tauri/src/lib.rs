@@ -441,6 +441,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_override_link,
             map_dev::parts::dev_map_parts,
             map_dev::parts::dev_warp_part,
+            map_dev::shortcuts::dev_shortcuts,
+            map_dev::shortcuts::dev_take_shortcut,
             pop_out::dev_pop_out,
             pop_out::pop_out_shape,
             pop_out::pop_out_reopen,

@@ -337,12 +337,22 @@ pub(crate) async fn dev_apply(app: AppHandle, name: String) -> Res<dev::Applied>
         let config = Config::load()?;
         let setup = (config.saved_tests.get(&name))
             .with_context(|| format!("no saved test setup is named {name}"))?;
-        let gd = app.state::<Live>().gamedata(&config)?;
-        let game = dev_game()?;
-        let near = dev::near(&romfs(&config)?, setup, || Ok(game.state()?.map))?;
-        game.apply(&gd, setup, near)
+        apply(&app, &config, setup)
     })
     .await
+}
+
+/// Apply `setup` live to the game: its values, items and quest steps, then
+/// the teleport and the warp beside its `near` actor.
+pub(crate) fn apply(
+    app: &AppHandle,
+    config: &Config,
+    setup: &zootr::config::TestSetup,
+) -> anyhow::Result<dev::Applied> {
+    let gd = app.state::<Live>().gamedata(config)?;
+    let game = dev_game()?;
+    let near = dev::near(&romfs(config)?, setup, || Ok(game.state()?.map))?;
+    game.apply(&gd, setup, near)
 }
 
 /// The goals of every saved test setup that has any, read in one attach.

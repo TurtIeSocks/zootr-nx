@@ -26,6 +26,12 @@ const warps = vi.hoisted(() => ({
   answer: undefined as Promise<unknown> | undefined,
 }));
 
+/** The shortcuts the menus list, and those taken, by label. */
+const quick = vi.hoisted(() => ({
+  shortcuts: [] as { area: string; label: string }[],
+  taken: [] as string[],
+}));
+
 /** The field's child map with two arrivals, and the keep's. */
 const PARTS = vi.hoisted(() => {
   const at = (place: string) => ({
@@ -75,6 +81,11 @@ vi.mock("@/bindings", async () => {
         return ok("sent");
       },
       devMapParts: () => ok(PARTS),
+      devShortcuts: () => ok(quick.shortcuts),
+      devTakeShortcut: (label: string) => {
+        quick.taken.push(label);
+        return ok({ done: [], met_before: [] });
+      },
       gameOptions: () =>
         ok({
           places: [
@@ -119,6 +130,8 @@ vi.mock("@/bindings", async () => {
 
 afterEach(() => {
   cleanup();
+  quick.shortcuts = [];
+  quick.taken = [];
   vi.unstubAllGlobals();
   useUi.setPath("mapDev", false);
   useUi.setPath("checks.filter", "all");
@@ -428,4 +441,24 @@ test("in dev mode an area on the world map warps to its part's arrival nearest i
       "FakeField_Child/FakeGate",
     ]),
   );
+});
+
+test("an area's warps end with its shortcuts, each taken by its label", async () => {
+  quick.shortcuts = [{ area: "FakeField", label: "Fake moment" }];
+  await open(true);
+  act(() => useUi.setPath("mapDev", true));
+  const mark = await screen.findByRole("button", {
+    name: "Warp to Fake Field",
+  });
+  fireEvent.pointerDown(mark, { button: 0, ctrlKey: false });
+  const menu = await screen.findByRole("menu");
+  const items = within(menu).getAllByRole("menuitem");
+  expect(items.map((i) => i.textContent)).toEqual([
+    "Warp hereFakeBridge",
+    "FakeGate",
+    "Fake moment",
+  ]);
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Fake moment" }));
+  await waitFor(() => expect(quick.taken).toEqual(["Fake moment"]));
+  expect(warps.places).toEqual([]);
 });

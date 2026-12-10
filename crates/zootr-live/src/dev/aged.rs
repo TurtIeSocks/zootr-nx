@@ -62,7 +62,7 @@ impl<M: Memory> Dev<M> {
         let place = other_age(&map, child, places, self.link()?, &spots)
             .with_context(|| format!("no arrival point listed for {map}'s other age"))?;
         known(&place, places)?;
-        let done = self.ask(&Request::Age(place.clone()))?;
+        let done = self.ask(&Request::Age(place.clone(), None))?;
         Ok(Aged::To { done, place })
     }
 }

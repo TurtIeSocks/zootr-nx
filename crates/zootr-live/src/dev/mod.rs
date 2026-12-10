@@ -33,6 +33,7 @@ pub mod collect;
 pub mod event;
 pub mod evidence;
 pub mod fight;
+mod give;
 mod here;
 mod hide;
 pub mod hold;
@@ -44,6 +45,7 @@ pub mod quest;
 mod redirect;
 mod rescue;
 mod setup;
+pub mod shortcut;
 pub mod slay;
 pub mod stand;
 pub mod status;
@@ -54,14 +56,14 @@ pub mod timing;
 mod warp;
 
 pub use event::Started;
+pub use give::Ungiven;
+use give::{Grant, KeyCounter, gift, grants, key_counter};
 pub use hide::Near;
 pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
-    APPLY, Applied, Goal, Halted, NoSpot, Ungiven, Value, near, refusals, refused, value,
-    value_shown,
+    APPLY, Applied, Goal, Halted, NoSpot, Value, near, refusals, refused, value, value_shown,
 };
-use setup::{Grant, KeyCounter, gift, grants, key_counter};
 pub(crate) use slay::distance;
 pub use slay::{BUDGET, Fate, Foe, Lines, Quarry, Slain, WITHIN, enemies, hunted};
 pub use switch::{Stick, Switches};
@@ -121,9 +123,10 @@ pub struct State {
 /// A request for the hook.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Request {
-    Teleport(Place),
-    /// Switch age and land here.
-    Age(Place),
+    /// Land at a place, playing an arrival event there, else the usual one.
+    Teleport(Place, Option<String>),
+    /// Switch age and land at a place, as [`Request::Teleport`] does.
+    Age(Place, Option<String>),
     /// Switch age where Link stands, with no area load.
     AgeHere,
     Time(u32),
@@ -442,8 +445,14 @@ impl<M: Memory> Dev<M> {
         let mail = self.mailbox();
         let field = |off: usize| mail + off as u64;
         let (ask, hour, texts) = match request {
-            Request::Teleport(p) => (Ask::Teleport, 0, Some([&*p.map, &p.spot, ARRIVE])),
-            Request::Age(p) => (Ask::Age, 0, Some([&*p.map, &p.spot, ARRIVE])),
+            Request::Teleport(p, arrive) | Request::Age(p, arrive) => {
+                let ask = match request {
+                    Request::Age(..) => Ask::Age,
+                    _ => Ask::Teleport,
+                };
+                let arrive = arrive.as_deref().unwrap_or(ARRIVE);
+                (ask, 0, Some([&*p.map, &p.spot, arrive]))
+            }
             Request::Time(h) => {
                 ensure!(*h < 24, "an hour is 0 to 23");
                 (Ask::Time, *h, None)
@@ -524,14 +533,26 @@ impl<M: Memory> Dev<M> {
     /// and an age switch's flag flipped (the hook keeps it), so the flag
     /// goes back and it fails as [`NOT_TAKEN`].
     pub fn go_as(&self, place: &Place, child: Option<bool>) -> Result<&'static str> {
+        self.arrive(place, child, None)
+    }
+
+    /// [`Dev::go_as`], playing the event `arrive` names as Link lands, else
+    /// the usual one.
+    pub fn arrive(
+        &self,
+        place: &Place,
+        child: Option<bool>,
+        arrive: Option<&str>,
+    ) -> Result<&'static str> {
         let was = self.child()?;
+        let arrive = arrive.map(str::to_owned);
         let request = match child.or(place.child()) {
-            Some(child) if child != was => Request::Age(place.clone()),
-            _ => Request::Teleport(place.clone()),
+            Some(child) if child != was => Request::Age(place.clone(), arrive),
+            _ => Request::Teleport(place.clone(), arrive),
         };
         let done = self.ask(&request)?;
         if done == UNANSWERED {
-            if matches!(request, Request::Age(_)) {
+            if matches!(request, Request::Age(..)) {
                 live::set(
                     &self.game,
                     self.global,

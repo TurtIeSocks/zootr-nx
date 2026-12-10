@@ -139,6 +139,11 @@ pub struct TestSetup {
     /// The hour to set before the teleport, when applied live.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hour: Option<u32>,
+    /// The event the live teleport to `spawn` plays as Link arrives, by
+    /// name, when not the usual one: the game's own arrival there, whose
+    /// actors wait for it (Zelda at the tower escape).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrive: Option<String>,
     /// `NAME=VALUE` lines that hold once the test passes. Live only.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub goals: Vec<String>,
@@ -346,7 +351,7 @@ impl Config {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::{actor, flag, flow, item, map};
+    use crate::known::{actor, flag, flow, item, map, scene};
 
     /// The one custom files folder from before reads as one mod, on; the
     /// mods switched off stay out of a seed's extras.
@@ -447,6 +452,7 @@ pub(crate) mod tests {
             hour: Some(18),
             near: Some(actor::NPC_POE.to_string()),
             side: Some(crate::warp::Side::Back),
+            arrive: Some(scene::SY_BANC_CHANGE_ARRIVE.to_string()),
             goals: vec!["B=true".into()],
             expect: "a lens".into(),
         };
@@ -474,6 +480,7 @@ pub(crate) mod tests {
             hour: None,
             near: None,
             side: None,
+            arrive: None,
             ..unchecked
         };
         assert_eq!(

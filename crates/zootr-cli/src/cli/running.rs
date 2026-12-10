@@ -542,9 +542,11 @@ pub(super) fn find(romfs: &Romfs, kind: crate::find::Kind, text: &str, json: boo
     Ok(())
 }
 
+/// The saved test setup called `name`, else the dev shortcut of that label.
 pub(super) fn saved_test(name: &str) -> Result<TestSetup> {
     (Config::load()?.saved_tests.remove(name))
-        .with_context(|| format!("no saved test setup is named {name}"))
+        .or_else(|| crate::dev::shortcut::named(name).map(|s| s.setup))
+        .with_context(|| format!("no saved test setup or shortcut is named {name}"))
 }
 
 /// How far a search reads at once, so a big region never stalls the game.
