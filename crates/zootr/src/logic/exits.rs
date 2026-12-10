@@ -645,12 +645,13 @@ pub(super) mod tests {
     }
 
     /// The Ice Cavern's way out lands at a spot only the adult's Zora's
-    /// Fountain has: led there, the Deku Tree's way out lands adult in the
-    /// fountain and child nowhere, as Jabu-Jabu's way out, whose own map
-    /// is the child fountain, already does. Every door lands an age at a
-    /// target alike, which the exported world relies on.
+    /// Fountain has, so child borrows the arrival from Zora's Domain: led
+    /// there, the Deku Tree's way out lands adult in the adult fountain,
+    /// and it and Jabu-Jabu's way out, whose own map is the child
+    /// fountain, land child where Zora's Domain's way in does. Every door
+    /// lands an age at a target alike, which the exported world relies on.
     #[test]
-    fn the_ice_caverns_way_out_lands_child_nowhere_from_any_door() {
+    fn the_ice_caverns_way_out_lands_child_at_the_arrival_from_zoras_domain() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -662,16 +663,16 @@ pub(super) mod tests {
             ("inside-jabu-jabu-belly>zora-fountain", ice),
         ];
         let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
-        let fountain = |from: &Name, era: Era, map: &Name| {
-            (lands_from(&world, from.get(), era).iter())
-                .any(|t| t.split('#').next() == Some(map.get()))
-        };
-        assert!(fountain(deku, Era::Adult, map::ZORA_FOUNTAIN_ADULT));
+        let vanilla = shuffled(&romfs, Entrances::led(&table, &[]), &[]);
+        let in_map = |t: &String, map: &Name| t.split('#').next() == Some(map.get());
+        let adult = lands_from(&world, deku.get(), Era::Adult);
+        assert!(adult.iter().any(|t| in_map(t, map::ZORA_FOUNTAIN_ADULT)));
+        let domain = (lands_from(&vanilla, map::ZORA_DOMAIN_CHILD.get(), Era::Child).into_iter())
+            .find(|t| in_map(t, map::ZORA_FOUNTAIN_CHILD))
+            .expect("Zora's Domain leads child into the fountain");
         for from in [deku, jabu] {
-            assert!(
-                !fountain(from, Era::Child, map::ZORA_FOUNTAIN_CHILD),
-                "{from}"
-            );
+            let child = lands_from(&world, from.get(), Era::Child);
+            assert!(child.contains(&domain), "{from}: {child:?}");
         }
     }
 

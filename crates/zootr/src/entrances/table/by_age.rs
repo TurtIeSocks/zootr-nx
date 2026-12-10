@@ -31,8 +31,10 @@ pub(in crate::entrances) const MERGED: [(&Name, &Name, &str); 2] = [
 /// Targets only one era's maps can arrive at, by their arrival: the other
 /// era lands at a counterpart's in the same area. Gerudo Fortress has no
 /// child map, and child Link in the adult one reads adult to every door
-/// after it, so child lands in the valley.
-pub(in crate::entrances) const BORROWED: [(&Name, Era, &Name); 7] = [
+/// after it, so child lands in the valley. The child's Zora's Fountain has
+/// no arrival from the Ice Cavern, so child lands at the one from Zora's
+/// Domain, where the fountain's own way in puts him.
+pub(in crate::entrances) const BORROWED: [(&Name, Era, &Name); 8] = [
     (
         field::GRAVE_YARD_KAKARIKO_WINDMILL_SIDE,
         Era::Child,
@@ -68,6 +70,12 @@ pub(in crate::entrances) const BORROWED: [(&Name, Era, &Name); 7] = [
         field::GERUDO_FORTRESS_FROM_GERUDO_TRAINING_GROUND,
         Era::Child,
         field::GERUDO_VALLEY_ENTRANCE,
+    ),
+    // The Ice Cavern's way out, once child can come in.
+    (
+        field::ZORA_FOUNTAIN_FROM_ICE_CAVERN,
+        Era::Child,
+        field::ZORA_FOUNTAIN_FROM_ZORA_DOMAIN,
     ),
 ];
 

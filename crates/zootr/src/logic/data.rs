@@ -133,3 +133,44 @@ fn kinds(checks: &[ItemCheck]) -> (bool, bool) {
         checks.iter().any(cows::is_cow),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entrances::Kind;
+    use crate::known::{Name, field};
+
+    /// Landings an era's map lacks that need no borrowed one. Jabu-Jabu's
+    /// way out for adult: the Adult Jabu-Jabu setting writes that arrival
+    /// into the adult fountain, and with it off the game lands adult at the
+    /// one from Zora's Domain, in the same part of the map. A borrowed
+    /// landing is fixed for every seed, so it would hide the setting's.
+    const UNBORROWED: [(&Name, Era); 1] =
+        [(field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY, Era::Adult)];
+
+    /// Every target a shuffle can move lands each age at a spot its map
+    /// has, or borrows a counterpart's (`entrances::table::by_age`): the
+    /// child fountain has no arrival from the Ice Cavern.
+    #[test]
+    fn every_target_lands_each_age_at_a_spot_its_map_has() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let data = Data::every(&romfs).unwrap();
+        let mut missing = Vec::new();
+        for t in data.table.exits().iter().filter(|t| t.kind != Kind::Fixed) {
+            for era in Era::BOTH {
+                let (map, spot) = t.lands_at(era, era).unwrap();
+                if !data
+                    .scan
+                    .starts
+                    .contains(&(map.to_owned(), spot.to_owned()))
+                {
+                    missing.push((t.start().to_owned(), era));
+                }
+            }
+        }
+        let unborrowed = UNBORROWED.map(|(t, era)| (t.get().to_owned(), era));
+        assert_eq!(missing, unborrowed);
+    }
+}
