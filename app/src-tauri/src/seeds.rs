@@ -110,7 +110,8 @@ fn record(
     } else {
         Place::Nowhere
     };
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place, None);
+    let generating = app.state::<Generating>();
+    let built = generating.build(steps, seed, &settings, &extras, None, place, None);
     let summary = built.and_then(|r| {
         let r = r.context("a new seed is always built")?;
         History::record(settings, extras, Label::default(), r, install)
@@ -136,7 +137,8 @@ pub(crate) async fn plando_options(scope: Scope) -> Res<PlandoOptions> {
     .await
 }
 
-/// Reinstall a history entry from its seed and settings.
+/// Reinstall a history entry from its stored report, every placement
+/// pinned.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn install(
@@ -149,10 +151,12 @@ pub(crate) async fn install(
 
 /// Install history entry `id` again.
 fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> anyhow::Result<()> {
-    let entry = History::load()?.get(id)?.clone();
+    let history = History::load()?;
+    let (entry, report) = (history.get(id)?.clone(), history.report(id)?);
     let (seed, settings, extras) = (entry.brief.seed, entry.settings, entry.extras);
     let place = Place::Reinstall;
-    let built = (app.state::<Generating>()).build(steps, seed, &settings, &extras, place, None);
+    let generating = app.state::<Generating>();
+    let built = generating.build(steps, seed, &settings, &extras, Some(&report), place, None);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
         let mut history = History::load()?;

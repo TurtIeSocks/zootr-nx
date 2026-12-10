@@ -33,16 +33,19 @@ pub(crate) enum Place {
 impl Generating {
     /// Build a seed, each step sent to `steps`, and write it where `place`
     /// says: onto every target, or a run's ([`onto`]) when `run` names its
-    /// target, the generate log then in the run's logs folder it names. A
-    /// stop that took the mod off leaves History with nothing installed.
-    /// `None` when a reinstall found the targets holding the seed already,
-    /// nothing built.
+    /// target, the generate log then in the run's logs folder it names.
+    /// With `frozen`, the seed's stored report, it's built from that with
+    /// every placement pinned ([`generate::frozen`]). A stop that took the
+    /// mod off leaves History with nothing installed. `None` when a
+    /// reinstall found the targets holding the seed already, nothing built.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build(
         &self,
         steps: Channel<StepEvent>,
         seed: u64,
         settings: &Settings,
         extras: &Extras,
+        frozen: Option<&Report>,
         place: Place,
         run: Option<(&str, &Path)>,
     ) -> anyhow::Result<Option<Report>> {
@@ -84,8 +87,11 @@ impl Generating {
                 if place == Place::Reinstall && generate::refresh(targets, release, &key, &run)? {
                     return Ok(None);
                 }
-                let write = |d: &std::path::Path| {
-                    generate::generate(&romfs, d, seed, settings, extras, &run)
+                let write = |d: &std::path::Path| match frozen {
+                    Some(report) => {
+                        generate::frozen(&romfs, d, seed, settings, extras, report, &run)
+                    }
+                    None => generate::generate(&romfs, d, seed, settings, extras, &run),
                 };
                 match install {
                     true => generate::install_stamped(targets, release, &run, Some(&key), write),

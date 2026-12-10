@@ -38,6 +38,20 @@ pub fn shuffle(
     new_game: &NewGame,
     run: &Run,
 ) -> Result<Report> {
+    shuffle_from(romfs, mod_dir, seed, fixed, new_game, None, run)
+}
+
+/// [`shuffle`], or with `frozen`, a seed's report, every check holding
+/// what it says ([`super::frozen`]) with no fill run.
+fn shuffle_from(
+    romfs: &Romfs,
+    mod_dir: &Path,
+    seed: u64,
+    fixed: &Fixed,
+    new_game: &NewGame,
+    frozen: Option<&Report>,
+    run: &Run,
+) -> Result<Report> {
     let mut doors = Rng::new(seed.rotate_left(29));
     let table = Table::read(romfs)?;
     let shuffles = Shuffle::of(new_game);
@@ -68,8 +82,23 @@ pub fn shuffle(
     run.step(Step::Checks)?;
     let checks = checks::dealt(romfs, &new_game)?;
     let logic = new_game.fills();
-    let (mut placements, filled, started, kept, impossible) = match logic {
-        true => {
+    let (mut placements, filled, started, kept, impossible) = match (frozen, logic) {
+        (Some(report), _) => {
+            run.step(Step::Placing)?;
+            let (placements, kept, impossible) =
+                super::frozen::placements(&checks, report, &new_game)?;
+            let filled = match logic {
+                true => Some(super::frozen::played(
+                    romfs,
+                    &checks,
+                    &placements,
+                    &new_game,
+                )?),
+                false => None,
+            };
+            (placements, filled, Vec::new(), kept, impossible)
+        }
+        (None, true) => {
             let book = Book::load()?;
             let shuffles = shuffles.rolls();
             let start = fill::start(&new_game);
@@ -156,7 +185,7 @@ pub fn shuffle(
                 };
             }
         }
-        false => {
+        (None, false) => {
             run.step(Step::Placing)?;
             let mut deal = shuffle::deal(&checks, fixed, &new_game)?;
             let none = BTreeSet::new();
@@ -233,6 +262,9 @@ pub fn shuffle(
             .map(|s| format!("{}: {}", s.area_name, s.name()))
             .collect();
     }
+    if let Some(report) = frozen {
+        unprovable = report.unprovable.clone();
+    }
     run.step(Step::Writing)?;
     let written = write_mod(
         romfs, mod_dir, &drops, new_game, &hints, &dedicated, &spots, run,
@@ -255,7 +287,10 @@ pub fn shuffle(
         way: vec![],
         playthrough: vec![],
         unprovable,
-        start: start(&have, new_game, &names, &started),
+        start: match frozen {
+            Some(report) => report.start.clone(),
+            None => start(&have, new_game, &names, &started),
+        },
         entrances: entrances(&table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
         stones,
@@ -491,6 +526,37 @@ pub fn generate(
     extras: &Extras,
     run: &Run,
 ) -> Result<Report> {
+    build(romfs, mod_dir, seed, settings, extras, None, run)
+}
+
+/// Seed `seed` built again from `report`, its stored report: every
+/// placement, door, start and stone hint pinned to it, and its start as
+/// it says, with no fill run ([`super::frozen`]). What it can't pin
+/// follows this version: the hook, the game's fixes, the tracker's logic.
+/// An Archipelago seed pins all that from its file already.
+pub fn frozen(
+    romfs: &Romfs,
+    mod_dir: &Path,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    report: &Report,
+    run: &Run,
+) -> Result<Report> {
+    let report = extras.ap.is_none().then_some(report);
+    build(romfs, mod_dir, seed, settings, extras, report, run)
+}
+
+/// [`generate`], or [`frozen`] from `frozen`.
+fn build(
+    romfs: &Romfs,
+    mod_dir: &Path,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    frozen: Option<&Report>,
+    run: &Run,
+) -> Result<Report> {
     let ap = extras.ap.as_ref().map(|ap| ap.resolve(romfs)).transpose()?;
     ensure!(
         ap.is_none() || extras.place.is_empty(),
@@ -537,6 +603,9 @@ pub fn generate(
         new_game.ints.push(crate::ap::RECEIVED.into());
         new_game.give.extend(ap.give.iter().cloned());
     }
+    if let Some(report) = frozen {
+        super::frozen::pin(romfs, &mut new_game, report)?;
+    }
     let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
     if !extras.progress.is_empty() {
         let gd = gamedata::GameData::load(romfs)?;
@@ -544,7 +613,7 @@ pub fn generate(
             .progress
             .extend(steps::parse_all(&gd, &extras.progress)?);
     }
-    let shuffle = || shuffle(romfs, mod_dir, seed, place, &new_game, run);
+    let shuffle = || shuffle_from(romfs, mod_dir, seed, place, &new_game, frozen, run);
     let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
     let report = report?;
     run.step(Step::Spoiler)?;
