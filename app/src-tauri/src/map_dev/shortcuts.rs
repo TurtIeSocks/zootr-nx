@@ -21,13 +21,18 @@ pub(crate) struct MapShortcut {
     label: String,
 }
 
-/// Each shortcut whose map is one of `areas`', under that area.
+/// Each shortcut under each of `areas` holding one of its maps.
 fn listed(areas: &[Area], shortcuts: &[shortcut::Shortcut]) -> Vec<MapShortcut> {
     (shortcuts.iter())
-        .filter_map(|s| {
-            let area = (areas.iter()).find(|a| a.maps.iter().flatten().any(|m| *m == **s.map))?;
-            Some(MapShortcut {
-                area: area.name.clone(),
+        .flat_map(|s| {
+            let holds = |a: &&Area| {
+                a.maps
+                    .iter()
+                    .flatten()
+                    .any(|m| s.maps.iter().any(|n| **n == **m))
+            };
+            (areas.iter()).filter(holds).map(|a| MapShortcut {
+                area: a.name.clone(),
                 label: s.label.to_owned(),
             })
         })
@@ -62,7 +67,7 @@ pub(crate) async fn dev_take_shortcut(app: AppHandle, label: String) -> Res<dev:
 mod tests {
     use super::*;
     use zootr::config::TestSetup;
-    use zootr::known::map;
+    use zootr::known::{Name, map};
 
     fn area(name: &str, maps: [Option<String>; 2]) -> Area {
         Area {
@@ -77,30 +82,32 @@ mod tests {
     }
 
     #[test]
-    fn a_shortcut_is_listed_under_the_area_holding_its_map() {
-        let castle = map::INSIDE_GANON_CASTLE.to_string();
+    fn a_shortcut_is_listed_under_each_area_holding_one_of_its_maps() {
+        let both = |m: &Name| [Some(m.to_string()), Some(m.to_string())];
         let areas = [
             area("FakeField", [Some("FakeField_Child".into()), None]),
-            area("FakeCastle", [Some(castle.clone()), Some(castle)]),
+            area("FakeCastle", both(map::GANON_CASTLE)),
+            area("FakeInside", both(map::INSIDE_GANON_CASTLE)),
         ];
         let shortcuts = [
             shortcut::Shortcut {
                 label: "Fake escape",
-                map: map::INSIDE_GANON_CASTLE,
+                maps: &[map::GANON_CASTLE, map::INSIDE_GANON_CASTLE],
                 setup: TestSetup::default(),
             },
             shortcut::Shortcut {
                 label: "Nowhere",
-                map: map::CRUMBLING_GANON_CASTLE,
+                maps: &[map::CRUMBLING_GANON_CASTLE],
                 setup: TestSetup::default(),
             },
         ];
+        let under = |area: &str| MapShortcut {
+            area: area.into(),
+            label: "Fake escape".into(),
+        };
         assert_eq!(
             listed(&areas, &shortcuts),
-            [MapShortcut {
-                area: "FakeCastle".into(),
-                label: "Fake escape".into(),
-            }]
+            [under("FakeCastle"), under("FakeInside")]
         );
     }
 }

@@ -10,8 +10,8 @@ use crate::known::{Name, actor, field, flag, flow, item, map};
 pub struct Shortcut {
     /// What the menu calls it, and its name for the warp.
     pub label: &'static str,
-    /// The map whose area lists it.
-    pub map: &'static Name,
+    /// The maps whose areas list it.
+    pub maps: &'static [&'static Name],
     /// What Apply runs: its values, items and quest steps, then the
     /// teleport.
     pub setup: TestSetup,
@@ -30,12 +30,13 @@ pub fn named(label: &str) -> Option<Shortcut> {
 /// The escape from Ganon's tower, as Ganondorf's death leaves it: Link
 /// adult at its start with the Master Sword and the Longshot it needs,
 /// Zelda live ahead of him (#1389). The map has no `_Adult` in its name,
-/// so the childhood flag makes him adult.
+/// so the childhood flag makes him adult. Listed under the castle's world
+/// map area and the inside's plan, which has no place on the world map.
 fn tower_escape() -> Shortcut {
     let on = |f: &Name| format!("{f}=true");
     Shortcut {
         label: "Tower escape",
-        map: map::INSIDE_GANON_CASTLE,
+        maps: &[map::GANON_CASTLE, map::INSIDE_GANON_CASTLE],
         setup: TestSetup {
             spawn: Some(format!(
                 "{}/{}",
@@ -70,12 +71,15 @@ mod tests {
     use crate::game::dev_dump;
 
     /// Each shortcut's lines name what the dump has: Apply would run every
-    /// one, and its spawn is a real arrival.
+    /// one, its spawn is a real arrival, and an area on the world map lists
+    /// it.
     #[test]
     fn every_shortcut_applies_on_the_dump() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::recorder::gamedata(&romfs).unwrap();
         let spawns = crate::spawn::destinations(&romfs).unwrap();
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let world = crate::map::art::areas(&romfs, game).unwrap();
         for s in all() {
             super::super::setup::plan(
                 &s.setup,
@@ -86,6 +90,13 @@ mod tests {
             .unwrap_or_else(|e| panic!("{}: {e:#}", s.label));
             let spawn = s.setup.spawn.as_deref().unwrap();
             assert!(spawns.contains(spawn), "{}: no arrival {spawn}", s.label);
+            let listed = (world.iter()).filter(|a| a.world.is_some()).any(|a| {
+                a.maps
+                    .iter()
+                    .flatten()
+                    .any(|m| s.maps.iter().any(|n| **n == **m))
+            });
+            assert!(listed, "{}: no area on the world map lists it", s.label);
         }
     }
 
