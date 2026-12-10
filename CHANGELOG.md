@@ -3,6 +3,79 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.33.0] - 2026-12-10
+
+### Added
+
+- One form per report, prefills in their own fields
+- A shortcut to the tower escape in Ganon's Castle's warps
+- A dev-only render watch names what is beating
+- Say how the save shows each event and boss defeat done
+- Count a held-back source as one more thing to find
+- Name where each event happens beside it
+- Count items and events together as Needs N
+- Bonooru's Scarecrow's Song as a static check
+- Reinstall a seed from its report, every placement pinned
+- Settle drift between a frozen seed's report and the code
+- Stamp an install's version, and let Continue keep it
+- Reinstall a run with this app, and show what built it
+- A template for a share string or a seed, built whole
+- Change seed replaces Reroll, with a share string or number
+- A Share button on the playthrough page
+- Restore vanilla game on Home, beside New playthrough
+- Snapshots of a run's save folder
+- Snapshot before every launch, reinstall and seed change
+- Restore a run's save from a snapshot
+- Progress reads the picked slot, else the most played
+- Slot picker and Restore a save dialog
+- Settings-only codes start with ZRS-
+- Latest leads the slot picker, earlier slots are only viewed
+- The Checks search box sits by the help button
+- A Have filter for the checks Link holds
+- Every Checks section folds, kept across restarts
+- A wide Checks list spreads each row's actions across it
+- The Checks search waits behind a button by the help
+- How near each check is to Link, for the Checks page
+- The Checks page sorts by how near Link is
+
+### Fixed
+
+- The tower escape needs a jump or the Hover Boots
+- Keep the tower escape's Longshot scene
+- Play the final battle and the ending whole
+- List the tower escape shortcut on the world map's Ganon's Castle
+- The tower escape shortcut lands as the game does, Zelda running
+- List shortcuts by map text, and give items from a file of their own
+- A pop out the display won't grow isn't asked again
+- The tracker window stops re-asking for a size it just asked for
+- The dev logic read keeps its object between renders
+- Drift is measured per seed, not in one shared slot
+- A draft overlay is kept per pair, not in one shared slot
+- A clock that hasn't moved keeps the object it already gave
+- A segmented picker that measured the same place stays put
+- The scroll edges' no-marks default is one array
+- A zoom frame compares equal to itself even with a NaN in it
+- Give the stones and medallions once their boss is beaten
+- Hold an event back until the game says it's done
+- The menu's Report a bug opens the report dialog again
+- The potion shop's quest ends on its last step, and says no bug
+- Home's progress no longer shows 0 from an idle tracker
+- Home's row menu opens on one click, and holds more
+- Read a frozen seed's report only once a build is due
+- The AP room's password eye stays put on press
+- The Checks page and items read the slot progress shows
+- Home stops looping between two measures of one run's drift
+- The Checks list's columns keep their width while scrolling
+- Checks stones follow the filter, and folds work mid-search
+
+### Faster
+
+- The map's pins, its stones and their fan are kept between renders
+- Play measures a run's drift on the click, not every render
+- Find a run's latest slot from file times, not every save
+- The Checks page draws only the rows in view
+- Tracker reads probe running games once a second, History once
+
 ## [0.32.1] - 2026-12-10
 
 ### Fixed
