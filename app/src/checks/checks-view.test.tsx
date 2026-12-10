@@ -27,6 +27,7 @@ import { label } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { toasted } from "@/test/toasts";
+import { virtual } from "@/test/virtual";
 
 interface Ok {
   status: "ok";
@@ -165,7 +166,7 @@ const openMenu = async (name: string) =>
 
 async function show() {
   await act(init);
-  render(<ChecksView />);
+  render(<ChecksView />, virtual);
 }
 
 test("the table names its columns", async () => {
@@ -267,7 +268,7 @@ test("the filter and search are still set after leaving the tab", async () => {
     target: { value: "front" },
   });
   cleanup();
-  render(<ChecksView />);
+  render(<ChecksView />, virtual);
   expect(
     screen
       .getByRole("button", { name: "Remaining" })
@@ -439,7 +440,7 @@ test("each kind of way gets its own group, and picks offer each kind", async () 
 test("with no seed, it points to Play", async () => {
   useChecks.setState({ loaded: true, id: null });
   useRoute.setPath("tab", "Checks");
-  render(<ChecksView />);
+  render(<ChecksView />, virtual);
   expect(
     screen.getByText("Generate this run's seed on Play first."),
   ).toBeTruthy();

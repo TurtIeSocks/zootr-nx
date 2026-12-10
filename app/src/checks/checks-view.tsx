@@ -1,20 +1,8 @@
-import { Ellipsis } from "lucide-react";
-import { memo, useMemo, useState } from "react";
+import { useState } from "react";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
-import { EntranceRows } from "@/checks/entrance-rows";
-import { AreaPills, ElsewhereRows, StoneRows } from "@/checks/hint-rows";
-import {
-  type Area,
-  areas,
-  type Edit,
-  FILTERS,
-  isDone,
-  nameOf,
-} from "@/checks/rows";
-import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
-import type { AreaHint } from "@/checks/stones";
-import { AreaHeading } from "@/checks/table";
+import { CheckList } from "@/checks/list";
+import { type Edit, FILTERS, nameOf } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Help } from "@/components/help";
@@ -22,32 +10,13 @@ import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { SearchInput } from "@/components/search-input";
-import { cellClass, tableClass } from "@/components/styles";
-import { Tip } from "@/components/tip";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
-import { cn } from "@/lib/utils";
-import { rowId } from "@/shell/find/reveal";
 import { PanelPage } from "@/shell/page-header";
 import { mark, useChecks } from "@/stores/checks";
-import { useDevTools } from "@/stores/config";
 import { label } from "@/stores/live";
-import { closeCheckText, openCheckText, useShell } from "@/stores/shell";
+import { closeCheckText, useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link TextDialog}. */
@@ -125,206 +94,6 @@ function TextForm({ edit, row }: TextDialogProps) {
   );
 }
 
-/** Props for the components that show one check. */
-interface RowProps {
-  row: Row;
-}
-
-/** Skip, get by hand, note, rename or clear a check's mark, through the
- * row's request. Note and Rename open the text dialog. */
-function MarkMenu({ row }: RowProps) {
-  const marking = useRequest();
-  const edit = (e: Edit) => openCheckText(row.spot.hash, e);
-  const setMark = (m: Parameters<typeof mark>[1]) =>
-    marking.run(() => mark(row.spot.hash, m));
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={`Mark ${nameOf(row)}`}
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => setMark({ kind: "Skipped" })}>
-          Skip
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setMark({ kind: "Got" })}>
-          Got it
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => edit("Note")}>Note…</DropdownMenuItem>
-        {row.flag !== null && (
-          <DropdownMenuItem onSelect={() => edit("Name")}>
-            Rename…
-          </DropdownMenuItem>
-        )}
-        {row.mark && (
-          <DropdownMenuItem onSelect={() => setMark(null)}>
-            Clear Mark
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** The row's status icon. While the game hasn't ticked the check, a
- * button that marks it got by hand, or clears that, through the row's
- * request. */
-function GotToggle({ row }: RowProps) {
-  const marking = useRequest();
-  if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
-  const got = row.mark?.kind === "Got";
-  return (
-    <Tip tip={got ? "Clear got by hand" : "Got it"}>
-      <button
-        type="button"
-        className="flex cursor-pointer rounded-full"
-        aria-label={`Got ${nameOf(row)}`}
-        aria-pressed={got}
-        onClick={() =>
-          marking.run(() => mark(row.spot.hash, got ? null : { kind: "Got" }))
-        }
-      >
-        <StatusIcon row={row} />
-      </button>
-    </Tip>
-  );
-}
-
-/** "hidden" until the game reports it, or "untracked" when it never will. */
-function Unseen({ row }: RowProps) {
-  const unseen = "text-ink-faint italic";
-  if (row.tracked) return <span className={unseen}>hidden</span>;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild tabIndex={0}>
-        <span className={cn(unseen, "cursor-default")}>untracked</span>
-      </TooltipTrigger>
-      <TooltipContent>Its flag isn't known, so it never ticks</TooltipContent>
-    </Tooltip>
-  );
-}
-
-/** A check's row, with its own request for marking it: one mark at a
- * time, and why one failed shown in the row. Memoized: a store update
- * keeps every row it doesn't touch, so only the changed rows redraw. */
-const CheckRow = memo(function CheckRow({ row }: RowProps) {
-  const devTools = useDevTools();
-  const done = isDone(row);
-  const picked = useChecks((s) => s.picked === row.spot.hash);
-  return (
-    <RequestProvider>
-      <tr
-        id={rowId.check(row.spot.hash)}
-        data-reveal
-        className={cn(
-          "transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-          done && "text-ink-faint",
-          picked && "bg-surface-hover",
-        )}
-      >
-        <td className={cn(cellClass, "w-10 pr-0")}>
-          <GotToggle row={row} />
-        </td>
-        <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
-          <td
-            className={cn(
-              cellClass,
-              done && "line-through decoration-line-strong",
-            )}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <button
-                type="button"
-                className="cursor-pointer text-left hover:underline"
-                aria-pressed={picked}
-                onClick={() =>
-                  useChecks.setPath("picked", picked ? null : row.spot.hash)
-                }
-              >
-                {nameOf(row)}
-              </button>
-              <AgeBadge age={row.age} first={row.first} />
-              <RoomBadges row={row} />
-            </span>
-            <HintLine row={row} />
-          </td>
-        </Tip>
-        <td className={cellClass}>
-          {row.checked ? (
-            row.spot.item_name || row.spot.item
-          ) : (
-            <Unseen row={row} />
-          )}
-        </td>
-        <td className={cn(cellClass, "text-ink-muted")}>
-          {row.mark?.kind === "Skipped" && (
-            <Badge shape="square">Skipped</Badge>
-          )}
-          {row.mark?.kind === "Note" && row.mark.text}
-          {row.spot.given && !row.mark && (
-            <Badge shape="square">Given at Start</Badge>
-          )}
-        </td>
-        <td className={cn(cellClass, "w-12 text-right")}>
-          <MarkMenu row={row} />
-        </td>
-      </tr>
-    </RequestProvider>
-  );
-});
-
-/** Props for {@link AreaRows}. */
-interface AreaRowsProps {
-  area: Area;
-}
-
-/** Whether two draws of an area read the same. Grouping makes each area
- * afresh, but keeps the rows themselves. */
-const sameArea = ({ area: a }: AreaRowsProps, { area: b }: AreaRowsProps) =>
-  a.name === b.name &&
-  a.done === b.done &&
-  a.total === b.total &&
-  a.inLogic === b.inLogic &&
-  a.rows.length === b.rows.length &&
-  a.rows.every((r, i) => r === b.rows[i]);
-
-/** An area with no read hints at it. */
-const NO_HINTS: AreaHint[] = [];
-
-/** The read stones' hints at `area`. The store keeps an area's list while
- * its hints read the same, so this redraws only when one changes. */
-function AreaHints({ area }: { area: string }) {
-  const hints = useChecks((s) => s.areaHints[area] ?? NO_HINTS);
-  return <AreaPills hints={hints} />;
-}
-
-/** An area's heading, with its count and the read stones' hints at it,
- * over its checks. Memoized, so an area nothing changed in skips its
- * redraw. */
-const AreaRows = memo(function AreaRows({ area }: AreaRowsProps) {
-  return (
-    <tbody className="group/area">
-      <AreaHeading
-        name={area.name}
-        done={area.done}
-        total={area.total}
-        inLogic={area.inLogic}
-        className="border-line-strong border-t group-first/area:border-t-0"
-      >
-        <AreaHints area={area.name} />
-      </AreaHeading>
-      {area.rows.map((r) => (
-        <CheckRow key={r.spot.hash} row={r} />
-      ))}
-    </tbody>
-  );
-}, sameArea);
-
 /** Picks which rows show. */
 function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
@@ -360,50 +129,6 @@ function Query() {
   );
 }
 
-/** The columns' names, pinned over the rows. The area headings pin just
- * below, at `top-8`. */
-function Columns() {
-  const head = "sticky top-0 z-2 h-8 border-line border-b bg-surface px-3";
-  return (
-    <thead>
-      <tr className="text-left font-medium text-ink-muted text-xs">
-        <th className={cn(head, "w-10 pr-0")}>
-          <span className="sr-only">Done</span>
-        </th>
-        <th className={head}>Name</th>
-        <th className={head}>Contents</th>
-        <th className={head}>Note</th>
-        <th className={cn(head, "w-12")}>
-          <span className="sr-only">Actions</span>
-        </th>
-      </tr>
-    </thead>
-  );
-}
-
-/** The shuffled doors, the stones and Link's items elsewhere, then the
- * shown checks by area. */
-function Areas() {
-  const [rows] = useChecks.usePath("rows");
-  const [query] = useUi.usePath("checks.query");
-  const [filter] = useUi.usePath("checks.filter");
-  const shown = useMemo(
-    () => areas(rows, query, filter),
-    [rows, query, filter],
-  );
-  return (
-    <table className={tableClass}>
-      <Columns />
-      <EntranceRows />
-      <StoneRows />
-      <ElsewhereRows />
-      {shown.map((a) => (
-        <AreaRows key={a.name} area={a} />
-      ))}
-    </table>
-  );
-}
-
 /** Every check in the open run's seed, ticked as Link opens them while it
  * plays, else as its last save has them. */
 export function ChecksView() {
@@ -436,9 +161,7 @@ function Checks() {
       }
     >
       <InlineError error={error} className="px-3 pt-2" />
-      <div className="relative min-h-0 flex-1 overflow-auto">
-        <Areas />
-      </div>
+      <CheckList />
       <CheckDetail />
       <EditingText />
     </PanelPage>
