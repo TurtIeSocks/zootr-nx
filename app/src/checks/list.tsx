@@ -1,11 +1,24 @@
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import {
   GroupedTableVirtuoso,
   type GroupedTableVirtuosoHandle,
   type TableComponents,
 } from "react-virtuoso";
-import type { DoorRow, Elsewhere, Row, Stone } from "@/bindings";
+import {
+  commands,
+  type DoorRow,
+  type Elsewhere,
+  type Nearby,
+  type Row,
+  type Stone,
+} from "@/bindings";
 import { CheckRow } from "@/checks/check-row";
 import { KINDS } from "@/checks/doors";
 import { EntranceRow } from "@/checks/entrance-rows";
@@ -16,6 +29,7 @@ import {
   useSearchFolds,
 } from "@/checks/folds";
 import { AreaPills, ElsewhereRow, StoneRow } from "@/checks/hint-rows";
+import { byNearest, stirred, useNearby, ways } from "@/checks/nearby";
 import { listScrolls } from "@/checks/reveal-check";
 import { type Area, areas, type Filter } from "@/checks/rows";
 import { type AreaHint, stoneText, unfoundFirst } from "@/checks/stones";
@@ -25,6 +39,7 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useChecks } from "@/stores/checks";
+import { trackedRun, usePlayingNow } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 
 /** One row of the list, of whichever kind. */
@@ -216,15 +231,16 @@ function useSections(): Section[] {
   const [elsewhere] = useChecks.usePath("elsewhere");
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
-  return useMemo(
-    () => [
+  const nearby = useNearby((s) => s.nearby);
+  return useMemo(() => {
+    const shown = areas(rows, query, filter);
+    return [
       ...doorSections(doors),
       ...stoneSection(stones, filter, query),
       ...elsewhereSection(elsewhere, filter, query),
-      ...areas(rows, query, filter).map(areaSection),
-    ],
-    [rows, doors, stones, elsewhere, query, filter],
-  );
+      ...(nearby ? byNearest(shown, nearby.checks) : shown).map(areaSection),
+    ];
+  }, [rows, doors, stones, elsewhere, query, filter, nearby]);
 }
 
 /** A section as the list shows it: its rows gone while folded, and its
@@ -370,6 +386,47 @@ function Columns() {
   );
 }
 
+/** A row's menu or its text dialog, open: Nearest holds its order. */
+const OPEN = '[role="menu"], [role="dialog"]';
+
+/** How often Nearest asks where Link is, in ms. */
+const POLL = 1000;
+
+/** While Nearest shows and the run plays, asks every second how near each
+ * check is, keeping the answer in {@link useNearby} once Link has gone far
+ * enough to sort again. While `held` (the pointer on the list, a menu or
+ * dialog open) a new order waits, so rows never jump under the cursor.
+ * Otherwise there's no answer, and the list goes by area. */
+function useNearestPoll(held: RefObject<boolean>) {
+  const [sort] = useUi.usePath("checks.sort");
+  const on = usePlayingNow() && sort === "near";
+  useEffect(() => {
+    const holding = () => held.current || !!document.querySelector(OPEN);
+    if (!on) return;
+    let live = true;
+    let waiting: Nearby | null = null;
+    const ask = async () => {
+      if (document.hidden) return;
+      const doors = ways(useChecks.getState().doors);
+      const got = await commands.checksNearby(trackedRun(), doors);
+      if (!live || got.status !== "ok") return;
+      const was = useNearby.getState().nearby;
+      if (stirred(waiting ?? was, got.data)) waiting = got.data;
+      if (waiting && (was === null || !holding())) {
+        useNearby.setState({ nearby: waiting });
+        waiting = null;
+      }
+    };
+    void ask();
+    const timer = setInterval(ask, POLL);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      useNearby.setState({ nearby: null });
+    };
+  }, [on, held]);
+}
+
 /** The checks page's rows, drawing only those in view: a seed holds near
  * two thousand, and drawing every one took the page a few hundred
  * milliseconds each time it opened. */
@@ -377,6 +434,8 @@ export function CheckList() {
   const shown = useFolded(useSections());
   const list = useMemo(() => listed(shown), [shown]);
   const handle = useRef<GroupedTableVirtuosoHandle>(null);
+  const pointed = useRef(false);
+  useNearestPoll(pointed);
   useEffect(
     () =>
       listScrolls((hash) => {
@@ -393,6 +452,12 @@ export function CheckList() {
     <GroupedTableVirtuoso
       ref={handle}
       className="@container relative min-h-0 flex-1"
+      onPointerEnter={() => {
+        pointed.current = true;
+      }}
+      onPointerLeave={() => {
+        pointed.current = false;
+      }}
       context={list}
       groupCounts={list.counts}
       computeItemKey={(index, _, context) => context.keys[index] ?? index}

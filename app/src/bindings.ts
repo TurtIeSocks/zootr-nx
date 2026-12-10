@@ -320,6 +320,13 @@ export const commands = {
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
+	 *  How near each check is to Link in the running game, for the Checks
+	 *  page's Nearest. `doors` are the seed's shuffled doors as the page has
+	 *  them, so the sort goes only through those Link has found. Fails with
+	 *  no game.
+	 */
+	checksNearby: (run: string | null, doors: DoorWay[]) => typedError<Nearby, string>(__TAURI_INVOKE("checks_nearby", { run, doors })),
+	/**
 	 *  What the pause map would leave out, for the map's reveal setting.
 	 *  Fails with no game.
 	 */
@@ -1063,6 +1070,13 @@ export type DoorRow = {
 	pick: string | null,
 };
 
+/**  A shuffled door as the Checks page has it: what Link found behind it. */
+export type DoorWay = {
+	id: string,
+	kind: DoorKind,
+	found: string | null,
+};
+
 /**  The playing seed's doors, once one is revealed or hidden again. */
 export type DoorsEvent = {
 	seed: number,
@@ -1668,6 +1682,25 @@ export type Moment = {
 	/**  Unix seconds, when the app saw it. */
 	time: number | null,
 	what: What,
+};
+
+/**
+ *  How far a check is: the metres to it, loads counted as [`LOAD`] each,
+ *  and the doors on the way.
+ */
+export type Near = {
+	metres: number | null,
+	doors: number,
+};
+
+/**
+ *  How near each check of the run's seed is to Link, by its hash, and
+ *  where he stood when asked.
+ */
+export type Nearby = {
+	map: string,
+	at: [(number | null), (number | null), (number | null)],
+	checks: { [key in string]: Near },
 };
 
 /**  One step on a check's way, or its own rule. */

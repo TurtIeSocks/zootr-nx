@@ -16,6 +16,14 @@ export function playingNow(id: string | null): boolean {
   return !!row && isPlaying(row, targets);
 }
 
+/** Whether the run open (outside a run, any run) is playing now, kept in
+ * step with the targets' status. */
+export function usePlayingNow(): boolean {
+  useSeeds((s) => s.status.targets);
+  useRuns((s) => s.rows);
+  return playingNow(useRoute((s) => s.run));
+}
+
 /** What the tracker views load for, as one string: the run, its seed, and
  * whether it plays. Outside a run, the run playing. */
 function key(): string {

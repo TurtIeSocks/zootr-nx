@@ -113,6 +113,7 @@ export const TOPICS = {
     body: [
       "They tick as you play, while the game is running.",
       "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done, but Have shows only what Link holds: ticked, or got by hand.",
+      "Nearest puts the areas nearest Link first while the game runs, each check saying how far: metres in his map, doors beyond it. It sorts again once he moves on, never while the pointer is on the list. Option-click an area's name to fold every area, or use Expand all and Collapse all beside the search. Press / to search.",
     ],
   },
   map: {

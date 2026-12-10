@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { memo } from "react";
 import type { Row } from "@/bindings";
+import { nearText, useNearby } from "@/checks/nearby";
 import { type Edit, isDone, nameOf } from "@/checks/rows";
 import { AgeBadge, HintLine, RoomBadges, StatusIcon } from "@/checks/status";
 import type { TrProps } from "@/checks/table";
@@ -34,6 +35,17 @@ import { rowId } from "@/shell/find/reveal";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
 import { openCheckText } from "@/stores/shell";
+
+/** How far the check is from Link, while Nearest sorts the list. */
+function NearBadge({ hash }: { hash: string }) {
+  const near = useNearby((s) => s.nearby?.checks[hash]);
+  if (!near) return null;
+  return (
+    <span className="text-ink-faint text-xs tabular-nums">
+      {nearText(near)}
+    </span>
+  );
+}
 
 /** Props for the components that show one check. */
 interface RowProps {
@@ -232,6 +244,7 @@ export const CheckRow = memo(function CheckRow({
               >
                 {nameOf(row)}
               </button>
+              <NearBadge hash={row.spot.hash} />
               <AgeBadge age={row.age} first={row.first} />
               <RoomBadges row={row} />
             </span>

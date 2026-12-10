@@ -18,7 +18,12 @@ import { virtual } from "@/test/virtual";
 
 afterEach(() => {
   cleanup();
-  useUi.setPath("checks", { query: "", filter: "all", folds: {} });
+  useUi.setPath("checks", {
+    query: "",
+    filter: "all",
+    sort: "area",
+    folds: {},
+  });
 });
 
 /** A viewport ten rows tall. */

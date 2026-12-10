@@ -6,5 +6,6 @@ pub mod fit;
 pub mod givers;
 pub mod grottos;
 pub mod links;
+pub mod nearby;
 pub mod pins;
 pub mod regions;

@@ -1,8 +1,9 @@
 import { Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { CheckList, FoldAll } from "@/checks/list";
+import { SORTS } from "@/checks/nearby";
 import { type Edit, FILTERS, nameOf } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -20,6 +21,7 @@ import { PanelPage } from "@/shell/page-header";
 import { mark, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { closeCheckText, useShell } from "@/stores/shell";
+import { usePlayingNow } from "@/stores/tracked";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link TextDialog}. */
@@ -102,6 +104,29 @@ function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
   return (
     <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
+  );
+}
+
+/** Orders the areas: by name, or nearest Link first while the run plays.
+ * A kept Nearest shows Area until the game is up. */
+function SortPicker() {
+  const [sort, setSort] = useUi.usePath("checks.sort");
+  const playing = usePlayingNow();
+  const options = useMemo(
+    () =>
+      SORTS.map((o) => (o.id === "near" ? { ...o, disabled: !playing } : o)),
+    [playing],
+  );
+  return (
+    <Tip tip={!playing && "Start the game to sort by where Link is"}>
+      <span>
+        <Segmented
+          options={options}
+          value={playing ? sort : "area"}
+          onValueChange={setSort}
+        />
+      </span>
+    </Tip>
   );
 }
 
@@ -199,6 +224,7 @@ function Checks() {
       bar={
         <>
           <FilterPicker />
+          <SortPicker />
           <Done />
           <span className="ml-auto flex items-center gap-2">
             <FoldAll />
