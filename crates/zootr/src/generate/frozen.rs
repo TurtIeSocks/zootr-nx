@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
 
 use super::{Report, StoneHint};
@@ -15,7 +15,7 @@ use crate::hints::{Hint, Place};
 use crate::logic::{Data, World};
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
-use crate::shuffle::Placement;
+use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, prices};
 
 /// Pin `new_game`'s doors, starts and stone hints to `report`'s. Prices
@@ -82,28 +82,51 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
 }
 
 /// What a frozen seed places: each of `report`'s spots holding its item,
-/// a disguised trap as the trap the disguise is drawn for again. With the
-/// spots kept and impossible on the seed, by hash.
+/// a disguised trap as the trap the disguise is drawn for again, then each
+/// check the seed shuffles that the report lacks (it went live after the
+/// seed was made) holding its own. With the spots kept and impossible on
+/// the seed, by hash. A report check `checks` doesn't have refuses it.
 #[allow(clippy::type_complexity)]
 pub(super) fn placements<'a>(
     checks: &'a [ItemCheck],
     report: &'a Report,
-    _new_game: &NewGame,
+    new_game: &NewGame,
 ) -> Result<(Vec<Placement<'a>>, Vec<u64>, HashSet<u64>)> {
     let mut placements = Vec::new();
+    let mut gone = Vec::new();
     for s in &report.spots {
-        let check = checks.iter().find(|c| c.hash == s.hash);
-        let check = check.with_context(|| format!("no check with hash {}", s.hash))?;
+        let Some(check) = checks.iter().find(|c| c.hash == s.hash) else {
+            gone.push(format!(
+                "{}: {} holding {}",
+                s.area_name,
+                s.name(),
+                s.item_name
+            ));
+            continue;
+        };
         let item = match ice_traps::is_trap(&s.item) {
             true => ice_traps::POOLED,
             false => s.item.as_str(),
         };
         placements.push(Placement { check, item });
     }
-    let kept: Vec<u64> = (report.spots.iter())
+    if !gone.is_empty() {
+        bail!(
+            "this version doesn't know the seed's check {}",
+            gone.join(", ")
+        );
+    }
+    let mut kept: Vec<u64> = (report.spots.iter())
         .filter(|s| s.kept)
         .map(|s| s.hash)
         .collect();
+    let placed: HashSet<u64> = report.spots.iter().map(|s| s.hash).collect();
+    for p in shuffle::unshuffled(checks, new_game)? {
+        if !placed.contains(&p.check.hash) {
+            kept.push(p.check.hash);
+            placements.push(p);
+        }
+    }
     let impossible = (report.spots.iter())
         .filter(|s| s.impossible)
         .map(|s| s.hash)
@@ -170,6 +193,36 @@ mod tests {
         let at: Vec<(u64, &str)> = placed.iter().map(|p| (p.check.hash, p.item)).collect();
         assert_eq!(at, [(1, "Item_B"), (2, "Item_A")]);
         assert!(kept.is_empty());
+    }
+
+    /// A check that went live after the seed was made holds its own item,
+    /// kept out of the shuffle.
+    #[test]
+    fn a_check_the_report_lacks_keeps_its_own_item() {
+        needs_names!();
+        let checks = [chest(1, "Item_A"), chest(2, "Item_B"), chest(3, "Item_C")];
+        let report = report(&[(1, "Item_B"), (2, "Item_A")]);
+        let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let new = placed.iter().find(|p| p.check.hash == 3).unwrap();
+        assert_eq!(new.item, "Item_C");
+        assert_eq!(kept, [3]);
+    }
+
+    /// A check this version dropped stops the build, naming the check and
+    /// what it held, rather than leave its item out.
+    #[test]
+    fn a_report_check_the_code_dropped_refuses_the_build() {
+        needs_names!();
+        let checks = [chest(1, "Item_A")];
+        let report = report(&[(1, "Item_A"), (9, "Item_B")]);
+        let Err(e) = placements(&checks, &report, &NewGame::default()) else {
+            panic!("a dropped check built");
+        };
+        let e = e.to_string();
+        assert!(
+            e.contains("Fake Area: Fake Chest 9 holding Fake Item_B"),
+            "{e}"
+        );
     }
 
     #[test]

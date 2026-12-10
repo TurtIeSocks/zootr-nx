@@ -152,6 +152,29 @@ pub fn deal_keeping<'a>(
     })
 }
 
+/// Each check a seed shuffles, one per hash, holding its own item as a
+/// kept check does.
+pub fn unshuffled<'a>(checks: &'a [ItemCheck], new_game: &NewGame) -> Result<Vec<Placement<'a>>> {
+    static NONE: Fixed = Fixed::new();
+    let left = HashSet::new();
+    let d = Dealer {
+        checks,
+        fixed: &NONE,
+        new_game,
+        left: &left,
+        lines: Lines::of(new_game),
+        open: Let::of(new_game),
+    };
+    let own = |check| Placement {
+        check,
+        item: d.own(check),
+    };
+    Ok(unique_chests(checks, d.open)?
+        .into_iter()
+        .map(own)
+        .collect())
+}
+
 /// `check`'s own item as the pool holds it: Weird Egg ✅ holds the cucco
 /// (`gifts::egg`).
 fn pooled(check: &ItemCheck) -> &str {
