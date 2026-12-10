@@ -1,8 +1,9 @@
 import type { RunRow } from "@/bindings";
-import { useDraft } from "@/stores/draft";
+import { useDraftOf } from "@/stores/draft";
 import { type DriftView, measure } from "@/stores/scope-drift";
 
-/** What the open run's draft differs from its seed in. Nothing before it
- * has one: drift means only "changed since this seed". */
+/** What run `row`'s own draft differs from its seed in, whatever scope is
+ * around the caller: Home's Continue card sits in Global. Nothing before
+ * it has one: drift means only "changed since this seed". */
 export const useRunDrift = (row: RunRow): DriftView =>
-  useDraft((s) => measure(s.schema, s.config, row));
+  useDraftOf(row.run.id, (s) => measure(s.schema, s.config, row));

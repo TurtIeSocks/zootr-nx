@@ -110,7 +110,15 @@ const EMPTY = fullDraft();
  * state: `useDraft((s) => s.config.settings)`. Global is the config's
  * draft, a run's is read from the backend. */
 export function useDraft<T>(select: (s: ConfigState) => T): T {
-  const run = runOf(useScope());
+  return useDraftOf(runOf(useScope()), select);
+}
+
+/** {@link useDraft} for run `run`'s draft, or Global's with null, whatever
+ * scope is around the component. */
+export function useDraftOf<T>(
+  run: string | null,
+  select: (s: ConfigState) => T,
+): T {
   const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
   useEffect(() => {
     if (run !== null) void loadDraft(run).catch(() => {});

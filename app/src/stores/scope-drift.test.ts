@@ -47,6 +47,17 @@ test("the same draft and seed measure once", () => {
   expect(measure(schema, draft, row)).toBe(measure(schema, draft, row));
 });
 
+test("two drafts measuring one seed each keep their own measure", () => {
+  // A run's menu reads its draft while Home's Continue card reads the
+  // global one: one slot per seed had them evict each other forever.
+  const row = runRow({}, { state: "ready", seed });
+  const mine = config({ settings: { x: true } });
+  const global = config({});
+  const first = measure(schema, mine, row);
+  measure(schema, global, row);
+  expect(measure(schema, mine, row)).toBe(first);
+});
+
 test("what changed in words: colors, music or both", () => {
   const palette = { kind: "palette", key: "hair" } as const;
   const pool = { kind: "pool", key: "area" } as const;
