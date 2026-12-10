@@ -10,9 +10,35 @@ export type TrProps = React.ComponentPropsWithoutRef<"tr">;
  * under the columns' names. */
 const headingClass = "bg-surface px-3 pt-3 pb-2 text-left font-normal";
 
+/** A heading's fold: whether its rows are hidden, and what a click on its
+ * name does (Option held folds every area). */
+export interface Fold {
+  folded: boolean;
+  onFold: (every: boolean) => void;
+}
+
+/** A heading's name, a button with a chevron when it folds. */
+function FoldName({ text, fold }: { text: string; fold?: Fold }) {
+  const name = "font-semibold text-[13.5px]";
+  if (!fold) return <span className={name}>{text}</span>;
+  const Chevron = fold.folded ? ChevronRight : ChevronDown;
+  return (
+    <button
+      type="button"
+      className={cn(name, "flex cursor-pointer items-center gap-1")}
+      aria-expanded={!fold.folded}
+      onClick={(e) => fold.onFold(e.altKey)}
+    >
+      <Chevron className="size-4" aria-hidden />
+      {text}
+    </button>
+  );
+}
+
 /** Props for {@link AreaHeading}. */
 interface AreaHeadingProps {
   name: string;
+  fold?: Fold;
   done: number;
   total: number;
   /** How many are in logic now, shown when any are. */
@@ -26,6 +52,7 @@ interface AreaHeadingProps {
 /** A group's heading cell, with its count. */
 export function AreaHeading({
   name,
+  fold,
   done,
   total,
   inLogic,
@@ -35,7 +62,7 @@ export function AreaHeading({
   return (
     <th colSpan={5} className={cn(headingClass, className)}>
       <div className="flex items-center gap-3">
-        <span className="font-semibold text-[13.5px]">{name}</span>
+        <FoldName text={name} fold={fold} />
         <Meter value={done} max={total}>
           {done}/{total}
         </Meter>
@@ -51,36 +78,16 @@ export function AreaHeading({
 /** Props for {@link SectionHeading}. */
 interface SectionHeadingProps {
   text: string;
-  folded?: boolean;
-  onFold?: () => void;
+  fold?: Fold;
   /** The heading's borders. */
   className?: string;
 }
 
-/** A section's heading cell over the areas, its text a button when it
- * folds. */
-export function SectionHeading({
-  text,
-  folded,
-  onFold,
-  className,
-}: SectionHeadingProps) {
-  const Chevron = folded ? ChevronRight : ChevronDown;
+/** A section's heading cell over the areas. */
+export function SectionHeading({ text, fold, className }: SectionHeadingProps) {
   return (
     <th colSpan={5} className={cn(headingClass, className)}>
-      {onFold ? (
-        <button
-          type="button"
-          className="flex cursor-pointer items-center gap-1 font-semibold text-[13.5px]"
-          aria-expanded={!folded}
-          onClick={onFold}
-        >
-          <Chevron className="size-4" aria-hidden />
-          {text}
-        </button>
-      ) : (
-        <span className="font-semibold text-[13.5px]">{text}</span>
-      )}
+      <FoldName text={text} fold={fold} />
     </th>
   );
 }
