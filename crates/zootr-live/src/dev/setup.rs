@@ -628,6 +628,7 @@ mod tests {
 
     #[test]
     fn a_childhood_line_is_the_teleports_age_and_its_arrival_rides_along() {
+        needs_names!();
         let childhood = |v: &str| format!("{}={v}", flag::SEQUENCE_IS_CHILDHOOD);
         let go = |setup: &TestSetup| {
             let jobs = plan(setup, None, |_, _| Ok(()), any).unwrap();
