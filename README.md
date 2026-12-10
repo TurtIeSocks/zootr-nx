@@ -57,7 +57,7 @@ screen: "Longshot from Saria". Hosting one takes Archipelago and
 `znx.apworld`, and the [setup guide](ap/znx/docs/setup_en.md) walks
 through both.
 
-![An Archipelago playthrough, with its slot and the apworld to host with](assets/archipelago.png)
+![An Archipelago playthrough connected to its room, with items coming in from another world](assets/archipelago.png)
 
 ## Pin items to checks
 
