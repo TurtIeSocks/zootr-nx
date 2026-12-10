@@ -12,11 +12,13 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
+use zootr::generate::DoorKind;
 use zootr::generate::plando::{self, PlandoPins};
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
 use zootr::map::grottos::{self, GrottoPin};
 use zootr::map::links::Link;
+use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
 use zootr::warp::{self, Pose};
@@ -246,25 +248,96 @@ pub(crate) struct Here {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
+    blocking(move || here(&app)).await
+}
+
+/// Where Link is in the running game, as the map shows it.
+fn here(app: &AppHandle) -> anyhow::Result<Here> {
+    let dev = crate::dev_panel::dev_game()?;
+    // One question to the hook: the map polls this often.
+    let at = dev.link()?;
+    let (map, room) = dev.map_room()?;
+    let yaw = dev.yaw()?;
+    let child = dev.child()?;
+    let dump = app.state::<Maps>().dump(app)?;
+    let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
+    let area = (dump.regions.get(&map))
+        .and_then(|r| r.at(at))
+        .map(str::to_owned);
+    Ok(Here {
+        map,
+        at,
+        floor,
+        yaw,
+        child,
+        area,
+    })
+}
+
+/// A shuffled door as the Checks page has it: what Link found behind it.
+#[derive(Deserialize, Type)]
+pub(crate) struct DoorWay {
+    id: String,
+    kind: DoorKind,
+    found: Option<String>,
+}
+
+/// How near each check of the run's seed is to Link, by its hash, and
+/// where he stood when asked.
+#[derive(Serialize, Type)]
+pub(crate) struct Nearby {
+    map: String,
+    at: [f32; 3],
+    checks: HashMap<String, Near>,
+}
+
+/// How near each check is to Link in the running game, for the Checks
+/// page's Nearest. `doors` are the seed's shuffled doors as the page has
+/// them, so the sort goes only through those Link has found. Fails with
+/// no game.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn checks_nearby(
+    app: AppHandle,
+    run: Option<String>,
+    doors: Vec<DoorWay>,
+) -> Res<Nearby> {
     blocking(move || {
-        let dev = crate::dev_panel::dev_game()?;
-        // One question to the hook: the map polls this often.
-        let at = dev.link()?;
-        let (map, room) = dev.map_room()?;
-        let yaw = dev.yaw()?;
-        let child = dev.child()?;
-        let dump = app.state::<Maps>().dump(&app)?;
-        let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
-        let area = (dump.regions.get(&map))
-            .and_then(|r| r.at(at))
-            .map(str::to_owned);
-        Ok(Here {
-            map,
-            at,
-            floor,
-            yaw,
-            child,
-            area,
+        let here = here(&app)?;
+        let maps = app.state::<Maps>();
+        let dump = maps.dump(&app)?;
+        let history = History::load()?;
+        let Some(id) = tracked::tracked(run.as_deref(), &history)?.and_then(|t| t.seed) else {
+            return Ok(Nearby {
+                map: here.map,
+                at: here.at,
+                checks: HashMap::new(),
+            });
+        };
+        let (pins, _) = maps.pins(id, &history, &dump.heights)?.as_ref().clone();
+        let ways: Vec<Way> = (doors.iter())
+            .map(|d| Way {
+                id: &d.id,
+                kind: d.kind,
+                found: d.found.as_deref(),
+            })
+            .collect();
+        let links = nearby::known(&dump.links, &ways);
+        let spots = (pins.iter())
+            .flat_map(|p| {
+                std::iter::once(p.hash)
+                    .chain(p.also.iter().copied())
+                    .map(move |h| (h, p))
+            })
+            .map(|(hash, p)| (hash, p.map.as_str(), p.at));
+        let checks = nearby::nearby(&links, &here.map, here.at, spots)
+            .into_iter()
+            .map(|(hash, near)| (hash.to_string(), near))
+            .collect();
+        Ok(Nearby {
+            map: here.map,
+            at: here.at,
+            checks,
         })
     })
     .await
