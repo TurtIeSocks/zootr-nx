@@ -113,9 +113,9 @@ async function show() {
 
 test("the stones fold under their count, and reading one shows its hint", async () => {
   await show();
-  const heading = screen.getByRole("button", {
-    name: "Gossip stones (1 of 2 read)",
-  });
+  const heading = screen.getByRole("button", { name: "Gossip stones" });
+  // The stones' count wears the areas' bar.
+  expect(screen.getByText("1/2")).toBeTruthy();
   expect(heading.getAttribute("aria-expanded")).toBe("false");
   expect(screen.queryByText("Fake Hill")).toBeNull();
   fireEvent.click(heading);
@@ -131,9 +131,7 @@ test("the stones fold under their count, and reading one shows its hint", async 
     expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", true),
   );
   expect(await screen.findByText("Fake Hill hides Bow")).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Gossip stones (2 of 2 read)" }),
-  ).toBeTruthy();
+  expect(screen.getByText("2/2")).toBeTruthy();
   // Fake Hill's row comes first.
   const [first] = screen.getAllByRole("button", { name: "Mark unread" });
   fireEvent.click(first as HTMLElement);
@@ -152,9 +150,7 @@ test("a stone read in the game shows its hint at once, and can't be unread", asy
     ],
   };
   await show();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Gossip stones (1 of 2 read)" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Gossip stones" }));
   expect(screen.getByText("Read in the game")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Mark unread" })).toBeNull();
   act(() =>
@@ -167,9 +163,7 @@ test("a stone read in the game shows its hint at once, and can't be unread", asy
     }),
   );
   expect(screen.getByText("Fake Hill hides Bow")).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Gossip stones (2 of 2 read)" }),
-  ).toBeTruthy();
+  expect(screen.getByText("2/2")).toBeTruthy();
   expect(screen.getAllByText("Read in the game")).toHaveLength(2);
   expect(screen.queryByRole("button", { name: "Read it" })).toBeNull();
   expect(checksReadStone).not.toHaveBeenCalled();
@@ -216,7 +210,8 @@ test("items elsewhere show once hinted, unfound first, found struck through", as
       },
     }),
   );
-  expect(screen.getByText("Your items elsewhere (1 of 2 found)")).toBeTruthy();
+  const head = screen.getByText("Your items elsewhere").closest("th");
+  expect(within(head as HTMLElement).getByText("1/2")).toBeTruthy();
   const places = screen.getAllByText(/^Zelda's world: /);
   expect(places.map((p) => p.textContent)).toEqual([
     "Zelda's world: Pot 3",

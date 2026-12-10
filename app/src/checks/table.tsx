@@ -74,20 +74,3 @@ export function AreaHeading({
     </th>
   );
 }
-
-/** Props for {@link SectionHeading}. */
-interface SectionHeadingProps {
-  text: string;
-  fold?: Fold;
-  /** The heading's borders. */
-  className?: string;
-}
-
-/** A section's heading cell over the areas. */
-export function SectionHeading({ text, fold, className }: SectionHeadingProps) {
-  return (
-    <th colSpan={5} className={cn(headingClass, className)}>
-      <FoldName text={text} fold={fold} />
-    </th>
-  );
-}

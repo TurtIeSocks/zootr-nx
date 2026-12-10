@@ -8,8 +8,9 @@ import {
 import type { ReactNode } from "react";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { afterEach, expect, onTestFinished, test, vi } from "vitest";
+import type { Stone } from "@/bindings";
 import { row } from "@/checks/fixture";
-import { CheckList } from "@/checks/list";
+import { CheckList, FoldAll } from "@/checks/list";
 import { listScrolls, revealCheck } from "@/checks/reveal-check";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -103,12 +104,63 @@ test("Option-click folds every area, and opens them again", () => {
   expect(screen.getByText("Lake chest")).toBeTruthy();
 });
 
-test("a search shows what matches in a folded area", () => {
+test("a search opens folded areas, folds of its own, then puts them back", () => {
   twoAreas();
   fold("Fake Woods");
   act(() => useUi.setPath("checks.query", "chest"));
   expect(screen.getByText("Woods chest")).toBeTruthy();
   expect(screen.queryByText("Woods pot")).toBeNull();
+  // Folding while searching works, and lasts only as long as the search.
+  fold("Fake Lake");
+  expect(screen.queryByText("Lake chest")).toBeNull();
   act(() => useUi.setPath("checks.query", ""));
   expect(screen.queryByText("Woods chest")).toBeNull();
+  expect(screen.getByText("Lake chest")).toBeTruthy();
+  act(() => useUi.setPath("checks.query", "chest"));
+  expect(screen.getByText("Lake chest")).toBeTruthy();
+});
+
+test("Expand all and Collapse all fold every section", () => {
+  twoAreas();
+  render(<FoldAll />);
+  fireEvent.click(screen.getByLabelText("Collapse all"));
+  expect(screen.queryByText("Woods chest")).toBeNull();
+  expect(screen.queryByText("Lake chest")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Expand all"));
+  expect(screen.getByText("Woods chest")).toBeTruthy();
+  expect(screen.getByText("Lake chest")).toBeTruthy();
+});
+
+/** A stone at `map`, read or not. */
+const stone = (map: string, read: boolean): Stone => ({
+  name: `FakeStone_${map}`,
+  map,
+  read,
+  game: false,
+  hint: read ? { area: "Fake Peak", item: "Fake Bow", hash: null } : null,
+});
+
+test("the stones follow the filter and search, their bar counting them all", () => {
+  useChecks.setState({
+    rows: [row("1", "Fake Woods", "Woods chest")],
+    stones: [stone("Fake Hill", true), stone("Fake Vale", false)],
+    loaded: true,
+    id: 7,
+  });
+  useUi.setPath("checks.folds", { stones: false });
+  render(<CheckList />, virtual);
+  expect(screen.getByText("1/2")).toBeTruthy();
+  act(() => useUi.setPath("checks.filter", "remaining"));
+  expect(screen.getByText("Fake Vale")).toBeTruthy();
+  expect(screen.queryByText("Fake Hill")).toBeNull();
+  act(() => useUi.setPath("checks.filter", "have"));
+  expect(screen.getByText("Fake Hill")).toBeTruthy();
+  expect(screen.queryByText("Fake Vale")).toBeNull();
+  // No stone has a logic status, so Available keeps none.
+  act(() => useUi.setPath("checks.filter", "logic"));
+  expect(screen.queryByText("Gossip stones")).toBeNull();
+  act(() => useUi.setPath("checks.filter", "all"));
+  act(() => useUi.setPath("checks.query", "bow"));
+  expect(screen.getByText("Fake Hill")).toBeTruthy();
+  expect(screen.queryByText("Fake Vale")).toBeNull();
 });

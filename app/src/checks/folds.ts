@@ -1,3 +1,5 @@
+import { create } from "zustand";
+
 /** Which of the Checks list's sections are folded, by section key: only
  * those that differ from their default, so a new default reaches every
  * section left alone. */
@@ -23,3 +25,7 @@ export function folded(folds: Folds, sections: Foldable[], to: boolean): Folds {
   }
   return next;
 }
+
+/** The areas folded while a search is typed: all open to start, and
+ * dropped when the search clears. */
+export const useSearchFolds = create<{ folds: Folds }>(() => ({ folds: {} }));

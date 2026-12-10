@@ -1,3 +1,4 @@
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import {
   GroupedTableVirtuoso,
@@ -8,18 +9,20 @@ import type { DoorRow, Elsewhere, Row, Stone } from "@/bindings";
 import { CheckRow } from "@/checks/check-row";
 import { KINDS } from "@/checks/doors";
 import { EntranceRow } from "@/checks/entrance-rows";
-import { type Foldable, folded, isFolded } from "@/checks/folds";
+import {
+  type Foldable,
+  folded,
+  isFolded,
+  useSearchFolds,
+} from "@/checks/folds";
 import { AreaPills, ElsewhereRow, StoneRow } from "@/checks/hint-rows";
 import { listScrolls } from "@/checks/reveal-check";
-import { type Area, areas } from "@/checks/rows";
-import { type AreaHint, unfoundFirst } from "@/checks/stones";
-import {
-  AreaHeading,
-  type Fold,
-  SectionHeading,
-  type TrProps,
-} from "@/checks/table";
+import { type Area, areas, type Filter } from "@/checks/rows";
+import { type AreaHint, stoneText, unfoundFirst } from "@/checks/stones";
+import { AreaHeading, type Fold, type TrProps } from "@/checks/table";
 import { tableClass } from "@/components/styles";
+import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -88,33 +91,67 @@ const doorSections = (doors: DoorRow[]): Section[] =>
     ];
   });
 
-/** The gossip stones, by where each stands, folded until opened. None in a
- * seed without stone hints. */
-const stoneSection = (stones: Stone[]): Section[] => {
-  if (stones.length === 0) return [];
+/** What a filter keeps of the stones and Link's items elsewhere, by
+ * whether each is done (read, found): Remaining what isn't, Have what is.
+ * Neither has a logic status or a mark, so Available and Marked keep
+ * none. */
+const keepsDone = (filter: Filter) => (done: boolean) =>
+  filter === "all" ||
+  (filter === "remaining" && !done) ||
+  (filter === "have" && done);
+
+/** Whether any of `fields` holds the search. */
+const matches = (query: string, ...fields: string[]) => {
+  const q = query.trim().toLowerCase();
+  return fields.some((f) => f.toLowerCase().includes(q));
+};
+
+/** The gossip stones the filter and search keep, by where each stands,
+ * folded until opened. None in a seed without stone hints, or when none
+ * are kept. */
+const stoneSection = (
+  stones: Stone[],
+  filter: Filter,
+  query: string,
+): Section[] => {
+  const keep = keepsDone(filter);
+  const kept = stones
+    .filter((s) => keep(s.read))
+    .filter((s) => matches(query, s.map, s.hint ? stoneText(s.hint) : ""))
+    .sort((a, b) => a.map.localeCompare(b.map));
+  if (kept.length === 0) return [];
   const read = stones.filter((s) => s.read).length;
-  const sorted = [...stones].sort((a, b) => a.map.localeCompare(b.map));
   return [
     {
       key: "stones",
       byDefault: true,
       area: false,
       heading: (first, fold) => (
-        <SectionHeading
-          text={`Gossip stones (${read} of ${stones.length} read)`}
+        <AreaHeading
+          name="Gossip stones"
+          done={read}
+          total={stones.length}
           fold={fold}
           className={between(first)}
         />
       ),
-      items: sorted.map((stone) => ({ kind: "stone", stone })),
+      items: kept.map((stone) => ({ kind: "stone", stone })),
     },
   ];
 };
 
-/** The room's hints at Link's items in other worlds. None until there are
- * any. */
-const elsewhereSection = (elsewhere: Elsewhere[]): Section[] => {
-  if (elsewhere.length === 0) return [];
+/** The room's hints at Link's items in other worlds the filter and search
+ * keep. None until there are any, or when none are kept. */
+const elsewhereSection = (
+  elsewhere: Elsewhere[],
+  filter: Filter,
+  query: string,
+): Section[] => {
+  const keep = keepsDone(filter);
+  const kept = elsewhere
+    .filter((e) => keep(e.found))
+    .filter((e) => matches(query, e.item, e.player, e.location));
+  if (kept.length === 0) return [];
   const found = elsewhere.filter((e) => e.found).length;
   return [
     {
@@ -122,13 +159,15 @@ const elsewhereSection = (elsewhere: Elsewhere[]): Section[] => {
       byDefault: false,
       area: false,
       heading: (first, fold) => (
-        <SectionHeading
-          text={`Your items elsewhere (${found} of ${elsewhere.length} found)`}
+        <AreaHeading
+          name="Your items elsewhere"
+          done={found}
+          total={elsewhere.length}
           fold={fold}
           className={between(first)}
         />
       ),
-      items: unfoundFirst(elsewhere).map((row) => ({ kind: "elsewhere", row })),
+      items: unfoundFirst(kept).map((row) => ({ kind: "elsewhere", row })),
     },
   ];
 };
@@ -180,8 +219,8 @@ function useSections(): Section[] {
   return useMemo(
     () => [
       ...doorSections(doors),
-      ...stoneSection(stones),
-      ...elsewhereSection(elsewhere),
+      ...stoneSection(stones, filter, query),
+      ...elsewhereSection(elsewhere, filter, query),
       ...areas(rows, query, filter).map(areaSection),
     ],
     [rows, doors, stones, elsewhere, query, filter],
@@ -189,8 +228,7 @@ function useSections(): Section[] {
 }
 
 /** A section as the list shows it: its rows gone while folded, and its
- * fold to offer. While a search is typed an area shows what matches and
- * offers no fold, so a fold never hides what was asked for. */
+ * fold to offer. */
 interface Shown {
   section: Section;
   items: Item[];
@@ -198,31 +236,84 @@ interface Shown {
 }
 
 /** `sections` folded by the kept folds, each heading able to change
- * them. */
+ * them. While a search is typed, areas fold by the search's own folds
+ * (see {@link useFolds}), all open to start. */
 function useFolded(sections: Section[]): Shown[] {
-  const [folds, setFolds] = useUi.usePath("checks.folds");
-  const [query] = useUi.usePath("checks.query");
+  const { folds, setFolds } = useFolds();
   return useMemo(() => {
     const areaSections = sections.filter((s) => s.area);
     return sections.map((section) => {
-      if (section.area && query.trim())
-        return { section, items: section.items };
-      const shut = isFolded(folds, section);
+      const shut = isFolded(folds(section), section);
       const onFold = (every: boolean) =>
-        setFolds(
-          folded(
-            folds,
-            every && section.area ? areaSections : [section],
-            !shut,
-          ),
-        );
+        setFolds(every && section.area ? areaSections : [section], !shut);
       return {
         section,
         items: shut ? [] : section.items,
         fold: { folded: shut, onFold },
       };
     });
-  }, [sections, folds, setFolds, query]);
+  }, [sections, folds, setFolds]);
+}
+
+/** A section's key and default fold, and whether it's an area. */
+type FoldsIn = Foldable & { area: boolean };
+
+/** Every section's fold: the kept folds, or while a search is typed the
+ * search's own for areas, so a fold made to look through matches never
+ * hides an area once the search clears. `setFolds` sets each of
+ * `sections` to `to` in whichever it reads. */
+function useFolds() {
+  const [kept, setKept] = useUi.usePath("checks.folds");
+  const [query] = useUi.usePath("checks.query");
+  const searching = query.trim() !== "";
+  const searched = useSearchFolds((s) => s.folds);
+  useEffect(() => {
+    if (!searching) useSearchFolds.setState({ folds: {} });
+  }, [searching]);
+  return useMemo(() => {
+    const inSearch = (s: FoldsIn) => searching && s.area;
+    // In a search every area starts open, whatever it keeps.
+    const open = (s: FoldsIn) => ({ ...s, byDefault: false });
+    const folds = (s: FoldsIn) => (inSearch(s) ? searched : kept);
+    const setFolds = (sections: FoldsIn[], to: boolean) => {
+      const shown = sections.filter(inSearch).map(open);
+      if (shown.length)
+        useSearchFolds.setState({ folds: folded(searched, shown, to) });
+      const rest = sections.filter((s) => !inSearch(s));
+      if (rest.length) setKept(folded(kept, rest, to));
+    };
+    return { folds, setFolds };
+  }, [kept, setKept, searched, searching]);
+}
+
+/** Expand all and Collapse all, over every section the list shows. */
+export function FoldAll() {
+  const { setFolds } = useFolds();
+  const sections = useSections();
+  return (
+    <span className="flex">
+      <Tip tip="Expand all">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Expand all"
+          onClick={() => setFolds(sections, false)}
+        >
+          <ChevronsUpDown />
+        </Button>
+      </Tip>
+      <Tip tip="Collapse all">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Collapse all"
+          onClick={() => setFolds(sections, true)}
+        >
+          <ChevronsDownUp />
+        </Button>
+      </Tip>
+    </span>
+  );
 }
 
 /** The rows of `shown`, in the list's terms. */
