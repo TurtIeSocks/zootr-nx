@@ -3,7 +3,7 @@
 //! run's pick, else the one played longest. The newest isn't it: a new
 //! file autosaves into a slot of its own, as a game started by mistake.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use ounce_formats::Save;
@@ -79,15 +79,21 @@ impl Runs {
         Ok(())
     }
 
-    /// The save run `id`'s progress reads ([`shown`]), with its slot and
-    /// its stamp ([`crate::save_editor::stamp`]). None before its first
-    /// save.
-    pub fn shown_save(&self, config: &Config, id: &str) -> Result<Option<(u8, u64, Save)>> {
+    /// The slot file run `id`'s progress and trackers read ([`shown`]),
+    /// with its slot. None before its first save.
+    pub fn shown_file(&self, config: &Config, id: &str) -> Result<Option<(u8, PathBuf)>> {
         let dir = self.save_now(config, id)?;
-        let Some(slot) = shown(&slots_in(&dir), self.get(id)?.slot) else {
+        let shown = shown(&slots_in(&dir), self.get(id)?.slot);
+        Ok(shown.map(|slot| (slot, savefile::slot_file(&dir, slot))))
+    }
+
+    /// The save run `id`'s progress reads ([`Runs::shown_file`]), with its
+    /// slot and its stamp ([`crate::save_editor::stamp`]). None before its
+    /// first save.
+    pub fn shown_save(&self, config: &Config, id: &str) -> Result<Option<(u8, u64, Save)>> {
+        let Some((slot, path)) = self.shown_file(config, id)? else {
             return Ok(None);
         };
-        let path = savefile::slot_file(&dir, slot);
         let stamp = crate::save_editor::stamp(&path)?;
         Ok(Some((slot, stamp, savefile::load(&path)?)))
     }

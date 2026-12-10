@@ -17,21 +17,25 @@ pub(crate) struct Tracked {
     pub(crate) seed: Option<u32>,
     /// It's the one playing, so the live game is ahead of its save.
     pub(crate) playing: bool,
-    /// Where its save is now ([`Runs::save_now`]).
-    save: PathBuf,
+    /// The slot file its progress shows ([`Runs::shown_file`]): the one
+    /// picked, else the one played longest. None before its first save.
+    shown: Option<PathBuf>,
 }
 
 impl Tracked {
-    /// Its last save, with its stamp. None before the first.
+    /// The save its progress shows, with its stamp. None before the first.
     pub(crate) fn last_save(&self) -> anyhow::Result<Option<(u64, Save)>> {
-        zootr::save_editor::last(&self.save)
+        let Some(path) = &self.shown else {
+            return Ok(None);
+        };
+        let stamp = zootr::save_editor::stamp(path)?;
+        Ok(Some((stamp, zootr::savefile::load(path)?)))
     }
 
-    /// When its last save was written, which a tracker built from it is
-    /// kept under.
+    /// When that save was written, which a tracker built from it is kept
+    /// under: picking another slot reads another file, so another stamp.
     pub(crate) fn save_stamp(&self) -> Option<u64> {
-        let newest = zootr::savefile::newest(&self.save).ok()??;
-        zootr::save_editor::stamp(&newest).ok()
+        zootr::save_editor::stamp(self.shown.as_ref()?).ok()
     }
 }
 
@@ -66,7 +70,7 @@ fn tracked_in(
     Ok(Some(Tracked {
         seed: runs.get(&id)?.seed_id(),
         playing: runs.playing(config, history, &id, &running)?,
-        save: runs.save_now(config, &id)?,
+        shown: runs.shown_file(config, &id)?.map(|(_, path)| path),
         run: id,
     }))
 }
@@ -83,7 +87,7 @@ pub(crate) fn playing() -> anyhow::Result<Option<(String, Option<u32>)>> {
 #[cfg(test)]
 mod tests {
     use zootr::generate::Extras;
-    use zootr::playthroughs::{Kind, stamp_of};
+    use zootr::playthroughs::{Kind, PLAY_TIME, stamp_of};
 
     use super::*;
 
@@ -150,6 +154,30 @@ mod tests {
         let (stamp, save) = shown.last_save().unwrap().unwrap();
         assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
         assert_eq!(shown.save_stamp(), Some(stamp));
+    }
+
+    #[test]
+    fn a_run_not_playing_reads_the_slot_its_progress_shows() {
+        let dir = scratch::dir("zootr-app-tracked-slot");
+        let config = config(&dir);
+        let (history, seed) = history();
+        let (mut runs, a, _) = runs(&dir, &config, seed);
+        let own = runs.save_dir(runs.get(&a).unwrap());
+        // Slot 3 played longest, slot 0 is a fresh file written after it.
+        for (n, secs) in [(3, 7000), (0, 100)] {
+            let slot = zootr::savefile::slot_file(&own, n);
+            std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
+            std::fs::write(&slot, Save::fixture(&[(0, 2), (PLAY_TIME, secs)])).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let read = |runs: &Runs| {
+            let shown = tracked_in(runs, &config, &history, Some(&a), |_| false);
+            let (_, save) = shown.unwrap().unwrap().last_save().unwrap().unwrap();
+            save.scalar(save.get(PLAY_TIME).unwrap())
+        };
+        assert_eq!(read(&runs), Some(7000));
+        runs.get_mut(&a).unwrap().slot = Some(0);
+        assert_eq!(read(&runs), Some(100));
     }
 
     #[test]
