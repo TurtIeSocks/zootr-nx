@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { REPORT_FORMS, reportUrl } from "@/checks/report";
+import { row } from "@/checks/fixture";
+import { checkNote, REPORT_FORMS, reportUrl } from "@/checks/report";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
 
@@ -76,4 +77,32 @@ test("every form the app opens exists, with the fields it fills", () => {
     expect(yml, kind).toContain("id: version");
     expect(yml, kind).toContain("id: page");
   }
+});
+
+test("a check behind a boss not beaten yet names the boss and where it is", () => {
+  const status = { needs: { items: ["Beat_FakeBoss"] } };
+  const bowling = row("1", "Market", "Bombchu Bowling", { status });
+  const steps = [
+    {
+      from: null,
+      to: "Market",
+      words: "Enter Market",
+      met: true,
+      items: [],
+      reach: true,
+    },
+    {
+      from: null,
+      to: null,
+      words: "Beat King Dodongo (Dodongo's Cavern)",
+      met: false,
+      items: ["Beat_FakeBoss"],
+      reach: false,
+    },
+  ];
+  const note = checkNote(bowling, { steps, ages: [] });
+  expect(note).toContain("Status: Needs 1");
+  expect(note).toContain(
+    "Way: Enter Market; The check: Beat King Dodongo (Dodongo's Cavern) (lacking)",
+  );
 });

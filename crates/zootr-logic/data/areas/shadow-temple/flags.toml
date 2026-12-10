@@ -8,7 +8,7 @@ era = "adult"
 item = "beat:bongo-bongo"
 needs = "kill-bongo-bongo"
 
-# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.
 
 [[source]]
@@ -16,4 +16,4 @@ name = "Shadow Medallion"
 place = "bongo-bongo-room"
 era = "adult"
 item = "item:shadow-medallion"
-needs = "always"
+needs = "beat:bongo-bongo"

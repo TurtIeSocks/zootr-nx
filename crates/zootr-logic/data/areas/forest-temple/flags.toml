@@ -8,7 +8,7 @@ era = "adult"
 item = "beat:phantom-ganon"
 needs = "kill-phantom-ganon"
 
-# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.
 
 [[source]]
@@ -16,4 +16,4 @@ name = "Forest Medallion"
 place = "phantom-ganon-room"
 era = "adult"
 item = "item:forest-medallion"
-needs = "always"
+needs = "beat:phantom-ganon"

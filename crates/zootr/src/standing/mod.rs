@@ -11,7 +11,8 @@ use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
-use crate::logic::{Fewest, World};
+use crate::logic::{Fewest, Source, World};
+use crate::rules::vocab;
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
@@ -19,7 +20,9 @@ use crate::world::Era;
 use ounce_formats::Romfs;
 
 mod details;
+mod events;
 pub use details::Details;
+use events::{Event, event_areas, raw};
 
 /// A check's standing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -64,10 +67,18 @@ pub struct Standing {
     /// Each item actor the rules name, and the save value that says Link
     /// holds it.
     keys: Vec<(String, u32)>,
-    /// The save's last value for each of `keys`.
+    /// Each event and boss defeat, and the save value that says it's done.
+    events: Vec<Event>,
+    /// The save's last value for each of `keys` and `events`.
     values: HashMap<u32, u32>,
-    /// What Link holds, with every event and flag he reaches by it.
+    /// What Link holds, with every event the save says he has done and
+    /// every flag he reaches by it.
     have: Have,
+    /// [`Self::have`] with every event he could go and do as well: the
+    /// ways a check's details route along.
+    open: Have,
+    /// The places Link reaches with [`Self::open`], by index.
+    open_seen: Vec<bool>,
     reached: HashSet<u64>,
     /// The places Link reaches with what he holds, by index.
     seen: Vec<bool>,
@@ -102,9 +113,13 @@ impl Standing {
         Self::new(world, words, gd)
     }
 
-    fn new(world: World, words: Words, gd: &GameData) -> Result<Self> {
+    fn new(world: World, mut words: Words, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
+        words.place_events(event_areas(&world, &words));
+        // An event's own save value says it's done ([`Event`]), never an
+        // item's.
         let keys = (world.items().into_iter())
+            .filter(|a| vocab::word_of(a).is_none())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
         let mut all = Have::default();
@@ -115,6 +130,9 @@ impl Standing {
         let areas = world.places.iter().map(|(p, _)| words.area(p)).collect();
         Ok(Self {
             seen: world.seen(&Have::default()),
+            open_seen: world.seen(&Have::default()),
+            open: Have::default(),
+            events: Event::all(gd)?,
             areas,
             fewest: Fewest::new(&world),
             world,
@@ -134,9 +152,15 @@ impl Standing {
     /// Reads what Link holds from a save, `value` giving a save value by
     /// hash (`inventory::in_save`).
     pub fn load(&mut self, value: impl Fn(u32) -> Option<u32>) {
-        self.values = (self.keys.iter())
-            .filter_map(|(_, k)| Some((*k, value(*k)?)))
+        self.values = (self.watched())
+            .filter_map(|k| Some((k, value(k)?)))
             .collect();
+    }
+
+    /// Every save value it reads: each item's and each event's.
+    fn watched(&self) -> impl Iterator<Item = u32> + '_ {
+        let items = self.keys.iter().map(|(_, k)| *k);
+        items.chain(self.events.iter().map(|e| e.key))
     }
 
     /// The save's last value at `hash`, of those [`Standing::load`] read.
@@ -145,16 +169,23 @@ impl Standing {
     }
 
     /// Takes one change the watcher saw. True when it's something Link
-    /// holds that changed.
+    /// holds or an event's save value that changed.
     pub fn change(&mut self, c: &Change) -> bool {
-        if !self.keys.iter().any(|(_, k)| *k == c.hash) {
+        if !self.watched().any(|k| k == c.hash) {
             return false;
         }
-        let Some(value) = c.value() else {
+        let Some(value) = raw(c) else {
             return false;
         };
-        let value = value.max(0) as u32;
         self.values.insert(c.hash, value) != Some(value)
+    }
+
+    /// The items of the events the save says Link hasn't done yet.
+    fn undone(&self) -> HashSet<String> {
+        (self.events.iter())
+            .filter(|e| !e.by(self.values.get(&e.key).copied()))
+            .map(|e| e.item.clone())
+            .collect()
     }
 
     /// Asks logic again for what Link holds now: the start's items, what
@@ -166,14 +197,25 @@ impl Standing {
         spots: &[Spot],
         checked: &BTreeSet<u64>,
     ) -> Vec<(u64, CheckStatus)> {
-        // Play's own have adds every event and flag reached on the way.
-        let have = self.have(start, spots, checked);
-        let play = self.world.play(&have, &HashMap::new());
-        self.first = (self.world.firsts(&have, &play.reached).into_iter())
+        // Play's own have adds every flag reached on the way, and each
+        // event the save says is done. An event not done yet is held back
+        // even where Link could go and do it: it's still to do.
+        let undone = self.undone();
+        let keep = |s: &Source| !undone.contains(&s.item);
+        let mut have = self.have(start, spots, checked);
+        for e in self.events.iter().filter(|e| !undone.contains(&e.item)) {
+            have.items.entry(e.item.clone()).or_insert(1);
+        }
+        let from = [self.world.start()];
+        let play = (self.world).play_in(&from, &|_| true, &keep, &have, &HashMap::new());
+        let firsts = self.world.firsts_in(&have, &play.reached, &keep);
+        self.first = (firsts.into_iter())
             .map(|(h, era)| (h, Age::of(era)))
             .collect();
         (self.have, self.reached) = (play.have, play.reached);
         self.seen = self.world.seen(&self.have);
+        self.open = self.world.play(&self.have, &HashMap::new()).have;
+        self.open_seen = self.world.seen(&self.open);
         self.left = (spots.iter().filter(|s| s.impossible))
             .map(|s| s.hash)
             .collect();
@@ -183,7 +225,8 @@ impl Standing {
         for spot in spots.iter().filter(open) {
             *pool.entry(&spot.item).or_default() += 1;
         }
-        self.needs = self.fewest.count(&self.world, &self.have, &pool);
+        let withheld = |s: &Source| undone.contains(&s.item);
+        self.needs = (self.fewest).count_in(&self.world, &self.have, &pool, &withheld);
         let mut changed = vec![];
         for spot in spots {
             let status = self.status(spot.hash, checked.contains(&spot.hash));
@@ -219,6 +262,7 @@ impl Standing {
     }
 
     /// Where the check `hash` stands as of the last [`Standing::update`].
+    /// A check behind an event the save says isn't done yet needs it.
     pub fn status(&self, hash: u64, checked: bool) -> CheckStatus {
         if checked {
             CheckStatus::Done
@@ -254,6 +298,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::settings::Settings;
+    use ounce_formats::murmur3;
 
     /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
     pub(super) const MIDO: u64 = 4555665598794293658;
@@ -342,6 +387,89 @@ mod tests {
         };
         s.update(&[], &[left], &BTreeSet::new());
         assert_eq!(s.status(CHILD_ROCK, false), CheckStatus::Unknown);
+    }
+
+    /// Market Bombchu Bowling's first prize, the Bombchus: open once the
+    /// Goron's Ruby quest is complete, after King Dodongo's blue warp.
+    const BOWLING: u64 = 9935389509796719985;
+
+    /// Settings dealing the NPC gifts, the bowling prizes among them.
+    fn gifts() -> Settings {
+        Settings::from([(crate::settings::NPC_GIFTS.into(), true.into())])
+    }
+
+    /// The Goron's Ruby quest's saved step.
+    fn ruby_quest() -> u32 {
+        let key = vocab::done_key(
+            "beat:king-dodongo",
+            vocab::done()
+                .find(|(w, _)| *w == "beat:king-dodongo")
+                .unwrap()
+                .1,
+        );
+        murmur3(key.unwrap().as_bytes())
+    }
+
+    /// The live watcher's change of the Goron's Ruby quest to `step`.
+    fn ruby_step(step: &str) -> Change {
+        Change {
+            hash: ruby_quest(),
+            name: String::new(),
+            label: None,
+            kind: "Enum".into(),
+            change: format!("BossBattle -> {step}"),
+        }
+    }
+
+    #[test]
+    fn a_check_behind_a_boss_not_beaten_yet_needs_the_boss_until_the_quest_completes() {
+        let Some(mut s) = standing(&gifts(), &[]) else {
+            return;
+        };
+        // Every item: King Dodongo is Link's to beat, but he hasn't yet.
+        holding_all_but(&mut s, "");
+        let king = vocab::id("beat:king-dodongo").unwrap();
+        assert_eq!(needs(&s, BOWLING), Some(vec![king.clone()]));
+        let details = s.details(BOWLING);
+        let rule = details.steps.last().expect("the check's own rule");
+        assert!(!rule.met, "{rule:?}");
+        assert!(
+            rule.words.contains("Beat King Dodongo (Dodongo's Cavern)"),
+            "{}",
+            rule.words
+        );
+        // Killed, not warped out: the alley's still shut.
+        assert!(s.change(&ruby_step("EscapeDungeon")));
+        s.update(&[], &[], &BTreeSet::new());
+        assert_eq!(needs(&s, BOWLING), Some(vec![king]));
+        // The scene after the blue warp completes the quest.
+        assert!(s.change(&ruby_step("Complete")));
+        assert!(!s.change(&ruby_step("Complete")), "no change twice");
+        s.update(&[], &[], &BTreeSet::new());
+        assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
+        assert!(s.details(BOWLING).steps.iter().all(|step| step.met));
+    }
+
+    #[test]
+    fn a_save_with_the_quest_complete_opens_the_check_behind_its_boss() {
+        let Some(mut s) = standing(&gifts(), &[]) else {
+            return;
+        };
+        let all: HashSet<u32> = s.keys.iter().map(|(_, k)| *k).collect();
+        let saved = |step: &'static str| {
+            let all = all.clone();
+            move |k: u32| match k == ruby_quest() {
+                true => Some(murmur3(step.as_bytes())),
+                false => all.contains(&k).then_some(9),
+            }
+        };
+        s.load(saved("Complete"));
+        s.update(&[], &[], &BTreeSet::new());
+        assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
+        s.load(saved("DungeonStart"));
+        s.update(&[], &[], &BTreeSet::new());
+        let king = vocab::id("beat:king-dodongo").unwrap();
+        assert_eq!(needs(&s, BOWLING), Some(vec![king]));
     }
 
     #[test]

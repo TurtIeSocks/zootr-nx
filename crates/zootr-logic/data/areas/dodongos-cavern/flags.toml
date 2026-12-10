@@ -8,7 +8,7 @@ era = "child"
 item = "beat:king-dodongo"
 needs = "kill-king-dodongo"
 
-# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.
 
 [[source]]
@@ -16,4 +16,4 @@ name = "Goron Ruby"
 place = "king-dodongo-room"
 era = "child"
 item = "item:goron-ruby"
-needs = "always"
+needs = "beat:king-dodongo"

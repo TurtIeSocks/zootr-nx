@@ -7,7 +7,7 @@ era = "adult"
 item = "item:master-sword"
 needs = "always"
 
-# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.
 
 [[source]]

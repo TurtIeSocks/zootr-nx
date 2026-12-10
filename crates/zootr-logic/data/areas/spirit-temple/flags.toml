@@ -8,7 +8,7 @@ era = "adult"
 item = "beat:twinrova"
 needs = "kill-koume-kotake and kill-twinrova"
 
-# Spiritual Stones and medallions. Boss doors are in each dungeon's
+# Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.
 
 [[source]]
@@ -16,4 +16,4 @@ name = "Spirit Medallion"
 place = "twinrova-room"
 era = "adult"
 item = "item:spirit-medallion"
-needs = "always"
+needs = "beat:twinrova"

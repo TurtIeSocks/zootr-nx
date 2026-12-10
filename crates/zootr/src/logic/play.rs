@@ -108,8 +108,19 @@ impl World {
     /// are all in that era loses the check. Starts with `start`, nothing
     /// at the checks.
     pub fn firsts(&self, start: &Have, reached: &HashSet<u64>) -> HashMap<u64, Era> {
+        self.firsts_in(start, reached, &|_| true)
+    }
+
+    /// [`World::firsts`], taking only the sources `sources` keeps.
+    pub fn firsts_in(
+        &self,
+        start: &Have,
+        reached: &HashSet<u64>,
+        sources: &dyn Fn(&Source) -> bool,
+    ) -> HashMap<u64, Era> {
         let without = |era: Era| {
-            let keep = |s: &Source| !s.places.iter().all(|&p| self.places[p].1 == era);
+            let keep =
+                |s: &Source| sources(s) && !s.places.iter().all(|&p| self.places[p].1 == era);
             let play = self.play_in(&[self.start()], &|_| true, &keep, start, &HashMap::new());
             play.reached
         };
@@ -532,5 +543,42 @@ mod tests {
         assert_eq!(open(&five), [4, 5, 6, 7, 8]);
         let all: Vec<&str> = every.into_iter().chain(["event:prelude-scene"]).collect();
         assert_eq!(open(&all), [1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+
+    /// A Spiritual Stone or a dungeon medallion waits for its boss: its
+    /// room's door asks nothing, so walking in mustn't give it (#1391).
+    /// The Light Medallion is Rauru's, with no boss.
+    #[test]
+    fn each_dungeon_reward_waits_for_its_boss() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let world = super::super::tests::world(&romfs, &[]);
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let beat = crate::rules::vocab::id("beat:gohma").unwrap();
+        let beat = beat.trim_end_matches(crate::known::field::GOHMA.get());
+        let mut have = have;
+        have.items.retain(|i, _| !i.starts_with(beat));
+        let kept = |s: &Source| !s.item.starts_with(beat);
+        let from = [world.start()];
+        let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+        use crate::known::item::*;
+        let rewards = [
+            STONE_FOREST,
+            STONE_FIRE,
+            STONE_WATER,
+            MEDAL_FOREST,
+            MEDAL_FIRE,
+        ];
+        let rewards = rewards
+            .iter()
+            .chain(&[MEDAL_WATER, MEDAL_SHADOW, MEDAL_SPIRIT]);
+        let held: Vec<&str> = (rewards.map(|r| r.get()))
+            .filter(|r| play.have.items.contains_key(*r))
+            .collect();
+        assert_eq!(held, Vec::<&str>::new(), "given with no boss beaten");
     }
 }

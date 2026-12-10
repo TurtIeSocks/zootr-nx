@@ -124,7 +124,7 @@ test("pins take the Checks tab's status colours", async () => {
   const colour = (name: string) =>
     screen.getByRole("button", { name }).getAttribute("class");
   expect(colour("Near, Available")).toContain("text-info-ink");
-  expect(colour("Far, Needs 1 item")).toContain("text-danger");
+  expect(colour("Far, Needs 1")).toContain("text-danger");
 });
 
 /** Opens the map's settings. */

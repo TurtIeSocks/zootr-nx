@@ -447,7 +447,7 @@ test("with no seed, it points to Play", async () => {
   expect(useRoute.getState().tab).toBe("Play");
 });
 
-test("each check reads Available or Needs N items, never Unavailable", async () => {
+test("each check reads Available or Needs N, never Unavailable", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
     row("2", "Kokiri Forest", "Locked", { status: twoAway }),
@@ -457,7 +457,7 @@ test("each check reads Available or Needs N items, never Unavailable", async () 
   ];
   await show();
   await screen.findByText("Kokiri Forest");
-  for (const name of ["Available", "Needs 2 items", "Needs 1 item", "Done"])
+  for (const name of ["Available", "Needs 2", "Needs 1", "Done"])
     expect(screen.getByLabelText(name)).toBeTruthy();
   for (const gone of ["Unavailable", "Never available"])
     expect(screen.queryByLabelText(gone)).toBeNull();
@@ -485,7 +485,7 @@ test("a Needs check's detail counts the items it needs", async () => {
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Locked" }));
   const detail = await screen.findByLabelText("Check detail");
-  expect(detail.textContent).toContain("Needs 2 items");
+  expect(detail.textContent).toContain("Needs 2");
   expect(detail.textContent).not.toContain("To find");
   expect(detail.textContent).not.toMatch(/Unavailable|Never available/);
 });
@@ -702,7 +702,7 @@ test("the detail says what a check takes, and a click shows what it holds and wh
     expect(detail.textContent).toContain("Needs: beat-deku-scrub"),
   );
   expect(detail.textContent).toContain("Age: child");
-  expect(detail.textContent).toContain("Needs 1 item");
+  expect(detail.textContent).toContain("Needs 1");
   const holds = within(detail).getByRole("button", {
     name: "Show what it holds",
   });

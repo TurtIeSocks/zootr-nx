@@ -209,9 +209,7 @@ test("dev mode ignores the filter and the reveal setting", async () => {
   await screen.findByRole("button", { name: "Fake Field" });
   await field();
   expect(screen.getByRole("button", { name: "Near, Available" })).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Far, Needs 1 item" }),
-  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Far, Needs 1" })).toBeTruthy();
   act(() => useUi.setPath("mapDev", false));
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
