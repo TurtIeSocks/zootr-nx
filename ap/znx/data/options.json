@@ -934,6 +934,20 @@
     "label": "One Big Poe for Both"
   },
   {
+    "default": false,
+    "description": "Every room's chests both hold the key",
+    "id": "chest-game-sure-win",
+    "kind": "toggle",
+    "label": "Sure Win at the Treasure Chest Game"
+  },
+  {
+    "default": false,
+    "description": "Talon's game ends at the first super cucco found",
+    "id": "talon-one-cucco",
+    "kind": "toggle",
+    "label": "One Super Cucco"
+  },
+  {
     "default": "off",
     "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",

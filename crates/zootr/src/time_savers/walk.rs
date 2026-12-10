@@ -1,6 +1,7 @@
 //! A first pass through a flow, for the tests: from an entry point, each
 //! GameData question answered from the Bools and Ints the pass has set so
-//! far, every other question by its first case unless told otherwise.
+//! far (an Int's branch takes the case of its value), every other
+//! question by its first case unless told otherwise.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -174,6 +175,10 @@ impl<'a> Walk<'a> {
                 Ordering::Equal => 1,
                 Ordering::Greater => 2,
             });
+        }
+        if query == flow::EVENT_QUERY_GAME_DATA_INT_BRANCH.get() {
+            let held = self.ints.get(name?).copied().unwrap_or_default();
+            return u32::try_from(held).ok();
         }
         (self.answers.iter())
             .find(|(q, _)| *q == query)

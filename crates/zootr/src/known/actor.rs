@@ -283,6 +283,7 @@ pub const OBJ_LIFT_ROCK_C_01: &Name = &n!(0x4aca1d4612fe9661);
 pub const OBJ_LON_LON_RANCH_MOVABLE_BOX_A_01: &Name = &n!(0x84fde6361d9154a5);
 pub const OBJ_MAGIC_JAR_LARGE: &Name = &n!(0xc81eb8102dab81f3);
 pub const OBJ_MAGIC_JAR_SMALL: &Name = &n!(0x960f099fc9a09b6b);
+pub const OBJ_MINI_GAME_SMALL_KEY: &Name = &n!(0x33780577e873647d);
 pub const OBJ_MOVABLE_BOX_A_01: &Name = &n!(0x13cdfa76d3968112);
 pub const OBJ_MOVABLE_BOX_A_04: &Name = &n!(0x13cdf776d3967bf9);
 pub const OBJ_MOVABLE_BOX_A_05: &Name = &n!(0x13cdf676d3967a46);

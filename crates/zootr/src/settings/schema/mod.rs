@@ -661,6 +661,18 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "The first Big Poe sold gives both rewards",
         ),
         toggle(
+            CHEST_GAME_SURE_WIN,
+            place::TIME_SAVERS,
+            "Sure Win at the Treasure Chest Game",
+            "Every room's chests both hold the key",
+        ),
+        toggle(
+            TALON_ONE_CUCCO,
+            place::TIME_SAVERS,
+            "One Super Cucco",
+            "Talon's game ends at the first super cucco found",
+        ),
+        toggle(
             BUNNY_HOOD,
             place::GAMEPLAY,
             "Bunny Hood Speed",

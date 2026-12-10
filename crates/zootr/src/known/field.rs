@@ -178,6 +178,7 @@ pub const DROP_TABLE_OBJ_MAGIC_JAR_SMALL: &Name = &n!(0xdb9d68cecddd0f53);
 pub const DROP_TABLE_RANGE_WEAPON_01: &Name = &n!(0x2d5c5da2e46d2244);
 pub const DROP_TABLE_RANGE_WEAPON_02: &Name = &n!(0x2d5c60a2e46d275d);
 pub const DROP_TABLE_RESOURCE_LIST: &Name = &n!(0x9c3eb70c7a32fd1c);
+pub const DROP_VIEW_ACTOR: &Name = &n!(0x4b68b49d5d5a55aa);
 pub const DST_GAME_DATA_NAME: &Name = &n!(0x966032b5b31ead35);
 pub const DUNGEON_BOSS_COMMON_PARAM: &Name = &n!(0x3b59240c13ebf862);
 pub const DUNGEON_PARAM: &Name = &n!(0xcccc148a8b0e19ba);

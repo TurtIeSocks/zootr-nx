@@ -6,10 +6,10 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_ONE_CUCCO, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus, CHESTS, DOOR_OF_TIME,
-    DoorOfTime, EARLY_GRANNY, FAST_FISHING, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE,
-    PROGRESSIVE, QUIET_NAVI, SCRUBS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings,
-    choice_id,
+    ANJU_ONE_CUCCO, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus, CHEST_GAME_SURE_WIN,
+    CHESTS, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, FAST_FISHING, FISHING_ANY_SIZE,
+    MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, SCRUBS, SKIP_ALL, SKIP_ARRIVALS,
+    SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -80,6 +80,8 @@ pub fn randomizer() -> Settings {
         BOWLING_ALL_PRIZES,
         MEMORY_GAME_ONE_ROUND,
         ONE_BIG_POE,
+        CHEST_GAME_SURE_WIN,
+        TALON_ONE_CUCCO,
     ]);
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
