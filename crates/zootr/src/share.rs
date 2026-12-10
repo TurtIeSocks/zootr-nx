@@ -18,7 +18,11 @@ const MAX_JSON: usize = 1 << 20;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Shared {
-    pub seed: u64,
+    /// The seed, or none for a code that shares only the settings:
+    /// whoever reads it draws a new one. Codes from before it could be
+    /// left out always have one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
     pub settings: Settings,
     #[serde(default, skip_serializing_if = "Extras::is_empty")]
     pub extras: Extras,
@@ -43,6 +47,16 @@ pub fn is_code(text: &str) -> bool {
 /// on both, and the receiver's own target picks theirs. It leaves the
 /// colors and music out too: the receiver uses their own.
 pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
+    pack(Some(seed), settings, extras)
+}
+
+/// The code for settings alone: it names no seed, so whoever pastes it
+/// draws a new one. Built as [`encode`] builds one.
+pub fn encode_settings(settings: &Settings, extras: &Extras) -> String {
+    pack(None, settings, extras)
+}
+
+fn pack(seed: Option<u64>, settings: &Settings, extras: &Extras) -> String {
     let shared = Shared {
         seed,
         settings: settings.clone(),
@@ -146,8 +160,29 @@ mod tests {
         let back = decode(&format!("  {code}\n")).unwrap();
         assert_eq!(
             (back.seed, back.settings, back.extras),
-            (u64::MAX, settings, extras)
+            (Some(u64::MAX), settings, extras)
         );
+    }
+
+    #[test]
+    fn a_code_can_leave_the_seed_out() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let extras = Extras {
+            give: vec![item::HOOKSHOT.to_string()],
+            ..Default::default()
+        };
+        let code = encode_settings(&settings, &extras);
+        assert!(code.starts_with("ZR2-") && is_code(&code));
+        let back = decode(&code).unwrap();
+        assert_eq!(
+            (back.seed, back.settings, back.extras),
+            (None, settings.clone(), extras.clone())
+        );
+        assert_eq!(
+            decode(&encode(0, &settings, &extras)).unwrap().seed,
+            Some(0)
+        );
+        assert_ne!(code, encode(0, &settings, &extras));
     }
 
     #[test]
@@ -165,7 +200,7 @@ mod tests {
         assert_eq!(code, encode(7, &Settings::new(), &without));
         assert_eq!(decode(&code).unwrap().extras, without);
         let old = Shared {
-            seed: 7,
+            seed: Some(7),
             settings: Settings::new(),
             extras,
             settings_version: SettingsVersion::SHUFFLED,

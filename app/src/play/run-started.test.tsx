@@ -209,7 +209,7 @@ test("Reroll asks once, in its dialog, then rerolls the run", async () => {
   expect(within(dialog).getByText(/save and tracker are wiped/)).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Reroll" }));
   await waitFor(() =>
-    expect(reroll).toHaveBeenCalledWith("fake-run", expect.anything()),
+    expect(reroll).toHaveBeenCalledWith("fake-run", null, expect.anything()),
   );
 });
 

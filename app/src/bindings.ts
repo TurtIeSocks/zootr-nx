@@ -28,7 +28,8 @@ export const commands = {
 	/**
 	 *  Generate a seed with the current settings and test setup, and install
 	 *  it when `install`, else only add it to History. A blank seed is random.
-	 *  A share code brings its own settings and extras.
+	 *  A share code brings its own settings and extras, and its seed unless
+	 *  it names none.
 	 */
 	generate: (seed: string | null, install: boolean, steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("generate", { seed, install, steps })),
 	/**  Reads a share code's settings and extras without generating a seed. */
@@ -192,16 +193,19 @@ export const commands = {
 	runSaveDraft: (id: string, draft: Draft) => typedError<null, string>(__TAURI_INVOKE("run_save_draft", { id, draft })),
 	/**
 	 *  Generates a run's seed from its draft and installs it onto its target,
-	 *  in place of the seed it had. A blank seed draws one. Refused once the
+	 *  in place of the seed it had. A blank seed draws one, a number is the
+	 *  seed, and a share code brings its seed (a new one when it names none),
+	 *  its settings and its plando, which the draft takes. Refused once the
 	 *  run has started.
 	 */
 	runGenerate: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_generate", { id, seed, steps })),
 	/**
-	 *  Rerolls a run: a new seed from the same draft, then, once it's built,
-	 *  its save moves to `save-wiped`. A failed build leaves the run as it
+	 *  Changes a run's seed, started or not: a new one from the same draft, or
+	 *  `seed` (a number, or a share code as [`run_generate`] reads it). Once
+	 *  it's built, the save is wiped. A failed build leaves the run as it
 	 *  was.
 	 */
-	runReroll: (id: string, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, steps })),
+	runReroll: (id: string, seed: string | null, steps: Channel<StepEvent>) => typedError<Playthrough, string>(__TAURI_INVOKE("run_reroll", { id, seed, steps })),
 	/**
 	 *  Installs a run's seed onto its target again in its draft's colors and
 	 *  audio. A target holding it in those already is left as it is.
@@ -2308,6 +2312,8 @@ export type Shaped = {
 
 /**  What a share code builds with, read without building it. */
 export type SharedBuild = {
+	/**  Its seed, as text: none when it shares only the settings. */
+	seed: string | null,
 	settings: { [key in string]: Value },
 	/**  How many checks its plando pins. */
 	pins: number,

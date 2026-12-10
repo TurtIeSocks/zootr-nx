@@ -133,7 +133,9 @@ pub(crate) async fn run_save_draft(id: String, draft: Draft) -> Res<()> {
 }
 
 /// Generates a run's seed from its draft and installs it onto its target,
-/// in place of the seed it had. A blank seed draws one. Refused once the
+/// in place of the seed it had. A blank seed draws one, a number is the
+/// seed, and a share code brings its seed (a new one when it names none),
+/// its settings and its plando, which the draft takes. Refused once the
 /// run has started.
 #[tauri::command]
 #[specta::specta]
@@ -143,21 +145,32 @@ pub(crate) async fn run_generate(
     seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, Some(seed.as_deref()), steps)))
-        .await
+    blocking(move || {
+        app_log::for_run(&id, || {
+            next_seed(&app, &id, Next::Generate, seed.as_deref(), steps)
+        })
+    })
+    .await
 }
 
-/// Rerolls a run: a new seed from the same draft, then, once it's built,
-/// its save moves to `save-wiped`. A failed build leaves the run as it
+/// Changes a run's seed, started or not: a new one from the same draft, or
+/// `seed` (a number, or a share code as [`run_generate`] reads it). Once
+/// it's built, the save is wiped. A failed build leaves the run as it
 /// was.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn run_reroll(
     app: AppHandle,
     id: String,
+    seed: Option<String>,
     steps: Channel<StepEvent>,
 ) -> Res<Playthrough> {
-    blocking(move || app_log::for_run(&id, || next_seed(&app, &id, None, steps))).await
+    blocking(move || {
+        app_log::for_run(&id, || {
+            next_seed(&app, &id, Next::Reroll, seed.as_deref(), steps)
+        })
+    })
+    .await
 }
 
 /// Installs a run's seed onto its target again in its draft's colors and
@@ -329,6 +342,7 @@ fn restyle(
         seed,
         settings,
         extras,
+        ..
     } = build;
     let generating = app.state::<Generating>();
     let built = generating.build(
@@ -355,27 +369,39 @@ fn restyle(
     done
 }
 
-/// Builds run `id`'s next seed and installs it onto its target, then
-/// points the run at it: a generate from `seed`, or a reroll without one,
-/// which wipes the save only once the seed is built.
+/// How run `id`'s next seed comes.
+#[derive(Clone, Copy)]
+enum Next {
+    /// A first seed, or a new one for a run that hasn't started.
+    Generate,
+    /// A change of seed, which wipes the save once the seed is built.
+    Reroll,
+}
+
+/// Builds run `id`'s next seed (`seed`: a number, a share code, or blank
+/// to draw) and installs it onto its target, then points the run at it.
+/// A reroll wipes the save only once the seed is built.
 fn next_seed(
     app: &AppHandle,
     id: &str,
-    seed: Option<Option<&str>>,
+    how: Next,
+    seed: Option<&str>,
     steps: Channel<StepEvent>,
 ) -> anyhow::Result<Playthrough> {
     let config = Config::load()?;
     let (build, target, logs) = read(|runs| {
-        let build = match seed {
-            Some(seed) => runs.to_generate(&config, id, seed)?,
-            None => runs.to_reroll(&config, id)?,
+        let build = match how {
+            Next::Generate => runs.to_generate(&config, id, seed)?,
+            Next::Reroll => runs.to_reroll(&config, id, seed)?,
         };
         Ok((build, runs.get(id)?.target.clone(), runs.logs(id)?))
     })?;
+    let adopted = build.clone();
     let Build {
         seed: number,
         settings,
         extras,
+        ..
     } = build;
     let generating = app.state::<Generating>();
     let built = generating.build(
@@ -392,10 +418,11 @@ fn next_seed(
         let summary = History::record(settings, extras, Label::default(), report, true)?;
         edit(|runs| {
             edit_history(|history| {
-                match seed {
-                    Some(_) => runs.generated(id, summary.id, history)?,
-                    None => runs.rerolled(&config, id, summary.id, history)?,
+                match how {
+                    Next::Generate => runs.generated(id, summary.id, history)?,
+                    Next::Reroll => runs.rerolled(&config, id, summary.id, history)?,
                 }
+                runs.adopt(id, &adopted)?;
                 runs.save()
             })
             .map_err(|e| anyhow!(e))?;

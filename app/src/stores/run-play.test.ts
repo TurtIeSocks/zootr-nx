@@ -68,7 +68,27 @@ test("rerolling asks for a new seed of the same draft", async () => {
     .spyOn(commands, "runReroll")
     .mockResolvedValue({ status: "ok", data: made });
   expect(await rerollRun(run.id)).toBe(true);
-  expect(reroll).toHaveBeenCalledWith(run.id, expect.anything());
+  expect(reroll).toHaveBeenCalledWith(run.id, null, expect.anything());
+});
+
+test("changing the seed passes a number or a share string, and a string's settings are read back", async () => {
+  backend();
+  const reroll = vi
+    .spyOn(commands, "runReroll")
+    .mockResolvedValue({ status: "ok", data: made });
+  const draft = vi
+    .spyOn(commands, "runDraft")
+    .mockResolvedValue({ status: "ok", data: {} as never });
+  await rerollRun(run.id, "77");
+  expect(reroll).toHaveBeenLastCalledWith(run.id, "77", expect.anything());
+  expect(draft).not.toHaveBeenCalled();
+  await rerollRun(run.id, "ZR2-FAKE");
+  expect(reroll).toHaveBeenLastCalledWith(
+    run.id,
+    "ZR2-FAKE",
+    expect.anything(),
+  );
+  expect(draft).toHaveBeenCalledWith(run.id);
 });
 
 test("launching words its toast as starting, and says nothing once done", async () => {

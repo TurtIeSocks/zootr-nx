@@ -15,11 +15,14 @@ use crate::settings::Settings;
 pub(super) const WIPED: &str = "save-wiped";
 
 /// What a run's seed builds with.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Build {
     pub seed: u64,
     pub settings: Settings,
     pub extras: Extras,
+    /// The settings and plando came from a share code, not the run's
+    /// draft: [`Runs::adopt`] puts them in the draft once it's built.
+    pub shared: bool,
 }
 
 impl Runs {
@@ -35,18 +38,22 @@ impl Runs {
         self.build(config, run, seed)
     }
 
-    /// What a reroll of run `id` builds with: a new seed from the same
-    /// draft. Changes nothing: the save is wiped only once that seed is
-    /// built ([`Runs::rerolled`]). Refused as [`Runs::rerolled`] is.
-    pub fn to_reroll(&self, config: &Config, id: &str) -> Result<Build> {
+    /// What a reroll of run `id` builds with: a new seed, or `seed` (a
+    /// number or a share code, as [`Runs::to_generate`] reads it), from
+    /// the same draft. Changes nothing: the save is wiped only once that
+    /// seed is built ([`Runs::rerolled`]). Refused as [`Runs::rerolled`]
+    /// is.
+    pub fn to_reroll(&self, config: &Config, id: &str, seed: Option<&str>) -> Result<Build> {
         let run = self.get(id)?;
         rerolls(config, run)?;
-        self.build(config, run, None)
+        self.build(config, run, seed)
     }
 
     /// What `run`'s next seed builds with: its draft, for its target's
-    /// game version. A blank `seed` draws one. An Archipelago run's seed
-    /// and settings are its file's.
+    /// game version. A blank `seed` draws one. A share code brings its
+    /// seed, if it names one, its settings and its plando; the draft's
+    /// mods and tab stay. An Archipelago run's seed and settings are its
+    /// file's.
     fn build(&self, config: &Config, run: &Playthrough, seed: Option<&str>) -> Result<Build> {
         let target = find(config, &run.target)?;
         let draft = &run.draft;
@@ -54,8 +61,23 @@ impl Runs {
             release: target.release,
             ..draft.extras()
         };
+        let mut shared = false;
         let (seed, settings, extras) = match &run.kind {
-            Kind::Standard => (number(seed)?, draft.settings.clone(), extras),
+            Kind::Standard => match seed.map(str::trim).filter(|s| crate::share::is_code(s)) {
+                Some(code) => {
+                    let code = crate::share::decode(code)?;
+                    shared = true;
+                    let extras = Extras {
+                        release: extras.release,
+                        overlays: extras.overlays,
+                        no_randomizer_tab: extras.no_randomizer_tab,
+                        ..code.extras
+                    };
+                    let seed = code.seed.unwrap_or_else(crate::generate::time_seed);
+                    (seed, code.settings, extras)
+                }
+                None => (number(seed)?, draft.settings.clone(), extras),
+            },
             Kind::Ap { file } => {
                 ensure!(
                     !file.as_os_str().is_empty(),
@@ -83,7 +105,21 @@ impl Runs {
             seed,
             settings,
             extras,
+            shared,
         })
+    }
+
+    /// Puts what a share code built with in run `id`'s draft, so the run's
+    /// settings read as its seed's. A build from the draft changes
+    /// nothing. Done once the seed is built, which a started run's
+    /// [`Runs::save_draft`] wouldn't take.
+    pub fn adopt(&mut self, id: &str, build: &Build) -> Result<()> {
+        if build.shared {
+            let run = self.get_mut(id)?;
+            run.draft.settings = build.settings.clone();
+            run.draft.place = build.extras.place.clone();
+        }
+        Ok(())
     }
 
     /// Points run `id` at its new seed, History entry `seed`, and forgets
@@ -146,6 +182,7 @@ impl Runs {
             seed,
             settings: entry.settings.clone(),
             extras,
+            shared: false,
         };
         Ok((entry.id, build))
     }
@@ -198,13 +235,10 @@ fn gone(dir: &Path) -> Result<()> {
     }
 }
 
-/// `text` as a seed number, a new one when blank. A share code gives its
-/// seed: a run builds with its own draft, so the app puts the code's
-/// settings in it first.
+/// `text` as a seed number, a new one when blank.
 fn number(text: Option<&str>) -> Result<u64> {
     match text.map(str::trim) {
         None | Some("") => Ok(crate::generate::time_seed()),
-        Some(s) if crate::share::is_code(s) => Ok(crate::share::decode(s)?.seed),
         Some(s) => s.parse().map_err(|_| anyhow!("A seed is a whole number")),
     }
 }
@@ -259,6 +293,62 @@ mod tests {
     }
 
     #[test]
+    fn a_share_code_builds_with_its_seed_settings_and_plando_and_the_drafts_mods() {
+        let dir = scratch::dir("zootr-runs-share");
+        let config = config(None);
+        let mut runs = Runs::empty(&dir);
+        let id = (runs.create(&config, "FakeTarget", "", "", Kind::Standard))
+            .unwrap()
+            .id
+            .clone();
+        let draft = Draft {
+            settings: Settings::from([("chests".into(), false.into())]),
+            no_randomizer_tab: true,
+            ..Default::default()
+        };
+        runs.save_draft(&id, draft.clone()).unwrap();
+        let shared = Settings::from([("chests".into(), true.into())]);
+        let extras = Extras {
+            place: [(7, "FakeItem".to_string())].into(),
+            ..Default::default()
+        };
+        let code = crate::share::encode(31, &shared, &extras);
+        let build = runs.to_generate(&config, &id, Some(&code)).unwrap();
+        assert_eq!((build.seed, &build.settings), (31, &shared));
+        assert_eq!(build.extras.place, extras.place, "its plando");
+        assert!(build.extras.no_randomizer_tab, "this machine's tab");
+        assert_eq!(build.extras.release, Some(Release::V111), "its target's");
+        assert!(build.shared);
+        let build = runs.to_generate(&config, &id, Some("31")).unwrap();
+        assert_eq!((build.seed, &build.settings), (31, &draft.settings));
+        assert!(!build.shared, "a number keeps the draft");
+        let code = crate::share::encode_settings(&shared, &Default::default());
+        let build = runs.to_generate(&config, &id, Some(&code)).unwrap();
+        assert_eq!(&build.settings, &shared, "a code with no seed");
+        assert!(build.shared);
+        let drawn = runs.to_generate(&config, &id, Some(&code)).unwrap().seed;
+        assert!(drawn > 0, "a new seed is drawn");
+        runs.adopt(&id, &build).unwrap();
+        let run = runs.get(&id).unwrap();
+        assert_eq!(run.draft.settings, shared, "the run's draft follows");
+        assert!(run.draft.no_randomizer_tab, "and keeps its other parts");
+    }
+
+    #[test]
+    fn a_reroll_takes_a_number_a_share_code_or_draws() {
+        let dir = scratch::dir("zootr-runs-reroll-seed");
+        let (config, runs, _history, id) = started(&dir);
+        assert_eq!(runs.to_reroll(&config, &id, Some(" 9 ")).unwrap().seed, 9);
+        let shared = Settings::from([("chests".into(), true.into())]);
+        let code = crate::share::encode(12, &shared, &Default::default());
+        let build = runs.to_reroll(&config, &id, Some(&code)).unwrap();
+        assert_eq!((build.seed, &build.settings), (12, &shared));
+        assert!(runs.to_reroll(&config, &id, Some("nine")).is_err());
+        assert!(runs.to_reroll(&config, &id, None).unwrap().seed > 0);
+        assert!(runs.get(&id).unwrap().started.is_some(), "changes nothing");
+    }
+
+    #[test]
     fn a_new_seed_replaces_the_runs_last_unless_another_run_has_it() {
         let dir = scratch::dir("zootr-runs-generated");
         let config = config(None);
@@ -302,7 +392,7 @@ mod tests {
         history: &mut History,
         built: Result<u32>,
     ) -> Result<()> {
-        runs.to_reroll(config, id)?;
+        runs.to_reroll(config, id, None)?;
         runs.rerolled(config, id, built?, history)
     }
 
@@ -377,7 +467,7 @@ mod tests {
             file: "/fake/seed.apznx".into(),
         };
         slot(&save, "third");
-        assert!(runs.to_reroll(&config, &id).is_err());
+        assert!(runs.to_reroll(&config, &id, None).is_err());
         let four = entry(&mut history, 4);
         assert!(runs.rerolled(&config, &id, four, &mut history).is_err());
         assert_eq!(read(&save).unwrap(), "third", "an Archipelago run's stays");
@@ -388,7 +478,7 @@ mod tests {
         let dir = scratch::dir("zootr-runs-reroll-fails");
         let (config, mut runs, mut history, id) = started(&dir);
         let before = runs.get(&id).unwrap().clone();
-        let built = runs.to_reroll(&config, &id).unwrap();
+        let built = runs.to_reroll(&config, &id, None).unwrap();
         assert_eq!(
             built.settings, before.draft.settings,
             "a started run builds"

@@ -22,7 +22,8 @@ use crate::{Res, archipelago, blocking, items, romfs, text};
 
 /// Generate a seed with the current settings and test setup, and install
 /// it when `install`, else only add it to History. A blank seed is random.
-/// A share code brings its own settings and extras.
+/// A share code brings its own settings and extras, and its seed unless
+/// it names none.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn generate(
@@ -38,7 +39,8 @@ pub(crate) async fn generate(
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
-                (shared.seed, shared.settings, shared.extras)
+                let seed = shared.seed.unwrap_or_else(generate::time_seed);
+                (seed, shared.settings, shared.extras)
             }
             None | Some("") => (generate::time_seed(), config.draft.settings, extras),
             Some(s) => (
@@ -61,6 +63,8 @@ pub(crate) async fn generate(
 /// What a share code builds with, read without building it.
 #[derive(Serialize, Type)]
 pub(crate) struct SharedBuild {
+    /// Its seed, as text: none when it shares only the settings.
+    seed: Option<String>,
     settings: Settings,
     /// How many checks its plando pins.
     pins: usize,
@@ -73,6 +77,7 @@ pub(crate) struct SharedBuild {
 pub(crate) fn share_settings(code: String) -> Res<SharedBuild> {
     let shared = share::decode(&code).map_err(text)?;
     Ok(SharedBuild {
+        seed: shared.seed.map(|seed| seed.to_string()),
         pins: shared.extras.place.len(),
         test: zootr::config::TestSetup::from_extras(&shared.extras),
         settings: shared.settings,

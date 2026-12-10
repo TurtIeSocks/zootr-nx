@@ -62,6 +62,16 @@ export function loadDraft(id: string): Promise<FullDraft> {
   return read;
 }
 
+/** Reads run `id`'s draft again and keeps it: for a seed built from a
+ * share string, which put its settings in the run. A failed read leaves
+ * what was kept. */
+export async function refreshDraft(id: string) {
+  const read = await commands.runDraft(id);
+  if (read.status !== "ok") return;
+  const draft = fullDraft(read.data);
+  useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+}
+
 /** Drops what is kept of run `id`'s draft, so the next read asks again. */
 export const forgetDraft = (id: string) =>
   useRunDrafts.setState((s) => {
