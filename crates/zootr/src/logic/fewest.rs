@@ -1,5 +1,5 @@
 //! The fewest items Link must still find to get each check, from what he
-//! holds: the Checks tab's "Needs N items".
+//! holds: the Checks tab's "Needs N".
 //!
 //! Each place, source and check carries the smallest item set found so
 //! far that gets Link there, the start's empty. Crossing an edge, or
@@ -118,10 +118,28 @@ impl Fewest {
         have: &Have,
         pool: &HashMap<&str, u32>,
     ) -> HashMap<u64, Vec<String>> {
+        self.count_in(world, have, pool, &|_| false)
+    }
+
+    /// [`Fewest::count`], each source `withheld` picks counted as one
+    /// thing more to do: the item it gives, as if Link had to find it.
+    /// The tracker holds back an event Link can reach but hasn't done, so
+    /// a check behind it needs that event.
+    pub fn count_in(
+        &self,
+        world: &World,
+        have: &Have,
+        pool: &HashMap<&str, u32>,
+        withheld: &dyn Fn(&Source) -> bool,
+    ) -> HashMap<u64, Vec<String>> {
+        let actor = |s: &Source| self.names.iter().position(|n| *n == s.item);
         let mut run = Run {
             fewest: self,
             held: self.held(have),
             pool: self.pool(pool),
+            withheld: (world.sources.iter())
+                .map(|s| actor(s).filter(|_| withheld(s)).map(|a| a as u16))
+                .collect(),
             flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
             places: vec![None; world.places.len()],
             sources: vec![None; world.sources.len()],
@@ -197,6 +215,9 @@ struct Run<'a> {
     held: Vec<u32>,
     /// Copies there are to find, by actor.
     pool: Vec<u32>,
+    /// By source, the actor it gives when it's held back: reaching it
+    /// still leaves that actor to find.
+    withheld: Vec<Option<u16>>,
     flags: HashSet<u32>,
     places: Vec<Option<Set>>,
     sources: Vec<Option<Set>>,
@@ -238,9 +259,12 @@ impl Run<'_> {
                     let Some(base) = &self.places[p] else {
                         continue;
                     };
-                    let Some(set) = self.cost(&f.sources[i], era, base) else {
+                    let Some(mut set) = self.cost(&f.sources[i], era, base) else {
                         continue;
                     };
+                    if let Some(a) = self.withheld[i] {
+                        set = merge(&set, &vec![(a, 1)]);
+                    }
                     if smaller(&set, &self.sources[i]) {
                         self.sources[i] = Some(set);
                         changed = true;
@@ -440,6 +464,29 @@ mod tests {
             [E],
             "a copy in the pool to find"
         );
+    }
+
+    /// An event Link reaches but hasn't done: the tracker holds its source
+    /// back, and a check behind it needs the event, plus the way there.
+    #[test]
+    fn a_withheld_source_counts_as_its_item_to_find() {
+        let world = hill(
+            item(A),
+            vec![at(1, 0, item(E)), at(2, 0, Need::Always)],
+            vec![source(1, E, Gives::Item, Need::Always)],
+        );
+        let fewest = Fewest::new(&world);
+        let pool = HashMap::new();
+        let mut held = Have::default();
+        held.add(A);
+        let n = fewest.count_in(&world, &held, &pool, &|s| s.item == E);
+        assert_eq!(n[&1], [E], "the event, the way there held");
+        assert_eq!(n[&2], Vec::<String>::new());
+        let mut n = fewest.count_in(&world, &Have::default(), &pool, &|s| s.item == E);
+        n.values_mut().for_each(|v| v.sort());
+        assert_eq!(n[&1], [A, E]);
+        let done = fewest.count_in(&world, &held, &pool, &|_| false);
+        assert_eq!(done.get(&1), None, "reached: nothing to count");
     }
 
     #[test]

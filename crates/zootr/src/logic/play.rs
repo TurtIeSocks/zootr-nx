@@ -108,8 +108,19 @@ impl World {
     /// are all in that era loses the check. Starts with `start`, nothing
     /// at the checks.
     pub fn firsts(&self, start: &Have, reached: &HashSet<u64>) -> HashMap<u64, Era> {
+        self.firsts_in(start, reached, &|_| true)
+    }
+
+    /// [`World::firsts`], taking only the sources `sources` keeps.
+    pub fn firsts_in(
+        &self,
+        start: &Have,
+        reached: &HashSet<u64>,
+        sources: &dyn Fn(&Source) -> bool,
+    ) -> HashMap<u64, Era> {
         let without = |era: Era| {
-            let keep = |s: &Source| !s.places.iter().all(|&p| self.places[p].1 == era);
+            let keep =
+                |s: &Source| sources(s) && !s.places.iter().all(|&p| self.places[p].1 == era);
             let play = self.play_in(&[self.start()], &|_| true, &keep, start, &HashMap::new());
             play.reached
         };
