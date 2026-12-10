@@ -177,7 +177,7 @@ pub fn place(
     let built = (|| {
         let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
         let write = |d: &Path| generate(&romfs, d, seed, &settings, &extras, &run);
-        let stamp = seed_key(&romfs, seed, &settings, &extras);
+        let stamp = seed_key(seed, &settings, &extras);
         out.write(&config.targets, release, &run, Some(&stamp), write)
     })();
     run.end(&built);

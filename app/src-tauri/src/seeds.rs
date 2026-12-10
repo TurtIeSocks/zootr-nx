@@ -154,7 +154,7 @@ fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> a
     let history = History::load()?;
     let (entry, report) = (history.get(id)?.clone(), history.report(id)?);
     let (seed, settings, extras) = (entry.brief.seed, entry.settings, entry.extras);
-    let place = Place::Reinstall;
+    let place = Place::Reinstall { test: false };
     let generating = app.state::<Generating>();
     let built = generating.build(steps, seed, &settings, &extras, Some(&report), place, None);
     // Loaded again: History may have changed during the build.

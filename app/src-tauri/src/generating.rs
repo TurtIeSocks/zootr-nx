@@ -26,8 +26,10 @@ pub(crate) enum Place {
     Nowhere,
     /// On the targets.
     Install,
-    /// On the targets, unless they hold this very seed already.
-    Reinstall,
+    /// On the targets, unless they hold an install of this very seed that
+    /// Continue keeps ([`generate::keeps`]): `test` for a test run's,
+    /// which keeps any build of its seed.
+    Reinstall { test: bool },
 }
 
 impl Generating {
@@ -83,9 +85,12 @@ impl Generating {
         let report = self.stoppable(&run, || {
             progress::caught(|| {
                 let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
-                let key = generate::seed_key(&romfs, seed, settings, extras);
-                if place == Place::Reinstall && generate::refresh(targets, release, &key, &run)? {
-                    return Ok(None);
+                let key = generate::seed_key(seed, settings, extras);
+                if let Place::Reinstall { test } = place {
+                    let stamp = generate::seed_stamp(seed, settings, extras);
+                    if generate::refresh(targets, release, &stamp, test, &run)? {
+                        return Ok(None);
+                    }
                 }
                 let write = |d: &std::path::Path| match frozen {
                     Some(report) => {

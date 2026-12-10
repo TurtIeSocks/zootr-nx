@@ -7,14 +7,12 @@ use std::sync::Mutex;
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::stamp::{Stamp, keeps};
 use crate::config::STAMP;
 use crate::config::Target;
 use crate::game::Release;
-use crate::generate::Extras;
 use crate::patch;
 use crate::progress::{self, Run, Step, Stopped, TookOff};
-use crate::settings::Settings;
-use ounce_formats::Romfs;
 use ounce_formats::copy_mod;
 
 /// Held while a seed is being installed, so two can't overlap.
@@ -93,7 +91,7 @@ pub fn install<T>(
 }
 
 /// [`install`], then each folder stamped with `stamp`, the seed's
-/// [`seed_key`], once every folder and settings line is written: see
+/// [`seed_key`](super::seed_key), once every folder and settings line is written: see
 /// [`refresh`].
 pub fn install_stamped<T>(
     targets: &[Target],
@@ -166,62 +164,29 @@ fn settings_lines(targets: &[Target], run: &Run) -> Result<()> {
     Ok(())
 }
 
-/// What tells one seed's mod from another's: the dump and build that
-/// write it, then [`seed_stamp`].
-pub fn seed_key(romfs: &Romfs, seed: u64, settings: &Settings, extras: &Extras) -> String {
-    let stamp = seed_stamp(seed, settings, extras);
-    format!("{}\n{stamp}", crate::per_dump::key(romfs))
+/// Whether every one of `taken`, the targets taking the seed, holds an
+/// install of the seed stamping `seed` that Continue keeps ([`keeps`]),
+/// `test` for a test run's: each one's install finished.
+fn current(taken: &[Target], seed: &str, test: bool) -> bool {
+    let kept = |t: &Target| keeps(Stamp::read(&t.mod_dir).as_ref(), seed, test);
+    !taken.is_empty() && taken.iter().all(kept)
 }
 
-/// The seed's part of the stamp in `mod_dir`, the dump and build left
-/// out: [`seed_stamp`] as the seed's install wrote it. None without one.
-pub fn stamped_seed(mod_dir: &Path) -> Option<String> {
-    let stamp = fs::read_to_string(mod_dir.join(STAMP)).ok()?;
-    // seed_key's dump part is two lines: the build, then the romfs folder.
-    stamp.splitn(3, '\n').nth(2).map(str::to_owned)
-}
-
-/// The seed's part of [`seed_key`]: its share string, then what the
-/// share code leaves out but the mod differs by. Its colors, audio and
-/// mods, so two runs of one seed in different looks don't share a stamp,
-/// and whether it leaves the tab out, which changes the patch.
-pub fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
-    let share = crate::share::encode(seed, settings, extras);
-    let looks = Extras {
-        colors: extras.colors.clone(),
-        audio: extras.audio.clone(),
-        overlays: extras.overlays.clone(),
-        ..Default::default()
-    };
-    let looks = match looks.is_empty() {
-        true => String::new(),
-        false => format!(
-            "\nlooks {}",
-            serde_json::to_string(&looks).expect("plain data")
-        ),
-    };
-    let tab = match extras.no_randomizer_tab {
-        true => "\nno-randomizer-tab",
-        false => "",
-    };
-    format!("{share}{looks}{tab}")
-}
-
-/// Whether every one of `taken`, the targets taking the seed, holds the
-/// stamp `key`: each one's install finished.
-fn current(taken: &[Target], key: &str) -> bool {
-    let stamped = |t: &Target| fs::read_to_string(t.mod_dir.join(STAMP)).is_ok_and(|s| s == key);
-    !taken.is_empty() && taken.iter().all(stamped)
-}
-
-/// When the targets taking `release` already hold the seed `key` stamps
-/// ([`install_stamped`]), write each settings line again and return true,
-/// with nothing rebuilt. Else false, nothing changed. Refuses like
+/// When the targets taking `release` already hold an install of the seed
+/// stamping `seed` ([`seed_stamp`](super::seed_stamp)) that Continue keeps ([`keeps`]),
+/// `test` for a test run's, write each settings line again and return
+/// true, with nothing rebuilt. Else false, nothing changed. Refuses like
 /// [`install`].
-pub fn refresh(targets: &[Target], release: Release, key: &str, run: &Run) -> Result<bool> {
+pub fn refresh(
+    targets: &[Target],
+    release: Release,
+    seed: &str,
+    test: bool,
+    run: &Run,
+) -> Result<bool> {
     let taken = &taking(targets, release)?;
     guarded(taken, || {
-        if !current(taken, key) {
+        if !current(taken, seed, test) {
             return Ok(false);
         }
         settings_lines(taken, run)?;
@@ -279,66 +244,6 @@ mod tests {
             progressive: crate::progressive::Lines::climbing(),
             ..Default::default()
         }
-    }
-
-    #[test]
-    fn a_seed_without_the_tab_has_its_own_stamp() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let settings = crate::settings::Settings::new();
-        let key = |no_randomizer_tab| {
-            let extras = Extras {
-                no_randomizer_tab,
-                ..Default::default()
-            };
-            seed_key(&romfs, 7, &settings, &extras)
-        };
-        assert_ne!(key(false), key(true), "a reinstall writes the other patch");
-        assert_eq!(
-            key(true),
-            key(false) + "\nno-randomizer-tab",
-            "one with it keeps its stamp"
-        );
-    }
-
-    #[test]
-    fn a_seed_in_other_colors_audio_or_mods_has_its_own_stamp() {
-        let settings = crate::settings::Settings::new();
-        let plain = Extras::default();
-        let stamp = |extras: &Extras| seed_stamp(7, &settings, extras);
-        let colors = Extras::default()
-            .styled(
-                crate::generate::Drafts {
-                    colors: [(
-                        "hair".to_string(),
-                        crate::colors::Pick::Mode(crate::colors::Mode::Random),
-                    )]
-                    .into(),
-                    ..Default::default()
-                },
-                7,
-            )
-            .unwrap();
-        let audio = Extras {
-            audio: [("FakeSlot".to_string(), "FakeTrack".to_string())].into(),
-            ..Default::default()
-        };
-        let mods = Extras {
-            overlays: vec!["/fake/mod".into()],
-            ..Default::default()
-        };
-        let stamps = [&plain, &colors, &audio, &mods].map(stamp);
-        for (i, a) in stamps.iter().enumerate() {
-            for b in &stamps[i + 1..] {
-                assert_ne!(a, b, "two looks, two stamps");
-            }
-        }
-        assert_eq!(
-            stamp(&plain),
-            crate::share::encode(7, &settings, &plain),
-            "a plain seed keeps its stamp"
-        );
     }
 
     #[test]
@@ -448,9 +353,10 @@ mod tests {
         let targets = [target("a"), target("b")];
         let (run, v111) = (Run::silent(), Release::V111);
         let write = |d: &Path| -> Result<()> { Ok(fs::create_dir_all(d.join("romfs"))?) };
-        let fresh = |key| refresh(&targets, v111, key, &run).unwrap();
+        let key = |seed: &str| format!("version {}\n{seed}", super::super::VERSION);
+        let fresh = |seed| refresh(&targets, v111, seed, false, &run).unwrap();
         assert!(!fresh("seed 1"), "nothing installed yet");
-        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        install_stamped(&targets, v111, &run, Some(&key("seed 1")), write).unwrap();
         fs::remove_file(dir.join("b.txt")).unwrap();
         assert!(
             fresh("seed 1") && dir.join("b.txt").is_file(),
@@ -458,17 +364,21 @@ mod tests {
         );
         assert!(!fresh("seed 2"));
         // A failed install changes nothing: the targets still hold seed 1.
-        let failed = install_stamped(&targets, v111, &run, Some("seed 2"), |_| -> Result<()> {
-            anyhow::bail!("no")
-        });
+        let failed = install_stamped(
+            &targets,
+            v111,
+            &run,
+            Some(&key("seed 2")),
+            |_| -> Result<()> { anyhow::bail!("no") },
+        );
         assert!(failed.is_err() && fresh("seed 1") && !fresh("seed 2"));
         // A folder missing its stamp isn't current.
         fs::remove_file(dir.join("b").join(STAMP)).unwrap();
         assert!(!fresh("seed 1"));
-        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        install_stamped(&targets, v111, &run, Some(&key("seed 1")), write).unwrap();
         install(&targets, v111, &run, write).unwrap();
         assert!(!fresh("seed 1"), "an unstamped seed replaced it");
-        install_stamped(&targets, v111, &run, Some("seed 1"), write).unwrap();
+        install_stamped(&targets, v111, &run, Some(&key("seed 1")), write).unwrap();
         uninstall(&targets).unwrap();
         assert!(!fresh("seed 1") && !dir.join("a").join(STAMP).exists());
     }

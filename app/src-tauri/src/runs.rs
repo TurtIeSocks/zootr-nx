@@ -284,14 +284,15 @@ pub(crate) fn check_loans(app: AppHandle) {
 
 /// Installs run `id`'s seed onto its target in its draft's colors and
 /// audio, built from its stored report with every placement pinned,
-/// unless the target holds it so already.
+/// unless the target holds an install of it Continue keeps: a test run
+/// keeps any build of its seed, any other run one this version or a newer
+/// one built.
 fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<()> {
-    let (entry, build, report, target, logs) = read(|runs| {
+    let (entry, build, report, run, logs) = read(|runs| {
         let history = History::load()?;
         let (entry, build) = runs.to_restyle(id, &history)?;
         let report = history.report(entry)?;
-        let target = runs.get(id)?.target.clone();
-        Ok((entry, build, report, target, runs.logs(id)?))
+        Ok((entry, build, report, runs.get(id)?.clone(), runs.logs(id)?))
     })?;
     let Build {
         seed,
@@ -305,8 +306,8 @@ fn restyle(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resu
         &settings,
         &extras,
         Some(&report),
-        Place::Reinstall,
-        Some((&target, &logs)),
+        Place::Reinstall { test: run.test },
+        Some((&run.target, &logs)),
     );
     let done = built.and_then(|_| {
         edit_history(|history| {
