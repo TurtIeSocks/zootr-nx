@@ -39,9 +39,17 @@ why = "gap 0.7 to 2.5 m, falling up to 4.7 m: within a running jump off the edge
 [[link]]
 from = "c"
 to = "f"
+needs = "smash and hover-jump"
+via = "walk"
+why = "confirmed: the wide path toward the summit is blocked by rocks that explosives or the hammer break, and a gap past Boulder 3 takes a jump or the Hover Boots; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
+guess = true
+
+[[link]]
+from = "c"
+to = "i"
 needs = "smash"
 via = "walk"
-why = "confirmed: the wide path toward the summit is blocked by rocks that explosives or the hammer break; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
+why = "confirmed: Boulder 1 stands on the 1.05 m ledge up from the lower trail; once it breaks Link climbs to the ledge Boulder 3 stands on, which the navmesh only reaches from above"
 guess = true
 
 [[link]]
