@@ -249,6 +249,32 @@ mod tests {
         assert!(map.steps[0].reach && map.steps[0].met, "{map:?}");
     }
 
+    /// Death Mountain Trail's bean patch Gold Skulltula, behind the bomb
+    /// flower's boulder by Dodongo's Cavern.
+    const DMT_BEAN_GS: u64 = 17425319789138387506;
+
+    /// Dodongo's Cavern's way out lands by the bean patch: a door Link
+    /// doesn't reach yet must not hide the boulder on the way he walks.
+    #[test]
+    fn a_way_past_a_boulder_beats_a_door_link_cant_reach() {
+        let gate = Settings::from([
+            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::presets::KAKARIKO_GATE.into(), true.into()),
+            (crate::settings::SKULLTULAS.into(), true.into()),
+        ]);
+        let Some(mut s) = standing(&gate, &[]) else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let gs = s.details(DMT_BEAN_GS);
+        assert!(
+            gs.steps
+                .iter()
+                .any(|s| !s.met && s.words.contains("bomb-flower")),
+            "{gs:?}"
+        );
+    }
+
     #[test]
     fn a_check_in_the_spawns_area_has_no_door_to_enter() {
         let Some(mut s) = colossus_and_fountain() else {

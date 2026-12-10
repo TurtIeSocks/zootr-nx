@@ -10,6 +10,11 @@ use super::*;
 /// A step Link can't pass yet weighs this many he can.
 const LACKING: u32 = 1000;
 
+/// A way in Link doesn't reach yet weighs this many steps he can: more
+/// than any way from one he does, whose steps then say what he lacks
+/// (Dodongo's Cavern's way out lands past the trail's boulder).
+const UNREACHED: u32 = LACKING * LACKING;
+
 impl World {
     /// The way to the check `hash` for Link holding `have`: its location's
     /// index and the edges to it in order. The way with the fewest steps
@@ -22,8 +27,8 @@ impl World {
     /// [`World::way`] inside the places `inside` keeps (the check's area),
     /// from each of its ways in: the places an edge from outside it or a
     /// warp lands at, and the start when it's inside. A way in Link
-    /// doesn't reach (`seen`) weighs as a step he can't pass yet. Only
-    /// edges with both ends inside count, so no warp is ever a step.
+    /// doesn't reach (`seen`) weighs more than any way from one he does.
+    /// Only edges with both ends inside count, so no warp is ever a step.
     pub fn way_in(
         &self,
         have: &Have,
@@ -39,7 +44,7 @@ impl World {
         doors.sort_unstable();
         doors.dedup();
         let from: Vec<(usize, u32)> = (doors.into_iter())
-            .map(|p| (p, if seen[p] { 0 } else { LACKING }))
+            .map(|p| (p, if seen[p] { 0 } else { UNREACHED }))
             .collect();
         let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
         self.search(have, hash, &from, &within)
@@ -198,6 +203,18 @@ mod tests {
             world.way_in(&Have::default(), 1, &area, &[true; 4]),
             Some((0, vec![])),
             "the shortcut's door, once he reaches it"
+        );
+    }
+
+    #[test]
+    fn a_way_link_lacks_an_item_for_beats_a_door_he_doesnt_reach() {
+        let mut world = world();
+        world.edges[2].need = item(A);
+        let seen = [true, true, true, false];
+        assert_eq!(
+            world.way_in(&Have::default(), 1, &area, &seen),
+            Some((0, vec![2])),
+            "the step that says what he lacks, not the door past it"
         );
     }
 
