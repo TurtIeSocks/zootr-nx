@@ -59,12 +59,11 @@ const STATUS_LABELS: Record<
   unknown: undefined,
 };
 
-/** The status's name: "Available", "Needs 2 items", "Done", or none for
- * unknown. */
+/** The status's name: "Available", "Needs 2", "Done", or none for
+ * unknown. A Needs counts items and events not done yet together. */
 export function statusLabel(status: CheckStatus) {
   if (typeof status === "string") return STATUS_LABELS[status];
-  const n = status.needs.items.length;
-  return `Needs ${n} item${n === 1 ? "" : "s"}`;
+  return `Needs ${status.needs.items.length}`;
 }
 
 /** In logic now: Link can get it with what he holds. */
