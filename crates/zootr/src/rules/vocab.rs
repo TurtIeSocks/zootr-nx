@@ -7,7 +7,7 @@
 //! Words are lowercase and hyphenated, as a player would say them. A place
 //! keeps its era suffix, so the graph has the nodes the game's data does.
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use super::Expr;
 use super::item::{BEAT, EVENT, ITEM_PREFIXES, held};
@@ -154,6 +154,80 @@ pub const IMPLIES: &[(&str, &Name, &str)] = &[
     ("beat:bongo-bongo", flow::SAGE_OF_SHADOW, "Complete"),
     ("beat:twinrova", flow::SAGE_OF_SPIRIT, "Complete"),
 ];
+
+/// How the save shows a `beat:` or `event:` word done. The tracker reads
+/// it, so a check behind an event Link hasn't done yet isn't shown
+/// available. The word is the boss or the event wherever it happens, so a
+/// boss fought behind another dungeon's door reads the same.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Done {
+    /// The quest at this step or past it.
+    Step(&'static Name, &'static str),
+    /// The word's own [`EVENTS`] name is a saved Bool, set once done.
+    Bool,
+    /// The word's own [`EVENTS`] name is a flow, done once it has played.
+    Played,
+}
+
+/// The [`Done`] rows [`IMPLIES`] doesn't hold. Each Spiritual Stone's
+/// quest reaches Complete in the scene after its boss's blue warp, not at
+/// the kill, and Complete is what the Bombchu Bowling Alley, the Bombchu
+/// Shop and the Door of Time read (#1391). They stay out of [`IMPLIES`],
+/// which derive reads.
+const DONE: &[(&str, Done)] = &[
+    (
+        "beat:gohma",
+        Done::Step(flow::GET_STONE_OF_FOREST, "Complete"),
+    ),
+    (
+        "beat:king-dodongo",
+        Done::Step(flow::GET_STONE_OF_FIRE, "Complete"),
+    ),
+    (
+        "beat:barinade",
+        Done::Step(flow::GET_STONE_OF_WATER, "Complete"),
+    ),
+    // What the valley reads since the seed points it at the clear event
+    // (`carpenters::valley`).
+    ("event:carpenters-freed", Done::Played),
+    ("event:field-note-07", Done::Bool),
+    ("event:field-note-11", Done::Bool),
+    ("event:prelude-scene", Done::Bool),
+];
+
+/// Each `beat:` and `event:` word's [`Done`]: [`IMPLIES`]'s rows, then
+/// [`DONE`]'s.
+pub fn done() -> impl Iterator<Item = (&'static str, Done)> {
+    let implied = IMPLIES
+        .iter()
+        .map(|&(w, quest, step)| (w, Done::Step(quest, step)));
+    implied.chain(DONE.iter().copied())
+}
+
+/// The save value that says `word`, a `beat:` or `event:` word, is done
+/// as `done` reads it: a quest's saved step, or a Bool.
+pub fn done_key(word: &str, done: Done) -> Result<String> {
+    let own = || {
+        let bare = word.strip_prefix("event:").unwrap_or(word);
+        find(EVENTS, bare).with_context(|| format!("{word} has no event name"))
+    };
+    Ok(match done {
+        Done::Step(quest, _) => format!("{}{}", crate::steps::SAVED, quest.get()),
+        Done::Bool => own()?.get().to_owned(),
+        Done::Played => crate::cutscenes::played_flag(own()?.get()),
+    })
+}
+
+/// The `beat:` or `event:` word an item id stands for: `beat:gohma` for
+/// `BEAT` and Gohma's name.
+pub fn word_of(id: &str) -> Option<String> {
+    let tables = [("beat", BEAT, BEATS), ("event", EVENT, EVENTS)];
+    tables.into_iter().find_map(|(kind, prefix, table)| {
+        let name = id.strip_prefix(prefix)?;
+        let (word, _) = table.iter().find(|(_, n)| n.get() == name)?;
+        Some(format!("{kind}:{word}"))
+    })
+}
 
 /// A place node. A word with no era is a dungeon or a boss room.
 pub const PLACES: &[(&str, &Name)] = &[
@@ -342,6 +416,46 @@ mod tests {
                     consts.insert(name.0),
                     "{kind} word `{word}` repeats a const"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn every_beat_and_event_says_how_the_save_shows_it_done() {
+        let words: BTreeSet<String> = (BEATS.iter().map(|(w, _)| format!("beat:{w}")))
+            .chain(EVENTS.iter().map(|(w, _)| format!("event:{w}")))
+            .collect();
+        let rows: Vec<&str> = done().map(|(w, _)| w).collect();
+        let listed: BTreeSet<String> = rows.iter().map(|w| (*w).to_owned()).collect();
+        assert_eq!(rows.len(), listed.len(), "a word twice");
+        assert_eq!(listed, words);
+        for w in &words {
+            assert_eq!(word_of(&id(w).unwrap()).as_deref(), Some(w.as_str()));
+        }
+    }
+
+    /// Each [`done`] row's save value is in the game's data: a saved Bool,
+    /// or a quest's saved step holding the row's step.
+    #[test]
+    fn every_done_row_reads_a_save_value_the_game_has() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        for (word, done) in done() {
+            let key = done_key(word, done).unwrap();
+            let hash = ounce_formats::murmur3(key.as_bytes());
+            match done {
+                Done::Step(_, step) => {
+                    let steps = gd.enum_values(&key).unwrap_or_default();
+                    assert!(
+                        steps.iter().any(|s| s == step),
+                        "{word}: {key} has no {step}"
+                    );
+                }
+                Done::Bool | Done::Played => {
+                    assert_eq!(gd.kind(hash), Some("Bool"), "{word}: {key}");
+                }
             }
         }
     }
