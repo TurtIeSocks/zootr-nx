@@ -3,6 +3,17 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.32.1] - 2026-12-10
+
+### Fixed
+
+- 3F logic hover-boots
+- Crate in HF needs swim
+- Checks near Forest in SFM need swim/minuet
+- A check's way prefers a door Link reaches
+- DMT's summit path needs hover-jump past Boulder 3
+- A boulder's item lies on the floor, not in its rock
+
 ## [0.32.0] - 2026-12-10
 
 ### Added
