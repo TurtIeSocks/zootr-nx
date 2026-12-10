@@ -199,15 +199,15 @@ async function menu(item: string) {
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 }
 
-test("Reroll asks once, in its dialog, then rerolls the run", async () => {
+test("Change seed warns a started run once, in its dialog, then changes the seed", async () => {
   const reroll = vi
     .spyOn(commands, "runReroll")
     .mockResolvedValue({ status: "error", error: "FakeStop" });
   showRun(run());
-  await menu("Reroll…");
-  const dialog = await screen.findByRole("dialog", { name: "Reroll" });
-  expect(within(dialog).getByText(/save and tracker are wiped/)).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Reroll" }));
+  await menu("Change seed…");
+  const dialog = await screen.findByRole("dialog", { name: "Change seed" });
+  expect(within(dialog).getByText(/This wipes the save/)).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Change seed" }));
   await waitFor(() =>
     expect(reroll).toHaveBeenCalledWith("fake-run", null, expect.anything()),
   );

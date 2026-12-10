@@ -1,0 +1,134 @@
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { commands, type RunRow } from "@/bindings";
+import { ChangeSeedDialog } from "@/playthroughs/change-seed-dialog";
+import { forgetProgress } from "@/playthroughs/progress";
+import { useConfig } from "@/stores/config";
+import { useSeeds } from "@/stores/seeds";
+import { runRow, summary } from "@/test/fixtures";
+
+beforeEach(() => mockIPC(() => {}));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  clearMocks();
+  forgetProgress();
+  useSeeds.setPath("status", { game: false, targets: [] });
+});
+
+const onClose = vi.fn();
+
+/** A run with a seed: started 3 h 12 m ago in play, or only generated. */
+const row = (state: "started" | "ready"): RunRow =>
+  runRow(
+    { seed: "4", started: state === "started" ? 1 : null },
+    { state, seed: summary({ id: 4 }) },
+  );
+
+function show(r: RunRow) {
+  vi.spyOn(commands, "runProgress").mockResolvedValue({
+    status: "ok",
+    data: { found: 214, total: 1709, rewards: 3, songs: 6, played: 11_520 },
+  });
+  vi.spyOn(commands, "runs").mockResolvedValue({ status: "ok", data: [] });
+  useConfig.setPath("schema", []);
+  render(<ChangeSeedDialog row={r} open onClose={onClose} />);
+}
+
+const spyReroll = () =>
+  vi
+    .spyOn(commands, "runReroll")
+    .mockResolvedValue({ status: "error", error: "FakeStop" });
+const change = () => screen.getByRole("button", { name: "Change seed" });
+
+test("a started run is warned first that the save is wiped, with its play time", async () => {
+  show(row("started"));
+  expect(
+    screen.getByText(
+      /This wipes the save\. A snapshot is kept and you can restore it/,
+    ),
+  ).toBeTruthy();
+  expect(await screen.findByText(/3 h 12 m/)).toBeTruthy();
+});
+
+test("an unstarted run isn't warned, and has no save to wipe", () => {
+  show(row("ready"));
+  expect(screen.queryByText(/This wipes the save/)).toBeNull();
+});
+
+test("a new random seed is the default, and asks for no seed", async () => {
+  const reroll = spyReroll();
+  show(row("ready"));
+  expect(
+    screen
+      .getByRole("radio", { name: /A new random seed/ })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
+  fireEvent.click(change());
+  await waitFor(() =>
+    expect(reroll).toHaveBeenCalledWith("fake-run", null, expect.anything()),
+  );
+  expect(onClose).toHaveBeenCalled();
+});
+
+test("a seed number is sent as typed, on a started run too", async () => {
+  const reroll = spyReroll();
+  show(row("started"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByRole("textbox", { name: /Share string/ }), {
+    target: { value: " 8675309 " },
+  });
+  fireEvent.click(change());
+  await waitFor(() =>
+    expect(reroll).toHaveBeenCalledWith(
+      "fake-run",
+      "8675309",
+      expect.anything(),
+    ),
+  );
+});
+
+test("a share string shows what it holds and is sent whole", async () => {
+  const reroll = spyReroll();
+  vi.spyOn(commands, "shareSettings").mockResolvedValue({
+    status: "ok",
+    data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+  });
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Share string/ }), {
+    target: { value: "ZR2-FAKE" },
+  });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  fireEvent.click(change());
+  await waitFor(() =>
+    expect(reroll).toHaveBeenCalledWith(
+      "fake-run",
+      "ZR2-FAKE",
+      expect.anything(),
+    ),
+  );
+});
+
+test("it waits while the run's game runs, and says to close it", () => {
+  act(() =>
+    useSeeds.setPath("status", {
+      game: false,
+      targets: [
+        { name: "FakeTarget", running: true, run: "fake-run" } as never,
+      ],
+    }),
+  );
+  show(row("started"));
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByText(/Close the game first/)).toBeTruthy();
+});

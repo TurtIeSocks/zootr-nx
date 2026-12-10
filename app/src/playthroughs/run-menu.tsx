@@ -12,12 +12,9 @@ import {
 import { call, message } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { FavoriteDialog } from "@/play/run-settings";
+import { ChangeSeedDialog } from "@/playthroughs/change-seed-dialog";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
-import {
-  DeleteDialog,
-  RerollDialog,
-  TargetDialog,
-} from "@/playthroughs/run-dialogs";
+import { DeleteDialog, TargetDialog } from "@/playthroughs/run-dialogs";
 import { reinstallRun } from "@/stores/run-play";
 
 /** Props for {@link RunMenu}. */
@@ -26,16 +23,16 @@ interface RunMenuProps {
   /** Where the button sits. */
   className?: string;
   /** Offers the whole menu, as the run's own page does: favorites, a new
-   * playthrough from it, its target, its save folder and Reroll. */
+   * playthrough from it, its target, its save folder and Change seed. */
   moves?: boolean;
 }
 
 /** The dialogs the menu opens. */
-type Dialog = "favorite" | "new" | "target" | "reroll" | "delete";
+type Dialog = "favorite" | "new" | "target" | "seed" | "delete";
 
 /** A run's menu. On its page: Save settings as favorite, New playthrough
  * with these, Change target (until it starts), Open save folder, then
- * Reroll once it has a seed. Delete everywhere. Each asks in a dialog of
+ * Change seed once it has a seed. Delete everywhere. Each asks in a dialog of
  * its own. */
 export function RunMenu({ row, className, moves = false }: RunMenuProps) {
   const [dialog, setDialog] = useState<Dialog>();
@@ -85,9 +82,9 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
               {seeded && (
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() => setDialog("reroll")}
+                  onSelect={() => setDialog("seed")}
                 >
-                  Reroll…
+                  Change seed…
                 </DropdownMenuItem>
               )}
             </>
@@ -109,7 +106,11 @@ export function RunMenu({ row, className, moves = false }: RunMenuProps) {
             from={row.run.id}
           />
           <TargetDialog row={row} open={dialog === "target"} onClose={close} />
-          <RerollDialog row={row} open={dialog === "reroll"} onClose={close} />
+          <ChangeSeedDialog
+            row={row}
+            open={dialog === "seed"}
+            onClose={close}
+          />
         </>
       )}
       <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
