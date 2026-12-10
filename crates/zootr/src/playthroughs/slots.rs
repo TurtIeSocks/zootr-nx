@@ -33,24 +33,53 @@ pub struct Slot {
 /// Every slot under the save folder `dir` holding a save, by number. A
 /// slot that can't be read is listed with no play time.
 pub fn slots_in(dir: &Path) -> Vec<Slot> {
+    (saved_in(dir).into_iter())
+        .map(|(slot, saved)| Slot {
+            slot,
+            label: format!("Slot {slot}"),
+            played: (std::fs::read(savefile::slot_file(dir, slot)).ok())
+                .and_then(|b| Save::parse(b).ok())
+                .and_then(|save| play_time(&save)),
+            saved,
+        })
+        .collect()
+}
+
+/// Each slot under `dir` holding a save, by number, with when it was
+/// saved in Unix seconds: the file times alone, no save read.
+fn saved_in(dir: &Path) -> Vec<(u8, u64)> {
     let numbers = savefile::slots(dir).unwrap_or_default();
     (numbers.into_iter())
         .map(|slot| {
-            let path = savefile::slot_file(dir, slot);
-            let played = (std::fs::read(&path).ok())
-                .and_then(|b| Save::parse(b).ok())
-                .and_then(|save| play_time(&save));
-            let saved = (std::fs::metadata(&path).and_then(|m| m.modified()).ok())
+            let modified =
+                std::fs::metadata(savefile::slot_file(dir, slot)).and_then(|m| m.modified());
+            let saved = (modified.ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |d| d.as_secs());
-            Slot {
-                slot,
-                label: format!("Slot {slot}"),
-                played,
-                saved,
-            }
+            (slot, saved)
         })
         .collect()
+}
+
+/// [`shown`] among the slots under `dir`, reading saves only when it must:
+/// the latest is found from file times, and play time settles only a tie.
+/// The tracker asks on every read, and parsing every slot cost more than
+/// the rest of finding the run.
+fn shown_in(dir: &Path, view: Option<u8>) -> Option<u8> {
+    let saved = saved_in(dir);
+    if let Some(view) = view
+        && saved.iter().any(|(slot, _)| *slot == view)
+    {
+        return Some(view);
+    }
+    let newest = saved.iter().map(|(_, at)| *at).max()?;
+    match saved.iter().filter(|(_, at)| *at == newest).count() {
+        1 => saved
+            .iter()
+            .find(|(_, at)| *at == newest)
+            .map(|(slot, _)| *slot),
+        _ => shown(&slots_in(dir), view),
+    }
 }
 
 /// The slot progress reads among `slots`: `view` while it holds a save,
@@ -83,7 +112,7 @@ impl Runs {
         view: Option<u8>,
     ) -> Result<Option<(u8, PathBuf)>> {
         let dir = self.save_now(config, id)?;
-        let shown = shown(&slots_in(&dir), view);
+        let shown = shown_in(&dir, view);
         Ok(shown.map(|slot| (slot, savefile::slot_file(&dir, slot))))
     }
 
@@ -143,6 +172,34 @@ pub(super) mod tests {
         assert_eq!(shown(&tie, None), Some(3), "the longer played of a tie");
         assert_eq!(shown(&[at(4, None, 900)], None), Some(4), "unreadable");
         assert_eq!(shown(&[], None), None);
+    }
+
+    #[test]
+    fn the_latest_from_file_times_matches_the_one_listed() {
+        let dir = scratch::dir("zootr-slots-times");
+        played(&dir, 5, 7_246);
+        std::thread::sleep(std::time::Duration::from_millis(1_100));
+        played(&dir, 2, 6_641);
+        assert_eq!(shown_in(&dir, None), shown(&slots_in(&dir), None));
+        assert_eq!(shown_in(&dir, None), Some(2), "the one written last");
+        assert_eq!(shown_in(&dir, Some(5)), Some(5));
+        assert_eq!(shown_in(&dir, Some(3)), Some(2), "an empty slot's view");
+        let tie = scratch::dir("zootr-slots-times-tie");
+        played(&tie, 1, 60);
+        played(&tie, 3, 90);
+        let same = |n| {
+            std::fs::File::options()
+                .write(true)
+                .open(savefile::slot_file(&tie, n))
+        };
+        let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+        same(1).unwrap().set_modified(at).unwrap();
+        same(3).unwrap().set_modified(at).unwrap();
+        assert_eq!(shown_in(&tie, None), Some(3), "play time settles a tie");
+        assert_eq!(
+            shown_in(&scratch::dir("zootr-slots-times-none"), None),
+            None
+        );
     }
 
     #[test]
