@@ -53,9 +53,9 @@ why = "gap 0.7 to 2.5 m, falling up to 4.7 m: within a running jump off the edge
 [[link]]
 from = "c"
 to = "f"
-needs = "smash"
+needs = "smash and hover-jump"
 via = "walk"
-why = "confirmed: the wide path toward the summit is blocked by rocks that explosives or the hammer break; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
+why = "confirmed: the wide path toward the summit is blocked by rocks that explosives or the hammer break, and a gap past Boulder 3 takes a jump or the Hover Boots; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
 guess = true
 
 [[link]]
@@ -78,6 +78,14 @@ to = "g"
 needs = "(hover-boots) and (bomb-flower)"
 via = "hover"
 why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "c"
+to = "j"
+needs = "smash"
+via = "walk"
+why = "confirmed: Boulder 1 stands on the 1.05 m ledge up from the lower trail; once it breaks Link climbs to the ledge Boulder 3 stands on, which the navmesh only reaches from above"
 guess = true
 
 [[link]]

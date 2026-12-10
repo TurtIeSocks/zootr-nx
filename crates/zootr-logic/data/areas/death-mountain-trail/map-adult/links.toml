@@ -16,15 +16,31 @@ evidence = [
     "both references: Archipelago's Kakariko to Death Mountain and Ship's Kakariko to the lower trail ask nothing past the gate",
 ]
 
-# Up past the rocks above the signposts to the falling-rocks path.
+# Up past the first rock above the signposts, to the ledge it shares
+# with Boulder 3: below the gap.
+[[link]]
+from = "-22.3,134.05,-1.3"
+to = "-14.774739,135.92448,-2.0885417"
+needs = "smash"
+via = "walk"
+why = "Boulder 1 stands on the 1.05 m ledge up from the lower trail; once it breaks Link climbs to the ledge Boulder 3 stands on, which the navmesh only reaches from above"
+guess = true
+evidence = [
+    "logic explain: from the lower trail at -22.3, 134.05, -1.3 the next floor up is in Broken Rock A 01 14984065111564053892's footprint, 1.05 m higher; Broken Rock A 01 399653387701256048 stands past it on the same ledge",
+    "playtest 2026-12-10, the maintainer: Boulders 1 and 3 lie below the gap; only Boulder 4 and what's above it need the jump",
+]
+
+# Up past the rocks above the signposts to the falling-rocks path, over
+# the gap before Boulder 4.
 [[link]]
 from = "-22.3,134.05,-1.3"
 to = "-17.9,143.51,-7.0"
-needs = "smash"
+needs = "smash and hover-jump"
 via = "walk"
-why = "the wide path toward the summit is blocked by rocks that explosives or the hammer break; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
+why = "the wide path toward the summit is blocked by rocks that explosives or the hammer break, and a gap past Boulder 3 takes a jump or the Hover Boots; the navmesh climbs it in ledges 1.05, 3.2 and 3.1 m high round them, and only goes down"
 guess = true
 evidence = [
+    "playtest 2026-12-10, the maintainer: a gap past Boulder 3 has to be crossed to reach Boulder 4 and everything above it, the cow grotto included",
     "logic explain: from the lower trail at -22.3, 134.05, -1.3 the next floor up is in Broken Rock A 01 14984065111564053892's footprint, 1.05 m higher; past it the terraces rise 3.2 m (-10.1, 137.0, -3.0 to -9.3, 140.2, -3.9) and 3.1 m (-16.6, 140.45, -6.4 to -17.9, 143.5, -7.0), with Broken Rock A 01 399653387701256048 and 3405298614843554622 on them",
     "guide (death-mountain.md:37-43): where the trail forks, the wide path toward the summit is blocked by rocks; with bombs or the bracelet's bomb flowers the summit path opens",
     "both references: Archipelago's Death Mountain to Death Mountain Summit asks can_blast_or_smash; Ship's lower to upper trail asks the same blast or smash",
