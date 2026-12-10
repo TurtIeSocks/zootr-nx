@@ -174,7 +174,9 @@ pub(super) fn edges(
             let alternative = (alternatives.contains_key(to_node))
                 .then(|| format!("{to_node}_Alternative"))
                 .filter(|alt| to_node != e.to || rooms.lands(alt, to_start));
-            let lands_here = to_node != e.to || rooms.lands(&e.to, to_start);
+            // A spot the map lacks lands no one through any door, not only
+            // the target's own: the child fountain's from the Ice Cavern.
+            let lands_here = rooms.lands(to_node, to_start);
             if !lands_here && alternative.is_none() {
                 continue;
             }
@@ -640,6 +642,37 @@ pub(super) mod tests {
         let child = lands_from(&world, well, Era::Child);
         let field_side = valley_landing(&vanilla, map::HYRULE_FIELD_CHILD, Era::Child);
         assert!(child.contains(&field_side), "child: {child:?}");
+    }
+
+    /// The Ice Cavern's way out lands at a spot only the adult's Zora's
+    /// Fountain has: led there, the Deku Tree's way out lands adult in the
+    /// fountain and child nowhere, as Jabu-Jabu's way out, whose own map
+    /// is the child fountain, already does. Every door lands an age at a
+    /// target alike, which the exported world relies on.
+    #[test]
+    fn the_ice_caverns_way_out_lands_child_nowhere_from_any_door() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        let ice = "ice-cavern>zora-fountain@zora-fountain-from-ice-cavern";
+        let (deku, jabu) = (map::INSIDE_THE_DEKU_TREE, map::INSIDE_JABU_JABU_BELLY);
+        let led = [
+            ("inside-the-deku-tree>kokiri-forest", ice),
+            ("inside-jabu-jabu-belly>zora-fountain", ice),
+        ];
+        let world = shuffled(&romfs, Entrances::led(&table, &led), &[]);
+        let fountain = |from: &Name, era: Era, map: &Name| {
+            (lands_from(&world, from.get(), era).iter())
+                .any(|t| t.split('#').next() == Some(map.get()))
+        };
+        assert!(fountain(deku, Era::Adult, map::ZORA_FOUNTAIN_ADULT));
+        for from in [deku, jabu] {
+            assert!(
+                !fountain(from, Era::Child, map::ZORA_FOUNTAIN_CHILD),
+                "{from}"
+            );
+        }
     }
 
     /// Child Link in Ganon's Castle grounds (a dungeon door into the
