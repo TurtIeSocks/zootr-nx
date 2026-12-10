@@ -19,6 +19,7 @@ mod asked;
 mod choices;
 pub mod favorites;
 mod fit;
+mod ids;
 mod layout;
 mod new_game;
 mod schema;
@@ -31,6 +32,7 @@ pub use choices::{
     Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
 };
 pub use fit::{barred, fit_bottles, fit_start};
+pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
 pub(crate) use new_game::{is_on, value_word};
@@ -384,137 +386,6 @@ fn chosen<T: ValueEnum + Default>(settings: &Settings, id: &str) -> T {
         .and_then(|v| T::from_str(v, false).ok())
         .unwrap_or_default()
 }
-
-pub const SKIP_ALL: &str = "skip-cutscenes";
-pub const SKIP_INTRO: &str = "skip-intro";
-const SKIP_SARIA: &str = "skip-saria";
-const SKIP_OWL: &str = "skip-owl";
-const SKIP_GREAT_DEKU: &str = "skip-great-deku";
-const SKIP_ARRIVALS: &str = "skip-arrivals";
-pub const CHEST_SIZE: &str = "chest-size";
-pub(crate) const CHEST_LOOKS: &str = "chest-looks";
-pub(crate) const LOGIC: &str = "logic";
-pub const CHESTS: &str = "chests";
-pub(crate) const BOSS_RUSH_CHESTS: &str = "boss-rush-chests";
-pub const PROGRESSIVE: &str = "progressive-items";
-pub(crate) const BOMBCHUS: &str = "bombchus";
-pub(crate) const SHUFFLE_NUT_BAG: &str = "shuffle-nut-bag";
-pub(crate) const SHUFFLE_STICK_BAG: &str = "shuffle-stick-bag";
-pub(crate) const SHUFFLE_KOKIRI_WALLET: &str = "shuffle-kokiri-wallet";
-pub(crate) const FULL_WALLETS: &str = "full-wallets";
-pub(crate) const BEGGAR: &str = "beggar";
-pub(crate) const FISHERMANS_HAT: &str = "fishermans-hat";
-pub(crate) const SHUFFLE_LIFT: &str = "shuffle-lift";
-pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
-pub(crate) const SHUFFLE_JUMP: &str = "shuffle-jump";
-pub const SHUFFLE_MASKS: &str = "shuffle-masks";
-const BUNNY_HOOD: &str = "bunny-hood";
-const DAY_SKULLTULAS: &str = "day-skulltulas";
-pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
-pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
-/// Pro's No Lens of Truth, which the `lens` logic word reads.
-pub const TRICK_NO_LENS: &str = "trick-no-lens";
-/// Pro's No Goron Tunic, which the `goron-tunic` logic word reads.
-pub(crate) const TRICK_NO_GORON_TUNIC: &str = "trick-no-goron-tunic";
-/// Pro's No Zora Tunic, which the `zora-tunic` logic word reads.
-pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
-const QUIET_NAVI: &str = "quiet-navi";
-pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
-pub(crate) const ENEMIES: &str = "enemies";
-pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
-pub(crate) const FAST_FISHING: &str = "fast-fishing";
-pub(crate) const DAMPE_FIRST_DIG: &str = "dampe-first-dig";
-pub(crate) const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
-pub(crate) const BOWLING_ALL_PRIZES: &str = "bowling-all-prizes";
-pub(crate) const MEMORY_GAME_ONE_ROUND: &str = "memory-game-one-round";
-pub(crate) const FISHING_ANY_SIZE: &str = "fishing-any-size";
-pub(crate) const ONE_BIG_POE: &str = "one-big-poe";
-pub(crate) const CHEST_GAME_SURE_WIN: &str = "chest-game-sure-win";
-pub(crate) const TALON_ONE_CUCCO: &str = "talon-one-cucco";
-pub const DOOR_OF_TIME: &str = "door-of-time";
-/// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
-/// Age's Adult also forces.
-pub(crate) const DOOR_OPEN: &str = "door-of-time=open";
-/// [`DOOR_OF_TIME`] Open's pick, which greys the Altar Legend Hint out.
-const DOOR_OPEN_PICK: &str = "open";
-pub(crate) const STARTING_AGE: &str = "starting-age";
-pub const GERUDO_FORTRESS: &str = "gerudo-fortress";
-pub const MET_ZELDA: &str = "met-zelda";
-/// The rule words for [`GERUDO_FORTRESS`] Fast and Freed ([`value_word`]).
-pub(crate) const FORTRESS_FAST: &str = "gerudo-fortress=fast";
-pub(crate) const FORTRESS_FREED: &str = "gerudo-fortress=freed";
-/// Gerudo Fortress Freed's pick, which greys Fortress Keys out.
-pub(crate) const FORTRESS_FREED_PICK: &str = "freed";
-pub const SCRUBS: &str = "scrubs";
-pub const NPC_GIFTS: &str = "npc-gifts";
-pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
-pub const DUNGEON_REWARDS: &str = "dungeon-rewards";
-pub const SONGS: &str = "songs";
-pub const BRIDGE: &str = "rainbow-bridge";
-pub const TRIALS: &str = "ganons-trials";
-const HINTS: &str = "hints";
-pub(crate) const DAMPES_DIARY: &str = "dampes-diary";
-pub(crate) const TOKEN_10: &str = "ten-token-hint";
-pub(crate) const TOKEN_20: &str = "twenty-token-hint";
-pub(crate) const TOKEN_30: &str = "thirty-token-hint";
-pub(crate) const TOKEN_40: &str = "forty-token-hint";
-pub(crate) const TOKEN_50: &str = "fifty-token-hint";
-pub(crate) const TOKEN_100: &str = "hundred-token-hint";
-pub(crate) const ALTAR: &str = "altar-hint";
-pub(crate) const ZELDA_ARROWS: &str = "zelda-light-arrows-hint";
-pub(crate) const GANONDORF: &str = "ganondorf-hint";
-pub(crate) const OCARINA_TIME: &str = "ocarina-of-time-hint";
-pub(crate) const MIDO: &str = "mido-hint";
-pub(crate) const BIGGORON: &str = "biggoron-hint";
-pub const MAPS_COMPASSES: &str = "maps-compasses";
-pub const SHOPS: &str = "shopsanity";
-pub(crate) const SHOP_SLOTS: &str = "shop-slots";
-pub(crate) const GATE_SHOP_SHIELDS: &str = "gate-shop-shields";
-pub const FREESTANDING: &str = "freestanding";
-pub const LOOSE_ITEMS: &str = "loose-items";
-pub const SKULLTULAS: &str = "gold-skulltulas";
-pub const BOSS_HEARTS: &str = "boss-hearts";
-pub const POTS: &str = "pots";
-pub const CRATES: &str = "crates";
-pub const ROCKS: &str = "rocks";
-pub const GRASS: &str = "grass";
-pub const HIVES: &str = "hives";
-pub const COWS: &str = "cows";
-pub(crate) const FISHSANITY: &str = "fishsanity";
-pub const KEYS: &str = "keys";
-pub(crate) const BOSS_KEYS: &str = "boss-keys";
-pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
-pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
-pub const ICE_TRAPS: &str = "ice-traps";
-pub(crate) const ICE_TRAP_NAMES: &str = "ice-trap-names";
-/// Ice Traps' pick that makes none.
-const ICE_TRAPS_OFF_PICK: &str = "off";
-pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
-pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
-pub const SPAWNS: &str = "shuffle-spawns";
-pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
-pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
-/// Dungeon Entrances' pick that shuffles nothing.
-const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
-pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
-pub const MERCHANTS: &str = "merchants";
-pub(crate) const EARLY_GRANNY: &str = "early-granny";
-pub(crate) const BEANS: &str = "beans";
-/// The rule word for [`BEANS`] Shuffled ([`value_word`]), which deals the
-/// bean seller's check.
-pub const BEANS_SHUFFLED: &str = "beans=shuffled";
-/// Beans Vanilla's pick, which greys out what needs a shuffled bean.
-const BEANS_VANILLA_PICK: &str = "vanilla";
-/// Enemies Vanilla's pick, which greys out the odds and the kinds.
-pub(crate) const ENEMIES_VANILLA_PICK: &str = "vanilla";
-pub const PLANT_BEANS: &str = "plant-beans";
-/// Business Scrubs' pick that deals no scrub, which greys out its prices.
-const SCRUBS_OFF_PICK: &str = "off";
-/// The starting inventory's word for Magic Beans.
-pub(crate) const MAGIC_BEANS: &str = "magic-beans";
-pub const TRADE_CHAIN: &str = "trade-chain";
-pub const RUNNING_RACE: &str = "running-race";
-pub const MASTER_SWORD: &str = "master-sword-shuffle";
 
 /// The setting `--skip <name>` turns on: `all`, a named one or an area.
 pub fn skip_id(name: &str) -> String {
