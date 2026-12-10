@@ -21,6 +21,9 @@ EMU := --features zootr/emu
 LOGIC_TESTS := rules:: logic:: tools::
 # An Archipelago checkout with its .venv, for the world's Python tests.
 ARCHIPELAGO ?= $(ZOOTR_ARCHIPELAGO)
+# `make debug`'s port, shared by Vite and Tauri's devUrl. Left empty, it
+# takes the first free port from 1620 up.
+DEV_PORT ?=
 
 .PHONY: help
 help: ## List every target
@@ -41,8 +44,15 @@ zootr: ## Build the CLI and sign it for live reads
 live: zootr ## Print game values as they change (ARGS="--grep Rupee")
 	$(ZOOTR) live $(ARGS)
 
-debug: ## Run the app in dev mode, signed for live reads
-	cd app && pnpm install && pnpm tauri dev
+debug: ## Run the app in dev mode, signed for live reads (DEV_PORT=1700, or the first free)
+	@port=$(DEV_PORT); \
+	if [ -z "$$port" ]; then \
+		port=1620; \
+		while lsof -iTCP:$$port -sTCP:LISTEN -t >/dev/null 2>&1; do port=$$((port + 1)); done; \
+	fi; \
+	echo "zootr-app: dev server on port $$port"; \
+	cd app && pnpm install && ZOOTR_DEV_PORT=$$port pnpm tauri dev \
+		--config "{\"build\":{\"devUrl\":\"http://localhost:$$port\"}}"
 
 release: ## Bundle the app locally, without the updater's artifacts
 	cd app && pnpm install && pnpm tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
