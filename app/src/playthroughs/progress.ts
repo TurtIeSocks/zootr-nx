@@ -48,6 +48,13 @@ async function readFor(row: RunRow) {
 /** Forgets every read: for tests. */
 export const forgetProgress = () => useRead.setState({}, true);
 
+/** Reads `row`'s progress again, as after its save was restored. */
+export function rereadProgress(row: RunRow) {
+  const { [row.run.id]: _, ...rest } = useRead.getState();
+  useRead.setState(rest, true);
+  void readFor(row);
+}
+
 /** The progress of `row`'s run, or undefined while it isn't known or it
  * hasn't started. It's read from the run's last save. The run the tracker
  * follows counts its checks live, ahead of that save: the run open, or

@@ -21,6 +21,7 @@ import { SHARE_ORDER, useShareOptions } from "@/play/share-options";
 import { usePlay } from "@/play/use-play";
 import { ChangeSeedDialog } from "@/playthroughs/change-seed-dialog";
 import { NewRunDialog } from "@/playthroughs/new-run-dialog";
+import { RestoreDialog } from "@/playthroughs/restore-dialog";
 import {
   DeleteDialog,
   EditDialog,
@@ -39,7 +40,14 @@ interface RunMenuProps {
 }
 
 /** The dialogs the menu opens. */
-type Dialog = "favorite" | "new" | "target" | "edit" | "seed" | "delete";
+type Dialog =
+  | "favorite"
+  | "new"
+  | "target"
+  | "edit"
+  | "seed"
+  | "restore"
+  | "delete";
 
 /** The Share submenu: each way to share the run, as the page's Share
  * button lists them. */
@@ -69,7 +77,7 @@ function ShareSub({ row }: { row: RunRow }) {
 /** A run's menu. On its page: Save settings as favorite, New playthrough
  * with these, Change target (until it starts), Open save folder, then
  * Change seed once it has a seed. On Home's row: Play or Continue, Share,
- * Edit and Change seed. Delete everywhere. Each asks in a dialog of its
+ * Edit and Change seed. Restore a save and Delete everywhere. Each asks in a dialog of its
  * own. */
 export function RunMenu(props: RunMenuProps) {
   // Whoever draws it, what it asks of the draft (Play's drift) is the
@@ -154,6 +162,11 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
               Change seed…
             </DropdownMenuItem>
           )}
+          {seeded && (
+            <DropdownMenuItem onSelect={() => setDialog("restore")}>
+              Restore a save…
+            </DropdownMenuItem>
+          )}
           {!moves && <DropdownMenuSeparator />}
           <DropdownMenuItem
             variant="destructive"
@@ -178,6 +191,7 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
         <EditDialog row={row} open={dialog === "edit"} onClose={close} />
       )}
       <ChangeSeedDialog row={row} open={dialog === "seed"} onClose={close} />
+      <RestoreDialog row={row} open={dialog === "restore"} onClose={close} />
       <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
       {play.dialogs}
     </>
