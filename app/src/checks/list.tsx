@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import {
   GroupedTableVirtuoso,
   type GroupedTableVirtuosoHandle,
@@ -8,12 +9,20 @@ import type { DoorRow, Elsewhere, Row, Stone } from "@/bindings";
 import { CheckRow } from "@/checks/check-row";
 import { KINDS } from "@/checks/doors";
 import { EntranceRow } from "@/checks/entrance-rows";
+import {
+  type Foldable,
+  folded,
+  isFolded,
+  useSearchFolds,
+} from "@/checks/folds";
 import { AreaPills, ElsewhereRow, StoneRow } from "@/checks/hint-rows";
 import { listScrolls } from "@/checks/reveal-check";
-import { type Area, areas } from "@/checks/rows";
-import { type AreaHint, unfoundFirst } from "@/checks/stones";
-import { AreaHeading, SectionHeading, type TrProps } from "@/checks/table";
+import { type Area, areas, type Filter } from "@/checks/rows";
+import { type AreaHint, stoneText, unfoundFirst } from "@/checks/stones";
+import { AreaHeading, type Fold, type TrProps } from "@/checks/table";
 import { tableClass } from "@/components/styles";
+import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -25,11 +34,14 @@ type Item =
   | { kind: "stone"; stone: Stone }
   | { kind: "elsewhere"; row: Elsewhere };
 
-/** A heading and the rows under it. */
-interface Section {
-  key: string;
-  /** Its heading cell, with no top border when it leads the list. */
-  heading: (first: boolean) => ReactNode;
+/** A heading and the rows under it, which it folds away. */
+interface Section extends Foldable {
+  /** An area's checks, which Option-click folds together and a search
+   * opens. */
+  area: boolean;
+  /** Its heading cell, with no top border when it leads the list, and
+   * its fold when it offers one. */
+  heading: (first: boolean, fold?: Fold) => ReactNode;
   items: Item[];
 }
 
@@ -63,9 +75,12 @@ const doorSections = (doors: DoorRow[]): Section[] =>
     return [
       {
         key: `doors ${kind}`,
-        heading: (first) => (
+        byDefault: false,
+        area: false,
+        heading: (first, fold) => (
           <AreaHeading
             name={name}
+            fold={fold}
             done={found}
             total={of.length}
             className={between(first)}
@@ -76,47 +91,83 @@ const doorSections = (doors: DoorRow[]): Section[] =>
     ];
   });
 
-/** The gossip stones, by where each stands, folded until opened. None in a
- * seed without stone hints. */
+/** What a filter keeps of the stones and Link's items elsewhere, by
+ * whether each is done (read, found): Remaining what isn't, Have what is.
+ * Neither has a logic status or a mark, so Available and Marked keep
+ * none. */
+const keepsDone = (filter: Filter) => (done: boolean) =>
+  filter === "all" ||
+  (filter === "remaining" && !done) ||
+  (filter === "have" && done);
+
+/** Whether any of `fields` holds the search. */
+const matches = (query: string, ...fields: string[]) => {
+  const q = query.trim().toLowerCase();
+  return fields.some((f) => f.toLowerCase().includes(q));
+};
+
+/** The gossip stones the filter and search keep, by where each stands,
+ * folded until opened. None in a seed without stone hints, or when none
+ * are kept. */
 const stoneSection = (
   stones: Stone[],
-  folded: boolean,
-  fold: () => void,
+  filter: Filter,
+  query: string,
 ): Section[] => {
-  if (stones.length === 0) return [];
+  const keep = keepsDone(filter);
+  const kept = stones
+    .filter((s) => keep(s.read))
+    .filter((s) => matches(query, s.map, s.hint ? stoneText(s.hint) : ""))
+    .sort((a, b) => a.map.localeCompare(b.map));
+  if (kept.length === 0) return [];
   const read = stones.filter((s) => s.read).length;
-  const sorted = [...stones].sort((a, b) => a.map.localeCompare(b.map));
   return [
     {
       key: "stones",
-      heading: (first) => (
-        <SectionHeading
-          text={`Gossip stones (${read} of ${stones.length} read)`}
-          folded={folded}
-          onFold={fold}
+      byDefault: true,
+      area: false,
+      heading: (first, fold) => (
+        <AreaHeading
+          name="Gossip stones"
+          done={read}
+          total={stones.length}
+          fold={fold}
           className={between(first)}
         />
       ),
-      items: folded ? [] : sorted.map((stone) => ({ kind: "stone", stone })),
+      items: kept.map((stone) => ({ kind: "stone", stone })),
     },
   ];
 };
 
-/** The room's hints at Link's items in other worlds. None until there are
- * any. */
-const elsewhereSection = (elsewhere: Elsewhere[]): Section[] => {
-  if (elsewhere.length === 0) return [];
+/** The room's hints at Link's items in other worlds the filter and search
+ * keep. None until there are any, or when none are kept. */
+const elsewhereSection = (
+  elsewhere: Elsewhere[],
+  filter: Filter,
+  query: string,
+): Section[] => {
+  const keep = keepsDone(filter);
+  const kept = elsewhere
+    .filter((e) => keep(e.found))
+    .filter((e) => matches(query, e.item, e.player, e.location));
+  if (kept.length === 0) return [];
   const found = elsewhere.filter((e) => e.found).length;
   return [
     {
       key: "elsewhere",
-      heading: (first) => (
-        <SectionHeading
-          text={`Your items elsewhere (${found} of ${elsewhere.length} found)`}
+      byDefault: false,
+      area: false,
+      heading: (first, fold) => (
+        <AreaHeading
+          name="Your items elsewhere"
+          done={found}
+          total={elsewhere.length}
+          fold={fold}
           className={between(first)}
         />
       ),
-      items: unfoundFirst(elsewhere).map((row) => ({ kind: "elsewhere", row })),
+      items: unfoundFirst(kept).map((row) => ({ kind: "elsewhere", row })),
     },
   ];
 };
@@ -125,9 +176,12 @@ const elsewhereSection = (elsewhere: Elsewhere[]): Section[] => {
  * over its checks. */
 const areaSection = (area: Area): Section => ({
   key: `area ${area.name}`,
-  heading: (first) => (
+  byDefault: false,
+  area: true,
+  heading: (first, fold) => (
     <AreaHeading
       name={area.name}
+      fold={fold}
       done={area.done}
       total={area.total}
       inLogic={area.inLogic}
@@ -162,23 +216,111 @@ function useSections(): Section[] {
   const [elsewhere] = useChecks.usePath("elsewhere");
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
-  const [stonesFolded, setStonesFolded] = useState(true);
   return useMemo(
     () => [
       ...doorSections(doors),
-      ...stoneSection(stones, stonesFolded, () => setStonesFolded((f) => !f)),
-      ...elsewhereSection(elsewhere),
+      ...stoneSection(stones, filter, query),
+      ...elsewhereSection(elsewhere, filter, query),
       ...areas(rows, query, filter).map(areaSection),
     ],
-    [rows, doors, stones, elsewhere, query, filter, stonesFolded],
+    [rows, doors, stones, elsewhere, query, filter],
   );
 }
 
-/** The rows of `sections`, in the list's terms. */
-function listed(sections: Section[]): Listed {
-  const items = sections.flatMap((s) => s.items);
-  const keys = sections.flatMap((s) => [s.key, ...s.items.map(keyOf)]);
-  return { items, keys, counts: sections.map((s) => s.items.length) };
+/** A section as the list shows it: its rows gone while folded, and its
+ * fold to offer. */
+interface Shown {
+  section: Section;
+  items: Item[];
+  fold?: Fold;
+}
+
+/** `sections` folded by the kept folds, each heading able to change
+ * them. While a search is typed, areas fold by the search's own folds
+ * (see {@link useFolds}), all open to start. */
+function useFolded(sections: Section[]): Shown[] {
+  const { folds, setFolds } = useFolds();
+  return useMemo(() => {
+    const areaSections = sections.filter((s) => s.area);
+    return sections.map((section) => {
+      const shut = isFolded(folds(section), section);
+      const onFold = (every: boolean) =>
+        setFolds(every && section.area ? areaSections : [section], !shut);
+      return {
+        section,
+        items: shut ? [] : section.items,
+        fold: { folded: shut, onFold },
+      };
+    });
+  }, [sections, folds, setFolds]);
+}
+
+/** A section's key and default fold, and whether it's an area. */
+type FoldsIn = Foldable & { area: boolean };
+
+/** Every section's fold: the kept folds, or while a search is typed the
+ * search's own for areas, so a fold made to look through matches never
+ * hides an area once the search clears. `setFolds` sets each of
+ * `sections` to `to` in whichever it reads. */
+function useFolds() {
+  const [kept, setKept] = useUi.usePath("checks.folds");
+  const [query] = useUi.usePath("checks.query");
+  const searching = query.trim() !== "";
+  const searched = useSearchFolds((s) => s.folds);
+  useEffect(() => {
+    if (!searching) useSearchFolds.setState({ folds: {} });
+  }, [searching]);
+  return useMemo(() => {
+    const inSearch = (s: FoldsIn) => searching && s.area;
+    // In a search every area starts open, whatever it keeps.
+    const open = (s: FoldsIn) => ({ ...s, byDefault: false });
+    const folds = (s: FoldsIn) => (inSearch(s) ? searched : kept);
+    const setFolds = (sections: FoldsIn[], to: boolean) => {
+      const shown = sections.filter(inSearch).map(open);
+      if (shown.length)
+        useSearchFolds.setState({ folds: folded(searched, shown, to) });
+      const rest = sections.filter((s) => !inSearch(s));
+      if (rest.length) setKept(folded(kept, rest, to));
+    };
+    return { folds, setFolds };
+  }, [kept, setKept, searched, searching]);
+}
+
+/** Expand all and Collapse all, over every section the list shows. */
+export function FoldAll() {
+  const { setFolds } = useFolds();
+  const sections = useSections();
+  return (
+    <span className="flex">
+      <Tip tip="Expand all">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Expand all"
+          onClick={() => setFolds(sections, false)}
+        >
+          <ChevronsUpDown />
+        </Button>
+      </Tip>
+      <Tip tip="Collapse all">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Collapse all"
+          onClick={() => setFolds(sections, true)}
+        >
+          <ChevronsDownUp />
+        </Button>
+      </Tip>
+    </span>
+  );
+}
+
+/** The rows of `shown`, in the list's terms. */
+function listed(shown: Shown[]): Listed {
+  const items = shown.flatMap((s) => s.items);
+  const keys = shown.flatMap((s) => [s.section.key, ...s.items.map(keyOf)]);
+  return { items, keys, counts: shown.map((s) => s.items.length) };
 }
 
 /** One row, drawn by its kind, with the list's `tr` on it. */
@@ -221,7 +363,7 @@ function Columns() {
       <th className={cn(head, "w-[36%]")}>Name</th>
       <th className={cn(head, "w-[30%]")}>Contents</th>
       <th className={head}>Note</th>
-      <th className={cn(head, "w-12")}>
+      <th className={cn(head, "w-12 @4xl:w-36")}>
         <span className="sr-only">Actions</span>
       </th>
     </tr>
@@ -232,8 +374,8 @@ function Columns() {
  * two thousand, and drawing every one took the page a few hundred
  * milliseconds each time it opened. */
 export function CheckList() {
-  const sections = useSections();
-  const list = useMemo(() => listed(sections), [sections]);
+  const shown = useFolded(useSections());
+  const list = useMemo(() => listed(shown), [shown]);
   const handle = useRef<GroupedTableVirtuosoHandle>(null);
   useEffect(
     () =>
@@ -250,13 +392,16 @@ export function CheckList() {
   return (
     <GroupedTableVirtuoso
       ref={handle}
-      className="relative min-h-0 flex-1"
+      className="@container relative min-h-0 flex-1"
       context={list}
       groupCounts={list.counts}
       computeItemKey={(index, _, context) => context.keys[index] ?? index}
       components={COMPONENTS}
       fixedHeaderContent={Columns}
-      groupContent={(index) => sections[index]?.heading(index === 0)}
+      groupContent={(index) => {
+        const s = shown[index];
+        return s?.section.heading(index === 0, s.fold);
+      }}
       itemContent={() => null}
       increaseViewportBy={400}
     />

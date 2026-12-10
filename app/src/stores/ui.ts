@@ -18,6 +18,7 @@ import {
   type Value,
   type WarpSpot,
 } from "@/bindings";
+import type { Folds } from "@/checks/folds";
 import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
 import { THEMES, type Theme } from "@/lib/theme";
@@ -134,9 +135,9 @@ export interface Ui {
   };
   /** The Logs page's filter, and the levels it leaves out. */
   logs: { grep: string; hidden: Level[] };
-  /** The Checks tab's search, filter, and whether its detail shows what
-   * each check holds. */
-  checks: { query: string; filter: Filter };
+  /** The Checks tab's search and filter, and which of its sections are
+   * folded (see {@link Folds}). */
+  checks: { query: string; filter: Filter; folds: Folds };
   /** The map pop out's own filter (the Map tab shares the Checks tab's),
    * the list's search, and Follow and the level shown as last left, or
    * null for the window's own start. */
@@ -258,7 +259,7 @@ const INITIAL: Ui = {
     seen: { log: null, id: 0 },
   },
   logs: { grep: "", hidden: [] },
-  checks: { query: "", filter: "all" },
+  checks: { query: "", filter: "all", folds: {} },
   map: { filter: "all", query: "", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",

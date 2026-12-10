@@ -275,5 +275,9 @@ test("the checks' old Spoilers switch goes", async () => {
   });
   const ui = createUi(storage);
   await ui.persist.rehydrate();
-  expect(ui.getState().checks).toEqual({ query: "a", filter: "all" });
+  expect(ui.getState().checks).toEqual({
+    query: "a",
+    filter: "all",
+    folds: {},
+  });
 });

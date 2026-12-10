@@ -179,6 +179,26 @@ test("the table names its columns", async () => {
   expect(names).toEqual(["Done", "Name", "Contents", "Note", "Actions"]);
 });
 
+test("the search is a button by the help until a click or / opens it", async () => {
+  await show();
+  const button = await screen.findByLabelText("Search checks");
+  const group = screen.getByLabelText(/^About /).parentElement;
+  expect(group?.contains(button)).toBe(true);
+  expect(group?.classList.contains("ml-auto")).toBe(true);
+  expect(screen.queryByLabelText("Filter checks")).toBeNull();
+  fireEvent.click(button);
+  const box = screen.getByLabelText("Filter checks");
+  expect(document.activeElement).toBe(box);
+  fireEvent.change(box, { target: { value: "front" } });
+  fireEvent.blur(box);
+  // Holding text, it stays open; Escape clears and closes it.
+  fireEvent.keyDown(screen.getByLabelText("Filter checks"), { key: "Escape" });
+  expect(useUi.getPath("checks.query")).toBe("");
+  expect(screen.queryByLabelText("Filter checks")).toBeNull();
+  fireEvent.keyDown(document.body, { key: "/" });
+  expect(document.activeElement).toBe(screen.getByLabelText("Filter checks"));
+});
+
 test("items stay hidden until checked, and a flip shows them", async () => {
   await show();
   await screen.findByText("Kokiri Forest");
@@ -242,6 +262,23 @@ test("a note is saved on the seed and shown", async () => {
   expect(await screen.findByText("behind the bed")).toBeTruthy();
 });
 
+test("a wide list spreads a row's actions across it, Got on the status icon", async () => {
+  await show();
+  const skip = await screen.findByLabelText("Skip Front left");
+  // A container query picks the buttons or the menu by the list's width.
+  expect(skip.parentElement?.className).toContain("@4xl:flex");
+  expect(
+    screen.getByLabelText("Mark Front left").parentElement?.className,
+  ).toContain("@4xl:hidden");
+  expect(screen.queryByLabelText("Got it Front left")).toBeNull();
+  fireEvent.click(skip);
+  await waitFor(() =>
+    expect(checksMark).toHaveBeenCalledWith(7, "1", { kind: "Skipped" }),
+  );
+  fireEvent.click(await screen.findByLabelText("Clear the mark on Front left"));
+  await waitFor(() => expect(checksMark).toHaveBeenCalledWith(7, "1", null));
+});
+
 test("renaming labels the check's flag and the label wins", async () => {
   await show();
   await openMenu("Front left");
@@ -264,6 +301,7 @@ test("a check with no known flag can't be renamed", async () => {
 test("the filter and search are still set after leaving the tab", async () => {
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Remaining" }));
+  fireEvent.click(screen.getByLabelText("Search checks"));
   fireEvent.change(screen.getByPlaceholderText("Filter checks"), {
     target: { value: "front" },
   });
@@ -280,6 +318,7 @@ test("the filter and search are still set after leaving the tab", async () => {
   expect(useUi.getState().checks).toEqual({
     query: "front",
     filter: "remaining",
+    folds: {},
   });
 });
 

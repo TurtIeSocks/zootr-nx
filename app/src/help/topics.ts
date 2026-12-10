@@ -112,7 +112,7 @@ export const TOPICS = {
     at: { tab: "Checks" },
     body: [
       "They tick as you play, while the game is running.",
-      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done.",
+      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done, but Have shows only what Link holds: ticked, or got by hand.",
     ],
   },
   map: {

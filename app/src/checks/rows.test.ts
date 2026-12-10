@@ -42,6 +42,21 @@ test("the marked filter shows only rows with a mark", () => {
   expect(got[0]?.rows.map((r) => r.spot.hash)).toEqual(["3"]);
 });
 
+test("the have filter shows what Link has, ticked or got by hand, not skipped", () => {
+  const got = areas(
+    [
+      ...rows,
+      row("5", "Deku Tree", "Compass chest", { mark: { kind: "Got" } }),
+    ],
+    "",
+    "have",
+  );
+  expect(got.flatMap((a) => a.rows.map((r) => r.spot.hash))).toEqual([
+    "5",
+    "1",
+  ]);
+});
+
 test("a skipped check counts as done", () => {
   expect(rows.map(isDone)).toEqual([true, false, true, false]);
 });
