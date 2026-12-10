@@ -39375,10 +39375,6 @@
       "lands": {
         "adult": [
           {
-            "rule": true,
-            "to": "zora-domain-adult"
-          },
-          {
             "rule": {
               "count": 1,
               "items": [
@@ -39555,12 +39551,6 @@
           {
             "rule": true,
             "to": "zora-fountain-room-01h-adult"
-          }
-        ],
-        "child": [
-          {
-            "rule": true,
-            "to": "zora-fountain-child"
           }
         ]
       },
