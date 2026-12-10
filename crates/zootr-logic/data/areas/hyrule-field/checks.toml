@@ -93,7 +93,7 @@ hash = 5955961334009237089
 name = "LLR Song from Malon"
 place = "hyrule-field-child"
 era = "child"
-needs = "ocarina"
+needs = "ocarina and courtyard"
 
 # Zelda's song, granted straight after her gift with no lesson, so it
 # needs what her gift does and no ocarina.
