@@ -126,7 +126,15 @@ mod tests {
         drop(held);
         rx.recv_timeout(Duration::from_secs(10)).unwrap();
         waiter.join().unwrap();
-        assert!(other.try_lock().is_ok(), "free once both are dropped");
+        // A child another test spawns can inherit a handle for a moment
+        // before its exec closes it, so freeing can lag the drops.
+        let freed = (0..100).any(|_| {
+            other.try_lock().is_ok() || {
+                std::thread::sleep(Duration::from_millis(100));
+                false
+            }
+        });
+        assert!(freed, "free once both are dropped");
     }
 
     #[test]
