@@ -35,8 +35,13 @@ const STEP = 0.8;
 /** A scroller that says when it scrolls sideways: a fade and a button on
  * each edge with more past it, and a dot on the button for each mark out
  * there. It never scrolls by itself. */
+/** No marks to point at, as one array: a default `[]` is a new array each
+ * render, which gives `measure` a new identity each render and rebuilds both
+ * observers on every render of the scroller. */
+const NO_MARKS: EdgeMark[] = [];
+
 export function ScrollEdges({
-  marks = [],
+  marks = NO_MARKS,
   className,
   children,
 }: ScrollEdgesProps) {
