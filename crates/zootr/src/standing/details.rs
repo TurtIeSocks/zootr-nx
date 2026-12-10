@@ -70,7 +70,7 @@ impl Standing {
             .map(|l| areas[l.place].as_str())
             .collect();
         let inside = |p: usize| homes.contains(&areas[p].as_str());
-        let path = world.way_in(&self.have, hash, &inside, &self.seen);
+        let path = world.way_in(&self.open, hash, &inside, &self.open_seen);
         let first = path
             .as_ref()
             .map_or_else(|| ever(eras[0]), |(l, _)| Some(&world.locations[*l]));
