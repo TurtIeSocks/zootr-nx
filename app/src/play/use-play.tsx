@@ -2,10 +2,13 @@ import { type ReactNode, useState } from "react";
 import type { RunRow } from "@/bindings";
 import { playBlocked } from "@/lib/config";
 import type { RequestController } from "@/lib/request";
+import { scopeOf } from "@/lib/scope";
 import { PendingDialog } from "@/play/pending-dialog";
 import { RebuildDialog } from "@/play/rebuild-dialog";
-import { useRunDrift } from "@/play/run-drift";
+import { useConfig } from "@/stores/config";
+import { draftNow, loadDraft } from "@/stores/draft";
 import { generateRun, launchRun } from "@/stores/run-play";
+import { measure } from "@/stores/scope-drift";
 import {
   rebuild,
   stale,
@@ -41,13 +44,20 @@ export function usePlay(row: RunRow, play: RequestController): Play {
   const [busy] = useSeeds.usePath("busy");
   const [asking, setAsking] = useState<string>();
   const [pending, setPending] = useState<number>();
-  const drift = useRunDrift(row);
-  const changes = drift.changes.length + drift.panes.length;
   const start = () => play.run(() => launchRun(id));
   const launch = () => (stale(build) ? setAsking(name) : start());
   return {
-    click: () =>
-      row.state === "ready" && changes > 0 ? setPending(changes) : launch(),
+    click: () => {
+      if (row.state !== "ready") return launch();
+      // Measured on the click, not on each render: a Home with every row's
+      // menu holding Continue read every run's draft as it opened.
+      void loadDraft(id)
+        .catch(() => {})
+        .then(() => {
+          const changes = driftCount(row);
+          return changes > 0 ? setPending(changes) : launch();
+        });
+    },
     why: playBlocked(name, running),
     disabled: busy || play.busy,
     busy: play.busy,
@@ -74,4 +84,12 @@ export function usePlay(row: RunRow, play: RequestController): Play {
       </>
     ),
   };
+}
+
+/** How many settings and pane entries run `row`'s draft changed since its
+ * seed, by its draft as kept now. */
+function driftCount(row: RunRow): number {
+  const config = draftNow(scopeOf(row.run.id));
+  const drift = measure(useConfig.getState().schema, config, row);
+  return drift.changes.length + drift.panes.length;
 }

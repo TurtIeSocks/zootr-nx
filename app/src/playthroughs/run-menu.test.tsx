@@ -189,3 +189,13 @@ test("Change seed opens its dialog", async () => {
     await screen.findByRole("dialog", { name: "Change seed" }),
   ).toBeTruthy();
 });
+
+test("a Home row reads its run's draft only once Play is clicked", async () => {
+  const draft = vi
+    .spyOn(commands, "runDraft")
+    .mockResolvedValue({ status: "error", error: "unread" } as never);
+  show(run("ready"));
+  press(trigger());
+  await screen.findByRole("menuitem", { name: "Play" });
+  expect(draft).not.toHaveBeenCalled();
+});

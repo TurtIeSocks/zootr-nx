@@ -93,7 +93,7 @@ test("Play on a stale target asks first, and Play Anyway launches", async () => 
   built(STALE);
   show();
   fireEvent.click(play());
-  expect(screen.getByText("Rebuild FakeOne first?")).toBeTruthy();
+  expect(await screen.findByText("Rebuild FakeOne first?")).toBeTruthy();
   expect(launch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Play Anyway" }));
   await waitFor(() => expect(launch).toHaveBeenCalledOnce());
@@ -109,7 +109,7 @@ test("Play on a target that holds the patch until it's accepted says how, and pl
   });
   show();
   fireEvent.click(play());
-  const dialog = within(screen.getByRole("dialog"));
+  const dialog = within(await screen.findByRole("dialog"));
   expect(dialog.getByText("Accept zootr in FakeOne?")).toBeTruthy();
   expect(dialog.getByText(/Accept it in the Mods tab/)).toBeTruthy();
   expect(dialog.queryByRole("button", { name: "Rebuild and Play" })).toBeNull();
@@ -126,7 +126,9 @@ test("Rebuild and Play launches once the build is current", async () => {
   built(STALE);
   show();
   fireEvent.click(play());
-  fireEvent.click(screen.getByRole("button", { name: "Rebuild and Play" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Rebuild and Play" }),
+  );
   await waitFor(() => expect(launch).toHaveBeenCalledOnce());
   expect(rebuild).toHaveBeenCalledWith("FakeOne", expect.anything());
 });
@@ -141,7 +143,9 @@ test("a rebuild that leaves the build stale toasts why and doesn't launch", asyn
   built(STALE);
   show();
   fireEvent.click(play());
-  fireEvent.click(screen.getByRole("button", { name: "Rebuild and Play" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Rebuild and Play" }),
+  );
   await toasted(still);
   expect(launch).not.toHaveBeenCalled();
 });
