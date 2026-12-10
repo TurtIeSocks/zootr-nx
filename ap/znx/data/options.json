@@ -907,6 +907,13 @@
   },
   {
     "default": false,
+    "description": "The first paid dig finds the prize. No extra fee",
+    "id": "dampe-first-dig",
+    "kind": "toggle",
+    "label": "Dampe's First Dig"
+  },
+  {
+    "default": false,
     "description": "One cucco in the pen is enough",
     "id": "anju-one-cucco",
     "kind": "toggle",

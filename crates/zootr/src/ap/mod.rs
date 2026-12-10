@@ -131,6 +131,7 @@ pub const OPTIONS: &[&str] = &[
     "one-tap-songs",
     "fast-fishing",
     "fishing-any-size",
+    "dampe-first-dig",
     "anju-one-cucco",
     "bowling-all-prizes",
     "memory-game-one-round",

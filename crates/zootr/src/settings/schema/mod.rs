@@ -637,6 +637,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Any fish you keep wins the prize",
         ),
         toggle(
+            DAMPE_FIRST_DIG,
+            place::TIME_SAVERS,
+            "Dampe's First Dig",
+            "The first paid dig finds the prize. No extra fee",
+        ),
+        toggle(
             ANJU_ONE_CUCCO,
             place::TIME_SAVERS,
             "Anju Wants One Cucco",

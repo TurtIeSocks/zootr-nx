@@ -11,13 +11,14 @@ use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
-    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, FISHING_ANY_SIZE,
+    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
     MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, TALON_ONE_CUCCO,
 };
 
 mod anju;
 mod bowling;
 mod chest;
+mod dampe;
 mod fishing;
 mod memory;
 mod poe;
@@ -40,7 +41,8 @@ const EQUAL: u32 = 1;
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each time saver's flow edit.
-const EDITS: [(&str, Edit); 6] = [
+const EDITS: [(&str, Edit); 7] = [
+    (DAMPE_FIRST_DIG, dampe::flow),
     (ANJU_ONE_CUCCO, anju::flow),
     (ONE_BIG_POE, poe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
@@ -206,6 +208,7 @@ mod tests {
         flows(&romfs, &mut rewrites, &on(&[])).unwrap();
         assert!(rewrites.is_empty());
         let named = [
+            (DAMPE_FIRST_DIG, crate::known::actor::NPC_HYLIA_DAMPE_001),
             (ANJU_ONE_CUCCO, flow::MINIGAME_CATCH_CUCCO),
             (BOWLING_ALL_PRIZES, flow::MINI_GAME_BOMBCHU_BOWLING),
             (

@@ -90,6 +90,7 @@ pub const GORON_LARGE_POT_IS_GET_HEART_PIECE: &Name = &n!(0xd3d29dd50d89fa45);
 pub const GOTO_HYRULE_CASTLE_MEET_ZELDA: &Name = &n!(0x19547774e974bd98);
 pub const GRAVEYARD: &Name = &n!(0xbbcf79155c0b6226);
 pub const GRAVE_YARD_DIGGING_HOLE_TOUR_DROP_HEART_PIECE: &Name = &n!(0x45b3e9e4f0fdf99d);
+pub const GRAVE_YARD_DIGGING_HOLE_TOUR_START: &Name = &n!(0x61454130461e95f9);
 pub const HAS_ANY_SELLABLE_BOTTLE_NPC_HYLIA_048: &Name = &n!(0xca82268c3ceaae04);
 pub const HAVE_PLAYED_EVENT: &Name = &n!(0x847736f2e5432c50);
 pub const HAVE_PLAYED_EVENT_DM_FAIRY_FOUNTAIN_COURAGE: &Name = &n!(0x0f4fecd6dcc947ac);
