@@ -103,10 +103,10 @@ test("Seed copies the number, and then leads", async () => {
 test("Settings copies the share string without its seed", async () => {
   const bare = vi
     .spyOn(commands, "shareWithoutSeed")
-    .mockResolvedValue({ status: "ok", data: "ZR2-BARE" });
+    .mockResolvedValue({ status: "ok", data: "ZRS-BARE" });
   render(<ShareSplit row={run("ready")} />);
   await pick("^Settings");
-  await waitFor(() => expect(writeText).toHaveBeenCalledWith("ZR2-BARE"));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("ZRS-BARE"));
   expect(bare).toHaveBeenCalledWith("ZR2-WHOLE");
 });
 
