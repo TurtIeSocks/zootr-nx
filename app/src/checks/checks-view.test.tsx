@@ -179,6 +179,15 @@ test("the table names its columns", async () => {
   expect(names).toEqual(["Done", "Name", "Contents", "Note", "Actions"]);
 });
 
+test("the search box sits by the help, at the bar's end", async () => {
+  await show();
+  const search = await screen.findByLabelText("Filter checks");
+  const help = screen.getByLabelText(/^About /);
+  const group = help.parentElement;
+  expect(group?.contains(search)).toBe(true);
+  expect(group?.classList.contains("ml-auto")).toBe(true);
+});
+
 test("items stay hidden until checked, and a flip shows them", async () => {
   await show();
   await screen.findByText("Kokiri Forest");

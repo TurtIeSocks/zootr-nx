@@ -121,7 +121,7 @@ function Query() {
   return (
     <SearchInput
       label="Filter checks"
-      boxClassName="ml-auto min-w-40 max-w-64 flex-1"
+      boxClassName="w-64 min-w-40 shrink"
       className="h-7"
       value={query}
       onChange={setQuery}
@@ -153,8 +153,8 @@ function Checks() {
         <>
           <FilterPicker />
           <Done />
-          <Query />
-          <span className="ml-auto flex">
+          <span className="ml-auto flex items-center gap-2">
+            <Query />
             <Help topic="checks" />
           </span>
         </>
