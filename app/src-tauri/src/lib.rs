@@ -43,6 +43,7 @@ mod rescue;
 mod run_log;
 mod run_progress;
 mod run_saves;
+mod running;
 mod runs;
 mod save_editor;
 mod seeds;

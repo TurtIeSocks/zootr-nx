@@ -262,7 +262,8 @@ impl Checks {
     /// last save.
     pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ChecksState> {
         let elsewhere = self.1.lock().unwrap().elsewhere.clone();
-        let tracked = tracked::tracked(run)?;
+        let mut history = History::load()?;
+        let tracked = tracked::tracked(run, &history)?;
         let Some((tracked, id)) = tracked.and_then(|t| t.seed.map(move |id| (t, id))) else {
             return Ok(ChecksState {
                 id: None,
@@ -273,7 +274,6 @@ impl Checks {
                 elsewhere,
             });
         };
-        let mut history = History::load()?;
         let mut held = self.0.lock().unwrap();
         let from = (!tracked.playing).then(|| tracked.save_stamp()).flatten();
         let slot = match tracked.playing {

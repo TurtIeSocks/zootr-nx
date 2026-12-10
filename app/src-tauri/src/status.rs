@@ -80,7 +80,7 @@ pub(crate) async fn status() -> Res<Status> {
             .targets
             .iter()
             .map(|t| {
-                let running = t.running();
+                let running = crate::running::running(t);
                 let holds = holds(t);
                 TargetStatus {
                     name: t.name.clone(),

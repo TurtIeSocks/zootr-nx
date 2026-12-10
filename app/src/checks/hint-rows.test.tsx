@@ -19,6 +19,7 @@ import type {
 import { ChecksView } from "@/checks/checks-view";
 import { row } from "@/checks/fixture";
 import { init, load } from "@/stores/checks";
+import { virtual } from "@/test/virtual";
 
 /** A stone for tests, unread unless `hint` says what it reads, read by a
  * click unless `game`. */
@@ -106,7 +107,7 @@ async function show() {
     await init();
     await load();
   });
-  render(<ChecksView />);
+  render(<ChecksView />, virtual);
   await screen.findAllByText("Kokiri Forest");
 }
 

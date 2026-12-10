@@ -1,7 +1,7 @@
 import { Circle, CircleCheck, Ellipsis } from "lucide-react";
 import type { DoorRow } from "@/bindings";
 import { KINDS, targetName } from "@/checks/doors";
-import { AreaHeading } from "@/checks/table";
+import type { TrProps } from "@/checks/table";
 import { cellClass } from "@/components/styles";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import {
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
-import { pick, useChecks } from "@/stores/checks";
+import { pick } from "@/stores/checks";
 
 /** Props for the components that show one door. */
 interface DoorProps {
@@ -81,10 +81,13 @@ function Behind({ door, doors }: DoorProps) {
 
 /** A door's row, with its own request for picking. A found door can't be
  * picked. */
-function EntranceRow({ door, doors }: DoorProps) {
+export function EntranceRow({ door, doors, ...tr }: DoorProps & TrProps) {
   return (
     <RequestProvider>
-      <tr className="transition-colors duration-(--duration-fast) hover:bg-surface-hover">
+      <tr
+        {...tr}
+        className="transition-colors duration-(--duration-fast) hover:bg-surface-hover"
+      >
         <td className={cn(cellClass, "w-10 pr-0")}>
           {door.found ? (
             <CircleCheck className="size-4 text-primary" aria-label="found" />
@@ -103,23 +106,4 @@ function EntranceRow({ door, doors }: DoorProps) {
       </tr>
     </RequestProvider>
   );
-}
-
-/** The seed's shuffled ways, above the checks, a group per kind.
- * Nothing when none shuffle. */
-export function EntranceRows() {
-  const [doors] = useChecks.usePath("doors");
-  return KINDS.map(([kind, name]) => {
-    const of = doors.filter((d) => d.kind === kind);
-    if (of.length === 0) return null;
-    const found = of.filter((d) => d.found).length;
-    return (
-      <tbody key={kind} className="group/area">
-        <AreaHeading name={name} done={found} total={of.length} />
-        {of.map((d) => (
-          <EntranceRow key={d.id} door={d} doors={doors} />
-        ))}
-      </tbody>
-    );
-  });
 }

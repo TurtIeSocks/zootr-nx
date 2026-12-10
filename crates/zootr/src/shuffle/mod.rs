@@ -2,14 +2,13 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
-use crate::narrowing::{Let, allowed, holds, shuffleable, stays_vanilla};
+use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
-use crate::rng::Rng;
 use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
 use crate::starter_bags;
 use crate::starting;
@@ -17,7 +16,9 @@ use crate::{bottles, cows, gifts, map_copies, presets};
 
 mod drops;
 mod plando;
+mod scatter;
 pub use drops::drops;
+pub use scatter::scatter;
 
 /// One shuffled chest, for the spoiler log.
 #[derive(Clone, Copy)]
@@ -355,50 +356,6 @@ pub fn shuffle<'a>(
     new_game: &NewGame,
 ) -> Result<Vec<Placement<'a>>> {
     scatter(deal(checks, fixed, new_game)?, seed, new_game)
-}
-
-/// `deal`'s placements, then its items at random, or left where they are
-/// in vanilla mode.
-pub fn scatter<'a>(deal: Deal<'a>, seed: u64, new_game: &NewGame) -> Result<Vec<Placement<'a>>> {
-    let Deal {
-        mut placed,
-        free,
-        mut items,
-        ..
-    } = deal;
-    if !new_game.vanilla {
-        Rng::new(seed).shuffle(&mut items);
-    }
-    let mut dealt: Vec<_> = free
-        .into_iter()
-        .zip(items)
-        .map(|(check, item)| Placement { check, item })
-        .collect();
-    if !new_game.vanilla {
-        trade(&mut dealt, Let::of(new_game), new_game.progressive)?;
-    }
-    placed.extend(dealt);
-    Ok(placed)
-}
-
-/// Trade each item its check may not hold for the next one's (wrapping)
-/// that it may, where the other check may hold this one too: a gift's item
-/// it can't give, or a map or compass outside where the pick lets it land.
-fn trade(dealt: &mut [Placement], open: Let, progressive: bool) -> Result<()> {
-    let n = dealt.len();
-    let may = |p: &Placement, item| holds(p.check, item, progressive, open);
-    for g in 0..n {
-        let item = dealt[g].item;
-        if may(&dealt[g], item) {
-            continue;
-        }
-        let fits = |j: &usize| may(&dealt[g], dealt[*j].item) && may(&dealt[*j], item);
-        let to = (1..n).map(|k| (g + k) % n).find(fits);
-        let to = to.with_context(|| format!("no check left to trade {item} to"))?;
-        dealt[g].item = dealt[to].item;
-        dealt[to].item = item;
-    }
-    Ok(())
 }
 
 #[cfg(test)]

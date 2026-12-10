@@ -5,6 +5,7 @@ import { ChecksView } from "@/checks/checks-view";
 import { row } from "@/checks/fixture";
 import { PanelPage } from "@/shell/page-header";
 import { useChecks } from "@/stores/checks";
+import { virtual } from "@/test/virtual";
 
 afterEach(cleanup);
 
@@ -29,8 +30,9 @@ test("the checks list scrolls on its own, a positioned container", () => {
     elsewhere: [],
   };
   useChecks.setState({ ...state, loaded: true });
-  render(<ChecksView />);
-  const list = screen.getByRole("table").parentElement;
-  expect(list?.classList.contains("overflow-auto")).toBe(true);
+  render(<ChecksView />, virtual);
+  // The virtual list scrolls itself, a viewport between it and the table.
+  const list = screen.getByRole("table").closest<HTMLElement>(".relative");
+  expect(list?.style.overflowY).toBe("auto");
   expect(positioned(list)).toBe(true);
 });

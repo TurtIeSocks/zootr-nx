@@ -9,6 +9,7 @@ import {
   SunMoon,
 } from "lucide-react";
 import type { Row, RunRow, SettingDef } from "@/bindings";
+import { revealCheck } from "@/checks/reveal-check";
 import { areaOf, areas, type Filter, placeOf } from "@/checks/rows";
 import type { PaletteItem } from "@/components/palette/palette";
 import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
@@ -16,7 +17,7 @@ import { hasAll, words } from "@/lib/matching";
 import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
 import { untested } from "@/settings/setting";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
-import { reveal, revealSetting, rowId } from "@/shell/find/reveal";
+import { reveal, revealSetting } from "@/shell/find/reveal";
 import { lists } from "@/shell/mode";
 import {
   type Block,
@@ -238,7 +239,7 @@ function openCheck(rows: Row[], row: Row) {
     useUi.setPath("checks.filter", "all");
   }
   go({ tab: "Checks" });
-  reveal(rowId.check(row.spot.hash));
+  revealCheck(row.spot.hash);
 }
 
 /** Every check of the installed seed, by its place and the user's label. */

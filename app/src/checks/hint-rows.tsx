@@ -1,50 +1,14 @@
-import { ChevronDown, ChevronRight, Circle, CircleCheck } from "lucide-react";
-import { useState } from "react";
+import { Circle, CircleCheck } from "lucide-react";
 import type { Elsewhere, Stone } from "@/bindings";
-import { type AreaHint, stoneText, unfoundFirst } from "@/checks/stones";
+import { type AreaHint, stoneText } from "@/checks/stones";
+import type { TrProps } from "@/checks/table";
 import { cellClass } from "@/components/styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
-import { readStone, useChecks } from "@/stores/checks";
-
-/** A section's sticky heading over the areas, its text a button when it
- * folds. */
-function Heading({
-  text,
-  folded,
-  onFold,
-}: {
-  text: string;
-  folded?: boolean;
-  onFold?: () => void;
-}) {
-  const Chevron = folded ? ChevronRight : ChevronDown;
-  return (
-    <tr>
-      <th
-        colSpan={5}
-        className="sticky top-8 z-1 bg-surface px-3 pt-3 pb-2 text-left font-normal"
-      >
-        {onFold ? (
-          <button
-            type="button"
-            className="flex cursor-pointer items-center gap-1 font-semibold text-[13.5px]"
-            aria-expanded={!folded}
-            onClick={onFold}
-          >
-            <Chevron className="size-4" aria-hidden />
-            {text}
-          </button>
-        ) : (
-          <span className="font-semibold text-[13.5px]">{text}</span>
-        )}
-      </th>
-    </tr>
-  );
-}
+import { readStone } from "@/stores/checks";
 
 /** "Read it", or a read stone's "Mark unread", through the request around
  * it. A stone read in the game says so instead: its flag stays. */
@@ -64,11 +28,15 @@ export function ReadButton({ stone }: { stone: Stone }) {
   );
 }
 
-/** One stone's row: where it stands, then "Read it" or its hint. */
-function StoneRow({ stone }: { stone: Stone }) {
+/** One stone's row: where it stands, then "Read it" or its hint. `tr` is
+ * what the list puts on each row. */
+export function StoneRow({ stone, ...tr }: { stone: Stone } & TrProps) {
   return (
     <RequestProvider>
-      <tr className="transition-colors duration-(--duration-fast) hover:bg-surface-hover">
+      <tr
+        {...tr}
+        className="transition-colors duration-(--duration-fast) hover:bg-surface-hover"
+      >
         <td className={cn(cellClass, "w-10 pr-0")}>
           {stone.read ? (
             <CircleCheck className="size-4 text-ap-ink" aria-label="read" />
@@ -93,32 +61,12 @@ function StoneRow({ stone }: { stone: Stone }) {
   );
 }
 
-/** The seed's gossip stones, above the checks, folded until opened.
- * Nothing in a seed without stone hints. */
-export function StoneRows() {
-  const [stones] = useChecks.usePath("stones");
-  const [folded, setFolded] = useState(true);
-  if (stones.length === 0) return null;
-  const read = stones.filter((s) => s.read).length;
-  // By where each stands, so a place's stones sit together.
-  const sorted = [...stones].sort((a, b) => a.map.localeCompare(b.map));
-  return (
-    <tbody className="group/area">
-      <Heading
-        text={`Gossip stones (${read} of ${stones.length} read)`}
-        folded={folded}
-        onFold={() => setFolded(!folded)}
-      />
-      {!folded && sorted.map((s) => <StoneRow key={s.name} stone={s} />)}
-    </tbody>
-  );
-}
-
 /** One of Link's items in another world: the item, where it is, found or
  * not. */
-function ElsewhereRow({ row }: { row: Elsewhere }) {
+export function ElsewhereRow({ row, ...tr }: { row: Elsewhere } & TrProps) {
   return (
     <tr
+      {...tr}
       className={cn(
         "transition-colors duration-(--duration-fast) hover:bg-surface-hover",
         row.found && "text-ink-faint",
@@ -143,24 +91,6 @@ function ElsewhereRow({ row }: { row: Elsewhere }) {
         {`${row.player}'s world: ${row.location}`}
       </td>
     </tr>
-  );
-}
-
-/** The room's hints at Link's items in other worlds, above the checks.
- * Nothing until there are any. */
-export function ElsewhereRows() {
-  const [elsewhere] = useChecks.usePath("elsewhere");
-  if (elsewhere.length === 0) return null;
-  const found = elsewhere.filter((e) => e.found).length;
-  return (
-    <tbody className="group/area">
-      <Heading
-        text={`Your items elsewhere (${found} of ${elsewhere.length} found)`}
-      />
-      {unfoundFirst(elsewhere).map((e) => (
-        <ElsewhereRow key={`${e.player} ${e.location}`} row={e} />
-      ))}
-    </tbody>
   );
 }
 
