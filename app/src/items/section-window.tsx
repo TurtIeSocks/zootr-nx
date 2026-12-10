@@ -46,22 +46,36 @@ export function SectionWindow({ section }: SectionWindowProps) {
         return;
       void win.setSize(need);
     };
+    let live = true;
+    let stop = () => {};
+    // What the window last measured as, so a resize can be told apart from
+    // the resize this piece asked for. Only a window that really got smaller
+    // is a drag: the size our own fit came back down to is the window's
+    // limit, and asking for the size it just refused is the loop that holds
+    // a core, one `setSize` and one `ui.json` write at a time.
+    let last: { width: number; height: number } | undefined;
+    void win.outerSize().then((at) => {
+      if (live) last = at;
+    });
     // biome-ignore lint/suspicious/noFocusedTests: does not apply
     const watch = new ResizeObserver(() => void fit());
     watch.observe(el);
-    let live = true;
-    let stop = () => {};
     void win
       .onResized(async () => {
         const outer = await win.outerSize();
         const need = await frameFor(el);
-        if (!need) return;
+        if (!need || !live) return;
+        const shrank =
+          last !== undefined &&
+          (outer.width < last.width || outer.height < last.height);
+        last = outer;
         if (outer.width > need.width + 2 || outer.height > need.height + 2) {
           useUi.setPath("windowSize", {
             width: outer.width,
             height: outer.height,
           });
         } else if (outer.width < need.width || outer.height < need.height) {
+          if (!shrank) return;
           // Made smaller than its tiles is the way back to snug: it forgets
           // the size, so the next fit lands on the tiles alone.
           useUi.setPath("windowSize", null);
