@@ -44,12 +44,16 @@ export function Segmented<T extends BaseOption>({
     if (!el) return;
     const measure = () => {
       const picked = el.querySelector<HTMLElement>("[aria-pressed=true]");
-      setAt(
+      const next =
         picked === null
           ? undefined
           : vertical
             ? { from: picked.offsetTop, size: picked.offsetHeight }
-            : { from: picked.offsetLeft, size: picked.offsetWidth },
+            : { from: picked.offsetLeft, size: picked.offsetWidth };
+      // The same numbers are the same place. A fresh object per measure
+      // redraws the picker on every beat of a parent that polls.
+      setAt((was) =>
+        was?.from === next?.from && was?.size === next?.size ? was : next,
       );
     };
     measure();
