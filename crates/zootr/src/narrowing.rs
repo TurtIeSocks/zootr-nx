@@ -5,7 +5,7 @@
 
 use crate::checks::ItemCheck;
 use crate::gifts::levels;
-use crate::known::{Name, item};
+use crate::known::{Name, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
 use crate::{cows, dampe, gifts, keys, map_copies, pickups, scrubs, shops};
 
@@ -108,6 +108,16 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
         .as_deref()
         .is_some_and(|e| e.starts_with("MiniGame_"));
     (minigame && !gifts::is_prize(c)).then_some(LeftOut::Narrowed(Narrowing::Minigame))
+}
+
+/// Whether `c` holds its own item on every seed: the maintainer's call,
+/// written in a spec. Unlike [`left_out`] it stays a check — on the map, the
+/// tracker and the spoiler, and a giver in the AP export — and only its item
+/// leaves the pool (`shuffle::Dealer::pool`). Bonooru's song, which the game
+/// grants at one node on his adult path and nowhere a check could stand
+/// (issue #1402, EIE row 26).
+pub(crate) fn stays_vanilla(c: &ItemCheck) -> bool {
+    gifts::of(c).is_some_and(|g| g.flow == actor::NPC_BONOORU)
 }
 
 /// Whether `c` holds a dungeon key its setting moves: a small key with

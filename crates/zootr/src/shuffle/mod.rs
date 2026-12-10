@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use crate::checks::ItemCheck;
 use crate::keys;
 use crate::known::item;
-use crate::narrowing::{Let, allowed, holds, shuffleable};
+use crate::narrowing::{Let, allowed, holds, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
 use crate::rng::Rng;
 use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
@@ -213,12 +213,14 @@ impl<'a> Dealer<'a, '_> {
         // too: only chests could take it off its hands. The minigame prize
         // chests follow Chests, and the gifts no setting deals (Saria's and
         // Zelda's ocarinas) follow NPC Gifts, so with every kind off nothing
-        // moves (#531).
+        // moves (#531). Bonooru's song is kept ahead of every pick: the game
+        // grants it nowhere else, and every check behind Pierre reads it.
         let keeps = |c: &'a ItemCheck| {
             let held = allowed(c, self.level(pooled(c)), new_game.progressive);
             let chest_kept = new_game.keep_chests && (!gifts::is_gift(c) || !held);
             let own = match gifts::of(c) {
                 _ if gifts::is_prize(c) => new_game.keep_chests,
+                _ if stays_vanilla(c) => true,
                 Some(g) if g.setting.is_none() => new_game.keep_gifts || chest_kept,
                 _ => chest_kept,
             };
@@ -775,10 +777,46 @@ mod tests {
         assert!(d.kept.contains(&20));
         assert!(d.free.iter().all(|c| !d.kept.contains(&c.hash)));
         new_game.keep_chests = false;
-        assert!(deal(&checks, &none, &new_game).unwrap().kept.is_empty());
+        let song = gifts::GIFTS
+            .iter()
+            .find(|g| *g.item == *item::MELODY_SCARECROW_SONG)
+            .unwrap()
+            .hash();
+        assert_eq!(
+            deal(&checks, &none, &new_game).unwrap().kept,
+            [song],
+            "no pick keeps a check but Bonooru's song"
+        );
         new_game.vanilla = true;
         let d = deal(&checks, &none, &new_game).unwrap();
         assert!(d.free.iter().all(|c| d.kept.contains(&c.hash)));
+    }
+
+    /// Bonooru's song is kept whatever the check-kind picks say, and its item
+    /// never reaches the pool: every check behind Pierre reads the song, and
+    /// the game grants it at his one node (issue #1402).
+    #[test]
+    fn the_song_stays_with_bonooru_whatever_the_picks_say() {
+        needs_names!();
+        let song = item::MELODY_SCARECROW_SONG.get();
+        let hash = gifts::GIFTS
+            .iter()
+            .find(|g| *g.item == *item::MELODY_SCARECROW_SONG)
+            .unwrap()
+            .hash();
+        let (checks, none) = (with_gifts(), Fixed::new());
+        for keep_chests in [false, true] {
+            for keep_gifts in [false, true] {
+                let new_game = NewGame {
+                    keep_chests,
+                    keep_gifts,
+                    ..game(false, &[])
+                };
+                let d = deal(&checks, &none, &new_game).unwrap();
+                assert!(d.kept.contains(&hash), "{keep_chests} {keep_gifts}");
+                assert!(!d.items.contains(&song), "{keep_chests} {keep_gifts}");
+            }
+        }
     }
 
     #[test]

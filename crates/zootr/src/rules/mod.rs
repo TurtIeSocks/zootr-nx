@@ -200,6 +200,7 @@ impl Book {
 mod tests {
     use super::files::ABILITIES;
     use super::*;
+    use crate::gifts;
     use crate::known::{actor, item, map};
     use crate::settings::SHUFFLE_KOKIRI_WALLET;
 
@@ -762,7 +763,9 @@ mod tests {
             item::MELODY_EPONA_SONG,
         ];
         let (bongo, twinrova, morpha) = (beat("bongo-bongo"), beat("twinrova"), beat("morpha"));
-        let cases: [(&str, Era, &[&str]); 6] = [
+        // The child records the melody for Pierre; only the adult gets it (#1402).
+        let recorded = vocab::id("event:recorded-scarecrows-song").unwrap();
+        let cases: [(&str, Era, &[&str]); 7] = [
             (
                 "Light Arrows",
                 Era::Adult,
@@ -777,6 +780,11 @@ mod tests {
             ("Ruto's letter", Era::Child, &[&**item::SCALE_SILVER][..]),
             ("Weird Egg", Era::Child, &[][..]),
             ("Potion shop bottle", Era::Child, &[][..]),
+            (
+                "Bonooru",
+                Era::Adult,
+                &[item::OCARINA_FAIRY, recorded.as_str()][..],
+            ),
         ];
         for (giver, era, items) in cases {
             let needs = gift(giver);
@@ -788,6 +796,10 @@ mod tests {
             }
         }
         assert!(!gift("Poe collector").met(&have(&poes), Era::Child));
+        // Bonooru's check stands in the adult lake's map, so a child can't take it.
+        let song = gifts::GIFTS.iter().find(|g| g.giver == "Bonooru").unwrap();
+        let song = book.check(song.hash()).unwrap();
+        assert_eq!(song.place.as_ref().map(|(_, era)| *era), Some(Era::Adult));
         let knife = gift("Medigoron");
         for blast in [item::BOMB_BAG_SMALL, item::HAMMER] {
             assert!(knife.met(&have(&[blast]), Era::Adult), "{blast}");

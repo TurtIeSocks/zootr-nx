@@ -506,6 +506,10 @@ fn explain(c: &ItemCheck, new_game: &NewGame, breakable: &BTreeSet<String>) -> W
     if crate::pickups::variants::excluded(c.hash) {
         return Why::Maintainer;
     }
+    // Bonooru's song: the check stays, only its item never moves (row 26).
+    if crate::narrowing::stays_vanilla(c) {
+        return Why::Maintainer;
+    }
     if breakable.contains(&c.holder) {
         return Why::Eie { eie: BREAKABLES };
     }

@@ -24,12 +24,13 @@ era = "child"
 item = "item:song-of-time"
 needs = "ocarina and event:moat-scene"
 
-# Bonooru at Lake Hylia.
+# The child plays the song for Pierre at Lake Hylia and the quest records it.
+# The item comes later, from Bonooru, as an adult: the check in checks.toml.
 [[source]]
-name = "Scarecrow's Song"
-place = "hyrule-field-adult"
-era = "adult"
-item = "item:scarecrows-song"
+name = "Recorded the Scarecrow's Song"
+place = "hyrule-field-child"
+era = "child"
+item = "event:recorded-scarecrows-song"
 needs = "ocarina"
 
 # Shooting the sun at Lake Hylia, once the lake is full again.

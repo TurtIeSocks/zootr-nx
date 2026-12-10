@@ -7,6 +7,7 @@ pub const ACTOR_NAME: &Name = &n!(0xe7ba79bb467ddd61);
 pub const AGONY_STONE: &Name = &n!(0x034c9b9dcf3d6ed4);
 pub const ALARM_CUCCO: &Name = &n!(0xe3988cf66b2bc835);
 pub const ALL_SAGE_IS_AFTER_READY_EXP: &Name = &n!(0x3ee5f6bc3f8f8401);
+pub const ASK_BONOORU_LISTENTOTHESONG: &Name = &n!(0x1e2b083828dae14d);
 pub const BOMB_FLOWER: &Name = &n!(0xfc37cf8d95804b4a);
 pub const BOMB_HITS_TALK: &Name = &n!(0xe28cbdfc4623fabe);
 pub const BOOL_EXP: &Name = &n!(0xf9094f21d195af60);

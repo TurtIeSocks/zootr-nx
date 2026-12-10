@@ -140,6 +140,11 @@ pub const EVENTS: &[(&str, &Name)] = &[
     ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
     ("moat-scene", scene::MELODY_GET_TIME),
     ("prelude-scene", flag::MARKET_ADULT_GET_LIGHT_PRELUDE),
+    // The child plays the song for Pierre at Lake Hylia, which asks for it.
+    (
+        "recorded-scarecrows-song",
+        flag::ASK_BONOORU_LISTENTOTHESONG,
+    ),
 ];
 
 /// What a word promises about a quest: once Link has the word, the quest
@@ -173,7 +178,9 @@ pub enum Done {
 /// quest reaches Complete in the scene after its boss's blue warp, not at
 /// the kill, and Complete is what the Bombchu Bowling Alley, the Bombchu
 /// Shop and the Door of Time read (#1391). They stay out of [`IMPLIES`],
-/// which derive reads.
+/// which derive reads. The recording row is here rather than in [`IMPLIES`]:
+/// the flag map finds no event node that promises the step for its name, so
+/// the row can't be checked the way an `implies` row is.
 const DONE: &[(&str, Done)] = &[
     (
         "beat:gohma",
@@ -193,6 +200,12 @@ const DONE: &[(&str, Done)] = &[
     ("event:field-note-07", Done::Bool),
     ("event:field-note-11", Done::Bool),
     ("event:prelude-scene", Done::Bool),
+    // The child played the song for Pierre: the quest is at that step or past
+    // it, which is what the tracker reads before Bonooru's check is available.
+    (
+        "event:recorded-scarecrows-song",
+        Done::Step(flow::SUB_EVENT_GET_SCARECROW, "MeetPierre"),
+    ),
 ];
 
 /// Each `beat:` and `event:` word's [`Done`]: [`IMPLIES`]'s rows, then
