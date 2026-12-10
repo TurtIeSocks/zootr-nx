@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { commands, type DevLogic } from "@/bindings";
 import { call, message } from "@/lib/api";
 
@@ -50,5 +50,11 @@ export function useDevLogic(on: boolean): DevLogicRead {
       window.removeEventListener("keydown", key);
     };
   }, [on, again]);
-  return on ? { ...state, reload: again } : { logic: null, reload: again };
+  // Kept, because every part of the map takes this in as a memo dep: a new
+  // object each render re-derives the whole map and rewrites the panel store
+  // on every render of it.
+  return useMemo(
+    () => (on ? { ...state, reload: again } : { logic: null, reload: again }),
+    [on, state, again],
+  );
 }

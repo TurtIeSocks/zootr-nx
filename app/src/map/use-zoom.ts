@@ -16,7 +16,10 @@ interface View {
 /** Each kept map's last view, by its `keep`, while the window's open. */
 const kept = new Map<string, View>();
 
-const sameBox = (a: Box, b: Box) => a.every((n, i) => n === b[i]);
+// `Object.is`, not `===`: a frame read back with a NaN in it is never `===`
+// to itself, and the reset below is a write in the render body, so a compare
+// that can't pass re-renders the map forever.
+const sameBox = (a: Box, b: Box) => a.every((n, i) => Object.is(n, b[i]));
 
 /** Wheel zoom about the pointer, drag to pan and double-click to reset,
  * over `whole`, telling `onMove` of each. A press that doesn't move still

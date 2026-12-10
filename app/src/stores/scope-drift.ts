@@ -36,11 +36,15 @@ const NO_DRIFT: DriftView = {
   from: DEFAULTS_FROM,
 };
 
-/** The last measure, kept so a page of settings that each ask for it
- * works it out once per change. */
-let last:
-  | { schema: SettingDef[]; config: FullConfig; seed: Summary; view: DriftView }
-  | undefined;
+/** What drift was last worked out for, by the seed it was measured from, so
+ * a page of settings that each ask for it works it out once per change.
+ * Kept per seed rather than in one slot: two readers measuring from two
+ * seeds chase each other out of a single slot, each re-deriving on every
+ * read and handing its selector a new object every time. */
+const measured = new WeakMap<
+  Summary,
+  { schema: SettingDef[]; config: FullConfig; view: DriftView }
+>();
 
 /** What the draft `config` differs in from the seed of `row`. Global has
  * nothing to be measured from, and neither has a run before its seed. A
@@ -53,8 +57,9 @@ export function measure(
 ): DriftView {
   const seed = row?.seed;
   if (!row || !seed) return NO_DRIFT;
-  if (last?.schema === schema && last.config === config && last.seed === seed)
-    return last.view;
+  const kept = measured.get(seed);
+  if (kept && kept.schema === schema && kept.config === config)
+    return kept.view;
   const started = row.state === "started";
   const view: DriftView = {
     changes: started
@@ -66,7 +71,7 @@ export function measure(
     base: seed,
     from: "this seed",
   };
-  last = { schema, config, seed, view };
+  measured.set(seed, { schema, config, view });
   return view;
 }
 

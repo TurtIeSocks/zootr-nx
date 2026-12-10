@@ -218,6 +218,29 @@ test("dragging a piece bigger is kept", async () => {
   );
 });
 
+test("a piece the display won't grow is not asked again", async () => {
+  useUi.setPath("windowSize", { width: 400, height: 300 });
+  show("Inventory");
+  await waitFor(() => expect(onResize).toBeTruthy());
+  win.setSize.mockClear();
+  // The display answers the snap-back with a window still short of its
+  // tiles. The first ask is the drag; the second is the same refusal, and
+  // re-asking for a size the window just turned down is the loop.
+  win.outerSize.mockImplementationOnce(() =>
+    Promise.resolve({ width: 200, height: 100 }),
+  );
+  await act(async () => onResize?.());
+  await waitFor(() =>
+    expect(win.setSize).toHaveBeenCalledWith({ width: 332, height: 128 }),
+  );
+  win.setSize.mockClear();
+  win.outerSize.mockImplementationOnce(() =>
+    Promise.resolve({ width: 200, height: 100 }),
+  );
+  await act(async () => onResize?.());
+  expect(win.setSize).not.toHaveBeenCalled();
+});
+
 test("dragging a piece smaller than its tiles snaps it back and forgets the size", async () => {
   useUi.setPath("windowSize", { width: 400, height: 300 });
   show("Inventory");

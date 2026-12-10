@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type ReactNode, StrictMode } from "react";
+import { Profiler, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -8,6 +8,7 @@ import { DevWindow } from "@/dev/dev-window";
 import { sectionOf, TITLES } from "@/items/layout";
 import { SectionWindow } from "@/items/section-window";
 import { TrackerWindow } from "@/items/tracker-window";
+import { startRenderWatch, watchCommit, watching } from "@/lib/render-watch";
 import { applyTheme, followSystem } from "@/lib/theme";
 import { MapWindow } from "@/map/map-window";
 import { DrawerWindow } from "@/map/minimap-drawer";
@@ -47,6 +48,18 @@ const shown = (): ReactNode => {
   );
 };
 
+/** The tree, counted in a dev build: which store part a write moved, and how
+ * many commits this window made. A freeze reported second-hand is otherwise a
+ * guess about which of a hundred subscriptions caused it. */
+const watched = (node: ReactNode) =>
+  watching() ? (
+    <Profiler id="window" onRender={watchCommit}>
+      {node}
+    </Profiler>
+  ) : (
+    node
+  );
+
 const root = document.getElementById("root");
 // The first render waits for the saved view, so no tab shows its defaults
 // first. A view that fails to load starts from the defaults.
@@ -56,9 +69,10 @@ init()
     followSystem(() => useUi.getState().theme);
     useUi.subscribePath("theme", applyTheme);
     if (root) {
+      if (watching()) startRenderWatch();
       createRoot(root).render(
         <StrictMode>
-          <ErrorBoundary label="This window">{shown()}</ErrorBoundary>
+          <ErrorBoundary label="This window">{watched(shown())}</ErrorBoundary>
           <Toaster />
           <ReportDialog />
         </StrictMode>,

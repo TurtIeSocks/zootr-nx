@@ -151,18 +151,33 @@ export function MapView({
   // A pin may speak for several checks on its spot (`also`).
   const rowsAt = (p: Pin, from = byHash) =>
     [p.hash, ...(p.also ?? [])].flatMap((h) => from.get(h) ?? []);
-  const shown = pinsOn(state, level).filter((p) => rowsAt(p).length > 0);
-  const said = stonesOn(state, level).filter((p) =>
-    stones.some((s) => s.name === p.name),
+  // Kept, because every one of these is work over the whole level and the
+  // map redraws on a poll: `fanOut` sorts and compares every pin against
+  // every other, which is 7 ms at a thousand pins and 18 ms at two thousand.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `rowsAt` reads `byHash`, which is what its identity stands for
+  const shown = useMemo(
+    () => pinsOn(state, level).filter((p) => rowsAt(p).length > 0),
+    [state, level, byHash],
   );
-  const spread = fanOut(
-    [
-      ...shown.map((p) => ({ hash: p.hash, at: place(p) })),
-      ...said
-        .filter((p) => p.grotto)
-        .map((p) => ({ hash: stoneKey(p.name), at: place(p) })),
-    ].map(({ hash, at: [x, z] }) => ({ hash, x, z })),
-    pin,
+  const said = useMemo(
+    () =>
+      stonesOn(state, level).filter((p) =>
+        stones.some((s) => s.name === p.name),
+      ),
+    [state, level, stones],
+  );
+  const spread = useMemo(
+    () =>
+      fanOut(
+        [
+          ...shown.map((p) => ({ hash: p.hash, at: place(p) })),
+          ...said
+            .filter((p) => p.grotto)
+            .map((p) => ({ hash: stoneKey(p.name), at: place(p) })),
+        ].map(({ hash, at: [x, z] }) => ({ hash, x, z })),
+        pin,
+      ),
+    [shown, said, place, pin],
   );
   const allByHash = useMemo(
     () => new Map(all.map((r) => [r.spot.hash, r])),
