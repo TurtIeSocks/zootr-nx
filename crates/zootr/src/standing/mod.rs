@@ -154,8 +154,9 @@ impl Standing {
         Self::new(world, words, gd)
     }
 
-    fn new(world: World, words: Words, gd: &GameData) -> Result<Self> {
+    fn new(world: World, mut words: Words, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
+        words.place_events(event_areas(&world, &words));
         // An event's own save value says it's done ([`Event`]), never an
         // item's.
         let keys = (world.items().into_iter())
@@ -333,6 +334,47 @@ impl Standing {
     }
 }
 
+/// Each event's and boss defeat's item, and the areas its sources stand
+/// in. A boss's room stands in no area of its own: it's in the area whose
+/// door leads in, so with the bosses shuffled Volvagia fought behind the
+/// Forest Temple's door is in the Forest Temple.
+fn event_areas(world: &World, words: &Words) -> Vec<(String, Vec<String>)> {
+    let area = |p: usize| -> Vec<String> {
+        let node = &world.places[p].0;
+        if let Some(area) = words.area_of(node) {
+            return vec![area];
+        }
+        let doors = (world.edges.iter()).filter(|e| e.to == p && e.from != Some(p));
+        let mut areas: Vec<String> = doors
+            .filter_map(|e| words.area_of(&world.places[e.from?].0))
+            .collect();
+        if areas.is_empty() {
+            areas.push(words.area(node));
+        }
+        areas
+    };
+    let mut at: Vec<(String, Vec<String>)> = Vec::new();
+    for s in world
+        .sources
+        .iter()
+        .filter(|s| vocab::word_of(&s.item).is_some())
+    {
+        let i = match at.iter().position(|(item, _)| *item == s.item) {
+            Some(i) => i,
+            None => {
+                at.push((s.item.clone(), vec![]));
+                at.len() - 1
+            }
+        };
+        for found in s.places.iter().flat_map(|&p| area(p)) {
+            if !at[i].1.contains(&found) {
+                at[i].1.push(found);
+            }
+        }
+    }
+    at
+}
+
 /// The value a change set, as the save holds it: a Bool as 0 or 1, a
 /// number, or an Enum's word, the hash of the step's name a live change
 /// reads as.
@@ -483,7 +525,11 @@ mod tests {
         let details = s.details(BOWLING);
         let rule = details.steps.last().expect("the check's own rule");
         assert!(!rule.met, "{rule:?}");
-        assert!(rule.words.contains("Beat King Dodongo"), "{}", rule.words);
+        assert!(
+            rule.words.contains("Beat King Dodongo (Dodongo's Cavern)"),
+            "{}",
+            rule.words
+        );
         // Killed, not warped out: the alley's still shut.
         assert!(s.change(&ruby_step("EscapeDungeon")));
         s.update(&[], &[], &BTreeSet::new());

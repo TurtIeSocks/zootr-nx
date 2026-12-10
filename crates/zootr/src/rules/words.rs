@@ -392,15 +392,34 @@ impl Words {
     /// `hyrule-field-adult`.
     pub fn area(&self, node: &str) -> String {
         let map = node.split_once('#').map_or(node, |(m, _)| m);
-        match super::rooms::place_of(&self.book.places, map) {
-            Some(place) => place.name.clone(),
-            None => {
-                let id = crate::ledger::place_name(map);
-                let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
-                (self.book.places.iter())
-                    .find(|p| p.folder == folder)
-                    .map_or(id.clone(), |p| p.name.clone())
-            }
+        self.area_of(node)
+            .unwrap_or_else(|| crate::ledger::place_name(map))
+    }
+
+    /// [`Words::area`], None for a place no area holds: a boss's room,
+    /// which stands wherever its door is.
+    pub fn area_of(&self, node: &str) -> Option<String> {
+        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        if let Some(place) = super::rooms::place_of(&self.book.places, map) {
+            return Some(place.name.clone());
+        }
+        let id = crate::ledger::place_name(map);
+        let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
+        (self.book.places.iter())
+            .find(|p| p.folder == folder)
+            .map(|p| p.name.clone())
+    }
+
+    /// Names each event and boss defeat by its word and where this seed's
+    /// world has it happen: `Beat King Dodongo (Dodongo's Cavern)`. `at`
+    /// gives each one's item id and the areas it happens in.
+    pub fn place_events(&mut self, at: impl IntoIterator<Item = (String, Vec<String>)>) {
+        for (item, areas) in at {
+            let Some(word) = vocab::word_of(&item) else {
+                continue;
+            };
+            let label = format!("{} ({})", self.label(&word), areas.join(" or "));
+            self.labels.insert(item, label);
         }
     }
 
