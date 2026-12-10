@@ -93,6 +93,11 @@ test("an error toast's Report a bug opens the dialog with its words", () => {
     ...document.querySelectorAll('[data-slot="toast"] button'),
   ].find((b) => b.textContent === "Report a bug");
   act(() => (button as HTMLElement).click());
-  expect(useReport.getState()).toEqual({ open: true, note: "It broke" });
+  expect(useReport.getState()).toEqual({
+    open: true,
+    note: "",
+    known: "It broke",
+    kind: "bug",
+  });
   expect(says("It broke")).toBe(false);
 });

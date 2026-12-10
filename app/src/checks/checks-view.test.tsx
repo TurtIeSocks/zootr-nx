@@ -612,11 +612,14 @@ const behindScrub: Details = {
   ages: [{ age: "Child", items: ["Fairy Slingshot or Song of Storms"] }],
 };
 
-/** The "what happened" of the issue form Report a bug last opened. */
+/** The check field of the issue form Report a bug last opened. Its
+ * "what happened" stays empty for the player to write. */
 async function issueNote() {
   await waitFor(() => expect(openUrl).toHaveBeenCalled());
   const url = new URL(vi.mocked(openUrl).mock.calls.at(-1)?.[0] ?? "");
-  return url.searchParams.get("what") ?? "";
+  expect(url.searchParams.get("template")).toBe("check.yml");
+  expect(url.searchParams.get("what")).toBe("");
+  return url.searchParams.get("check") ?? "";
 }
 
 test("Report a bug opens the issue form with the check's details", async () => {

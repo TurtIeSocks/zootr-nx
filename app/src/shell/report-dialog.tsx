@@ -1,6 +1,7 @@
 import { downloadDir, join } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { commands } from "@/bindings";
+import { zipText } from "@/checks/report";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import {
   closeReport,
   fileIssue,
   pageNow,
+  reportNow,
   setReportNote,
   useReport,
 } from "@/stores/report";
@@ -37,7 +39,8 @@ const RUN_HOLDS = [
 /** Saves the zip where the player picks, about the open run when there
  * is one, then opens the issue it goes with. Nothing happens if the
  * picker is cancelled. */
-async function send(note: string) {
+async function send() {
+  const report = reportNow();
   const run = useRoute.getState().run;
   const name = await commands.reportName(run);
   const dir = await downloadDir().catch(() => undefined);
@@ -46,20 +49,21 @@ async function send(note: string) {
     filters: [{ name: "Zip", extensions: ["zip"] }],
   });
   if (!path) return;
-  await call(commands.reportSave(path, pageNow(), note, run));
+  await call(commands.reportSave(path, pageNow(), zipText(report), run));
   closeReport();
-  await fileIssue(note);
+  await fileIssue(report);
 }
 
-/** Opens the issue with the note and no zip. */
-async function issueOnly(note: string) {
+/** Opens the issue with the dialog's texts and no zip. */
+async function issueOnly() {
+  const report = reportNow();
   closeReport();
-  await fileIssue(note);
+  await fileIssue(report);
 }
 
 /** The Report a bug dialog. Mount it once per window. */
 export function ReportDialog() {
-  const { open, note } = useReport();
+  const { open, note, known } = useReport();
   const run = useRoute((s) => s.run);
   return (
     <BasicDialog
@@ -71,13 +75,13 @@ export function ReportDialog() {
       <RequestProvider inline>
         <RequestForm
           submit="Save Report"
-          onSubmit={() => send(note)}
+          onSubmit={send}
           start={
             <Button
               type="button"
               variant="secondary"
               className="sm:mr-auto"
-              onClick={() => void issueOnly(note)}
+              onClick={() => void issueOnly()}
             >
               Open Issue
             </Button>
@@ -88,11 +92,22 @@ export function ReportDialog() {
             <Textarea
               id="report-note"
               rows={5}
-              placeholder="Optional"
+              placeholder="What you did, what you expected and what you saw."
               value={note}
               onChange={(e) => setReportNote(e.target.value)}
             />
           </div>
+          {known !== "" && (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[13px] text-ink-muted">
+                What the app already saw, which goes in its own field on the
+                issue:
+              </p>
+              <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md bg-surface px-3 py-2 font-mono text-[12px] text-ink-muted">
+                {known}
+              </pre>
+            </div>
+          )}
           <div className="text-[13px] text-ink-muted">
             <p>The report holds:</p>
             <ul className="mt-1 list-disc pl-5">

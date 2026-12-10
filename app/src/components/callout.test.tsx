@@ -24,6 +24,8 @@ test("an error that reports opens Report a bug with its words", () => {
   fireEvent.click(screen.getByRole("button", { name: "Report a bug" }));
   expect(useReport.getState()).toEqual({
     open: true,
-    note: "generator crashed",
+    note: "",
+    known: "generator crashed",
+    kind: "bug",
   });
 });

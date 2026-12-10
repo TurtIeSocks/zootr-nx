@@ -120,7 +120,7 @@ test("a crash's Report a bug opens the dialog with its details", () => {
     </ErrorBoundary>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Report a bug" }));
-  const { open, note } = useReport.getState();
+  const { open, known } = useReport.getState();
   expect(open).toBe(true);
-  expect(note).toContain("Spoiler: Error: spots is null");
+  expect(known).toContain("Spoiler: Error: spots is null");
 });

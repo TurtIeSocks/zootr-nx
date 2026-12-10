@@ -8,7 +8,7 @@ import { reportBug } from "@/stores/report";
  * and a link that opens Report a bug with it. */
 export function RescueNote({ rescue }: { rescue: Note }) {
   const { says, issue } = rescue;
-  const report = () => reportBug(`${issue.title}\n${issue.body}`);
+  const report = () => reportBug(`${issue.title}\n${issue.body}`, "seed");
   return (
     <Callout
       tone="gold"

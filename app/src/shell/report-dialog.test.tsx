@@ -42,16 +42,19 @@ afterEach(() => {
   useRoute.setPath("run", null);
 });
 
-test("it lists what the report holds and starts from the note it's given", () => {
+test("it lists what the report holds and shows what the app already saw", () => {
   reportBug("Check: Front left");
   render(<ReportDialog />);
   expect(screen.getByText(/The seed's spoiler/)).toBeTruthy();
-  expect(screen.getByDisplayValue("Check: Front left")).toBeTruthy();
+  expect(screen.getByText("Check: Front left")).toBeTruthy();
+  expect(
+    (screen.getByLabelText("What happened") as HTMLTextAreaElement).value,
+  ).toBe("");
 });
 
 test("Save Report saves the zip where asked, then opens the issue form", async () => {
   vi.mocked(save).mockResolvedValue("/dl/zootr-report-app-x.zip");
-  reportBug();
+  reportBug("TypeError: spots is null");
   render(<ReportDialog />);
   fireEvent.change(screen.getByLabelText("What happened"), {
     target: { value: "It broke" },
@@ -64,12 +67,13 @@ test("Save Report saves the zip where asked, then opens the issue form", async (
   expect(reportSave).toHaveBeenCalledWith(
     "/dl/zootr-report-app-x.zip",
     expect.any(String),
-    "It broke",
+    "TypeError: spots is null\n\nIt broke",
     null,
   );
-  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
-  expect(url.searchParams.get("template")).toBe("bug.yml");
-  expect(url.searchParams.get("what")).toBe("It broke");
+  const q = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "").searchParams;
+  expect(q.get("template")).toBe("bug.yml");
+  expect(q.get("details")).toBe("TypeError: spots is null");
+  expect(q.get("what")).toBe("It broke");
   expect(useReport.getState().open).toBe(false);
 });
 
@@ -96,14 +100,19 @@ test("cancelling the save dialog saves and opens nothing", async () => {
   expect(useReport.getState().open).toBe(true);
 });
 
-test("Open Issue opens the issue form with the note, saving nothing", async () => {
-  reportBug("Check: Front left");
+test("Open Issue opens the form for the report's kind, saving nothing", async () => {
+  reportBug("Black screen: FakeCastle", "seed");
   render(<ReportDialog />);
+  fireEvent.change(screen.getByLabelText("What happened"), {
+    target: { value: "Link couldn't leave the courtyard" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Open Issue" }));
   await waitFor(() => expect(openUrl).toHaveBeenCalled());
   expect(save).not.toHaveBeenCalled();
   expect(reportSave).not.toHaveBeenCalled();
-  const url = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "");
-  expect(url.searchParams.get("what")).toBe("Check: Front left");
+  const q = new URL(vi.mocked(openUrl).mock.calls[0]?.[0] ?? "").searchParams;
+  expect(q.get("template")).toBe("seed.yml");
+  expect(q.get("rescue")).toBe("Black screen: FakeCastle");
+  expect(q.get("what")).toBe("Link couldn't leave the courtyard");
   expect(useReport.getState().open).toBe(false);
 });

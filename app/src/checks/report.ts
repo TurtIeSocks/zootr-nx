@@ -51,33 +51,80 @@ const PASTE = [
   "Please paste it here.",
 ];
 
-/** The issue form's link: the form named by `.github/ISSUE_TEMPLATE/bug.yml`
- * with its fields filled in. */
-function link(title: string, what: string, version: string, page: string) {
+/** Each report's form in `.github/ISSUE_TEMPLATE/`, and the field its
+ * prefilled block goes in. "What happened" is never one of them: the
+ * player writes that themselves. */
+export const REPORT_FORMS = {
+  bug: { template: "bug.yml", field: "details", title: "Bug report" },
+  check: { template: "check.yml", field: "check", title: "Logic report" },
+  crash: { template: "crash.yml", field: "error", title: "Crash report" },
+  seed: { template: "seed.yml", field: "rescue", title: "Seed report" },
+} as const;
+
+/** The kind of report, named for the form it opens. */
+export type ReportKind = keyof typeof REPORT_FORMS;
+
+/** What a report carries. Its two texts never share a field: `note` is
+ * the player's own words and `known` is what the app already saw. */
+export interface Report {
+  /** The player's words, for "What happened". */
+  note: string;
+  /** What the app saw, for the form's own field. */
+  known: string;
+  /** Which form opens. */
+  kind: ReportKind;
+}
+
+/** A report with nothing filled in: the form opens blank. */
+export const EMPTY_REPORT: Report = { note: "", known: "", kind: "bug" };
+
+/** What the report zip's "What happened" holds: what the app saw, then
+ * the player's own words. */
+export function zipText({ note, known }: Report) {
+  return [known, note].filter((t) => t.trim()).join("\n\n");
+}
+
+/** The issue form's link: the form for `kind`, with its fields filled in. */
+function link(
+  kind: ReportKind,
+  title: string,
+  known: string,
+  note: string,
+  version: string,
+  page: string,
+) {
   const query = new URLSearchParams({
-    template: "bug.yml",
+    template: REPORT_FORMS[kind].template,
     title,
-    what,
+    [REPORT_FORMS[kind].field]: known,
+    what: note,
     version,
     page,
   });
   return `${ISSUES}?${query}`;
 }
 
-/** The title a note gives its issue: its first line. */
-function titleOf(note: string) {
-  const first = note.split("\n").find((l) => l.trim()) ?? "";
-  return first ? first.trim().slice(0, 80) : "Bug report";
+/** The title a report gives its issue: the first line of what the app
+ * saw, else of the player's words, else the form's own title. */
+function titleOf({ note, known, kind }: Report) {
+  const first = [known, note]
+    .flatMap((t) => t.split("\n"))
+    .find((l) => l.trim());
+  return first ? first.trim().slice(0, 80) : REPORT_FORMS[kind].title;
 }
 
-/** A new issue's link: the form with `note` in "what happened". When
- * that's too long for a link, `copy` holds the note and the link asks for
- * it pasted. */
-export function reportUrl(note: string, page: string, version: string) {
-  const title = titleOf(note);
-  const url = link(title, note, version, page);
+/** A new issue's link: the form for `report.kind`, with `known` in its own
+ * field and `note` in "what happened". When the link is too long for
+ * `known`, `copy` holds it and the link asks for it pasted. */
+export function reportUrl(report: Report, page: string, version: string) {
+  const { note, known, kind } = report;
+  const title = titleOf(report);
+  const url = link(kind, title, known, note, version, page);
   if (url.length <= MAX_URL) return { url };
-  return { url: link(title, PASTE.join(" "), version, page), copy: note };
+  return {
+    url: link(kind, title, PASTE.join(" "), note, version, page),
+    copy: known,
+  };
 }
 
 /** Opens the issue `make` builds for this build in the browser, its note

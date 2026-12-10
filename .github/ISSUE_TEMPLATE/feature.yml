@@ -1,0 +1,38 @@
+name: Feature request
+description: Something you'd like zootr-nx to do
+title: "Feature: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you want
+      description: The change, in one or two lines, then the details.
+      placeholder: A setting that ...
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What it fixes for you, and how often you hit it.
+    validations:
+      required: true
+  - type: textarea
+    id: instead
+    attributes:
+      label: What you do instead
+      description: The workaround you use now, if you have one.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      description: The part it belongs to.
+      options:
+        - The app (its pages, tracker, map, logs)
+        - The shuffle (settings, what lands where)
+        - In the game (what the mod does)
+        - Skips and comfort
+        - Archipelago
+        - Not sure
+      default: 5

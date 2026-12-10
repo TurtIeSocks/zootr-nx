@@ -1,0 +1,25 @@
+name: Question
+description: How something works, or what a setting does
+title: "Question: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The guide answers most of these. If it didn't answer yours, say what you read.
+  - type: textarea
+    id: ask
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you read or tried first
+      description: Where you looked, and what you found there.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app's version, if your question is about what you have installed.

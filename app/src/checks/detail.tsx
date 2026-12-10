@@ -66,9 +66,10 @@ interface ReportBugProps {
   details: Details | null;
 }
 
-/** Opens the bug issue form with the check's details as its note. */
+/** Opens the check's issue form with its details in their own field. */
 function ReportBug({ row, details }: ReportBugProps) {
-  const report = () => void fileIssue(checkNote(row, details));
+  const report = () =>
+    void fileIssue({ note: "", known: checkNote(row, details), kind: "check" });
   return (
     <p className="mt-2 text-xs">
       <button
