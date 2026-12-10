@@ -57,6 +57,9 @@ pub struct Start {
     /// The build the start is written for: one plain word. Main when left
     /// out.
     pub build: Option<String>,
+    /// The game the run waits for, by its name in the turn queue: one
+    /// plain word. `serve --on`'s when left out, else any free one.
+    pub on: Option<String>,
     /// What the run is for. It becomes the seed's note.
     #[serde(default)]
     pub note: String,
@@ -135,11 +138,13 @@ impl Start {
 
     pub(crate) fn parse(text: &str) -> Result<Start> {
         let start: Start = toml::from_str(text)?;
-        if let Some(build) = &start.build {
-            ensure!(
-                zootr::kept::plain(build),
-                "a build is one plain word, not {build:?}"
-            );
+        for (what, word) in [("build", &start.build), ("game", &start.on)] {
+            if let Some(word) = word {
+                ensure!(
+                    zootr::kept::plain(word),
+                    "a {what} is one plain word, not {word:?}"
+                );
+            }
         }
         ensure!(
             !start.note.trim().is_empty(),
@@ -398,6 +403,22 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         let said = refused(&format!("build = \"fake branch/1\"\n{EXAMPLE}"));
         assert!(
             said.contains("a build is one plain word, not \"fake branch/1\""),
+            "{said}"
+        );
+    }
+
+    #[test]
+    fn a_start_names_its_game_or_leaves_it_out() {
+        let with = |line: &str| Start::parse(&format!("{line}\n{EXAMPLE}")).unwrap().on;
+        assert_eq!(with(""), None);
+        assert_eq!(with("on = \"FakeGame-2\""), Some("FakeGame-2".into()));
+    }
+
+    #[test]
+    fn a_game_that_is_not_one_plain_word_is_refused() {
+        let said = refused(&format!("on = \"fake/game\"\n{EXAMPLE}"));
+        assert!(
+            said.contains("a game is one plain word, not \"fake/game\""),
             "{said}"
         );
     }

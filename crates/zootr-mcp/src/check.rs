@@ -25,6 +25,8 @@ pub struct Checked {
     pub name: String,
     /// The build the start is written for. Main when `None`.
     pub build: Option<String>,
+    /// The game the run waits for. `serve --on`'s, else any, when `None`.
+    pub on: Option<String>,
     pub note: String,
     /// The seed's number, when the start names one.
     pub seed: Option<u64>,
@@ -105,6 +107,7 @@ impl Checked {
         Ok(Checked {
             name: start.name.clone(),
             build: start.build.clone(),
+            on: start.on.clone(),
             note: start.note.clone(),
             seed: options.seed,
             settings,

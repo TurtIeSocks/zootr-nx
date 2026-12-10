@@ -56,6 +56,10 @@ enum Command {
         /// Where the evidence folder is copied to, as answers name it.
         #[arg(long, value_name = "DIR")]
         mirror: Option<PathBuf>,
+        /// The game to wait for, by its name in the turn queue, when a
+        /// start names none. Any free one when not given.
+        #[arg(long, value_name = "GAME")]
+        on: Option<String>,
         #[command(flatten)]
         built: Built,
     },
@@ -81,6 +85,7 @@ fn main() -> Result<()> {
             plays,
             run,
             mirror,
+            on,
             built,
         } => {
             if timings {
@@ -96,7 +101,7 @@ fn main() -> Result<()> {
                 mirror,
                 build: built.into(),
             };
-            served(starts, session, files)
+            served(starts, session, on, files)
         }
         Command::Check {
             name,
@@ -115,9 +120,9 @@ fn main() -> Result<()> {
     }
 }
 
-fn served(starts: PathBuf, session: String, files: Files) -> Result<()> {
+fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) -> Result<()> {
     zootr::turn::name_session(&session)?;
-    let world = Arc::new(Slot::new(starts, session));
+    let world = Arc::new(Slot::new(starts, session, on));
     #[cfg(unix)]
     let writer = zootr_mcp::stream::protocol_out()?;
     #[cfg(not(unix))]

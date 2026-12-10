@@ -36,7 +36,9 @@ impl Runner {
     pub(super) fn queue(self: &Arc<Self>) -> Stepped {
         if !self.record().joined {
             let note = self.checked().note.clone();
+            // The game it first kept, else the one its start names.
             let named = self.record().named.clone();
+            let named = named.or_else(|| self.checked().on.clone());
             let joined = self.world.join(&note, named.as_deref());
             let mut record = self.record();
             joined.map_err(|e| failed("joining the line", e))?;
@@ -378,6 +380,18 @@ mod tests {
         let rejoined = ["free", "join on FakeSlot", "join", "wait", "keep FakeSlot"];
         assert_eq!(log[..4], ["read", "join", "wait", "keep FakeSlot"]);
         assert_eq!(log[4..9], rejoined, "{log:?}");
+        client.cancel().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_start_that_names_its_game_joins_the_line_for_it() {
+        let (server, world) = served(SENSE, QUICK);
+        world.grant();
+        let (client, ..) = client(server, pending()).await;
+        let said = call(&client, "start", named("fake-on")).await;
+        assert_eq!(said["kind"], "done", "{said}");
+        let log = world.log();
+        assert_eq!(log[..3], ["read", "join on FakeGame", "join"], "{log:?}");
         client.cancel().await.unwrap();
     }
 

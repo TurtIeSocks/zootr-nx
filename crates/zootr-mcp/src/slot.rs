@@ -30,14 +30,6 @@ use crate::start::numbered;
 use crate::timings::part;
 use crate::world::{Known, Seeded, World};
 
-/// Which slots `start` waits for: the game of the machine the server runs
-/// on (the Mac's own, or any of the other machine's slots).
-const SLOTS: &str = if cfg!(target_os = "macos") {
-    "mac"
-} else {
-    "other"
-};
-
 /// Why a slot's game reached through a socket can't be played off Linux.
 const OFF_LINUX: &str = "a game reached through a socket is quit through that socket's peer, which \
      only Linux reads: elsewhere the server can't be sure which game it would quit";
@@ -48,15 +40,21 @@ fn refusal(bridged: bool, linux: bool) -> Option<&'static str> {
     (bridged && !linux).then_some(OFF_LINUX)
 }
 
-/// The real world for session `session`, its starts in `starts`.
+/// The real world for session `session`, its starts in `starts`, waiting
+/// for game `on` when a start names none, else for any.
 pub struct Slot {
     starts: PathBuf,
     session: String,
+    on: Option<String>,
 }
 
 impl Slot {
-    pub fn new(starts: PathBuf, session: String) -> Self {
-        Self { starts, session }
+    pub fn new(starts: PathBuf, session: String, on: Option<String>) -> Self {
+        Self {
+            starts,
+            session,
+            on,
+        }
     }
 }
 
@@ -95,7 +93,7 @@ impl World for Slot {
             note: note.into(),
             urgent: false,
             both: false,
-            on: Some(on.unwrap_or(SLOTS).into()),
+            on: on.map(Into::into).or_else(|| self.on.clone()),
             patch: None,
         })?;
         Ok(joined.place.unwrap_or_default())

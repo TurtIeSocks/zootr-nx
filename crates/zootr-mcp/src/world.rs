@@ -29,7 +29,8 @@ pub trait World: Send + Sync + 'static {
     /// for another build than `build`, and only then checked.
     fn read(&self, name: &str, build: &Build) -> Result<Checked>;
 
-    /// Join the line for slot `on`, else any, saying `note`. Its place.
+    /// Join the line for game `on`, else the server's, else any, saying
+    /// `note`. Its place.
     fn join(&self, note: &str, on: Option<&str>) -> Result<usize>;
 
     /// Wait for a slot: the granted game's name.
