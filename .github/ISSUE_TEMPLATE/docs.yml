@@ -1,0 +1,24 @@
+name: Documentation
+description: A page is wrong, missing something, or unclear
+title: "Docs: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Which page
+      description: A link, or the page's name.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong
+      description: What the page says and what it should say.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version the page describes, if it names one.

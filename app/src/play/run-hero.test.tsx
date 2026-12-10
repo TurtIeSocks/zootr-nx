@@ -244,7 +244,9 @@ test("a seed's black screen rescue opens Report a bug with where Link got stuck"
   fireEvent.click(button("Report a bug"));
   expect(useReport.getState()).toEqual({
     open: true,
-    note: `${issue.title}\n${issue.body}`,
+    note: "",
+    known: `${issue.title}\n${issue.body}`,
+    kind: "seed",
   });
 });
 

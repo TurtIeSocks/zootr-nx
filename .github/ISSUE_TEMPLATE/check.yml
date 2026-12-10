@@ -1,0 +1,49 @@
+name: A check's logic
+description: A check needs items it shouldn't, can't be reached, or says the wrong thing
+title: "Logic: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a bug on a check fills in every field below "What happened". Keep that first one for your own words.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What logic said, what you found in game, and where the two disagree.
+      placeholder: Logic says this needs ... but I reached it with ...
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: The check
+      description: Its name, area, holder, hash, status, age and what logic says it needs. Report a bug on a check fills this in.
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: The shuffles, skips and logic settings you had on. A share line covers them all.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app's version, filled in by Report a bug.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page you were on, filled in by Report a bug.
+  - type: textarea
+    id: zip
+    attributes:
+      label: Report zip
+      description: Drag the zootr-report zip here. It holds your settings, the spoiler, your save and the logs.
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Your copy
+      options:
+        - label: This isn't a request for game files or a dump
+          required: true

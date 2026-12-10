@@ -1,15 +1,38 @@
 name: Bug report
-description: Something in zootr-nx went wrong
-title: "Bug report"
+description: Something in zootr-nx isn't working
+title: "Bug: "
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a bug in the app fills in every field below "What happened". Keep that first one for your own words.
   - type: textarea
     id: what
     attributes:
       label: What happened
       description: What you did, what you expected and what you saw instead.
+      placeholder: I started a seed with ... and ...
     validations:
       required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      description: The part that went wrong.
+      options:
+        - The app (its pages, tracker, map, logs)
+        - The shuffle (settings, what lands where)
+        - In the game (what the mod does)
+        - Skips and comfort
+        - Archipelago
+        - Not sure
+      default: 5
+  - type: textarea
+    id: details
+    attributes:
+      label: What the app said
+      description: The words from the toast, the error on screen or the log. Report a bug fills this in.
   - type: input
     id: version
     attributes:
@@ -25,3 +48,10 @@ body:
     attributes:
       label: Report zip
       description: Drag the zootr-report zip here. It holds your settings, the spoiler, your save and the logs.
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Your copy
+      options:
+        - label: This isn't a request for game files or a dump
+          required: true

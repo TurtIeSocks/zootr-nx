@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the guide first
+    url: https://github.com/TurtIeSocks/zootr-nx/blob/main/GUIDE.md
+    about: Most questions are answered here before they need an issue.
+  - name: Archipelago setup
+    url: https://github.com/TurtIeSocks/zootr-nx/blob/main/ap/znx/docs/setup_en.md
+    about: Joining or hosting a multiworld.

@@ -116,7 +116,7 @@ function CrashNotice({
         <Button
           size="sm"
           variant="secondary"
-          onClick={() => reportBug(details)}
+          onClick={() => reportBug(details, "crash")}
         >
           Report a bug
         </Button>

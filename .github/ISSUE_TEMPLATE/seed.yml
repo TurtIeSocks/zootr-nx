@@ -1,0 +1,49 @@
+name: A seed that won't finish
+description: A seed failed to generate, beat itself, or left Link stuck
+title: "Seed: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a bug on a black screen rescue or a failed generate fills in every field below "What happened". Keep that first one for your own words.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: How far you got, what you had, and what stopped you.
+      placeholder: I had every dungeon key and Link couldn't ...
+    validations:
+      required: true
+  - type: textarea
+    id: rescue
+    attributes:
+      label: Where it broke
+      description: The black screen rescue's note, or the last lines of the generate log. Report a bug fills this in.
+  - type: input
+    id: share
+    attributes:
+      label: Share line
+      description: The seed's share line, from its history entry. It carries the seed and every setting.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app's version, filled in by Report a bug.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page you were on, filled in by Report a bug.
+  - type: textarea
+    id: zip
+    attributes:
+      label: Report zip
+      description: Drag the zootr-report zip here. It holds your settings, the spoiler, your save and the logs.
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Your copy
+      options:
+        - label: This isn't a request for game files or a dump
+          required: true

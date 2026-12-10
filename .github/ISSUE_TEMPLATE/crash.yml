@@ -1,0 +1,44 @@
+name: The app crashed
+description: A page went blank, or the app stopped answering
+title: "Crash: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a bug on a crash screen fills in every field below "What happened". Keep that first one for your own words.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you were doing when it broke, and whether it happens again.
+      placeholder: I opened ... and the page went blank. It does it every time.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The error
+      description: What broke and where in the app. Report a bug on a crash screen fills this in.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app's version, filled in by Report a bug.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page you were on, filled in by Report a bug.
+  - type: textarea
+    id: zip
+    attributes:
+      label: Report zip
+      description: Drag the zootr-report zip here. It holds your settings, the spoiler, your save and the logs.
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Your copy
+      options:
+        - label: This isn't a request for game files or a dump
+          required: true
