@@ -195,11 +195,12 @@ function ItemRow({ item, ...tr }: { item: Item } & TrProps) {
   }
 }
 
-/** The list's own parts: its table looks like every other, and each row is
- * drawn whole by its kind, the list's cells ignored. */
+/** The list's own parts: its table looks like every other, with fixed
+ * columns, and each row is drawn whole by its kind, the list's cells
+ * ignored. */
 const COMPONENTS: TableComponents<unknown, Listed> = {
   Table: ({ context: _, ...props }) => (
-    <table {...props} className={tableClass} />
+    <table {...props} className={cn(tableClass, "table-fixed")} />
   ),
   TableRow: ({ context, children: _, item: _item, ...tr }) => {
     const item = context?.items[Number(tr["data-item-index"])];
@@ -208,7 +209,8 @@ const COMPONENTS: TableComponents<unknown, Listed> = {
 };
 
 /** The columns' names, pinned over the rows by the list. The headings pin
- * just below. */
+ * just below. Their widths are the columns': sized by the rows instead, a
+ * column would shift as rows scroll in and out of view. */
 function Columns() {
   const head = "h-8 border-line border-b bg-surface px-3";
   return (
@@ -216,8 +218,8 @@ function Columns() {
       <th className={cn(head, "w-10 pr-0")}>
         <span className="sr-only">Done</span>
       </th>
-      <th className={head}>Name</th>
-      <th className={head}>Contents</th>
+      <th className={cn(head, "w-[36%]")}>Name</th>
+      <th className={cn(head, "w-[30%]")}>Contents</th>
       <th className={head}>Note</th>
       <th className={cn(head, "w-12")}>
         <span className="sr-only">Actions</span>
