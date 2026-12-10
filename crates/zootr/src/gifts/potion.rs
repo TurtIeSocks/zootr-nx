@@ -5,14 +5,23 @@
 //! on every seed: with the vanilla bottle Link skips the chase too. The
 //! catch also puts the bottled bug on the shelf, a shop slot of its own, so
 //! the gift does that too.
+//!
+//! Ending it is two cuts, not a retalk (#911). The keeper's bug lines are the
+//! bug's own story — "use this empty bottle to recapture that fugitive bug" —
+//! and no item fits in them; the line that hands the gift over, "Here you
+//! are.", names no item at all. So the talk goes from its opening question
+//! straight to that line, and the quest runs its `Playing` step before its
+//! last one instead of after it: a quest left on `Playing` is a quest the
+//! shopkeeper is still chasing a bug in, which is what he then talks about.
 
 use anyhow::{Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link};
 
-use super::{Call, calls_to, get, said};
+use super::{Call, get};
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
-use crate::known::{Name, actor, flag, flow};
+use crate::known::{Name, actor, field, flag, flow};
+use crate::steps::PROGRESS;
 
 pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
 /// The call that gives the bottle.
@@ -21,34 +30,93 @@ pub(super) const CALL: &[Call] = &[get(flow::GET_IN_EVENT_NOT_TURN_FIXED_CAMERA_
 pub(super) const CLEARED: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_CLEARED;
 /// Set as the bug is caught: the shelf slot selling a bottled bug shows.
 const ON_SHELF: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_SHOP_BOTTLE_INSECT_APPEARED;
+/// Set once the chase is on. Begun and not ended, the shop door stays shut
+/// from inside and the keeper warns Link about the bug behind it.
+const STARTED: &Name = flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED;
 /// What the tutorial leaves set: begun, ended, and the bug's bottle out on
-/// the shelf. Begun and not ended, the shop door stays shut from inside and
-/// the keeper talks only about the bug. Setting these skips the gift, so
-/// only a harness does it, never a seed.
-pub const DONE: [&Name; 3] = [
-    flag::MARKET_ITEM_BOTTLE_TUTORIAL_EVENT_STARTED,
-    CLEARED,
-    ON_SHELF,
-];
+/// the shelf. Setting these skips the gift, so only a harness does it, never
+/// a seed.
+pub const DONE: [&Name; 3] = [STARTED, CLEARED, ON_SHELF];
 
-/// Send the gift's call to a copy of the event that sets `ON_SHELF`, which
-/// goes on to the one setting `CLEARED`, then the tutorial's last step.
-pub(super) fn cleared_with_the_gift(flow: &mut Flowchart) -> Result<()> {
-    let clear = sets(flow, CLEARED)?;
-    let mut on_shelf = flow.events[sets(flow, ON_SHELF)? as usize].kind.clone();
-    let EventKind::Action { next, .. } = &mut on_shelf else {
+/// The keeper's question whether he's been talked to yet, which his bug story
+/// hangs off.
+const FIRST_TALK: &Name = flag::MARKET_DRUGSTORE_FIRST_TALK;
+/// The keeper handing the gift over: "Here you are."
+const HANDED: &Name = field::TALK_117;
+/// The keeper telling Link to scoop the bug up, the last line of his bug
+/// story, and the way back from the gift to the chase.
+const SCOOP: &Name = field::TALK_103;
+/// The quest step the chase runs on.
+const PLAYING: &str = "Playing";
+
+/// End the tutorial with its gift, on every seed: the keeper hands it over
+/// without a word about a bug, the bottled bug goes on the shelf, and the
+/// quest's last step runs after its `Playing` one.
+pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
+    let handed = said(flow, HANDED)?;
+    // Neither way into the keeper's bug story. The way that marks him as
+    // talked to still marks him, and then hands the gift over.
+    let marked = sets(flow, FIRST_TALK)?;
+    let asked = asks(flow, FIRST_TALK)?;
+    let EventKind::Switch { cases, .. } = &flow.events[asked as usize].kind else {
+        unreachable!("an ask is a switch");
+    };
+    let cases = cases.clone();
+    for (n, (_, to)) in cases.iter().enumerate() {
+        if *to != marked {
+            flow.link(Link::Branch(asked, n), Some(handed))?;
+        }
+    }
+    flow.link(Link::Next(marked), Some(handed))?;
+
+    // The gift's fork goes on to the quest's own steps, in order: begun,
+    // `Playing`, the shelf, ended, `Complete`. Begun stays set, or the shop
+    // door tells Link about a bug that never got out.
+    let started = sets(flow, STARTED)?;
+    for link in flow.links_to(said(flow, SCOOP)?) {
+        flow.link(link, Some(started))?;
+    }
+    // The shelf, on a copy of its own setter: the vanilla one goes on to
+    // empty the bottle the bug was caught in, which is now the gift's.
+    let mut shelf = flow.events[sets(flow, ON_SHELF)? as usize].kind.clone();
+    let EventKind::Action { next, .. } = &mut shelf else {
         unreachable!("a setter is an action");
     };
-    *next = Some(clear);
-    let on_shelf = flow.push(on_shelf);
-    let gives = calls_to(flow, CALL);
-    if gives.is_empty() {
-        bail!("{FLOW} never calls {}", said(CALL));
-    }
-    for i in gives {
-        flow.link(Link::Next(i), Some(on_shelf))?;
-    }
-    Ok(())
+    *next = Some(sets(flow, CLEARED)?);
+    let shelf = flow.push(shelf);
+    flow.link(Link::Next(playing(flow)?), Some(shelf))
+}
+
+/// The one event in `flow` asking whether the Bool `name` is set.
+fn asks(flow: &Flowchart, name: &Name) -> Result<u16> {
+    let found: Vec<u16> = (0u16..)
+        .zip(&flow.events)
+        .filter(|(_, e)| match &e.kind {
+            EventKind::Switch { params, .. } => param(params, GAME_DATA) == Some(name),
+            _ => false,
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let [one] = found[..] else {
+        bail!("{FLOW} asks {name} {} times, not once", found.len());
+    };
+    Ok(one)
+}
+
+/// The one event in `flow` moving the quest to its `PLAYING` step.
+fn playing(flow: &Flowchart) -> Result<u16> {
+    let found: Vec<u16> = (flows::running(flow, PROGRESS).into_iter())
+        .filter(|&i| match &flow.events[i as usize].kind {
+            EventKind::Action { params, .. } => {
+                flows::param(params, field::STEP_NAME) == Some(PLAYING)
+            }
+            _ => false,
+        })
+        .collect();
+    let [one] = found[..] else {
+        bail!("{FLOW} runs {PLAYING} {} times, not once", found.len());
+    };
+    Ok(one)
 }
 
 /// The one event in `flow` that sets `name`.
@@ -65,67 +133,190 @@ fn sets(flow: &Flowchart, name: &Name) -> Result<u16> {
     Ok(one)
 }
 
+/// The one talk in `flow` saying the line `label`.
+fn said(flow: &Flowchart, label: &Name) -> Result<u16> {
+    let says = |params: &ounce_formats::Params| {
+        param(params, field::MESSAGE_ID).is_some_and(|m| m.rsplit(':').next() == Some(label.get()))
+    };
+    let talks: Vec<u16> = (0u16..)
+        .zip(&flow.events)
+        .filter(|(_, e)| match &e.kind {
+            EventKind::Action { params, .. } => says(params),
+            _ => false,
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let [one] = talks[..] else {
+        bail!("{FLOW} says {label} {} times", talks.len());
+    };
+    Ok(one)
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
 
+    use ounce_formats::Romfs;
+
     use super::super::{GIFTS, give_all};
     use super::*;
-    use crate::known::{flag, item};
+    use crate::known::item;
 
-    fn next(flow: &Flowchart, i: usize) -> Option<u16> {
-        match &flow.events[i].kind {
-            EventKind::SubFlow { next, .. } => *next,
-            _ => unreachable!("calls are sub-flows"),
+    /// What `flow`'s event runs next: its own next, its cases, its branches,
+    /// and the join they meet at.
+    fn on(kind: &EventKind) -> Vec<u16> {
+        let (next, cases, branches, join): (_, &[(u32, u16)], &[u16], _) = match kind {
+            EventKind::Action { next, .. }
+            | EventKind::Join { next }
+            | EventKind::SubFlow { next, .. } => (*next, &[], &[], None),
+            EventKind::Switch { cases, .. } | EventKind::SubFlowSwitch { cases, .. } => {
+                (None, cases, &[], None)
+            }
+            EventKind::Fork { join, branches } => (None, &[], branches, Some(*join)),
+            EventKind::Return { .. } => (None, &[], &[], None),
+        };
+        next.into_iter()
+            .chain(cases.iter().map(|(_, to)| *to))
+            .chain(branches.iter().copied())
+            .chain(join)
+            .collect()
+    }
+
+    /// Every event the tutorial's talk runs, in the order it can run them.
+    fn runs(flow: &Flowchart, entry: &Name) -> Vec<u16> {
+        let main = (flow.entry_points.iter())
+            .find(|e| e.name == **entry)
+            .and_then(|e| e.main)
+            .unwrap();
+        let mut ran = vec![main];
+        let mut at = 0;
+        while at < ran.len() {
+            let next: Vec<u16> = on(&flow.events[ran[at] as usize].kind)
+                .into_iter()
+                .filter(|to| !ran.contains(to))
+                .collect();
+            ran.extend(next);
+            at += 1;
+        }
+        ran
+    }
+
+    /// The line `flow`'s event `at` says, if it says one.
+    fn line(flow: &Flowchart, at: u16) -> Option<&str> {
+        match &flow.events[at as usize].kind {
+            EventKind::Action { params, .. } => param(params, field::MESSAGE_ID),
+            _ => None,
+        }
+    }
+
+    /// The quest step `flow`'s event `at` runs, if it runs one.
+    fn step(flow: &Flowchart, at: u16) -> Option<&str> {
+        flows::running(flow, PROGRESS)
+            .contains(&at)
+            .then(|| flows::params_of(&flow.events[at as usize].kind))
+            .flatten()
+            .and_then(|p| flows::param(p, field::STEP_NAME))
+    }
+
+    /// The event on `ran` that sets the Bool `name`.
+    fn setter(flow: &Flowchart, ran: &[u16], name: &Name) -> u16 {
+        ran.iter()
+            .copied()
+            .find(|&e| {
+                matches!(&flow.events[e as usize].kind, EventKind::Action { params, .. }
+                    if param(params, GAME_DATA) == Some(name.get()))
+            })
+            .unwrap_or_else(|| panic!("{FLOW} never sets {name} on the talk's path"))
+    }
+
+    /// The tutorial's talk, as `give_all` writes it with its gift dealt
+    /// `dealt`: its flow, and every event it runs, in order.
+    fn talk(romfs: &Romfs, dealt: &Name) -> (Flowchart, Vec<u16>) {
+        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
+        let flows = crate::events::Flows::shared(romfs).unwrap();
+        let drops = HashMap::from([(
+            gift.hash(),
+            crate::checks::Drop::from(dealt.get().to_owned()),
+        )]);
+        let mut rewrites = flows::Rewrites::default();
+        give_all(
+            romfs,
+            &flows,
+            &mut rewrites,
+            &drops,
+            crate::progressive::Lines::default(),
+            &Default::default(),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        let flow = Flowchart::parse(&rewrites[&flows::rel(FLOW)])
+            .unwrap()
+            .unwrap();
+        let ran = runs(&flow, flow::ITEM_BOTTLE_TUTORIAL_EVENT_TALK);
+        (flow, ran)
+    }
+
+    /// The gift's vanilla item, and something else a seed can deal it.
+    fn dealt_as() -> [&'static Name; 2] {
+        [
+            GIFTS.iter().find(|g| g.flow == FLOW).unwrap().item,
+            item::DEKU_NUT,
+        ]
+    }
+
+    #[test]
+    fn the_keeper_hands_it_over_and_says_nothing_about_a_bug() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for gift in dealt_as() {
+            let (flow, ran) = talk(&romfs, gift);
+            let said: Vec<&str> = ran.iter().filter_map(|&e| line(&flow, e)).collect();
+            assert_eq!(
+                said,
+                [format!("EventFlowMsg/{FLOW}:{}", HANDED.get()).as_str()],
+                "{gift}"
+            );
         }
     }
 
     #[test]
-    fn any_bottle_gift_shelves_the_bug_and_ends_the_tutorial() {
+    fn the_quest_runs_its_steps_in_order_and_ends_on_its_last() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let flows = crate::events::Flows::shared(&romfs).unwrap();
-        let give = |item: &str| {
-            let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item.to_owned()))]);
-            let mut rewrites = flows::Rewrites::default();
-            give_all(
-                &romfs,
-                &flows,
-                &mut rewrites,
-                &drops,
-                crate::progressive::Lines::default(),
-                &Default::default(),
-                crate::prices::Asking::vanilla(),
-            )
-            .unwrap();
-            rewrites.get(&flows::rel(FLOW)).cloned()
+        for gift in dealt_as() {
+            let (flow, ran) = talk(&romfs, gift);
+            let steps: Vec<&str> = ran.iter().filter_map(|&e| step(&flow, e)).collect();
+            assert_eq!(steps, ["Playing", "Complete"], "{gift}");
+            // The shelf shows before the quest ends, and its setter goes on
+            // to ending the quest: never to emptying a bottle, which is now
+            // the gift's own.
+            let shelf = setter(&flow, &ran, ON_SHELF);
+            let EventKind::Action { next, .. } = &flow.events[shelf as usize].kind else {
+                unreachable!("a setter is an action");
+            };
+            assert_eq!(*next, Some(setter(&flow, &ran, CLEARED)), "{gift}");
+            assert!(ran.contains(&setter(&flow, &ran, STARTED)), "{gift}");
+        }
+    }
+
+    #[test]
+    fn the_gift_gives_what_the_seed_dealt_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
         };
-        // The vanilla bottle and a dealt Deku Nut alike.
-        for dealt in [gift.item, item::DEKU_NUT] {
-            let flow = Flowchart::parse(&give(dealt).unwrap()).unwrap().unwrap();
-            // The dealt gift's call is the plain one, so find it by its item.
-            let gives: Vec<usize> = (0..flow.events.len())
-                .filter(|&i| match &flow.events[i].kind {
-                    EventKind::SubFlow { params, .. } => {
-                        param(params, flag::ACTOR_NAME) == Some(&**dealt)
-                    }
-                    _ => false,
+        for gift in dealt_as() {
+            let (flow, ran) = talk(&romfs, gift);
+            let gives: Vec<u16> = ran
+                .iter()
+                .copied()
+                .filter(|&e| {
+                    matches!(&flow.events[e as usize].kind, EventKind::SubFlow { params, .. }
+                        if param(params, flag::ACTOR_NAME) == Some(gift.get()))
                 })
                 .collect();
-            assert!(!gives.is_empty(), "{dealt}");
-            // It puts the bottled bug on the shelf, then ends the tutorial.
-            let set = |at: u16| match &flow.events[at as usize].kind {
-                EventKind::Action { params, next, .. } => (param(params, GAME_DATA), *next),
-                _ => panic!("#{at} isn't an action"),
-            };
-            for i in gives {
-                let to = next(&flow, i).expect("the gift goes on");
-                let (shelf, then) = set(to);
-                assert_eq!(shelf, Some(&**ON_SHELF), "{dealt} #{i}");
-                assert_eq!(set(then.unwrap()).0, Some(&**CLEARED), "{dealt} #{i}");
-            }
+            assert_eq!(gives.len(), 1, "{gift}");
         }
     }
 }
