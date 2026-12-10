@@ -1,4 +1,4 @@
-import { commands } from "@/bindings";
+import { commands, type RunRow } from "@/bindings";
 import { isPlaying } from "@/lib/runs";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -62,6 +62,12 @@ export function usePlaying(): boolean {
   const targets = useSeeds((s) => s.status.targets);
   if (run === null) return targets.some((t) => t.running && !!t.run);
   return !!row && isPlaying(row, targets);
+}
+
+/** Whether `row`'s run is the one playing, by the targets' status. */
+export function usePlayingRun(row: RunRow): boolean {
+  const targets = useSeeds((s) => s.status.targets);
+  return isPlaying(row, targets);
 }
 
 /** Whether {@link followOpenRun} has started. */
