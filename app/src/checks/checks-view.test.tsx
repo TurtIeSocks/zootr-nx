@@ -318,6 +318,7 @@ test("the filter and search are still set after leaving the tab", async () => {
   expect(useUi.getState().checks).toEqual({
     query: "front",
     filter: "remaining",
+    sort: "area",
     folds: {},
   });
 });
