@@ -97,7 +97,7 @@ impl Maps {
     fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
         let history = History::load()?;
-        let id = tracked::tracked(run)?.and_then(|t| t.seed);
+        let id = tracked::tracked(run, &history)?.and_then(|t| t.seed);
         let (mut pins, stones) = match id {
             Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
             None => (vec![], vec![]),

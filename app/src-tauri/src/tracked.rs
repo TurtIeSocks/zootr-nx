@@ -40,18 +40,17 @@ impl Tracked {
 }
 
 /// Run `run`'s tracker, or with none named the run playing, else the run
-/// played last. None when there's no such run.
-pub(crate) fn tracked(run: Option<&str>) -> anyhow::Result<Option<Tracked>> {
+/// played last, by `history`, which the caller has loaded for its own use
+/// too. None when there's no such run.
+pub(crate) fn tracked(run: Option<&str>, history: &History) -> anyhow::Result<Option<Tracked>> {
     let config = Config::load()?;
-    let history = History::load()?;
-    let view = crate::run_saves::viewing;
     tracked_in(
         &runs::loaded()?,
         &config,
-        &history,
+        history,
         run,
-        Target::running,
-        view,
+        crate::running::running,
+        crate::run_saves::viewing,
     )
 }
 
@@ -92,7 +91,7 @@ pub(crate) fn playing() -> anyhow::Result<Option<(String, Option<u32>)>> {
     let config = Config::load()?;
     let history = History::load()?;
     let runs = runs::loaded()?;
-    let run = runs.playing_now(&config, &history, Target::running);
+    let run = runs.playing_now(&config, &history, crate::running::running);
     Ok(run.map(|r| (r.id.clone(), r.seed_id())))
 }
 

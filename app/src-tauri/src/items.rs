@@ -123,7 +123,7 @@ impl Items {
     /// played last's, built if it isn't held yet.
     pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ItemsState> {
         let config = Config::load()?;
-        let tracked = tracked::tracked(run)?;
+        let tracked = tracked::tracked(run, &History::load()?)?;
         let playing = tracked.as_ref().is_some_and(|t| t.playing);
         let from = (tracked.as_ref())
             .filter(|t| !t.playing)
