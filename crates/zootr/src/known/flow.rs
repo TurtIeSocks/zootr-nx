@@ -177,6 +177,7 @@ pub const HYRULE_FIELD_DOOR_OF_TIME_GET_OCARINA_OF_TIME: &Name = &n!(0x9273213e5
 pub const INIT_TALK: &Name = &n!(0x8badd6092a027f11);
 pub const INIT_TALK_GOSSIP_STONE: &Name = &n!(0x19bedb9e59a060ec);
 pub const INIT_TALK_NAVI_HELP: &Name = &n!(0x20baf5fbbdfedbb1);
+pub const ITEM_BOTTLE_TUTORIAL_EVENT_TALK: &Name = &n!(0x402d40ac2d271b19);
 pub const IS_GROUNDING: &Name = &n!(0x825ac80bba9129a2);
 pub const KEY_POSITION: &Name = &n!(0x2e898ca23b0cf9cf);
 pub const KOKIRI_FOREST_ARRIVE_LOST_WOOD: &Name = &n!(0x5487cd1d867e24fc);

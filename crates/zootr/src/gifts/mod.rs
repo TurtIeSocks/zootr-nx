@@ -331,8 +331,9 @@ const UNSTUCK: [(&Name, Edit); 2] = [
 
 /// Flows freed so whatever their gift: the potion shop's bottle tutorial
 /// ends with its gift, vanilla bottle or not, so Link never chases the bug
-/// (the maintainer, 2026-11-28).
-const FREED: [(&Name, Edit); 1] = [(potion::FLOW, potion::cleared_with_the_gift)];
+/// (the maintainer, 2026-11-28) and its keeper never goes back to talking
+/// about it (#911).
+const FREED: [(&Name, Edit); 1] = [(potion::FLOW, potion::ends_with_the_gift)];
 
 /// Write each gift whose item changed, and Zelda's always, so her lesson
 /// never plays without an ocarina. Biggoron never makes Link wait, sword
