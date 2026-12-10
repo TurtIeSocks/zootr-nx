@@ -42692,7 +42692,12 @@
       "at": [
         {
           "place": "volvagia-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Volvagia"
+            ]
+          }
         }
       ],
       "name": "Fire Medallion",
@@ -42737,7 +42742,12 @@
       "at": [
         {
           "place": "phantom-ganon-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat PhantomGanon"
+            ]
+          }
         }
       ],
       "name": "Forest Medallion",
@@ -43398,12 +43408,27 @@
       "at": [
         {
           "place": "king-dodongo-room-child",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat KingDodongo"
+            ]
+          }
         },
         {
           "place": "king-dodongo-room-adult",
           "rule": {
-            "ref": 83
+            "all": [
+              {
+                "ref": 83
+              },
+              {
+                "count": 1,
+                "items": [
+                  "Beat KingDodongo"
+                ]
+              }
+            ]
           }
         }
       ],
@@ -44290,11 +44315,21 @@
       "at": [
         {
           "place": "gohma-room-child",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Gohma"
+            ]
+          }
         },
         {
           "place": "gohma-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Gohma"
+            ]
+          }
         }
       ],
       "name": "Kokiri Emerald",
@@ -44752,7 +44787,12 @@
       "at": [
         {
           "place": "bongo-bongo-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat BongoBongo"
+            ]
+          }
         }
       ],
       "name": "Shadow Medallion",
@@ -45937,7 +45977,12 @@
       "at": [
         {
           "place": "twinrova-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Twinrova"
+            ]
+          }
         }
       ],
       "name": "Spirit Medallion",
@@ -46495,7 +46540,12 @@
       "at": [
         {
           "place": "morpha-room-adult",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Morpha"
+            ]
+          }
         }
       ],
       "name": "Water Medallion",
@@ -46626,7 +46676,12 @@
       "at": [
         {
           "place": "barinade-room-child",
-          "rule": true
+          "rule": {
+            "count": 1,
+            "items": [
+              "Beat Barinade"
+            ]
+          }
         }
       ],
       "name": "Zora Sapphire",
