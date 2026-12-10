@@ -12,13 +12,14 @@
 # - Light: the Golden Gauntlets and Hookshot, and the castle's one small
 #   key, which the boss key door's need deals with keys as copies
 # Past Ganondorf, the tower's collapse wants the Longshot and walls
-# taken down to get out (maintainer, 2026-12-07, #711), so the climb
-# asks for both too.
+# taken down to get out (maintainer, 2026-12-07, #711), and a small gap
+# jumped or hovered just after its start (maintainer, 2026-12-10, a
+# playtest), so the climb asks for all three too.
 [[exit]]
 from = "inside-ganons-castle"
 to = "ganondorf-room"
 added = true
-needs = "trials-cleared and light-arrows and master-sword and longshot and smash"
+needs = "trials-cleared and light-arrows and master-sword and longshot and smash and hover-jump"
 
 # Inside each dungeon. A door's rule above holds at the door. Once doors
 # shuffle, a door adds what the dungeon behind it needs inside, which that
