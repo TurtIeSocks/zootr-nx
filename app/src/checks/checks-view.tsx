@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
-import { CheckList } from "@/checks/list";
+import { CheckList, FoldAll } from "@/checks/list";
 import { type Edit, FILTERS, nameOf } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
@@ -10,6 +11,8 @@ import { LoadGate } from "@/components/load-gate";
 import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { SearchInput } from "@/components/search-input";
+import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { RequestProvider } from "@/lib/request-provider";
@@ -115,16 +118,60 @@ function Done() {
   );
 }
 
-/** The search over areas and check names. */
+/** Whether a key press types into a field, where "/" is only a slash. */
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/** The search over areas and check names: a button by the help until a
+ * click or "/" opens it, so it doesn't sit under the window's own search.
+ * It stays open while it holds text. Escape clears and closes it. */
 function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
+  const [opened, setOpened] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typing(e.target)) return;
+      e.preventDefault();
+      setOpened(true);
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => {
+    if (opened) input.current?.focus();
+  }, [opened]);
+  if (!opened && query === "")
+    return (
+      <Tip tip="Search checks (/)">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Search checks"
+          onClick={() => setOpened(true)}
+        >
+          <Search />
+        </Button>
+      </Tip>
+    );
   return (
     <SearchInput
+      ref={input}
       label="Filter checks"
       boxClassName="w-64 min-w-40 shrink"
       className="h-7"
       value={query}
       onChange={setQuery}
+      onBlur={() => setOpened(false)}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        setQuery("");
+        setOpened(false);
+      }}
     />
   );
 }
@@ -154,6 +201,7 @@ function Checks() {
           <FilterPicker />
           <Done />
           <span className="ml-auto flex items-center gap-2">
+            <FoldAll />
             <Query />
             <Help topic="checks" />
           </span>

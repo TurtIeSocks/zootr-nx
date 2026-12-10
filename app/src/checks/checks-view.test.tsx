@@ -179,13 +179,24 @@ test("the table names its columns", async () => {
   expect(names).toEqual(["Done", "Name", "Contents", "Note", "Actions"]);
 });
 
-test("the search box sits by the help, at the bar's end", async () => {
+test("the search is a button by the help until a click or / opens it", async () => {
   await show();
-  const search = await screen.findByLabelText("Filter checks");
-  const help = screen.getByLabelText(/^About /);
-  const group = help.parentElement;
-  expect(group?.contains(search)).toBe(true);
+  const button = await screen.findByLabelText("Search checks");
+  const group = screen.getByLabelText(/^About /).parentElement;
+  expect(group?.contains(button)).toBe(true);
   expect(group?.classList.contains("ml-auto")).toBe(true);
+  expect(screen.queryByLabelText("Filter checks")).toBeNull();
+  fireEvent.click(button);
+  const box = screen.getByLabelText("Filter checks");
+  expect(document.activeElement).toBe(box);
+  fireEvent.change(box, { target: { value: "front" } });
+  fireEvent.blur(box);
+  // Holding text, it stays open; Escape clears and closes it.
+  fireEvent.keyDown(screen.getByLabelText("Filter checks"), { key: "Escape" });
+  expect(useUi.getPath("checks.query")).toBe("");
+  expect(screen.queryByLabelText("Filter checks")).toBeNull();
+  fireEvent.keyDown(document.body, { key: "/" });
+  expect(document.activeElement).toBe(screen.getByLabelText("Filter checks"));
 });
 
 test("items stay hidden until checked, and a flip shows them", async () => {
@@ -290,6 +301,7 @@ test("a check with no known flag can't be renamed", async () => {
 test("the filter and search are still set after leaving the tab", async () => {
   await show();
   fireEvent.click(await screen.findByRole("button", { name: "Remaining" }));
+  fireEvent.click(screen.getByLabelText("Search checks"));
   fireEvent.change(screen.getByPlaceholderText("Filter checks"), {
     target: { value: "front" },
   });
