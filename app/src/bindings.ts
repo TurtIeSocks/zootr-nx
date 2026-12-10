@@ -246,13 +246,24 @@ export const commands = {
 	 */
 	runReveal: (id: string) => typedError<null, string>(__TAURI_INVOKE("run_reveal", { id })),
 	/**
-	 *  Run `id`'s progress from its last save. None before it has a seed and
-	 *  a save.
+	 *  Run `id`'s progress from the slot it shows: its pick, else the one
+	 *  played longest. None before it has a seed and a save.
 	 */
 	runProgress: (id: string) => typedError<Progress | null, string>(__TAURI_INVOKE("run_progress", { id })),
 	/**
-	 *  Run `id`'s snapshots, newest first: when, why and the furthest slot's
-	 *  play time.
+	 *  Run `id`'s slots that hold a save, with the one its progress shows:
+	 *  its pick, else the one played longest.
+	 */
+	runSlots: (id: string) => typedError<RunSlots, string>(__TAURI_INVOKE("run_slots", { id })),
+	/**
+	 *  Picks the slot run `id`'s progress reads, for its page and its row:
+	 *  none for the one played longest.
+	 */
+	runPickSlot: (id: string, slot: number | null) => typedError<null, string>(__TAURI_INVOKE("run_pick_slot", { id, slot })),
+	/**
+	 *  Run `id`'s snapshots, newest first: when, why, the furthest slot's
+	 *  play time and the checks found in the slot it would show, for those
+	 *  since its last seed change.
 	 */
 	runSnapshots: (id: string) => typedError<SaveSnapshot[], string>(__TAURI_INVOKE("run_snapshots", { id })),
 	/**
@@ -1939,6 +1950,11 @@ export type Playthrough = {
 	save: string,
 	/**  Made by the CLI, shown only with developer tools on. */
 	test?: boolean,
+	/**
+	 *  The save slot its progress reads, picked on its page. None for the
+	 *  one played longest ([`slots::shown`]).
+	 */
+	slot?: number | null,
 };
 
 /**  A track's kind. Tracks shuffle only within their pool. */
@@ -2194,6 +2210,13 @@ export type RunRow = {
 	seed: Summary | null,
 };
 
+/**  A run's slots ([`run_slots`]). */
+export type RunSlots = {
+	slots: SaveSlot[],
+	/**  The slot its progress shows, while one holds a save. */
+	shown: number | null,
+};
+
 /**  Where a run is: what it can still change. */
 export type RunState = 
 /**  No seed yet: everything can change. */
@@ -2221,6 +2244,21 @@ export type SavePreset = {
 	name: string,
 	label: string,
 	what: string,
+};
+
+/**  One slot of a save folder that holds a save. */
+export type SaveSlot = {
+	/**  Its folder's number: `slot_02` is 2. */
+	slot: number,
+	/**
+	 *  `Slot N`. The game's `caption.sav` holds the save's map, its date
+	 *  and a picture, but no name for the file.
+	 */
+	label: string,
+	/**  Time played in seconds, when the save holds it. */
+	played: number | null,
+	/**  When it was saved, in Unix seconds. */
+	saved: number,
 };
 
 /**  One snapshot of a run's save. */

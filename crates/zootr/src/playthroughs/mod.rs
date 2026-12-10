@@ -43,7 +43,7 @@ pub use playing::{Holds, stamp_of};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
 pub use seed::Build;
-pub use slots::Slot;
+pub use slots::{Slot, shown, slots_in};
 pub use snapshots::{Snapshot, Why};
 use store::INDEX;
 pub use store::dir;
@@ -110,6 +110,10 @@ pub struct Playthrough {
     /// Made by the CLI, shown only with developer tools on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub test: bool,
+    /// The save slot its progress reads, picked on its page. None for the
+    /// one played longest ([`slots::shown`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<u8>,
     /// Fields a newer build wrote, kept for it.
     #[serde(flatten)]
     #[cfg_attr(feature = "specta", specta(skip))]
@@ -353,6 +357,7 @@ impl Runs {
             launches: 0,
             save: Path::new(&id).join("save"),
             test: false,
+            slot: None,
             other: BTreeMap::new(),
             id,
         }

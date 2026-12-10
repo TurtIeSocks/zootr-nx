@@ -420,6 +420,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             runs::run_launch,
             runs::run_reveal,
             run_progress::run_progress,
+            run_saves::run_slots,
+            run_saves::run_pick_slot,
             run_saves::run_snapshots,
             run_saves::run_restore,
             app_log::app_log_state,

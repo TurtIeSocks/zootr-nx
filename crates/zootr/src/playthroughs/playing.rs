@@ -5,7 +5,6 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Save;
 
 use super::loans::Loans;
 use super::{Playthrough, Runs, find};
@@ -126,13 +125,6 @@ impl Runs {
             .filter_map(|(name, loan)| Some((find(config, name).ok()?, self.get(&loan.run).ok()?)))
             .filter(|(target, _)| !target.takes_save())
             .collect())
-    }
-
-    /// Run `id`'s last save, with its stamp: the slot Continue loads in
-    /// its save folder as it is now ([`Runs::save_now`]). None before its
-    /// first save.
-    pub fn last_save(&self, config: &Config, id: &str) -> Result<Option<(u64, Save)>> {
-        crate::save_editor::last(&self.save_now(config, id)?)
     }
 }
 
@@ -272,20 +264,6 @@ mod tests {
         stamp(on, history.get(other).unwrap());
         assert!(!runs.playing(&config, &history, &id, |_| true).unwrap());
         assert!(runs.playing_now(&config, &history, |_| true).is_none());
-    }
-
-    #[test]
-    fn a_run_reads_its_last_save_from_its_own_folder() {
-        let dir = scratch::dir("zootr-runs-last-save");
-        let config = config(&dir);
-        let mut runs = Runs::empty(&dir.join("playthroughs"));
-        let id = run(&mut runs, &config, 1);
-        assert!(runs.last_save(&config, &id).unwrap().is_none(), "none yet");
-        let slot = crate::savefile::slot_file(&runs.save_dir(runs.get(&id).unwrap()), 0);
-        std::fs::create_dir_all(slot.parent().unwrap()).unwrap();
-        std::fs::write(&slot, Save::fixture(&[(0, 2), (22, 5)])).unwrap();
-        let (_, save) = runs.last_save(&config, &id).unwrap().unwrap();
-        assert_eq!(save.scalar(save.get(22).unwrap()), Some(5));
     }
 
     #[test]
