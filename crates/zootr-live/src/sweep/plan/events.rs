@@ -587,6 +587,7 @@ mod tests {
             }
         }
         println!("{plays} songs and fairies play, {skips} are skipped");
-        assert_eq!(plays + skips, 12 + 6);
+        // Thirteen songs (Bonooru's since #1405) and six Great Fairies.
+        assert_eq!(plays + skips, 13 + 6);
     }
 }

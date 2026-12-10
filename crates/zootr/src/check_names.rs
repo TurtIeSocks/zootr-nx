@@ -247,7 +247,8 @@ mod tests {
     }
 
     /// Every check the export deals has a name, and every name is a dealt
-    /// check (or a silver rupee spot) starting with its area's prefix.
+    /// check (or a silver rupee spot, or a check that stays vanilla) starting
+    /// with its area's prefix.
     #[test]
     fn names_and_dealt_checks_match_one_to_one() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -262,6 +263,13 @@ mod tests {
         // setting that deals them, so its export has none.
         for (map, _, spot) in crate::silver::spots(&romfs).unwrap() {
             areas.insert(spot, crate::ap::names::area(map).unwrap());
+        }
+        // A check that keeps its item on every seed is named, but never
+        // dealt: Bonooru's song (EIE row 26).
+        for c in crate::checks::all(&romfs).unwrap() {
+            if crate::narrowing::stays_vanilla(&c) {
+                areas.insert(c.hash, crate::ap::names::area(&c.area).unwrap());
+            }
         }
         let mut wrong: Vec<String> = (checks.iter())
             .filter(|c| !names.contains_key(&c.hash))
