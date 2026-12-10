@@ -22,6 +22,7 @@ import { useRunDrift } from "@/play/run-drift";
 import { useRunSource } from "@/play/run-source";
 import { RunSteps } from "@/play/run-steps";
 import { ExtrasBadges } from "@/play/seed";
+import { ShareSplit } from "@/play/share-split";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -217,6 +218,7 @@ export function RunHero({ row }: { row: RunRow }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Actions row={row} />
+            <ShareSplit row={row} />
             <RunMenu row={row} moves />
           </div>
         </div>

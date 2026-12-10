@@ -378,3 +378,11 @@ test("Delete asks once, deletes the run with its save, and leaves it", async () 
   await waitFor(() => expect(del).toHaveBeenCalledWith("fake-run"));
   await waitFor(() => expect(useRoute.getState().run).toBeNull());
 });
+
+test("the hero has a Share button beside the menu, leading with the share string", () => {
+  showRun(run("ready"));
+  expect(hero().getByRole("button", { name: "Share string" })).toBeTruthy();
+  expect(
+    hero().getByRole("button", { name: "More ways to share" }),
+  ).toBeTruthy();
+});

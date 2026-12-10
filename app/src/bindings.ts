@@ -167,6 +167,16 @@ export const commands = {
 	 *  it in the file browser.
 	 */
 	reportSave: (path: string, page: string, note: string, run: string | null) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note, run })),
+	/**  The file name `what` of run `run` is saved under to begin with. */
+	exportName: (run: string, what: Export) => typedError<string, string>(__TAURI_INVOKE("export_name", { run, what })),
+	/**
+	 *  Saves `what` of run `run` at `path`, then shows it in the file browser.
+	 *  The mod and the spoiler are the run's only while its seed is the one
+	 *  installed.
+	 */
+	exportSave: (run: string, what: Export, path: string) => typedError<null, string>(__TAURI_INVOKE("export_save", { run, what, path })),
+	/**  `code` as a share string with no seed: pasting it draws a new one. */
+	shareWithoutSeed: (code: string) => typedError<string, string>(__TAURI_INVOKE("share_without_seed", { code })),
 	/**
 	 *  Move a history this build can't read aside, so the app starts a new
 	 *  one. Gives where it went.
@@ -1121,6 +1131,15 @@ export type Event = { type: "Started"; session: Session } |
 { type: "Muted"; hash: number; name: string; manual: boolean } | 
 /**  A marker `at` seconds into the session, saying what happened. */
 { type: "Marked"; at: number; text: string } | { type: "Unsaved"; reason: string } | { type: "Ended"; reason: string } | { type: "Status"; status: LiveStatus };
+
+/**  What a run's Share menu saves to a file. */
+export type Export = 
+/**  The installed mod folder, as a zip. */
+"Mod" | 
+/**  The run's save folder, as a zip. */
+"Save" | 
+/**  The spoiler log. */
+"Spoiler";
 
 /**
  *  A draft the player keeps by name: its settings, plando, colors and

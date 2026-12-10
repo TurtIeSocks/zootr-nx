@@ -31,6 +31,7 @@ mod checks;
 mod colors;
 mod dev_panel;
 mod editor;
+mod export;
 mod generating;
 mod items;
 mod live_tab;
@@ -400,6 +401,9 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             reveal_history,
             report::report_name,
             report::report_save,
+            export::export_name,
+            export::export_save,
+            export::share_without_seed,
             history_set_aside,
             runs::runs,
             runs::run_create,

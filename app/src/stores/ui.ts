@@ -54,6 +54,16 @@ export interface Found {
  * drift measures from. */
 export type ResetTo = "defaults" | "seed";
 
+/** The way to share a run the Share button leads with: the one used last. */
+export type ShareTo =
+  | "string"
+  | "seed"
+  | "settings"
+  | "everything"
+  | "mod"
+  | "save"
+  | "spoiler";
+
 /** What the dev panel stars beside places: placement hashes (as text),
  * item names, GameData names and quests. */
 export interface DevStars {
@@ -172,6 +182,8 @@ export interface Ui {
   /** The sections closed on the settings pages, by `group/section`, and
    * the reset a page's split button leads with: the one used last. */
   settings: { closed: string[]; reset: ResetTo };
+  /** The Share button's lead, the way to share a run used last. */
+  share: { lead: ShareTo };
   /** The search's last results opened, newest first. */
   find: { recent: Found[] };
   /** The Save page, its pending work kept per run. */
@@ -265,6 +277,7 @@ const INITIAL: Ui = {
   welcome: { done: false },
   update: { skipped: null },
   settings: { closed: [], reset: "defaults" },
+  share: { lead: "string" },
   find: { recent: [] },
   save: SAVE_UI,
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
