@@ -103,7 +103,6 @@ impl Runs {
 
 #[cfg(test)]
 mod tests {
-    use super::super::super::seed::WIPED;
     use super::super::tests::{lend, loan, new, read, save, setup, slot};
     use crate::history::History;
 
@@ -128,7 +127,8 @@ mod tests {
         ))
         .id;
         runs.rerolled(&config, &a, seed, &mut history).unwrap();
-        let wiped = runs.folder(runs.get(&a).unwrap()).unwrap().join(WIPED);
+        let newest = &runs.snapshots(&a).unwrap()[0];
+        let wiped = runs.snapshot_dir(&a, &newest.name).unwrap();
         assert_eq!(read(&wiped).as_deref(), Some("a played"), "the newest");
         assert_eq!(read(&folder), None, "the game's folder is wiped too");
         let options = std::fs::read_to_string(folder.join("option.sav")).unwrap();

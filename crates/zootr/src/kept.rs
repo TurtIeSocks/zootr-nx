@@ -151,15 +151,15 @@ fn copy(from: &Path, to: &Path, slot: Option<u8>) -> Result<()> {
         let _ = std::fs::remove_dir_all(&part);
         return Err(e);
     }
-    swap(&part, to, false).inspect_err(|_| {
+    swap(&part, to).inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&part);
     })
 }
 
 /// Makes `to` a copy of `from`'s save files, as [`copy`] does with every
-/// slot, though `from` may hold none yet. The copy it replaces stays
-/// beside it as `.NAME.old` until the next, and a swap cut off part-way
-/// is healed first ([`heal`]).
+/// slot, though `from` may hold none yet. The copy it replaces goes once
+/// the new one is in (a run's snapshots keep the old ones), and a swap
+/// cut off part-way is healed first ([`heal`]).
 pub fn replace(from: &Path, to: &Path) -> Result<()> {
     heal(to)?;
     let part = beside(to, "part")?;
@@ -168,7 +168,7 @@ pub fn replace(from: &Path, to: &Path) -> Result<()> {
         let _ = std::fs::remove_dir_all(&part);
         return Err(e);
     }
-    swap(&part, to, true).inspect_err(|_| {
+    swap(&part, to).inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&part);
     })
 }
@@ -192,11 +192,10 @@ fn beside(to: &Path, what: &str) -> Result<PathBuf> {
 }
 
 /// Put the finished `part` in `to`'s place. The old `to` is moved aside
-/// first and, unless `keep`, deleted once `part` is in, so a failed swap
-/// puts it back, or names where it's left when that fails too. A
-/// leftover old copy with no `to` is the only one, so it's refused, never
-/// deleted.
-fn swap(part: &Path, to: &Path, keep: bool) -> Result<()> {
+/// first and deleted once `part` is in, so a failed swap puts it back, or
+/// names where it's left when that fails too. A leftover old copy with no
+/// `to` is the only one, so it's refused, never deleted.
+fn swap(part: &Path, to: &Path) -> Result<()> {
     let old = beside(to, "old")?;
     if old.exists() {
         ensure!(
@@ -222,10 +221,7 @@ fn swap(part: &Path, to: &Path, keep: bool) -> Result<()> {
             _ => Err(err),
         };
     }
-    if aside
-        && !keep
-        && let Err(e) = std::fs::remove_dir_all(&old)
-    {
+    if aside && let Err(e) = std::fs::remove_dir_all(&old) {
         log::warn!("removing the old copy {}: {e}", old.display());
     }
     Ok(())
@@ -439,10 +435,7 @@ mod tests {
         let to = root.join("kept");
         std::fs::create_dir_all(&to).unwrap();
         std::fs::write(to.join("option.sav"), "kept before").unwrap();
-        let err = format!(
-            "{:#}",
-            swap(&root.join(".kept.part"), &to, false).unwrap_err()
-        );
+        let err = format!("{:#}", swap(&root.join(".kept.part"), &to).unwrap_err());
         assert!(err.contains("moving the copy"), "{err}");
         assert!(to.join("option.sav").exists());
         assert!(!root.join(".kept.old").exists());
@@ -450,7 +443,7 @@ mod tests {
         let part = root.join(".kept.part");
         std::fs::create_dir_all(&part).unwrap();
         std::fs::write(part.join("account.sav"), "new").unwrap();
-        swap(&part, &to, false).unwrap();
+        swap(&part, &to).unwrap();
         assert!(to.join("account.sav").exists() && !to.join("option.sav").exists());
         assert!(!part.exists() && !root.join(".kept.old").exists());
         std::fs::remove_dir_all(root).unwrap();
@@ -476,7 +469,7 @@ mod tests {
     }
 
     #[test]
-    fn a_replace_takes_a_save_with_no_slot_and_keeps_the_last_copy_aside() {
+    fn a_replace_takes_a_save_with_no_slot_and_leaves_no_copy_aside() {
         let root = scratch::dir("zootr-replace");
         let (from, to, old) = (root.join("game"), root.join("save"), root.join(".save.old"));
         std::fs::create_dir_all(&from).unwrap();
@@ -489,10 +482,9 @@ mod tests {
         std::fs::write(from.join("option.sav"), "second").unwrap();
         replace(&from, &to).unwrap();
         assert_eq!(read(&to).as_deref(), Some("second"));
-        assert_eq!(read(&old).as_deref(), Some("first"), "kept until the next");
+        assert!(!old.exists(), "snapshots keep the old ones");
         std::fs::write(from.join("option.sav"), "third").unwrap();
         replace(&from, &to).unwrap();
-        assert_eq!(read(&old).as_deref(), Some("second"));
         assert!(replace(&root.join("gone"), &to).is_err());
         assert_eq!(read(&to).as_deref(), Some("third"));
         std::fs::remove_dir_all(root).unwrap();
@@ -500,7 +492,7 @@ mod tests {
 
     #[test]
     #[cfg(unix)]
-    fn a_failed_replace_leaves_the_copy_and_the_one_aside_whole() {
+    fn a_failed_replace_leaves_the_copy_whole() {
         let root = scratch::dir("zootr-replace-fail");
         let (from, to, old) = (root.join("game"), root.join("save"), root.join(".save.old"));
         std::fs::create_dir_all(from.join("slot_00")).unwrap();
@@ -513,7 +505,7 @@ mod tests {
         assert!(err.contains("broken.sav"), "{err}");
         let read = |at: &Path| std::fs::read_to_string(at.join("slot_00/progress.sav")).ok();
         assert_eq!(read(&to).as_deref(), Some("before"));
-        assert_eq!(read(&old).as_deref(), Some("before"));
+        assert!(!old.exists());
         assert!(!root.join(".save.part").exists());
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -536,7 +528,7 @@ mod tests {
         std::fs::write(from.join("option.sav"), "new").unwrap();
         replace(&from, &to).unwrap();
         assert_eq!(read(&to).as_deref(), Some("new"));
-        assert_eq!(read(&old).as_deref(), Some("only copy"));
+        assert!(!old.exists(), "healed, then replaced");
         std::fs::remove_dir_all(root).unwrap();
     }
 

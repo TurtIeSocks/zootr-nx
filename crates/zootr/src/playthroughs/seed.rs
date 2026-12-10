@@ -1,18 +1,17 @@
-//! A run's seed: what a new one builds with, the save a reroll wipes, and
-//! the seed it has in new colors and audio.
+//! A run's seed: what a new one builds with, the save a seed change
+//! wipes, and the seed it has in new colors and audio.
 
 use std::path::Path;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use super::{Kind, Playthrough, Runs, State, carry, find};
+use super::snapshots::Why;
+use super::{CARRIED, Kind, Playthrough, Runs, State, find};
 use crate::config::{Config, Target};
 use crate::generate::Extras;
 use crate::history::History;
+use crate::kept;
 use crate::settings::Settings;
-
-/// The folder a reroll moves a run's save to, in the run's folder.
-pub(super) const WIPED: &str = "save-wiped";
 
 /// What a run's seed builds with.
 #[derive(Debug, Clone)]
@@ -141,12 +140,11 @@ impl Runs {
     }
 
     /// Finishes a reroll of run `id` once its new seed, History entry
-    /// `seed`, is built: the save moves to `save-wiped` in the run's
-    /// folder, in place of the last reroll's, a fresh save keeps only the
-    /// options and account, and the run points at the new seed, no longer
-    /// started. A save on loan in a target's folder is wiped there too
-    /// ([`Runs::rewrite_save`]). Refused while its target's game runs, and for an
-    /// Archipelago run, whose seed is the multiworld's.
+    /// `seed`, is built: the save is snapshotted, the run points at the new
+    /// seed, no longer started, then the save is emptied but for the
+    /// options and account ([`Runs::wipe_save`]). Refused while its
+    /// target's game runs, and for an Archipelago run, whose seed is the
+    /// multiworld's.
     pub fn rerolled(
         &mut self,
         config: &Config,
@@ -155,17 +153,34 @@ impl Runs {
         history: &mut History,
     ) -> Result<()> {
         rerolls(config, self.get(id)?)?;
-        // The new seed first: a reroll refused there wipes nothing.
+        // The snapshot first: a reroll that can't take one changes nothing.
+        self.snapshot_unpruned(config, id, Why::Seed)?;
         let run = self.get_mut(id)?;
         (run.started, run.launches) = (None, 0);
         self.generated(id, seed, history)?;
-        self.rewrite_save(config, id, |runs| {
-            let run = runs.get(id)?;
-            let (save, wiped) = (runs.save_dir(run), runs.folder(run)?.join(WIPED));
-            replace(&save, &wiped)?;
-            std::fs::create_dir_all(&save).with_context(|| format!("making {}", save.display()))?;
-            carry(&wiped, &save)
-        })
+        self.empty_save(config, id)
+    }
+
+    /// Wipes run `id`'s save for a new seed: a snapshot of it first, which
+    /// a failure to take stops the wipe at, then its save folder emptied
+    /// but for the options and account, as a new run's, wherever it is
+    /// ([`Runs::rewrite_save`]). Refused while a game using its save
+    /// folder runs.
+    pub fn wipe_save(&mut self, config: &Config, id: &str) -> Result<()> {
+        let target = find(config, &self.get(id)?.target)?;
+        if let Some(busy) = super::swap::busy(config, target, &Target::running) {
+            bail!("Close the game first: {} is running", busy.name);
+        }
+        self.snapshot_unpruned(config, id, Why::Seed)?;
+        self.empty_save(config, id)
+    }
+
+    /// Empties run `id`'s save folder but for the options and account, then
+    /// prunes its snapshots.
+    fn empty_save(&mut self, config: &Config, id: &str) -> Result<()> {
+        self.rewrite_save(config, id, |runs| empty(&runs.save_dir(runs.get(id)?)))?;
+        self.prune_snapshots(id);
+        Ok(())
     }
 
     /// What run `id`'s seed builds with in the colors and audio of its
@@ -203,36 +218,26 @@ fn rerolls(config: &Config, run: &Playthrough) -> Result<()> {
     }
 }
 
-/// Moves the folder `from` to `to`, in place of what `to` held. `to` is
-/// set aside first and put back when the move fails. Nothing to move
-/// leaves `to` as it was.
-fn replace(from: &Path, to: &Path) -> Result<()> {
-    if !from.exists() {
-        return Ok(());
-    }
-    let aside = to.with_extension("old");
-    gone(&aside)?;
-    let had = to.exists();
-    if had {
-        std::fs::rename(to, &aside).with_context(|| format!("moving {}", to.display()))?;
-    }
-    if let Err(e) = std::fs::rename(from, to) {
-        if had {
-            std::fs::rename(&aside, to).ok();
+/// Empties the save folder `save` of its save but the [`CARRIED`] files:
+/// its slots and other `.sav` files go, and what isn't a save stays.
+fn empty(save: &Path) -> Result<()> {
+    std::fs::create_dir_all(save).with_context(|| format!("making {}", save.display()))?;
+    let entries = std::fs::read_dir(save).with_context(|| format!("reading {}", save.display()))?;
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let dir = entry.file_type()?.is_dir();
+        if !kept::is_save(&name, dir) || CARRIED.contains(&name.as_str()) {
+            continue;
         }
-        return Err(e).with_context(|| format!("moving {} to {}", from.display(), to.display()));
-    }
-    gone(&aside)
-}
-
-/// Removes the folder `dir`, done when it's not there.
-fn gone(dir: &Path) -> Result<()> {
-    match std::fs::remove_dir_all(dir) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(e).with_context(|| format!("removing {}", dir.display()))
+        let path = entry.path();
+        match dir {
+            true => std::fs::remove_dir_all(&path),
+            false => std::fs::remove_file(&path),
         }
-        _ => Ok(()),
+        .with_context(|| format!("removing {}", path.display()))?;
     }
+    Ok(())
 }
 
 /// `text` as a seed number, a new one when blank.
@@ -438,19 +443,30 @@ mod tests {
         .id
     }
 
+    /// The slot text of run `id`'s snapshots, newest first.
+    fn snapshots(runs: &Runs, id: &str) -> Vec<String> {
+        (runs.snapshots(id).unwrap().iter())
+            .map(|s| read(&runs.snapshot_dir(id, &s.name).unwrap()).unwrap())
+            .collect()
+    }
+
     #[test]
-    fn a_reroll_moves_the_save_to_save_wiped_and_keeps_only_the_last() {
+    fn a_reroll_snapshots_the_save_then_empties_it_but_the_options() {
         let dir = scratch::dir("zootr-runs-reroll");
         let (config, mut runs, mut history, id) = started(&dir);
         let run = runs.get(&id).unwrap().clone();
-        let (save, wiped) = (runs.save_dir(&run), runs.folder(&run).unwrap().join(WIPED));
+        let save = runs.save_dir(&run);
+        std::fs::write(save.join("account.sav"), "account").unwrap();
+        std::fs::write(save.join("notes.txt"), "not a save").unwrap();
         runs.get_mut(&id).unwrap().launches = 3;
         let two = entry(&mut history, 2);
         reroll(&mut runs, &config, &id, &mut history, Ok(two)).unwrap();
-        assert_eq!(read(&wiped).unwrap(), "played");
+        assert_eq!(snapshots(&runs, &id), ["played"]);
         assert!(read(&save).is_err(), "a fresh save");
-        let options = std::fs::read_to_string(save.join("option.sav")).unwrap();
-        assert_eq!(options, "options", "the options carry over");
+        let kept = |name: &str| std::fs::read_to_string(save.join(name)).ok();
+        assert_eq!(kept("option.sav").as_deref(), Some("options"));
+        assert_eq!(kept("account.sav").as_deref(), Some("account"));
+        assert_eq!(kept("notes.txt").as_deref(), Some("not a save"));
         let run = runs.get(&id).unwrap();
         assert_eq!(
             (run.state(), run.seed.as_deref(), run.launches),
@@ -461,8 +477,7 @@ mod tests {
         runs.get_mut(&id).unwrap().started = Some(2);
         let three = entry(&mut history, 3);
         reroll(&mut runs, &config, &id, &mut history, Ok(three)).unwrap();
-        assert_eq!(read(&wiped).unwrap(), "second", "the last one only");
-        assert!(!wiped.with_extension("old").exists());
+        assert_eq!(snapshots(&runs, &id), ["second", "played"], "both kept");
         runs.get_mut(&id).unwrap().kind = Kind::Ap {
             file: "/fake/seed.apznx".into(),
         };
@@ -471,6 +486,25 @@ mod tests {
         let four = entry(&mut history, 4);
         assert!(runs.rerolled(&config, &id, four, &mut history).is_err());
         assert_eq!(read(&save).unwrap(), "third", "an Archipelago run's stays");
+    }
+
+    #[test]
+    fn a_reroll_that_cant_snapshot_the_save_changes_nothing() {
+        let dir = scratch::dir("zootr-runs-reroll-blocked");
+        let (config, mut runs, mut history, id) = started(&dir);
+        let before = runs.get(&id).unwrap().clone();
+        let folder = runs.folder(&before).unwrap();
+        std::fs::write(folder.join("snapshots"), "in the way").unwrap();
+        let two = entry(&mut history, 2);
+        let err = runs.rerolled(&config, &id, two, &mut history).unwrap_err();
+        assert!(format!("{err:#}").contains("Couldn't snapshot"), "{err:#}");
+        assert_eq!(runs.get(&id).unwrap(), &before);
+        assert_eq!(read(&runs.save_dir(&before)).unwrap(), "played");
+        assert!(history.get(1).is_ok(), "its seed stays");
+        std::fs::remove_file(folder.join("snapshots")).unwrap();
+        runs.wipe_save(&config, &id).unwrap();
+        assert_eq!(snapshots(&runs, &id), ["played"]);
+        assert!(read(&runs.save_dir(&before)).is_err(), "wiped");
     }
 
     #[test]
@@ -488,7 +522,7 @@ mod tests {
         assert_eq!(runs.get(&id).unwrap(), &before);
         let save = runs.save_dir(&before);
         assert_eq!(read(&save).unwrap(), "played");
-        assert!(!runs.folder(&before).unwrap().join(WIPED).exists());
+        assert!(runs.snapshots(&id).unwrap().is_empty(), "nothing wiped");
         assert!(history.get(1).is_ok(), "its seed stays");
     }
 

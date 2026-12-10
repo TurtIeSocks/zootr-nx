@@ -116,8 +116,10 @@ mod tests {
         runs.reconcile(&config, &history, idle).unwrap();
         assert_eq!(loan(&runs, "FakeTarget").unwrap().run, r);
         assert_eq!(read(&save(&runs, &r)).as_deref(), Some("r played"));
-        let aside = save(&runs, &r).with_file_name(".save.old");
-        assert_eq!(read(&aside).as_deref(), Some("r before"), "kept aside");
+        let snapshot = &runs.snapshots(&r).unwrap()[0];
+        assert_eq!(snapshot.why, "return");
+        let aside = runs.snapshot_dir(&r, &snapshot.name).unwrap();
+        assert_eq!(read(&aside).as_deref(), Some("r before"), "snapshotted");
     }
 
     #[test]

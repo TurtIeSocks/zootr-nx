@@ -4,7 +4,8 @@
 //!
 //! Every step that overwrites a save first copies it to its run, or
 //! aside to `.unowned` when no run holds it, and a copy back is made
-//! beside the run's copy and swapped in whole ([`kept::replace`]). A
+//! beside the run's copy and swapped in whole ([`kept::replace`]), the
+//! run's copy snapshotted first unless a snapshot holds it already. A
 //! loan names its run unfilled while a save goes in, so a folder cut off
 //! part-way is set aside and filled again, never copied back.
 
@@ -18,6 +19,7 @@ mod stranded;
 mod unowned;
 
 use super::loans::{Loan, Loans};
+use super::snapshots::Why;
 use super::{Playthrough, Runs, find, now};
 use crate::config::{Config, Target};
 use crate::history::History;
@@ -61,6 +63,7 @@ impl Runs {
         if let Some(busy) = busy(config, target, &running) {
             bail!("Close the game first: {} is running", busy.name);
         }
+        self.snapshot(config, id, Why::Launch)?;
         if target.takes_save() {
             let save = self.save_dir(&run);
             kept::heal(&save)?;
@@ -347,10 +350,13 @@ impl Runs {
         if own && saves(folder).is_none_or(|saves| Some(saves) == self::saves(&to)) {
             return Ok(to);
         }
+        kept::heal(&to)?;
+        self.snapshot_of(&run, &to, Why::Return)?;
         let at = now();
         kept::replace(folder, &to).with_context(|| {
             format!("copying {}'s save back from {}", run.name, folder.display())
         })?;
+        self.prune_snapshots(&run.id);
         if !own {
             self.get_mut(&run.id)?.save = own_save(&run.id);
             self.save()?;
@@ -368,6 +374,8 @@ impl Runs {
             return Ok(());
         }
         let (from, to) = (self.save_dir(&run), self.folder(&run)?.join(SAVE));
+        kept::heal(&to)?;
+        self.snapshot_of(&run, &to, Why::Return)?;
         let at = now();
         kept::replace(&from, &to)
             .with_context(|| format!("copying {}'s save from {}", run.name, from.display()))?;
@@ -763,8 +771,10 @@ pub(super) mod tests {
         slot(&part, "partial");
         runs.reconcile(&config, &History::default(), idle).unwrap();
         assert_eq!(read(&own).as_deref(), Some("a second"));
-        assert_eq!(read(&old).as_deref(), Some("a first"));
-        assert!(!part.exists());
+        let snapshot = &runs.snapshots(&a).unwrap()[0];
+        let first = runs.snapshot_dir(&a, &snapshot.name).unwrap();
+        assert_eq!(read(&first).as_deref(), Some("a first"), "healed, kept");
+        assert!(!part.exists() && !old.exists());
     }
 
     #[test]

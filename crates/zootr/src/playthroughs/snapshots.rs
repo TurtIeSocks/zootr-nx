@@ -11,7 +11,6 @@ use anyhow::{Context, Result};
 use jiff::tz::TimeZone;
 use serde::Serialize;
 
-use super::seed::WIPED;
 use super::slots::slots_in;
 use super::{Config, Playthrough, Runs, now};
 use crate::kept;
@@ -22,6 +21,9 @@ pub(super) const SNAPSHOTS: &str = "snapshots";
 /// The copy a run's save folder kept aside on its last copy back, in the
 /// run's folder, before snapshots.
 const OLD: &str = ".save.old";
+
+/// The save the last reroll wiped, in the run's folder, before snapshots.
+const WIPED: &str = "save-wiped";
 
 /// How many snapshots always stay: the newest ones.
 const KEEP_LAST: usize = 10;
@@ -148,13 +150,13 @@ impl Runs {
     /// Run `id`'s snapshot `name`'s folder, which must be there.
     pub fn snapshot_dir(&self, id: &str, name: &str) -> Result<PathBuf> {
         let run = self.get(id)?;
-        let dir = self.snapshots_dir(run)?.join(name);
+        let dir = self.snapshots_dir(run)?;
         anyhow::ensure!(
-            entry(name).is_some() && dir.is_dir(),
+            names_in(&dir).iter().any(|n| n == name),
             "{} has no snapshot {name}",
             run.name
         );
-        Ok(dir)
+        Ok(dir.join(name))
     }
 }
 
@@ -167,7 +169,8 @@ fn entry(name: &str) -> Option<(u64, u32, &str)> {
         Some((why, n)) => (why, n.parse().ok()?),
         None => (rest, 1),
     };
-    (!why.is_empty()).then_some((at, n, why))
+    let word = !why.is_empty() && why.bytes().all(|b| b.is_ascii_lowercase());
+    word.then_some((at, n, why))
 }
 
 /// The snapshots in `dir` by name, newest first.
@@ -345,8 +348,9 @@ fn dated(dir: &Path) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::loans::Loans;
     use super::super::slots::tests::played;
-    use super::super::swap::tests::{read, slot};
+    use super::super::swap::tests::{lend, new, read, save, setup, slot};
     use super::*;
 
     const DAY: u64 = 86_400;
@@ -466,5 +470,39 @@ mod tests {
         }
         migrate(&root, &dir).unwrap();
         assert_eq!(list_in(&dir).len(), 2, "once");
+    }
+
+    #[test]
+    fn a_launch_snapshots_the_save_and_one_that_cant_is_refused() {
+        let dir = scratch::dir("zootr-snapshots-launch");
+        let (config, mut runs, folder) = setup(&dir);
+        let a = new(&mut runs, &config, "FakeTarget");
+        slot(&save(&runs, &a), "a before");
+        let snaps = runs.folder(runs.get(&a).unwrap()).unwrap().join(SNAPSHOTS);
+        std::fs::write(&snaps, "in the way").unwrap();
+        let err = lend(&mut runs, &config, &a).unwrap_err();
+        assert!(format!("{err:#}").contains("Couldn't snapshot"), "{err:#}");
+        assert_eq!(read(&folder), None, "nothing went in");
+        assert!(Loans::read(&runs.dir).unwrap().get("FakeTarget").is_none());
+        std::fs::remove_file(&snaps).unwrap();
+        lend(&mut runs, &config, &a).unwrap();
+        assert_eq!(read(&folder).as_deref(), Some("a before"));
+        let list = runs.snapshots(&a).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].why, "launch");
+        let taken = runs.snapshot_dir(&a, &list[0].name).unwrap();
+        assert_eq!(read(&taken).as_deref(), Some("a before"));
+        slot(&folder, "a played");
+        runs.returned(&config, &a, |_| false).unwrap();
+        assert_eq!(
+            runs.snapshots(&a).unwrap().len(),
+            1,
+            "the launch's holds it"
+        );
+        lend(&mut runs, &config, &a).unwrap();
+        let list = runs.snapshots(&a).unwrap();
+        let taken = runs.snapshot_dir(&a, &list[0].name).unwrap();
+        assert_eq!(read(&taken).as_deref(), Some("a played"), "where it is now");
+        assert!(runs.snapshot_dir(&a, "1-launch/../..").is_err());
     }
 }

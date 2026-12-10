@@ -14,7 +14,7 @@ use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Launching, Target};
 use zootr::history::{History, Label};
 use zootr::platform;
-use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope};
+use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope, Why};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
@@ -155,7 +155,7 @@ pub(crate) async fn run_generate(
 
 /// Changes a run's seed, started or not: a new one from the same draft, or
 /// `seed` (a number, or a share code as [`run_generate`] reads it). Once
-/// it's built, the save is wiped. A failed build leaves the run as it
+/// it's built, the save is snapshotted and wiped. A failed build leaves the run as it
 /// was.
 #[tauri::command]
 #[specta::specta]
@@ -245,6 +245,8 @@ fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Resul
         target.name
     );
     let args = target.launch_args(config.game.as_deref())?;
+    // The launch's snapshot first, so the reinstall's finds it taken.
+    edit(|runs| runs.snapshot(&config, id, Why::Launch))?;
     restyle(app, id, steps, false)?;
     let gate = game_gate();
     let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
@@ -325,13 +327,16 @@ pub(crate) fn check_loans(app: AppHandle) {
 /// audio, built from its stored report with every placement pinned. Unless
 /// `always`, a target holding an install of it Continue keeps is left as
 /// it is: a test run keeps any build of its seed, any other run one this
-/// version or a newer one built.
+/// version or a newer one built. Its save is snapshotted first, and a
+/// snapshot that fails stops it.
 fn restyle(
     app: &AppHandle,
     id: &str,
     steps: Channel<StepEvent>,
     always: bool,
 ) -> anyhow::Result<()> {
+    let config = Config::load()?;
+    edit(|runs| runs.snapshot(&config, id, Why::Reinstall))?;
     let history = History::load()?;
     let (entry, build, run, logs) = read(|runs| {
         let (entry, build) = runs.to_restyle(id, &history)?;

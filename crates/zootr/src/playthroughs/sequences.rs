@@ -153,9 +153,11 @@ impl World {
                     .runs
                     .rerolled(&self.config, &id, seed, &mut self.history))
                 .unwrap();
-                let run = self.runs.get(&id).unwrap();
-                let wiped = self.runs.folder(run).unwrap().join(super::seed::WIPED);
-                assert_eq!(read(&wiped), self.newest[&id], "{id}'s wiped save");
+                if let Some(newest) = &self.newest[&id] {
+                    let snapshot = &self.runs.snapshots(&id).unwrap()[0];
+                    let wiped = self.runs.snapshot_dir(&id, &snapshot.name).unwrap();
+                    assert_eq!(read(&wiped).as_ref(), Some(newest), "{id}'s wiped save");
+                }
                 self.newest.insert(id, None);
             }
             (8, _) => {
