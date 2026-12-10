@@ -10,7 +10,7 @@
 //!   .unowned/       saves found in such a folder that no run held
 //!   <run id>/
 //!     save/         the run's save folder
-//!     save-wiped/   the save the last reroll wiped
+//!     snapshots/    copies of it, `<unix seconds>-<why>/`
 //!     logs/         its logs
 //! ```
 
@@ -23,6 +23,8 @@ mod scope;
 mod seed;
 #[cfg(test)]
 mod sequences;
+mod slots;
+mod snapshots;
 mod store;
 mod swap;
 mod tested;
@@ -41,6 +43,8 @@ pub use playing::{Holds, stamp_of};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
 pub use seed::Build;
+pub use slots::Slot;
+pub use snapshots::{Snapshot, Why};
 use store::INDEX;
 pub use store::dir;
 pub(crate) use store::held_beside;
