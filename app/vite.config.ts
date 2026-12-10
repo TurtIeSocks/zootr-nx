@@ -3,12 +3,14 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 // Port 1620 with strictPort, matching `build.devUrl` in tauri.conf.json.
+// `make debug` can pick another and sets both: ZOOTR_DEV_PORT here, devUrl
+// through `tauri dev --config`.
 export default defineConfig({
   clearScreen: false,
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
   server: {
-    port: 1620,
+    port: Number(process.env.ZOOTR_DEV_PORT) || 1620,
     strictPort: true,
     // src-tauri builds into the root target/, which Vite would watch.
     watch: { ignored: ["**/target/**", "**/src-tauri/**"] },
