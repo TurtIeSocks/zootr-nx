@@ -69,14 +69,23 @@ export const forgetDraft = (id: string) =>
     return { drafts };
   });
 
-let overlaid: [FullConfig, FullDraft, FullConfig] | undefined;
-
 /** `config` with `draft` laid over it, the same object for the same pair so
- * a selector returning it doesn't redraw. */
+ * a selector returning it doesn't redraw. Kept per pair rather than in one
+ * slot: two readers laying two drafts over the same config chase each other
+ * out of a single slot, each re-deriving on every read. */
+const overlaid = new WeakMap<FullConfig, WeakMap<FullDraft, FullConfig>>();
+
 function overlay(config: FullConfig, draft: FullDraft): FullConfig {
-  if (overlaid?.[0] !== config || overlaid[1] !== draft)
-    overlaid = [config, draft, { ...config, ...draft }];
-  return overlaid[2];
+  let byDraft = overlaid.get(config);
+  if (!byDraft) {
+    byDraft = new WeakMap();
+    overlaid.set(config, byDraft);
+  }
+  const kept = byDraft.get(draft);
+  if (kept) return kept;
+  const merged = { ...config, ...draft };
+  byDraft.set(draft, merged);
+  return merged;
 }
 
 /** The config state with the draft of a run laid over its config. Outside
