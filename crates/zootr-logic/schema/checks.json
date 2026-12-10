@@ -715,6 +715,7 @@
         5547078554456230394,
         5556173334779815044,
         5556420768102851394,
+        5561091072153798601,
         5568633841506517325,
         5597448927131828918,
         5600989862490052494,
@@ -2553,6 +2554,7 @@
             "Shadow Temple B4 Near Boss Pot 3",
             "Fire Temple 4F GS Scarecrow Climb",
             "KF Near Midos House Child Rock 1",
+            "LH Song from Bonooru",
             "ZF Bottom Green Rupee 14",
             "LW Near Shortcuts Grotto Child Grass 3",
             "Kak Trade Pocket Cucco",
@@ -4155,7 +4157,8 @@
             "event:field-note-11",
             "event:met-zelda",
             "event:moat-scene",
-            "event:prelude-scene"
+            "event:prelude-scene",
+            "event:recorded-scarecrows-song"
           ],
           "x-taplo": {
             "docs": {
@@ -4494,7 +4497,8 @@
                 "Story event: Field Note 11",
                 "Story event: Met Zelda",
                 "Story event: Moat Scene",
-                "Story event: Prelude Scene"
+                "Story event: Prelude Scene",
+                "Story event: Recorded Scarecrows Song"
               ]
             }
           }

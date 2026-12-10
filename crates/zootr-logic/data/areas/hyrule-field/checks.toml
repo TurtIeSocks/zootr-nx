@@ -95,6 +95,16 @@ place = "hyrule-field-child"
 era = "child"
 needs = "ocarina and courtyard"
 
+# Bonooru's song, static: the child records it for Pierre (the source in
+# flags.toml), and only the adult gets the item, from him. The game grants it
+# at that one node, so it stays his on every seed (EIE row 26).
+[[check]]
+hash = 5561091072153798601
+name = "LH Song from Bonooru"
+place = "hyrule-field-adult"
+era = "adult"
+needs = "ocarina and event:recorded-scarecrows-song"
+
 # Zelda's song, granted straight after her gift with no lesson, so it
 # needs what her gift does and no ocarina.
 [[check]]

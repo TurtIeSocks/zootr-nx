@@ -410,12 +410,19 @@ mod tests {
                 .all(|g| g.dealt(&on(&[MERCHANTS, BEANS_SHUFFLED])))
         );
         assert!(sales.iter().all(|g| !g.dealt(&on(&[NPC_GIFTS]))));
+        // Bonooru's grant is dealt on every seed and marks itself with a Bool
+        // the game never names, so it rides along with the sales' own flags.
+        let bonooru = (GIFTS.iter())
+            .find(|g| g.giver == "Bonooru")
+            .and_then(|g| g.found())
+            .unwrap();
         assert_eq!(
             flags(&on(&[MERCHANTS])),
             [
-                MEDIGORON_SOLD,
-                super::super::granny::SOLD,
-                super::super::kokiri_shop::GIVEN
+                MEDIGORON_SOLD.to_string(),
+                super::super::granny::SOLD.to_string(),
+                super::super::kokiri_shop::GIVEN.to_string(),
+                bonooru
             ]
         );
         assert!(!flags(&on(&[NPC_GIFTS])).contains(&MEDIGORON_SOLD.to_string()));

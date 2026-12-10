@@ -103,7 +103,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 91] = [
+pub const GIFTS: [Gift; 92] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -852,6 +852,23 @@ pub const GIFTS: [Gift; 91] = [
             found: Some(SCENE_PLAYED),
         },
         setting: Some(SONGS),
+    },
+    // Bonooru's grant, the game's only one of the song: the child records it
+    // for Pierre, and only the adult gets the item. No setting deals this
+    // check, since every check behind Pierre reads the song and none of them
+    // could hold it: it stays his (`narrowing::stays_vanilla`). His pouch
+    // grant marks itself with no Bool the game names, so the seed adds its
+    // own and sets it right after the grant.
+    Gift {
+        flow: actor::NPC_BONOORU,
+        area: flag::HYRULE_FIELD,
+        giver: "Bonooru",
+        item: item::MELODY_SCARECROW_SONG,
+        how: How::Calls {
+            call: &[POUCH_GRANT],
+            found: None,
+        },
+        setting: None,
     },
     // The Beggar pays for bottled goods in the Market and in Kakariko,
     // and the fishing pond owner thanks Link for his hat: Ship's checks,

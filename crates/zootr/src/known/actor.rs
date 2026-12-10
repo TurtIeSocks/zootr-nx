@@ -137,6 +137,7 @@ pub const LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE: &Name = &n!(0x6476ed2b88a5d
 pub const MINI_GAME_HIT_TARGET_MANAGER: &Name = &n!(0xd9b97c7198551b23);
 pub const MINI_GAME_SUPPORTER: &Name = &n!(0x025a25e2404b921f);
 pub const NORMAL_ARROW: &Name = &n!(0x549c8dcfaf18317f);
+pub const NPC_BONOORU: &Name = &n!(0xf20dec6ec1526573);
 pub const NPC_EVENT_STARTER: &Name = &n!(0xce38f83787698d4e);
 pub const NPC_GERUDO_006: &Name = &n!(0x1eedba46d1066620);
 pub const NPC_GERUDO_008: &Name = &n!(0x1eedc846d1067dea);
