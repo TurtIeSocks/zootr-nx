@@ -522,8 +522,13 @@ pub enum Probe {
     /// south to north.
     Silver,
     /// The shuffled spawns' pool: each age's starts, counted by area, with
-    /// each area's chance of being rolled.
-    SpawnPool,
+    /// each area's chance of being rolled. Then each start's reach on the
+    /// settings given, with vanilla doors: the areas and checks Link gets
+    /// to with what he starts with, and whether a roll keeps it.
+    SpawnPool {
+        #[command(flatten)]
+        new_game: Box<crate::settings::Asked>,
+    },
     /// A map's rooms: its navmesh's faces joined without a locked door,
     /// with the chests and locks in each.
     Rooms {

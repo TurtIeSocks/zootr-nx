@@ -19,7 +19,7 @@ mod spawns;
 mod table;
 
 pub use roll::{Entrances, Shuffle};
-pub use spawns::{Pool as SpawnPool, SpawnPins, Spawns, Start};
+pub use spawns::{LEAVE_AREAS, LEAVE_CHECKS, Pool as SpawnPool, SpawnPins, Spawns, Start, leaves};
 use table::block_of;
 pub use table::{Block, Exit, Kind, Table, folder, kebab, public};
 

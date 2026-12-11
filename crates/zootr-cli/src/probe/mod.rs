@@ -130,7 +130,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),
-        Probe::SpawnPool => spawn_pool::run(romfs),
+        Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
         Probe::Water {
             map,

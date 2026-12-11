@@ -257,7 +257,7 @@ impl Seed {
             let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
             rolled.doors = doors.pins(table, shuffle)?;
             if shuffle.spawns {
-                doors.spawns = dump.spawns.roll(rng)?;
+                doors.spawns = dump.spawns.roll(rng, &|_| true);
                 rolled.spawns = Some(doors.spawns.pins());
             }
             Ok(doors)
@@ -290,9 +290,7 @@ impl Seed {
             // Read for the world's rules, with words left open: each
             // player's world rolls the prices.
             carried_prices: !open.is_empty(),
-            landing: (dump.spawns.starts().iter())
-                .map(|(era, s)| (*era, s.map.clone(), s.spot.clone()))
-                .collect(),
+            landing: dump.spawns.landing(),
             ..Ctx::new(new_game)
         };
         let mut data = dump.data.only(checks);

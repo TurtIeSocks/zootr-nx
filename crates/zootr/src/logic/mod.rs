@@ -37,7 +37,7 @@ pub mod scope;
 pub mod sets;
 use scan::{Scan, eras_of, places_of};
 mod start;
-pub use start::{Returns, Starts, start_of};
+pub use start::{Reach, Returns, Starts, start_of};
 mod way;
 
 /// Whether an exit to a map's spot lands in `book`'s live rooms: not on a

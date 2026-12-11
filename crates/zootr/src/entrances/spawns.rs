@@ -6,13 +6,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{Kind, Table, folder};
 use crate::known::{field, flag, map};
-use crate::logic::WARP_SONGS;
+use crate::logic::{Reach, WARP_SONGS};
 use crate::map::art::drawn;
 use crate::map::regions::Regions;
 use crate::names::Names;
@@ -64,6 +64,18 @@ pub struct Spawns {
 pub struct SpawnPins {
     pub child: String,
     pub adult: String,
+}
+
+/// The fewest areas, and checks, Link reaches from a start a roll keeps,
+/// with what he starts with and nothing found on the way. Fewer, and the
+/// fill has to hand him his way out first (an ocarina and a warp song at
+/// the crater or the Colossus).
+pub const LEAVE_AREAS: usize = 3;
+pub const LEAVE_CHECKS: usize = 10;
+
+/// Whether a roll keeps a start Link reaches this much from.
+pub fn leaves(reach: &Reach) -> bool {
+    reach.areas.len() >= LEAVE_AREAS && reach.checks >= LEAVE_CHECKS
 }
 
 /// The vanilla starts: Link's bed, and the Prelude of Light's arrival in
@@ -193,24 +205,56 @@ impl Pool {
             .map_or(start.area(), String::as_str)
     }
 
-    /// Each age's start, at random: its own age's, in an area the other's
-    /// isn't, as Ship keeps two one-way entrances out of one scene. Each
-    /// region is as likely as another, then each start in it, so an area
-    /// with many ways in comes up no more often than one with a single way.
-    pub fn roll(&self, rng: &mut Rng) -> Result<Spawns> {
+    /// Each age's start, at random, among those `keep` keeps by index in
+    /// [`Pool::starts`]: its own age's, in an area the other's isn't, as
+    /// Ship keeps two one-way entrances out of one scene. Each region is as
+    /// likely as another, then each start in it, so an area with many ways
+    /// in comes up no more often than one with a single way. An age `keep`
+    /// leaves no start keeps its vanilla one.
+    pub fn roll(&self, rng: &mut Rng, keep: &dyn Fn(usize) -> bool) -> Spawns {
         let pick = |era: Era, rng: &mut Rng, not: Option<&str>| {
             let mut by_region: BTreeMap<&str, Vec<&Start>> = BTreeMap::new();
-            for (_, s) in (self.starts.iter()).filter(|(e, s)| *e == era && Some(s.area()) != not) {
-                by_region.entry(self.region(s)).or_default().push(s);
+            for (i, (e, s)) in self.starts.iter().enumerate() {
+                if *e == era && Some(s.area()) != not && keep(i) {
+                    by_region.entry(self.region(s)).or_default().push(s);
+                }
             }
             let regions: Vec<Vec<&Start>> = by_region.into_values().collect();
-            ensure!(!regions.is_empty(), "no {era} start to roll");
+            if regions.is_empty() {
+                return Spawns::default().of(era).clone();
+            }
             let of = &regions[rng.below(regions.len() as u64) as usize];
-            Ok(of[rng.below(of.len() as u64) as usize].clone())
+            of[rng.below(of.len() as u64) as usize].clone()
         };
-        let child = pick(Era::Child, rng, None)?;
-        let adult = pick(Era::Adult, rng, Some(child.area()))?;
-        Ok(Spawns { child, adult })
+        let child = pick(Era::Child, rng, None);
+        let adult = pick(Era::Adult, rng, Some(child.area()));
+        Spawns { child, adult }
+    }
+
+    /// Each start as [`crate::rules::Ctx::landing`] takes it, so a world
+    /// says where each lands.
+    pub fn landing(&self) -> Vec<(Era, String, String)> {
+        (self.starts.iter())
+            .map(|(era, s)| (*era, s.map.clone(), s.spot.clone()))
+            .collect()
+    }
+
+    /// How far Link goes from each start ([`Pool::starts`]' order) on
+    /// `new_game`'s settings and doors, with what he starts with: `None`
+    /// for one that lands nowhere.
+    pub fn reaches(
+        &self,
+        data: &mut crate::logic::Data,
+        book: &Book,
+        checks: &[crate::checks::ItemCheck],
+        new_game: &crate::settings::NewGame,
+    ) -> Result<Vec<Option<Reach>>> {
+        let ctx = crate::rules::Ctx {
+            landing: self.landing(),
+            ..crate::rules::Ctx::new(new_game)
+        };
+        let world = crate::logic::World::from_data(data, book, &ctx, checks)?;
+        Ok(world.start_reaches(&crate::fill::start(new_game)))
     }
 
     /// The starts `pins` names, each its age's from this pool.
@@ -339,6 +383,81 @@ mod tests {
         }
     }
 
+    /// A roll keeps only the starts `keep` does, and an age it leaves none
+    /// starts where the vanilla game does.
+    #[test]
+    fn an_age_with_no_start_kept_rolls_its_vanilla_one() {
+        let start = |map: &str| Start {
+            map: map.into(),
+            spot: "FakeSpot".into(),
+            warp: true,
+            name: map.into(),
+        };
+        let pool = Pool {
+            starts: vec![
+                (Era::Child, start("FakeHill_Child")),
+                (Era::Adult, start("FakeLake_Adult")),
+            ],
+            regions: HashMap::new(),
+        };
+        let rng = &mut Rng::new(0);
+        let kept = pool.roll(rng, &|_| true);
+        assert_eq!(
+            (kept.child, kept.adult),
+            (start("FakeHill_Child"), start("FakeLake_Adult"))
+        );
+        assert_eq!(pool.roll(rng, &|_| false), Spawns::default());
+        let child_only = pool.roll(rng, &|i| i == 0);
+        assert_eq!(child_only.child, start("FakeHill_Child"));
+        assert_eq!(child_only.adult, Spawns::default().adult);
+    }
+
+    /// The crater's warp pad and the Colossus leave Link one way out each
+    /// (an ocarina and a warp song) and nothing to find before it: a roll
+    /// keeps neither until he starts with that way out. The Temple of
+    /// Time's is kept either way.
+    #[test]
+    fn the_crater_and_the_colossus_start_link_only_once_he_can_warp_out() {
+        use crate::known::item::{MELODY_LIGHT_PRELUDE, OCARINA_FAIRY};
+        use crate::settings::{NewGame, SPAWNS, favorites};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pool = pool(&romfs);
+        let book = Book::load().unwrap();
+        let settings = favorites::randomizer_and([(SPAWNS.into(), true.into())].into());
+        let kept = |give: &[&Name]| {
+            let new_game = NewGame {
+                give: give.iter().map(|n| n.get().to_owned()).collect(),
+                ..NewGame::from_settings(&settings, &[]).unwrap()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
+            let reaches = pool.reaches(&mut data, &book, &checks, &new_game).unwrap();
+            let kept = |era: Era, spot: &Name| {
+                let at = pool
+                    .starts()
+                    .iter()
+                    .position(|(e, s)| *e == era && s.spot == spot.get());
+                leaves(
+                    reaches[at.expect("a start there")]
+                        .as_ref()
+                        .expect("it lands"),
+                )
+            };
+            [
+                kept(Era::Child, flag::FIRE_BOLERO),
+                kept(Era::Adult, flag::SPIRIT_REQUIEM),
+                kept(Era::Adult, flag::LIGHT_PRELUDE),
+            ]
+        };
+        assert_eq!(kept(&[]), [false, false, true]);
+        assert_eq!(
+            kept(&[OCARINA_FAIRY, MELODY_LIGHT_PRELUDE]),
+            [true, true, true]
+        );
+    }
+
     #[test]
     fn a_roll_gives_each_age_its_own_era_in_two_areas() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -346,13 +465,13 @@ mod tests {
         };
         let pool = pool(&romfs);
         for seed in 0..200 {
-            let spawns = pool.roll(&mut Rng::new(seed)).unwrap();
+            let spawns = pool.roll(&mut Rng::new(seed), &|_| true);
             assert_ne!(spawns.child.area(), spawns.adult.area(), "seed {seed}");
             for era in Era::BOTH {
                 let s = spawns.of(era);
                 assert!(pool.starts().contains(&(era, s.clone())), "{seed}");
             }
-            assert_eq!(spawns, pool.roll(&mut Rng::new(seed)).unwrap());
+            assert_eq!(spawns, pool.roll(&mut Rng::new(seed), &|_| true));
         }
     }
 
@@ -400,7 +519,7 @@ mod tests {
             .collect();
         let rolls = 4000;
         let field = (0..rolls)
-            .map(|seed| pool.roll(&mut Rng::new(seed)).unwrap().child)
+            .map(|seed| pool.roll(&mut Rng::new(seed), &|_| true).child)
             .filter(|s| pool.region(s) == "HyruleField")
             .count();
         // The field has the most ways in; by start it rolled 16%, by region
