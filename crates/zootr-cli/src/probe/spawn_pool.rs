@@ -5,14 +5,18 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::entrances::{SpawnPool, Table};
+use crate::entrances::{LEAVE_AREAS, LEAVE_CHECKS, SpawnPool, Table, leaves};
+use crate::logic::Data;
 use crate::rules::Book;
+use crate::settings::NewGame;
 use crate::world::Era;
 
 /// Prints each age's regions with their starts and the chance a roll
-/// lands in each: every region alike, then each start in it.
-pub(super) fn run(romfs: &Romfs) -> Result<()> {
-    let pool = SpawnPool::read(romfs, &Table::read(romfs)?, &Book::load()?)?;
+/// lands in each: every region alike, then each start in it. Then each
+/// start's reach on `new_game`.
+pub(super) fn run(romfs: &Romfs, new_game: &NewGame) -> Result<()> {
+    let book = Book::load()?;
+    let pool = SpawnPool::read(romfs, &Table::read(romfs)?, &book)?;
     for era in Era::BOTH {
         let mut areas: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for (_, start) in pool.starts().iter().filter(|(e, _)| *e == era) {
@@ -34,6 +38,32 @@ pub(super) fn run(romfs: &Romfs) -> Result<()> {
                 spots.join(" ")
             );
         }
+    }
+    reaches(romfs, &pool, &book, new_game)
+}
+
+/// Each start's reach, fewest checks first, `kept` where a roll keeps it.
+fn reaches(romfs: &Romfs, pool: &SpawnPool, book: &Book, new_game: &NewGame) -> Result<()> {
+    let checks = crate::checks::dealt(romfs, new_game)?;
+    let mut data = Data::read(romfs, &checks)?;
+    let reaches = pool.reaches(&mut data, book, &checks, new_game)?;
+    let mut rows: Vec<_> = pool.starts().iter().zip(&reaches).collect();
+    rows.sort_by_key(|(_, r)| r.as_ref().map(|r| (r.checks, r.areas.len())));
+    println!("\nReach (a roll keeps {LEAVE_AREAS}+ areas and {LEAVE_CHECKS}+ checks):");
+    for ((era, start), reach) in rows {
+        let Some(r) = reach else {
+            println!("  {era:?}  lands nowhere  {}", start.spawn());
+            continue;
+        };
+        let kept = if leaves(r) { "kept" } else { "DROPPED" };
+        let areas: Vec<&str> = r.areas.iter().map(String::as_str).collect();
+        println!(
+            "  {era:?}  {kept:7}  {:4} checks  {:2} areas  {}  [{}]",
+            r.checks,
+            r.areas.len(),
+            start.spawn(),
+            areas.join(" ")
+        );
     }
     Ok(())
 }

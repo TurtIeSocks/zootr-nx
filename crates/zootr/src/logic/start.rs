@@ -119,6 +119,33 @@ impl Build<'_> {
     }
 }
 
+/// How far Link goes from one start with what he starts with, nothing
+/// found on the way: the areas he walks into and the checks he gets.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Reach {
+    /// By [`super::regions::area`]: `kokiri-forest`, or a dungeon's folder.
+    pub areas: BTreeSet<String>,
+    pub checks: usize,
+}
+
+impl super::World {
+    /// The [`Reach`] of each of the context's starts
+    /// ([`crate::rules::Ctx::landing`]), in its order: `None` for one that
+    /// lands nowhere.
+    pub fn start_reaches(&self, have: &crate::rules::Have) -> Vec<Option<Reach>> {
+        (self.starts.landings.iter())
+            .map(|at| {
+                let (play, seen) = self.reach_from((*at)?, have);
+                let places = self.places.iter().zip(seen).filter(|(_, s)| *s);
+                Some(Reach {
+                    areas: places.map(|((p, _), _)| super::regions::area(p)).collect(),
+                    checks: play.reached.len(),
+                })
+            })
+            .collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::entrances::DUNGEONS;

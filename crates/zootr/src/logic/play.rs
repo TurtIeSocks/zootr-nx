@@ -6,8 +6,8 @@ use super::*;
 
 impl World {
     /// Grow `seen` to every place reachable with `have`, among the places
-    /// `inside` keeps.
-    fn grow(&self, seen: &mut [bool], have: &Have, inside: &dyn Fn(usize) -> bool) {
+    /// `inside` keeps, never by the edges `skip` names.
+    fn grow(&self, seen: &mut [bool], have: &Have, inside: &dyn Fn(usize) -> bool, skip: &[usize]) {
         let mut grew = true;
         while grew {
             grew = false;
@@ -17,8 +17,8 @@ impl World {
                     era_seen[self.places[i].1 as usize] = true;
                 }
             }
-            for e in &self.edges {
-                if seen[e.to] || !inside(e.to) {
+            for (i, e) in self.edges.iter().enumerate() {
+                if seen[e.to] || !inside(e.to) || skip.contains(&i) {
                     continue;
                 }
                 let (from, era) = match e.from {
@@ -53,6 +53,39 @@ impl World {
         start: &Have,
         items: &HashMap<u64, &str>,
     ) -> Play {
+        self.play_by(from, inside, sources, &[], start, items)
+    }
+
+    /// What Link reaches from `from` alone with `start` and nothing at the
+    /// checks, with the places he sees: how far a start lets him go. Never
+    /// by Return to Start, which lands at the seed's own starts, not
+    /// `from`.
+    pub fn reach_from(&self, from: usize, start: &Have) -> (Play, Vec<bool>) {
+        let returns: Vec<usize> = self.starts.returns.iter().map(|&(_, e)| e).collect();
+        let play = self.play_by(
+            &[from],
+            &|_| true,
+            &|_| true,
+            &returns,
+            start,
+            &HashMap::new(),
+        );
+        let mut seen = vec![false; self.places.len()];
+        seen[from] = true;
+        self.grow(&mut seen, &play.have, &|_| true, &returns);
+        (play, seen)
+    }
+
+    /// [`World::play_in`], never by the edges `skip` names.
+    fn play_by(
+        &self,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+        sources: &dyn Fn(&Source) -> bool,
+        skip: &[usize],
+        start: &Have,
+        items: &HashMap<u64, &str>,
+    ) -> Play {
         let mut have = start.clone();
         let mut seen = vec![false; self.places.len()];
         from.iter().for_each(|&f| seen[f] = true);
@@ -60,7 +93,7 @@ impl World {
         let mut first = vec![None; self.locations.len()];
         let mut rounds = Vec::new();
         loop {
-            self.grow(&mut seen, &have, inside);
+            self.grow(&mut seen, &have, inside, skip);
             let mut round = Vec::new();
             for (i, l) in self.locations.iter().enumerate() {
                 let era = self.places[l.place].1;
@@ -162,7 +195,7 @@ impl World {
     ) -> Vec<bool> {
         let mut seen = vec![false; self.places.len()];
         from.iter().for_each(|&f| seen[f] = true);
-        self.grow(&mut seen, have, inside);
+        self.grow(&mut seen, have, inside, &[]);
         seen
     }
 

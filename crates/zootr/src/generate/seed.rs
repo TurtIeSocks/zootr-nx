@@ -8,7 +8,7 @@ use ounce_formats::{Romfs, par_join, par_map};
 
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{
-    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, SpawnPool, Spawns, Table, reveal,
+    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, SpawnPool, Spawns, Table, leaves, reveal,
 };
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
@@ -55,33 +55,52 @@ fn shuffle_from(
     let mut doors = Rng::new(seed.rotate_left(29));
     let table = Table::read(romfs)?;
     let shuffles = Shuffle::of(new_game);
+    let book = Book::load()?;
     let starts = match shuffles.spawns {
-        true => Some(SpawnPool::read(romfs, &table, &Book::load()?)?),
+        true => Some(SpawnPool::read(romfs, &table, &book)?),
+        false => None,
+    };
+    run.step(Step::Checks)?;
+    // The checks dealt read no door, so they're dealt before the roll.
+    let checks = checks::dealt(romfs, new_game)?;
+    let logic = new_game.fills();
+    // What logic reads, once: a seed whose fill reads logic measures each
+    // start with it too.
+    let mut data = match logic {
+        true => Some(Data::read(romfs, &checks)?),
         false => None,
     };
     // Starts roll after the doors, from the same RNG, so a seed with them
-    // off rolls the doors it always did.
-    let spawned = |mut entrances: Entrances, rng: &mut Rng| -> Result<Entrances> {
-        if let Some(pool) = &starts {
-            entrances.spawns = match &new_game.spawn_pins {
-                Some(pins) => pool.pinned(pins)?,
-                None => pool.roll(rng)?,
-            };
-        }
-        Ok(entrances)
+    // off rolls the doors it always did. A seed whose fill reads logic
+    // rolls only a start Link leaves on its doors ([`leaves`]).
+    let spawned = |mut entrances: Entrances, rng: &mut Rng, data: Option<&mut Data>| {
+        let Some(pool) = &starts else {
+            return Ok(entrances);
+        };
+        entrances.spawns = match (&new_game.spawn_pins, data) {
+            (Some(pins), _) => pool.pinned(pins)?,
+            (None, None) => pool.roll(rng, &|_| true),
+            (None, Some(data)) => {
+                let doors = NewGame {
+                    entrances: entrances.clone(),
+                    ..new_game.clone()
+                };
+                let reaches = pool.reaches(data, &book, &checks, &doors)?;
+                let keep = |i: usize| reaches[i].as_ref().is_some_and(leaves);
+                pool.roll(rng, &keep)
+            }
+        };
+        Ok::<_, anyhow::Error>(entrances)
     };
-    let roll = |rng: &mut Rng| {
+    let roll = |rng: &mut Rng, data: Option<&mut Data>| {
         let doors = Entrances::roll(&table, shuffles, &new_game.door_pins, rng)?;
-        spawned(doors, rng)
+        spawned(doors, rng, data)
     };
     let mut new_game = NewGame {
         seed,
-        entrances: roll(&mut doors)?,
+        entrances: roll(&mut doors, data.as_mut())?,
         ..new_game.clone()
     };
-    run.step(Step::Checks)?;
-    let checks = checks::dealt(romfs, &new_game)?;
-    let logic = new_game.fills();
     let (mut placements, filled, started, kept, impossible) = match (frozen, logic) {
         (Some(report), _) => {
             run.step(Step::Placing)?;
@@ -99,12 +118,11 @@ fn shuffle_from(
             (placements, filled, Vec::new(), kept, impossible)
         }
         (None, true) => {
-            let book = Book::load()?;
             let shuffles = shuffles.rolls();
             let start = fill::start(&new_game);
-            let mut data = Data::read(romfs, &checks)?;
-            let mut build = |new_game: &NewGame| {
-                let world = World::from_data(&mut data, &book, &Ctx::new(new_game), &checks)?;
+            let data = data.as_mut().context("logic reads its data")?;
+            let build = |data: &mut Data, new_game: &NewGame| {
+                let world = World::from_data(data, &book, &Ctx::new(new_game), &checks)?;
                 let deal = shuffle::deal(&checks, fixed, new_game)?;
                 // A check no item reaches leaves the shuffle with its own
                 // item, before fill and the beatable check.
@@ -117,14 +135,14 @@ fn shuffle_from(
             let mut tries = 1;
             loop {
                 run.step(Step::Logic)?;
-                let (world, mut deal, gone) = build(&new_game)?;
+                let (world, mut deal, gone) = build(data, &new_game)?;
                 let mut reroll = shuffles && !fill::beatable(&world, &checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = NewGame {
                         entrances: Entrances::default(),
                         ..new_game.clone()
                     };
-                    let (world, deal, _) = build(&doors)?;
+                    let (world, deal, _) = build(data, &doors)?;
                     vanilla = Some(fill::beatable(&world, &checks, &deal, &start));
                 }
                 reroll &= vanilla == Some(true);
@@ -160,14 +178,14 @@ fn shuffle_from(
                 run.check()?;
                 tries += 1;
                 new_game.entrances = match tries <= BLIND_TRIES {
-                    true => roll(&mut doors)?,
+                    true => roll(&mut doors, Some(data))?,
                     false => {
                         let beatable = |entrances: &Entrances| {
                             let new_game = NewGame {
                                 entrances: entrances.clone(),
                                 ..new_game.clone()
                             };
-                            let (world, deal, _) = build(&new_game)?;
+                            let (world, deal, _) = build(data, &new_game)?;
                             Ok(fill::beatable(&world, &checks, &deal, &start))
                         };
                         let placed = Entrances::place(
@@ -178,8 +196,8 @@ fn shuffle_from(
                             beatable,
                         )?;
                         match placed {
-                            Some(placed) => spawned(placed, &mut doors)?,
-                            None => roll(&mut doors)?,
+                            Some(placed) => spawned(placed, &mut doors, Some(data))?,
+                            None => roll(&mut doors, Some(data))?,
                         }
                     }
                 };
