@@ -41,9 +41,9 @@ interface SplitButtonProps extends Pick<ComponentProps<typeof Button>, "size"> {
   opens?: boolean;
 }
 
-/** 
- * A button doing `lead`, and a chevron beside it opening every option. 
- * 
+/**
+ * A button doing `lead`, and a chevron beside it opening every option.
+ *
  * Button props are spread to both button components
  */
 export function SplitButton({

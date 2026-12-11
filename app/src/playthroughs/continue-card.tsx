@@ -40,11 +40,7 @@ export function ContinueCard({ row, progress }: ContinueCardProps) {
           className="absolute inset-0 cursor-pointer rounded-xl"
         />
         {progress && (
-          <ProgressRing
-            found={progress.found}
-            total={progress.total}
-            percent
-          />
+          <ProgressRing found={progress.found} total={progress.total} percent />
         )}
         <div className="min-w-0 flex-1">
           <p className="type-overline">Continue · played {at}</p>

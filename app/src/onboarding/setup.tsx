@@ -125,11 +125,7 @@ export function Setup() {
               Back
             </Button>
             {step < 2 && (
-              <WhyButton
-                disabled={save.busy}
-                why={!done && why}
-                onClick={next}
-              >
+              <WhyButton disabled={save.busy} why={!done && why} onClick={next}>
                 {save.busy && <Loader2 className="animate-spin" />}
                 Next
               </WhyButton>
