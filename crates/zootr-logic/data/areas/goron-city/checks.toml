@@ -1,10 +1,13 @@
 # The spinning pot's heart piece, dealt with the freestanding setting
-# (`goron_pot.rs`). The lowest floor's torches, lit with a Deku Stick or
-# Din's Fire, set it spinning; a bomb, bombchu or bomb flower then lights it.
+# (`goron_pot.rs`). The lowest floor's torches, all lit, set it spinning:
+# Din's Fire or Fire Arrows (`fire`) light them, but a Deku Stick lights
+# one only from a flame, and the city's only flame is Darunia's room
+# torch, found only after Zelda's Lullaby plays, so a stick needs the
+# lullaby. A bomb, bombchu or bomb flower then lights the spinning pot.
 [[check]]
 hash = 14691060592470890818
 name = "GC Pot Freestanding PoH"
-needs = "child and bomb-flower and (sticks or dins-fire)"
+needs = "child and bomb-flower and (fire or (sticks and zeldas-lullaby))"
 setting = "freestanding"
 region = "goron-city-floor"
 
