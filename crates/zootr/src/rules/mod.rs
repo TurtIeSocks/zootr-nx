@@ -37,10 +37,9 @@ pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Have, Need, texts};
 pub use words::{Term, Words};
+pub use zootr_logic::files::ALWAYS;
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
-/// The need that costs nothing, as the language parses and prints it.
-pub const ALWAYS: &str = "always";
 /// The ability word for any attack Link has (`player/abilities.toml`).
 pub const HIT: &str = "damage";
 
