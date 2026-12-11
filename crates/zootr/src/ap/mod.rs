@@ -33,7 +33,6 @@ pub mod there;
 pub mod timing;
 mod trouble;
 mod when;
-mod zip;
 
 pub use compat::write as write_compat;
 pub use open::{ApSeed, Placed, Resolved, check_room};

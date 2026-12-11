@@ -26,8 +26,6 @@ toml = "1"
 rustc-hash = "2"
 roead = { version = "1.0.0", default-features = false, features = ["byml", "sarc"] }
 zstd = "0.13"
-# Writes the bug report zip: deflate only, no reading, no encryption.
-zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 yaxpeax-arch = { version = "0.3", default-features = false }
 yaxpeax-arm = { version = "0.5", default-features = false, features = ["std", "fmt"] }
 texture2ddecoder = "0.1.2"

@@ -1,8 +1,9 @@
-//! Reads the files of a zip as Archipelago writes them: stored or
-//! deflated, no zip64, found through the central directory.
+//! Zips. Reads the ones Archipelago writes: stored or deflated, no
+//! zip64, found through the central directory. Writes the bug report's
+//! with [`Builder`]: every file deflated, buffered whole, no zip64.
 
 use std::collections::HashMap;
-use std::io::Read;
+use std::io::{Read, Write};
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -79,6 +80,120 @@ fn read_capped(from: impl Read, size: usize, most: usize) -> Result<Vec<u8>> {
     let mut file = Vec::with_capacity(size.min(most));
     from.take(size as u64 + 1).read_to_end(&mut file)?;
     Ok(file)
+}
+
+/// Builds a zip in memory: every file whole, all deflated when it is
+/// written out. The bug report's zips are small — logs, saves, JSON — so
+/// buffering costs nothing and keeps the writer to one pass with no data
+/// descriptors.
+#[derive(Default)]
+pub struct Builder {
+    entries: Vec<(String, Vec<u8>)>,
+}
+
+impl Builder {
+    /// An empty builder.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds `data` as the file `name`.
+    pub fn add(&mut self, name: String, data: Vec<u8>) {
+        self.entries.push((name, data));
+    }
+
+    /// Writes the zip to `out`: each file's local header and deflated
+    /// data, then the central directory and the end record. The times are
+    /// zero, so the same files give the same zip. No zip64: at most
+    /// 65535 files, each under 4 GB.
+    pub fn write(&self, mut out: impl Write) -> Result<()> {
+        ensure!(
+            self.entries.len() <= usize::from(u16::MAX),
+            "more than 65535 files in a zip"
+        );
+        let mut directory = Vec::new();
+        let mut offset = 0u32;
+        for (name, data) in &self.entries {
+            let packed = deflate(data)?;
+            let crc = crc32(data);
+            let name = name.as_bytes();
+            let (packed_len, size) = (
+                u32::try_from(packed.len()).context("a packed file is over 4 GB")?,
+                u32::try_from(data.len()).context("a file is over 4 GB")?,
+            );
+            out.write_all(&LOCAL.to_le_bytes())?;
+            out.write_all(&[20, 0])?; // version 2.0, for deflate
+            out.write_all(&0x0800u16.to_le_bytes())?; // the name is UTF-8
+            out.write_all(&8u16.to_le_bytes())?; // deflate
+            out.write_all(&0u16.to_le_bytes())?; // time 00:00:00
+            out.write_all(&0x0021u16.to_le_bytes())?; // date 1980-01-01
+            out.write_all(&crc.to_le_bytes())?;
+            out.write_all(&packed_len.to_le_bytes())?;
+            out.write_all(&size.to_le_bytes())?;
+            out.write_all(&(name.len() as u16).to_le_bytes())?;
+            out.write_all(&0u16.to_le_bytes())?; // no extra field
+            out.write_all(name)?;
+            out.write_all(&packed)?;
+
+            directory.extend_from_slice(&ENTRY.to_le_bytes());
+            directory.extend_from_slice(&0x031Eu16.to_le_bytes()); // made by Unix, 3.0
+            directory.extend_from_slice(&[20, 0]); // version 2.0
+            directory.extend_from_slice(&0x0800u16.to_le_bytes()); // the name is UTF-8
+            directory.extend_from_slice(&8u16.to_le_bytes()); // deflate
+            directory.extend_from_slice(&0u16.to_le_bytes()); // time 00:00:00
+            directory.extend_from_slice(&0x0021u16.to_le_bytes()); // date 1980-01-01
+            directory.extend_from_slice(&crc.to_le_bytes());
+            directory.extend_from_slice(&packed_len.to_le_bytes());
+            directory.extend_from_slice(&size.to_le_bytes());
+            directory.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            directory.extend_from_slice(&[0; 6]); // extra, comment, disk number
+            directory.extend_from_slice(&[0; 2]); // internal attributes
+            directory.extend_from_slice(&(0o100_644u32 << 16).to_le_bytes()); // a regular file
+            directory.extend_from_slice(&offset.to_le_bytes());
+            directory.extend_from_slice(name);
+            offset += 30 + name.len() as u32 + packed_len;
+        }
+        out.write_all(&directory)?;
+        out.write_all(&END.to_le_bytes())?;
+        out.write_all(&[0; 4])?; // both disks 0
+        out.write_all(&(self.entries.len() as u16).to_le_bytes())?;
+        out.write_all(&(self.entries.len() as u16).to_le_bytes())?;
+        out.write_all(&(directory.len() as u32).to_le_bytes())?;
+        out.write_all(&offset.to_le_bytes())?; // the directory starts here
+        out.write_all(&0u16.to_le_bytes())?; // no comment
+        Ok(())
+    }
+}
+
+/// `data` raw-deflated, as zip's method 8 wants.
+fn deflate(data: &[u8]) -> Result<Vec<u8>> {
+    let mut packed = Vec::new();
+    let mut enc = flate2::write::DeflateEncoder::new(&mut packed, flate2::Compression::default());
+    enc.write_all(data)?;
+    enc.finish()?;
+    Ok(packed)
+}
+
+/// The CRC-32 zip wants of `data`: polynomial 0xEDB88320 reflected,
+/// initialized and finalized with ones.
+fn crc32(data: &[u8]) -> u32 {
+    let mut table = [0u32; 256];
+    for (i, slot) in table.iter_mut().enumerate() {
+        let mut c = i as u32;
+        for _ in 0..8 {
+            c = if c & 1 != 0 {
+                0xEDB8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
+        }
+        *slot = c;
+    }
+    let mut crc = 0xffff_ffff;
+    for &byte in data {
+        crc = table[((crc ^ byte as u32) & 0xff) as usize] ^ (crc >> 8);
+    }
+    crc ^ 0xffff_ffff
 }
 
 #[cfg(test)]
@@ -188,5 +303,26 @@ mod tests {
     fn a_read_stops_one_byte_past_its_size() {
         let file = read_capped(Endless { given: 0, most: 11 }, 10, usize::MAX).unwrap();
         assert_eq!(file.len(), 11);
+    }
+
+    #[test]
+    fn crc32_matches_its_check_value() {
+        assert_eq!(crc32(b""), 0);
+        assert_eq!(crc32(b"123456789"), 0xcbf4_3926);
+    }
+
+    #[test]
+    fn a_built_zip_reads_back() {
+        let mut zip = Builder::new();
+        zip.add("a".to_owned(), b"hi".to_vec());
+        zip.add("empty".to_owned(), Vec::new());
+        let data = [7u8; 300];
+        zip.add("dir/b".to_owned(), data.to_vec());
+        let mut bytes = Vec::new();
+        zip.write(&mut bytes).unwrap();
+        let files = files(&bytes).unwrap();
+        assert_eq!(files["a"], b"hi");
+        assert_eq!(files["empty"], Vec::<u8>::new());
+        assert_eq!(files["dir/b"], data);
     }
 }

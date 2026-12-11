@@ -29,7 +29,6 @@ specta = { workspace = true, optional = true }
 scratch = { workspace = true, optional = true }
 zootr-hook.workspace = true
 zstd.workspace = true
-zip.workspace = true
 archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
 rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs", "std"] }
 # GPL-2.0, test-only: the hook's unicorn tests (feature `emu`), never in a release.
