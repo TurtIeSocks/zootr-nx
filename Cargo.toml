@@ -22,8 +22,6 @@ schemars = "1"
 sha2 = "0.10"
 thiserror = "2"
 toml = "1"
-# A fast hash for our own keys (grid cells, corners), which no one else picks.
-rustc-hash = "2"
 roead = { version = "1.0.0", default-features = false, features = ["byml", "sarc"] }
 zstd = "0.13"
 yaxpeax-arch = { version = "0.3", default-features = false }

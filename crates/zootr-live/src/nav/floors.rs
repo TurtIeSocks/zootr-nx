@@ -4,10 +4,10 @@
 //! collision mesh holds its floor. Each patch of such floor joins the
 //! level's mesh as faces.
 
+use crate::fx::FxHashMap;
 use anyhow::{Context, Result};
 use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
-use rustc_hash::FxHashMap;
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
