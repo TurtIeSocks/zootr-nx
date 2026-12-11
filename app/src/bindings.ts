@@ -955,10 +955,8 @@ export type DevNear = {
 
 /**  A check's "Summed up". */
 export type DevSets = {
-	/**  The sets that get it, smallest first, at most [`SHOWN`]. */
+	/**  Every set the search found that gets it, smallest first. */
 	sets: SetItem[][],
-	/**  How many more sets the search found. */
-	more: number,
 	/**  The search kept as many sets as it keeps a node: there may be more. */
 	capped: boolean,
 	/**

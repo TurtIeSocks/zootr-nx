@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { commands, type DevSets, type SetItem } from "@/bindings";
 import { InlineError } from "@/components/callout";
+import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { seedName, unkey } from "@/map/seed-name";
+import { SHOWN } from "@/map/summed-shown";
 import { useChecks } from "@/stores/checks";
 
 /** Reads a check's sets, by `hash@version@seed`: new logic, or another
@@ -34,6 +37,7 @@ function Status({ sets }: { sets: DevSets }) {
 export function SummedUp({ hash, version }: { hash: string; version: number }) {
   const seed = useChecks((s) => s.id);
   const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
+  const [all, setAll] = useState(false);
   if (loaded.status === "loading")
     return <p className="text-ink-faint text-xs">Summing up…</p>;
   if (loaded.status === "error")
@@ -60,7 +64,7 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
       )}
       {!free && sets.sets.length > 0 && (
         <ol className="mt-1 list-decimal pl-5 text-xs">
-          {sets.sets.map((set) => {
+          {(all ? sets.sets : sets.sets.slice(0, SHOWN)).map((set) => {
             const items = itemsOf(set);
             return (
               <li key={items.join(" ")} className="mt-0.5">
@@ -77,11 +81,19 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
           })}
         </ol>
       )}
-      {sets.more > 0 && (
+      {sets.sets.length > SHOWN && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-0.5 -ml-2"
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer" : `Show all ${sets.sets.length}`}
+        </Button>
+      )}
+      {sets.capped && (all || sets.sets.length <= SHOWN) && (
         <p className="mt-0.5 text-ink-muted text-xs">
-          {sets.capped
-            ? `and at least ${sets.more} more`
-            : `and ${sets.more} more`}
+          The search keeps {sets.sets.length} sets a step: there may be more.
         </p>
       )}
       <p className="mt-1 text-[11px] text-ink-faint">
