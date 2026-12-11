@@ -67,6 +67,10 @@
       "properties": {
         "era": {
           "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+          "enum": [
+            "child",
+            "adult"
+          ],
           "type": [
             "string",
             "null"
@@ -4643,6 +4647,10 @@
         "properties": {
           "era": {
             "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+            "enum": [
+              "child",
+              "adult"
+            ],
             "type": [
               "string",
               "null"

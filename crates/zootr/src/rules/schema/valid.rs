@@ -121,13 +121,13 @@ fn a_wrong_key_or_value_is_refused() {
     stray["colour"] = "red".into();
     let mut mixed = room;
     mixed["era"] = "child".into();
+    let mut era = hand.clone();
+    era["era"] = "teen".into();
     let mut place = hand.clone();
     place["place"] = "fake-hill".into();
     let mut unknown = hand;
     unknown["hash"] = 1.into();
-    // `era` is a plain word the library reads into an age, so the schema
-    // lets every word through; a wrong one fails when the logic loads.
-    for wrong in [stray, mixed, place, unknown] {
+    for wrong in [stray, mixed, era, place, unknown] {
         assert!(!errors(&checks, &file(wrong.clone())).is_empty(), "{wrong}");
     }
     assert!(!errors(&checks, &json!({ "flag": [] })).is_empty());

@@ -74,6 +74,7 @@ pub struct CheckRule {
     /// placement isn't where Link gets it.
     pub place: Option<String>,
     /// Its age's map, `child` or `adult`; the library reads it into its age.
+    #[schemars(extend("enum" = ["child", "adult"]))]
     pub era: Option<String>,
     /// The region of its map it stands in, past the map's own.
     pub region: Option<String>,
@@ -234,6 +235,7 @@ pub struct SourceRule {
     pub name: String,
     pub place: String,
     /// Its age's map, `child` or `adult`; the library reads it into its age.
+    #[schemars(extend("enum" = ["child", "adult"]))]
     pub era: String,
     /// The region of its map it stands in, past the map's own.
     pub region: Option<String>,
