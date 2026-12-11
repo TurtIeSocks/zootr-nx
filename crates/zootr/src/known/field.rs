@@ -673,6 +673,8 @@ pub const STOCK_NUM: &Name = &n!(0x6a30b7b5521547e3);
 pub const STONE_OF_WATER_ELEVATED_FLOOR_NAVI_TALK: &Name = &n!(0xc69587f63d0c7398);
 pub const STRING64_ARRAY: &Name = &n!(0x89e13a9ca87d8e3b);
 pub const SUB_EVENT: &Name = &n!(0x3250a44b82a2a84f);
+/// Where the Lost Dog event stands Link as Richard goes home.
+pub const SUB_EVENT_FIND_RICHARD_LINK_STAY: &Name = &n!(0x3a47efc8620e5b3d);
 pub const SUB_EVENT_GET_SWORD_BIG_GORON_STEP11: &Name = &n!(0x93d8ce9c3c302677);
 pub const SUB_LAYER_ENTITY: &Name = &n!(0xa70d1a0127f3c7d5);
 pub const SUB_LAYER_ENTITY_COLLECTION: &Name = &n!(0xb26198f0a2e795c1);
