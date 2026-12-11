@@ -53,6 +53,14 @@ crater-gap = "goron-tunic and (hookshot or hover-boots)"
 # them.
 damage = "melee or smash or projectile or fire"
 
+# The Deku Tree lobby's 3F, up the ivy by the Map chest past its three
+# Skullwalltulas, the highest 8.1 m over the ivy's foot: killed from
+# there, or climbed past with the 3F Deku Without Range trick. Din's
+# Fire's field (5.95 m) falls short of the highest, so this names what
+# reaches, not `kill-skullwalltula-far` (#1421). A fall from 3F breaks
+# the web over the basement, so the basement's drop reads it too.
+deku-tree-3f = "setting:trick-deku-3f-no-range or projectile or longshot or hammer"
+
 deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
 dins-fire = "magic and item:dins-fire"

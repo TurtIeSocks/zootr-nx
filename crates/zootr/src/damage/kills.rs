@@ -25,15 +25,40 @@ fn gold(gyaml: &str) -> bool {
     family(gyaml) == family(actor::ENEMY_SKULLTULA_GOLD.get())
 }
 
+/// Reaches play found past the model's, by words of a kind's name: the
+/// word whose kills reach further, and how far, in m. The Megaton
+/// Hammer's shockwave, slammed at the foot of the Deku Tree lobby's ivy,
+/// killed all three Skullwalltulas on it where they hung, the highest
+/// 8.1 m over Link's floor. From (8.1, 108.3, 1.9) it killed them 6.5,
+/// 9.6 and 10.0 m away in a straight line, and 10 m is its most (played
+/// by the maintainer, 2026-12-11, #1421).
+/// The model sees neither: the shockwave's attack has power 0, its shape
+/// is a 4 m cylinder 1 m each way, and their table turns its own
+/// shockwave damage off (`HammerShockwaveDamageParameters`).
+const PLAYED_REACH: &[(&str, &str, f32)] = &[("Skullwalltula", "hammer", 10.0)];
+
+/// How far `word`'s attacks kill `gyaml` by play, where play found
+/// further than the model (one of [`PLAYED_REACH`]).
+fn played_reach(gyaml: &str, word: &str) -> Option<f32> {
+    (PLAYED_REACH.iter())
+        .find(|(kind, w, _)| *w == word && of(gyaml, &[kind]))
+        .map(|(.., reach)| *reach)
+}
+
 /// What kills an enemy with table `t`, by `landed` (each of Link's
 /// attacks): each attack one of whose hits deals it damage. An enemy
 /// isn't lifted, and its Life never rules an attack out. A gold
-/// skulltula's token is taken past a blade's reach by [`FETCH`] alone.
+/// skulltula's token is taken past a blade's reach by [`FETCH`] alone. A
+/// reach play found further holds over the model's ([`PLAYED_REACH`]).
 fn killers(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
     let counted = landed.iter().filter(|l| l.attack.word != NEVER);
-    let reach = |l: &Landed| match gold(gyaml) && !FETCH.contains(&l.attack.word.as_str()) {
+    let modeled = |l: &Landed| match gold(gyaml) && !FETCH.contains(&l.attack.word.as_str()) {
         true => l.attack.reach.min(BLADE),
         false => l.attack.reach,
+    };
+    let reach = |l: &Landed| match played_reach(gyaml, &l.attack.word) {
+        Some(played) => played.max(modeled(l)),
+        None => modeled(l),
     };
     let breakers = (counted.filter(|l| l.breaks(t)))
         .map(|l| Breaker {
@@ -289,6 +314,32 @@ mod tests {
             ..Default::default()
         };
         killers(&t, &landed, "Enemy_Fake").rule(0.0)
+    }
+
+    /// The hammer kills a Skullwalltula from past a blade's reach, as
+    /// play found, and no other kind.
+    #[test]
+    fn a_played_reach_holds_over_the_models() {
+        needs_names!();
+        let (hammer, bow) = (attack("hammer", "Hammer"), attack("bow", "Arrow"));
+        let landed = [
+            Landed {
+                attack: &hammer,
+                hits: vec![(None, hit("Hammer", 1))],
+            },
+            Landed {
+                attack: &bow,
+                hits: vec![(None, hit("Arrow", 1))],
+            },
+        ];
+        let t = Table {
+            life: Some(1),
+            rates: [(h("Hammer"), 1.0), (h("Arrow"), 1.0)].into(),
+            ..Default::default()
+        };
+        let far = |gyaml: &str| killers(&t, &landed, gyaml).far();
+        assert_eq!(far(actor::ENEMY_SKULLWALLTULA.get()), "hammer");
+        assert_eq!(far("Enemy_Fake"), "never");
     }
 
     #[test]

@@ -276,7 +276,7 @@ kill-gold-skulltula-far = "fetch or longshot"
 kill-skullwalltula = "melee or smash or projectile or longshot or dins-fire"
 
 # Enemy Skullwalltula, past a blade's reach (2 m).
-kill-skullwalltula-far = "projectile or longshot or dins-fire"
+kill-skullwalltula-far = "hammer or projectile or longshot or dins-fire"
 
 # Enemy Spike.
 kill-spike = "melee or smash or projectile or longshot or dins-fire"

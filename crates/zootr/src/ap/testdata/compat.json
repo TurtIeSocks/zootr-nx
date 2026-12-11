@@ -1,5 +1,5 @@
 {
-  "compat": 3,
+  "compat": 4,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1076,6 +1076,7 @@
     "ten-token-hint": "toggle",
     "thirty-token-hint": "toggle",
     "trade-chain": "toggle",
+    "trick-deku-3f-no-range": "toggle",
     "trick-no-goron-tunic": "toggle",
     "trick-no-lens": "toggle",
     "trick-no-zora-tunic": "toggle",

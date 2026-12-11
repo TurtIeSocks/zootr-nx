@@ -593,6 +593,7 @@ mod tests {
         assert_eq!(at(TRICK_NO_LENS), is(place::TRICKS));
         assert_eq!(at(TRICK_NO_GORON_TUNIC), is(place::TRICKS));
         assert_eq!(at(TRICK_NO_ZORA_TUNIC), is(place::TRICKS));
+        assert_eq!(at(TRICK_DEKU_3F_NO_RANGE), is(place::TRICKS));
         // The Logic & Access sections and Shuffles' Dungeons and Shops &
         // Merchants, row by row.
         let rows = |p: Place| {

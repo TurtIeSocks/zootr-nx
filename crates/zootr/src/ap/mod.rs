@@ -44,7 +44,7 @@ pub const GAME: &str = "Ocarina of Time (znx)";
 /// across an update (`compat`). A seed or room carries it, and this app
 /// continues any whose version matches. Bump it whenever the contract
 /// changes, then `zootr ap compat --write`.
-pub const AP_COMPAT: u32 = 3;
+pub const AP_COMPAT: u32 = 4;
 
 /// The Int an AP seed adds, counting the received items the client has
 /// given Link. It's kept in the save, so the count and the items Link holds
@@ -198,6 +198,7 @@ pub const OPTIONS: &[&str] = &[
     "trick-no-lens",
     "trick-no-goron-tunic",
     "trick-no-zora-tunic",
+    "trick-deku-3f-no-range",
 ];
 
 /// Settings the world offers together as one AP option, a list.

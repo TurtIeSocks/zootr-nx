@@ -33,6 +33,9 @@ pub const TRICK_NO_LENS: &str = "trick-no-lens";
 pub(crate) const TRICK_NO_GORON_TUNIC: &str = "trick-no-goron-tunic";
 /// Pro's No Zora Tunic, which the `zora-tunic` logic word reads.
 pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
+/// Pro's 3F Deku Without Range, which the Deku Tree lobby's way up to its
+/// 3F reads.
+pub(crate) const TRICK_DEKU_3F_NO_RANGE: &str = "trick-deku-3f-no-range";
 pub(super) const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const ENEMIES: &str = "enemies";
