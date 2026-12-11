@@ -18,12 +18,3 @@ era = "adult"
 region = "death-mountain-trail-summit"
 item = "item:claim-check"
 needs = "(zeldas-lullaby or silver-scale) and (blue-fire or beat:morpha) and fortress-side"
-
-# Bugs dropped from a bottle on the trail's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Death Mountain Trail"
-place = "death-mountain-trail-child"
-era = "child"
-item = "flag:#74f0a711"
-needs = "bottle"

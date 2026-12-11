@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, murmur3};
 
 use crate::rules::Book;
 use crate::rules::kinds::Kind;
@@ -42,6 +42,8 @@ pub(super) fn all_of(uses: &[&str]) -> String {
 
 /// The ability word for holding a bean to plant.
 const MAGIC_BEANS: &str = "magic-beans";
+/// The ability word for bugs to drop: a bottle to catch them in.
+const BOTTLE: &str = "bottle";
 
 /// A check as a room file writes it.
 pub(super) struct CheckOut {
@@ -74,6 +76,8 @@ pub(super) struct Traced<'k> {
     pub gates: HashMap<u64, super::quests::Gate>,
     /// The soils the child plants a bean in, by node.
     pub beans: BTreeMap<u32, BTreeSet<u64>>,
+    /// The flags bugs dropped on a soil set, by the soil's node.
+    pub bugs: BTreeMap<u32, BTreeSet<String>>,
     /// Each bean plant's soil, by the plant: its ride needs the bean.
     pub plants: HashMap<u64, u64>,
     /// Each grotto under a mouth, by the node Link lands on.
@@ -269,6 +273,19 @@ pub(super) fn room_files(
                 ];
                 in_part(&mut fields);
                 entry("flag", &fields, f.guess);
+            }
+            for flag in traced.bugs.get(&node).into_iter().flatten() {
+                let mut fields = vec![
+                    ("hash", format!("0x{:08x}", murmur3(flag.as_bytes()))),
+                    ("name", quote(&crate::derive::words(flag))),
+                    ("needs", quote(BOTTLE)),
+                    (
+                        "why",
+                        quote("bugs dropped from a bottle on its soil pop its Gold Skulltula"),
+                    ),
+                ];
+                in_part(&mut fields);
+                entry("flag", &fields, false);
             }
             for soil in traced.beans.get(&node).into_iter().flatten() {
                 let mut fields = vec![

@@ -21,6 +21,13 @@ needs = "defeat"
 why = "Enemy Keese sets it (4): kill-keese"
 defeats = [3495987026022822138, 7106717097204402161, 11198464109964279856, 13304207075257240653]
 
+[[flag]]
+hash = 0xaa592991
+name = "Gimmick Magic Bean Soil Graveyard"
+needs = "bottle"
+why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
+part = "d"
+
 [[bean]]
 soil = 17500344509500247365
 needs = "magic-beans"

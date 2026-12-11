@@ -484,6 +484,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 traced.beans.entry(n).or_default().insert(soil);
             }
         }
+        for (flag, at) in beans::bugged(&soils, map) {
+            if let Some(n) = on_floor(at).and_then(|s| room[s.face]) {
+                traced.bugs.entry(n).or_default().insert(flag.to_owned());
+            }
+        }
         // A bean ride from the soil's part to each floor Link gets off its
         // leaf onto.
         let mut stops = vec![];

@@ -1,8 +1,0 @@
-# Bugs dropped from a bottle on the valley's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Gerudo Valley"
-place = "gerudo-valley-child"
-era = "child"
-item = "flag:#bbeb76d9"
-needs = "bottle"

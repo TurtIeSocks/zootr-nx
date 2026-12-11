@@ -4,12 +4,3 @@ place = "desert-colossus-adult"
 era = "adult"
 item = "item:requiem-of-spirit"
 needs = "always"
-
-# Bugs dropped from a bottle on the Colossus's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Desert Colossus"
-place = "desert-colossus-child"
-era = "child"
-item = "flag:#1502f669"
-needs = "bottle"

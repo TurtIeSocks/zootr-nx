@@ -46,6 +46,9 @@ pub struct Soil {
     /// The flag the plant exists by: the adult's.
     pub presence: Option<Presence>,
     pub ride: Option<Ride>,
+    /// The flag bugs dropped on the soil set, which its Gold Skulltula
+    /// waits on. `None` for a soil with no Skulltula.
+    pub bugs: Option<String>,
 }
 
 /// The path the leaf carries Link along, in the adult map.
@@ -86,7 +89,8 @@ pub fn soils(romfs: &Romfs) -> Result<Vec<Soil>> {
 }
 
 fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
-    let mut soils: BTreeMap<u64, (String, Option<Placed>, Option<Placed>)> = BTreeMap::new();
+    let mut soils: BTreeMap<u64, (String, Option<Placed>, Option<Placed>, Option<String>)> =
+        BTreeMap::new();
     let mut plants = vec![];
     for (rel, doc) in bancs(romfs)? {
         let doc = doc?;
@@ -107,13 +111,14 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
                     true => ages.1 = Some(soil),
                     false => ages.2 = Some(soil),
                 }
+                ages.3 = ages.3.take().or_else(|| bugs(a));
             } else if actor::OBJ_SMALL_FARM_A_03.get() == name && !is_child(&rel) {
                 plants.push(plant(&rel, &doc.root, a, &by_hash)?);
             }
         }
     }
     let mut out = vec![];
-    for (hash, (area, child, adult)) in soils {
+    for (hash, (area, child, adult, bugs)) in soils {
         let (Some(child), Some(adult)) = (child, adult) else {
             anyhow::bail!("soil {hash} isn't in both age maps");
         };
@@ -131,6 +136,7 @@ fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
             planted,
             presence,
             ride,
+            bugs,
         });
     }
     anyhow::ensure!(
@@ -149,6 +155,12 @@ fn placed(map: &str, a: &Byml) -> Result<Placed> {
         actor: str_field(a, GYAML).unwrap_or_default().to_owned(),
         at: vec3(a, checks::TRANSLATE).unwrap_or_default(),
     })
+}
+
+/// The flag bugs dropped on soil `a` set.
+fn bugs(a: &Byml) -> Option<String> {
+    let dynamic = a.as_map().ok()?.get(checks::DYNAMIC)?;
+    str_field(dynamic, field::DIVE_INSECT_GAME_DATA.get()).map(str::to_owned)
 }
 
 type Plant = (Placed, Option<u64>, Option<Presence>, Option<Ride>);

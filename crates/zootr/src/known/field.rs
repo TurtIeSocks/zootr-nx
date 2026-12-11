@@ -154,6 +154,7 @@ pub const DESTINATION_ANCHOR: &Name = &n!(0x0fa9b8ae744d1326);
 pub const DEVELOP_EVENT_SYSTEM_ACTOR: &Name = &n!(0x12148f0b9014e1c4);
 pub const DIE: &Name = &n!(0xe0b14d1992274ed1);
 pub const DIVE_DEPTH: &Name = &n!(0x593a92a310075070);
+pub const DIVE_INSECT_GAME_DATA: &Name = &n!(0x8c834d50e1a51f75);
 pub const DODONGO_CAVERN_MOUNTAIN_TRAIL_SIDE: &Name = &n!(0xa3aaac142ee1ff07);
 pub const DOOR_OF_TIME_DRAW: &Name = &n!(0x563e905baaeea7b0);
 pub const DOOR_OF_TIME_ESCAPE: &Name = &n!(0xa2e58fbdf8eba879);

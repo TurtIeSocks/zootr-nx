@@ -235,6 +235,17 @@ pub(super) fn take(here: &mut Vec<CheckOut>, hash: u64, (needs, why): (String, S
     write!(c.why, "; or from the ride: {why}").unwrap();
 }
 
+/// The soils in `map` whose Gold Skulltula bugs pop: each one's bug flag
+/// and where it stands, in the child's map, where its Skulltula is.
+pub(super) fn bugged<'s>(
+    soils: &'s [Soil],
+    map: &'s str,
+) -> impl Iterator<Item = (&'s str, [f32; 3])> + 's {
+    (soils.iter())
+        .filter(move |s| s.child.map == map)
+        .filter_map(|s| Some((s.bugs.as_deref()?, s.child.at)))
+}
+
 /// The soils the child plants in `map`, with where each stands. A soil
 /// whose plant rides nowhere (Kokiri Forest's copy of the Lost Woods
 /// bridge soil) plants nothing logic reads.

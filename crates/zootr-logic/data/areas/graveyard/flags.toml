@@ -5,12 +5,3 @@ place = "graveyard-child"
 era = "child"
 item = "item:suns-song"
 needs = "zeldas-lullaby"
-
-# Bugs dropped from a bottle on the graveyard's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Graveyard"
-place = "graveyard-child"
-era = "child"
-item = "flag:#aa592991"
-needs = "bottle"

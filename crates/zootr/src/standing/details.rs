@@ -160,6 +160,7 @@ mod tests {
     use super::super::tests::*;
     use super::*;
     use crate::settings::Settings;
+    use crate::standing::CheckStatus;
 
     /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
     const SLINGSHOT_CHEST: u64 = 821372075822700622;
@@ -535,5 +536,36 @@ mod tests {
             out.len(),
             out.join("\n")
         );
+    }
+
+    /// Seed #1916's shape: child Link holds the Kokiri Sword, a bottled
+    /// bug and the Goron Bracelet, with the Door of Time closed and jumping
+    /// shuffled. The bean patch's flag is set at its soil, by Dodongo's
+    /// Cavern, not at the map's root up past the summit's gap, so the
+    /// Skulltula never asks the Roc's Feather.
+    #[test]
+    fn a_soil_s_bugs_are_dropped_at_the_soil() {
+        let closed = Settings::from([
+            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::presets::KAKARIKO_GATE.into(), true.into()),
+            (crate::settings::SKULLTULAS.into(), true.into()),
+            (crate::settings::SHUFFLE_JUMP.into(), true.into()),
+            (crate::settings::DOOR_OF_TIME.into(), "closed".into()),
+        ]);
+        let Some(mut s) = standing(&closed, &[]) else {
+            return;
+        };
+        let held = |item: &crate::known::Name| crate::generate::Held {
+            item: item.get().into(),
+            ..sword()
+        };
+        let start = [
+            sword(),
+            held(crate::known::item::BOTTLE_BUG),
+            held(crate::known::item::GAUNTLET_GORON),
+        ];
+        s.update(&start, &[], &BTreeSet::new());
+        let status = s.status(DMT_BEAN_GS, false);
+        assert_eq!(status, CheckStatus::InLogic, "{:?}", s.details(DMT_BEAN_GS));
     }
 }
