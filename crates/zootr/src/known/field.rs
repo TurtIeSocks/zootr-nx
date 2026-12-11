@@ -95,6 +95,8 @@ pub const CANNOT_USE_AMIIBO_HERE: &Name = &n!(0xca7ea55b9be24488);
 pub const CANNOT_USE_AMIIBO_TODAY: &Name = &n!(0x3422aa15f3cadb07);
 pub const CANNOT_USE_UNSUPPORTED_AMIIBO: &Name = &n!(0xebb867f46e9b5453);
 pub const CAPSULE: &Name = &n!(0xe61afc6bb8a571cc);
+/// Link's body radius, in his PlayerGameParam.
+pub const CCT_RADIUS: &Name = &n!(0x6ae1c140a89e45c3);
 pub const CENTER: &Name = &n!(0xb38d497d992ab4a4);
 pub const CENTER_A: &Name = &n!(0x43c8c56b4391611f);
 pub const CENTER_B: &Name = &n!(0x43c8c66b439162d2);

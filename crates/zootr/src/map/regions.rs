@@ -9,7 +9,8 @@ use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
-use crate::shape::{Part, Solid, shape_of, solid};
+use crate::known::field;
+use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
 use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
@@ -50,6 +51,10 @@ pub struct Crossing {
 pub struct Regions {
     regions: Vec<Region>,
     pub crossings: Vec<Crossing>,
+    /// Link's body radius, child and adult: the game's volumes sense his
+    /// body, not the point under him.
+    #[serde(default)]
+    body: [f32; 2],
 }
 
 impl Regions {
@@ -130,7 +135,15 @@ impl Regions {
             })
             .collect();
         crossings.extend(back);
-        Ok(Self { regions, crossings })
+        let body = [true, false].map(|child| link_param(romfs, child, field::CCT_RADIUS));
+        let [Ok(child), Ok(adult)] = body else {
+            anyhow::bail!("Link's body radius: {body:?}");
+        };
+        Ok(Self {
+            regions,
+            crossings,
+            body: [child, adult],
+        })
     }
 
     /// Each volume's area and footprint in square m, the smallest first.
@@ -144,11 +157,22 @@ impl Regions {
         self.regions.last().map(|r| r.name.as_str())
     }
 
-    /// The area `(x, _, z)` lies in: the smallest volume holding it, as the
+    /// The area `at` lies in: the smallest volume holding it, as the
     /// ranch's lies inside the field's.
-    pub fn at(&self, [x, _, z]: [f32; 3]) -> Option<&str> {
+    pub fn at(&self, at: [f32; 3]) -> Option<&str> {
+        self.within(at, 0.0)
+    }
+
+    /// The area Link stands in at `at`: the smallest volume his body at
+    /// his age touches, as the game's sensors find him.
+    pub fn link_at(&self, at: [f32; 3], child: bool) -> Option<&str> {
+        self.within(at, self.body[usize::from(!child)])
+    }
+
+    /// The smallest volume a circle `radius` round `(x, _, z)` touches.
+    fn within(&self, [x, _, z]: [f32; 3], radius: f32) -> Option<&str> {
         (self.regions.iter())
-            .find(|r| r.solids.iter().any(|s| s.holds([x, z])))
+            .find(|r| r.solids.iter().any(|s| s.touches([x, z], radius)))
             .map(|r| r.name.as_str())
     }
 }
@@ -165,7 +189,8 @@ fn shown_in(anchor: &Byml) -> Vec<u64> {
 }
 
 /// A volume placement `a` of `actor` as the area `name`: its pack's own
-/// parts, else a box or a cylinder its scale sizes.
+/// parts, each polytope by its corners (the ranch's rounded walls), else a
+/// box or a cylinder its scale sizes.
 fn region(
     romfs: &Romfs,
     actor: &str,
@@ -184,7 +209,7 @@ fn region(
         presence: None,
     };
     let solids: Vec<Solid> = match shape_of(romfs, actor)? {
-        Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| solid(p, &placed)).collect(),
+        Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| tight(p, &placed)).collect(),
         _ if round => vec![cylinder(&placed)],
         _ => vec![solid(&unit(), &placed)],
     };
@@ -243,5 +268,39 @@ mod tests {
     fn a_footprint_measures_its_area() {
         let square = [[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 3.0]];
         assert_eq!(footprint(&square), 6.0);
+    }
+
+    /// Lon Lon Ranch's volume is polytopes, each moved by its offset:
+    /// the maintainer's lap inside its palisade and round the tower
+    /// (2026-12-11) stays in the ranch, and the field starts past it.
+    #[test]
+    fn the_ranch_is_its_polytopes_moved_by_their_offset() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Regions::all(&romfs).unwrap();
+        let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
+        let lap = [
+            [-28.4, 151.4, 225.7],
+            [-44.0, 150.5, 245.6],
+            [-17.0, 151.0, 252.8],
+            [-23.7, 151.0, 283.8],
+            [-47.1, 151.0, 301.9],
+            [-94.5, 151.0, 293.6],
+            [-138.5, 150.6, 269.2],
+            [-158.1, 151.0, 267.8],
+            [-135.8, 151.0, 224.7],
+            [-108.9, 150.6, 206.6],
+        ];
+        for at in lap {
+            assert_eq!(field.link_at(at, true), Some("LonLonRanch"), "{at:?}");
+        }
+        for at in [
+            [-134.0, 150.0, 200.0],
+            [-70.0, 150.0, 170.0],
+            [-5.0, 151.0, 260.0],
+        ] {
+            assert_eq!(field.link_at(at, true), Some("HyruleField"), "{at:?}");
+        }
     }
 }

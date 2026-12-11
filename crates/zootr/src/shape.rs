@@ -8,11 +8,11 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, pack_file};
 
 use crate::items::{component, follow};
-use crate::known::{Name, field};
+use crate::known::{Name, actor, field};
 use crate::warp::{Placement, Pose};
 
 const PHYSICS: &Name = field::PHYSICS_REF;
@@ -47,7 +47,8 @@ pub struct Part {
     pub kind: String,
     pub min: [f32; 3],
     pub max: [f32; 3],
-    /// A polytope's corners, in its own space; none for a box or a mesh.
+    /// A polytope's corners, moved by its offset into the actor's space;
+    /// none for a box or a mesh.
     pub points: Vec<[f32; 3]>,
 }
 
@@ -128,7 +129,9 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
                     kind: kind.to_string(),
                     min,
                     max,
-                    points: maps(prim, VERTICES).filter_map(xyz).collect(),
+                    points: (maps(prim, VERTICES).filter_map(xyz))
+                        .map(|q| moved(&offset(prim), q))
+                        .collect(),
                 });
             }
         }
@@ -144,6 +147,29 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
         });
     }
     out
+}
+
+/// One of Link's numbers at his age, from his game params, like his
+/// height or his body's radius.
+pub fn link_param(romfs: &Romfs, child: bool, key: &Name) -> Result<f32> {
+    // The child's params are named for his actor, the adult's plain.
+    let (who, param) = if child {
+        (actor::PLAYER_CHILD, actor::PLAYER_CHILD.get())
+    } else {
+        (actor::PLAYER_ADULT, "Player")
+    };
+    let pack = ActorPack::load(romfs, who.get())?;
+    let path = format!("Player/PlayerGameParam/{param}.game__player__PlayerGameParam.gyml");
+    let params = pack.resolve(&path)?.with_context(|| format!("no {path}"))?;
+    let key = key.get();
+    let found = params.iter().find_map(|(_, v)| match v {
+        Byml::Map(m) => m.get(key).cloned(),
+        _ => None,
+    });
+    match params.get(key).cloned().or(found) {
+        Some(Byml::Float(h)) => Ok(h),
+        other => anyhow::bail!("{path}: {key} is {other:?}"),
+    }
 }
 
 /// An actor's pack, its actor param and its physics' controller set.
@@ -236,6 +262,20 @@ impl Solid {
     /// Whether (x, z) lies inside its footprint, its edge included.
     pub fn holds(&self, p: [f32; 2]) -> bool {
         inside(&self.ring, p)
+    }
+
+    /// Whether a circle `radius` round `p` overlaps its footprint: `p`
+    /// inside it, or within `radius` of an edge.
+    pub fn touches(&self, p: [f32; 2], radius: f32) -> bool {
+        let ring = &self.ring;
+        let near = |a: [f32; 2], b: [f32; 2]| {
+            let d = [b[0] - a[0], b[1] - a[1]];
+            let len = d[0] * d[0] + d[1] * d[1];
+            let t = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / len.max(f32::EPSILON);
+            let t = t.clamp(0.0, 1.0);
+            (p[0] - a[0] - d[0] * t).hypot(p[1] - a[1] - d[1] * t) <= radius
+        };
+        self.holds(p) || (0..ring.len()).any(|i| near(ring[i], ring[(i + 1) % ring.len()]))
     }
 
     /// The share of the way from `a` to `b` (each x, z) over its
@@ -387,7 +427,7 @@ impl Face {
 
     /// `q`, in the face's space, in the actor's.
     fn actor(&self, q: [f32; 3]) -> [f32; 3] {
-        std::array::from_fn(|i| self.at[i] + dot(self.turn[i], q))
+        moved(&(self.turn, self.at), q)
     }
 }
 
@@ -427,9 +467,7 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
     if !sticks {
         return None;
     }
-    let zero = [0.0; 3];
-    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
-    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
+    let (turn, at) = offset(prim);
     let center = || point(prim, field::CENTER.get());
     let radius = || number(prim, field::RADIUS.get());
     let round = |flat| {
@@ -452,11 +490,20 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
         k if k == field::CAPSULE.get() => round(false)?,
         _ => round(true)?,
     };
-    Some(Face {
-        turn: rotation(degrees.map(f32::to_radians)),
-        at,
-        form,
-    })
+    Some(Face { turn, at, form })
+}
+
+/// A primitive's offset within its actor: its turn, then where it moves.
+fn offset(prim: &BymlMap) -> ([[f32; 3]; 3], [f32; 3]) {
+    let zero = [0.0; 3];
+    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
+    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
+    (rotation(degrees.map(f32::to_radians)), at)
+}
+
+/// `q`, in a primitive's space, in its actor's, by the primitive's offset.
+fn moved((turn, at): &([[f32; 3]; 3], [f32; 3]), q: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| at[i] + dot(turn[i], q))
 }
 
 fn number(map: &BymlMap, key: &str) -> Option<f32> {
