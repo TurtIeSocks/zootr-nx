@@ -5,9 +5,9 @@
 //! level's mesh as faces.
 
 use crate::fx::FxHashMap;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::vec3::{add, cross, dot, sub};
-use ounce_formats::{ActorPack, Byml, Edge, Face, NavMesh, Romfs, par_map};
+use ounce_formats::{Edge, Face, NavMesh, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
@@ -15,7 +15,7 @@ use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
 use super::near::Near;
 use super::shape::Solid;
 use super::water::Water;
-use crate::known::{actor, field};
+use crate::known::field;
 
 /// How near the navmesh's floor may be to a triangle's height, in m,
 /// before the triangle is floor the navmesh already has.
@@ -44,24 +44,7 @@ pub type Tri = [[f32; 3]; 3];
 /// Link's height at his age, from his game params: how much room a
 /// floor needs above it.
 pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
-    // The child's params are named for his actor, the adult's plain.
-    let (who, param) = if child {
-        (actor::PLAYER_CHILD, actor::PLAYER_CHILD.get())
-    } else {
-        (actor::PLAYER_ADULT, "Player")
-    };
-    let pack = ActorPack::load(romfs, who.get())?;
-    let path = format!("Player/PlayerGameParam/{param}.game__player__PlayerGameParam.gyml");
-    let params = pack.resolve(&path)?.with_context(|| format!("no {path}"))?;
-    let key = field::PLAYER_HEIGHT.get();
-    let found = params.iter().find_map(|(_, v)| match v {
-        Byml::Map(m) => m.get(key).cloned(),
-        _ => None,
-    });
-    match params.get(key).cloned().or(found) {
-        Some(Byml::Float(h)) => Ok(h),
-        other => anyhow::bail!("{path}: {key} is {other:?}"),
-    }
+    crate::shape::link_param(romfs, child, field::PLAYER_HEIGHT)
 }
 
 /// Things in a flat grid of `size` m cells, by the bounds of their

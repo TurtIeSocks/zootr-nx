@@ -262,7 +262,7 @@ fn here(app: &AppHandle) -> anyhow::Result<Here> {
     let dump = app.state::<Maps>().dump(app)?;
     let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
     let area = (dump.regions.get(&map))
-        .and_then(|r| r.at(at))
+        .and_then(|r| r.link_at(at, child))
         .map(str::to_owned);
     Ok(Here {
         map,

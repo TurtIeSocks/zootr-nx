@@ -9,7 +9,8 @@ use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
-use crate::shape::{Part, Solid, shape_of, solid, tight};
+use crate::known::field;
+use crate::shape::{Part, Solid, link_param, shape_of, solid, tight};
 use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
@@ -50,6 +51,10 @@ pub struct Crossing {
 pub struct Regions {
     regions: Vec<Region>,
     pub crossings: Vec<Crossing>,
+    /// Link's body radius, child and adult: the game's volumes sense his
+    /// body, not the point under him.
+    #[serde(default)]
+    body: [f32; 2],
 }
 
 impl Regions {
@@ -130,7 +135,15 @@ impl Regions {
             })
             .collect();
         crossings.extend(back);
-        Ok(Self { regions, crossings })
+        let body = [true, false].map(|child| link_param(romfs, child, field::CCT_RADIUS));
+        let [Ok(child), Ok(adult)] = body else {
+            anyhow::bail!("Link's body radius: {body:?}");
+        };
+        Ok(Self {
+            regions,
+            crossings,
+            body: [child, adult],
+        })
     }
 
     /// Each volume's area and footprint in square m, the smallest first.
@@ -144,11 +157,22 @@ impl Regions {
         self.regions.last().map(|r| r.name.as_str())
     }
 
-    /// The area `(x, _, z)` lies in: the smallest volume holding it, as the
+    /// The area `at` lies in: the smallest volume holding it, as the
     /// ranch's lies inside the field's.
-    pub fn at(&self, [x, _, z]: [f32; 3]) -> Option<&str> {
+    pub fn at(&self, at: [f32; 3]) -> Option<&str> {
+        self.within(at, 0.0)
+    }
+
+    /// The area Link stands in at `at`: the smallest volume his body at
+    /// his age touches, as the game's sensors find him.
+    pub fn link_at(&self, at: [f32; 3], child: bool) -> Option<&str> {
+        self.within(at, self.body[usize::from(!child)])
+    }
+
+    /// The smallest volume a circle `radius` round `(x, _, z)` touches.
+    fn within(&self, [x, _, z]: [f32; 3], radius: f32) -> Option<&str> {
         (self.regions.iter())
-            .find(|r| r.solids.iter().any(|s| s.holds([x, z])))
+            .find(|r| r.solids.iter().any(|s| s.touches([x, z], radius)))
             .map(|r| r.name.as_str())
     }
 }
@@ -258,5 +282,25 @@ mod tests {
         let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
         assert_eq!(field.at([-134.0, 150.0, 200.0]), Some("HyruleField"));
         assert_eq!(field.at([-70.0, 150.0, 180.0]), Some("LonLonRanch"));
+    }
+
+    /// The maintainer's spots round the racetrack (2026-12-11), each a
+    /// hand's width from the ranch's polytopes: the game counts child Link
+    /// in the ranch there, as his body touches its volume.
+    #[test]
+    fn link_is_in_the_ranch_while_his_body_touches_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Regions::all(&romfs).unwrap();
+        let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
+        for at in [
+            [-28.4, 151.4, 225.7],
+            [-44.4, 150.6, 246.7],
+            [-41.2, 150.6, 232.7],
+        ] {
+            assert_eq!(field.at(at), Some("HyruleField"), "{at:?}, a point");
+            assert_eq!(field.link_at(at, true), Some("LonLonRanch"), "{at:?}");
+        }
     }
 }
