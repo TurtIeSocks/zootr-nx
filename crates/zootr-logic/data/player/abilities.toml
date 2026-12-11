@@ -22,9 +22,6 @@ beat-deku-scrub = "projectile or hammer or fire or bombs or (shield and melee)"
 
 bolero-of-fire = "ocarina and item:bolero-of-fire"
 
-# A blast: a bomb, or a bomb flower the Goron Bracelet picks up.
-bomb-flower = "explosives or goron-bracelet"
-
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
 # the seed keeps it only where something caps them.
@@ -258,7 +255,6 @@ push = "lift"
 requiem-of-spirit = "ocarina and item:requiem-of-spirit"
 
 sarias-song = "ocarina and item:sarias-song"
-scarecrow = "hookshot and scarecrows-song"
 scarecrows-song = "ocarina and item:scarecrows-song"
 serenade-of-water = "ocarina and item:serenade-of-water"
 

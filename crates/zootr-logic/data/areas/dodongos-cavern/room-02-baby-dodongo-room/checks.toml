@@ -3,7 +3,7 @@
 [[check]]
 hash = 960362013021648957
 name = "Dodongos Cavern 1F GS Scarecrow"
-needs = "longshot or scarecrow"
+needs = "longshot or (hookshot and scarecrows-song)"
 why = "the skulltula hangs over the scarecrow's ledge, an island 6 m over the floor that only the Longshot or the Scarecrow's Song reaches"
 evidence = [
     "game data: Enemy Skulltula Gold 960362013021648957 at 58.2, 104.5, -19.9, 1 m over the ledge (wf 2601, y 103.1 to 104.0), which holds Scarecrow Marker B 6350453570889535478 and Pierre at 55.6, 103.5, -14.9; the ledge's only arcs are two drops to the floor",

@@ -3,7 +3,7 @@
 [[link]]
 to = "b"
 to-at = "-55.5,110.55,-57.2"
-needs = "bomb-flower or dins-fire"
+needs = "explosives or goron-bracelet or dins-fire"
 via = "walk"
 why = "up the broken stair, which drops only when the bomb flowers along it blow: a bomb, a lifted bomb flower, or Din's Fire sets them off"
 evidence = [

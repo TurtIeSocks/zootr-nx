@@ -20,8 +20,9 @@ pub(super) const CATCH: f32 = 1.0;
 pub(super) const FALL_REACH: f32 = 30.0;
 
 /// The word a Scarecrow Marker's kind uses: Pierre stands on the marker
-/// once the Scarecrow's Song calls him.
-pub(super) const PIERRE: &str = "scarecrow";
+/// once the Scarecrow's Song calls him. The hook that reaches him is the
+/// target's own word, by distance.
+pub(super) const PIERRE: &str = "scarecrows-song";
 /// How far over his marker the hookshot strikes Pierre, in m: the middle
 /// of his body, among the capsules his pack's shape marks to stick the
 /// hookshot (body 1.15 m up, crossbar 1.32, head 1.75). Aimed

@@ -3,7 +3,7 @@
 [[link]]
 from = "-0.2,98.5,-26.0"
 to = "-0.2,98.45,-32.0"
-needs = "bomb-flower"
+needs = "explosives or goron-bracelet"
 via = "door"
 why = "the rolling Goron, stopped by explosives or a bomb flower the bracelet lifts, opens Darunia's door from the city"
 evidence = [

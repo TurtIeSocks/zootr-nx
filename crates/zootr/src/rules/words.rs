@@ -14,15 +14,7 @@ use ounce_formats::Romfs;
 
 /// Words that only shorten the rule files. The app reads each as its rule,
 /// so a card names the items: `smash` reads `Explosives or Megaton Hammer`.
-const SHORTHAND: [&str; 7] = [
-    "bomb-flower",
-    "dive",
-    "fetch",
-    "projectile",
-    "shield",
-    "shoot",
-    "smash",
-];
+const SHORTHAND: [&str; 6] = ["dive", "fetch", "projectile", "shield", "shoot", "smash"];
 
 /// Item groups the panel's items name as one: each ability word, settled
 /// at an age, reads as its name wherever all its items stand together.

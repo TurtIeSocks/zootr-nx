@@ -8,9 +8,9 @@ why = "drop 25.0 to 26.8 m into water"
 
 [[link]]
 to = 0
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 2496641995633191992 from 12.7 to 19.1 m, within its reach (20 m); Scarecrow Marker B 00 2496641995633191992: scarecrow"
+why = "longshot to target 2496641995633191992 from 12.7 to 19.1 m, within its reach (20 m); Scarecrow Marker B 00 2496641995633191992: scarecrows-song"
 guess = true
 
 [[link]]

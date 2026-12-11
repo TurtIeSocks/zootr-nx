@@ -5,7 +5,7 @@
 [[link]]
 from = "41.08,150.5,-14.5"
 to = "41.2,157.01,-10.5"
-needs = "scarecrow"
+needs = "hookshot and scarecrows-song"
 via = "hookshot"
 why = "play the Scarecrow's Song on the maze floor, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
 evidence = [

@@ -6,7 +6,7 @@
 [[link]]
 from = "9.6,136.49,-93.1"
 to = "25.0,131.55,-90.4"
-needs = "longshot or hover-boots or (jump and scarecrow)"
+needs = "longshot or hover-boots or (jump and hookshot and scarecrows-song)"
 via = "longshot"
 why = "from the roof over the jail cell (part bc), the Longshot, Hover Boots, or the jump with the Hookshot to Pierre, reach the chest's roof (part g)"
 evidence = [

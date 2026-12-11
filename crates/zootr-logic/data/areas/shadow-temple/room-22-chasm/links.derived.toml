@@ -20,7 +20,7 @@ why = "level gap 0.7 m: within a running jump (2.7 m)"
 
 [[link]]
 to = "17b"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 9004148931003786585 from 16.2 to 19.3 m, within its reach (20 m); Scarecrow Marker B 00 9004148931003786585: scarecrow"
+why = "longshot to target 9004148931003786585 from 16.2 to 19.3 m, within its reach (20 m); Scarecrow Marker B 00 9004148931003786585: scarecrows-song"
 guess = true

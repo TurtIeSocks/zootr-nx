@@ -42,7 +42,7 @@ evidence = [
 [[link]]
 to = "b"
 to-at = "-2.4,105.98,-63"
-needs = "scarecrow"
+needs = "hookshot and scarecrows-song"
 via = "longshot"
 why = "the Scarecrow's Song calls him over the walkway, and the Hookshot reaches him from the ring floor"
 evidence = ["playtest 2026-12-08, the maintainer: Pierre can be reached with the Hookshot, purely a timesaver, since Link can go round and come back in by the walkway's door"]

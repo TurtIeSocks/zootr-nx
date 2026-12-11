@@ -7,7 +7,7 @@
 [[check]]
 hash = 14691060592470890818
 name = "GC Pot Freestanding PoH"
-needs = "child and bomb-flower and (fire or (sticks and zeldas-lullaby))"
+needs = "child and (explosives or goron-bracelet) and (fire or (sticks and zeldas-lullaby))"
 setting = "freestanding"
 region = "goron-city-floor"
 
@@ -31,7 +31,7 @@ hash = 13001102097072792655
 name = "GC Rolling Goron as Adult"
 place = "goron-city-adult"
 era = "adult"
-needs = "bomb-flower"
+needs = "explosives or goron-bracelet"
 
 # The rolling Goron as a child, stopped with a bomb.
 [[check]]

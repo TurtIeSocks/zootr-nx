@@ -174,9 +174,9 @@ why = "walk, 5 edges"
 [[link]]
 from = "f"
 to = "g"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 10.2 to 16.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+why = "longshot to target 12713420205290267211 from 10.2 to 16.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]
@@ -460,9 +460,9 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 [[link]]
 from = "p"
 to = "g"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 13.3 to 14.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+why = "longshot to target 12713420205290267211 from 13.3 to 14.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]
@@ -610,9 +610,9 @@ why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' floa
 [[link]]
 from = "x"
 to = "g"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 15.8 to 19.4 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrow"
+why = "longshot to target 12713420205290267211 from 15.8 to 19.4 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]
@@ -1075,7 +1075,7 @@ why = "walk, 5 edges"
 [[link]]
 from = "bc"
 to = "g"
-needs = "longshot or hover-boots or (jump and scarecrow)"
+needs = "longshot or hover-boots or (jump and hookshot and scarecrows-song)"
 via = "longshot"
 why = "confirmed: from the roof over the jail cell (part bc), the Longshot, Hover Boots, or the jump with the Hookshot to Pierre, reach the chest's roof (part g)"
 

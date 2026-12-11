@@ -28,12 +28,11 @@ pub const BLADE: f32 = 2.0;
 /// breaks it: they name groups of items, not what they get past. In
 /// order: a word folds before the words made of it (`shoot` before
 /// `projectile`).
-const FOLDS: [&str; 11] = [
+const FOLDS: [&str; 10] = [
     "adult-sword",
     "melee",
     "explosives",
     "fire",
-    "bomb-flower",
     "smash",
     "shoot",
     "projectile",

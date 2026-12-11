@@ -104,7 +104,7 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
         (flag::GLASS_TRUTH, Some(LENS)),
         (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
-        ("ScarecrowMarker", Some("scarecrow")),
+        ("ScarecrowMarker", Some("scarecrows-song")),
         (flag::RED_ICE, Some("blue-fire")),
         ("Hammer", Some("hammer")),
         (flag::SOLAR_SWITCH, Some("light")),

@@ -68,7 +68,7 @@ name = "ZF GS Above the Log" # guess: the child's other night Skulltula, which t
 [[check]]
 hash = 15055117029957340138
 name = "ZF Scarecrow Chest" # guess: named for the scarecrow beside it
-needs = "scarecrow"
+needs = "hookshot and scarecrows-song"
 why = "the Scarecrow's Song calls Pierre onto the pillar, and the Hookshot pulls Link up to him from the snowy block southwest of it"
 evidence = [
     "play (2026-12-07, the maintainer, position read from the game): from the snowy block at 21.7, 104.0, -3.4, on the ice's floor, the Hookshot pulled Link up to Pierre; he landed on the pillar at 28.1, 108.5, -0.4 beside the chest (33.0, 108.5, 1.7)",

@@ -1,12 +1,12 @@
 [[exit]]
 from = "death-mountain-trail-child"
 to = "dodongos-cavern"
-needs = "bomb-flower"
+needs = "explosives or goron-bracelet"
 
 [[exit]]
 from = "death-mountain-trail-adult"
 to = "dodongos-cavern"
-needs = "bomb-flower or hammer"
+needs = "explosives or goron-bracelet or hammer"
 
 # King Dodongo's door asks nothing: the rooms before it are derived and
 # ask the route themselves (the bombs, the bomb room's eye targets), and
