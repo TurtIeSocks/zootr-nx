@@ -65,13 +65,14 @@ evidence = [
 [[kind]]
 hash = 0xf9641ce5
 name = "Death Mt Trail Broken Rock A 01"
-needs = "bomb-flower"
+needs = "goron-bracelet"
 sets = "opens"
-why = "the rock before Dodongo's Cavern: a blast breaks it, a bomb or the bomb flower above it pulled and dropped"
+why = "the rock before Dodongo's Cavern: only the bomb flower above it, pulled and dropped, breaks it; a bomb doesn't"
 evidence = [
+    "playtest (#1433, a player): bombs don't break it; the bomb flower thrown over the ledge plays a cutscene that sets it off by the rock",
     "game data: one placement, child only (Dodongo Cavern Crack Rock, at -47.6, 108.9, -19.7), with a bomb flower placed for it alone above (Bomb Flower Grass For Break Death Mt Trail Broken Rock A 01, at -34.6, 123.8, -12.5)",
-    "game data: its pack has the stone material but no life or damage table, so no blade or hammer blow breaks it: only a blast",
-    "both references: Dodongo's Cavern's entryway takes explosives or a strength upgrade (Ship: HasExplosives or the Goron Bracelet; Archipelago: has_explosives or a strength upgrade), the adult side being open",
+    "game data: its pack has the stone material but no life or damage table, so no blade or hammer blow breaks it",
+    "both references (the original game's) let explosives through too: Ship asks HasExplosives or the Goron Bracelet, Archipelago has_explosives or a strength upgrade; the remake drops the bombs, the adult side staying open",
 ]
 
 [[kind]]
