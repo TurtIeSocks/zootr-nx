@@ -119,19 +119,13 @@ export function Setup() {
           <div className="flex items-center justify-between">
             <Button
               variant="ghost"
-              size="lg"
               disabled={step === 0 || save.busy}
               onClick={() => setStep((s) => (s - 1) as SetupStep)}
             >
               Back
             </Button>
             {step < 2 && (
-              <WhyButton
-                size="lg"
-                disabled={save.busy}
-                why={!done && why}
-                onClick={next}
-              >
+              <WhyButton disabled={save.busy} why={!done && why} onClick={next}>
                 {save.busy && <Loader2 className="animate-spin" />}
                 Next
               </WhyButton>

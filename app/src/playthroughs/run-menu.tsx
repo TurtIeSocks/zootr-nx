@@ -104,7 +104,7 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
         <DropdownMenuTrigger asChild>
           <Button
             variant={moves ? "secondary" : "ghost"}
-            size={moves ? "icon-lg" : "icon-sm"}
+            size={moves ? "icon" : "icon-sm"}
             aria-label={`${row.run.name} menu`}
             className={className}
           >
