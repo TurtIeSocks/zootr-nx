@@ -505,15 +505,27 @@ impl StandIn<'_> {
                 pose
             }
             Stand::ShelfAt(goods) => {
+                // The shelf's scale, but spun about up where it stands: the
+                // shelf pose tips a long model, and the shop's spin then
+                // tumbles into the surface under it (the potion counter,
+                // maintainer 2026-12-10). rest_pose leaves it lying as the
+                // pose does but spinning about up, and placed_rise sits its
+                // lowest point on the goods'. The goods' own turn is no turn
+                // for this: the bottle's placement tips about X to stand it,
+                // and the spin turns the root about the placement's up, so
+                // inheriting that turn tips the spin's axis off up and tumbles
+                // it (maintainer 2026-12-10). The prop turns by nothing, so
+                // its spin stays about up.
                 let fit = fit(tables, goods, item, [0.0; 3], None, None)?;
+                let pose = rest_pose(&tables.actor, template, item)?;
                 placed = Placed {
-                    rise: fit.rise,
-                    rotate: fit.rotate,
+                    rise: placed_rise(tables, Some(goods), template, item, Some(&pose))?,
+                    rotate: Some([0.0; 3]),
                     middle: Some(fit.middle),
                     scale: (fit.scale != 1.0).then_some(fit.scale),
                 };
-                spin = fit.spin;
-                fit.pose
+                spin = true;
+                pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,
         };
