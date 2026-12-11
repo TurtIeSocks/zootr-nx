@@ -174,9 +174,17 @@ why = "walk, 5 edges"
 [[link]]
 from = "f"
 to = "g"
+needs = "(hookshot) and (scarecrows-song)"
+via = "hookshot"
+why = "hookshot to target 12713420205290267211 from 9.5 to 11.1 m, within its reach (11.4 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
+guess = true
+
+[[link]]
+from = "f"
+to = "g"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 10.2 to 16.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
+why = "longshot to target 12713420205290267211 from 14.1 to 15.6 m, within its reach (21.4 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]
@@ -462,7 +470,7 @@ from = "p"
 to = "g"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 13.3 to 14.2 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
+why = "longshot to target 12713420205290267211 from 12.4 to 13.3 m, within its reach (21.4 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]
@@ -612,7 +620,7 @@ from = "x"
 to = "g"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12713420205290267211 from 15.8 to 19.4 m, within its reach (20 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
+why = "longshot to target 12713420205290267211 from 15.1 to 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 12713420205290267211: scarecrows-song"
 guess = true
 
 [[link]]

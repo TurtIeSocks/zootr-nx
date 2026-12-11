@@ -17,14 +17,14 @@ guess = true
 to = "c"
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 7261889099542506008, 15852478101904705475 from 1.1 to 5.9 m, within its reach (10 m); on terrain floor no live run has walked"
+why = "hookshot to target 7261889099542506008, 15852478101904705475 from 0.5 to 5.9 m, within its reach (11.4 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 to = "c"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 13785392151857853269 from 18.9 to 19.9 m, within its reach (20 m); on terrain floor no live run has walked"
+why = "longshot to target 13785392151857853269 from 18.6 to 21.0 m, within its reach (21.4 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -310,14 +310,14 @@ from = "c"
 to = 1
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 11469250601875506713 from 7.4 to 8.4 m, within its reach (10 m)"
+why = "hookshot to target 11469250601875506713 from 6.9 to 10.8 m, within its reach (11.4 m)"
 
 [[link]]
 from = "c"
 to = 1
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 11469250601875506713 from 10.8 to 13.4 m, within its reach (20 m)"
+why = "longshot to target 11469250601875506713 from 12.6 to 13.1 m, within its reach (21.4 m)"
 
 [[link]]
 from = "c"
@@ -466,7 +466,7 @@ from = "l"
 to = "c"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 15852478101904705475 from 16.2 to 19.5 m, within its reach (20 m); on terrain floor no live run has walked"
+why = "longshot to target 15852478101904705475 from 16.2 to 20.7 m, within its reach (21.4 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]

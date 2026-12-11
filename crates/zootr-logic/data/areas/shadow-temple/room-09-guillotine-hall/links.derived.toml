@@ -60,7 +60,7 @@ from = "c"
 to = "d"
 needs = "(longshot) and (lens)"
 via = "longshot"
-why = "longshot to target 7659651663945798898, 13074620338731332916 from 14.6 to 19.5 m, within its reach (20 m); Shadow Temple Glass Truth A 22 6448352016371616906: lens"
+why = "longshot to target 7659651663945798898, 13074620338731332916 from 14.2 to 21.2 m, within its reach (21.4 m); Shadow Temple Glass Truth A 22 6448352016371616906: lens"
 guess = true
 
 [[link]]

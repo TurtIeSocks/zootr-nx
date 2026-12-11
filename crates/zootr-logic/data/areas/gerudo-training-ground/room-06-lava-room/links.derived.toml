@@ -10,7 +10,7 @@ why = "walk, 15 edges"
 to = 9
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 8694101920403089044 from 16.0 to 18.5 m, within its reach (20 m)"
+why = "longshot to target 8694101920403089044 from 15.5 to 21.2 m, within its reach (21.4 m)"
 
 [[link]]
 to = "b"
@@ -49,7 +49,7 @@ from = "b"
 to = 9
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 8694101920403089044 from 17.2 to 17.7 m, within its reach (20 m)"
+why = "longshot to target 8694101920403089044 from 16.7 to 21.1 m, within its reach (21.4 m)"
 
 [[link]]
 from = "b"
@@ -64,6 +64,13 @@ to = 6
 needs = "always"
 via = "drop"
 why = "confirmed: from the west ledge down to the lava room's floor"
+
+[[link]]
+from = "d"
+to = 9
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 8694101920403089044 from 21.0 m, within its reach (21.4 m)"
 
 [[link]]
 from = "d"

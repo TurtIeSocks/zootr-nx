@@ -27,14 +27,14 @@ why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from it
 
 [[check]]
 hash = 17044246235202554271
-needs = "(scarecrows-song) and (longshot)"
-why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrows-song; by longshot: longshot; 0.0 m from its room's floor: what breaks it from there"
+needs = "(scarecrows-song) and (hookshot)"
+why = "0.2 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrows-song; by hookshot: hookshot; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 17234756865109480535
-needs = "(scarecrows-song) and (longshot)"
-why = "0.3 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrows-song; by longshot: longshot; 0.0 m from its room's floor: what breaks it from there"
+needs = "(scarecrows-song) and (hookshot)"
+why = "0.3 m from its room's floor, within a pot's reach (1.04 m); Scarecrow Marker B 00 18165266749640875513 in front: scarecrows-song; by hookshot: hookshot; 0.0 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
