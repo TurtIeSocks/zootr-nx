@@ -422,6 +422,13 @@ impl GameData {
         self.entries.get(&hash).map(|(_, e)| e)
     }
 
+    /// The save slot an entry keeps its value in: -1 for one the save
+    /// never holds, which the game clears on every map load.
+    pub fn save_slot(&self, hash: u32) -> Option<i64> {
+        let entry = self.entry(hash)?.as_map().ok()?;
+        int(entry.get(&**field::SAVE_FILE_INDEX)?).ok()
+    }
+
     /// A Struct entry's members, as (name hash, value hash) pairs.
     pub fn members(&self, hash: u32) -> Result<Vec<(u32, u32)>> {
         let e = self

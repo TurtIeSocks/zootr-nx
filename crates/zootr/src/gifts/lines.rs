@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params, Romfs};
 
-use super::{GIFTS, Gift, How, NAME, granny, item_at, levels};
+use super::{BEAN_SELLER, GIFTS, Gift, How, NAME, granny, item_at, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
 use crate::known::{Name, actor, field, flow, item};
@@ -34,11 +34,14 @@ struct Named {
     /// Its message file.
     file: String,
     /// Its label.
-    line: &'static Name,
+    line: &'static str,
     /// The item whose name it holds.
     named: &'static Name,
     /// Whether the line stays while the check is dealt its own item.
     keeps: bool,
+    /// Whether the dealt item's line takes the vanilla line's label, not a
+    /// copy's: for a line only the dealt check says.
+    in_place: bool,
 }
 
 /// A line of `actor`'s own message file.
@@ -47,9 +50,25 @@ fn own(from: From, actor: &Name, line: &'static Name, named: &'static Name) -> N
     Named {
         from,
         file,
-        line,
+        line: line.get(),
         named,
         keeps: true,
+        in_place: false,
+    }
+}
+
+/// One of the bean seller's lines naming his beans. Once his check is
+/// dealt, its sale sells him out, so only it says them: each is named in
+/// place, his choice too, which a talk names by its number.
+fn bean_seller(line: &'static str) -> Named {
+    let file = format!("{}/{BEAN_SELLER}", field::EVENT_FLOW_MSG);
+    Named {
+        from: From::Gift(BEAN_SELLER),
+        file,
+        line,
+        named: item::MAGIC_BEAN,
+        keeps: true,
+        in_place: true,
     }
 }
 
@@ -70,7 +89,7 @@ fn anju(line: &'static Name) -> Named {
 }
 
 /// Each line naming its item.
-static NAMED: LazyLock<[Named; 10]> = LazyLock::new(|| {
+static NAMED: LazyLock<[Named; 13]> = LazyLock::new(|| {
     let gift = |flow| From::Gift(flow);
     [
         own(
@@ -91,9 +110,10 @@ static NAMED: LazyLock<[Named; 10]> = LazyLock::new(|| {
         Named {
             from: gift(granny::GRANNY),
             file: scrubs::TEXT.clone(),
-            line: scrubs::PRICED,
+            line: scrubs::PRICED.get(),
             named: scrubs::HEART,
             keeps: false,
+            in_place: false,
         },
         // Dampe, as the first race's chest rises ("I call it...the
         // Hookshot!"), talked to before it's opened ("The Hookshot's in
@@ -116,8 +136,17 @@ static NAMED: LazyLock<[Named; 10]> = LazyLock::new(|| {
         anju(field::TALK_12),
         anju(field::TALK_07),
         anju(field::TALK_21),
+        // The bean seller's offer ("How about some magic beans?"), its
+        // choice to hear more ("Magic beans?"), and his thanks once paid
+        // ("Go ahead and try planting those magic beans!").
+        bean_seller(field::TALK_00.get()),
+        bean_seller(BEAN_CHOICE),
+        bean_seller(field::TALK_12.get()),
     ]
 });
+
+/// The bean seller's choice to hear about his beans, by its number.
+const BEAN_CHOICE: &str = "0000";
 
 /// The line Granny's offer says, which [`retalk`] points at the copy naming
 /// her check's item.
@@ -136,10 +165,11 @@ struct Dealt<'a> {
     flow: &'static Name,
     gift: Option<&'static Gift>,
     file: &'static str,
-    line: &'static Name,
+    line: &'static str,
     named: &'static Name,
     item: &'a str,
     after: bool,
+    in_place: bool,
 }
 
 /// Each dealt line.
@@ -167,6 +197,7 @@ fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
             named: n.named,
             item,
             after,
+            in_place: n.in_place,
         })
     })
 }
@@ -182,7 +213,7 @@ fn copy(file: &str, line: &str, item: &str) -> String {
 }
 
 /// The line copy naming `item` that `message` is, as its file and line.
-fn copy_of<'a>(message: &str, item: &str) -> Option<(&'a str, &'a Name)> {
+fn copy_of<'a>(message: &str, item: &str) -> Option<(&'a str, &'a str)> {
     NAMED
         .iter()
         .map(|n| (n.file.as_str(), n.line))
@@ -229,6 +260,14 @@ fn talking(flow: &Flowchart, says: impl Fn(&str) -> bool) -> Vec<u16> {
 pub fn lines(drops: &HashMap<u64, Drop>, progressive: progressive::Lines) -> Vec<Lines<'_>> {
     dealt(drops)
         .map(|d| {
+            if d.in_place {
+                return Lines {
+                    file: d.file,
+                    like: (d.line, d.named),
+                    fallback: d.line,
+                    new: vec![(d.line.to_owned(), d.item)],
+                };
+            }
             let chained = match d.gift {
                 Some(gift) => levels::needs(gift, d.item, progressive),
                 None => levels::asks(d.item, progressive),
@@ -258,7 +297,7 @@ pub(super) fn retalk(
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
 ) -> Result<()> {
-    for d in dealt(drops) {
+    for d in dealt(drops).filter(|d| !d.in_place) {
         flows::edit(romfs, rewrites, d.flow, |f| {
             point(
                 f,

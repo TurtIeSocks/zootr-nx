@@ -687,6 +687,7 @@ pub const S_LINK_USER_NAME: &Name = &n!(0xe219de263c9b42be);
 pub const TAB_CATEGORY: &Name = &n!(0x163dd0c7bb227804);
 pub const TAG_LIST: &Name = &n!(0xb3d78f74c896e15b);
 pub const TALK: &Name = &n!(0x03c95cfb08fae04f);
+pub const TALK_00: &Name = &n!(0x17fff47857c94490);
 pub const TALK_0028_2: &Name = &n!(0x1c29776c3c2c6017);
 pub const TALK_0100: &Name = &n!(0xbf0377b0159a263b);
 pub const TALK_03: &Name = &n!(0x17fff77857c949a9);

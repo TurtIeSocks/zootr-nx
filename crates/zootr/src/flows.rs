@@ -220,6 +220,18 @@ pub(crate) fn set_after(
     flow.link(Link::Next(at), Some(after))
 }
 
+/// Set Bool `name` to true right after the action or call at `at`,
+/// modelled on the flow's first Bool set.
+pub(crate) fn set_true_after(flow: &mut Flowchart, at: u16, name: &str) -> Result<()> {
+    let (EventKind::Action { next, .. } | EventKind::SubFlow { next, .. }) =
+        flow.events[at as usize].kind
+    else {
+        bail!("{} event {at} is neither an action nor a call", flow.name);
+    };
+    let mark = set_true(flow, name, next)?;
+    flow.link(Link::Next(at), Some(mark))
+}
+
 /// Push a set of Bool `name` to true, then `next`, modelled on the flow's
 /// first Bool set.
 pub(crate) fn set_true(flow: &mut Flowchart, name: &str, next: Option<u16>) -> Result<u16> {

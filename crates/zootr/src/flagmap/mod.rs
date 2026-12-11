@@ -18,7 +18,7 @@ use crate::events::Flows;
 use crate::flags::Survey;
 use crate::gamedata::{self, GameData};
 use crate::gates;
-use crate::known::{field, flag};
+use crate::known::flag;
 
 mod actors;
 mod effects;
@@ -370,15 +370,7 @@ fn detail(gd: &GameData, hash: u32) -> Option<String> {
     let info = gd.info(&format!("0x{hash:08x}")).ok()?;
     let mut parts = vec![info.kind];
     parts.extend(info.default.map(|d| format!("default {d}")));
-    let save = gd
-        .entry(hash)?
-        .as_map()
-        .ok()?
-        .get(&**field::SAVE_FILE_INDEX);
-    parts.extend(
-        save.and_then(|s| gamedata::int(s).ok())
-            .map(|s| format!("save {s}")),
-    );
+    parts.extend(gd.save_slot(hash).map(|s| format!("save {s}")));
     Some(parts.join(", "))
 }
 
