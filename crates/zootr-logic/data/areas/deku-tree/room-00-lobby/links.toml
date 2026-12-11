@@ -1,25 +1,44 @@
 # Settled by playtest.
 
-# The basement is reached through water.
+# The basement is under the web in the middle of the lobby floor, which
+# only fire or a fall from 3F breaks: explosives don't, and the lobby has
+# no torch to light a Deku Stick at. Its ivy climbs back up once the web
+# is gone, but never down past it.
 [[link]]
 to = 4
-needs = "swim"
+needs = "never"
 via = "climb"
-why = "the ivy between the lobby and the basement, whose way on lies through water"
+why = "the ivy between the lobby and the basement runs under the web, which bars the way down until fire or a fall from 3F breaks it"
 evidence = [
-    "the maintainer's rule: a climbable surface climbs every way",
+    "issue #1421: a player found the basement chest needs the web broken, by fire or a fall from 3F, where logic asked for swim alone",
+]
+
+# A fall of 18.8 m or more breaks the web: from 3F (y about 120, 20 m
+# over it), never from 2F (the ivy's foot, 8.4 m). Derive has no arc off
+# 3F onto the web, and 3F is reached only up the ivy, so the drop through
+# the web asks what reaches 3F (`deku-tree-3f`) beside fire.
+[[link]]
+to = 4
+needs = "swim and (fire or deku-tree-3f)"
+via = "drop"
+why = "through the web over the basement into its water, once fire or a fall from 3F breaks the web"
+evidence = [
+    "game data: Inside The Deku Tree Spider Web A 01 278772661473487189 at -0.1, 99.8, 0.0, radius 5 m; its web parameters break it to a fall of 18.8 m or more, and its material burns",
+    "issue #1421: falling from the ledge the ivy reaches, or higher, breaks the web, where explosives don't",
     "the maintainer, 2026-12-02: the basement is reached through water, so its checks need swim since the Bronze Scale setting",
 ]
 
 # The 3F walkway is up the ivy by the Map chest, whose Skullwalltulas
-# knock a climbing Link off: they're shot down from the ivy's foot first.
+# knock a climbing Link off: `deku-tree-3f` says what gets past them.
 [[link]]
 to = "b"
 to-at = "-3.2,121.4,-10.7"
-needs = "kill-skullwalltula-far"
+needs = "deku-tree-3f"
 via = "climb"
 why = "up the ivy by the Map chest to the 3F walkway, past the three Skullwalltulas on it, killed from the ivy's foot"
 evidence = [
+    "playtest 2026-12-11, the maintainer: the Megaton Hammer's shockwave at the ivy's foot (5.3, 108.3, 5.4) killed all three where they hung (#1421)",
+    "the maintainer's call 2026-12-11 (#1421): the 3F Deku Without Range trick climbs past them",
     "game data: Enemy Skullwalltula 3995458350586152163 (6.0, 116.4, 7.4), 2729587378952040865 (8.6, 113.5, 5.8) and 16183956171357380613 (4.6, 112.9, 9.5) hang on Land Ivy Climbable A 10 10820675793917272290 (foot 6.5, 108.2, 7.4), 4.5 to 8 m over the Map chest's floor",
     "guides (raw/ign/deku-tree.md:70-80, raw/game8/deku-tree.md:81-85, raw/zeldadungeon/deku-tree.md:75, raw/polygon/deku-tree.md:51, raw/nintendolife/deku-tree.md:45): shoot the Skullwalltulas on the vines with the Slingshot before climbing to 3F",
     "issue #1292: a player found the 3F checks need range to get past the wall Skulltula, where logic asked for nothing",

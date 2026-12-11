@@ -753,6 +753,29 @@ pub(super) mod tests {
         assert!(!way(&[]));
     }
 
+    /// The Deku Tree's basement lies under the lobby's web, which fire or
+    /// a fall from 3F breaks, and 3F is up the ivy past its Skullwalltulas:
+    /// killed from below, or climbed past with the trick (#1421).
+    #[test]
+    fn the_deku_tree_basement_waits_on_the_lobby_web() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let basement = format!("{}#04", map::INSIDE_THE_DEKU_TREE);
+        let reaches = |on: &[&str], items: &[&str]| {
+            let world = world(&romfs, on);
+            let mut have = Have::default();
+            let door = ["item:kokiri-sword", "item:deku-shield-chest"];
+            for i in door.iter().chain(items) {
+                have.add(&crate::rules::vocab::id(i).unwrap());
+            }
+            world.reach(&have).iter().any(|p| p.0 == basement)
+        };
+        assert!(!reaches(&[], &[]));
+        assert!(reaches(&[], &["item:slingshot"]));
+        assert!(reaches(&[crate::settings::TRICK_DEKU_3F_NO_RANGE], &[]));
+    }
+
     /// Gohma's door asks nothing: the rooms before it are derived and her
     /// fight is on her checks (`kill-gohma`), so a Deku Nut stun counts.
     #[test]
