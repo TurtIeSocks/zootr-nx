@@ -2,7 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Details, Row } from "@/bindings";
 import { areaOf, nameOf, statusLabel } from "@/checks/rows";
 import { listed, placeOf } from "@/checks/way";
-import { buildLabel } from "@/stores/update";
+import { buildLabelNow } from "@/stores/update";
 
 /** Where a bug report goes: a new issue on the app's repo. */
 export const ISSUES = "https://github.com/TurtIeSocks/zootr-nx/issues/new";
@@ -132,7 +132,7 @@ export function reportUrl(report: Report, page: string, version: string) {
 export async function openIssue(
   make: (version: string) => ReturnType<typeof reportUrl>,
 ) {
-  const { url, copy } = make(buildLabel());
+  const { url, copy } = make(await buildLabelNow());
   if (copy !== undefined) await navigator.clipboard.writeText(copy);
   await openUrl(url);
 }
