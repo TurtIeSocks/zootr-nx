@@ -22,4 +22,4 @@ why = "walk, 1 edges"
 to = 30
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 18267844213464448233 from 16.6 m, within its reach (20 m)"
+why = "longshot to target 18267844213464448233 from 16.1 m, within its reach (21.4 m)"

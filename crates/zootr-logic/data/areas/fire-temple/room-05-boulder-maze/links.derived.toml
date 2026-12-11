@@ -42,7 +42,7 @@ why = "confirmed: play the Scarecrow's Song on the maze floor, then hookshot Pie
 to = "b"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 17503730889789491193 from 10.5 to 19.2 m, within its reach (20 m); Scarecrow Marker B 00 17503730889789491193: scarecrows-song"
+why = "longshot to target 17503730889789491193 from 11.4 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 17503730889789491193: scarecrows-song"
 guess = true
 
 [[link]]

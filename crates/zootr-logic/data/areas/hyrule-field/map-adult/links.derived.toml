@@ -168,7 +168,7 @@ guess = true
 to = "al"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 18226589955205701662 from 18.4 m, within its reach (20 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
+why = "longshot to target 18226589955205701662 from 18.0 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
 guess = true
 
 [[link]]
@@ -387,14 +387,14 @@ why = "walk, 43 edges; Land Kokiri Hiding Hole Cover A 01 14656437530366949192: 
 to = "ci"
 needs = "(hookshot) and (scarecrows-song)"
 via = "hookshot"
-why = "hookshot to target 12482330405012147028 from 2.9 to 9.8 m, within its reach (10 m); Scarecrow Marker B 00 12482330405012147028: scarecrows-song"
+why = "hookshot to target 12482330405012147028 from 2.6 to 11.3 m, within its reach (11.4 m); Scarecrow Marker B 00 12482330405012147028: scarecrows-song"
 guess = true
 
 [[link]]
 to = "ci"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 12482330405012147028 from 10.1 to 19.5 m, within its reach (20 m); Scarecrow Marker B 00 12482330405012147028: scarecrows-song"
+why = "longshot to target 12482330405012147028 from 11.8 to 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 12482330405012147028: scarecrows-song"
 guess = true
 
 [[link]]
@@ -781,7 +781,7 @@ from = "cg"
 to = "al"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 18226589955205701662 from 17.7 m, within its reach (20 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
+why = "longshot to target 18226589955205701662 from 16.8 m, within its reach (21.4 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
 guess = true
 
 [[link]]

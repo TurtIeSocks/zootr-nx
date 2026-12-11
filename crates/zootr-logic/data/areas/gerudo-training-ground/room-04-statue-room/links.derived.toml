@@ -10,7 +10,7 @@ why = "walk, 2 edges"
 to = "b"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 6572899987226388103 from 14.5 to 18.3 m, within its reach (20 m); Scarecrow Marker B 00 6572899987226388103: scarecrows-song"
+why = "longshot to target 6572899987226388103 from 13.8 to 20.5 m, within its reach (21.4 m); Scarecrow Marker B 00 6572899987226388103: scarecrows-song"
 guess = true
 
 [[link]]

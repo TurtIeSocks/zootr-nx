@@ -29,7 +29,7 @@ why = "level gap 2.8 to 4.2 m: past a running jump, within the Hover Boots' floa
 to = "b"
 needs = "(longshot) and (hammer)"
 via = "longshot"
-why = "longshot to target 5262239503103860498, 15570280349596784560 from 13.0 to 20.0 m, within its reach (20 m); Broken Rock A 02 13991526616466298561: hammer; Broken Rock A 02 15044423826661592135: hammer"
+why = "longshot to target 5262239503103860498, 15570280349596784560 from 12.4 to 21.4 m, within its reach (21.4 m); Broken Rock A 02 5416806354710087510: hammer; Broken Rock A 02 13991526616466298561: hammer; Broken Rock A 02 15044423826661592135: hammer"
 
 [[link]]
 to = "n"
@@ -231,14 +231,14 @@ from = "d"
 to = "b"
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 16648437798243040378 from 7.3 to 9.9 m, within its reach (10 m)"
+why = "hookshot to target 16648437798243040378 from 7.0 to 11.4 m, within its reach (11.4 m)"
 
 [[link]]
 from = "d"
 to = "b"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 16648437798243040378 from 10.1 to 19.9 m, within its reach (20 m)"
+why = "longshot to target 16648437798243040378 from 11.7 to 21.4 m, within its reach (21.4 m)"
 
 [[link]]
 from = "d"
@@ -421,16 +421,23 @@ why = "gap 1.7 m, falling up to 1.8 m: within a running jump off the edge (3.5 m
 [[link]]
 from = "i"
 to = "b"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16648437798243040378 from 10.5 to 10.9 m, within its reach (11.4 m)"
+
+[[link]]
+from = "i"
+to = "b"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 16648437798243040378 from 11.1 to 12.4 m, within its reach (20 m)"
+why = "longshot to target 16648437798243040378 from 11.8 m, within its reach (21.4 m)"
 
 [[link]]
 from = "i"
 to = "d"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 3602764589164581148 from 14.2 to 18.3 m, within its reach (20 m)"
+why = "longshot to target 3602764589164581148 from 13.5 to 19.9 m, within its reach (21.4 m)"
 
 [[link]]
 from = "j"
@@ -508,7 +515,7 @@ from = "n"
 to = "b"
 needs = "(longshot) and (hammer)"
 via = "longshot"
-why = "longshot to target 15570280349596784560 from 18.4 m, within its reach (20 m); Broken Rock A 02 5416806354710087510: hammer; Broken Rock A 02 13991526616466298561: hammer; Broken Rock A 02 15044423826661592135: hammer; on terrain floor no live run has walked"
+why = "longshot to target 15570280349596784560 from 17.9 m, within its reach (21.4 m); Broken Rock A 02 5416806354710087510: hammer; Broken Rock A 02 13991526616466298561: hammer; Broken Rock A 02 15044423826661592135: hammer; on terrain floor no live run has walked"
 guess = true
 
 [[link]]

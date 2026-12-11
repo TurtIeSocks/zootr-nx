@@ -11,12 +11,13 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::flag;
+use crate::known::{actor, flag};
 use crate::nav::graph::{Cross, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
+use crate::shape::{cached, distance, hook_faces, spread};
 use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
@@ -429,20 +430,30 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             crossings.extend(cross(r.from, r.to, path, rooms::Via::Ride));
         }
         // A hookshot pulls Link to the floor at a target's foot from floor
-        // that sees it: within the hookshot's range, or the longshot's. In
-        // an area he may drop from a target high over its ledge. Pierre is
-        // struck in his body, over the marker he stands on.
-        let range = &limits().range;
+        // that sees it: its tip sticks in the target's nearest face within
+        // the hookshot's reach, or the longshot's. In an area he may drop
+        // from a target high over its ledge. Pierre is struck in his own
+        // body, standing on the marker.
         let hooks = (level.placed.iter())
             .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
+        let mut bodies = HashMap::new();
         for (p, kind) in hooks {
+            let pierre = kind.needs == PIERRE;
             let [x, y, z] = p.pose.at;
-            let at = match kind.needs == PIERRE {
+            let at = match pierre {
                 true => [x, y + PIERRE_BODY, z],
                 false => p.pose.at,
             };
-            for (hop, d) in graph.pulls(at, range.longshot.value, scope.is_area()) {
-                let via = match d <= range.hookshot.value {
+            let body = match pierre {
+                true => actor::NPC_PIERRE.get(),
+                false => p.name.as_str(),
+            };
+            let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
+            let far = |hand| distance(faces, &p.pose, hand).unwrap_or_else(|| dist(hand, at));
+            let spread = spread(faces, &p.pose, at);
+            let pulls = graph.pulls_to(at, limits().hook(true), scope.is_area(), spread, &far);
+            for (hop, d) in pulls {
+                let via = match d <= limits().hook(false) {
                     true => rooms::Via::Hookshot,
                     false => rooms::Via::Longshot,
                 };

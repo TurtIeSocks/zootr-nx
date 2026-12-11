@@ -16,10 +16,10 @@ why = "confirmed: the Hover Boots float Link from the floor's point to the beamo
 to = 30
 needs = "(hookshot) and (lens)"
 via = "hookshot"
-why = "hookshot to target 12818042837026864280 from 9.3 to 9.7 m, within its reach (10 m); Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
+why = "hookshot to target 12818042837026864280 from 9.0 to 11.1 m, within its reach (11.4 m); Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
 
 [[link]]
 to = 30
 needs = "(longshot) and (lens)"
 via = "longshot"
-why = "longshot to target 12818042837026864280 from 11.4 to 19.8 m, within its reach (20 m); Shadow Temple Glass Truth A 02 482314965075182303: lens"
+why = "longshot to target 12818042837026864280 from 11.6 to 19.5 m, within its reach (21.4 m); Shadow Temple Glass Truth A 02 482314965075182303: lens"

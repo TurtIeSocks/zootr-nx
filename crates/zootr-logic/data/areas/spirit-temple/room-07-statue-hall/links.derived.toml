@@ -55,14 +55,14 @@ from = "b"
 to = 7
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 18309757472256513138 from 6.1 to 8.3 m, within its reach (10 m)"
+why = "hookshot to target 18309757472256513138 from 5.6 to 7.7 m, within its reach (11.4 m)"
 
 [[link]]
 from = "b"
 to = 7
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 3285676156671258978 from 18.5 to 19.9 m, within its reach (20 m)"
+why = "longshot to target 3285676156671258978, 7403095596802967835 from 17.9 to 21.3 m, within its reach (21.4 m)"
 
 [[link]]
 from = "b"
@@ -84,7 +84,7 @@ from = "c"
 to = 7
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 7403095596802967835, 14318819769613677364 from 17.4 to 19.9 m, within its reach (20 m)"
+why = "longshot to target 3285676156671258978, 7403095596802967835, 14318819769613677364 from 16.7 to 21.3 m, within its reach (21.4 m)"
 
 [[link]]
 from = "c"

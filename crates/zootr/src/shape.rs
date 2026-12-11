@@ -37,6 +37,8 @@ const MAIN: &str = "Main";
 const MIN: &str = "Min";
 const MAX: &str = "Max";
 const VERTICES: &str = "Vertices";
+/// A box primitive's list: too short a word for the dump's name table.
+const BOX: &str = "Box";
 
 /// One primitive of a shape: its kind, like `Box`, and the lowest and
 /// highest corner of its bounds in the actor's space.
@@ -284,6 +286,214 @@ pub fn place(p: [f32; 3], pose: &Pose) -> [f32; 3] {
     let r = rotation(pose.rotate);
     let s: [f32; 3] = std::array::from_fn(|i| p[i] * pose.scale[i]);
     std::array::from_fn(|i| pose.at[i] + r[i][0] * s[0] + r[i][1] * s[1] + r[i][2] * s[2])
+}
+
+/// One primitive of an actor's shapes a hookshot's tip sticks in, in
+/// the actor's space: its form, turned and moved by its offset.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Face {
+    turn: [[f32; 3]; 3],
+    at: [f32; 3],
+    form: Form,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Form {
+    Box {
+        center: [f32; 3],
+        half: [f32; 3],
+    },
+    Sphere {
+        center: [f32; 3],
+        radius: f32,
+    },
+    /// A capsule round the segment from `a` to `b`, or with `flat` a
+    /// cylinder along it.
+    Round {
+        a: [f32; 3],
+        b: [f32; 3],
+        radius: f32,
+        flat: bool,
+    },
+}
+
+impl Form {
+    /// Its nearest point to `q`, in its own space.
+    fn nearest(&self, q: [f32; 3]) -> [f32; 3] {
+        match *self {
+            Form::Box { center, half } => {
+                std::array::from_fn(|i| q[i].clamp(center[i] - half[i], center[i] + half[i]))
+            }
+            Form::Sphere { center, radius } => toward(center, q, radius),
+            Form::Round { a, b, radius, flat } => {
+                let d: [f32; 3] = std::array::from_fn(|i| b[i] - a[i]);
+                let along = dot(sub(q, a), d) / dot(d, d).max(f32::EPSILON);
+                let t = along.clamp(0.0, 1.0);
+                let axis = std::array::from_fn(|i| a[i] + d[i] * t);
+                match flat {
+                    // Out from the axis at its own height, then capped.
+                    true => {
+                        let level = std::array::from_fn(|i| a[i] + d[i] * along);
+                        let out = toward(level, q, radius);
+                        std::array::from_fn(|i| out[i] - level[i] + axis[i])
+                    }
+                    false => toward(axis, q, radius),
+                }
+            }
+        }
+    }
+
+    /// Points it spans from, each with how far it stands out past them.
+    fn hull(&self) -> Vec<([f32; 3], f32)> {
+        match *self {
+            Form::Box { center, half } => (0..8)
+                .map(|c| {
+                    let sign = |i: usize| if c >> i & 1 == 0 { -1.0 } else { 1.0 };
+                    (std::array::from_fn(|i| center[i] + sign(i) * half[i]), 0.0)
+                })
+                .collect(),
+            Form::Sphere { center, radius } => vec![(center, radius)],
+            Form::Round { a, b, radius, .. } => vec![(a, radius), (b, radius)],
+        }
+    }
+}
+
+fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| a[i] - b[i])
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (0..3).map(|i| a[i] * b[i]).sum()
+}
+
+fn length(a: [f32; 3]) -> f32 {
+    dot(a, a).sqrt()
+}
+
+/// `q` when it's within `radius` of `from`, else the point that far from
+/// `from` toward it.
+fn toward(from: [f32; 3], q: [f32; 3], radius: f32) -> [f32; 3] {
+    let v = sub(q, from);
+    let k = (radius / length(v).max(f32::EPSILON)).min(1.0);
+    std::array::from_fn(|i| from[i] + v[i] * k)
+}
+
+impl Face {
+    /// `q`, in the actor's space, in the face's own.
+    fn own(&self, q: [f32; 3]) -> [f32; 3] {
+        let v = sub(q, self.at);
+        std::array::from_fn(|i| (0..3).map(|j| self.turn[j][i] * v[j]).sum())
+    }
+
+    /// `q`, in the face's space, in the actor's.
+    fn actor(&self, q: [f32; 3]) -> [f32; 3] {
+        std::array::from_fn(|i| self.at[i] + dot(self.turn[i], q))
+    }
+}
+
+/// Every primitive in `actor`'s shape files a hookshot's tip sticks in:
+/// all its pack's shapes, not just its main body's, since Pierre's own
+/// body stands beside the physics he shares with other scarecrows. Empty
+/// with no pack, or none that sticks.
+pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
+    if !romfs.root().join(pack_file(actor)).exists() {
+        return Ok(vec![]);
+    }
+    let pack = ActorPack::load(romfs, actor)?;
+    let mut out = vec![];
+    for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
+        let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? else {
+            continue;
+        };
+        for kind in [
+            BOX,
+            field::SPHERE.get(),
+            field::CAPSULE.get(),
+            field::CYLINDER.get(),
+        ] {
+            out.extend(maps(&shape, kind).filter_map(|prim| face(kind, prim)));
+        }
+    }
+    Ok(out)
+}
+
+/// The shape files in a pack.
+const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
+
+/// A primitive of kind `kind` as a [`Face`], when it sticks.
+fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
+    let sticks = array(prim, field::MATERIAL_PRESETS.get())
+        .any(|m| matches!(m, Byml::String(s) if s.as_str() == field::WALL_STICK_HOOKSHOT.get()));
+    if !sticks {
+        return None;
+    }
+    let zero = [0.0; 3];
+    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
+    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
+    let center = || point(prim, field::CENTER.get());
+    let radius = || number(prim, field::RADIUS.get());
+    let round = |flat| {
+        Some(Form::Round {
+            a: point(prim, field::CENTER_A.get())?,
+            b: point(prim, field::CENTER_B.get())?,
+            radius: radius()?,
+            flat,
+        })
+    };
+    let form = match kind {
+        BOX => Form::Box {
+            center: center()?,
+            half: point(prim, field::HALF_EXTENTS.get())?,
+        },
+        k if k == field::SPHERE.get() => Form::Sphere {
+            center: center()?,
+            radius: radius()?,
+        },
+        k if k == field::CAPSULE.get() => round(false)?,
+        _ => round(true)?,
+    };
+    Some(Face {
+        turn: rotation(degrees.map(f32::to_radians)),
+        at,
+        form,
+    })
+}
+
+fn number(map: &BymlMap, key: &str) -> Option<f32> {
+    match map.get(key)? {
+        Byml::Float(f) => Some(*f),
+        Byml::Double(f) => Some(*f as f32),
+        Byml::I32(i) => Some(*i as f32),
+        _ => None,
+    }
+}
+
+/// How far `p` stands from the nearest point of `faces` placed by `pose`.
+/// None with no faces.
+pub fn distance(faces: &[Face], pose: &Pose, p: [f32; 3]) -> Option<f32> {
+    let r = rotation(pose.rotate);
+    let off = sub(p, pose.at);
+    // Into the actor's space: turned back (the transpose), then unscaled.
+    let local: [f32; 3] =
+        std::array::from_fn(|i| (0..3).map(|j| r[j][i] * off[j]).sum::<f32>() / pose.scale[i]);
+    (faces.iter())
+        .map(|f| length(sub(place(f.actor(f.form.nearest(f.own(local))), pose), p)))
+        .min_by(f32::total_cmp)
+}
+
+/// How far the furthest point of `faces` placed by `pose` stands from
+/// `at`, in m: 0 with no faces.
+pub fn spread(faces: &[Face], pose: &Pose, at: [f32; 3]) -> f32 {
+    let scale = pose.scale.into_iter().fold(0.0, f32::max);
+    (faces.iter())
+        .flat_map(|f| {
+            f.form
+                .hull()
+                .into_iter()
+                .map(move |(q, pad)| (f.actor(q), pad))
+        })
+        .map(|(q, pad)| length(sub(place(q, pose), at)) + pad * scale)
+        .fold(0.0, f32::max)
 }
 
 /// How near two corners of a footprint are to be one, in m.

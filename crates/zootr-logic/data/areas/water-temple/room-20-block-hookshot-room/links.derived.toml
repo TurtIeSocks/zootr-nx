@@ -2,6 +2,12 @@
 
 [[link]]
 to = 0
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 757878043628982457 from 9.7 to 11.4 m, within its reach (11.4 m)"
+
+[[link]]
+to = 0
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 757878043628982457 from 10.2 to 19.7 m, within its reach (20 m)"
+why = "longshot to target 757878043628982457 from 19.1 m, within its reach (21.4 m)"

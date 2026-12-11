@@ -582,14 +582,14 @@ from = "t"
 to = "ba"
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 14424380246501499337 from 8.3 to 10.0 m, within its reach (10 m)"
+why = "hookshot to target 14424380246501499337 from 7.7 to 11.3 m, within its reach (11.4 m)"
 
 [[link]]
 from = "t"
 to = "ba"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 14424380246501499337 from 10.0 to 13.1 m, within its reach (20 m)"
+why = "longshot to target 14424380246501499337 from 11.8 to 20.8 m, within its reach (21.4 m)"
 
 [[link]]
 from = "x"

@@ -10,10 +10,10 @@ why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam th
 to = 30
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 3088901414765214823 from 6.4 to 9.3 m, within its reach (10 m)"
+why = "hookshot to target 3088901414765214823 from 6.1 to 8.8 m, within its reach (11.4 m)"
 
 [[link]]
 to = 30
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 16128652889007504919 from 12.9 to 16.7 m, within its reach (20 m)"
+why = "longshot to target 16128652889007504919 from 12.4 to 16.2 m, within its reach (21.4 m)"

@@ -33,23 +33,27 @@ evidence = [
 [[check]]
 hash = 17234756865109480535
 name = "Shadow Temple B4 Before Boat Pot 1"
-needs = "longshot and scarecrows-song"
-why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh"
+needs = "hookshot and scarecrows-song"
+why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh: the Scarecrow's Song calls Pierre and the Hookshot pulls Link up to him"
 evidence = [
+    "played by the maintainer, 2026-12-05 (B4 GS Near Ship, on this ledge) and confirmed 2026-12-11: the Hookshot reaches Pierre here once the Scarecrow's Song is played, no Longshot",
+    "derive agrees since hookshots are measured to the face their tip sticks in: Pierre's body within the Hookshot's reach from the dock",
     "derive's own note: no way there from where Link enters the room; the ledge (part 280, y 51.1) has no edge from the dock (part 63, y 46.05)",
     "game data: Pierre (Npc Pierre Call Ocarina 17332209479794383785, scarecrow marker 18165266749640875513) stands on the same ledge at 106.3, 51.1, -45.9",
-    "both references reach this ledge's hearts with the distant scarecrow (Archipelago Before Boat Recovery Heart 1-2: can_use(Distant Scarecrow); Ship SCARECROW_NORTH/SOUTH_HEART: ReachDistantScarecrow); the dock is about 8 m from Pierre, so a playtest may cut this to scarecrow",
+    "both references reach this ledge's hearts with the distant scarecrow, the Longshot (Archipelago Before Boat Recovery Heart 1-2: can_use(Distant Scarecrow); Ship SCARECROW_NORTH/SOUTH_HEART: ReachDistantScarecrow): play says otherwise",
 ]
 
 [[check]]
 hash = 17044246235202554271
 name = "Shadow Temple B4 Before Boat Pot 2"
-needs = "longshot and scarecrows-song"
-why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh"
+needs = "hookshot and scarecrows-song"
+why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh: the Scarecrow's Song calls Pierre and the Hookshot pulls Link up to him"
 evidence = [
+    "played by the maintainer, 2026-12-05 (B4 GS Near Ship, on this ledge) and confirmed 2026-12-11: the Hookshot reaches Pierre here once the Scarecrow's Song is played, no Longshot",
+    "derive agrees since hookshots are measured to the face their tip sticks in: Pierre's body within the Hookshot's reach from the dock",
     "derive's own note: no way there from where Link enters the room; the ledge (part 280, y 51.1) has no edge from the dock (part 63, y 46.05)",
     "game data: Pierre (Npc Pierre Call Ocarina 17332209479794383785, scarecrow marker 18165266749640875513) stands on the same ledge at 106.3, 51.1, -45.9",
-    "both references reach this ledge's hearts with the distant scarecrow (Archipelago Before Boat Recovery Heart 1-2: can_use(Distant Scarecrow); Ship SCARECROW_NORTH/SOUTH_HEART: ReachDistantScarecrow); the dock is about 8 m from Pierre, so a playtest may cut this to scarecrow",
+    "both references reach this ledge's hearts with the distant scarecrow, the Longshot (Archipelago Before Boat Recovery Heart 1-2: can_use(Distant Scarecrow); Ship SCARECROW_NORTH/SOUTH_HEART: ReachDistantScarecrow): play says otherwise",
 ]
 
 [[check]]

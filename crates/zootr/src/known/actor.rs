@@ -199,6 +199,8 @@ pub const NPC_KOKIRI_SARIA_CHILD_SACRED_FOREST_MEADOW: &Name = &n!(0x597064f647a
 pub const NPC_KOKIRI_MIDO_CHILD: &Name = &n!(0x4d99ca297d962421);
 pub const NPC_MIDO: &Name = &n!(0x7c8f54f2839a24c6);
 pub const NPC_NAVI: &Name = &n!(0xd99f7b0a19922fd9);
+/// Pierre, the scarecrow the Scarecrow's Song calls onto his marker.
+pub const NPC_PIERRE: &Name = &n!(0x245c99bac1224f58);
 pub const NPC_POE: &Name = &n!(0x568f8baa91c09d77);
 pub const NPC_SKULL_CHILD_001: &Name = &n!(0xae8f72869b01a2c4);
 pub const NPC_SKULL_CHILD_002: &Name = &n!(0xae8f75869b01a7dd);
@@ -269,6 +271,8 @@ pub const OBJ_HEART_IN_WATER: &Name = &n!(0x8af704873191e72c);
 pub const OBJ_HEART_PIECE: &Name = &n!(0x2f0e1097bc8fb730);
 pub const OBJ_HEART_PIECE_DIGGING_HOLE: &Name = &n!(0xceeb84206ce59197);
 pub const OBJ_HEART_SHOP_CAPTION: &Name = &n!(0xa4ca90ca9b72b74c);
+/// A plain hookshot target.
+pub const OBJ_HOOK_SHOT_TARGET_A_01: &Name = &n!(0xadd51a9fcaf0bf0d);
 pub const OBJ_HRL_CITY_SHOP_T_BOX_A_01: &Name = &n!(0xeded1687c42e6fb3);
 pub const OBJ_HRL_CITY_SHOP_T_BOX_A_02: &Name = &n!(0xeded1787c42e7166);
 pub const OBJ_INSIDE_THE_DEKU_TREE_FALLING_LADDER_A_01: &Name = &n!(0x326684028168162d);

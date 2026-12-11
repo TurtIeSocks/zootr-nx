@@ -4,13 +4,13 @@
 to = 6
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 11337687099022885786 from 7.4 to 7.8 m, within its reach (10 m)"
+why = "hookshot to target 11337687099022885786 from 7.1 to 7.5 m, within its reach (11.4 m)"
 
 [[link]]
 to = 6
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 11337687099022885786 from 13.4 to 18.0 m, within its reach (20 m)"
+why = "longshot to target 11337687099022885786 from 13.1 to 17.6 m, within its reach (21.4 m)"
 
 [[link]]
 to = "6e"

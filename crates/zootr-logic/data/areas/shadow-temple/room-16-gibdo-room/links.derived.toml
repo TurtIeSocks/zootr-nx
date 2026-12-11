@@ -4,14 +4,14 @@
 to = 14
 needs = "(hookshot) and (lens) and (small-key)"
 via = "hookshot"
-why = "hookshot to target 15862353737934770813 from 9.2 m, within its reach (10 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
+why = "hookshot to target 15862353737934770813 from 9.0 m, within its reach (11.4 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
 guess = true
 
 [[link]]
 to = 14
 needs = "(longshot) and (lens) and (small-key)"
 via = "longshot"
-why = "longshot to target 15862353737934770813 from 13.3 m, within its reach (20 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
+why = "longshot to target 15862353737934770813 from 13.1 m, within its reach (21.4 m); Shadow Temple Glass Truth A 09 9506158084067541277: lens; Door Chain Lock A 01 7408990602599767861 on the way across the room: small-key; Door Chain Lock A 01 10978845820759458418 on the way across the room: small-key"
 guess = true
 
 [[link]]

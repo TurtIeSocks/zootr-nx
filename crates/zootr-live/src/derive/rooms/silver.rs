@@ -70,7 +70,7 @@ pub(super) fn reach(
     if d <= LOOSE_GRAB {
         return None;
     }
-    let range = limits().range.hookshot.value;
+    let range = limits().hook(false);
     let over = |h: &[f32; 3]| {
         let side = (h[0] - at[0]).hypot(h[2] - at[2]);
         side <= HOOK_SIDE && h[1] > at[1] && h[1] - at[1] <= HOOK_OVER
