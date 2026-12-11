@@ -1722,6 +1722,12 @@ export type NeedStep = {
 	 *  logic reaches any place of the area, by any way.
 	 */
 	reach: boolean,
+	/**
+	 *  The flag this step is on the way to setting, by name: the steps to
+	 *  where it's set, then what setting it takes (`to` alone). `None` for
+	 *  the check's own way and rule.
+	 */
+	flag: string | null,
 };
 
 /**  What a [`ModNote`] counts. */
