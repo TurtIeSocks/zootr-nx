@@ -208,6 +208,7 @@ mod tests {
 
     use super::super::tests::*;
     use super::*;
+    use crate::rules::rooms::BEAN;
     use crate::settings::Settings;
     use crate::standing::CheckStatus;
 
@@ -302,6 +303,9 @@ mod tests {
     /// Death Mountain Trail's bean patch Gold Skulltula, behind the bomb
     /// flower's boulder by Dodongo's Cavern.
     const DMT_BEAN_GS: u64 = 17425319789138387506;
+    /// The Colossus Skulltula on the sand fall's cliff, which the bean
+    /// plant's leaf reaches.
+    const COLOSSUS_SANDFALL_GS: u64 = 11160993739666517210;
 
     /// Dodongo's Cavern's way out lands by the bean patch: a door Link
     /// doesn't reach yet must not hide the boulder on the way he walks.
@@ -616,6 +620,26 @@ mod tests {
         s.update(&start, &[], &BTreeSet::new());
         let status = s.status(DMT_BEAN_GS, false);
         assert_eq!(status, CheckStatus::InLogic, "{:?}", s.details(DMT_BEAN_GS));
+    }
+
+    /// A bean's ride reads as what planting it takes, never as its soil's
+    /// word: the Colossus sand fall Skulltula's way up says `magic-beans`.
+    #[test]
+    fn a_bean_reads_as_planting_it() {
+        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let Some(mut s) = standing(&skulltulas, &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        for hash in hashes {
+            let d = s.details(hash);
+            let bean = d.steps.iter().find(|st| st.words.contains(BEAN));
+            assert!(bean.is_none(), "{hash}: {bean:?}");
+        }
+        let gs = s.details(COLOSSUS_SANDFALL_GS);
+        let words: Vec<&str> = gs.steps.iter().map(|st| st.words.as_str()).collect();
+        assert!(words.iter().any(|w| w.contains("magic-beans")), "{words:?}");
     }
 
     /// A flag the check waits on reads as steps of its own: the way to
