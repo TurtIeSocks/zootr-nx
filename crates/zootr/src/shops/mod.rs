@@ -408,6 +408,7 @@ pub fn write(
                 gap: gaps.get(&slot.hash()).copied(),
                 plank: heights::plank(slot.hash()),
             },
+            display: false,
         };
         let placed = (sale.build(builder, tables))
             .with_context(|| format!("{} selling {item}", slot.holder()))?;

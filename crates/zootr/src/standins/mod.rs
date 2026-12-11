@@ -1,6 +1,7 @@
 //! Stand-ins: new actors built from a template's pack that show and give
 //! another item. A shop slot's sells it at a price, a pickup's gives it
-//! where Link finds it.
+//! where Link finds it, and a gift's display prop shows one and gives
+//! nothing.
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_path};
@@ -129,6 +130,10 @@ pub struct StandIn<'a> {
     pub price: Option<i32>,
     /// Where it stands, which sets how high it shows.
     pub stand: Stand,
+    /// Whether it only shows the item: no pouch content of its own, and no
+    /// take to catch it by. A gift's display prop, which the quest hands
+    /// the item over itself, is one of these (the potion shop's).
+    pub display: bool,
 }
 
 /// Where a stand-in stands. Its item reaches down to where the goods the
@@ -145,6 +150,10 @@ pub enum Stand {
     /// Placed where this actor stood, or on the floor at its placement
     /// without one (a boulder's seat: the rock reaches into the ground).
     Placed(Option<ActorPack>),
+    /// A display prop shown like a shop shelf item, standing where
+    /// `goods` stood: the shelf's scale and pose, its lowest point at the
+    /// goods'.
+    ShelfAt(ActorPack),
     /// Falling or hovering, so its body sets its height.
     Body,
 }
@@ -424,7 +433,9 @@ impl StandIn<'_> {
         let mut new_files = Vec::new();
         let mut writer = template.writer();
 
-        // What it gives: the item's own pouch content, naming the item.
+        // What it gives: the item's own pouch content, naming the item. A
+        // display prop gives nothing: it keeps the template's own content,
+        // which no take ever reaches, and builds none of its own.
         let item_pouch = path_of(item, POUCH)?;
         let mut pouch = resolved(item, &item_pouch)?;
         pouch
@@ -450,8 +461,28 @@ impl StandIn<'_> {
                 refs.insert(key.get().into(), Byml::String(r.into()));
             }
         }
-        refs.insert(POUCH.get().into(), reference(&new_pouch));
+        if !self.display {
+            refs.insert(POUCH.get().into(), reference(&new_pouch));
+        }
         refs.insert(RESPAWN.get().into(), Byml::String(NO_RESPAWN.into()));
+        if self.display {
+            // It offers no take: a sender of its own with no clients in it,
+            // over the template's, so the prop shows the item and grants
+            // nothing. The child's ref wins the merge with the parent's.
+            let sender = format!(
+                "Component/{}/{name}.game__component__AttentionSenderParam.bgyml",
+                field::ATTENTION_SENDER_PARAM
+            );
+            let mut param = BymlMap::default();
+            param.insert(field::CLIENT_LIST.get().into(), Byml::Array(vec![]));
+            refs.insert(field::ATTENTION_SENDER_REF.get().into(), reference(&sender));
+            new_files.push(NewFile {
+                path: sender,
+                data: doc(param, &like).to_binary(),
+                like_pack: template,
+                like: path_of(template, field::ATTENTION_SENDER_REF)?,
+            });
+        }
         // Every stand-in plays the spin, then a pose: the item's own list
         // may name neither (a sword's is empty, the bow's lacks the spin).
         let mut placed = Placed::default();
@@ -471,6 +502,29 @@ impl StandIn<'_> {
             Stand::Placed(goods) => {
                 let pose = rest_pose(&tables.actor, template, item)?;
                 placed.rise = placed_rise(tables, goods.as_ref(), template, item, Some(&pose))?;
+                pose
+            }
+            Stand::ShelfAt(goods) => {
+                // The shelf's scale, but spun about up where it stands: the
+                // shelf pose tips a long model, and the shop's spin then
+                // tumbles into the surface under it (the potion counter,
+                // maintainer 2026-12-10). rest_pose leaves it lying as the
+                // pose does but spinning about up, and placed_rise sits its
+                // lowest point on the goods'. The goods' own turn is no turn
+                // for this: the bottle's placement tips about X to stand it,
+                // and the spin turns the root about the placement's up, so
+                // inheriting that turn tips the spin's axis off up and tumbles
+                // it (maintainer 2026-12-10). The prop turns by nothing, so
+                // its spin stays about up.
+                let fit = fit(tables, goods, item, [0.0; 3], None, None)?;
+                let pose = rest_pose(&tables.actor, template, item)?;
+                placed = Placed {
+                    rise: placed_rise(tables, Some(goods), template, item, Some(&pose))?,
+                    rotate: Some([0.0; 3]),
+                    middle: Some(fit.middle),
+                    scale: (fit.scale != 1.0).then_some(fit.scale),
+                };
+                spin = true;
                 pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,
@@ -510,17 +564,23 @@ impl StandIn<'_> {
         let template_size = bytes(template, &template_actor)?.len();
         builder.add_entry(&actor_path(name), &template_actor, template_size, charged)?;
         writer.add_file(actor_path(name), actor);
-        new_files.push(NewFile {
-            path: new_pouch,
-            data: doc(pouch, &like).to_binary(),
-            like_pack: item,
-            like: item_pouch.clone(),
-        });
+        if !self.display {
+            new_files.push(NewFile {
+                path: new_pouch,
+                data: doc(pouch, &like).to_binary(),
+                like_pack: item,
+                like: item_pouch.clone(),
+            });
+        }
 
         // The template's files, but its actor and pouch content, then the
-        // item's, but its actors and pouch content.
+        // item's, but its actors and pouch content. A display prop keeps
+        // the template's pouch content: it gives nothing, and its content
+        // is one no take reaches.
         writer.remove_file(template_actor.as_str());
-        writer.remove_file(path_of(template, POUCH)?.as_str());
+        if !self.display {
+            writer.remove_file(path_of(template, POUCH)?.as_str());
+        }
         let shown = medallions::model_info(item)?;
         for file in item.files() {
             let skip = file.starts_with("Actor/") || file == item_pouch;

@@ -51,6 +51,12 @@ pub(crate) fn steps(
     )
 }
 
+/// What a holder that names one actor shows of `item`: its first step when
+/// it's shown a step at a time, since no single spot can name another.
+pub(crate) fn shown(item: &str, progressive: progressive::Lines) -> &str {
+    steps(item, progressive).map_or(item, |steps| steps[0].0)
+}
+
 pub(crate) fn owned(pouch: &str) -> Vec<Op> {
     by_name(&format!("{IS_GET}.{pouch}"), Op::Bool)
 }

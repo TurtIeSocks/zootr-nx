@@ -248,6 +248,7 @@ fn deals(
     if new_game.freestanding {
         goron_pot::rename(romfs, rewrites, drops)?;
     }
+    gifts::potion::rename(romfs, rewrites, drops)?;
     carpenters::flows(romfs, rewrites, drops)?;
     let model = gifts::levels::model(all)?;
     let level = gifts::levels::Level {

@@ -13,7 +13,7 @@ mod lines;
 mod lookup;
 mod pedestal;
 mod pocket;
-mod potion;
+pub(crate) mod potion;
 pub use potion::DONE as BOTTLE_TUTORIAL_DONE;
 mod rewards;
 mod rewrite;
