@@ -185,9 +185,9 @@ why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop 
 [[link]]
 from = "b"
 to = "p"
-needs = "always"
-via = "drop"
-why = "confirmed: from the Fire Temple's doorstep Link walks off the lip and drops 4.5 m into the pocket under it, where a Red Rupee and two Green Rupees lie; the navmesh has no arc down, and play found no way back up"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 11.4 m; derive's line to it runs under the pocket's lip, so it sees none"
 
 [[link]]
 from = "b"

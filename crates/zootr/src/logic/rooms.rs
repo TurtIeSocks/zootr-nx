@@ -713,6 +713,15 @@ mod tests {
     /// The eras whose copy of the check at `hash` Link gets with every pool
     /// item, `area`'s map files live and loose items and heart pieces dealt.
     fn eras_getting(area: &str, hash: u64) -> BTreeSet<Era> {
+        eras_getting_without(area, hash, &[])
+    }
+
+    /// [`eras_getting`], with every pool item but `lacking`.
+    fn eras_getting_without(
+        area: &str,
+        hash: u64,
+        lacking: &[&crate::known::Name],
+    ) -> BTreeSet<Era> {
         let Some(romfs) = crate::game::dev_dump() else {
             return BTreeSet::new();
         };
@@ -726,7 +735,8 @@ mod tests {
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         let pool = checks.iter().map(crate::keys::held);
-        let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        lacking.iter().for_each(|i| _ = all.items.remove(i.get()));
         let play = world.play_in(
             &[world.start()],
             &|_| true,
@@ -756,10 +766,11 @@ mod tests {
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
 
-    /// From the Fire Temple's doorstep the adult walks off the lip into
-    /// the pocket under it, among its rupees (playtest 2026-12-02, a slot).
+    /// The pocket under the Fire Temple's doorstep is reached only with
+    /// the Longshot, from the ledge east of it (the maintainer's play,
+    /// 2026-12-11): air walls close its lip, and a child holds no Longshot.
     #[test]
-    fn the_adult_drops_from_the_fire_temples_doorstep_to_the_pockets_rupees() {
+    fn only_the_longshot_reaches_the_pocket_under_the_fire_temples_doorstep() {
         if crate::game::dev_dump().is_none() {
             return;
         }
@@ -767,7 +778,10 @@ mod tests {
         let greens = [2137181062354999972, 9089638521355540295];
         for rupee in greens.into_iter().chain([red]) {
             let eras = eras_getting("death-mountain-crater", rupee);
-            assert!(eras.contains(&Era::Adult), "{rupee}: {eras:?}");
+            assert_eq!(eras, [Era::Adult].into(), "{rupee}");
+            let lacking = [crate::known::item::LONGSHOT];
+            let eras = eras_getting_without("death-mountain-crater", rupee, &lacking);
+            assert!(eras.is_empty(), "{rupee}: {eras:?}");
         }
     }
 

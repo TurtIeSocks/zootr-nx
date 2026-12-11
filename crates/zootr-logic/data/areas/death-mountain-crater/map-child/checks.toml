@@ -1,0 +1,38 @@
+# The child's crater, where derive's guesses fall short.
+
+# The pocket under the Fire Temple's doorstep: the child's navmesh has no
+# floor in it, so derive tied its rupees to the crater floor 4.5 m above
+# and guessed. Four air walls (Fld Obj Air Wall Player) close its lip.
+
+# The pocket's Red Rupee.
+[[check]]
+hash = 14962149652005504200
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
+
+# The pocket's first Green Rupee.
+[[check]]
+hash = 9089638521355540295
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
+
+# The pocket's second Green Rupee.
+[[check]]
+hash = 2137181062354999972
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
