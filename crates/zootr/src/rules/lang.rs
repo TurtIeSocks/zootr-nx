@@ -115,6 +115,17 @@ impl Need {
         }
     }
 
+    /// Every flag this mentions, as it names them.
+    pub fn flags<'a>(&'a self, out: &mut BTreeSet<&'a str>) {
+        match self {
+            Need::Flag(f) => {
+                out.insert(f);
+            }
+            Need::All(needs) | Need::Any(needs) => needs.iter().for_each(|n| n.flags(out)),
+            _ => {}
+        }
+    }
+
     /// Every item actor this mentions.
     pub fn items<'a>(&'a self, out: &mut BTreeSet<&'a str>) {
         match self {
