@@ -15,8 +15,3 @@ toml.workspace = true
 
 [dev-dependencies]
 scratch.workspace = true
-
-[features]
-# The parser takes no dump and knows no names; the feature is a no-op the
-# crates above enable on their side.
-fixture = []

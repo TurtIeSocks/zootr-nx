@@ -45,7 +45,6 @@ zootr-hook.workspace = true
 [dev-dependencies]
 nup-format = { workspace = true, features = ["fixture"] }
 ounce-formats = { workspace = true, features = ["fixture"] }
-zootr-logic = { workspace = true, features = ["fixture"] }
 yaxpeax-arch.workspace = true
 yaxpeax-arm.workspace = true
 scratch.workspace = true
@@ -54,7 +53,7 @@ jsonschema = { version = "0.60", default-features = false }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch", "zootr-logic/fixture"]
+fixture = ["dep:scratch"]
 # `specta::Type` on the API types, for the app's generated TypeScript
 specta = ["dep:specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn
