@@ -42,6 +42,14 @@ pub fn nearest(
     best.map(|(_, s)| s)
 }
 
+/// Whether the seen poll marks `spot`: a breakable — not a walk-up,
+/// which Link's reach marks — with a seen Bool of its own. Only the
+/// game's poll calls it; the host build keeps it to test.
+#[cfg_attr(not(target_os = "none"), allow(dead_code))]
+pub fn pollable(spot: &Spot) -> bool {
+    !spot.walk && spot.seen != 0
+}
+
 /// Where the spots' GameData hashes start, [`Spot::WORDS`] to a spot:
 /// murmur3 of `Rando_Spot`, so the hook needs no name hashing.
 pub const SPOT_KEY: u32 = 0xa5b7_e07e;
@@ -410,5 +418,20 @@ pub(crate) mod tests {
     fn the_name_hash_is_fnvs_low_half() {
         assert_eq!(Spot::name_hash(b"Obj_FakeGreen"), SPOTS[0].name);
         assert_eq!(fnv(b""), 0x811c_9dc5);
+    }
+
+    #[test]
+    fn the_seen_poll_marks_breakables_with_a_seen_bool_and_nothing_else() {
+        let mut pot = spot(1, "Obj_FakePot", [10, 0, 10]);
+        pot.seen = 7;
+        assert!(pollable(&pot));
+        // A walk-up is marked by Link's reach, not by breaking.
+        let mut walk_up = pot;
+        walk_up.walk = true;
+        assert!(!pollable(&walk_up));
+        // A spot with no seen Bool — a fish, a Skulltula, a boulder's
+        // seat — is never polled.
+        pot.seen = 0;
+        assert!(!pollable(&pot));
     }
 }
