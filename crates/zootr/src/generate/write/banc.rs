@@ -162,6 +162,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         let copies = &parts.copies;
         self.spots
             .extend(picked::spots(root, &parts.picked, copies)?);
+        self.spots
+            .extend(picked::walkups(root, &parts.picked, &parts.reads.pieces)?);
         changed.extend(checks::gone_once(root, &parts.gone)?);
         let leaves = scrubs::leaves(root, &parts.gone)?;
         changed.extend(checks::gone_once(root, &leaves)?);

@@ -110,6 +110,7 @@ impl<'a> Parts<'a> {
         let mut bools = cows::flags(&self.reads.cows);
         bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
+        bools.extend(picked::seen_flags(&self.reads.pieces));
         if new_game.shop_slots.is_some() {
             bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
             bools.extend(shelves.bools.iter().cloned());

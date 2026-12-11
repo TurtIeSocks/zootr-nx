@@ -8,8 +8,8 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 use zootr_hook::Spot;
 
-use super::{After, Holder, flag, held};
-use crate::checks::{self, DROP_ACTOR, GYAML, TRANSLATE, hash_of, str_field, vec3};
+use super::{After, Holder, LYING, flag, held, seen_flag};
+use crate::checks::{self, DROP_ACTOR, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 
 /// How far, in metres, a flying pot's drop may lie from where it stood
 /// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
@@ -70,9 +70,58 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
             },
             far: *far,
             follows: false,
+            // Seen-able: a breakable's break (Twin, Gone, Alone) or a
+            // pickup lying in the open's reach (Taken). A boulder's seat,
+            // Ruto's letter and a Skulltula are not.
+            seen: match after {
+                After::Twin(_) | After::Gone | After::Alone | After::Taken(_) => {
+                    murmur3(seen_flag(*hash).as_bytes())
+                }
+                After::Seated | After::Deleted | After::Killed(_) => 0,
+            },
+            walk: matches!(after, After::Taken(_)),
         });
     }
     Ok(side_by_side(out))
+}
+
+/// Each pickup lying in the open among `pieces` that isn't a holder — one
+/// dealt what shows no step at a time, so it never stands until picked and
+/// [`spots`] lists no spot for it — as the hook's walk-up table lists it:
+/// where it lies and its [`seen_flag`], marked seen by Link walking within
+/// its reach ([`Spot::walk`]), not by breaking. A holder already carries
+/// its own walk-up spot, so it's skipped.
+pub fn walkups(root: &Byml, holders: &[Holder], pieces: &[ItemCheck]) -> Result<Vec<Spot>> {
+    let stands = |placed: u64| holders.iter().any(|h| h.hash == placed);
+    let mut out = Vec::new();
+    for actor in checks::actors(root)? {
+        let Some(placed) = hash_of(actor) else {
+            continue;
+        };
+        let Some(c) = pieces.iter().find(|c| c.hash == placed) else {
+            continue;
+        };
+        if !LYING.iter().any(|k| k.holds(c)) || stands(placed) {
+            continue;
+        }
+        let at =
+            vec3(actor, TRANSLATE).with_context(|| format!("walk-up {placed} lies nowhere"))?;
+        out.push(Spot {
+            // No drop of its own: it *is* the item, taken by the game, so
+            // it ticks no picked flag and matches no take ([`zootr_hook::nearest`]).
+            flag: 0,
+            name: 0,
+            at: at.map(|v| v.round() as i16),
+            placed,
+            twin: 0,
+            held: 0,
+            far: 0,
+            follows: false,
+            seen: murmur3(seen_flag(placed).as_bytes()),
+            walk: true,
+        });
+    }
+    Ok(out)
 }
 
 /// `spots`, each twinned holder's step copies moved up beside its first
@@ -125,7 +174,7 @@ mod tests {
     use super::super::{holders, place};
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::{FLYING_POTS, POTS, ROCKS};
+    use crate::pickups::{FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
@@ -200,6 +249,8 @@ mod tests {
             held: 0,
             far,
             follows: false,
+            seen: 0,
+            walk: false,
         };
         let mut spots = [
             spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
@@ -226,6 +277,8 @@ mod tests {
             held: 0,
             far: 0,
             follows: false,
+            seen: 0,
+            walk: false,
         };
         // Holder 1's copies come last in the file. Holder 9 has no twin
         // (a Gold Skulltula), so its two spots stay apart and unmarked.
@@ -263,6 +316,8 @@ mod tests {
             held: flag * 3,
             far: flag as u16 * 5,
             follows: flag == 2,
+            seen: flag * 0x0100_0000,
+            walk: flag == 1,
         };
         let spots = [spot(1), spot(2)];
         let entries = entries(&spots);
@@ -277,5 +332,47 @@ mod tests {
             let word = |w| entries.iter().find(|e| e.0 == Spot::key(i, w)).unwrap().1;
             assert_eq!(Spot::from_words([0, 1, 2, 3, 4].map(word)), s);
         }
+    }
+
+    #[test]
+    fn a_pickup_lying_in_the_open_lists_where_it_lies_and_its_seen_bool() {
+        let Some(_) = dev_dump() else { return };
+        let (romfs, _) = pool();
+        // Keys dealt what shows no step at a time lie in the open and are
+        // no holder's, so the walk-up table lists each.
+        let pieces = LOOSE_KEYS.checks(&romfs).unwrap();
+        let key = &pieces[0];
+        let doc = checks::load_banc(&romfs, &key.file).unwrap();
+        let spots = walkups(&doc.root, &[], &pieces).unwrap();
+        assert!(!spots.is_empty());
+        for s in &spots {
+            // It *is* the item, taken by the game: no flag, no drop, no
+            // twin, and marked seen by Link's walk, not a break.
+            assert_eq!(
+                (s.flag, s.name, s.twin, s.held, s.far, s.follows),
+                (0, 0, 0, 0, 0, false)
+            );
+            assert!(s.walk);
+            assert_eq!(s.seen, murmur3(seen_flag(s.placed).as_bytes()));
+        }
+        let mine = spots.iter().find(|s| s.placed == key.hash).unwrap();
+        let actors = checks::actors(&doc.root).unwrap();
+        let placed = actors
+            .iter()
+            .find(|a| hash_of(a) == Some(key.hash))
+            .unwrap();
+        let at = vec3(placed, TRANSLATE).unwrap();
+        assert_eq!(mine.at, at.map(|v| v.round() as i16));
+        // Dealt a line's level instead, each stands until picked and its
+        // own spot carries the walk: the walk-up table lists none.
+        let stepped = |c: &ItemCheck| {
+            (
+                c.hash,
+                checks::Drop::from(crate::known::item::HOOKSHOT.to_string()),
+            )
+        };
+        let drops: HashMap<u64, checks::Drop> = pieces.iter().map(stepped).collect();
+        let holders = holders(&pieces, &drops);
+        assert!(walkups(&doc.root, &holders, &pieces).unwrap().is_empty());
     }
 }

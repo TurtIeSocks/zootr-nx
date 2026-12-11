@@ -369,6 +369,8 @@ mod tests {
         held: 8,
         far: 9,
         follows: false,
+        seen: 10,
+        walk: false,
     };
     /// The 1.1.1 hook, which most tests check: the 1.0.0 one is the same
     /// code against other offsets.
