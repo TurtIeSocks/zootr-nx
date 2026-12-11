@@ -270,9 +270,43 @@ mod tests {
         assert!(
             gs.steps
                 .iter()
-                .any(|s| !s.met && s.words.contains("bomb-flower")),
+                .any(|s| !s.met && s.words.contains("goron-bracelet")),
             "{gs:?}"
         );
+    }
+
+    /// The boulder before Dodongo's Cavern breaks only to its bomb flower
+    /// (#1433): child Link with bombs, the Kokiri Sword and a bottled bug
+    /// still waits on the Goron Bracelet for the bean patch's Skulltula.
+    #[test]
+    fn only_the_bomb_flower_breaks_the_cavern_s_boulder() {
+        let gate = Settings::from([
+            (crate::presets::OPEN_FOREST.into(), true.into()),
+            (crate::presets::KAKARIKO_GATE.into(), true.into()),
+            (crate::settings::SKULLTULAS.into(), true.into()),
+        ]);
+        let Some(mut s) = standing(&gate, &[]) else {
+            return;
+        };
+        let held = |item: &crate::known::Name| crate::generate::Held {
+            item: item.get().into(),
+            ..sword()
+        };
+        let mut start = vec![
+            sword(),
+            held(crate::known::item::BOMB_BAG_SMALL),
+            held(crate::known::item::BOTTLE_BUG),
+        ];
+        s.update(&start, &[], &BTreeSet::new());
+        let gs = s.details(DMT_BEAN_GS);
+        assert!(
+            (gs.steps.iter()).any(|s| !s.met && s.words.contains("goron-bracelet")),
+            "bombs open the boulder: {gs:?}"
+        );
+        start.push(held(crate::known::item::GAUNTLET_GORON));
+        s.update(&start, &[], &BTreeSet::new());
+        let gs = s.details(DMT_BEAN_GS);
+        assert!(gs.steps.iter().all(|s| s.met), "{gs:?}");
     }
 
     #[test]

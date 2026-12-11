@@ -61,23 +61,23 @@ guess = true
 [[link]]
 from = "c"
 to = "g"
-needs = "bomb-flower"
+needs = "goron-bracelet"
 via = "walk"
-why = "walk, 40 edges; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "walk, 40 edges; Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet"
 
 [[link]]
 from = "c"
 to = "g"
-needs = "bomb-flower"
+needs = "goron-bracelet"
 via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet"
 
 [[link]]
 from = "c"
 to = "g"
-needs = "(hover-boots) and (bomb-flower)"
+needs = "(hover-boots) and (goron-bracelet)"
 via = "hover"
-why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower; on terrain floor no live run has walked"
+why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -213,23 +213,23 @@ why = "gap 3.2 to 3.5 m, falling up to 3.6 m: within a running jump off the edge
 [[link]]
 from = "g"
 to = "c"
-needs = "bomb-flower"
+needs = "goron-bracelet"
 via = "walk"
-why = "walk, 40 edges; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "walk, 40 edges; Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet"
 
 [[link]]
 from = "g"
 to = "c"
-needs = "bomb-flower"
+needs = "goron-bracelet"
 via = "jump"
-why = "gap 1.0 to 1.5 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower"
+why = "gap 1.0 to 1.5 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Death Mt Trail Broken Rock A 01 9966036182374691433; Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet"
 
 [[link]]
 from = "g"
 to = "c"
-needs = "(hover-boots) and (bomb-flower)"
+needs = "(hover-boots) and (goron-bracelet)"
 via = "hover"
-why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Death Mt Trail Broken Rock A 01 9966036182374691433: bomb-flower; on terrain floor no live run has walked"
+why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Death Mt Trail Broken Rock A 01 9966036182374691433: goron-bracelet; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
