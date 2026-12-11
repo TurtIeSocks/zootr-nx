@@ -635,6 +635,7 @@ const scrub = {
   met: false,
   items: ["Item_FakeSong"],
   reach: false,
+  flag: null,
 };
 
 /** The door into the check's area, which Link doesn't reach yet. */
@@ -645,6 +646,7 @@ const enter = {
   met: false,
   items: [],
   reach: true,
+  flag: null,
 };
 
 /** A check behind the scrub, with nothing of its own. */

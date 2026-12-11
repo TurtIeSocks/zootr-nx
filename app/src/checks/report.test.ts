@@ -90,6 +90,7 @@ test("a check behind a boss not beaten yet names the boss and where it is", () =
       met: true,
       items: [],
       reach: true,
+      flag: null,
     },
     {
       from: null,
@@ -98,6 +99,7 @@ test("a check behind a boss not beaten yet names the boss and where it is", () =
       met: false,
       items: ["Beat_FakeBoss"],
       reach: false,
+      flag: null,
     },
   ];
   const note = checkNote(bowling, { steps, ages: [] });
