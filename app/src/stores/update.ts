@@ -49,6 +49,13 @@ export function buildLabel(): string {
   return release || !commit ? current : `${current} (source, ${commit})`;
 }
 
+/** This build's label, read first in a window whose stores never
+ * started, like a pop out's. */
+export async function buildLabelNow(): Promise<string> {
+  if (!useUpdate.getState().current) await readBuild();
+  return buildLabel();
+}
+
 /** How often to check again after launch. */
 const EVERY = 6 * 60 * 60 * 1000;
 
@@ -104,15 +111,20 @@ async function check() {
   if (latest) useUpdate.setPath("checked", Date.now());
 }
 
-/** Reads what this build is, which the sidebar always shows, then checks
- * once the config is read, every 6 hours and whenever the switch flips. */
-const started = once(async () => {
+/** Reads what this build is into the store. */
+async function readBuild() {
   try {
     const { version, commit, release, nightly } = await commands.buildInfo();
     useUpdate.setState({ current: version, commit, release, nightly });
   } catch (e) {
     console.debug("Couldn't read the version", e);
   }
+}
+
+/** Reads what this build is, which the sidebar always shows, then checks
+ * once the config is read, every 6 hours and whenever the switch flips. */
+const started = once(async () => {
+  await readBuild();
   await initConfig();
   await check();
   const timer = setInterval(() => void check(), EVERY);
