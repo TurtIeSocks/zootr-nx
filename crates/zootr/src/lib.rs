@@ -171,3 +171,4 @@ mod water_temple;
 mod woods_tunnel;
 pub mod world;
 mod wrapper;
+pub(crate) mod zip;

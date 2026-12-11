@@ -13,9 +13,10 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
+use crate::zip;
+
 use super::presets::{options, player_yaml};
 use super::there::{Pipe, There};
-use super::zip;
 
 /// The two slots every room holds, Link's first.
 pub const SLOTS: [&str; 2] = ["Link", "Zelda"];

@@ -2,19 +2,18 @@
 //! never a game file. Built from plain data, so tests feed it temp folders.
 
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use serde_json::Value;
-use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipWriter};
 
 use crate::config::{Config, home};
 use crate::game::Release;
 use crate::history::History;
 use crate::logging;
 use crate::playthroughs::{self, Runs};
+use crate::zip::Builder;
 
 /// A log over this many bytes keeps its last this many.
 pub const LOG_TAIL: u64 = 5 * 1024 * 1024;
@@ -283,16 +282,15 @@ fn summary(input: &Input) -> String {
 }
 
 /// Adds the file `path` to `zip` as `name`.
-fn add_file(zip: &mut ZipWriter<File>, name: String, path: &Path) -> Result<()> {
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    zip.start_file(name, options)?;
-    zip.write_all(&std::fs::read(path).with_context(|| format!("reading {}", path.display()))?)?;
+fn add_file(zip: &mut Builder, name: String, path: &Path) -> Result<()> {
+    let data = std::fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+    zip.add(name, data);
     Ok(())
 }
 
 /// Adds `path`'s `slot_NN` folders and `option.sav` under `save/`, and
 /// says how many files that was.
-fn add_save(zip: &mut ZipWriter<File>, dir: &Path) -> Result<usize> {
+fn add_save(zip: &mut Builder, dir: &Path) -> Result<usize> {
     let mut added = 0;
     for slot in SLOTS {
         let Ok(files) = std::fs::read_dir(dir.join(slot)) else {
@@ -317,7 +315,7 @@ fn add_save(zip: &mut ZipWriter<File>, dir: &Path) -> Result<usize> {
 /// Adds every file under `dir` to `zip`, named by its path from `dir`
 /// below `root/`, folders in name order. Files named in `skip` stay out
 /// wherever they are.
-fn add_tree(zip: &mut ZipWriter<File>, dir: &Path, root: &str, skip: &[&str]) -> Result<()> {
+fn add_tree(zip: &mut Builder, dir: &Path, root: &str, skip: &[&str]) -> Result<()> {
     let mut entries: Vec<_> = std::fs::read_dir(dir)
         .with_context(|| format!("reading {}", dir.display()))?
         .filter_map(|e| e.ok())
@@ -343,13 +341,13 @@ fn add_tree(zip: &mut ZipWriter<File>, dir: &Path, root: &str, skip: &[&str]) ->
 /// empty zip is never handed over.
 pub fn write_save(dir: &Path, out: &Path) -> Result<()> {
     let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
-    let mut zip = ZipWriter::new(file);
+    let mut zip = Builder::new();
     anyhow::ensure!(
         add_save(&mut zip, dir)? > 0,
         "{} holds no save yet",
         dir.display()
     );
-    zip.finish()?;
+    zip.write(file)?;
     Ok(())
 }
 
@@ -357,36 +355,33 @@ pub fn write_save(dir: &Path, out: &Path) -> Result<()> {
 /// leaving out the files named in `skip`.
 pub fn write_folder(dir: &Path, name: &str, skip: &[&str], out: &Path) -> Result<()> {
     let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
-    let mut zip = ZipWriter::new(file);
+    let mut zip = Builder::new();
     add_tree(&mut zip, dir, name, skip)?;
-    zip.finish()?;
+    zip.write(file)?;
     Ok(())
 }
 
 /// Writes the report zip to `out`.
 pub fn write(input: &Input, out: &Path) -> Result<()> {
     let file = File::create(out).with_context(|| format!("writing {}", out.display()))?;
-    let mut zip = ZipWriter::new(file);
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let mut zip = Builder::new();
     let home = input.home.as_deref();
-    let text = |zip: &mut ZipWriter<File>, name: &str, body: &str| -> Result<()> {
-        zip.start_file(name, options)?;
-        zip.write_all(scrub(body, home).as_bytes())?;
-        Ok(())
+    let text = |zip: &mut Builder, name: &str, body: &str| {
+        zip.add(name.to_owned(), scrub(body, home).into_bytes());
     };
-    text(&mut zip, "report.md", &summary(input))?;
+    text(&mut zip, "report.md", &summary(input));
     if let Some(seed) = &input.seed {
         let settings = serde_json::json!({ "settings": seed.settings, "extras": seed.extras });
         text(
             &mut zip,
             "settings.json",
             &serde_json::to_string_pretty(&settings)?,
-        )?;
+        );
         text(
             &mut zip,
             "spoiler.json",
             &serde_json::to_string_pretty(&seed.spoiler)?,
-        )?;
+        );
     }
     let app = input.app_log.clone().or_else(|| newest(&input.logs, "app"));
     let logs = [
@@ -397,21 +392,20 @@ pub fn write(input: &Input, out: &Path) -> Result<()> {
     for log in logs.into_iter().flatten() {
         let name = log.file_name().unwrap_or_default().to_string_lossy();
         let body = String::from_utf8_lossy(&tail(&log)?).into_owned();
-        text(&mut zip, &format!("logs/{name}"), &body)?;
+        text(&mut zip, &format!("logs/{name}"), &body);
     }
     if input.seed.is_some()
         && let Some(dir) = &input.save_dir
     {
         add_save(&mut zip, dir)?;
     }
-    zip.finish()?;
+    zip.write(file)?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Read;
 
     fn seed() -> Seed {
         Seed {
@@ -455,19 +449,15 @@ mod tests {
     }
 
     fn names(zip: &Path) -> Vec<String> {
-        let mut z = zip::ZipArchive::new(File::open(zip).unwrap()).unwrap();
-        let mut names: Vec<_> = (0..z.len())
-            .map(|i| z.by_index(i).unwrap().name().unwrap().into_owned())
-            .collect();
+        let files = crate::zip::files(&std::fs::read(zip).unwrap()).unwrap();
+        let mut names: Vec<_> = files.keys().cloned().collect();
         names.sort();
         names
     }
 
     fn read(zip: &Path, name: &str) -> String {
-        let mut z = zip::ZipArchive::new(File::open(zip).unwrap()).unwrap();
-        let mut text = String::new();
-        z.by_name(name).unwrap().read_to_string(&mut text).unwrap();
-        text
+        let files = crate::zip::files(&std::fs::read(zip).unwrap()).unwrap();
+        String::from_utf8(files[name].clone()).unwrap()
     }
 
     #[test]

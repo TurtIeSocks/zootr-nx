@@ -211,7 +211,7 @@ impl ApSeed {
     }
 
     pub(super) fn from_zip(data: &[u8]) -> Result<Self> {
-        let files = super::zip::files(data)?;
+        let files = crate::zip::files(data)?;
         let manifest: Manifest = json(&files, "archipelago.json")?;
         Self::check_manifest(&manifest)?;
         #[derive(Deserialize)]
