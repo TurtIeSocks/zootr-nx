@@ -27,6 +27,7 @@ mod menu;
 mod refill;
 mod rescue;
 mod rt;
+mod seen;
 mod songbook;
 mod start;
 mod swap;
@@ -930,8 +931,8 @@ const ACTOR_NAME: usize = 0x260;
 
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
-/// and between events forget the last credit and mark a take that waited
-/// for its event's end.
+/// mark the checks he revealed out in the world, and between events forget
+/// the last credit and mark a take that waited for its event's end.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
@@ -952,6 +953,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
+        seen::watch(main, &table);
         if dev::playing(main, table.offsets) == Some(false) {
             mark_due(main, &table);
             if shared(main).with(List::idle) {
