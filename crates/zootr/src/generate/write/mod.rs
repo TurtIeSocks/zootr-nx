@@ -244,6 +244,15 @@ fn deals(
         shops::sold::write(romfs, rewrites, &slots, new_game, drops)?;
         shops::rupees::write(romfs, rewrites)?;
         shops::bombs::write(romfs, rewrites)?;
+    } else if new_game.shuffle_stick_bag || new_game.shuffle_nut_bag {
+        // Unshuffled shops still sell the vanilla stick and nut goods, and
+        // their add hands over the bag: hold a bagless buy back.
+        shops::bags::write(
+            romfs,
+            rewrites,
+            new_game.shuffle_stick_bag,
+            new_game.shuffle_nut_bag,
+        )?;
     }
     if new_game.freestanding {
         goron_pot::rename(romfs, rewrites, drops)?;
