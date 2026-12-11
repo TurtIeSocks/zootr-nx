@@ -25,8 +25,13 @@ pub(super) const CARPET_SALE: Call = call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_R
 /// What he sells: ten Bombchus, shown by the shop's stand-in.
 pub(super) const CARPET_BOMBCHUS: &Name = actor::SHOP_BOMBCHU_BUNDLE_01;
 
-/// The Bool every plain sale sets. Only he calls it, so it is his own.
-pub(super) const CARPET_SOLD: &Name = flag::NPC_HYLIA_044_BUY;
+/// The Bool every plain sale sets. Only he calls it, so it is his own, but
+/// it's unsaved: it clears on the next map load.
+const CARPET_BOUGHT: &Name = flag::NPC_HYLIA_044_BUY;
+
+/// The Bool the seed sets beside [`CARPET_BOUGHT`], which the save keeps:
+/// his check sells once, and the tracker keeps it ticked (#1432).
+pub(super) const CARPET_SOLD: &str = "Randomizer_CarpetMerchant";
 
 /// The flow every simple sale goes through.
 pub(super) const SIMPLE_SHOP: &Name = flow::SIMPLE_SHOP;
@@ -311,9 +316,23 @@ pub(super) fn sell_bombchus_after(flow: &mut Flowchart) -> Result<()> {
     links.into_iter().try_for_each(|l| flow.link(l, Some(ask)))
 }
 
+/// The plain sale sets the carpet merchant's Bool beside the game's, and
+/// buys while he hasn't sold.
+pub(super) fn set_carpet_bool(flow: &mut Flowchart) -> Result<()> {
+    let bought: Vec<u16> = (flows::events(flow, SET_BOOL).into_iter())
+        .filter(|(_, p)| param(p, GAME_DATA) == Some(CARPET_BOUGHT))
+        .map(|(i, _)| i)
+        .collect();
+    let [bought] = bought[..] else {
+        bail!("{} sets {CARPET_BOUGHT} {} times", flow.name, bought.len());
+    };
+    flows::set_true_after(flow, bought, CARPET_SOLD)?;
+    buys_while_unsold(flow)
+}
+
 /// The plain sale's full-pouch answer buys while the carpet merchant hasn't
 /// sold, so a dealt item that fills its pouch still sells once.
-pub(super) fn buys_while_unsold(flow: &mut Flowchart) -> Result<()> {
+fn buys_while_unsold(flow: &mut Flowchart) -> Result<()> {
     let fits = pouch_question(flow, CARPET_SALE)?;
     let (buy, full) = (answer(flow, fits, 0)?, answer(flow, fits, 2)?);
     let ask = ask_bool(flow, CARPET_SOLD, full, buy)?;
@@ -420,6 +439,7 @@ mod tests {
             flags(&on(&[MERCHANTS])),
             [
                 MEDIGORON_SOLD.to_string(),
+                CARPET_SOLD.to_string(),
                 super::super::granny::SOLD.to_string(),
                 super::super::kokiri_shop::GIVEN.to_string(),
                 bonooru
@@ -605,10 +625,15 @@ mod tests {
             line(set).contains("Price=90 ")
                 && line(set).contains(&format!("::{}(", flow::SIMPLE_SHOP_ROOT))
         );
-        // The plain sale's full pouch buys until he has sold.
+        // The plain sale sets his Bool beside the game's, and its full
+        // pouch buys until he has sold.
         let (before, after) = edited(&romfs, SIMPLE_SHOP, shop);
         let lines = changed(&before, &after);
-        assert_eq!(lines.len(), 1, "{lines:#?}");
+        assert_eq!(lines.len(), 2, "{lines:#?}");
+        let (was, now) = lines[1];
+        assert!(was.contains(&format!("\"{CARPET_BOUGHT}\"")), "{was}");
+        let (was, now) = sets_after(&after, was, now, CARPET_SOLD);
+        assert_eq!(was, now);
         let (was, now) = lines[0];
         assert!(
             was.starts_with("#7 ") && was.ends_with("? 0:#25 1:#8 2:#5"),
@@ -673,5 +698,18 @@ mod tests {
             ),
             now
         );
+    }
+
+    /// The line `was` became `now` by going on to a set of Bool `name`,
+    /// which goes on where `was` did: both without their next.
+    fn sets_after<'a>(after: &str, was: &'a str, now: &'a str, name: &str) -> (&'a str, &'a str) {
+        let (was, next) = was.rsplit_once(" -> ").unwrap();
+        let (now, mark) = now.rsplit_once(" -> ").unwrap();
+        let mark = (after.lines())
+            .find(|l| l.starts_with(&format!("{mark} ")))
+            .unwrap();
+        assert!(mark.contains(&format!("\"{name}\"")), "{mark}");
+        assert!(mark.ends_with(&format!("-> {next}")), "{mark}");
+        (was, now)
     }
 }

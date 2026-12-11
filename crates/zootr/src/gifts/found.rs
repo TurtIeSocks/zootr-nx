@@ -57,8 +57,9 @@ impl Gift {
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
 /// gift's flow, the setting that adds it (none: every seed), the Bool.
-const OWN: [(&Name, Option<&str>, &str); 5] = [
+const OWN: [(&Name, Option<&str>, &str); 6] = [
     (MEDIGORON, Some(MERCHANTS), MEDIGORON_SOLD),
+    (CARPET_MERCHANT, Some(MERCHANTS), CARPET_SOLD),
     (granny::GRANNY, Some(MERCHANTS), granny::SOLD),
     (flow::SAGE_OF_WATER, Some(NPC_GIFTS), zora::GIVEN),
     (

@@ -293,16 +293,11 @@ pub(super) fn set_own_bool(flow: &mut Flowchart, call: &[Call], name: &str) -> R
         said(call)
     );
     for i in calls {
-        let EventKind::SubFlow {
-            entry_point, next, ..
-        } = &mut flow.events[i as usize].kind
-        else {
+        let EventKind::SubFlow { entry_point, .. } = &mut flow.events[i as usize].kind else {
             unreachable!("calls_to finds sub-flows");
         };
         undress(entry_point);
-        let next = *next;
-        let mark = set_true(flow, name, next)?;
-        flow.link(Link::Next(i), Some(mark))?;
+        crate::flows::set_true_after(flow, i, name)?;
     }
     Ok(())
 }

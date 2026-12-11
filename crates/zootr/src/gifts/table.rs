@@ -1,7 +1,7 @@
 //! The table of gifts: every check an NPC hands over in an event flow.
 
 use super::sales::{
-    ask_medigorons_bool, buys_while_unsold, hand_over_the_sold, sell_bombchus_after,
+    ask_medigorons_bool, hand_over_the_sold, sell_bombchus_after, set_carpet_bool,
     set_medigorons_bool,
 };
 use super::*;
@@ -729,9 +729,9 @@ pub const GIFTS: [Gift; 92] = [
             call: &[CARPET_SALE],
             sold: CARPET_BOMBCHUS,
             price: 90,
-            found: Some(CARPET_SOLD),
+            found: None,
             gate: Some(sell_bombchus_after),
-            shop: buys_while_unsold,
+            shop: set_carpet_bool,
         },
         setting: Some(MERCHANTS),
     },
