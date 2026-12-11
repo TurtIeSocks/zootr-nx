@@ -30217,10 +30217,17 @@
               {
                 "any": [
                   {
-                    "ref": 140
+                    "ref": 745
                   },
                   {
-                    "ref": 512
+                    "all": [
+                      {
+                        "ref": 140
+                      },
+                      {
+                        "ref": 90
+                      }
+                    ]
                   }
                 ]
               }
@@ -44342,13 +44349,13 @@
         {
           "place": "hyrule-field-room-01ai-adult",
           "rule": {
-            "ref": 770
+            "ref": 742
           }
         },
         {
           "place": "hyrule-field-room-02cl-child",
           "rule": {
-            "ref": 765
+            "ref": 745
           }
         }
       ],
