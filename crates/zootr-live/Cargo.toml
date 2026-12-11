@@ -14,7 +14,6 @@ log.workspace = true
 ounce-formats.workspace = true
 png.workspace = true
 roead.workspace = true
-rustc-hash.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true

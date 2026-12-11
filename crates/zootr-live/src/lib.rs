@@ -11,6 +11,9 @@ use zootr::*;
 #[macro_use]
 extern crate zootr;
 
+// The vendored FxHash the nav's grids and corner maps go by.
+mod fx;
+
 pub mod ap;
 pub mod around;
 pub mod derive;
