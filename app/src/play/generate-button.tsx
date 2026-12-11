@@ -53,7 +53,6 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const why = noFile(row) || blocked;
   const go = (
     <WhyButton
-      size="lg"
       className="min-w-[160px]"
       disabled={busy}
       variant={again ? "secondary" : "default"}
@@ -77,7 +76,6 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              size="lg"
               className="w-10 px-0"
               aria-label="More ways to generate"
               disabled={busy || !!why}
@@ -114,7 +112,6 @@ function Progress() {
   const now = rows.at(-1);
   return (
     <Button
-      size="lg"
       className="group/gen relative isolate min-w-[228px] justify-start overflow-hidden"
       aria-label={stopping ? "Stopping" : "Stop"}
       disabled={stopping}

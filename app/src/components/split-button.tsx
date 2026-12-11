@@ -27,7 +27,7 @@ export interface SplitOption {
 }
 
 /** Props for {@link SplitButton}. */
-interface SplitButtonProps {
+interface SplitButtonProps extends Pick<ComponentProps<typeof Button>, "size"> {
   options: SplitOption[];
   /** The option on the button itself. */
   lead: SplitOption;
@@ -41,7 +41,11 @@ interface SplitButtonProps {
   opens?: boolean;
 }
 
-/** A button doing `lead`, and a chevron beside it opening every option. */
+/** 
+ * A button doing `lead`, and a chevron beside it opening every option. 
+ * 
+ * Button props are spread to both button components
+ */
 export function SplitButton({
   options,
   lead,
@@ -49,6 +53,7 @@ export function SplitButton({
   variant,
   icon,
   opens,
+  ...props
 }: SplitButtonProps) {
   const [open, setOpen] = useState(false);
   return (
@@ -57,6 +62,7 @@ export function SplitButton({
         variant={variant}
         why={lead.why}
         onWhy={lead.onWhy}
+        {...props}
         onClick={opens ? () => setOpen(true) : lead.act}
       >
         {icon ?? <lead.icon />}
@@ -65,7 +71,12 @@ export function SplitButton({
       <ButtonGroupSeparator />
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant={variant} className="w-8 px-0" aria-label={more}>
+          <Button
+            variant={variant}
+            // className="w-8 px-0"
+            aria-label={more}
+            {...props}
+          >
             <ChevronDownIcon />
           </Button>
         </DropdownMenuTrigger>

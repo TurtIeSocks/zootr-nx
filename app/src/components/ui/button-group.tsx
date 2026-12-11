@@ -24,11 +24,13 @@ const buttonGroupVariants = cva(
 function ButtonGroup({
   className,
   orientation,
+  id,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, this groups buttons
     <div
+      id={`button-group${id ? `-${id}` : ""}`}
       role="group"
       data-slot="button-group"
       data-orientation={orientation}

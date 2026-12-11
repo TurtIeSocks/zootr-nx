@@ -21,7 +21,6 @@ export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
   return (
     <>
       <WhyButton
-        size="lg"
         disabled={play.disabled}
         why={play.why}
         onWhy={() => fix(play.why)}

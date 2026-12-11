@@ -43,7 +43,6 @@ export function ContinueCard({ row, progress }: ContinueCardProps) {
           <ProgressRing
             found={progress.found}
             total={progress.total}
-            size="lg"
             percent
           />
         )}

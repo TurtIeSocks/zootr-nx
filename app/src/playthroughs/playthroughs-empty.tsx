@@ -62,12 +62,11 @@ export function PlaythroughsEmpty({ onNew }: { onNew: () => void }) {
         ))}
       </ol>
       <div className="flex gap-2">
-        <Button size="lg" onClick={onNew}>
+        <Button onClick={onNew}>
           <Plus />
           New playthrough
         </Button>
         <Button
-          size="lg"
           variant="secondary"
           onClick={() => openSettings(undefined, null)}
         >
