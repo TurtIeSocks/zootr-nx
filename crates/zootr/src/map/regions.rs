@@ -9,7 +9,7 @@ use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{DYNAMIC, GYAML, actors, banc_files, hash_of, load_banc, str_field};
-use crate::shape::{Part, Solid, shape_of, solid};
+use crate::shape::{Part, Solid, shape_of, solid, tight};
 use crate::warp::{Placement, map_of, pose_of};
 
 /// The actors that mark an area: `LocationArea`, and kin with a shape of
@@ -165,7 +165,8 @@ fn shown_in(anchor: &Byml) -> Vec<u64> {
 }
 
 /// A volume placement `a` of `actor` as the area `name`: its pack's own
-/// parts, else a box or a cylinder its scale sizes.
+/// parts, each polytope by its corners (the ranch's rounded walls), else a
+/// box or a cylinder its scale sizes.
 fn region(
     romfs: &Romfs,
     actor: &str,
@@ -184,7 +185,7 @@ fn region(
         presence: None,
     };
     let solids: Vec<Solid> = match shape_of(romfs, actor)? {
-        Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| solid(p, &placed)).collect(),
+        Some(s) if !s.parts.is_empty() => s.parts.iter().map(|p| tight(p, &placed)).collect(),
         _ if round => vec![cylinder(&placed)],
         _ => vec![solid(&unit(), &placed)],
     };
@@ -243,5 +244,19 @@ mod tests {
     fn a_footprint_measures_its_area() {
         let square = [[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 3.0]];
         assert_eq!(footprint(&square), 6.0);
+    }
+
+    /// Lon Lon Ranch's volume is polytopes: a spot past the ranch's
+    /// rounded northwest wall, inside the box round its largest one, is
+    /// the field.
+    #[test]
+    fn the_ranch_ends_at_its_polytopes_not_their_boxes() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Regions::all(&romfs).unwrap();
+        let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
+        assert_eq!(field.at([-134.0, 150.0, 200.0]), Some("HyruleField"));
+        assert_eq!(field.at([-70.0, 150.0, 180.0]), Some("LonLonRanch"));
     }
 }
