@@ -479,21 +479,30 @@ fn naming(line: Vec<Part>, named: &Named, rel: &str, places: &Msbt) -> Result<Ve
 
 /// `name` as written, then with a lower case first letter, the way most
 /// European languages write an item mid-sentence, then all in lower case,
-/// the way English writes a plain thing (Anju's "empty bottle").
-fn spellings(name: &str) -> [String; 3] {
-    let mut chars = name.chars();
-    let lower = chars
-        .next()
-        .map(|c| c.to_lowercase().chain(chars).collect())
-        .unwrap_or_default();
-    [name.to_owned(), lower, name.to_lowercase()]
+/// the way English writes a plain thing (Anju's "empty bottle"), then
+/// that with a capital, as a plain thing starts a line (the bean seller's
+/// "Magic beans?").
+fn spellings(name: &str) -> [String; 4] {
+    let first = |s: &str, case: fn(char) -> String| {
+        let mut chars = s.chars();
+        (chars.next())
+            .map(|c| case(c) + chars.as_str())
+            .unwrap_or_default()
+    };
+    let plain = name.to_lowercase();
+    [
+        name.to_owned(),
+        first(name, |c| c.to_lowercase().collect()),
+        plain.clone(),
+        first(&plain, |c| c.to_uppercase().collect()),
+    ]
 }
 
 /// The spelling of a new name in place of an old one's [`spellings`] at
 /// `at`: the same, but as written for a plain thing's, as the new item
 /// may not be one.
 fn respelled(name: &str, at: usize) -> String {
-    let [written, lower, _] = spellings(name);
+    let [written, lower, ..] = spellings(name);
     match at {
         1 => lower,
         _ => written,
@@ -805,6 +814,60 @@ mod tests {
         let (new, old) = (line(&l.new[0].0), line(l.like.0));
         assert!(old.contains("Bombchus"), "{old}");
         assert_eq!(new, old.replace("Bombchus", "Megaton Hammer"));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Dealt the hammer, the bean seller's offer, his choice and his thanks
+    /// name it in place of his beans, whichever way they spell them.
+    #[test]
+    fn the_bean_sellers_lines_name_the_dealt_item_in_place() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-text-beans");
+        let seller = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Bean seller");
+        let drops = HashMap::from([(seller.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+        let new_game = NewGame {
+            on: [crate::settings::BEANS_SHUFFLED.into()].into(),
+            ..Default::default()
+        };
+        crate::generate::write_mod(
+            &romfs,
+            &dir,
+            &drops,
+            &new_game,
+            &[],
+            &[],
+            &[],
+            &crate::progress::Run::silent(),
+        )
+        .unwrap();
+        let lines = crate::gifts::lines(&drops, Default::default());
+        assert_eq!(lines.len(), 3);
+        let rel = archives(&romfs)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let msbt = |data: &[u8], file: &str| {
+            let sarc = Sarc::new(data).unwrap();
+            Msbt::parse(sarc.get_data(&format!("{file}.msbt")).unwrap()).unwrap()
+        };
+        let (built, vanilla) = (
+            crate::game::read_built(&romfs, &dir, &rel),
+            romfs.read(&rel).unwrap(),
+        );
+        for l in &lines {
+            assert_eq!(l.new, [(l.like.0.to_owned(), item::HAMMER.get())]);
+            let line = |data: &[u8], label: &str| {
+                split(&msbt(data, l.file).get(label).unwrap().unwrap()).0
+            };
+            let (new, old) = (line(&built, l.like.0), line(&vanilla, l.like.0));
+            assert!(old.to_lowercase().contains("magic beans"), "{old}");
+            let named = (old.replace("magic beans", "Megaton Hammer"))
+                .replace("Magic beans", "Megaton Hammer");
+            assert_eq!(new, named);
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 
