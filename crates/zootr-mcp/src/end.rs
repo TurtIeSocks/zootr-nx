@@ -147,8 +147,8 @@ impl Runner {
                     (self.world.input()).and_then(|mut input| input.quit_known(process))
                 }),
                 None => Err(anyhow::anyhow!(
-                    "slot {game}: the game this run launched never opened its socket, so it \
-                     can't be found to quit"
+                    "slot {game}: the game this run launched never showed its process, so \
+                     it can't be found to quit"
                 )),
             };
             match quit {

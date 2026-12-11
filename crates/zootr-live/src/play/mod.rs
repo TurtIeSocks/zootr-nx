@@ -28,7 +28,7 @@ pub use script::{Kind, Launch, Script, Step};
 
 /// The target's game as an [`Input`]: through its bridge when the target
 /// has one, else read directly. `game` is the dump `{game}` names.
-pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input>> {
+pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Send>> {
     let (app, args, env) = (
         target.app.clone(),
         target.launch_args(game)?,

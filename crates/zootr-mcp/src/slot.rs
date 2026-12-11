@@ -21,7 +21,7 @@ use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
 use zootr_live::play::boot::{self, Unbooted};
-use zootr_live::play::{self, Input, Launch, Native};
+use zootr_live::play::{self, Input, Launch};
 
 use crate::build::Build;
 use crate::check::Checked;
@@ -124,7 +124,7 @@ impl World for Slot {
 
     fn input(&self) -> Result<Box<dyn Input>> {
         let config = Config::load()?;
-        play::input(&config.target()?, config.game.as_deref())
+        Ok(play::input(&config.target()?, config.game.as_deref())?)
     }
 
     fn seed(&self, checked: &Checked, stopper: &dyn Fn(Stopper)) -> Result<Seeded> {
@@ -163,16 +163,7 @@ impl World for Slot {
         input: &mut Box<dyn Input>,
         save: Option<&str>,
     ) -> Result<Option<u32>, Unbooted> {
-        let target = (|| {
-            let target = Config::load()?.target()?;
-            ensure!(
-                target.bridge.is_some(),
-                "{} has no bridge to reach its game by",
-                target.name
-            );
-            Ok(target)
-        })();
-        let target = target.map_err(Unbooted::Refused)?;
+        let target = (Config::load().and_then(|c| c.target())).map_err(Unbooted::Refused)?;
         let launch = match save {
             Some(name) => Launch::Kept(name.into()),
             None => Launch::New,
@@ -202,14 +193,8 @@ impl World for Slot {
     fn reach(&self) -> Result<(Reach, Arc<Known>)> {
         let config = Config::load()?;
         let target = config.target()?;
-        let socket =
-            (target.bridge.clone()).context("the slot's game has no bridge to reach it by")?;
         let release = target.release.unwrap_or_default();
-        let (app, args) = (
-            target.app.clone(),
-            target.launch_args(config.game.as_deref())?,
-        );
-        let env = target.harness_env()?;
+        let game = config.game.clone();
         let dump = config.dump();
         let romfs = game::prepare(&dump, None, &Run::silent())?;
         // The installed seed's, with the names the game's maps and flows spell.
@@ -232,9 +217,16 @@ impl World for Slot {
             files: Some(reader.clone()),
         });
         let reach: Reach = Box::new(move |deadline: &Deadline| {
-            let bridge = Bridge::connect(&socket)?.obeying(deadline.clone());
-            let dev = Dev::new(Game::over(bridge, release)?)?;
-            let mut input = Native::new(app.clone(), args.clone(), env.clone(), socket.clone());
+            // A socket's game obeys the call's deadline; one read by its
+            // process answers at once.
+            let game_of = match &target.bridge {
+                Some(socket) => {
+                    Game::over(Bridge::connect(socket)?.obeying(deadline.clone()), release)
+                }
+                None => Game::attach(&target),
+            };
+            let dev = Dev::new(game_of?)?;
+            let mut input = play::input(&target, game.as_deref())?;
             input.obey(deadline.clone());
             Ok(Box::new(Live {
                 dev,
@@ -258,14 +250,18 @@ pub struct Reached<'a> {
     /// The installed seed's GameData, with the names the game's maps and
     /// flows spell: the run's [`Known`] one.
     pub gd: &'a GameData,
-    pub input: &'a mut Native,
+    pub input: &'a mut Box<dyn Input + Send>,
     /// The call's, which the input's waits obey.
     pub deadline: &'a Deadline,
 }
 
 /// A PNG of the game's picture through `input`, written to `to` by
 /// `deadline`.
-pub(crate) fn shoot(input: &mut Native, deadline: &Deadline, to: &Path) -> Result<()> {
+pub(crate) fn shoot<I: Input + ?Sized>(
+    input: &mut I,
+    deadline: &Deadline,
+    to: &Path,
+) -> Result<()> {
     part("shot", || input.shot(to))?;
     part("landed", || crate::shots::landed(to, deadline))
 }
@@ -278,7 +274,7 @@ struct Live {
     gd: Arc<GameData>,
     /// The game's input for the connection's life, its presses ended at
     /// the connection's deadline.
-    input: Native,
+    input: Box<dyn Input + Send>,
     deadline: Deadline,
 }
 

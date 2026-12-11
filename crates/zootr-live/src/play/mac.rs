@@ -169,6 +169,12 @@ impl Input for Mac {
         })
     }
 
+    /// The app's first process: any will do, since a quit ends them all.
+    fn process(&self) -> Result<Option<u32>> {
+        let pids = live::pids(&self.app)?;
+        Ok(pids.iter().min().and_then(|&p| u32::try_from(p).ok()))
+    }
+
     fn keys(&self) -> Result<()> {
         self.control().map(drop)
     }
@@ -311,6 +317,24 @@ mod tests {
                 shot.display()
             )
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_game_that_isnt_running_has_no_process() {
+        let mac = Mac::new("/FakeApp.app".into(), vec![], vec![], None);
+        assert_eq!(mac.process().unwrap(), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_running_app_is_its_process() {
+        let mut kid = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+        let mac = Mac::new("/bin/sleep".into(), vec![], vec![], None);
+        let found = mac.process();
+        kid.kill().unwrap();
+        kid.wait().unwrap();
+        assert!(found.unwrap().is_some());
     }
 
     #[test]
