@@ -143,6 +143,20 @@ impl<'a> Graph<'a> {
     /// With `drop`, a target high over its ledge leaves Link hanging, and
     /// he drops onto the floor under it.
     pub fn pulls(&self, at: [f32; 3], reach: f32, drop: bool) -> Vec<(Hop, f32)> {
+        self.pulls_to(at, reach, drop, 0.0, &|hand| dist(hand, at))
+    }
+
+    /// [`Graph::pulls`] measured to a target with a body: `far` says how
+    /// far a hand stands from its nearest face, none of which is more than
+    /// `spread` from `at`.
+    pub fn pulls_to(
+        &self,
+        at: [f32; 3],
+        reach: f32,
+        drop: bool,
+        spread: f32,
+        far: &dyn Fn([f32; 3]) -> f32,
+    ) -> Vec<(Hop, f32)> {
         let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
         let land = (self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
             drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
@@ -154,16 +168,17 @@ impl<'a> Graph<'a> {
         let part = self.walk_parts();
         let hand = |p: [f32; 3]| [p[0], p[1] + HAND, p[2]];
         let mesh = self.mesh;
-        let mut spots: Vec<(f32, usize, [f32; 3])> = (self.faces_near(at[0], at[2], reach))
-            .into_iter()
-            .filter(|&f| part[f] != part[land.face])
-            .flat_map(|f| {
-                (mesh.ring(f).iter())
-                    .map(move |e| (f, closest(mesh.vertices[e.a], mesh.vertices[e.b], at)))
-            })
-            .map(|(f, p)| (dist(hand(p), at), f, p))
-            .filter(|s| s.0 <= reach)
-            .collect();
+        let mut spots: Vec<(f32, usize, [f32; 3])> =
+            (self.faces_near(at[0], at[2], reach + spread))
+                .into_iter()
+                .filter(|&f| part[f] != part[land.face])
+                .flat_map(|f| {
+                    (mesh.ring(f).iter())
+                        .map(move |e| (f, closest(mesh.vertices[e.a], mesh.vertices[e.b], at)))
+                })
+                .map(|(f, p)| (far(hand(p)), f, p))
+                .filter(|s| s.0 <= reach)
+                .collect();
         spots.sort_by(|a, b| a.0.total_cmp(&b.0));
         let (mut tried, mut done) = (HashMap::new(), HashSet::new());
         let mut found = vec![];

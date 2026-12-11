@@ -203,14 +203,11 @@ pub(super) fn link(
             limits().hover()
         ),
         rooms::Via::Hookshot | rooms::Via::Longshot => format!(
-            "{} to target {} from {}, within its reach ({:.0} m)",
+            "{} to target {} from {}, within its reach ({:.1} m)",
             via.word(),
             by(),
             span("m"),
-            match via {
-                rooms::Via::Hookshot => limits().range.hookshot.value,
-                _ => limits().range.longshot.value,
-            }
+            limits().hook(via == rooms::Via::Longshot)
         ),
         rooms::Via::Ride => match s.landed {
             Some(l) => format!(

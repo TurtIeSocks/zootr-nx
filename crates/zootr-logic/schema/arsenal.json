@@ -66,12 +66,21 @@
   },
   "description": "`player/arsenal.toml`",
   "properties": {
+    "hook-past": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/Limit"
+        }
+      ],
+      "description": "How far past its `Range` the Hookshot's or the Longshot's tip still\nsticks, from Link's hand to the nearest face of what it hits."
+    },
     "range": {
       "$ref": "#/definitions/Range"
     }
   },
   "required": [
-    "range"
+    "range",
+    "hook-past"
   ],
   "title": "Link's gear",
   "type": "object"

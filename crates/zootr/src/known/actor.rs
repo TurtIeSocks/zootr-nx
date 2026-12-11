@@ -199,6 +199,8 @@ pub const NPC_KOKIRI_SARIA_CHILD_SACRED_FOREST_MEADOW: &Name = &n!(0x597064f647a
 pub const NPC_KOKIRI_MIDO_CHILD: &Name = &n!(0x4d99ca297d962421);
 pub const NPC_MIDO: &Name = &n!(0x7c8f54f2839a24c6);
 pub const NPC_NAVI: &Name = &n!(0xd99f7b0a19922fd9);
+/// Pierre, the scarecrow the Scarecrow's Song calls onto his marker.
+pub const NPC_PIERRE: &Name = &n!(0x245c99bac1224f58);
 pub const NPC_POE: &Name = &n!(0x568f8baa91c09d77);
 pub const NPC_SKULL_CHILD_001: &Name = &n!(0xae8f72869b01a2c4);
 pub const NPC_SKULL_CHILD_002: &Name = &n!(0xae8f75869b01a7dd);

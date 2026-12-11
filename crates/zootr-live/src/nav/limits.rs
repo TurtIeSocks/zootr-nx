@@ -25,6 +25,8 @@ pub struct Limits {
     pub child: Reach,
     pub adult: Reach,
     pub range: Range,
+    /// How far past its range the hook's tip still sticks, in m.
+    pub hook_past: Limit,
 }
 
 /// What [`FILE`] holds: Link's body.
@@ -39,8 +41,12 @@ struct Body {
 /// What [`ARSENAL`] holds: his gear.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[serde(rename_all = "kebab-case")]
 struct Arsenal {
     range: Range,
+    /// How far past its `Range` the Hookshot's or the Longshot's tip still
+    /// sticks, from Link's hand to the nearest face of what it hits.
+    hook_past: Limit,
 }
 
 /// How far each weapon reaches from Link, keyed by its ability word.
@@ -157,12 +163,13 @@ impl Limits {
             child,
             adult,
         } = toml::from_str(text)?;
-        let Arsenal { range } = toml::from_str(arsenal)?;
+        let Arsenal { range, hook_past } = toml::from_str(arsenal)?;
         let limits = Limits {
             margin,
             child,
             adult,
             range,
+            hook_past,
         };
         ensure!(
             (0.0..=1.0).contains(&limits.margin),
@@ -234,6 +241,17 @@ impl Limits {
             .hover
             .as_ref()
             .map_or(0.0, |l| l.value * self.margin)
+    }
+
+    /// How far from Link's hand the Hookshot (or with `long`, the
+    /// Longshot) sticks in a target's nearest face: its range, and the
+    /// tip's reach past it.
+    pub fn hook(&self, long: bool) -> f32 {
+        let range = match long {
+            true => &self.range.longshot,
+            false => &self.range.hookshot,
+        };
+        range.value + self.hook_past.value
     }
 
     /// The weapons that hit a target `d` m from Link, within `margin` of
