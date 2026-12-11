@@ -5,12 +5,3 @@ era = "adult"
 region = "death-mountain-crater-floor"
 item = "item:bolero-of-fire"
 needs = "goron-tunic"
-
-# Bugs dropped from a bottle on the crater's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Death Mountain Crater"
-place = "death-mountain-crater-child"
-era = "child"
-item = "flag:#8287759f"
-needs = "bottle"

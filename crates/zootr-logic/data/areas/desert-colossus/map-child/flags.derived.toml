@@ -7,6 +7,12 @@ needs = "defeat"
 why = "Enemy Skullwalltula sets it (12): kill-skullwalltula; Enemy Beamos sets it (12): explosives or hammer or mirror-shield"
 defeats = [4553146681015776635, 7244093041908752288, 7474321594910972926, 13278406691113966357, 14500303895353345100, 15220951526505157557]
 
+[[flag]]
+hash = 0x1502f669
+name = "Gimmick Magic Bean Soil Desert Colossus"
+needs = "bottle"
+why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
+
 [[bean]]
 soil = 14429198438059673734
 needs = "magic-beans"

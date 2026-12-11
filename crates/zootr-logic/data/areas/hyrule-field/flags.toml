@@ -49,15 +49,6 @@ era = "child"
 item = "item:rutos-letter"
 needs = "silver-scale"
 
-# Bugs dropped from a bottle on Lake Hylia's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Lake Hylia"
-place = "hyrule-field-child"
-era = "child"
-item = "flag:#1294bb19"
-needs = "bottle"
-
 # The remake's two timeline puzzles: a Fairy Note only the adult finds
 # tells the child what to do. Note 07 on a tree right of the drawbridge
 # holds the grotto scrub's password; note 11 lies in the open chest by

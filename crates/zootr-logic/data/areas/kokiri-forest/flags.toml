@@ -6,12 +6,3 @@ place = "kokiri-forest-child"
 era = "child"
 item = "item:deku-shield-chest"
 needs = "setting:gate-shop-shields=off"
-
-# Bugs dropped from a bottle on Kokiri Forest's soft soil pop its Gold
-# Skulltula, which waits on this flag.
-[[source]]
-name = "Gimmick Magic Bean Soil Kokiri Forest"
-place = "kokiri-forest-child"
-era = "child"
-item = "flag:#c591de36"
-needs = "bottle"
