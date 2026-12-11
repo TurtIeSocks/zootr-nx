@@ -47,7 +47,8 @@ pub struct Part {
     pub kind: String,
     pub min: [f32; 3],
     pub max: [f32; 3],
-    /// A polytope's corners, in its own space; none for a box or a mesh.
+    /// A polytope's corners, moved by its offset into the actor's space;
+    /// none for a box or a mesh.
     pub points: Vec<[f32; 3]>,
 }
 
@@ -128,7 +129,9 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
                     kind: kind.to_string(),
                     min,
                     max,
-                    points: maps(prim, VERTICES).filter_map(xyz).collect(),
+                    points: (maps(prim, VERTICES).filter_map(xyz))
+                        .map(|q| moved(&offset(prim), q))
+                        .collect(),
                 });
             }
         }
@@ -424,7 +427,7 @@ impl Face {
 
     /// `q`, in the face's space, in the actor's.
     fn actor(&self, q: [f32; 3]) -> [f32; 3] {
-        std::array::from_fn(|i| self.at[i] + dot(self.turn[i], q))
+        moved(&(self.turn, self.at), q)
     }
 }
 
@@ -464,9 +467,7 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
     if !sticks {
         return None;
     }
-    let zero = [0.0; 3];
-    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
-    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
+    let (turn, at) = offset(prim);
     let center = || point(prim, field::CENTER.get());
     let radius = || number(prim, field::RADIUS.get());
     let round = |flat| {
@@ -489,11 +490,20 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
         k if k == field::CAPSULE.get() => round(false)?,
         _ => round(true)?,
     };
-    Some(Face {
-        turn: rotation(degrees.map(f32::to_radians)),
-        at,
-        form,
-    })
+    Some(Face { turn, at, form })
+}
+
+/// A primitive's offset within its actor: its turn, then where it moves.
+fn offset(prim: &BymlMap) -> ([[f32; 3]; 3], [f32; 3]) {
+    let zero = [0.0; 3];
+    let degrees = point(prim, field::OFFSET_ROTATION.get()).unwrap_or(zero);
+    let at = point(prim, field::OFFSET_TRANSLATION.get()).unwrap_or(zero);
+    (rotation(degrees.map(f32::to_radians)), at)
+}
+
+/// `q`, in a primitive's space, in its actor's, by the primitive's offset.
+fn moved((turn, at): &([[f32; 3]; 3], [f32; 3]), q: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| at[i] + dot(turn[i], q))
 }
 
 fn number(map: &BymlMap, key: &str) -> Option<f32> {

@@ -270,37 +270,37 @@ mod tests {
         assert_eq!(footprint(&square), 6.0);
     }
 
-    /// Lon Lon Ranch's volume is polytopes: a spot past the ranch's
-    /// rounded northwest wall, inside the box round its largest one, is
-    /// the field.
+    /// Lon Lon Ranch's volume is polytopes, each moved by its offset:
+    /// the maintainer's lap inside its palisade and round the tower
+    /// (2026-12-11) stays in the ranch, and the field starts past it.
     #[test]
-    fn the_ranch_ends_at_its_polytopes_not_their_boxes() {
+    fn the_ranch_is_its_polytopes_moved_by_their_offset() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let all = Regions::all(&romfs).unwrap();
         let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
-        assert_eq!(field.at([-134.0, 150.0, 200.0]), Some("HyruleField"));
-        assert_eq!(field.at([-70.0, 150.0, 180.0]), Some("LonLonRanch"));
-    }
-
-    /// The maintainer's spots round the racetrack (2026-12-11), each a
-    /// hand's width from the ranch's polytopes: the game counts child Link
-    /// in the ranch there, as his body touches its volume.
-    #[test]
-    fn link_is_in_the_ranch_while_his_body_touches_it() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let all = Regions::all(&romfs).unwrap();
-        let field = &all[crate::known::map::HYRULE_FIELD_CHILD.get()];
-        for at in [
+        let lap = [
             [-28.4, 151.4, 225.7],
-            [-44.4, 150.6, 246.7],
-            [-41.2, 150.6, 232.7],
-        ] {
-            assert_eq!(field.at(at), Some("HyruleField"), "{at:?}, a point");
+            [-44.0, 150.5, 245.6],
+            [-17.0, 151.0, 252.8],
+            [-23.7, 151.0, 283.8],
+            [-47.1, 151.0, 301.9],
+            [-94.5, 151.0, 293.6],
+            [-138.5, 150.6, 269.2],
+            [-158.1, 151.0, 267.8],
+            [-135.8, 151.0, 224.7],
+            [-108.9, 150.6, 206.6],
+        ];
+        for at in lap {
             assert_eq!(field.link_at(at, true), Some("LonLonRanch"), "{at:?}");
+        }
+        for at in [
+            [-134.0, 150.0, 200.0],
+            [-70.0, 150.0, 170.0],
+            [-5.0, 151.0, 260.0],
+        ] {
+            assert_eq!(field.link_at(at, true), Some("HyruleField"), "{at:?}");
         }
     }
 }
