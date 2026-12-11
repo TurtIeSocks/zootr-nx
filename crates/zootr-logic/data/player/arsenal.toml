@@ -28,6 +28,7 @@ evidence = ["static: the longshot's HookshotParam Range 20"]
 value = 1.41
 evidence = [
     "playtest 2026-12-11, the maintainer: in Sacred Forest Meadow, from -8.9, 100.0, 58.7, the furthest spot the Hookshot still pulls Link to Pierre (marker -11.1, 104.6, 48.1), the tip sticks in the underside of his hat's brim (a tilted 0.56 m cylinder 1.73 m up), 11.41 m from his hand by `hook_faces`",
+    "playtest 2026-12-11, the maintainer: in Sacred Forest Meadow, from -6.7, 115.9, -105.4, the furthest spot the Hookshot still pulls Link to the plain target at -6.9, 123.7, -115.2, the tip catches only its box's bottom edge, 11.37 m from his hand",
 ]
 
 # The fire field's radius: a 1 m sphere scaled to 3, then 4 more.

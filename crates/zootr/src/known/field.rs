@@ -87,7 +87,6 @@ pub const BOTTLE_E: &Name = &n!(0x787a2bee178249a4);
 pub const BOTTLE_ITEM: &Name = &n!(0x7be3b3afb649d442);
 pub const BOTTOM_OF_THE_WELL_GET_GLASS_TRUTH: &Name = &n!(0x412b031ed9746fa0);
 pub const BOTTOM_OF_THE_WELL_LEVEL_ROOM01_WATER_LEVEL_DOWN: &Name = &n!(0x5e8bcb26b8dfc437);
-pub const BOX: &Name = &n!(0x16564e19b102f152);
 pub const BTN_NAME: &Name = &n!(0x1b9dc8fa1f7acd14);
 pub const BUNDLE_ACTOR: &Name = &n!(0xc713662b9f8a469a);
 pub const BUNDLE_ACTOR_NUM: &Name = &n!(0xeb580b4ffd15cb52);

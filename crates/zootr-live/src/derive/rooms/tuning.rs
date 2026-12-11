@@ -67,10 +67,11 @@ mod tests {
         assert!(breaks(actor::OBJ_FIRE_TEMPLE_HAMMER_DROP_FLOOR_A_01.get()));
     }
 
-    /// The furthest spot the maintainer's Hookshot still pulled Link to
-    /// Sacred Forest Meadow's Pierre from (`hook-past`'s evidence): his
-    /// body's nearest face is within the Hookshot's reach there, though
-    /// his middle is past it, and so is the bare range.
+    /// The furthest spots the maintainer's Hookshot still pulled Link from
+    /// in Sacred Forest Meadow (`hook-past`'s evidence): to Pierre, whose
+    /// body's nearest face is within the Hookshot's reach though his middle
+    /// is past it, and to a plain target's box. Both are past the bare
+    /// range.
     #[test]
     fn the_hookshot_sticks_in_pierre_s_brim_from_the_meadow_floor() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -89,6 +90,15 @@ mod tests {
         let limits = crate::nav::limits::limits();
         assert!(face <= limits.hook(false), "{face} m to his nearest face");
         assert!(middle > limits.hook(false), "{middle} m to his middle");
+        assert!(face > limits.range.hookshot.value, "{face} m");
+        let plain =
+            crate::shape::hook_faces(&romfs, actor::OBJ_HOOK_SHOT_TARGET_A_01.get()).unwrap();
+        let target = (placed.iter())
+            .find(|p| p.hash == Some(13524664132418240791))
+            .expect("the meadow's plain target");
+        let hand = [-6.7, 115.9 + 1.2, -105.4];
+        let face = crate::shape::distance(&plain, &target.pose, hand).expect("its box");
+        assert!(face <= limits.hook(false), "{face} m to the target's box");
         assert!(face > limits.range.hookshot.value, "{face} m");
     }
 }

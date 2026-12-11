@@ -271,6 +271,8 @@ pub const OBJ_HEART_IN_WATER: &Name = &n!(0x8af704873191e72c);
 pub const OBJ_HEART_PIECE: &Name = &n!(0x2f0e1097bc8fb730);
 pub const OBJ_HEART_PIECE_DIGGING_HOLE: &Name = &n!(0xceeb84206ce59197);
 pub const OBJ_HEART_SHOP_CAPTION: &Name = &n!(0xa4ca90ca9b72b74c);
+/// A plain hookshot target.
+pub const OBJ_HOOK_SHOT_TARGET_A_01: &Name = &n!(0xadd51a9fcaf0bf0d);
 pub const OBJ_HRL_CITY_SHOP_T_BOX_A_01: &Name = &n!(0xeded1687c42e6fb3);
 pub const OBJ_HRL_CITY_SHOP_T_BOX_A_02: &Name = &n!(0xeded1787c42e7166);
 pub const OBJ_INSIDE_THE_DEKU_TREE_FALLING_LADDER_A_01: &Name = &n!(0x326684028168162d);

@@ -37,6 +37,8 @@ const MAIN: &str = "Main";
 const MIN: &str = "Min";
 const MAX: &str = "Max";
 const VERTICES: &str = "Vertices";
+/// A box primitive's list: too short a word for the dump's name table.
+const BOX: &str = "Box";
 
 /// One primitive of a shape: its kind, like `Box`, and the lowest and
 /// highest corner of its bounds in the actor's space.
@@ -403,8 +405,13 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
         let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? else {
             continue;
         };
-        for kind in [field::BOX, field::SPHERE, field::CAPSULE, field::CYLINDER] {
-            out.extend(maps(&shape, kind.get()).filter_map(|prim| face(kind, prim)));
+        for kind in [
+            BOX,
+            field::SPHERE.get(),
+            field::CAPSULE.get(),
+            field::CYLINDER.get(),
+        ] {
+            out.extend(maps(&shape, kind).filter_map(|prim| face(kind, prim)));
         }
     }
     Ok(out)
@@ -414,7 +421,7 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
 const SHAPE_PARAMS: &str = "Phive/ShapeParam/";
 
 /// A primitive of kind `kind` as a [`Face`], when it sticks.
-fn face(kind: &Name, prim: &BymlMap) -> Option<Face> {
+fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
     let sticks = array(prim, field::MATERIAL_PRESETS.get())
         .any(|m| matches!(m, Byml::String(s) if s.as_str() == field::WALL_STICK_HOOKSHOT.get()));
     if !sticks {
@@ -434,15 +441,15 @@ fn face(kind: &Name, prim: &BymlMap) -> Option<Face> {
         })
     };
     let form = match kind {
-        k if k == field::BOX => Form::Box {
+        BOX => Form::Box {
             center: center()?,
             half: point(prim, field::HALF_EXTENTS.get())?,
         },
-        k if k == field::SPHERE => Form::Sphere {
+        k if k == field::SPHERE.get() => Form::Sphere {
             center: center()?,
             radius: radius()?,
         },
-        k if k == field::CAPSULE => round(false)?,
+        k if k == field::CAPSULE.get() => round(false)?,
         _ => round(true)?,
     };
     Some(Face {
