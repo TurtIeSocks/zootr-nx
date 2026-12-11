@@ -11,7 +11,7 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         (quiver, quiver),
         (larger, larger),
     ];
-    let seed = encode(0, &[line], &[], &[], &[], &[], None, &[], &[]);
+    let seed = encode(0, &[line], &[], &[], &[], &[], None, &[], &[], 8000);
     let name = |s: &str| {
         seed.windows(s.len() + 1)
             .position(|b| b.ends_with(&[0]) && b.starts_with(s.as_bytes()))

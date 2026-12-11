@@ -76,6 +76,9 @@ pub struct Header {
     /// The size of the Dream World's checks after the starts
     /// ([`crate::dream`]).
     pub dream: u32,
+    /// How close Link must walk to a pickup lying in the open for the
+    /// seen poll to mark it seen, in millimetres.
+    pub reach: u32,
 }
 
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -136,6 +139,9 @@ pub struct Table<'a> {
     pub starts: &'a [u8],
     /// The Dream World's checks, see [`crate::dream`].
     pub dream: &'a [u8],
+    /// How close Link must walk to a pickup lying in the open for the
+    /// seen poll to mark it seen, in millimetres.
+    pub reach: u32,
 }
 
 impl<'a> Table<'a> {
@@ -157,6 +163,7 @@ impl<'a> Table<'a> {
             look: Look::parse(look),
             starts,
             dream,
+            reach: header.reach,
         })
     }
 
@@ -475,6 +482,7 @@ pub fn encode(
     look: Option<&LookSpec>,
     starts: &[StartSpec],
     dream: &[DreamSpec],
+    reach: u32,
 ) -> Vec<u8> {
     let mut body = Vec::new();
     let marked = lines
@@ -528,7 +536,7 @@ pub fn encode(
     let words = [size, credits, slot, spots.len(), look, starts, dream]
         .map(|n| u32::try_from(n).expect("table under 4 GB"));
     let mut out = MAGIC.to_vec();
-    for v in [flags].into_iter().chain(words) {
+    for v in [flags].into_iter().chain(words).chain([reach]) {
         out.extend(v.to_le_bytes());
     }
     out.extend(body);
@@ -543,6 +551,8 @@ mod tests {
 
     const BAGS: &[(&str, &str)] = &[("Bag_S", "Bag_S"), ("Bag_M", "Bag_M"), ("Bag_L", "Bag_L")];
     const HOOK: &[(&str, &str)] = &[("Hook", "Hook"), ("Long", "Long")];
+    /// The seen reach the seed writes, in millimetres.
+    const REACH: u32 = 8000;
     /// Owned under another name.
     const GLOVES: &[(&str, &str)] = &[("Glove_S", "Arm_S"), ("Glove_G", "Arm_G")];
     /// Keyed: a rupee only its holders drop, then seeds once Link owns any
@@ -572,10 +582,12 @@ mod tests {
             Some(&look()),
             STARTS,
             DREAM,
+            REACH,
         );
         let header = Header::read(&bytes);
         assert_eq!(header.body(), bytes.len() - HEADER);
         assert_eq!(header.spots as usize, SPOTS.len());
+        assert_eq!(header.reach, REACH);
         f(Table::parse(&header, &bytes[HEADER..]).unwrap())
     }
 
@@ -627,6 +639,7 @@ mod tests {
     #[test]
     fn the_table_round_trips() {
         with_table(|t| {
+            assert_eq!(t.reach, REACH);
             let (_, gloves, _) = t.find(b"Glove_G").unwrap();
             let gloves: Vec<_> = gloves.collect();
             let level = |drop, pouch| Level { drop, pouch };
@@ -644,7 +657,7 @@ mod tests {
 
     #[test]
     fn a_pouch_name_the_same_as_its_drop_is_written_once() {
-        let size = |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[]).len();
+        let size = |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[], REACH).len();
         // Two levels each: the gloves' write both names (a length byte,
         // the name, a NUL), the hook's its name and a [`SAME`] byte.
         let named = |n: &str| n.len() + 2;
@@ -751,7 +764,7 @@ mod tests {
 
     #[test]
     fn a_wrong_magic_is_no_table() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[]);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH);
         bytes[0] = b'X';
         assert!(Table::parse(&Header::read(&bytes), &bytes[HEADER..]).is_none());
     }
@@ -771,7 +784,18 @@ mod tests {
     fn every_trap_freezes_without_an_entry_while_ice_traps_is_on() {
         let trap = format!("{}042", crate::traps::ITEM);
         let credit = |flags| {
-            let bytes = encode(flags, &[HOOK], &[], CREDITS, &[], &[], None, &[], &[]);
+            let bytes = encode(
+                flags,
+                &[HOOK],
+                &[],
+                CREDITS,
+                &[],
+                &[],
+                None,
+                &[],
+                &[],
+                REACH,
+            );
             let header = Header::read(&bytes);
             let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
             (t.credit(trap.as_bytes()), t.credit(b"Key_01"))
@@ -788,7 +812,7 @@ mod tests {
 
     #[test]
     fn a_zero_magic_is_nothing_ours_a_table_and_any_other_broken() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[]);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH);
         assert_eq!(Header::read(&bytes).found(), Found::Table);
         bytes[..4].copy_from_slice(&[0; 4]);
         assert_eq!(Header::read(&bytes).found(), Found::Nothing);
@@ -798,7 +822,18 @@ mod tests {
 
     #[test]
     fn a_table_cut_short_is_no_table() {
-        let bytes = encode(0, &[HOOK], &[], CREDITS, &[SLOT], SPOTS, None, &[], &[]);
+        let bytes = encode(
+            0,
+            &[HOOK],
+            &[],
+            CREDITS,
+            &[SLOT],
+            SPOTS,
+            None,
+            &[],
+            &[],
+            REACH,
+        );
         let header = Header::read(&bytes);
         let cut = &bytes[HEADER..bytes.len() - 1];
         assert!(Table::parse(&header, cut).is_none());
@@ -867,7 +902,7 @@ mod tests {
 
     #[test]
     fn a_table_without_a_slot_has_none() {
-        let bytes = encode(0, &[HOOK], &[], CREDITS, &[], &[], None, &[], &[]);
+        let bytes = encode(0, &[HOOK], &[], CREDITS, &[], &[], None, &[], &[], REACH);
         let header = Header::read(&bytes);
         assert!(
             Table::parse(&header, &bytes[HEADER..])

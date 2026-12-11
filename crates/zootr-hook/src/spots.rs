@@ -42,14 +42,6 @@ pub fn nearest(
     best.map(|(_, s)| s)
 }
 
-/// Whether the seen poll marks `spot`: a breakable — not a walk-up,
-/// which Link's reach marks — with a seen Bool of its own. Only the
-/// game's poll calls it; the host build keeps it to test.
-#[cfg_attr(not(target_os = "none"), allow(dead_code))]
-pub fn pollable(spot: &Spot) -> bool {
-    !spot.walk && spot.seen != 0
-}
-
 /// Where the spots' GameData hashes start, [`Spot::WORDS`] to a spot:
 /// murmur3 of `Rando_Spot`, so the hook needs no name hashing.
 pub const SPOT_KEY: u32 = 0xa5b7_e07e;
@@ -148,6 +140,14 @@ impl Spot {
             .map(|(a, s)| a - f32::from(s))
             .map(|d| d * d)
             .sum()
+    }
+
+    /// Whether Link, lying `at`, is within `reach` metres of this spot:
+    /// how the seen poll reveals a pickup walking up to it. Only the
+    /// game's poll calls it; the host build keeps it to test.
+    #[cfg_attr(not(target_os = "none"), allow(dead_code))]
+    pub fn within(&self, at: [f32; 3], reach: f32) -> bool {
+        self.distance2(at) <= reach * reach
     }
 }
 
@@ -421,17 +421,16 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_seen_poll_marks_breakables_with_a_seen_bool_and_nothing_else() {
-        let mut pot = spot(1, "Obj_FakePot", [10, 0, 10]);
-        pot.seen = 7;
-        assert!(pollable(&pot));
-        // A walk-up is marked by Link's reach, not by breaking.
-        let mut walk_up = pot;
-        walk_up.walk = true;
-        assert!(!pollable(&walk_up));
-        // A spot with no seen Bool — a fish, a Skulltula, a boulder's
-        // seat — is never polled.
-        pot.seen = 0;
-        assert!(!pollable(&pot));
+    fn a_walk_up_is_within_its_reach_and_no_further() {
+        // A pickup lying at 10, 0, 10 (whole metres, as the table
+        // writes it), and Link within 8 m of it.
+        let pickup = spot(1, "Obj_FakeGreen", [10, 0, 10]);
+        assert!(pickup.within([14.0, 0.0, 10.0], 8.0));
+        assert!(pickup.within([10.0, 6.0, 10.0], 8.0));
+        // Past the reach, in any direction.
+        assert!(!pickup.within([18.5, 0.0, 10.0], 8.0));
+        assert!(!pickup.within([10.0, 0.0, 18.1], 8.0));
+        // On the reach's edge counts as within.
+        assert!(pickup.within([18.0, 0.0, 10.0], 8.0));
     }
 }

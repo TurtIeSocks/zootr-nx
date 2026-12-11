@@ -3,23 +3,26 @@
 //! open — the check's `Rando_Seen` Bool is set before he collects it, so
 //! the tracker marks it seen.
 //!
-//! The poll walks the spot table at a slow clock: every breakable's
-//! break key is read, and each broken one whose Bool is still false is
-//! set. The key persists until the area reset, so a throttled poll still
-//! catches every break, a few frames late. A holder with no key (a
-//! regrowing shrub, an `AlwaysRespawn` pot) reads no key and is never
-//! marked: that gap is the spec's, settled before the build.
+//! The poll walks the spot table at a slow clock: a breakable's break
+//! key is read, and a pickup lying in the open is measured against
+//! Link's walk, each marked seen once its trigger fires and its Bool is
+//! still false. The break key persists until the area reset, so a
+//! throttled poll still catches every break, a few frames late. A holder
+//! with no key (a regrowing shrub, an `AlwaysRespawn` pot) reads no key
+//! and is never marked: that gap is the spec's, settled before the build.
 
 use super::{dev, key_entries};
-use crate::{Table, keys, spots::pollable};
+use crate::{Table, keys};
 
 /// Every half second of the game's tick, while he plays: walk the spot
-/// table, and mark seen every breakable whose break key reads broken and
-/// whose `Rando_Seen` Bool is still false.
+/// table, and mark seen every spot whose trigger has fired — a
+/// breakable's break key reads broken, a pickup lying in the open lies
+/// within the table's reach of Link — and whose `Rando_Seen` Bool is
+/// still false.
 ///
 /// # Safety
-/// Only the hooked function's entry calls this.
-pub(super) unsafe fn watch(main: usize, table: &Table) {
+/// Only the hooked function's entry calls this. `actor` is Link.
+pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
     let o = table.offsets;
     unsafe {
         if dev::playing(main, o) != Some(true) || table.spots == 0 {
@@ -46,18 +49,31 @@ pub(super) unsafe fn watch(main: usize, table: &Table) {
         let Some(entries) = key_entries(gd) else {
             return;
         };
+        // Where Link lies, and the reach a pickup lying in the open must
+        // be within of him, in metres as the table writes it.
+        let lies = *((actor + dev::POSITION) as *const [f32; 3]);
+        let reach = table.reach as f32 / 1000.0;
         for i in 0..table.spots {
             let Some(spot) = dev::spot(main, o, gd, i) else {
                 return;
             };
-            if pollable(&spot) {
-                let broken = keys::value(entries, spot.placed).is_some_and(|v| v != 0);
-                // Set only a Bool that exists and is still false: a
-                // missing one never gets set, as the flag's take never
-                // sets one.
-                if broken && dev::get_bool(main, o, gd, spot.seen) == Some(false) {
-                    dev::set_bool(main, o, gd, spot.seen, true);
-                }
+            // A spot with no seen Bool of its own — a fish, a Skulltula,
+            // a boulder's seat — is never marked.
+            if spot.seen == 0 {
+                continue;
+            }
+            // A pickup lying in the open is revealed by Link walking
+            // within its reach; a breakable, by its break key reading
+            // broken.
+            let revealed = if spot.walk {
+                spot.within(lies, reach)
+            } else {
+                keys::value(entries, spot.placed).is_some_and(|v| v != 0)
+            };
+            // Set only a Bool that exists and is still false: a missing
+            // one never gets set, as the flag's take never sets one.
+            if revealed && dev::get_bool(main, o, gd, spot.seen) == Some(false) {
+                dev::set_bool(main, o, gd, spot.seen, true);
             }
         }
     }
