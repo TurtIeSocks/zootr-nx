@@ -3,6 +3,52 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.34.0] - 2026-12-11
+
+### Added
+
+- The play server plays the Mac game too
+- A start names the game it waits for
+- Reach a game with no socket, as the Mac's
+- The logic parser crate
+- The check panel shows the way to a flag the check waits on
+- The summed-up card shows every set the search kept
+- The bean seller names the item his check sells
+- A shuffled start rolls only where Link can leave
+- Add the 3F Deku Without Range trick
+
+### Fixed
+
+- The potion shop shows the item its quest hands over
+- The potion gift shows like a shop shelf item
+- Spin the potion gift about up, not about the bottle's turn
+- The LH Grotto's candlesticks need a fire source, not sticks
+- The Goron City spinning pot needs fire or a lullaby-lit stick
+- The schema keeps an era to child or adult
+- Only the bomb flower breaks the rock before Dodongo's Cavern
+- A soil's bug flag is set at the soil, not the map's root
+- A bean's ride reads as planting it, not its soil's word
+- The Colossus bean checks take derive's rules
+- Restore styling to split button
+- Hold a bagless Deku stick or nut buy when the bags are shuffled
+- The carpet merchant's check sells once across map loads
+- The bean seller's check stays ticked after a map load
+- Measure a hookshot to the face its tip sticks in
+- Read a box primitive by its own word, and pin a plain target
+- Shadow Temple's Before Boat pots by the Hookshot
+- Only the Longshot reaches the crater's pocket under the Fire Temple's doorstep
+- The pocket's Longshot link cites the Hookshot's measured reach
+- Settle Gerudo Training Ground's Pierre bypass
+- Only the Hookshot to Pierre reaches the crater's Scarecrow platforms
+- A pop out's bug report names the build
+- Pin the Market Lost Dog where Link hands Richard back
+- The hammer kills a Skullwalltula from 10 m
+- Deku Tree basement waits on the lobby's web
+- Bump the AP contract to 4 for the 3F Deku trick
+- The ranch ends at its polytopes, not the boxes round them
+- Link is in an area while his body touches its volume
+- Move each polytope by its offset in its shape file
+
 ## [0.33.0] - 2026-12-10
 
 ### Added
