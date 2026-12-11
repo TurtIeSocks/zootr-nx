@@ -131,7 +131,7 @@ hash = 11485802066891699092
 name = "LH Adult Fishing"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
+needs = "wallet and ((beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans)"
 
 # The owner's hat, snagged with the rented rod and handed back: the adult
 # pond, as fishing as an adult.
@@ -140,7 +140,7 @@ hash = 7260098176190407628
 name = "LH Fisherman's Hat"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "wallet and ((beat:morpha and swim) or scarecrow or magic-beans)"
+needs = "wallet and ((beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans)"
 
 # Talon's cucco game, in the ranch the game counts as Hyrule Field. He
 # runs it only once the cucco has woken him in the castle courtyard, or
@@ -359,7 +359,7 @@ hash = 7322812891640492164
 name = "LH Adult Pond Bass 1"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -367,7 +367,7 @@ hash = 4828873808826516569
 name = "LH Adult Pond Bass 2"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -375,7 +375,7 @@ hash = 6258218002288995029
 name = "LH Adult Pond Bass 3"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -383,7 +383,7 @@ hash = 15640998978875021947
 name = "LH Adult Pond Bass 4"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -391,7 +391,7 @@ hash = 9940421576974296309
 name = "LH Adult Pond Bass 5"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -399,7 +399,7 @@ hash = 3834540611676829817
 name = "LH Adult Pond Bass 6"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -407,7 +407,7 @@ hash = 6299671825422494898
 name = "LH Adult Pond Bass 7"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -415,7 +415,7 @@ hash = 555236794414539850
 name = "LH Adult Pond Bass 8"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -423,7 +423,7 @@ hash = 1717013273825676477
 name = "LH Adult Pond Bass 9"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -431,7 +431,7 @@ hash = 11176787457915583761
 name = "LH Adult Pond Bass 10"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -439,7 +439,7 @@ hash = 14729183375041251990
 name = "LH Adult Pond Bass 11"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -447,7 +447,7 @@ hash = 2463833198194348899
 name = "LH Adult Pond Bass 12"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -455,7 +455,7 @@ hash = 14784622666302151020
 name = "LH Adult Pond Bass 13"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -463,7 +463,7 @@ hash = 6766654778942866179
 name = "LH Adult Pond Bass 14"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -471,7 +471,7 @@ hash = 14019267051586583676
 name = "LH Adult Pond Bass 15"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -479,7 +479,7 @@ hash = 14104869542520685225
 name = "LH Adult Pond Bass 16"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -487,7 +487,7 @@ hash = 16923428983238068819
 name = "LH Adult Pond Bass 17"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -495,7 +495,7 @@ hash = 4864092691823942823
 name = "LH Adult Pond Bass 18"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 [[check]]
@@ -503,7 +503,7 @@ hash = 3860756709800260690
 name = "LH Adult Pond Loach"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(beat:morpha and swim) or scarecrow or magic-beans"
+needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
 setting = "fishsanity"
 
 # Checks a magic bean's ride reaches, with any other way up. A bean

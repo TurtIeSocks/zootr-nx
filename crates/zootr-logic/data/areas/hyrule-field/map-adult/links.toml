@@ -48,7 +48,7 @@ evidence = [
 [[link]]
 from = "-171.7,137.76,416.3"
 to = "-167.01172,141.8457,425.28125"
-needs = "scarecrow"
+needs = "hookshot and scarecrows-song"
 via = "hookshot"
 why = "the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
 guess = true

@@ -158,7 +158,6 @@ fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
 fn word(word: &str) -> Option<Cause> {
     let head = word.split_once(':').map_or(word, |(h, _)| h);
     Some(match head {
-        "scarecrow" => Cause::Songs,
         w if crate::known::melody::WORDS.contains(&w) => Cause::Songs,
         "boomerang" | "slingshot" | "bow" | "shoot" | "projectile" | "defeat" | "melee"
         | "flare-dancer" | "stun-scrub" | "beat-deku-scrub" | "knock-down" => Cause::Enemies,
@@ -169,7 +168,7 @@ fn word(word: &str) -> Option<Cause> {
             Cause::Hazards
         }
         "push" | "smash" | "explosives" | "hammer" | "bombs" | "bombchus" | "lift"
-        | "silver-gauntlets" | "gold-gauntlets" | "goron-bracelet" | "bomb-flower" => Cause::Blocks,
+        | "silver-gauntlets" | "gold-gauntlets" | "goron-bracelet" => Cause::Blocks,
         "pass-gerudo-guards" | "event" | "beat" | "kakariko-gate-open" | "trials-cleared"
         | "courtyard" | "fortress-side" | "mask-shop" => Cause::Events,
         "jump" | "swim" | "dive" | "silver-scale" | "crater-gap" | "valley-crossing" | "child"

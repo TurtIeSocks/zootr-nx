@@ -33,7 +33,7 @@ evidence = [
 [[check]]
 hash = 17234756865109480535
 name = "Shadow Temple B4 Before Boat Pot 1"
-needs = "longshot and scarecrow"
+needs = "longshot and scarecrows-song"
 why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh"
 evidence = [
     "derive's own note: no way there from where Link enters the room; the ledge (part 280, y 51.1) has no edge from the dock (part 63, y 46.05)",
@@ -44,7 +44,7 @@ evidence = [
 [[check]]
 hash = 17044246235202554271
 name = "Shadow Temple B4 Before Boat Pot 2"
-needs = "longshot and scarecrow"
+needs = "longshot and scarecrows-song"
 why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh"
 evidence = [
     "derive's own note: no way there from where Link enters the room; the ledge (part 280, y 51.1) has no edge from the dock (part 63, y 46.05)",
@@ -55,7 +55,7 @@ evidence = [
 [[check]]
 hash = 3535930098895909483
 name = "Shadow Temple B4 After Boat Upper Pot 1"
-needs = "zeldas-lullaby and push and longshot and scarecrow"
+needs = "zeldas-lullaby and push and longshot and scarecrows-song"
 why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
@@ -66,7 +66,7 @@ evidence = [
 [[check]]
 hash = 645964684709624210
 name = "Shadow Temple B4 After Boat Upper Pot 2"
-needs = "zeldas-lullaby and push and longshot and scarecrow"
+needs = "zeldas-lullaby and push and longshot and scarecrows-song"
 why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
@@ -77,7 +77,7 @@ evidence = [
 [[check]]
 hash = 8781054380795091131
 name = "Shadow Temple B4 After Boat Upper Pot 3"
-needs = "zeldas-lullaby and push and longshot and scarecrow"
+needs = "zeldas-lullaby and push and longshot and scarecrows-song"
 why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
@@ -88,7 +88,7 @@ evidence = [
 [[check]]
 hash = 3756369741882798824
 name = "Shadow Temple B4 After Boat Upper Pot 4"
-needs = "zeldas-lullaby and push and longshot and scarecrow"
+needs = "zeldas-lullaby and push and longshot and scarecrows-song"
 why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 evidence = [
     "derive's own note: no way there from where Link enters the room",
@@ -99,7 +99,7 @@ evidence = [
 [[check]]
 hash = 8823884712433934372
 name = "Shadow Temple B4 GS Near Ship"
-needs = "scarecrow"
+needs = "hookshot and scarecrows-song"
 why = "from the ledge up the ladder, the Scarecrow's Song calls Pierre and the Hookshot reaches the skulltula from there; a barred wall in front of it stops the Boomerang"
 evidence = [
     "played by the maintainer, 2026-12-05: the Hookshot reaches it once the Scarecrow's Song is played; the Boomerang can't pass the bars in front of it",

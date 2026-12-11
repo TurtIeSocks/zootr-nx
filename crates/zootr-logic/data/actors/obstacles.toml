@@ -40,7 +40,7 @@ evidence = [
 [[kind]]
 hash = 0x4f666d04
 name = "Dodongo Cave Broken Stair A 01"
-needs = "bomb-flower or dins-fire"
+needs = "explosives or dins-fire"
 sets = "opens"
 why = "the broken stair between the stair room's floors, lowered by setting off the bomb flowers along it"
 evidence = [

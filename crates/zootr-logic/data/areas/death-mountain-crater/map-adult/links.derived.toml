@@ -148,17 +148,17 @@ guess = true
 [[link]]
 from = "b"
 to = "f"
-needs = "(hookshot) and (scarecrow)"
+needs = "(hookshot) and (scarecrows-song)"
 via = "hookshot"
-why = "hookshot to target 15425945561112497174 from 7.7 to 9.9 m, within its reach (10 m); Scarecrow Marker B 00 15425945561112497174: scarecrow; on terrain floor no live run has walked"
+why = "hookshot to target 15425945561112497174 from 7.7 to 9.9 m, within its reach (10 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
 from = "b"
 to = "f"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 15425945561112497174 from 10.1 to 18.9 m, within its reach (20 m); Scarecrow Marker B 00 15425945561112497174: scarecrow; on terrain floor no live run has walked"
+why = "longshot to target 15425945561112497174 from 10.1 to 18.9 m, within its reach (20 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -384,17 +384,17 @@ guess = true
 [[link]]
 from = "f"
 to = "e"
-needs = "(hookshot) and (scarecrow)"
+needs = "(hookshot) and (scarecrows-song)"
 via = "hookshot"
-why = "hookshot to target 4903461719124624000 from 9.6 to 9.9 m, within its reach (10 m); Scarecrow Marker B 00 4903461719124624000: scarecrow"
+why = "hookshot to target 4903461719124624000 from 9.6 to 9.9 m, within its reach (10 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song"
 guess = true
 
 [[link]]
 from = "f"
 to = "e"
-needs = "(longshot) and (scarecrow)"
+needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 4903461719124624000 from 10.3 to 14.0 m, within its reach (20 m); Scarecrow Marker B 00 4903461719124624000: scarecrow"
+why = "longshot to target 4903461719124624000 from 10.3 to 14.0 m, within its reach (20 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song"
 guess = true
 
 [[link]]

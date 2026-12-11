@@ -317,7 +317,7 @@ guess = true
 [[kind]]
 hash = 0xf6935f89
 name = "Scarecrow Marker B 00"
-needs = "scarecrow"
+needs = "scarecrows-song"
 sets = "target:hookshot"
 why = "its name; its pack says nothing; name `ScarecrowMarker`: target:hookshot"
 guess = true

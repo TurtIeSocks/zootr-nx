@@ -14,8 +14,7 @@ use ounce_formats::Romfs;
 
 /// Words that only shorten the rule files. The app reads each as its rule,
 /// so a card names the items: `smash` reads `Explosives or Megaton Hammer`.
-const SHORTHAND: [&str; 7] = [
-    "bomb-flower",
+const SHORTHAND: [&str; 6] = [
     "dive",
     "fetch",
     "projectile",

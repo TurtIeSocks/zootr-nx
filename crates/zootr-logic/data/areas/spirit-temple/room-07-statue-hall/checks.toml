@@ -3,7 +3,7 @@
 [[check]]
 hash = 5086449036385341804
 name = "Spirit Temple 3F GS Lobby"
-needs = "longshot or scarecrow"
+needs = "longshot or (hookshot and scarecrows-song)"
 why = "the Skulltula clings 12 m up, past the Hookshot's 10 m from the floor: the Longshot takes it from there; the adult's route in the guides calls Pierre with the Scarecrow's Song from the statue's west hand and hooks onto its ledge; the child's floors lie too far under it for the Boomerang"
 guess = true
 evidence = [
