@@ -297,6 +297,7 @@ minutes = 10
         let text = match name {
             "fake-other" => other,
             "fake-other-bad" => other.replace("seed = 7", "seed = 7\nfake-unknown = 1"),
+            "fake-on" => format!("on = \"FakeGame\"\n{text}"),
             _ => text.to_owned(),
         };
         let start = Start {
@@ -312,6 +313,7 @@ minutes = 10
         Ok(Checked {
             name: start.name.clone(),
             build: start.build.clone(),
+            on: start.on.clone(),
             note: start.note.clone(),
             seed: options.seed,
             settings,
