@@ -22,7 +22,7 @@ from = "13.3,107.7,-17.1"
 to = "-0.6,107.87,-20.0"
 needs = "longshot"
 via = "longshot"
-why = "facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 10 m; derive's line to it runs under the pocket's lip, so it sees none"
+why = "facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 11.4 m; derive's line to it runs under the pocket's lip, so it sees none"
 evidence = [
     "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot; from 10.2, 110.7, -8.0 facing northeast Link hookshots to the ledge, then from 13.3, 107.7, -17.1 facing northwest longshots into the pocket; walking off the doorstep doesn't reach them",
     "logic explain: 10.2, 110.7, -8.0 and 13.3, 107.7, -17.1 both stand in the crater floor's part (b); the pocket's floor at -0.6, 107.9, -20.0 is a part of its own, 4.5 m under the doorstep",

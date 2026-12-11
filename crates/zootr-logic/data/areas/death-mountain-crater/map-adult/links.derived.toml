@@ -187,7 +187,7 @@ from = "b"
 to = "p"
 needs = "longshot"
 via = "longshot"
-why = "confirmed: facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 10 m; derive's line to it runs under the pocket's lip, so it sees none"
+why = "confirmed: facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 11.4 m; derive's line to it runs under the pocket's lip, so it sees none"
 
 [[link]]
 from = "b"
