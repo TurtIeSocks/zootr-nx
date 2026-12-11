@@ -20,7 +20,7 @@ use zootr_live::nav::scene::Entry;
 use zootr_live::nav::touched::{self, Touched, Way};
 use zootr_live::nav::went::{Done, Reason, Went};
 use zootr_live::nav::{Level, shove};
-use zootr_live::play::Native;
+use zootr_live::play::Input;
 use zootr_live::target::Target;
 
 use super::{Server, Tool, argued, first, graced, targeted, told};
@@ -194,11 +194,14 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     let to = To::Target(Target::from(hash));
     let warp = || arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[]);
     let mut turn = None;
-    let using = |drive: &mut Drive<'_, Dev, Native>, _: &Graph, _: &Placement, under: bool| {
+    let using = |drive: &mut Drive<'_, Dev, Box<dyn Input + Send>>,
+                 _: &Graph,
+                 _: &Placement,
+                 under: bool| {
         let input = &mut *drive.input;
         let target = Target::from(hash);
         if !under {
-            let opened = |input: &mut Native| {
+            let opened = |input: &mut Box<dyn Input + Send>| {
                 turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
                 Ok(())
             };
@@ -268,7 +271,7 @@ fn used(game: Reached, runner: &Runner, target: Target) -> anyhow::Result<Said> 
         deadline,
     } = game;
     let mut turn = None;
-    let opened = |input: &mut Native| {
+    let opened = |input: &mut Box<dyn Input + Send>| {
         turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
         Ok(())
     };

@@ -169,6 +169,23 @@ impl Input for Mac {
         })
     }
 
+    /// The app's lowest process: the host, which starts the game and
+    /// outlives it.
+    fn process(&self) -> Result<Option<u32>> {
+        let pids = live::pids(&self.app)?;
+        Ok(pids.iter().min().and_then(|&p| u32::try_from(p).ok()))
+    }
+
+    /// [`Input::quit`], only while `process` still serves the app: a game
+    /// of the app launched since, by someone else, is left alone.
+    fn quit_known(&mut self, process: u32) -> Result<Closed> {
+        let serves = (live::pids(&self.app)?.iter()).any(|&p| u32::try_from(p) == Ok(process));
+        match serves {
+            true => self.quit(),
+            false => Ok(Closed::Already),
+        }
+    }
+
     fn keys(&self) -> Result<()> {
         self.control().map(drop)
     }
@@ -311,6 +328,39 @@ mod tests {
                 shot.display()
             )
         );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_game_that_isnt_running_has_no_process() {
+        let mac = Mac::new("/FakeApp.app".into(), vec![], vec![], None);
+        assert_eq!(mac.process().unwrap(), None);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_quit_of_a_process_gone_leaves_a_new_game_of_the_app_alone() {
+        let mut kid = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+        let mut mac = Mac::new("/bin/sleep".into(), vec![], vec![], None);
+        // A process of the run's game that serves no more, the app running again.
+        let gone = u32::MAX;
+        let closed = mac.quit_known(gone);
+        let alive = kid.try_wait().unwrap().is_none();
+        kid.kill().unwrap();
+        kid.wait().unwrap();
+        assert_eq!(closed.unwrap(), Closed::Already);
+        assert!(alive, "the other game was ended");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_running_app_is_its_process() {
+        let mut kid = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+        let mac = Mac::new("/bin/sleep".into(), vec![], vec![], None);
+        let found = mac.process();
+        kid.kill().unwrap();
+        kid.wait().unwrap();
+        assert!(found.unwrap().is_some());
     }
 
     #[test]
