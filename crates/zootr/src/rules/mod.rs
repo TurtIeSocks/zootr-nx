@@ -35,11 +35,11 @@ pub use set::{Edit, Way, set, set_way};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
-pub use lang::{Expr, Have, Need, flag_hash, parse, texts};
+pub use lang::{Have, Need, texts};
 pub use words::{Term, Words};
+pub use zootr_logic::files::ALWAYS;
+pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
-/// The need that costs nothing, as the language parses and prints it.
-pub const ALWAYS: &str = "always";
 /// The ability word for any attack Link has (`player/abilities.toml`).
 pub const HIT: &str = "damage";
 
@@ -117,7 +117,7 @@ impl Book {
     /// What the flag a shopkeeper stands on needs, resolved. Every such
     /// flag needs a rule: the game's own is out of logic's reach.
     pub fn keeper(&self, flag: &str, ctx: &Ctx) -> Result<Need> {
-        let rule = (lang::flag_hash(flag).and_then(|h| self.keepers.get(&h)))
+        let rule = (flag_hash(flag).and_then(|h| self.keepers.get(&h)))
             .with_context(|| format!("a shopkeeper stands on {flag} but it has no keeper rule"))?;
         self.need(rule, ctx)
     }

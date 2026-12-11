@@ -28,6 +28,7 @@ specta = { workspace = true, optional = true }
 # For the `fixture` helpers that hand out a scratch folder
 scratch = { workspace = true, optional = true }
 zootr-hook.workspace = true
+zootr-logic.workspace = true
 zstd.workspace = true
 archipelago_rs = { version = "3.0.1", default-features = false, features = ["rustls"] }
 rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs", "std"] }

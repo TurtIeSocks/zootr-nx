@@ -1,267 +1,29 @@
 //! The rule files: which there are, what each may hold, and loading them
-//! into a [`Book`], checked once.
+//! into a [`Book`], checked once. The files read into plain values in
+//! `zootr-logic`; this resolves them into the book.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use schemars::JsonSchema;
-use serde::Deserialize;
 
 use toml::Spanned;
 
-use super::data::{self, Lines, Origin, debug_but_origin};
+use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
 use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
 use crate::settings;
 use crate::world::Era;
+
+pub use zootr_logic::files::{
+    ExitRule, PlaceRule, RegionRule, RideRule, RuleFile, SourceRule, always,
+};
 
 pub(crate) const ABILITIES: &str = "player/abilities.toml";
 
 /// The hand rule files at the data root: the ability words alone. Every
 /// other hand rule is in a place's files under `areas/` ([`halves`]).
 pub(super) const HAND: &[&str] = &[ABILITIES];
-
-/// Any rule file but `abilities.toml`.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RuleFile {
-    #[serde(default)]
-    #[schemars(with = "Vec<CheckRule>")]
-    check: Vec<Spanned<CheckRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<ExitRule>")]
-    exit: Vec<Spanned<ExitRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<SourceRule>")]
-    source: Vec<Spanned<SourceRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<PlaceRule>")]
-    alternative: Vec<Spanned<PlaceRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<PlaceRule>")]
-    inside: Vec<Spanned<PlaceRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<KeeperRule>")]
-    keeper: Vec<Spanned<KeeperRule>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<RawRegion>")]
-    region: Vec<Spanned<RawRegion>>,
-    #[serde(default)]
-    #[schemars(with = "Vec<RideRule>")]
-    ride: Vec<Spanned<RideRule>>,
-}
-
-/// What a shopkeeper there only by a flag needs, by the flag's GameData
-/// hash, in his place's `flags.toml`: logic can't read the game's flag, so
-/// his shelf's checks ask this instead. A keeper's flag with no rule fails
-/// the world's build.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct KeeperRule {
-    flag: String,
-    needs: String,
-}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct CheckRule {
-    hash: u64,
-    /// Its name for players, written once (`check_names`).
-    #[serde(default)]
-    name: String,
-    /// None in an entry that only names the check, or says why it's
-    /// impossible or a gap, which leaves its rule to the room layer or
-    /// another entry.
-    needs: Option<String>,
-    /// Where a check with no placement is, like a gift, or one whose
-    /// placement isn't where Link gets it.
-    place: Option<String>,
-    era: Option<Era>,
-    /// The region of its map it stands in, past the map's own.
-    region: Option<String>,
-    /// The setting that deals the check, so it may not be dealt.
-    setting: Option<String>,
-    /// Why a quest step gate the rule names no word for is always met
-    /// by the time Link reaches it (`zootr logic quest-gates`).
-    #[serde(rename = "quest-gate-ok")]
-    quest_gate_ok: Option<String>,
-    /// Why no age can ever get it, read by `impossible`.
-    impossible: Option<String>,
-    /// What logic lacks to reach it, read by `impossible`'s test.
-    gap: Option<String>,
-}
-
-/// What an exit between two maps needs, in the `links.toml` of the place
-/// it leads to. The game's exits are area sensors that need nothing, so
-/// each rule is an NPC, a door or a hazard on the way, written from the
-/// original game and on the playtest list. A rule covers the exit in every
-/// era it exists in. One the game's data doesn't have, like a boss door,
-/// says it's `added`. A `from` that names a folder above a place's leaves
-/// (`kakariko-village/map-adult`) leaves every map below it.
-#[derive(Clone, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct ExitRule {
-    pub from: String,
-    pub to: String,
-    #[serde(default)]
-    pub added: bool,
-    pub needs: String,
-    /// Why a quest step gate the rule names no word for is always met
-    /// by the time Link reaches it (`zootr logic quest-gates`).
-    #[serde(rename = "quest-gate-ok")]
-    pub quest_gate_ok: Option<String>,
-    #[serde(skip, default = "always")]
-    pub expr: Expr,
-    #[serde(skip)]
-    pub origin: Origin,
-}
-
-debug_but_origin!(ExitRule {
-    from,
-    to,
-    added,
-    needs,
-    quest_gate_ok,
-    expr
-});
-
-/// A way between two maps that no exit in the game's data takes, like an
-/// owl's flight: from a map, or a region of it, to one of another map's
-/// arrival points.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RideRule {
-    pub from: String,
-    /// The region of `from`'s map it leaves from, past the map's own.
-    pub region: Option<String>,
-    /// The arrival point of `from`'s map whose floor it leaves from, for a
-    /// map that's live: a bed beside the spot Link wakes on.
-    #[serde(default)]
-    pub leaves: Option<String>,
-    pub to: String,
-    /// The start position it lands on, spelled as a region's arrivals are.
-    pub lands: String,
-    pub needs: String,
-    #[serde(skip, default = "always")]
-    pub expr: Expr,
-    #[serde(skip)]
-    pub origin: Origin,
-}
-
-debug_but_origin!(RideRule {
-    from,
-    region,
-    leaves,
-    to,
-    lands,
-    needs,
-    expr
-});
-
-/// A rule about one place: what makes the game load its `_Alternative`
-/// copy (the game's own gate is a flag logic can't evaluate), or what a
-/// dungeon needs inside.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct PlaceRule {
-    pub place: String,
-    pub needs: String,
-    #[serde(skip, default = "always")]
-    pub expr: Expr,
-    #[serde(skip)]
-    pub origin: Origin,
-}
-
-debug_but_origin!(PlaceRule { place, needs, expr });
-
-/// A part of an overworld map an obstacle cuts off from another of its
-/// arrival points (total entrance shuffle spec, "Overworld regions"). The
-/// rest of the map is its own region, named after the map: a `[[region]]`
-/// with the map's name gives it links, and it lands every arrival no other
-/// region claims.
-pub struct RegionRule {
-    pub name: String,
-    /// The map's place word without its era, like `gerudo-valley`: the
-    /// region is in each era's copy of it.
-    pub map: String,
-    /// The start positions that land here, spelled in kebab case like
-    /// `gerudo-valley-from-gerudo-fortress`. An exit placed beside one
-    /// leaves from here too: the data names each arrival after the exit
-    /// beside it.
-    pub arrivals: Vec<String>,
-    pub link: Vec<RegionLink>,
-    pub origin: Origin,
-}
-
-debug_but_origin!(RegionRule {
-    name,
-    map,
-    arrivals,
-    link
-});
-
-/// A `[[region]]` as written, its links spanned.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct RawRegion {
-    name: String,
-    map: String,
-    #[serde(default)]
-    arrivals: Vec<String>,
-    #[serde(default)]
-    #[schemars(with = "Vec<RegionLink>")]
-    link: Vec<Spanned<RegionLink>>,
-}
-
-/// A way from a region to another of its map's, or to the map's own.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RegionLink {
-    pub to: String,
-    pub needs: String,
-    #[serde(skip, default = "always")]
-    pub expr: Expr,
-    #[serde(skip)]
-    pub origin: Origin,
-}
-
-debug_but_origin!(RegionLink { to, needs, expr });
-
-/// Where Link gets an item that isn't shuffled yet, so logic knows, in
-/// its place's `flags.toml`. An entry goes the day its source joins the
-/// pool. Rules follow the original game and are on the playtest list.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct SourceRule {
-    pub name: String,
-    pub place: String,
-    pub era: Era,
-    /// The region of its map it stands in, past the map's own.
-    pub region: Option<String>,
-    /// An `item:`, `beat:` or `event:` word, or a `flag:#1a2b3c4d` a place
-    /// with no room files sets (Lake Hylia's soil).
-    pub item: String,
-    /// Whether `item` is a flag, which the source sets.
-    #[serde(skip)]
-    pub flag: bool,
-    needs: String,
-    #[serde(skip, default = "always")]
-    pub expr: Expr,
-    #[serde(skip)]
-    pub origin: Origin,
-}
-
-debug_but_origin!(SourceRule {
-    name,
-    place,
-    era,
-    region,
-    item,
-    flag,
-    needs,
-    expr
-});
 
 /// What a source gives as logic names it: a flag as its `#1a2b3c4d`, as a
 /// room's `[[flag]]` gives it, else the game's id for the word.
@@ -277,10 +39,6 @@ fn source_word(word: &str) -> Result<String> {
         }
         None => vocab::id(word),
     }
-}
-
-pub(super) fn always() -> Expr {
-    Expr::Word(super::ALWAYS.into())
 }
 
 /// The settings the rule files read, by id: `setting:bombchus=free` reads
@@ -506,10 +264,18 @@ impl Book {
                 continue;
             };
             let place = match (rule.place, rule.era) {
-                (Some(place), Some(era)) => Some((
-                    vocab::node(&place).with_context(|| origin.to_string())?,
-                    era,
-                )),
+                (Some(place), Some(era)) => {
+                    let age = Era::of(&era).with_context(|| {
+                        format!(
+                            "{origin}: check {}'s era `{era}` is neither child nor adult",
+                            rule.hash
+                        )
+                    })?;
+                    Some((
+                        vocab::node(&place).with_context(|| origin.to_string())?,
+                        age,
+                    ))
+                }
                 (None, None) => None,
                 _ => bail!(
                     "{origin}: check {} needs both a place and an era, or neither",

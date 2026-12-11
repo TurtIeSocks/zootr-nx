@@ -54,13 +54,6 @@
       ],
       "type": "object"
     },
-    "Era": {
-      "enum": [
-        "child",
-        "adult"
-      ],
-      "type": "string"
-    },
     "Flag": {
       "additionalProperties": false,
       "description": "A GameData flag Link sets once he reaches the room and meets `needs`.",
@@ -212,7 +205,12 @@
       "description": "Where Link gets an item that isn't shuffled yet, so logic knows, in\nits place's `flags.toml`. An entry goes the day its source joins the\npool. Rules follow the original game and are on the playtest list.",
       "properties": {
         "era": {
-          "$ref": "#/definitions/Era"
+          "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+          "enum": [
+            "child",
+            "adult"
+          ],
+          "type": "string"
         },
         "item": {
           "$ref": "#/definitions/item",

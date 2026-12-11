@@ -387,7 +387,8 @@ impl Build<'_> {
                 Some(region) => self.in_region(&s.place, region)?,
                 None => s.place.clone(),
             };
-            let places = (self.pinned(&s.place, s.era).into_iter())
+            let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
+            let places = (self.pinned(&s.place, age).into_iter())
                 .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
             sources.push(Source {

@@ -185,9 +185,8 @@ mod tests {
     use super::{EXIT_GIVERS, Implied, audit, implies, promised};
     use crate::flagmap::{Gate, Graph};
     use crate::known::scene;
-    use crate::rules::lang::parse;
     use crate::rules::vocab::{self, EVENTS, IMPLIES};
-    use crate::rules::{Book, Expr};
+    use crate::rules::{Book, Expr, parse};
 
     /// The moat's two gifts and the Closed Door of Time: their gates, and
     /// what the rules named before #298.

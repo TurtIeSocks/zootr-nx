@@ -66,13 +66,14 @@
       "additionalProperties": false,
       "properties": {
         "era": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/Era"
-            },
-            {
-              "type": "null"
-            }
+          "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+          "enum": [
+            "child",
+            "adult"
+          ],
+          "type": [
+            "string",
+            "null"
           ]
         },
         "gap": {
@@ -131,13 +132,6 @@
         "hash"
       ],
       "type": "object"
-    },
-    "Era": {
-      "enum": [
-        "child",
-        "adult"
-      ],
-      "type": "string"
     },
     "check": {
       "enum": [
@@ -4652,13 +4646,14 @@
         },
         "properties": {
           "era": {
-            "anyOf": [
-              {
-                "$ref": "#/definitions/Era"
-              },
-              {
-                "type": "null"
-              }
+            "description": "Its age's map, `child` or `adult`; the library reads it into its age.",
+            "enum": [
+              "child",
+              "adult"
+            ],
+            "type": [
+              "string",
+              "null"
             ]
           },
           "evidence": {
