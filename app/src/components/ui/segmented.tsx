@@ -1,4 +1,4 @@
-import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import { Button } from "./button";
 import { ButtonGroup } from "./button-group";
 
@@ -34,7 +34,7 @@ export function Segmented<T extends BaseOption>({
   ...props
 }: Props<T>) {
   return (
-    <ButtonGroup {...props} orientation={vertical ? 'vertical' : 'horizontal'}>
+    <ButtonGroup {...props} orientation={vertical ? "vertical" : "horizontal"}>
       {options.map((o) => (
         <Button
           key={`${o.id}`}
