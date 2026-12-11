@@ -28,3 +28,26 @@ evidence = [
     "logic explain: 10.2, 110.7, -8.0 and 13.3, 107.7, -17.1 both stand in the crater floor's part (b); the pocket's floor at -0.6, 107.9, -20.0 is a part of its own, 4.5 m under the doorstep",
     "playtest 2026-12-02 (a slot) recorded a walk off the doorstep into the pocket, but took the rupees with dev collect, not by touch: the maintainer's play overrules it",
 ]
+
+# The Scarecrow's two platforms over the lava (Pierre at 29.2, 110.7, -5.8
+# and at 20.7, 115.8, 12.7): only the Hookshot to Pierre reaches them.
+# Derive's jump and float onto the first from the crater floor miss.
+[[link]]
+from = "b"
+from-at = "4.1,111.84,-11.4"
+to = "f"
+to-at = "29.210938,110.80859,-4.7890625"
+needs = "never"
+via = "jump"
+why = "the first Scarecrow's platform is past a running jump from the crater floor"
+evidence = ["playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots"]
+
+[[link]]
+from = "b"
+from-at = "4.1,111.84,-11.4"
+to = "f"
+to-at = "29.210938,110.80859,-4.7890625"
+needs = "never"
+via = "hover"
+why = "the first Scarecrow's platform is past the Hover Boots' float from the crater floor"
+evidence = ["playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots"]
