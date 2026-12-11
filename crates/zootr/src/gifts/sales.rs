@@ -15,6 +15,10 @@ pub(super) const MEDIGORON_SALE: Call = call(
 /// The bean seller, whose first sale is a check.
 pub(super) const BEAN_SELLER: &Name = actor::NPC_HYLIA_047_CHILD;
 
+/// The Bool his sale sets, for the tracker: the game's own, set by the
+/// shop, is unsaved and clears on the next map load (#1432).
+pub(super) const BEAN_SELLER_SOLD: &str = "Randomizer_BeanSeller";
+
 /// The carpet merchant in the Haunted Wasteland, whose first sale is a
 /// check.
 pub(super) const CARPET_MERCHANT: &Name = actor::NPC_HYLIA_044_ADULT;
@@ -247,8 +251,9 @@ pub(super) fn cases_mut(flow: &mut Flowchart, at: u16) -> &mut [(u32, u16)] {
 }
 
 /// The bean seller's one hand-over gives what the sale it's in names, which
-/// is a bean in every call but the first sale's. That sale, his check, sells
-/// all he has: his count of beans sold goes straight to sold out.
+/// is a bean in every call but the first sale's, and sets his Bool. That
+/// sale, his check, sells all he has: his count of beans sold goes straight
+/// to sold out.
 pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
     sell_out_at_once(flow)?;
     let beans: Vec<u16> = calls_to(flow, &[HAND_OVER])
@@ -265,7 +270,8 @@ pub(super) fn hand_over_the_sold(flow: &mut Flowchart) -> Result<()> {
         beans.len()
     );
     let params = params_mut(&mut flow.events[beans[0] as usize].kind);
-    flows::set(params, GIVEN, Value::Argument(NAME.to_string()))
+    flows::set(params, GIVEN, Value::Argument(NAME.to_string()))?;
+    flows::set_true_after(flow, beans[0], BEAN_SELLER_SOLD)
 }
 
 /// The param a hand-over names its item by.
@@ -678,7 +684,7 @@ mod tests {
         assert_eq!(beans(&before), beans(&after) + 1);
         assert!(beans(&after) >= 5);
         // That sale counts all ten sold, and the one hand-over gives what
-        // its sale names.
+        // its sale names, then sets his Bool.
         let (before, after) = edited(&romfs, SIMPLE_SHOP, shop);
         let lines = changed(&before, &after);
         assert_eq!(lines.len(), 2, "{lines:#?}");
@@ -691,6 +697,7 @@ mod tests {
             was.contains(&format!("{}=\"{}\"", flow::REVEIVE_ITEM, item::MAGIC_BEAN)),
             "{was}"
         );
+        let (was, now) = sets_after(&after, was, now, BEAN_SELLER_SOLD);
         assert_eq!(
             was.replace(
                 &format!("\"{}\"", item::MAGIC_BEAN),

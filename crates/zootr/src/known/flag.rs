@@ -70,7 +70,6 @@ pub const GERUDO_TRAINING_GROUND: &Name = &n!(0xdc3d6e0cec5d0018);
 pub const GERUDO_VALLEY: &Name = &n!(0xa8a77c83dbec2e72);
 pub const GERUDO_VALLEY_NPC_HYLIA_012_ADULT_GARUDO_INTRODUCE: &Name = &n!(0x5297d3598f05a7df);
 pub const GET_MAGIC_BEANS: &Name = &n!(0x327bb0cfb24e07aa);
-pub const GET_MAGIC_BEAN_AFTER: &Name = &n!(0x67dff28962ba768c);
 pub const GET_STONE_OF_FIRE_ARRIVE_FROM_KOKIRI: &Name = &n!(0x4ca60f9fb34057f5);
 pub const GET_STONE_OF_FIRE_IS_COMPLETED_EXP: &Name = &n!(0x05c062e3af22097a);
 pub const GET_STONE_OF_WATER_GET_RUTO_LETTER: &Name = &n!(0xfac7543529a401b4);

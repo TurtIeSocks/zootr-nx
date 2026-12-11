@@ -714,7 +714,7 @@ pub const GIFTS: [Gift; 92] = [
             call: &[call(flow::SIMPLE_SHOP, flow::SIMPLE_SHOP_ROOT_3_CHOICES)],
             sold: item::MAGIC_BEAN,
             price: 10,
-            found: Some(flag::GET_MAGIC_BEAN_AFTER),
+            found: None,
             gate: None,
             shop: hand_over_the_sold,
         },

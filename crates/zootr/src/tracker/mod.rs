@@ -872,6 +872,9 @@ mod tests {
             assert_eq!(f, Flag::Bool(murmur3(found.as_bytes())), "{}", g.giver);
             if !added.contains(&found) {
                 assert_eq!(gd.table(&found), Some("Bool"), "{}", g.flow);
+                // An unsaved Bool clears on the next map load (#1432).
+                let slot = gd.save_slot(murmur3(found.as_bytes()));
+                assert_ne!(slot, Some(-1), "{} marks itself with {found}", g.giver);
             }
         }
         for own in &added {
