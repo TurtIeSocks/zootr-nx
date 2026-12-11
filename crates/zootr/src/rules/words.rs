@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use serde::Serialize;
 
+use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
@@ -102,10 +103,15 @@ impl Words {
             })
             .collect();
         let mut flags: HashMap<u32, (String, Expr)> = HashMap::new();
-        for f in book.rooms.iter().flat_map(|r| &r.file.flag) {
-            (flags.entry(f.hash))
-                .and_modify(|(_, e)| *e = Expr::Any(vec![e.clone(), f.expr.clone()]))
-                .or_insert_with(|| (f.name.clone(), f.expr.clone()));
+        let room_flags = book.rooms.iter().flat_map(|r| &r.file.flag);
+        // A soil's bean reads as what planting it takes, like a room flag.
+        let beans = (book.rooms.iter().flat_map(|r| &r.file.bean))
+            .filter_map(|b| Some((flag_hash(&b.word())?, b.word(), &b.expr)));
+        let all = (room_flags.map(|f| (f.hash, f.name.clone(), &f.expr))).chain(beans);
+        for (hash, name, expr) in all {
+            (flags.entry(hash))
+                .and_modify(|(_, e)| *e = Expr::Any(vec![e.clone(), expr.clone()]))
+                .or_insert_with(|| (name, expr.clone()));
         }
         Ok(Self {
             book,
@@ -204,10 +210,12 @@ impl Words {
         (eras.iter()).any(|e| self.need(expr, *e).ever(*e))
     }
 
-    /// The room flag a `flag:` word names, by its hash, when a room file
-    /// gives its rule.
+    /// The room flag a `flag:` word names, or the bean a `bean:` word does,
+    /// by its hash, when a room file gives its rule.
     fn flag(&self, word: &str) -> Option<(u32, &(String, Expr))> {
-        let hash = flag_hash(word.strip_prefix("flag:")?)?;
+        let flag =
+            (word.strip_prefix("flag:")).or_else(|| word.starts_with(BEAN).then_some(word))?;
+        let hash = flag_hash(flag)?;
         Some((hash, self.flags.get(&hash)?))
     }
 

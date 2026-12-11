@@ -2,6 +2,8 @@
 //! its best way from there inside its area and in its own rule, and the
 //! items that meet each at each age.
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use super::{Age, Standing};
@@ -37,6 +39,10 @@ pub struct NeedStep {
     /// The check's area's door: `Enter <area>`, `to` the area. Met when
     /// logic reaches any place of the area, by any way.
     pub reach: bool,
+    /// The flag this step is on the way to setting, by name: the steps to
+    /// where it's set, then what setting it takes (`to` alone). `None` for
+    /// the check's own way and rule.
+    pub flag: Option<String>,
 }
 
 /// What meets each of a check's steps at one age.
@@ -95,12 +101,11 @@ impl Standing {
                 steps.push((step, None));
             }
         }
-        for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
+        // A step of a way: an edge that needs something.
+        let edge_step = |e: usize, flag: Option<&String>| {
             let edge = &world.edges[e];
             let era = world.places[edge.to].1;
-            let Some(said) = words.said(edge.words.as_ref(), &edge.need, &[era]) else {
-                continue;
-            };
+            let said = words.said(edge.words.as_ref(), &edge.need, &[era])?;
             let step = NeedStep {
                 from: edge.from.map(|f| words.place(&world.places[f].0)),
                 to: Some(words.place(&world.places[edge.to].0)),
@@ -108,8 +113,47 @@ impl Standing {
                 met: edge.need.met(&self.have, era),
                 items: words.actors(&edge.need, era),
                 reach: false,
+                flag: flag.cloned(),
             };
-            steps.push((step, Some(&edge.need)));
+            Some((step, Some(&edge.need)))
+        };
+        for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
+            steps.extend(edge_step(e, None));
+        }
+        // Each flag the check waits on that Link hasn't set: the way to
+        // where it's set, then what setting it takes.
+        let mut flags = BTreeSet::new();
+        if let Some(l) = first {
+            l.need.flags(&mut flags);
+        }
+        for flag in flags.into_iter().filter(|f| !self.have.flag(f)) {
+            let Some(at) = (world.sources.iter()).position(|s| same_flag(&s.item, flag)) else {
+                continue;
+            };
+            let source = &world.sources[at];
+            let name = Some(&source.name);
+            let homes: Vec<&str> = (source.places.iter()).map(|&p| areas[p].as_str()).collect();
+            let home = |p: usize| homes.contains(&areas[p].as_str());
+            let way = world.way_to_source(&self.open, at, &home, &self.open_seen);
+            let way = way.unwrap_or_default();
+            for &e in &way {
+                steps.extend(edge_step(e, name));
+            }
+            let Some(place) =
+                (way.last().map(|&e| world.edges[e].to)).or_else(|| source.places.first().copied())
+            else {
+                continue;
+            };
+            let era = world.places[place].1;
+            let step = NeedStep {
+                to: Some(words.place(&world.places[place].0)),
+                words: (words.said(None, &source.need, &[era])).unwrap_or_else(|| "nothing".into()),
+                met: source.need.met(&self.have, era),
+                items: words.actors(&source.need, era),
+                flag: name.cloned(),
+                ..NeedStep::default()
+            };
+            steps.push((step, Some(&source.need)));
         }
         // The check's own rule, read across every age that gets it.
         let rule = words.book().check(hash).map(|c| &c.needs);
@@ -153,12 +197,18 @@ impl Standing {
     }
 }
 
+/// Whether `a` and `b` name the same flag, by name or as `#hash`.
+fn same_flag(a: &str, b: &str) -> bool {
+    a == b || crate::rules::flag_hash(a).is_some_and(|h| crate::rules::flag_hash(b) == Some(h))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
     use super::super::tests::*;
     use super::*;
+    use crate::rules::rooms::BEAN;
     use crate::settings::Settings;
     use crate::standing::CheckStatus;
 
@@ -253,6 +303,9 @@ mod tests {
     /// Death Mountain Trail's bean patch Gold Skulltula, behind the bomb
     /// flower's boulder by Dodongo's Cavern.
     const DMT_BEAN_GS: u64 = 17425319789138387506;
+    /// The Colossus Skulltula on the sand fall's cliff, which the bean
+    /// plant's leaf reaches.
+    const COLOSSUS_SANDFALL_GS: u64 = 11160993739666517210;
 
     /// Dodongo's Cavern's way out lands by the bean patch: a door Link
     /// doesn't reach yet must not hide the boulder on the way he walks.
@@ -342,7 +395,7 @@ mod tests {
         let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
         let warps: Vec<String> = (hashes.into_iter())
             .flat_map(|h| s.details(h).steps.into_iter().map(move |s| (h, s)))
-            .filter(|(_, s)| !s.reach && s.from.is_none() && s.to.is_some())
+            .filter(|(_, s)| !s.reach && s.flag.is_none() && s.from.is_none() && s.to.is_some())
             .map(|(h, s)| format!("{h}: {s:?}"))
             .collect();
         assert!(warps.is_empty(), "{}", warps.join("\n"));
@@ -567,5 +620,59 @@ mod tests {
         s.update(&start, &[], &BTreeSet::new());
         let status = s.status(DMT_BEAN_GS, false);
         assert_eq!(status, CheckStatus::InLogic, "{:?}", s.details(DMT_BEAN_GS));
+    }
+
+    /// A bean's ride reads as what planting it takes, never as its soil's
+    /// word: the Colossus sand fall Skulltula's way up says `magic-beans`.
+    #[test]
+    fn a_bean_reads_as_planting_it() {
+        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let Some(mut s) = standing(&skulltulas, &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        for hash in hashes {
+            let d = s.details(hash);
+            let bean = d.steps.iter().find(|st| st.words.contains(BEAN));
+            assert!(bean.is_none(), "{hash}: {bean:?}");
+        }
+        let gs = s.details(COLOSSUS_SANDFALL_GS);
+        let words: Vec<&str> = gs.steps.iter().map(|st| st.words.as_str()).collect();
+        assert!(words.iter().any(|w| w.contains("magic-beans")), "{words:?}");
+    }
+
+    /// A flag the check waits on reads as steps of its own: the way to
+    /// where it's set, then what setting it takes, named for the flag.
+    /// With nothing held, every check waiting on a flag a source sets and
+    /// Link hasn't shows that source's step.
+    #[test]
+    fn a_flag_the_check_waits_on_shows_where_it_s_set() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        s.update(&[], &[], &BTreeSet::new());
+        let mut shown = 0;
+        let hashes: BTreeSet<u64> = s.world.locations.iter().map(|l| l.hash).collect();
+        for hash in hashes {
+            let d = s.details(hash);
+            let Some(l) = (s.world.locations.iter()).find(|l| l.hash == hash && s.ever[l.place])
+            else {
+                continue;
+            };
+            let mut flags = BTreeSet::new();
+            l.need.flags(&mut flags);
+            for flag in flags.into_iter().filter(|f| !s.have.flag(f)) {
+                let Some(source) = (s.world.sources.iter()).find(|x| same_flag(&x.item, flag))
+                else {
+                    continue;
+                };
+                let set = (d.steps.iter())
+                    .find(|st| st.flag.as_ref() == Some(&source.name) && st.from.is_none());
+                assert!(set.is_some(), "{hash} waits on {flag}: {d:#?}");
+                shown += 1;
+            }
+        }
+        assert!(shown > 0, "no check waits on a flag Link hasn't set");
     }
 }

@@ -17,9 +17,6 @@ use zootr::names::Names;
 use zootr::rules::{Book, Ctx};
 use zootr::settings::NewGame;
 
-/// The sets a card lists. It counts the rest.
-pub(crate) const SHOWN: usize = 8;
-
 /// The installed seed, as a card names it.
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 pub(crate) struct SeedLabel {
@@ -127,10 +124,8 @@ pub(crate) struct SetItem {
 /// A check's "Summed up".
 #[derive(Debug, PartialEq, Serialize, Type)]
 pub(crate) struct DevSets {
-    /// The sets that get it, smallest first, at most [`SHOWN`].
+    /// Every set the search found that gets it, smallest first.
     sets: Vec<Vec<SetItem>>,
-    /// How many more sets the search found.
-    more: u32,
     /// The search kept as many sets as it keeps a node: there may be more.
     capped: bool,
     /// The installed seed, whose settings the sets are for. None for every
@@ -148,8 +143,7 @@ impl Summed {
     pub(crate) fn of(&self, hash: u64) -> DevSets {
         let found = self.sets.of(&self.world, hash);
         let capped = found.len() == KEEP;
-        let more = found.len().saturating_sub(SHOWN) as u32;
-        let sets = (found.into_iter().take(SHOWN))
+        let sets = (found.into_iter())
             .map(|set| {
                 (set.into_iter())
                     .map(|(actor, count)| SetItem {
@@ -161,7 +155,6 @@ impl Summed {
             .collect();
         DevSets {
             sets,
-            more,
             capped,
             seed: self.label.clone(),
             dealt: self.world.locations.iter().any(|l| l.hash == hash),
@@ -229,9 +222,9 @@ mod tests {
         let hashes: Vec<u64> = summed.world.locations.iter().map(|l| l.hash).collect();
         let cards: Vec<DevSets> = hashes.iter().map(|&h| summed.of(h)).collect();
         assert!(cards.iter().all(|c| c.dealt && c.in_logic.is_none()));
-        assert!(cards.iter().all(|c| c.sets.len() <= SHOWN));
-        let full = (cards.iter().find(|c| c.more > 0)).expect("a check with more sets than shown");
-        assert_eq!(full.sets.len(), SHOWN);
+        assert!(cards.iter().all(|c| c.sets.len() <= KEEP));
+        let full = (cards.iter().find(|c| c.capped)).expect("a check with as many sets as kept");
+        assert_eq!(full.sets.len(), KEEP);
         let items = cards.iter().flat_map(|c| c.sets.iter().flatten());
         for item in items {
             assert!(!item.name.contains('_'), "{} reads as an id", item.name);

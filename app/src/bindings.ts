@@ -955,10 +955,8 @@ export type DevNear = {
 
 /**  A check's "Summed up". */
 export type DevSets = {
-	/**  The sets that get it, smallest first, at most [`SHOWN`]. */
+	/**  Every set the search found that gets it, smallest first. */
 	sets: SetItem[][],
-	/**  How many more sets the search found. */
-	more: number,
 	/**  The search kept as many sets as it keeps a node: there may be more. */
 	capped: boolean,
 	/**
@@ -1722,6 +1720,12 @@ export type NeedStep = {
 	 *  logic reaches any place of the area, by any way.
 	 */
 	reach: boolean,
+	/**
+	 *  The flag this step is on the way to setting, by name: the steps to
+	 *  where it's set, then what setting it takes (`to` alone). `None` for
+	 *  the check's own way and rule.
+	 */
+	flag: string | null,
 };
 
 /**  What a [`ModNote`] counts. */

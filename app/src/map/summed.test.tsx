@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type DevSets } from "@/bindings";
 import { SummedUp } from "@/map/summed";
+import { SHOWN } from "@/map/summed-shown";
 import { useChecks } from "@/stores/checks";
 
 afterEach(() => {
@@ -19,7 +20,6 @@ const SETS: DevSets = {
       { name: "Fake Key", count: 2 },
     ],
   ],
-  more: 0,
   capped: false,
   seed: null,
   dealt: true,
@@ -67,12 +67,31 @@ test("it says it's summing up until the search answers", () => {
   expect(screen.getByText("Summing up…")).toBeTruthy();
 });
 
-test("the sets past the shown ones are counted, at least that many when the search cut them", async () => {
-  draw({ more: 3 });
-  expect(await screen.findByText("and 3 more")).toBeTruthy();
+test("past the first sets, Show all lists every one, and a cut search says so", async () => {
+  const many = Array.from({ length: SHOWN + 3 }, (_, i) => [
+    { name: `Fake Item ${i}`, count: 1 },
+  ]);
+  draw({ sets: many });
+  await screen.findByText("Fake Item 0");
+  expect(screen.getAllByRole("listitem")).toHaveLength(SHOWN);
+  fireEvent.click(
+    screen.getByRole("button", { name: `Show all ${SHOWN + 3}` }),
+  );
+  expect(screen.getAllByRole("listitem")).toHaveLength(SHOWN + 3);
+  expect(screen.queryByText(/there may be more/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(SHOWN);
   cleanup();
-  draw({ more: 8, capped: true });
-  expect(await screen.findByText("and at least 8 more")).toBeTruthy();
+  draw({ sets: many, capped: true });
+  await screen.findByText("Fake Item 0");
+  fireEvent.click(
+    screen.getByRole("button", { name: `Show all ${SHOWN + 3}` }),
+  );
+  expect(
+    screen.getByText(
+      `The search keeps ${SHOWN + 3} sets a step: there may be more.`,
+    ),
+  ).toBeTruthy();
 });
 
 test("an installed seed says whether it has the check in logic", async () => {

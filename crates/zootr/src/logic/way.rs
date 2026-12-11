@@ -21,7 +21,7 @@ impl World {
     /// he can't pass yet wins, then the shortest. `None` when nothing could
     /// ever open one.
     pub fn way(&self, have: &Have, hash: u64) -> Option<(usize, Vec<usize>)> {
-        self.search(have, hash, &[(self.start, 0)], &|_| true)
+        self.to_check(have, hash, &[(self.start, 0)], &|_| true)
     }
 
     /// [`World::way`] inside the places `inside` keeps (the check's area),
@@ -36,6 +36,31 @@ impl World {
         inside: &dyn Fn(usize) -> bool,
         seen: &[bool],
     ) -> Option<(usize, Vec<usize>)> {
+        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
+        self.to_check(have, hash, &self.doors(inside, seen), &within)
+    }
+
+    /// [`World::way_in`] to the source `source` (a flag's, or an item's)
+    /// instead of a check: the edges to whichever of its places is
+    /// cheapest. `None` when nothing could ever open one.
+    pub fn way_to_source(
+        &self,
+        have: &Have,
+        source: usize,
+        inside: &dyn Fn(usize) -> bool,
+        seen: &[bool],
+    ) -> Option<Vec<usize>> {
+        let s = &self.sources[source];
+        let targets: Vec<(usize, &Need)> = s.places.iter().map(|&p| (p, &s.need)).collect();
+        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
+        (self.search(have, &targets, &self.doors(inside, seen), &within)).map(|(_, edges)| edges)
+    }
+
+    /// The ways into the places `inside` keeps: the places an edge from
+    /// outside or a warp lands at, and the start when it's inside, each
+    /// with what starting there costs. A way in Link doesn't reach (`seen`)
+    /// weighs more than any way from one he does.
+    fn doors(&self, inside: &dyn Fn(usize) -> bool, seen: &[bool]) -> Vec<(usize, u32)> {
         let mut doors: Vec<usize> = (self.edges.iter())
             .filter(|e| inside(e.to) && e.from.is_none_or(|f| !inside(f)))
             .map(|e| e.to)
@@ -43,19 +68,38 @@ impl World {
             .collect();
         doors.sort_unstable();
         doors.dedup();
-        let from: Vec<(usize, u32)> = (doors.into_iter())
+        (doors.into_iter())
             .map(|p| (p, if seen[p] { 0 } else { UNREACHED }))
-            .collect();
-        let within = |e: &Edge| e.from.is_some_and(inside) && inside(e.to);
-        self.search(have, hash, &from, &within)
+            .collect()
     }
 
-    /// The cheapest way to the check `hash` from the places `from`, each
-    /// with its cost to start at, taking only the edges `takes` keeps.
-    fn search(
+    /// [`World::search`] for the check `hash`: its location's index and
+    /// the edges to it.
+    fn to_check(
         &self,
         have: &Have,
         hash: u64,
+        from: &[(usize, u32)],
+        takes: &dyn Fn(&Edge) -> bool,
+    ) -> Option<(usize, Vec<usize>)> {
+        let at: Vec<usize> = (self.locations.iter().enumerate())
+            .filter(|(_, l)| l.hash == hash)
+            .map(|(i, _)| i)
+            .collect();
+        let targets: Vec<(usize, &Need)> = (at.iter())
+            .map(|&i| (self.locations[i].place, &self.locations[i].need))
+            .collect();
+        (self.search(have, &targets, from, takes)).map(|(t, edges)| (at[t], edges))
+    }
+
+    /// The cheapest way to one of `targets` (a place and what's asked
+    /// there) from the places `from`, each with its cost to start at,
+    /// taking only the edges `takes` keeps: the target's index and the
+    /// edges to it.
+    fn search(
+        &self,
+        have: &Have,
+        targets: &[(usize, &Need)],
         from: &[(usize, u32)],
         takes: &dyn Fn(&Edge) -> bool,
     ) -> Option<(usize, Vec<usize>)> {
@@ -97,14 +141,11 @@ impl World {
                 }
             }
         }
-        let (loc, _) = (self.locations.iter().enumerate())
-            .filter(|(_, l)| l.hash == hash && cost[l.place] < u32::MAX)
-            .filter_map(|(i, l)| {
-                let era = self.places[l.place].1;
-                Some((i, cost[l.place] + weight(&l.need, era)?))
-            })
+        let (target, _) = (targets.iter().enumerate())
+            .filter(|(_, (p, _))| cost[*p] < u32::MAX)
+            .filter_map(|(i, &(p, need))| Some((i, cost[p] + weight(need, self.places[p].1)?)))
             .min_by_key(|(_, c)| *c)?;
-        let mut place = self.locations[loc].place;
+        let mut place = targets[target].0;
         let mut edges = Vec::new();
         while let Some(i) = via[place] {
             edges.push(i);
@@ -116,7 +157,7 @@ impl World {
             }
         }
         edges.reverse();
-        Some((loc, edges))
+        Some((target, edges))
     }
 }
 

@@ -111,7 +111,6 @@ const card = (disk: boolean): DevCard => ({
 
 const SETS: DevSets = {
   sets: [[{ name: "Fake Bombs", count: 1 }]],
-  more: 0,
   capped: false,
   seed: null,
   dealt: true,
