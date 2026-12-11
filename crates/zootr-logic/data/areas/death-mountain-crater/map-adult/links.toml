@@ -26,3 +26,26 @@ evidence = [
     "play (playtest 2026-12-02, a slot): from the Fire Temple's way out (0.6, 113.0, -29.9) Link walked down to 0.6, 112.3, -19.6 and landed at 0.7, 107.8, -20.0 among the pocket's rupees (Red Rupee 14962149652005504200, Green Rupees 2137181062354999972 and 9089638521355540295); no way back up was found",
     "logic explain: the doorstep's floor at 0.6, 112.4, -19.5 is the crater floor's part; the pocket's floor at -0.6, 107.9, -20.0 lies 4.5 m under it with no arc between",
 ]
+
+# The Scarecrow's two platforms over the lava (Pierre at 29.2, 110.7, -5.8
+# and at 20.7, 115.8, 12.7): only the Hookshot to Pierre reaches them.
+# Derive's jump and float onto the first from the crater floor miss.
+[[link]]
+from = "b"
+from-at = "4.1,111.84,-11.4"
+to = "f"
+to-at = "29.210938,110.80859,-4.7890625"
+needs = "never"
+via = "jump"
+why = "the first Scarecrow's platform is past a running jump from the crater floor"
+evidence = ["playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots"]
+
+[[link]]
+from = "b"
+from-at = "4.1,111.84,-11.4"
+to = "f"
+to-at = "29.210938,110.80859,-4.7890625"
+needs = "never"
+via = "hover"
+why = "the first Scarecrow's platform is past the Hover Boots' float from the crater floor"
+evidence = ["playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots"]
