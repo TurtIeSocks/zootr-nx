@@ -42,6 +42,16 @@ pub enum Era {
 impl Era {
     pub const BOTH: [Era; 2] = [Era::Child, Era::Adult];
 
+    /// The era a logic file's `era` word names, `child` or `adult`. The
+    /// parser reads it as a plain word; this is where it becomes an age.
+    pub fn of(word: &str) -> Option<Era> {
+        match word {
+            "child" => Some(Era::Child),
+            "adult" => Some(Era::Adult),
+            _ => None,
+        }
+    }
+
     fn next_banc_key(self) -> &'static str {
         match self {
             Era::Child => field::NEXT_BANC_PARAM_NAME_CHILD,

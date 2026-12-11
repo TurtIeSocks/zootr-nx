@@ -1,0 +1,22 @@
+[package]
+name = "zootr-logic"
+version.workspace = true
+description = "The logic parser: it reads the logic data into plain Rust values"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+ounce-formats.workspace = true
+schemars.workspace = true
+serde.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+scratch.workspace = true
+
+[features]
+# The parser takes no dump and knows no names; the feature is a no-op the
+# crates above enable on their side.
+fixture = []

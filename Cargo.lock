@@ -6958,6 +6958,7 @@ dependencies = [
  "yaxpeax-arch",
  "yaxpeax-arm",
  "zootr-hook",
+ "zootr-logic",
  "zstd",
 ]
 
@@ -7036,6 +7037,18 @@ dependencies = [
  "zootr",
  "zootr-hook",
  "zstd",
+]
+
+[[package]]
+name = "zootr-logic"
+version = "0.33.0"
+dependencies = [
+ "anyhow",
+ "ounce-formats",
+ "schemars 1.2.3",
+ "scratch",
+ "serde",
+ "toml 1.2.1+spec-1.1.0",
 ]
 
 [[package]]
