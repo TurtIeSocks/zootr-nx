@@ -138,9 +138,8 @@ pub(crate) fn write(
         template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
         item: standins::item_pack(romfs, shown, new_game)?,
         price: None,
-        // It stands where the bottle stood: the item reaches down to where
-        // the bottle reached.
-        stand: standins::Stand::Placed(Some(ActorPack::load(romfs, PROP)?)),
+        // Shown like a shop shelf item, standing where the bottle stood.
+        stand: standins::Stand::ShelfAt(ActorPack::load(romfs, PROP)?),
         // The quest hands the gift over itself: the prop only shows it,
         // offering no take and granting nothing.
         display: true,

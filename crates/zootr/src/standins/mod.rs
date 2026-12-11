@@ -150,6 +150,10 @@ pub enum Stand {
     /// Placed where this actor stood, or on the floor at its placement
     /// without one (a boulder's seat: the rock reaches into the ground).
     Placed(Option<ActorPack>),
+    /// A display prop shown like a shop shelf item, standing where
+    /// `goods` stood: the shelf's scale and pose, its lowest point at the
+    /// goods'.
+    ShelfAt(ActorPack),
     /// Falling or hovering, so its body sets its height.
     Body,
 }
@@ -499,6 +503,17 @@ impl StandIn<'_> {
                 let pose = rest_pose(&tables.actor, template, item)?;
                 placed.rise = placed_rise(tables, goods.as_ref(), template, item, Some(&pose))?;
                 pose
+            }
+            Stand::ShelfAt(goods) => {
+                let fit = fit(tables, goods, item, [0.0; 3], None, None)?;
+                placed = Placed {
+                    rise: fit.rise,
+                    rotate: fit.rotate,
+                    middle: Some(fit.middle),
+                    scale: (fit.scale != 1.0).then_some(fit.scale),
+                };
+                spin = fit.spin;
+                fit.pose
             }
             Stand::Body => rest_pose(&tables.actor, template, item)?,
         };
