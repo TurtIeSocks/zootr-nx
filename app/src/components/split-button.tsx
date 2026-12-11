@@ -73,7 +73,7 @@ export function SplitButton({
         <DropdownMenuTrigger asChild>
           <Button
             variant={variant}
-            // className="w-8 px-0"
+            className="w-8 px-0"
             aria-label={more}
             {...props}
           >
