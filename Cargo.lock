@@ -3033,7 +3033,7 @@ dependencies = [
 
 [[package]]
 name = "nup-format"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "nup-format",
  "scratch",
@@ -3340,7 +3340,7 @@ dependencies = [
 
 [[package]]
 name = "ounce-formats"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "memchr",
@@ -4248,7 +4248,7 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "scratch"
-version = "0.33.0"
+version = "0.34.0"
 
 [[package]]
 name = "security-framework"
@@ -6930,7 +6930,7 @@ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zootr"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "archipelago_rs",
@@ -6964,7 +6964,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-app"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "jiff 0.2.42",
@@ -6993,7 +6993,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-cli"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7012,11 +7012,11 @@ dependencies = [
 
 [[package]]
 name = "zootr-hook"
-version = "0.33.0"
+version = "0.34.0"
 
 [[package]]
 name = "zootr-live"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -7041,7 +7041,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-logic"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "ounce-formats",
@@ -7053,7 +7053,7 @@ dependencies = [
 
 [[package]]
 name = "zootr-mcp"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "anyhow",
  "clap",
