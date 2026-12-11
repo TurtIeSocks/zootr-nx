@@ -198,6 +198,7 @@ pub const OPTIONS: &[&str] = &[
     "trick-no-lens",
     "trick-no-goron-tunic",
     "trick-no-zora-tunic",
+    "trick-deku-3f-no-range",
 ];
 
 /// Settings the world offers together as one AP option, a list.

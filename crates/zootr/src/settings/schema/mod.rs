@@ -723,6 +723,12 @@ fn trick_defs() -> Vec<SettingDef> {
             "No Zora Tunic",
             "Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic",
         ),
+        toggle(
+            TRICK_DEKU_3F_NO_RANGE,
+            place::TRICKS,
+            "3F Deku Without Range",
+            "Logic expects Link up the ivy by the Deku Tree's Map chest to its 3F past the Skullwalltulas on it, without killing them first. Off, it asks for something that kills them from the ivy's foot: the Slingshot, Bow, Boomerang, Hookshot, Longshot or Megaton Hammer",
+        ),
     ]
 }
 

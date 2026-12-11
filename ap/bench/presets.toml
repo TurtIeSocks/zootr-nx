@@ -181,6 +181,7 @@ biggoron-hint = true
 trick-no-lens = true
 trick-no-goron-tunic = true
 trick-no-zora-tunic = true
+trick-deku-3f-no-range = true
 skipped-cutscenes = ["skip-intro", "skip-kokiri"]
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",
