@@ -40,7 +40,7 @@ fn a_first_bow_or_slingshot_grant_adds_its_missing_starter_bag() {
         write64(&mut m, table + ENTRIES as u64, ENTRIES_AT);
         m.uc.mem_write(
             at(b.regions.table),
-            &encode(0, &[], &[], &[], &[], &[], None, &[], &[]),
+            &encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000),
         )
         .unwrap();
         for (i, &(_, _, kind, _)) in gifts.iter().enumerate() {

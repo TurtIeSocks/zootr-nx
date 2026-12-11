@@ -17,6 +17,12 @@ use crate::menu_slots;
 mod files;
 pub use files::{EXEFS, SeedTable, carries_table, exefs, install, remove, remove_cheat, split};
 
+/// How close Link must walk to a pickup lying in the open for the seen
+/// poll to mark it seen, in millimetres: the pot reach, an established
+/// value, settled by play. Table data, so tuning it regenerates the
+/// seed's table alone and never rebuilds the patch.
+const SEEN_REACH_MM: u32 = 8000;
+
 /// The hook as `build.rs` built it for one build of the game.
 pub struct Hook {
     pub release: Release,
@@ -309,7 +315,16 @@ impl Hook {
         };
         let slots = cycled.specs(&actors);
         let table = encode(
-            flags, &lines, &keyed, credits, &slots, spots, look, starts, dream,
+            flags,
+            &lines,
+            &keyed,
+            credits,
+            &slots,
+            spots,
+            look,
+            starts,
+            dream,
+            SEEN_REACH_MM,
         );
         let r = &self.build.regions;
         let table = fit(r.table, table, r.table_end, self.release, "table")?;

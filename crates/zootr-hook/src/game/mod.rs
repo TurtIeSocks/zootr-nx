@@ -953,7 +953,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
-        seen::watch(main, &table);
+        seen::watch(main, &table, actor);
         if dev::playing(main, table.offsets) == Some(false) {
             mark_due(main, &table);
             if shared(main).with(List::idle) {
