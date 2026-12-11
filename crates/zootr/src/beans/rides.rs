@@ -88,9 +88,12 @@ pub fn soils(romfs: &Romfs) -> Result<Vec<Soil>> {
     KEPT.get(romfs, || read_soils(romfs))
 }
 
+/// A soil as the maps show it: its area, its placement in each age's map
+/// and its bug flag.
+type Found = (String, Option<Placed>, Option<Placed>, Option<String>);
+
 fn read_soils(romfs: &Romfs) -> Result<Vec<Soil>> {
-    let mut soils: BTreeMap<u64, (String, Option<Placed>, Option<Placed>, Option<String>)> =
-        BTreeMap::new();
+    let mut soils: BTreeMap<u64, Found> = BTreeMap::new();
     let mut plants = vec![];
     for (rel, doc) in bancs(romfs)? {
         let doc = doc?;
