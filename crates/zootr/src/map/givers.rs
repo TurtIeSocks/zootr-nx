@@ -33,7 +33,12 @@ const MARKED: &[(&Name, &[&Name])] = &[
         flow::MINI_GAME_FROG_TENORS,
         &[actor::OCARINA_POINT_MINI_GAME_FROG_TENORS],
     ),
-    (flow::SUB_EVENT_FIND_RICHARD, &[actor::NPC_HYLIA_052_CHILD]),
+    // Richard's owner stands by the fountain by day; Link hands him back
+    // south of it, at the hexagonal tower.
+    (
+        flow::SUB_EVENT_FIND_RICHARD,
+        &[field::SUB_EVENT_FIND_RICHARD_LINK_STAY],
+    ),
     (flow::MINIGAME_CATCH_CUCCO, &[actor::NPC_HYLIA_049_CHILD]),
     (
         flow::MINIGAME_FIND_OUT_CUCCO,
@@ -227,5 +232,16 @@ mod tests {
             missing.len(),
             missing.join("\n")
         );
+    }
+
+    /// The Lost Dog's owner takes Richard back south of the fountain,
+    /// where the event stands Link, not at her own spot by the fountain.
+    #[test]
+    fn the_lost_dog_is_given_where_link_hands_richard_back() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let givers = givers(&romfs).unwrap();
+        assert_eq!(givers[&11342286987436207867], vec![1083923513955961919]);
     }
 }
