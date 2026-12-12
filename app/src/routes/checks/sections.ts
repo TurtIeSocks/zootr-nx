@@ -1,7 +1,12 @@
 import type { DoorRow, Elsewhere, Nearby, Row, Stone } from "@/bindings";
 import type { Foldable } from "@/lib/checks/folds";
 import { byNearest, useNearby } from "@/lib/checks/nearby";
-import { type Area, areas, type Filter } from "@/lib/checks/rows";
+import {
+  type Area,
+  areas,
+  type Filter,
+  type KnownFilter,
+} from "@/lib/checks/rows";
 import { stoneText, unfoundFirst } from "@/lib/checks/stones";
 import { KINDS } from "@/routes/checks/doors";
 import { useChecks } from "@/stores/checks";
@@ -133,15 +138,16 @@ interface ListedFrom {
   elsewhere: Elsewhere[];
 }
 
-/** Every section the list shows, for these checks, search, filter and
+/** Every section the list shows, for these checks, search, filters and
  * nearest answer. */
 export function sectionsOf(
   { rows, doors, stones, elsewhere }: ListedFrom,
   query: string,
   filter: Filter,
+  known: KnownFilter,
   nearby: Nearby | null,
 ): Section[] {
-  const shown = areas(rows, query, filter);
+  const shown = areas(rows, query, filter, known);
   return [
     ...doorSections(doors),
     ...stoneSection(stones, filter, query),
@@ -157,5 +163,6 @@ export const sectionsNow = () =>
     useChecks.getState(),
     useUi.getPath("checks.query"),
     useUi.getPath("checks.filter"),
+    useUi.getPath("checks.known"),
     useNearby.getState().nearby,
   );

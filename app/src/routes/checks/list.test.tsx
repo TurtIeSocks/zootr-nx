@@ -22,6 +22,7 @@ afterEach(() => {
   useUi.setPath("checks", {
     query: "",
     filter: "all",
+    known: "all",
     sort: "area",
     folds: {},
   });

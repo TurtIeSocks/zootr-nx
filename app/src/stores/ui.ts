@@ -21,7 +21,7 @@ import {
 import { call, message } from "@/lib/api";
 import type { Folds } from "@/lib/checks/folds";
 import type { Sort } from "@/lib/checks/nearby";
-import type { Filter } from "@/lib/checks/rows";
+import type { Filter, KnownFilter } from "@/lib/checks/rows";
 import { KIND_ORDER } from "@/lib/map/check-kinds";
 import type { Follow } from "@/lib/map/follow";
 import { type Level as MapLevel, WORLD } from "@/lib/map/levels";
@@ -131,7 +131,13 @@ export interface Ui {
   logs: { grep: string; hidden: Level[] };
   /** The Checks tab's search, filter and sort, and which of its sections
    * are folded (see {@link Folds}). */
-  checks: { query: string; filter: Filter; sort: Sort; folds: Folds };
+  checks: {
+    query: string;
+    filter: Filter;
+    known: KnownFilter;
+    sort: Sort;
+    folds: Folds;
+  };
   /** The map pop out's own filter (the Map tab shares the Checks tab's),
    * the list's search, and Follow and the level shown as last left, or
    * null for the window's own start. */
@@ -265,7 +271,7 @@ const INITIAL: Ui = {
     seen: { log: null, id: 0 },
   },
   logs: { grep: "", hidden: [] },
-  checks: { query: "", filter: "all", sort: "area", folds: {} },
+  checks: { query: "", filter: "all", known: "all", sort: "area", folds: {} },
   map: { filter: "all", query: "", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",

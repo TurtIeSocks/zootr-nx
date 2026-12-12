@@ -18,6 +18,7 @@ import {
   flip,
   isCounted,
   isDone,
+  markKnown,
   rehint,
   restand,
   update,
@@ -166,6 +167,11 @@ const started = once(async () => {
   const unlisten = await events.checksEvent.listen(({ payload }) =>
     take(payload.seed, () => apply(payload)),
   );
+  const unlistenKnown = await events.knownEvent.listen(({ payload }) =>
+    take(payload.seed, () =>
+      useChecks.setPath("rows", (rows) => markKnown(rows, payload.hashes)),
+    ),
+  );
   const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
     take(payload.seed, () => stand(payload)),
   );
@@ -189,6 +195,7 @@ const started = once(async () => {
   await load();
   return () => {
     unlisten();
+    unlistenKnown();
     unlistenStanding();
     unlistenHints();
     unlistenStones();

@@ -315,6 +315,7 @@ test("the checks' old Spoilers switch goes", async () => {
   expect(ui.getState().checks).toEqual({
     query: "a",
     filter: "all",
+    known: "all",
     sort: "area",
     folds: {},
   });

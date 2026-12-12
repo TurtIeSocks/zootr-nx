@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import { memo } from "react";
 import type { Row } from "@/bindings";
 import { cellClass } from "@/components/styles";
@@ -69,7 +70,7 @@ const CheckCells = memo(function CheckCells({ row }: RowProps) {
       </td>
       <NameCell row={row} />
       <td className={cellClass}>
-        {row.checked ? row.spot.item_name || row.spot.item : unseen(row)}
+        {row.checked || row.known ? row.spot.item_name || row.spot.item : unseen(row)}
       </td>
       <td className={cn(cellClass, "text-ink-muted")}>
         {row.mark?.kind === "Skipped" && <Badge shape="square">Skipped</Badge>}
@@ -108,6 +109,7 @@ function NameCell({ row }: RowProps) {
       >
         <span className="inline-flex items-center gap-1.5">
           <NameButton row={row} />
+          <KnownMark row={row} />
           <NearBadge hash={row.spot.hash} />
           <AgeBadge age={row.age} first={row.first} />
           <RoomBadges row={row} />
@@ -132,6 +134,21 @@ function NameButton({ row }: RowProps) {
     >
       {nameOf(row)}
     </button>
+  );
+}
+
+/** Marks a check Link has revealed out in the world but not collected:
+ * its item is out, waiting for him. */
+function KnownMark({ row }: RowProps) {
+  if (!row.known || row.checked) return null;
+
+  return (
+    <Tip tip="Link revealed this item, and hasn't collected it yet" focusable>
+      <span className="inline-flex text-ink-muted">
+        <Eye className="size-3.5" aria-hidden />
+        <span className="sr-only">Known, not collected</span>
+      </span>
+    </Tip>
   );
 }
 

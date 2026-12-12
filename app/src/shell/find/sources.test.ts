@@ -48,6 +48,7 @@ const row = (hash: string, label: string | null = null): Row => ({
     place: `Fake Place ${hash}`,
   },
   checked: false,
+  known: false,
   tracked: false,
   flag: null,
   label,

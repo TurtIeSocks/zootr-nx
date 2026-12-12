@@ -13,10 +13,18 @@ export function useSections(): Section[] {
   const elsewhere = useChecks((s) => s.elsewhere);
   const query = useUi((s) => s.checks.query);
   const filter = useUi((s) => s.checks.filter);
+  const known = useUi((s) => s.checks.known);
   const nearby = useNearby((s) => s.nearby);
 
   return useMemo(
-    () => sectionsOf({ rows, doors, stones, elsewhere }, query, filter, nearby),
-    [rows, doors, stones, elsewhere, query, filter, nearby],
+    () =>
+      sectionsOf(
+        { rows, doors, stones, elsewhere },
+        query,
+        filter,
+        known,
+        nearby,
+      ),
+    [rows, doors, stones, elsewhere, query, filter, known, nearby],
   );
 }
