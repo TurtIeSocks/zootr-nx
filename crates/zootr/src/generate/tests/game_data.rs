@@ -87,11 +87,11 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
 }
 
 #[test]
-fn a_full_seed_writes_every_seen_bool_and_its_spots_fit_the_table() {
+fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = scratch::dir("seen-gen");
+    let dir = scratch::dir("known-gen");
     // Every breakable shuffled and fish on: the largest spot table a seed
     // writes, grass and all.
     let new_game = NewGame {
@@ -116,10 +116,10 @@ fn a_full_seed_writes_every_seen_bool_and_its_spots_fit_the_table() {
             .filter_map(|e| e.as_map().unwrap()["Hash"].as_int::<i64>().ok())
             .collect()
     };
-    // Every seen-able check has its Bool, whatever kind it is.
+    // Every known-able check has its Bool, whatever kind it is.
     let pieces = pickups::dealt(&romfs, &new_game).unwrap();
     let bools = hashes("Bool");
-    for name in crate::picked::seen_flags(&pieces) {
+    for name in crate::picked::known_flags(&pieces) {
         assert!(
             bools.contains(&i64::from(murmur3(name.as_bytes()))),
             "{name} has no Bool in the seed's GameData"

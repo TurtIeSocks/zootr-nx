@@ -1,11 +1,11 @@
-//! The seen poll: when Link reveals a check out in the world — a
+//! The known poll: when Link reveals a check out in the world — a
 //! breakable breaks, or he walks within a reach of a pickup lying in the
-//! open — the check's `Rando_Seen` Bool is set before he collects it, so
-//! the tracker marks it seen.
+//! open — the check's `Rando_Known` Bool is set before he collects it, so
+//! the tracker marks it known.
 //!
 //! The poll walks the spot table at a slow clock: a breakable's break
 //! key is read, and a pickup lying in the open is measured against
-//! Link's walk, each marked seen once its trigger fires and its Bool is
+//! Link's walk, each marked known once its trigger fires and its Bool is
 //! still false. The break key persists until the area reset, so a
 //! throttled poll still catches every break, a few frames late. A holder
 //! with no key (a regrowing shrub, an `AlwaysRespawn` pot) reads no key
@@ -15,9 +15,9 @@ use super::{dev, key_entries};
 use crate::{Table, keys};
 
 /// Every half second of the game's tick, while he plays: walk the spot
-/// table, and mark seen every spot whose trigger has fired — a
+/// table, and mark known every spot whose trigger has fired — a
 /// breakable's break key reads broken, a pickup lying in the open lies
-/// within the table's reach of Link — and whose `Rando_Seen` Bool is
+/// within the table's reach of Link — and whose `Rando_Known` Bool is
 /// still false.
 ///
 /// # Safety
@@ -57,9 +57,9 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             let Some(spot) = dev::spot(main, o, gd, i) else {
                 return;
             };
-            // A spot with no seen Bool of its own — a fish, a Skulltula,
+            // A spot with no known Bool of its own — a fish, a Skulltula,
             // a boulder's seat — is never marked.
-            if spot.seen == 0 {
+            if spot.known == 0 {
                 continue;
             }
             // A pickup lying in the open is revealed by Link walking
@@ -72,8 +72,8 @@ pub(super) unsafe fn watch(main: usize, table: &Table, actor: usize) {
             };
             // Set only a Bool that exists and is still false: a missing
             // one never gets set, as the flag's take never sets one.
-            if revealed && dev::get_bool(main, o, gd, spot.seen) == Some(false) {
-                dev::set_bool(main, o, gd, spot.seen, true);
+            if revealed && dev::get_bool(main, o, gd, spot.known) == Some(false) {
+                dev::set_bool(main, o, gd, spot.known, true);
             }
         }
     }
