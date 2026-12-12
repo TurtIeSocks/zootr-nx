@@ -391,8 +391,9 @@ pub fn stamp(secs: u64) -> String {
     format!("[{:02}:{:02}]", secs / 60, secs % 60)
 }
 
-/// The processes started from `app`.
-pub(crate) use mach::pids;
+/// The processes started from `app`, and whether one was started with an
+/// env line.
+pub(crate) use mach::{pids, started_with};
 
 pub mod actors;
 mod bridge;

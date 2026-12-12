@@ -253,6 +253,11 @@ impl Target {
     }
 }
 
+/// The env line every harness launch adds: the app reads it on the game's
+/// process and leaves a game an agent's run started alone (no overlays,
+/// no taken buttons, no writes).
+pub const HARNESS: (&str, &str) = ("ZOOTR_HARNESS", "1");
+
 /// What an env or harness line names for the run's save folder.
 const SAVE: &str = "{save}";
 

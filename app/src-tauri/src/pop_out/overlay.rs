@@ -175,9 +175,13 @@ impl Default for Toggle {
 
 impl Toggle {
     /// Takes in a read of the stick: each click since the last flips them.
+    /// A count below the last is a new game's, which counts from 0 again:
+    /// no click, only where counting starts.
     pub fn read(&mut self, stick: Stick) {
-        if let Some(was) = self.clicks {
-            let new = stick.clicks.wrapping_sub(was);
+        if let Some(was) = self.clicks
+            && stick.clicks >= was
+        {
+            let new = stick.clicks - was;
             if new % 2 == 1 {
                 self.up = !self.up;
                 self.opened = self.up;
@@ -328,6 +332,24 @@ mod tests {
         assert!(t.up && t.opened, "a click brought it up");
         t.close();
         assert!(!t.up && !t.opened);
+    }
+
+    #[test]
+    fn a_new_games_count_from_zero_is_no_click() {
+        let stick = |clicks| Stick {
+            clicks,
+            held: false,
+        };
+        let mut t = Toggle::default();
+        t.read(stick(4));
+        t.read(stick(5));
+        assert!(!t.up, "a click put it down");
+        // The game restarts: its hook counts from 0, below the last 5, an
+        // odd gap that read as a click.
+        t.read(stick(0));
+        assert!(!t.up && !t.opened, "a restart brought it up");
+        t.read(stick(1));
+        assert!(t.up && t.opened, "the new game's click counts");
     }
 
     #[test]

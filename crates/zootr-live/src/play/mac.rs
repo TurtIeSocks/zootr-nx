@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::input::{QUIT, check_buttons, gone, stick};
 use super::{Closed, Input};
-use crate::config::{Target, with_save};
+use crate::config::{HARNESS, Target, with_save};
 use crate::live::{self, Deadline, OutOfTime};
 use crate::platform;
 
@@ -148,7 +148,8 @@ impl Input for Mac {
         if let Some(t) = &self.claims {
             t.claim_settings()?;
         }
-        let env = with_save(&self.env, save);
+        let mut env = with_save(&self.env, save);
+        env.push((HARNESS.0.into(), HARNESS.1.into()));
         platform::open_game(&self.app, &self.args, &env, self.control.as_deref())
     }
 
