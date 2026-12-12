@@ -103,6 +103,18 @@ impl Book {
                 Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
                 // A soil's bean, planted: a room file's `[[bean]]` gives it.
                 Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
+                // The water at one of its place's levels: met in that
+                // level's copy of a part alone (`Ctx::water`).
+                Some(("water", level)) => {
+                    let known = (self.places.iter())
+                        .filter_map(|p| p.water.as_ref())
+                        .any(|w| w.levels.iter().any(|l| l == level));
+                    ensure!(known, "`{word}`: no place's water has level `{level}`");
+                    match ctx.water.as_deref() == Some(level) {
+                        true => Need::Always,
+                        false => Need::Never,
+                    }
+                }
                 // Something logic can't read yet, or a GameData enum it
                 // doesn't track (a race's prize), so nothing proves it.
                 Some(("todo" | "enum", what)) if !what.is_empty() => Need::Never,

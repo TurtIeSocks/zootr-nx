@@ -29,7 +29,7 @@ pub const DERIVED: &str = ".derived.toml";
 pub const KINDS: [(&str, &[&str]); 5] = [
     ("checks", &["check"]),
     ("links", &["link"]),
-    ("flags", &["flag", "bean", "rupee"]),
+    ("flags", &["flag", "bean", "rupee", "level"]),
     (
         "spots",
         &["part", "arrival", "exit", "wall", "floor", "grotto"],
@@ -103,6 +103,18 @@ pub(in crate::rules) struct RawPlace {
     #[serde(default, rename = "silver-puzzle")]
     #[schemars(with = "Vec<crate::silver::Entry>")]
     _silver: Option<serde::de::IgnoredAny>,
+    water: Option<Water>,
+}
+
+/// A dungeon whose water stands at one of several levels (Water Temple
+/// levels spec): what `water:<level>` names, and where a new file starts.
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Water {
+    /// Its levels, lowest first.
+    pub levels: Vec<String>,
+    /// The level a new file starts at: one of `levels`.
+    pub start: String,
 }
 
 /// A place: a dungeon or an overworld area, by its folder.
@@ -121,6 +133,8 @@ pub struct Place {
     /// Each map's leaf, its folder under the place's (empty for the
     /// place's own), and the map's node.
     pub maps: Vec<(String, String)>,
+    /// A dungeon's water levels, where it has more than one.
+    pub water: Option<Water>,
     pub origin: Origin,
 }
 
@@ -166,6 +180,23 @@ impl Place {
             rooms.is_some() || !raw.maps.is_empty() || !raw.derived,
             "{origin}: a place with no `rooms` or `[maps]` has nothing derived"
         );
+        if let Some(water) = &raw.water {
+            ensure!(
+                rooms.is_some(),
+                "{origin}: `[water]` is a dungeon's, and it has no `rooms`"
+            );
+            ensure!(
+                water.levels.contains(&water.start),
+                "{origin}: its water starts at `{}`, not one of its levels",
+                water.start
+            );
+            let mut seen = std::collections::BTreeSet::new();
+            for l in &water.levels {
+                let word = !l.is_empty() && l.chars().all(|c| c.is_ascii_lowercase() || c == '-');
+                ensure!(word, "{origin}: water level `{l}` isn't a lower-case word");
+                ensure!(seen.insert(l), "{origin}: water level `{l}` twice");
+            }
+        }
         let mut maps = vec![];
         for (dir, w) in &raw.maps {
             let bare = ["-adult-alternative", "-adult", "-child"]
@@ -190,6 +221,7 @@ impl Place {
             derived: raw.derived,
             rooms,
             maps,
+            water: raw.water,
             origin,
         })
     }
@@ -411,6 +443,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
         wall: vec![],
         bean: vec![],
         rupee: vec![],
+        level: vec![],
         pushable: vec![],
         grotto: vec![],
     };
@@ -551,6 +584,22 @@ pub(in crate::rules) mod tests {
         let keyed =
             "name = \"Fake\"\nderived = false\n[keys]\nkeys = 0\n[[silver-puzzle]]\nname = \"x\"\n";
         assert!(read(keyed).is_ok());
+    }
+
+    #[test]
+    fn a_dungeons_water_starts_at_one_of_its_levels() {
+        let read = |text: &str| Place::read("areas/water-temple/place.toml", text);
+        let place = |water: &str| {
+            format!("name = \"Fake\"\nderived = false\nrooms = \"water-temple\"\n[water]\n{water}")
+        };
+        let ok = read(&place("levels = [\"low\", \"high\"]\nstart = \"high\"\n")).unwrap();
+        let water = ok.water.unwrap();
+        assert_eq!((water.levels.len(), water.start.as_str()), (2, "high"));
+        assert!(read(&place("levels = [\"low\"]\nstart = \"high\"\n")).is_err());
+        assert!(read(&place("levels = [\"low\", \"low\"]\nstart = \"low\"\n")).is_err());
+        // An area has no water levels.
+        let area = "name = \"Fake\"\nderived = false\n[water]\nlevels = [\"low\"]\nstart = \"low\"\n";
+        assert!(read(area).is_err());
     }
 
     #[test]

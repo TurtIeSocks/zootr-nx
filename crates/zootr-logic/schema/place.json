@@ -114,6 +114,28 @@
       ],
       "type": "object"
     },
+    "Water": {
+      "additionalProperties": false,
+      "description": "A dungeon whose water stands at one of several levels (Water Temple\nlevels spec): what `water:<level>` names, and where a new file starts.",
+      "properties": {
+        "levels": {
+          "description": "Its levels, lowest first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "start": {
+          "description": "The level a new file starts at: one of `levels`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "levels",
+        "start"
+      ],
+      "type": "object"
+    },
     "check": {
       "enum": [
         8656037947240541,
@@ -3956,6 +3978,16 @@
         "$ref": "#/definitions/Entry"
       },
       "type": "array"
+    },
+    "water": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Water"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

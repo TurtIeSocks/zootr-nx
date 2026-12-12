@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use serde::Serialize;
 
-use super::rooms::BEAN;
+use super::rooms::{BEAN, WATER};
 use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
@@ -678,6 +678,9 @@ impl Words {
         if let Some(said) = keys_word(word) {
             return said;
         }
+        if let Some(level) = word.strip_prefix(WATER) {
+            return water_word(level);
+        }
         let bare = ["item:", "event:", "flag:", "setting:"]
             .iter()
             .find_map(|p| word.strip_prefix(p))
@@ -699,6 +702,11 @@ fn unnamed(actor: &str) -> String {
         Some((word, _)) => title(word),
         None => crate::names::pretty(actor),
     }
+}
+
+/// A `water:<level>` word as a player says it: `the water at low`.
+fn water_word(level: &str) -> String {
+    format!("the water at {level}")
 }
 
 /// A `keys:<dungeon>:<n>` word as a player says it: `2 Gerudo Training
@@ -939,6 +947,11 @@ mod tests {
             vec![items(&["FakeBow"]), items(&["FakeBow"])],
         ];
         assert_eq!(kept(&only_adult, &eras), [0, 1], "neither covers the other");
+    }
+
+    #[test]
+    fn a_water_word_reads_as_the_water_at_its_level() {
+        assert_eq!(water_word("low"), "the water at low");
     }
 
     #[test]

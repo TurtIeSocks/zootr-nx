@@ -58,11 +58,23 @@ pub struct Ctx {
     /// tool or the load check has it, `defeat` is always met: a world
     /// ([`crate::logic::World::from_data`]) reads them before it resolves.
     pub defeats: Option<Arc<Defeats>>,
+    /// The level the water stands at, in a place with `[water]`: what
+    /// `water:<level>` reads. Logic sets it for each level's copy of a
+    /// part; elsewhere it's `None`, and every `water:` word is unmet.
+    pub water: Option<String>,
 }
 
 impl Ctx {
     /// Toggle `id`: met when on, unmet when off, left to the player when
     /// open.
+    /// This, with the water standing at `level`.
+    pub fn at_water(&self, level: Option<&str>) -> Self {
+        Self {
+            water: level.map(str::to_owned),
+            ..self.clone()
+        }
+    }
+
     pub fn setting(&self, id: &str) -> Need {
         if self.open.contains(id) {
             Need::Setting(id.into())
@@ -94,6 +106,7 @@ impl Ctx {
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
             defeats: None,
+            water: None,
         }
     }
 
@@ -118,6 +131,7 @@ impl Ctx {
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),
             defeats: None,
+            water: None,
         }
     }
 

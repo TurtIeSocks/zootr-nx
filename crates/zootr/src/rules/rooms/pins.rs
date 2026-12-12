@@ -49,6 +49,7 @@ fn pins(file: &RoomFile) -> Vec<Pin<'_>> {
         )
         .chain(file.bean.iter().map(|b| pin(b, room, b.part, b.part_at)))
         .chain(file.rupee.iter().map(|r| pin(r, room, r.part, r.part_at)))
+        .chain(file.level.iter().map(|l| pin(l, room, l.part, l.part_at)))
         .chain((file.exit.iter().chain(&file.arrival)).map(|s| pin(s, room, s.part, s.part_at)))
         .collect();
     for l in &file.link {
