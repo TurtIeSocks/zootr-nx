@@ -15,6 +15,13 @@
 //! once the Water quest is past `Step08`, which the first arrival in his
 //! belly moves it to. So without the fish he stayed shut until Link had
 //! been inside once.
+//!
+//! The adult copy (Adult Jabu-Jabu) runs a group of its own, [`ADULT`],
+//! that keeps the door waiting on the mouth. The copies' collision is baked
+//! into the child map's physics, so the mouth's air wall stops nothing in
+//! the adult map, and a door made always took adult Link through a shut
+//! mouth (2026-12-12). Leaving his belly as adult before the mouth opens
+//! hangs, as the child's did: logic takes adult in only once it's open.
 
 use anyhow::{Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
@@ -23,13 +30,31 @@ use ounce_formats::{ModBuilder, Romfs};
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};
 
+/// The adult copy's group, named as a module path names it.
+pub const ADULT: &str = "ZootrAdultJabuMouth";
+
 /// Writes the fountain group with its door made from the start, and with
-/// `open` (the Jabu-Jabu open preset) its mouth areas too. The adult copy
-/// (Adult Jabu-Jabu) runs the same group, so both ages get both.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, open: bool) -> Result<()> {
+/// `open` (the Jabu-Jabu open preset) its mouth areas too. With `adult`
+/// (Adult Jabu-Jabu on), writes [`ADULT`] as well: the vanilla group, its
+/// mouth areas made too with `open`.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, open: bool, adult: bool) -> Result<()> {
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
-    let door = door_made(&romfs.read(&module)?)?;
-    builder.write(&module, &if open { opened(&door)? } else { door })
+    let vanilla = romfs.read(&module)?;
+    let door = door_made(&vanilla)?;
+    builder.write(&module, &if open { opened(&door)? } else { door })?;
+    if !adult {
+        return Ok(());
+    }
+    let own = if open { opened(&vanilla)? } else { vanilla };
+    builder.add(&format!("Logic/{ADULT}.logic.module.ainb"), &own, &module)
+}
+
+/// A group's module path `path` pointed at [`ADULT`] when it names the
+/// fountain group.
+pub fn to_adult(path: &str) -> Option<String> {
+    let name = format!("{}.logic.module.ain", map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
+    let dir = path.strip_suffix(&name)?;
+    Some(format!("{dir}{ADULT}.logic.module.ain"))
 }
 
 /// `module` with his mouth's dungeon entrance (the door and its area) made
@@ -83,6 +108,22 @@ mod tests {
             .filter(|i| gates.contains(&&*i.name) && !i.sources.is_empty())
             .count();
         assert_eq!(linked, 0, "the door's prefab still waits on the mouth");
+    }
+
+    #[test]
+    fn the_adult_copy_runs_its_own_group() {
+        needs_names!();
+        let child = format!(
+            "Logic/Module/X/{}.logic.module.ain",
+            map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4
+        );
+        let adult = to_adult(&child).unwrap();
+        assert_eq!(adult, format!("Logic/Module/X/{ADULT}.logic.module.ain"));
+        assert_eq!(
+            crate::gates::graph_name(&adult),
+            format!("{ADULT}.logic.module")
+        );
+        assert_eq!(to_adult("Logic/Module/X/Other.logic.module.ain"), None);
     }
 
     #[test]

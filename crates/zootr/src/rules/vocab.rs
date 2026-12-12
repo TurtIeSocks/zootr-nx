@@ -137,6 +137,7 @@ pub const EVENTS: &[(&str, &Name)] = &[
     ("carpenters-freed", flow::MEET_FOUR_CARPENTER_CLEAR_EVENT),
     ("field-note-07", flag::HAVE_READ_HRL_FIELD_NOTE07),
     ("field-note-11", flag::HAVE_READ_HRL_FIELD_NOTE11),
+    ("jabu-opened", flag::JAB_JAB_OPENED_MOUTH),
     ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
     ("moat-scene", scene::MELODY_GET_TIME),
     ("prelude-scene", flag::MARKET_ADULT_GET_LIGHT_PRELUDE),
@@ -199,6 +200,7 @@ const DONE: &[(&str, Done)] = &[
     ("event:carpenters-freed", Done::Played),
     ("event:field-note-07", Done::Bool),
     ("event:field-note-11", Done::Bool),
+    ("event:jabu-opened", Done::Bool),
     ("event:prelude-scene", Done::Bool),
     // The child played the song for Pierre: the quest is at that step or past
     // it, which is what the tracker reads before Bonooru's check is available.

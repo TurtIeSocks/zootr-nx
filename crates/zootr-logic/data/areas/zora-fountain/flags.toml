@@ -1,0 +1,9 @@
+# Jabu-Jabu's mouth opened: child Link gives him a fish from a bottle, or
+# the Jabu-Jabu open preset has it open from the start. Adult Jabu-Jabu
+# opens only once child has opened him.
+[[source]]
+name = "Jabu-Jabu's mouth opened"
+place = "zora-fountain-child"
+era = "child"
+item = "event:jabu-opened"
+needs = "setting:jabu-open or bottle"

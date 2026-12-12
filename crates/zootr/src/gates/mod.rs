@@ -458,7 +458,7 @@ impl World {
 
 /// `Logic/Module/X/X_1234.logic.module.ain` names the graph
 /// `X_1234.logic.module`, kept flat under `Logic/`.
-fn graph_name(logic: &str) -> String {
+pub(crate) fn graph_name(logic: &str) -> String {
     let file = logic.rsplit('/').next().unwrap_or(logic);
     file.strip_suffix(".ain").unwrap_or(file).to_owned()
 }

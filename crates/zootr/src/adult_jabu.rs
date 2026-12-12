@@ -96,6 +96,18 @@ pub const SPOT: Spot = Spot {
     turn: (-34.71_f32).to_radians(),
 };
 
+/// Where Link lands walking out of Jabu's belly, and the way he faces
+/// (radians about Y): the way the mouth faces, as the child's arrival
+/// does. The child's arrival turned with Jabu falls in open water off the
+/// ice. The maintainer picked the spot live (2026-12-12).
+const LANDING: ([f32; 3], f32) = (
+    [40.1, 102.1, -24.2],
+    SPOT.turn - std::f32::consts::FRAC_PI_2,
+);
+
+/// Link's arrival from the belly, among [`PIECES`].
+const ARRIVAL: u64 = PIECES[4];
+
 /// The arrival lists every map's spots, in the base game and the DLC.
 const START_POS: [&str; 2] = [
     "Banc/BancBasedResource/StartPos.byml.zs",
@@ -122,6 +134,15 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
         .cloned()
         .collect();
     groups.iter().for_each(|g| wanted.extend(references(g)));
+    let mut groups = groups;
+    for group in &mut groups {
+        let own = checks::str_field(group, "Logic").and_then(crate::jabu_mouth::to_adult);
+        if let Some(own) = own {
+            group
+                .as_mut_map()?
+                .insert("Logic".into(), Byml::String(own.into()));
+        }
+    }
     let mut copies: Vec<Byml> = (checks::actors(&child.root)?.iter())
         .filter(|a| checks::hash_of(a).is_some_and(|h| wanted.contains(&h)))
         .cloned()
@@ -142,7 +163,10 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     }
     let centre = centre(romfs)?;
     for actor in &mut copies {
-        place(actor, "Translate", "Rotate", centre, &SPOT)?;
+        match checks::hash_of(actor) == Some(ARRIVAL) {
+            true => land(actor, "Translate", "Rotate")?,
+            false => place(actor, "Translate", "Rotate", centre, &SPOT)?,
+        }
     }
     if mode == AdultJabu::AfterMorpha {
         for actor in copies.iter_mut().filter(|a| !gated(a)) {
@@ -196,7 +220,10 @@ pub fn placed(romfs: &Romfs) -> Result<Vec<warp::Placement>> {
         .with_context(|| format!("no {child}"))?;
     pieces.retain(|p| p.hash.is_some_and(|h| PIECES.contains(&h)));
     for p in &mut pieces {
-        p.pose.at = moved(p.pose.at, centre, &SPOT);
+        p.pose.at = match p.hash == Some(ARRIVAL) {
+            true => LANDING.0,
+            false => moved(p.pose.at, centre, &SPOT),
+        };
     }
     Ok(pieces)
 }
@@ -239,6 +266,16 @@ fn place(node: &mut Byml, at: &str, rot: &str, centre: [f32; 3], spot: &Spot) ->
         _ => bail!("a copy tilts {rx} about X, so a turn about Y isn't one of its angles"),
     };
     r[1] = Byml::Float(r[1].as_float()? + turn);
+    Ok(())
+}
+
+/// Puts `node` at [`LANDING`], facing its way.
+fn land(node: &mut Byml, at: &str, rot: &str) -> Result<()> {
+    let map = node.as_mut_map()?;
+    let pos = triple(map.get_mut(at).with_context(|| format!("no {at}"))?, at)?;
+    *pos = LANDING.0.map(Byml::Float);
+    let r = triple(map.get_mut(rot).with_context(|| format!("no {rot}"))?, rot)?;
+    *r = [0.0, LANDING.1, 0.0].map(Byml::Float);
     Ok(())
 }
 
@@ -314,7 +351,7 @@ pub fn arrival(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -> Resu
     for rel in START_POS {
         let Ok(bytes) = romfs.read(rel) else { continue };
         let mut doc = BymlDoc::parse(&bytes).with_context(|| format!("parsing {rel}"))?;
-        add_arrival(&mut doc.root, spot, centre(romfs)?, &SPOT).with_context(|| rel.to_owned())?;
+        add_arrival(&mut doc.root, spot).with_context(|| rel.to_owned())?;
         builder.write(rel, &doc.to_binary())?;
         written += 1;
     }
@@ -322,9 +359,9 @@ pub fn arrival(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -> Resu
     Ok(())
 }
 
-/// Copies the child fountain's `spot` to the adult fountain's, where Jabu
-/// floats there.
-fn add_arrival(root: &mut Byml, spot: &str, centre: [f32; 3], place_at: &Spot) -> Result<()> {
+/// Copies the child fountain's `spot` to the adult fountain's, at
+/// [`LANDING`].
+fn add_arrival(root: &mut Byml, spot: &str) -> Result<()> {
     let maps = root.as_mut_map()?;
     let child = map::ZORA_FOUNTAIN_CHILD.get();
     let mut pos = (maps
@@ -332,7 +369,7 @@ fn add_arrival(root: &mut Byml, spot: &str, centre: [f32; 3], place_at: &Spot) -
         .and_then(|m| m.as_map().ok()?.get(spot))
         .cloned())
     .with_context(|| format!("no {spot} under {child}"))?;
-    place(&mut pos, "Trans", "Rot", centre, place_at)?;
+    land(&mut pos, "Trans", "Rot")?;
     let adult = map::ZORA_FOUNTAIN_ADULT.get();
     (maps.get_mut(adult).with_context(|| format!("no {adult}"))?)
         .as_mut_map()?
@@ -498,32 +535,28 @@ mod tests {
     }
 
     #[test]
-    fn the_adult_fountain_gets_the_arrival_from_jabus_belly() {
+    fn the_adult_fountain_gets_the_arrival_from_jabus_belly_on_the_ice() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let mut doc = BymlDoc::parse(&romfs.read(START_POS[0]).unwrap()).unwrap();
         let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
-        let adult = |root: &Byml| {
+        let of = |root: &Byml, map: &crate::known::Name| {
             let maps = root.as_map().unwrap();
-            let adult = maps.get(map::ZORA_FOUNTAIN_ADULT.get()).unwrap();
-            adult.as_map().unwrap().get(spot).cloned()
+            maps.get(map.get())
+                .unwrap()
+                .as_map()
+                .unwrap()
+                .get(spot)
+                .cloned()
         };
-        assert!(adult(&doc.root).is_none());
-        // Jabu left where he is: the arrival is the child's.
-        let centre = [34.8, 104.1, -24.4];
-        let stay = Spot {
-            at: [centre[0], centre[2]],
-            turn: 0.0,
-        };
-        add_arrival(&mut doc.root, spot, centre, &stay).unwrap();
-        let child = doc
-            .root
-            .as_map()
-            .unwrap()
-            .get(map::ZORA_FOUNTAIN_CHILD.get())
-            .unwrap();
-        assert_eq!(adult(&doc.root).as_ref(), child.as_map().unwrap().get(spot));
+        assert!(of(&doc.root, map::ZORA_FOUNTAIN_ADULT).is_none());
+        let child = of(&doc.root, map::ZORA_FOUNTAIN_CHILD);
+        add_arrival(&mut doc.root, spot).unwrap();
+        let adult = of(&doc.root, map::ZORA_FOUNTAIN_ADULT).unwrap();
+        assert_eq!(checks::vec3(&adult, "Trans").unwrap(), LANDING.0);
+        assert_eq!(checks::vec3(&adult, "Rot").unwrap(), [0.0, LANDING.1, 0.0]);
+        assert_eq!(of(&doc.root, map::ZORA_FOUNTAIN_CHILD), child);
     }
 
     #[test]

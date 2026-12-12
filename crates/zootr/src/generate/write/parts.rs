@@ -270,7 +270,12 @@ impl<'a> Parts<'a> {
             day_skulltulas::write(romfs, builder)?;
         }
         sheik_crater::write(romfs, builder)?;
-        jabu_mouth::write(romfs, builder, new_game.on.contains(presets::JABU_OPEN))?;
+        jabu_mouth::write(
+            romfs,
+            builder,
+            new_game.on.contains(presets::JABU_OPEN),
+            new_game.adult_jabu != crate::settings::AdultJabu::Off,
+        )?;
         woods_tunnel::write(romfs, builder)?;
         retry::write(romfs, builder)?;
         let pieces = &self.reads.pieces;
