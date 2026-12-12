@@ -3,6 +3,19 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.35.0] - 2026-12-12
+
+### Added
+
+- A frame of the running game, its picture alone
+- A relay, so a lead plays through the same server
+
+### Fixed
+
+- Leave a game an agent's run holds alone
+- A new game doesn't flip the toggled overlays
+- Adult Anju offers the item her check was dealt
+
 ## [0.34.0] - 2026-12-11
 
 ### Added

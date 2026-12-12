@@ -3,7 +3,7 @@ resolver = "3"
 members = ["app/src-tauri", "crates/nup-format", "crates/ounce-formats", "crates/scratch", "crates/zbic", "crates/zootr", "crates/zootr-cli", "crates/zootr-hook", "crates/zootr-logic", "crates/zootr-live", "crates/zootr-mcp"]
 
 [workspace.package]
-version = "0.34.0"
+version = "0.35.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 publish = false
