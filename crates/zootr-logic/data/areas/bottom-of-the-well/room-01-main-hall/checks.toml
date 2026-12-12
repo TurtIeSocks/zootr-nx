@@ -202,3 +202,16 @@ evidence = [
     "the hall's hand link into room 5 asks for the Lens (room-01-main-hall/links.toml, three playtests found no way on foot)",
     "guides: the west room is behind the Lens (raw/ign/bottom-of-the-well.md:153, 192; raw/game8/bottom-of-the-well.md:192-194)",
 ]
+
+# The east inner room's Gold Skulltula, on its west wall over the
+# invisible path (part l).
+[[check]]
+hash = 12165938013608963606
+name = "BotW B1 GS East Inner Room"
+needs = "kill-gold-skulltula-far"
+why = "its token stays where the skulltula hung, 3.8 m over the floor and 12 m over the floor below the cell's edge, so only a weapon that fetches it collects it"
+evidence = [
+    "game data: its web (Land SkulltulaGold SpiderWeb A 01 9478094710257515111, 2.3, 103.8, -30.6) is west of it, so it hangs on the east inner room's west wall facing in; derive puts it by the nearest floor, the hall's middle past that wall",
+    "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 3.00, 103.8, -30.5, 3.8 m above the floor Link stands on (y 100)",
+    "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS East Inner Room on Boomerang, in a dungeon only the child enters)",
+]

@@ -24,13 +24,14 @@ pub(super) fn wall_and_cut(
     labels: &mut Labels,
     floor: &Floor,
     doors: &[Placement],
+    shut: impl Fn(&[[f32; 3]]) -> bool,
 ) -> (Walls, Parts) {
     let walls = Walls::of(graph, &labels.room, doors);
     let seeds: Vec<usize> = (floor.level.placed.iter())
         .filter(|p| p.hash.is_some_and(|h| floor.rooms_of.contains_key(&h)))
         .filter_map(|p| Some(graph.locate(p.pose.at)?.face))
         .collect();
-    let parts = walls.cut(graph, labels, &seeds);
+    let parts = walls.cut(graph, labels, &seeds, &shut);
     walls.wall(graph);
     (walls, parts)
 }
@@ -111,15 +112,23 @@ impl Walls {
     /// holding no door's side. A room already in pieces is cut only within
     /// each: the Fire Temple's lava room takes its floor from the lock in
     /// its doorway, apart from the corridor that holds its other seeds.
-    pub fn cut(&self, graph: &Graph, labels: &mut Labels, seeds: &[usize]) -> Parts {
+    /// Nothing joins across a way `shut` says a hand wall stands on, as
+    /// in the rooms' labels: the Well's inner rooms are walled by hand.
+    pub fn cut(
+        &self,
+        graph: &Graph,
+        labels: &mut Labels,
+        seeds: &[usize],
+        shut: &dyn Fn(&[[f32; 3]]) -> bool,
+    ) -> Parts {
         let mut parts = BTreeMap::new();
         if self.0.is_empty() {
             return parts;
         }
         let room = labels.room.clone();
         let same = |x: usize, y: usize| room[x].is_some() && room[x] == room[y];
-        let whole = parts_where(&self.near(graph, false), same);
-        let side = parts_where(&self.near(graph, true), same);
+        let whole = parts_where(&self.near(graph, false, shut), same);
+        let side = parts_where(&self.near(graph, true, shut), same);
         // Each walled room's floors, by the cells the walls leave.
         let walled: BTreeSet<u32> = self.0.iter().filter_map(|d| room[d.ends[0]]).collect();
         let mut floors: BTreeMap<usize, BTreeMap<usize, Vec<usize>>> = BTreeMap::new();
@@ -167,12 +176,18 @@ impl Walls {
     }
 
     /// Which faces of `graph` join which, by any way (a walk, a step, a
-    /// hop or a door's arc), and with `walled` none through a walled
-    /// doorway: its door's own arc neither.
-    fn near(&self, graph: &Graph, walled: bool) -> Vec<Vec<usize>> {
+    /// hop or a door's arc) but one a hand wall stands on (`shut`), and
+    /// with `walled` none through a walled doorway: its door's own arc
+    /// neither.
+    fn near(
+        &self,
+        graph: &Graph,
+        walled: bool,
+        shut: &dyn Fn(&[[f32; 3]]) -> bool,
+    ) -> Vec<Vec<usize>> {
         let mut near: Vec<Vec<usize>> = vec![vec![]; graph.centers.len()];
         let mut join = |a: usize, b: usize, way: &[[f32; 3]]| {
-            if !walled || !self.cuts(way, None) {
+            if !shut(way) && !(walled && self.cuts(way, None)) {
                 near[a].push(b);
                 near[b].push(a);
             }
@@ -260,7 +275,7 @@ mod tests {
         let walls = Walls::of(&g, &labels.room, doors);
         // Two of the room's placements stand on the hall's side, one on
         // the cell's: the cell is the part past the door.
-        let parts = walls.cut(&g, &mut labels, &[0, 1, 4]);
+        let parts = walls.cut(&g, &mut labels, &[0, 1, 4], &|_| false);
         assert!(crossed(&g, false) && crossed(&g, true));
         walls.wall(&mut g);
         assert!(!crossed(&g, false), "a walk through the doorway stays");
@@ -317,7 +332,7 @@ mod tests {
         };
         let walls = Walls::of(&g, &labels.room, &locks);
         assert_eq!(walls.0.len(), 2);
-        let parts = walls.cut(&g, &mut labels, &[0, 1]);
+        let parts = walls.cut(&g, &mut labels, &[0, 1], &|_| false);
         let cell = |x: f32| match x {
             x if x < 6.0 => 3,
             x if x < 12.0 => node(3, Key(1)),
@@ -356,13 +371,55 @@ mod tests {
         };
         let far: Vec<usize> = (0..n).filter(|&f| g.centers[f][0] > 30.0).collect();
         let walls = Walls::of(&g, &labels.room, doors);
-        walls.cut(&g, &mut labels, &[0, far[0], far[1]]);
+        walls.cut(&g, &mut labels, &[0, far[0], far[1]], &|_| false);
         let cell = |x: f32| match x {
             x if (6.0..30.0).contains(&x) => node(3, Key(1)),
             _ => 3,
         };
         let want: Vec<_> = (0..n).map(|f| Some(cell(g.centers[f][0]))).collect();
         assert_eq!(labels.room, want);
+    }
+
+    /// A hand wall parts the floor for the cut as it does for the rooms:
+    /// a cell whose floor runs on round its door by a hop under a hand
+    /// wall is cut off behind the door all the same.
+    #[test]
+    fn a_hand_wall_parts_the_floor_for_the_cut() {
+        needs_names!();
+        let (_, lock) = corridor();
+        // The corridor through the door, then a ring round it, 4 m off:
+        // up the west end, along the top, down the east end.
+        let row = |z: f32| {
+            (0..6).map(move |i| quad(2.0 * i as f32, z, 2.0 * i as f32 + 2.0, z + 2.0, 0.0))
+        };
+        let mut quads: Vec<_> = row(0.0).collect();
+        quads.extend([
+            quad(0.0, 2.0, 2.0, 6.0, 0.0),
+            quad(10.0, 2.0, 12.0, 6.0, 0.0),
+        ]);
+        quads.extend(row(6.0));
+        let m = mesh(&quads);
+        let doors = std::slice::from_ref(&lock);
+        let g = Graph::build(&m, &[], graph::step_up()).with_doors(doors);
+        let n = g.centers.len();
+        let mut labels = Labels {
+            room: vec![Some(3); n],
+            part: (0..n).collect(),
+            walk: vec![0; n],
+        };
+        // A hand wall across the ring's top at x = 6.
+        let wall = |way: &[[f32; 3]]| {
+            (way.windows(2))
+                .any(|w| (w[0][0] < 6.0) != (w[1][0] < 6.0) && w[0][2] > 5.0 && w[1][2] > 5.0)
+        };
+        let walls = Walls::of(&g, &labels.room, doors);
+        let parts = walls.cut(&g, &mut labels, &[0, 1], &wall);
+        let past = node(3, Key(1));
+        let want: Vec<_> = (0..n)
+            .map(|f| Some(if g.centers[f][0] > 6.0 { past } else { 3 }))
+            .collect();
+        assert_eq!(labels.room, want);
+        assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [past]);
     }
 
     /// A door between two rooms is no business of the walls.

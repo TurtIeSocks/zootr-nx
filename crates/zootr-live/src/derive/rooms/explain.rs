@@ -88,7 +88,7 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
         };
         let mut graph = floor.level.graph().with_doors(&small_doors);
         let mut labels = floor.labels(&graph, |_| false);
-        super::doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors);
+        super::doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors, |_| false);
         let graph = graph;
         let room = &labels.room;
         let gaps = graph.gaps(GAP);

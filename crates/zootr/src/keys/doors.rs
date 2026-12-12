@@ -89,10 +89,8 @@ mod tests {
     /// The small-key doors no rule names yet, by dungeon: derive finds no
     /// link across each and no check behind it.
     const UNNAMED: &[(&str, u64)] = &[
-        // Walled, but each room's floor runs on round its wall, so the
+        // Walled, but its room's floor runs on round its wall, so the
         // walls part nothing (not traced yet).
-        ("BottomOfTheWell", 3319209815529016108),
-        ("BottomOfTheWell", 6473379215105332547),
         ("FireTemple", 4570572956140385418),
         // Water's derive is level-blind until the Water levels PR.
         ("WaterTemple", 2038425833565516354),

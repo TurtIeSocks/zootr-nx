@@ -174,7 +174,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // Once rooms are numbered: a small-key door one room holds both
         // sides of is walled, and cuts the room where its wall parts it.
-        let (walls, cut) = doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors);
+        let (walls, cut) =
+            doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors, |w| {
+                confirmed.cuts(w)
+            });
         auto_parts.extend(cut);
         let graph = graph;
         let here = confirmed.locate(&graph, &labels)?;
@@ -692,9 +695,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let mut walled = None;
             if !floored.contains(&r) && !has_main(r) {
                 // A gold skulltula on a floorless room's wall is hit from
-                // the floor nearest it, whichever room that is.
+                // the floor nearest it, whichever room that is, but past no
+                // confirmed wall: the Well's east inner room's hangs a wall
+                // away from the hall's middle.
+                let seen = |f: usize| stands(f) && !confirmed.cuts(&[at, graph.centers[f]]);
                 let near = skulltula
-                    .then(|| graph.nearest_floor(at, REACH_MAX, stands))
+                    .then(|| graph.nearest_floor(at, REACH_MAX, seen))
                     .flatten();
                 let Some(near) = near.and_then(|n| room[n.face]) else {
                     roomless.push(check.hash);
