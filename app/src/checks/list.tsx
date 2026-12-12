@@ -231,16 +231,17 @@ function useSections(): Section[] {
   const [elsewhere] = useChecks.usePath("elsewhere");
   const [query] = useUi.usePath("checks.query");
   const [filter] = useUi.usePath("checks.filter");
+  const [known] = useUi.usePath("checks.known");
   const nearby = useNearby((s) => s.nearby);
   return useMemo(() => {
-    const shown = areas(rows, query, filter);
+    const shown = areas(rows, query, filter, known);
     return [
       ...doorSections(doors),
       ...stoneSection(stones, filter, query),
       ...elsewhereSection(elsewhere, filter, query),
       ...(nearby ? byNearest(shown, nearby.checks) : shown).map(areaSection),
     ];
-  }, [rows, doors, stones, elsewhere, query, filter, nearby]);
+  }, [rows, doors, stones, elsewhere, query, filter, known, nearby]);
 }
 
 /** A section as the list shows it: its rows gone while folded, and its

@@ -91,6 +91,7 @@ export function plandoRows(
       {
         spot: { ...spot, ...pinned },
         checked: actor !== undefined,
+        known: false,
         tracked: false,
         flag: null,
         label: check.place,
