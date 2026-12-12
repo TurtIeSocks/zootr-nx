@@ -46,3 +46,31 @@ needs = "always"
 via = "walk"
 why = "out of the maze's right side through the lava room's west door, which needs nothing"
 evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
+
+# The fence between the center and the maze lobby (spots.toml's wall)
+# falls once the chest in the center is opened, so the way back out is
+# one way: in, it's the whole chain of locked doors round the left.
+[[link]]
+from = "-2.1,98.0,-46.8"
+to = "-1.3,98.0,-41.2"
+needs = "always"
+via = "walk"
+why = "open the Ice Arrows chest in the center, and the fence to the maze lobby falls"
+evidence = [
+    "the maintainer, 2026-12-12: the maze is a one-way chain; opening the center chest opens a way that completes the ring, but only once Link has gone the whole chain on the left",
+    "game data: the falling net (Obj SpiritTemple FallNet B 03, 17323391692123588522) stands between them at -1.8, 98.0, -43.1, with the camera anchor 08_FenceFallDown_CamAim beside it; no flag names it (probe key)",
+]
+
+# Past the lobby's west door, a mesh wall climbs through an illusory
+# ceiling to the top floor and the hidden ceiling chest.
+[[link]]
+from = "-7.435547,98,-40.83203"
+to = "-2.0,105.0,-41.0"
+needs = "always"
+via = "climb"
+why = "climb the mesh wall past the lobby's west door, through the illusory ceiling, to the top floor"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:133, raw/game8/gerudo-training-ground.md:129, raw/nintendolife/gerudo-training-ground.md:140-142): through the first door on the left, climb the mesh wall through the illusory ceiling to the chest with the last key",
+    "the maintainer, 2026-12-08: the Hidden Ceiling Chest needs 1 key and the Lens",
+]
+
