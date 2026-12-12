@@ -56,13 +56,16 @@ interface DraftTilesProps {
 function DraftTiles({ row, defaults, query }: DraftTilesProps) {
   const started = row.state === "started";
   const settings = useDraft((s) => s.config.settings);
-  const pins = useDraft((s) => Object.keys(s.config.place).length);
+  const place = useDraft((s) => s.config.place);
   const name = useDraft((s) => savedAs(s.config));
   const mods = useDraft((s) => s.config.overlays);
   const noTab = useDraft((s) => s.config.no_randomizer_tab);
   const colors = useDraft((s) => s.config.colors);
   const audio = useDraft((s) => s.config.audio);
-  const plando = useMemo(() => plandoView(pins, name), [pins, name]);
+  const plando = useMemo(
+    () => plandoView(Object.keys(place).length, name),
+    [place, name],
+  );
   const modTile = useMemo(() => modsView(mods, noTab), [mods, noTab]);
   const colorTile = useMemo(() => colorsView(colors), [colors]);
   const audioTile = useMemo(() => audioView(audio), [audio]);
