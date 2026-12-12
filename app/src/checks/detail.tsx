@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   commands,
   type Details,
@@ -124,7 +124,7 @@ export function CheckInfo({
   const rows = useChecks((s) => s.rows);
   const [start] = useChecks.usePath("start");
   const details = useDetails(row);
-  const spots = rows.map((r) => r.spot);
+  const spots = useMemo(() => rows.map((r) => r.spot), [rows]);
   const { spot } = row;
   const label = statusLabel(row.checked ? "done" : row.status);
   const pick = (hash: string) => useChecks.setPath("picked", hash);

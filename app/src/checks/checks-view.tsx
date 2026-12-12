@@ -35,7 +35,7 @@ interface TextDialogProps {
 function EditingText() {
   const [editing] = useShell.usePath("checkText");
   const row = useChecks((s) =>
-    s.rows.find((r) => r.spot.hash === editing?.hash),
+    editing ? s.rows.find((r) => r.spot.hash === editing.hash) : undefined,
   );
   if (!editing || !row) return null;
   // Another check or field starts a fresh form.
