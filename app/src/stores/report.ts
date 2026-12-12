@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { dotPath } from "zustand-dot";
 import {
   EMPTY_REPORT,
   openIssue,
@@ -8,14 +9,23 @@ import {
 } from "@/checks/report";
 import { trailNow } from "@/shell/trail";
 
+/** What the Report a bug dialog holds, and whether it's open. */
+interface ReportStore extends Report {
+  open: boolean;
+}
+
 /** The Report a bug dialog: whether it's open, the player's own words,
  * what the app already saw, and the form it opens. */
-export const useReport = create<Report & { open: boolean }>(() => ({
-  open: false,
-  note: "",
-  known: "",
-  kind: "bug",
-}));
+export const useReport = create<ReportStore>()(
+  dotPath(
+    (): ReportStore => ({
+      open: false,
+      note: "",
+      known: "",
+      kind: "bug",
+    }),
+  ),
+);
 
 /** Opens the Report a bug dialog with `known` filled in, for the form
  * `kind` opens: for failures whose logs matter (a black screen, a seed
