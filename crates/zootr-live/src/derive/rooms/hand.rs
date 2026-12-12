@@ -68,6 +68,29 @@ impl Crossing<'_> {
     }
 }
 
+/// A tool crossing's ways across among `crossings`: its own and each other
+/// tool crossing's between the same two parts at its cost past the same
+/// obstacles. A pool swum or hovered over takes either tool.
+pub(super) fn ways_across<'a, 'k>(
+    crossings: &'a [Crossing<'k>],
+) -> impl Fn(&Crossing) -> Vec<rooms::Via> + 'a {
+    let mut between: HashMap<(usize, usize), Vec<&'a Crossing<'k>>> = HashMap::new();
+    for c in crossings.iter().filter(|c| c.tool().is_some()) {
+        between.entry((c.from, c.to)).or_default().push(c);
+    }
+    let hashes = |c: &Crossing| c.on.iter().map(|(h, _)| *h).collect::<Vec<_>>();
+    move |c: &Crossing| {
+        let mut vias: Vec<rooms::Via> = (between.get(&(c.from, c.to)).into_iter().flatten())
+            .filter(|o| o.cost() == c.cost() && hashes(o) == hashes(c))
+            .map(|o| o.via)
+            .chain([c.via])
+            .collect();
+        vias.sort_unstable();
+        vias.dedup();
+        vias
+    }
+}
+
 /// The cheapest way by `crossings` from a part `main` holds to part `to`,
 /// as the crossings taken in order: none when `to` is main, `None` when
 /// no way gets there.
@@ -316,6 +339,33 @@ mod tests {
         );
         assert!(super::way(&crossings, main, 1).unwrap().is_empty());
         assert!(super::way(&crossings, main, 9).is_none());
+    }
+
+    #[test]
+    fn a_crossing_goes_any_way_that_crosses_alike() {
+        let web = web();
+        let cross = |to, via, n: usize| Crossing {
+            from: 1,
+            to,
+            on: (0..n).map(|i| (i as u64, &web)).collect(),
+            via,
+            puzzle: None,
+            blind: false,
+            floored: false,
+        };
+        use rooms::Via::{Hover, Jump, Swim};
+        // Part 1 to 2 by hover or swim; a jump past a web costs more; a
+        // swim to part 3 goes elsewhere.
+        let crossings = [
+            cross(2, Hover, 0),
+            cross(2, Swim, 0),
+            cross(2, Jump, 1),
+            cross(3, Swim, 0),
+        ];
+        let ways = ways_across(&crossings);
+        assert_eq!(ways(&crossings[0]), [Hover, Swim]);
+        assert_eq!(ways(&crossings[2]), [Jump]);
+        assert_eq!(ways(&crossings[3]), [Swim]);
     }
 
     #[test]
