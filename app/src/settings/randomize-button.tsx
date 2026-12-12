@@ -8,6 +8,7 @@ import { patched } from "@/lib/settings";
 import { useConfig, useDevTools } from "@/stores/config";
 import { changeDraft, draftNow, useDraft } from "@/stores/draft";
 import { dropRoll, keepRoll, undoable, useRollUndo } from "@/stores/roll-undo";
+import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 
 /** What Randomize rolls and what it leaves. */
@@ -21,6 +22,9 @@ export function RandomizeButton() {
   const { busy, run } = useRequest();
   const [generating] = useSeeds.usePath("generating");
   const scope = runOf(useScope());
+  const ap = useRuns(
+    (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
+  );
   const experimental = useDevTools();
   const settings = useDraft((s) => s.config.settings);
   const back = undoable(
@@ -36,7 +40,7 @@ export function RandomizeButton() {
         schema: useConfig.getState().schema,
         settings: before,
         random: Math.random,
-        target: "seed",
+        target: ap ? "archipelago" : "seed",
         experimental,
       });
       await changeDraft(patch);

@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { dropRoll } from "@/stores/roll-undo";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { saved, show, toggle } from "@/test/settings-view";
+import { installed, saved, show, toggle } from "@/test/settings-view";
 
 afterEach(() => {
   cleanup();
@@ -45,4 +45,22 @@ test("a page outside logic and shuffles has no Randomize", () => {
   expect(
     screen.queryByRole("button", { name: "Randomize settings" }),
   ).toBeNull();
+});
+
+test("in an Archipelago run, a setting the world leaves out stays put", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.1);
+  const onChange = show({
+    defs: [
+      toggle("fake-a", "Fake A", { group: "Shuffles" }),
+      toggle("fake-b", "Fake B", {
+        group: "Shuffles",
+        archipelago: { ap: "later", why: "the item pool" },
+      }),
+    ],
+    section: "Shuffles",
+    seed: installed({}),
+    run: { kind: { type: "ap", file: "" } },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Randomize settings" }));
+  await waitFor(() => expect(saved(onChange)).toEqual({ "fake-a": true }));
 });
