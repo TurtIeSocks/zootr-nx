@@ -12,19 +12,19 @@ evidence = ["playtest 2026-12-08, the maintainer: the Hidden Ceiling Chest needs
 # The maze path's chests, each past its locked doors and nothing else.
 [[check]]
 hash = 10696620323243142689
-needs = "always"
+needs = "lock:6529416815503050438 and lock:11988615565039423740"
 why = "past the maze's locked doors (2 keys), nothing more"
 evidence = ["playtest 2026-12-08, the maintainer: the Maze Path First Chest needs 2 keys"]
 
 [[check]]
 hash = 8186301369655588602
-needs = "always"
+needs = "lock:7140426876303506519 and lock:14257004884708516555 and lock:16269947655335899386"
 why = "past the maze's locked doors (4 keys), nothing more"
 evidence = ["playtest 2026-12-08, the maintainer: the Maze Path Second Chest needs 4 keys"]
 
 [[check]]
 hash = 10743352138513225188
-needs = "always"
+needs = "lock:7140426876303506519 and lock:16269947655335899386"
 why = "past the maze's locked doors (5 keys), nothing more"
 evidence = ["playtest 2026-12-08, the maintainer: the Maze Path Third Chest needs 5 keys"]
 
