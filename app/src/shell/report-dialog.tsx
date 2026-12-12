@@ -56,10 +56,57 @@ async function issueOnly() {
   await fileIssue(report);
 }
 
+/** What happened, which the player types. */
+function NoteField() {
+  const note = useReport((s) => s.note);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="report-note">What happened</Label>
+      <Textarea
+        id="report-note"
+        rows={5}
+        placeholder="What you did, what you expected and what you saw."
+        value={note}
+        onChange={(e) => setReportNote(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** What the app already saw, when it saw anything. */
+function Known() {
+  const known = useReport((s) => s.known);
+  if (known === "") return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-[13px] text-ink-muted">
+        What the app already saw, which goes in its own field on the issue:
+      </p>
+      <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md bg-surface px-3 py-2 font-mono text-[12px] text-ink-muted">
+        {known}
+      </pre>
+    </div>
+  );
+}
+
+/** What the zip holds, for the page showing. */
+function Holds() {
+  const outside = useRoute((s) => s.run === null);
+  return (
+    <div className="text-[13px] text-ink-muted">
+      <p>The report holds:</p>
+      <ul className="mt-1 list-disc pl-5">
+        {(outside ? HOLDS : RUN_HOLDS).map((h) => (
+          <li key={h}>{h}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The Report a bug dialog. Mount it once per window. */
 export function ReportDialog() {
-  const { open, note, known } = useReport();
-  const run = useRoute((s) => s.run);
+  const open = useReport((s) => s.open);
   return (
     <BasicDialog
       open={open}
@@ -82,35 +129,9 @@ export function ReportDialog() {
             </Button>
           }
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="report-note">What happened</Label>
-            <Textarea
-              id="report-note"
-              rows={5}
-              placeholder="What you did, what you expected and what you saw."
-              value={note}
-              onChange={(e) => setReportNote(e.target.value)}
-            />
-          </div>
-          {known !== "" && (
-            <div className="flex flex-col gap-1.5">
-              <p className="text-[13px] text-ink-muted">
-                What the app already saw, which goes in its own field on the
-                issue:
-              </p>
-              <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md bg-surface px-3 py-2 font-mono text-[12px] text-ink-muted">
-                {known}
-              </pre>
-            </div>
-          )}
-          <div className="text-[13px] text-ink-muted">
-            <p>The report holds:</p>
-            <ul className="mt-1 list-disc pl-5">
-              {(run === null ? HOLDS : RUN_HOLDS).map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
-          </div>
+          <NoteField />
+          <Known />
+          <Holds />
         </RequestForm>
       </RequestProvider>
     </BasicDialog>
