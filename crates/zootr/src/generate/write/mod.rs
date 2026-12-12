@@ -379,6 +379,7 @@ pub fn write_mod(
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;
     edits.extend(carpenters::start::edits(&gd, new_game.gerudo_fortress)?);
+    edits.extend(keys::doors::opened(&gd, new_game.keys)?);
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = BymlDoc::parse(&romfs.read(gamedata::PATH)?)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;

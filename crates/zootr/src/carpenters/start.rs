@@ -15,7 +15,6 @@
 //! carpenter's intro played: it asks Link to free the four.
 
 use anyhow::{Context, Result};
-use ounce_formats::murmur3;
 
 use super::{CELLS, CLEARED, Cell, jailed};
 use crate::gamedata::GameData;
@@ -100,14 +99,10 @@ fn introduced() -> [String; 2] {
     ]
 }
 
-/// `cell`'s door Bool, which the game sets as its lock breaks: the member
-/// of [`flag::IS_CHAIN_LOCK_DOOR_OPEN`] keyed by its shutter's placement.
-/// The game knows it only by its hash.
+/// `cell`'s door Bool, which the game sets as its lock breaks: its
+/// shutter's open flag.
 fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
-    let doors = gd.members(murmur3(flag::IS_CHAIN_LOCK_DOOR_OPEN.get().as_bytes()))?;
-    let key = murmur3(cell.shutter.to_string().as_bytes());
-    let found = doors.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
-    found.with_context(|| format!("cell {}'s door has no open flag", cell.n))
+    crate::keys::doors::open_flag(gd, cell.shutter).with_context(|| format!("cell {}", cell.n))
 }
 
 #[cfg(test)]

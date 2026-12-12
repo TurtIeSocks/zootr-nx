@@ -227,14 +227,17 @@ pub(crate) fn word(rest: &str) -> Result<(usize, u32)> {
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
 /// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
-/// and under Mixed each of the dungeon's modes behind its part's word.
+/// and under Mixed each of the dungeon's modes behind its part's word. In
+/// their chests, less any a door the new game opens saves ([`doors::spent`]).
 pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
-    let own = || rings_of(n, ctx.keys.mode(n).count(count));
+    let saved = |keys| count - doors::spent(n, keys);
+    let own = || rings_of(n, ctx.keys.mode(n).count(saved(ctx.keys.setting())));
     let mode = |mode: KeyMode| rings_of(n, mode.count(count));
     let ask = |keys| match keys {
+        DungeonKeys::Vanilla => rings_of(n, saved(keys)),
         DungeonKeys::Rings => rings_of(n, 1),
         DungeonKeys::Mixed => {
             (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
@@ -696,6 +699,27 @@ mod tests {
             };
             assert_eq!(actors, vec![key_tints::ring(n)], "{}", d.name);
             assert_eq!(count, modes.mode(n).count(copies_of(n)), "{}", d.name);
+        }
+    }
+
+    /// With keys in their chests, the Fire Temple asks one key fewer, the
+    /// one its loop door saves, and every other dungeon its own count.
+    #[test]
+    fn vanilla_keys_ask_the_fire_temple_for_one_key_fewer() {
+        needs_names!();
+        for keys in [DungeonKeys::Vanilla, DungeonKeys::Singles] {
+            let ctx = Ctx {
+                keys: KeyModes::roll(keys, 7),
+                ..Ctx::for_checks()
+            };
+            for (i, d) in DUNGEONS.iter().enumerate() {
+                let all = copies_of(i + 1);
+                let Some(Need::Items { count, .. }) = smalls(i + 1, all, &ctx) else {
+                    panic!("{}", d.name)
+                };
+                let saved = keys == DungeonKeys::Vanilla && d.name == flag::FIRE_TEMPLE;
+                assert_eq!(count, all - u32::from(saved), "{keys:?}, {}", d.name);
+            }
         }
     }
 
