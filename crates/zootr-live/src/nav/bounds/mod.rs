@@ -299,14 +299,14 @@ impl<'l> Sight<'l> {
         sight.parts = parts::label(&sight.graph, &seeds, area.map(|r| r.file.room));
         let era = if level.child { Era::Child } else { Era::Adult };
         if !rooms.is_empty() {
-            let ctx = Ctx::for_checks();
-            let mut every = parts::every_item(book, &ctx, &rooms)?;
+            let ctxs = Ctx::for_checks().at_levels(&book.places, &level.map);
+            let mut every = parts::every_item(book, &ctxs, &rooms)?;
             for (item, n) in &have.items {
                 *every.items.entry(item.clone()).or_default() += n;
             }
             sight.logic = Some(Logic {
-                held: parts::reached(book, &ctx, &rooms, have, era)?,
-                every: parts::reached(book, &ctx, &rooms, &every, era)?,
+                held: parts::reached(book, &ctxs, &rooms, have, era)?,
+                every: parts::reached(book, &ctxs, &rooms, &every, era)?,
             });
         }
         Ok(sight)

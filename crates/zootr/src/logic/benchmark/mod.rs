@@ -226,12 +226,9 @@ fn eras(node: &str) -> Vec<Era> {
 /// its place's water where either side names a `water:` word, as logic
 /// splits a need over a part's copies, else `ctx` alone.
 fn levels(book: &Book, node: &str, o: &Overruled, ctx: &Ctx) -> Vec<Ctx> {
-    let water = (place_of(&book.places, node)).and_then(|p| p.water.as_ref());
-    match water {
-        Some(w) if names_water(&o.expr) || names_water(&o.derived.1) => {
-            (w.levels.iter()).map(|l| ctx.at_water(Some(l))).collect()
-        }
-        _ => vec![ctx.clone()],
+    match names_water(&o.expr) || names_water(&o.derived.1) {
+        true => ctx.at_levels(&book.places, node),
+        false => vec![ctx.clone()],
     }
 }
 

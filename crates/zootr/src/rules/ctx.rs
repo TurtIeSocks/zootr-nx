@@ -8,6 +8,7 @@ use clap::ValueEnum;
 use ounce_formats::Romfs;
 
 use super::Need;
+use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns};
 use crate::settings::{
@@ -72,6 +73,16 @@ impl Ctx {
         Self {
             water: level.map(str::to_owned),
             ..self.clone()
+        }
+    }
+
+    /// This at each water level of the place in `places` that holds the
+    /// map `node`, as logic resolves a rule at each level's copy of a
+    /// part; this alone where the place has no water levels.
+    pub fn at_levels(&self, places: &[Place], node: &str) -> Vec<Self> {
+        match place_of(places, node).and_then(|p| p.water.as_ref()) {
+            Some(w) => (w.levels.iter()).map(|l| self.at_water(Some(l))).collect(),
+            None => vec![self.clone()],
         }
     }
 

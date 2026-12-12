@@ -127,9 +127,10 @@ pub fn label(graph: &Graph, seeds: &[Seed], main: Option<u32>) -> Vec<Option<Par
     part
 }
 
-/// Every item a need of `rooms` names, many times over: what "with every
-/// item" holds.
-pub fn every_item(book: &Book, ctx: &Ctx, rooms: &[&Room]) -> Result<Have> {
+/// Every item a need of `rooms` names at any of `ctxs` (one per water
+/// level, [`Ctx::at_levels`]), many times over: what "with every item"
+/// holds.
+pub fn every_item(book: &Book, ctxs: &[Ctx], rooms: &[&Room]) -> Result<Have> {
     fn add(need: &Need, have: &mut Have) {
         match need {
             Need::Items { actors, .. } => {
@@ -148,17 +149,36 @@ pub fn every_item(book: &Book, ctx: &Ctx, rooms: &[&Room]) -> Result<Have> {
             .chain(r.file.bean.iter().map(|b| &b.expr))
             .chain(r.file.rupee.iter().map(|b| &b.expr));
         for e in exprs {
-            add(&book.need(e, ctx)?, &mut have);
+            for ctx in ctxs {
+                add(&book.need(e, ctx)?, &mut have);
+            }
         }
     }
     Ok(have)
+}
+
+/// The parts of `rooms` logic reaches at `era` with `have` at any of
+/// `ctxs`, one per water level ([`Ctx::at_levels`]): a part reached at
+/// any level counts.
+pub fn reached(
+    book: &Book,
+    ctxs: &[Ctx],
+    rooms: &[&Room],
+    have: &Have,
+    era: Era,
+) -> Result<BTreeSet<Part>> {
+    let mut out = BTreeSet::new();
+    for ctx in ctxs {
+        out.extend(reached_at(book, ctx, rooms, have, era)?);
+    }
+    Ok(out)
 }
 
 /// The parts of `rooms` logic reaches at `era` with `have`, from the parts
 /// their arrivals and exits stand in, over their links. A `[[flag]]`, a
 /// `[[bean]]` or a `[[rupee]]` is held once its part is reached and its
 /// needs are met.
-pub fn reached(
+fn reached_at(
     book: &Book,
     ctx: &Ctx,
     rooms: &[&Room],
@@ -266,5 +286,24 @@ mod tests {
             },
         ];
         assert_eq!(label(&graph, &seeds, None)[face], Some(b));
+    }
+
+    /// A Water Temple part behind a `water:` rule is reached with every
+    /// item at the level its rule names, not read as never.
+    #[test]
+    fn a_part_reached_at_any_water_level_counts() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let map = crate::known::map::WATER_TEMPLE.get();
+        let rooms = super::super::rooms_on(&book, map);
+        let ctxs = Ctx::for_checks().at_levels(&book.places, map);
+        assert_eq!(ctxs.len(), 3, "low, middle and high");
+        let every = every_item(&book, &ctxs, &rooms).unwrap();
+        let dragon = (8, MAIN);
+        let levels = reached(&book, &ctxs, &rooms, &every, Era::Adult).unwrap();
+        assert!(levels.contains(&dragon), "{levels:?}");
+        // With no level set, the low water's rule never holds.
+        let blind = reached(&book, &[Ctx::for_checks()], &rooms, &every, Era::Adult).unwrap();
+        assert!(!blind.contains(&dragon), "{blind:?}");
     }
 }
