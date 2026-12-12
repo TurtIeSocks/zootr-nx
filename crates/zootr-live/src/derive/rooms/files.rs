@@ -64,8 +64,8 @@ fn put(dir: &Path, derived: &Derived) -> Result<()> {
     Ok(())
 }
 
-/// Removes every derived file under `folder`, and each folder that
-/// leaves empty below it.
+/// Removes every derived file under `folder` but its keys file, and each
+/// folder that leaves empty below it.
 fn clear(folder: &Path) -> Result<()> {
     for entry in std::fs::read_dir(folder)? {
         let path = entry?.path();
@@ -78,7 +78,7 @@ fn clear(folder: &Path) -> Result<()> {
             if std::fs::read_dir(&path)?.next().is_none() {
                 std::fs::remove_dir(&path)?;
             }
-        } else if name.ends_with(tree::DERIVED) {
+        } else if name.ends_with(tree::DERIVED) && !tree::is_derived_keys(name) {
             std::fs::remove_file(&path)?;
         }
     }
@@ -102,6 +102,7 @@ mod tests {
         let place = format!("{}/", scope.place_path(&book.places));
         let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
+            .filter(|(path, _)| !tree::is_derived_keys(path))
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
             .collect();
         assert!(
@@ -170,6 +171,7 @@ mod tests {
         files.into_iter().map(|(p, _)| p).collect()
     }
 
+    /// The keys file is `zootr logic keys`'s, not the room derive's.
     #[test]
     fn putting_a_scopes_files_clears_its_derived_files_alone() {
         let dir = scratch::dir("zootr-test-derive-put");
@@ -177,6 +179,7 @@ mod tests {
         let place = dir.join("areas/fake-hall");
         for old in [
             "place.toml",
+            "keys.derived.toml",
             "room-01-old/links.derived.toml",
             "room-01-old/spots.derived.toml",
             "room-02-new/checks.derived.toml",
@@ -198,6 +201,7 @@ mod tests {
         assert_eq!(
             names_in(&place),
             [
+                "keys.derived.toml",
                 "place.toml",
                 "room-02-new/checks.toml",
                 "room-02-new/spots.derived.toml"

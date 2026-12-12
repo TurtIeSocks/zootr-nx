@@ -244,6 +244,13 @@ fn join(root: &str, dir: &str) -> String {
     }
 }
 
+/// Whether `path`, or a file's name, is a place's derived keys file,
+/// which `zootr logic keys --write` makes and a room derive leaves alone.
+pub fn is_derived_keys(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.strip_suffix(DERIVED) == Some(super::key_rules::KEYS)
+}
+
 /// The folder of the place whose keys file `path` is, and whether it's
 /// derived: `areas/fire-temple/keys.derived.toml`.
 fn keys_file(path: &str) -> Option<(&str, bool)> {
