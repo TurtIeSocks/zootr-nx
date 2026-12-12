@@ -11,6 +11,8 @@
 //! - A scene's is a copy of its entry with every chest event and chest
 //!   flow it runs swapped for the size's. Calls into the flow's other
 //!   entries stay calls, and aren't swapped.
+//!   An event it transitions to that has twins of its own (Jabu's compass
+//!   chat, which Ruto's scene hands to) is pointed at its twin for the size.
 //!
 //! A twin first sets its base's played flag, which the game sets only for
 //! the event that ran, and Dampe's race reads.
@@ -111,6 +113,8 @@ struct Twin {
     /// What those sizes open with.
     opening: Opening,
     kind: Kind,
+    /// The twins of the scenes it goes to, the events it lists as children.
+    scenes: Vec<String>,
 }
 
 impl Twin {
@@ -142,13 +146,49 @@ impl Twins {
             .filter(|c| checks::size_of(&c.holder).is_some())
             .filter_map(|c| c.get_event)
             .collect();
-        let mut twins = Vec::new();
+        let mut twins = Self {
+            openings,
+            twins: Vec::new(),
+        };
+        let mut seen = BTreeSet::new();
         for base in named {
-            if let Some((flow, Some(entry))) = runs.get(&base) {
-                twins.extend(twins_of(romfs, &openings, &base, flow, entry)?);
+            twins.add(romfs, &runs, &base, &mut seen)?;
+        }
+        Ok(twins)
+    }
+
+    /// The twins `base` needs, after those of the scenes it goes to, which
+    /// say which sizes they open.
+    fn add(
+        &mut self,
+        romfs: &Romfs,
+        runs: &BTreeMap<String, Runs>,
+        base: &str,
+        seen: &mut BTreeSet<String>,
+    ) -> Result<()> {
+        let Some((flow, Some(entry))) = runs.get(base) else {
+            return Ok(());
+        };
+        // A chest's own get event, named outright: a chest of another size
+        // names its own instead.
+        if !seen.insert(base.to_owned())
+            || (self.openings.iter()).any(|o| o.flow == *flow && o.entry == *entry)
+        {
+            return Ok(());
+        }
+        let Some(f) = flows::load(romfs, flow)? else {
+            return Ok(());
+        };
+        // An event in a chest flow opens that flow's chest.
+        let in_chest_flow = self.openings.iter().any(|o| o.flow == *flow);
+        if !in_chest_flow {
+            for to in transitions(&f, &walk(&f, entry)?) {
+                self.add(romfs, runs, &to, seen)?;
             }
         }
-        Ok(Self { openings, twins })
+        let twins = twins_of(&f, self, in_chest_flow, base, flow, entry)?;
+        self.twins.extend(twins);
+        Ok(())
     }
 
     /// What each twin runs, as [`rsdb::events`] lists it.
@@ -201,7 +241,7 @@ impl Twins {
                     Kind::Pointed => {
                         let copied = flows::copy_entry(f, &twin.base_entry, &twin.name())?;
                         let copies = copied.into_values().collect();
-                        point(f, &self.openings, &copies, opening, &suffix(twin.sizes[0]))?;
+                        point(f, self, &copies, opening, &suffix(twin.sizes[0]))?;
                     }
                 }
                 prepend(f, &twin.name(), &setters)
@@ -223,10 +263,11 @@ impl Twins {
                 (Kind::Pointed, Some(_)) => {
                     let mut flows = events.sub_flows(&o.event)?;
                     flows.push(o.flow.clone());
-                    events.copy_binding(&twin.name(), &twin.base, &flows, &[])?;
+                    events.copy_binding(&twin.name(), &twin.base, &flows, &twin.scenes)?;
                 }
                 (Kind::Pointed, None) => {
-                    let children = [o.event.clone()];
+                    let mut children = vec![o.event.clone()];
+                    children.extend(twin.scenes.iter().cloned());
                     events.copy_binding(&twin.name(), &twin.base, &[], &children)?;
                 }
             }
@@ -267,89 +308,116 @@ impl Twins {
     }
 }
 
-/// The twins `base`, running `entry` of `flow`, needs.
+/// The twins `base`, running `entry` of flow `f` (named `flow`), needs.
+/// `in_chest_flow` when `flow` is a chest's own.
 fn twins_of(
-    romfs: &Romfs,
-    openings: &Openings,
+    f: &Flowchart,
+    known: &Twins,
+    in_chest_flow: bool,
     base: &str,
     flow: &str,
     entry: &str,
 ) -> Result<Vec<Twin>> {
-    // A chest's own get event, named outright: a chest of another size
-    // names its own instead.
-    if openings.iter().any(|o| o.flow == flow && o.entry == entry) {
-        return Ok(vec![]);
-    }
-    let f = flows::timeline(romfs, flow)?;
-    // An event in a chest flow opens that flow's chest.
-    let (kind, refs) = match openings.iter().any(|o| o.flow == flow) {
+    let (kind, refs) = match in_chest_flow {
         true => (
-            Kind::Moved(setters(&f, entry)?),
+            Kind::Moved(setters(f, entry)?),
             vec![Ref::Flow(flow.to_owned())],
         ),
-        false => (Kind::Pointed, refs(&f, openings, entry)?),
+        false => (Kind::Pointed, refs(f, known, entry)?),
     };
     let mut twins: Vec<Twin> = Vec::new();
     for size in Size::ALL {
-        let opening = &openings[size as usize];
-        if refs.iter().all(|r| r.opens(opening)) {
+        let opening = &known.openings[size as usize];
+        if refs.iter().all(|r| r.opens(opening, &known.twins)) {
             continue;
         }
         match twins.iter_mut().find(|t| t.opening == *opening) {
             Some(t) => t.sizes.push(size),
-            None => twins.push(Twin {
-                base: base.to_owned(),
-                base_flow: flow.to_owned(),
-                base_entry: entry.to_owned(),
-                sizes: vec![size],
-                opening: opening.clone(),
-                kind: kind.clone(),
-            }),
+            None => {
+                let mut scenes: Vec<String> = (refs.iter())
+                    .filter_map(|r| known.scene_twin(r, opening))
+                    .map(Twin::name)
+                    .collect();
+                scenes.sort();
+                scenes.dedup();
+                twins.push(Twin {
+                    base: base.to_owned(),
+                    base_flow: flow.to_owned(),
+                    base_entry: entry.to_owned(),
+                    sizes: vec![size],
+                    opening: opening.clone(),
+                    kind: kind.clone(),
+                    scenes,
+                })
+            }
         }
     }
     Ok(twins)
 }
 
-/// A chest event or chest flow an event runs.
+/// A chest event, chest flow or scene an event runs.
 #[derive(Debug, PartialEq)]
 enum Ref {
     Event(String),
     Flow(String),
+    /// An event with twins of its own, which says which sizes it opens, or
+    /// one of those twins.
+    Scene(String),
 }
 
 impl Ref {
-    /// Whether it opens a chest the way `opening` does.
-    fn opens(&self, opening: &Opening) -> bool {
+    /// Whether it opens a chest the way `opening` does, given every twin
+    /// built so far.
+    fn opens(&self, opening: &Opening, twins: &[Twin]) -> bool {
         match self {
             Ref::Event(e) => opening.call.is_none() && *e == opening.event,
             Ref::Flow(f) => *f == opening.flow,
+            Ref::Scene(to) => match twins.iter().find(|t| t.name() == *to) {
+                Some(twin) => twin.opening == *opening,
+                None => !twins.iter().any(|t| t.base == *to && t.opening == *opening),
+            },
         }
     }
 }
 
-/// Each chest event and chest flow `events` of `f` run, by event.
-fn refs_in(f: &Flowchart, openings: &Openings, events: &BTreeSet<u16>) -> Vec<(u16, Ref)> {
-    let chest_event = |e: &str| openings.iter().any(|o| o.event == e);
-    let chest_flow = |n: &str| openings.iter().any(|o| o.flow == n);
+impl Twins {
+    /// The twin of the scene `r` goes to that opens `opening`, if it does.
+    fn scene_twin(&self, r: &Ref, opening: &Opening) -> Option<&Twin> {
+        let Ref::Scene(to) = r else { return None };
+        (self.twins.iter()).find(|t| t.base == *to && t.opening == *opening)
+    }
+}
+
+/// The event `kind` transitions to, when it does.
+fn transition<'a>(f: &Flowchart, kind: &'a EventKind) -> Option<&'a str> {
+    match kind {
+        EventKind::Action {
+            actor,
+            action,
+            params,
+            ..
+        } if f.actor_of(*actor).actions[*action as usize] == **flow::EVENT_TRANSITION => {
+            flows::param(params, flow::EVENT_NAME)
+        }
+        _ => None,
+    }
+}
+
+/// Each chest event, chest flow and scene `events` of `f` run, by event.
+fn refs_in(f: &Flowchart, known: &Twins, events: &BTreeSet<u16>) -> Vec<(u16, Ref)> {
+    let chest_event = |e: &str| known.openings.iter().any(|o| o.event == e);
+    let chest_flow = |n: &str| known.openings.iter().any(|o| o.flow == n);
+    let scene = |e: &str| known.twins.iter().any(|t| t.base == e || t.name() == e);
     let mut out = Vec::new();
     for &e in events {
-        match &f.events[e as usize].kind {
-            EventKind::Action {
-                actor,
-                action,
-                params,
-                ..
-            } if f.actor_of(*actor).actions[*action as usize] == **flow::EVENT_TRANSITION => {
-                if let Some(to) = flows::param(params, flow::EVENT_NAME).filter(|t| chest_event(t))
-                {
-                    out.push((e, Ref::Event(to.to_owned())));
-                }
-            }
-            EventKind::SubFlow { flowchart, .. } | EventKind::SubFlowSwitch { flowchart, .. }
-                if chest_flow(flowchart) =>
-            {
-                out.push((e, Ref::Flow(flowchart.clone())));
-            }
+        let kind = &f.events[e as usize].kind;
+        match (transition(f, kind), kind) {
+            (Some(to), _) if chest_event(to) => out.push((e, Ref::Event(to.to_owned()))),
+            (Some(to), _) if scene(to) => out.push((e, Ref::Scene(to.to_owned()))),
+            (
+                _,
+                EventKind::SubFlow { flowchart, .. } | EventKind::SubFlowSwitch { flowchart, .. },
+            ) if chest_flow(flowchart) => out.push((e, Ref::Flow(flowchart.clone()))),
             _ => {}
         }
     }
@@ -381,19 +449,34 @@ fn calls_in(f: &Flowchart, events: &BTreeSet<u16>) -> Vec<(u16, String)> {
     events.iter().filter_map(call).collect()
 }
 
-/// What [`refs_in`] finds in what `entry` of `f` runs, the flow's own
-/// entries it calls included.
-fn refs(f: &Flowchart, openings: &Openings, entry: &str) -> Result<Vec<Ref>> {
-    let (mut seen, mut todo, mut out) = (BTreeSet::new(), vec![entry.to_owned()], Vec::new());
+/// Every event `entry` of `f` runs, the flow's own entries it calls
+/// included.
+fn walk(f: &Flowchart, entry: &str) -> Result<BTreeSet<u16>> {
+    let (mut seen, mut todo, mut out) = (BTreeSet::new(), vec![entry.to_owned()], BTreeSet::new());
     while let Some(entry) = todo.pop() {
         if !seen.insert(entry.clone()) {
             continue;
         }
         let events = runs_of(f, &entry)?;
-        out.extend(refs_in(f, openings, &events).into_iter().map(|(_, r)| r));
         todo.extend(calls_in(f, &events).into_iter().map(|(_, c)| c));
+        out.extend(events);
     }
     Ok(out)
+}
+
+/// What [`refs_in`] finds in what `entry` of `f` runs.
+fn refs(f: &Flowchart, known: &Twins, entry: &str) -> Result<Vec<Ref>> {
+    let events = walk(f, entry)?;
+    Ok(refs_in(f, known, &events)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect())
+}
+
+/// The events `events` of `f` transition to.
+fn transitions(f: &Flowchart, events: &BTreeSet<u16>) -> BTreeSet<String> {
+    let to = |e: &u16| transition(f, &f.events[*e as usize].kind).map(str::to_owned);
+    events.iter().filter_map(to).collect()
 }
 
 /// Swap each chest event and chest flow `events` of `f` run for
@@ -401,12 +484,12 @@ fn refs(f: &Flowchart, openings: &Openings, entry: &str) -> Result<Vec<Ref>> {
 /// at that entry's twin (named with `suffix`), made the same way.
 fn point(
     f: &mut Flowchart,
-    openings: &Openings,
+    known: &Twins,
     events: &BTreeSet<u16>,
     opening: &Opening,
     suffix: &str,
 ) -> Result<()> {
-    for (e, r) in refs_in(f, openings, events) {
+    for (e, r) in refs_in(f, known, events) {
         match (&mut f.events[e as usize].kind, r) {
             (kind @ EventKind::Action { .. }, Ref::Event(_)) if opening.call.is_some() => {
                 let EventKind::Action { next, .. } = *kind else {
@@ -423,6 +506,12 @@ fn point(
             (EventKind::Action { params, .. }, Ref::Event(_)) => {
                 flows::set(params, flow::EVENT_NAME, flows::string(&opening.event))?;
             }
+            // A scene that opens this size already keeps its own event.
+            (EventKind::Action { params, .. }, r @ Ref::Scene(_)) => {
+                if let Some(twin) = known.scene_twin(&r, opening) {
+                    flows::set(params, flow::EVENT_NAME, flows::string(&twin.name()))?;
+                }
+            }
             (
                 EventKind::SubFlow { flowchart, .. } | EventKind::SubFlowSwitch { flowchart, .. },
                 Ref::Flow(_),
@@ -431,19 +520,13 @@ fn point(
         }
     }
     for (e, callee) in calls_in(f, events) {
-        if refs(f, openings, &callee)?.iter().all(|r| r.opens(opening)) {
+        if (refs(f, known, &callee)?.iter()).all(|r| r.opens(opening, &known.twins)) {
             continue;
         }
         let twin = format!("{callee}{suffix}");
         if !f.entry_points.iter().any(|ep| ep.name == twin) {
             let copied = flows::copy_entry(f, &callee, &twin)?;
-            point(
-                f,
-                openings,
-                &copied.into_values().collect(),
-                opening,
-                suffix,
-            )?;
+            point(f, known, &copied.into_values().collect(), opening, suffix)?;
         }
         match &mut f.events[e as usize].kind {
             EventKind::SubFlow { entry_point, .. }
@@ -615,10 +698,10 @@ mod tests {
                     assert!(gets, "{name} never gets");
                 }
                 Kind::Pointed => {
-                    let refs = refs(&f, &twins.openings, &name).unwrap();
+                    let refs = refs(&f, &twins, &name).unwrap();
                     assert!(!refs.is_empty(), "{name}");
                     assert!(
-                        refs.iter().all(|r| r.opens(&twin.opening)),
+                        refs.iter().all(|r| r.opens(&twin.opening, &twins.twins)),
                         "{name}: {refs:?}"
                     );
                 }
@@ -698,5 +781,116 @@ mod tests {
             "FakeScene_Open",
         ];
         assert_eq!(named, expected);
+    }
+
+    /// Each opening `event` ends up at, following the events it
+    /// transitions to through `rows` and the flows as `rewrites` has them.
+    fn opened(
+        romfs: &Romfs,
+        rewrites: &Rewrites,
+        rows: &BTreeMap<String, Runs>,
+        openings: &Openings,
+        event: &str,
+        seen: &mut BTreeSet<String>,
+    ) -> Vec<Opening> {
+        let at = |pick: &dyn Fn(&Opening) -> bool| openings.iter().find(|o| pick(o)).cloned();
+        let mut out = Vec::new();
+        if !seen.insert(event.to_owned()) {
+            return out;
+        }
+        let Some((flow, Some(entry))) = rows.get(event) else {
+            return out;
+        };
+        // A chest flow's own entry opens its chest.
+        if let Some(o) = at(&|o| o.flow == *flow) {
+            return vec![o];
+        }
+        let Ok(Some(_)) = flows::load(romfs, flow) else {
+            return out;
+        };
+        let f = flows::current(romfs, rewrites, flow).unwrap();
+        for e in flows::reachable(&f, entry).unwrap() {
+            let kind = &f.events[e as usize].kind;
+            if let Some(to) = transition(&f, kind) {
+                match at(&|o| o.call.is_none() && o.event == to) {
+                    Some(o) => out.push(o),
+                    None => out.extend(opened(romfs, rewrites, rows, openings, to, seen)),
+                }
+            }
+            if let EventKind::SubFlow { flowchart, .. }
+            | EventKind::SubFlowSwitch { flowchart, .. } = kind
+            {
+                out.extend(at(&|o| o.flow == *flowchart));
+            }
+        }
+        out
+    }
+
+    /// Every get event a chest names, on each size of chest: its chain of
+    /// events, through scenes and chats, ends at that size's chest only.
+    #[test]
+    fn a_chest_of_any_size_ends_its_get_event_at_its_own_opening() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let twins = twins(&romfs);
+        let mut rewrites = Rewrites::default();
+        twins.write_moved(&romfs, &mut rewrites).unwrap();
+        twins.write_pointed(&romfs, &mut rewrites).unwrap();
+        let mut events = Events::load(&romfs).unwrap();
+        twins.events(&mut events).unwrap();
+        let rows = events.runs();
+        let named: BTreeSet<String> = (checks::scan(&romfs).unwrap().into_iter())
+            .filter(|c| checks::size_of(&c.holder).is_some())
+            .filter_map(|c| c.get_event)
+            .collect();
+        assert!(!named.is_empty());
+        for base in named {
+            for size in Size::ALL {
+                let mut root = Byml::from_iter([(
+                    "Actors",
+                    Byml::from(vec![chest(checks::plain(size).get(), &base)]),
+                )]);
+                twins.name(&mut root).unwrap();
+                let actors = checks::actors_mut(&mut root).unwrap();
+                let runs = str_field(&actors[0].as_map().unwrap()[DYNAMIC], field::GET_EVENT_NAME)
+                    .unwrap()
+                    .to_owned();
+                let ends = opened(
+                    &romfs,
+                    &rewrites,
+                    &rows,
+                    &twins.openings,
+                    &runs,
+                    &mut BTreeSet::new(),
+                );
+                let own = &twins.openings[size as usize];
+                assert!(
+                    ends.iter().all(|o| o == own),
+                    "{base} on a {size:?} chest runs {runs}, which opens {ends:?}, not {own:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn jabu_s_compass_scene_has_twins_that_go_to_its_chat_s_twin() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let twins = twins(&romfs);
+        let ruto = of(
+            &twins,
+            flag::INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12.get(),
+        );
+        let chat = of(&twins, flag::INSIDE_JABU_JABU_BELLY_GET_COMPASS.get());
+        assert!(!ruto.is_empty() && !chat.is_empty(), "{ruto:?} {chat:?}");
+        let small = (ruto.iter())
+            .find(|t| t.sizes.contains(&Size::Small))
+            .unwrap();
+        let chat_small = (chat.iter())
+            .find(|t| t.sizes.contains(&Size::Small))
+            .unwrap();
+        assert_eq!(small.scenes, [chat_small.name()]);
     }
 }
