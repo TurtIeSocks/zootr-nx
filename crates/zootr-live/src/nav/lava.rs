@@ -4,7 +4,7 @@
 //! drops or steps onto it. Stepped off Gerudo Training Ground's lava room
 //! platform, Link fell onto its pool, took damage and was set back on the
 //! platform (2026-11-29). Each plane is its model's box at its top, scaled
-//! and turned by its placement, as a water plane is.
+//! and turned by its placement, as a water plane's is.
 
 use std::path::Path;
 
@@ -29,7 +29,7 @@ pub fn lavas(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Wat
     planes(
         placed,
         kinds::lava,
-        |a| model_box(romfs, game, a),
+        |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![]))),
         |_| false,
     )
 }

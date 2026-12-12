@@ -457,15 +457,21 @@ guess = true
 
 [[link]]
 to = "cr"
-needs = "break-rock"
-via = "walk"
-why = "walk, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
 
 [[link]]
 to = "cs"
 needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 8040993757853149095: break-rock"
+why = "walk, 19 edges; Lift Rock A 01 8040993757853149095: break-rock"
+
+[[link]]
+to = "cs"
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 4 edges; Lift Rock A 01 8040993757853149095: break-rock"
 
 [[link]]
 to = "ct"
@@ -511,7 +517,13 @@ guess = true
 to = "db"
 needs = "break-rock"
 via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
+why = "walk, 16 edges; Lift Rock A 01 16403770190582583828: break-rock"
+
+[[link]]
+to = "db"
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 1 edges; Lift Rock A 01 16403770190582583828: break-rock"
 
 [[link]]
 to = "dd"
@@ -1136,16 +1148,23 @@ guess = true
 [[link]]
 from = "cr"
 to = 2
-needs = "break-rock"
-via = "walk"
-why = "walk, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
 
 [[link]]
 from = "cs"
 to = 2
 needs = "break-rock"
 via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 8040993757853149095: break-rock"
+why = "walk, 19 edges; Lift Rock A 01 8040993757853149095: break-rock"
+
+[[link]]
+from = "cs"
+to = 2
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 4 edges; Lift Rock A 01 8040993757853149095: break-rock"
 
 [[link]]
 from = "ct"
@@ -1298,7 +1317,14 @@ from = "db"
 to = 2
 needs = "break-rock"
 via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 16403770190582583828: break-rock"
+why = "walk, 16 edges; Lift Rock A 01 16403770190582583828: break-rock"
+
+[[link]]
+from = "db"
+to = 2
+needs = "(iron-boots) and (break-rock)"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 1 edges; Lift Rock A 01 16403770190582583828: break-rock"
 
 [[link]]
 from = "dc"

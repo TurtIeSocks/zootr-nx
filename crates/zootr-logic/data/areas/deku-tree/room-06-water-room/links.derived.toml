@@ -2,19 +2,19 @@
 
 [[link]]
 to = 5
-needs = "always"
+needs = "hover-boots"
 via = "walk"
-why = "walk, 1 edges"
+why = "walk, 1 edges; by hover across the room: hover-boots"
 
 [[link]]
 to = 7
-needs = "always"
+needs = "hover-boots"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 3 edges; by hover across the room: hover-boots"
 
 [[link]]
 to = 7
-needs = "jump"
+needs = "(jump) and (hover-boots)"
 via = "jump"
-why = "gap 2.5 to 3.2 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
+why = "gap 2.5 to 3.2 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); by hover across the room: hover-boots; on terrain floor no live run has walked"
 guess = true
