@@ -26,6 +26,14 @@ impl RoomPlaces {
     /// The place node of `part`'s copy at `level` in the dungeon at
     /// `node`: [`RoomPlaces::node`] at the level a new file starts at, or
     /// with no level.
+    ///
+    /// Every arrival, and Return to Start, lands at the start level's
+    /// copy, while the game keeps the level Link left the water at. That
+    /// holds while every copy shares derive's level-blind links. It is
+    /// unproven for the middle copies, since room 1's ledge has no
+    /// derived way off. The
+    /// per-level derive (the spec's second PR) brings the test against
+    /// the real temple (spec Assumptions, open question 3).
     pub fn node_at(&self, node: &str, (room, part): Part, level: Option<&str>) -> String {
         let water = self.dungeons.get(node).and_then(|d| d.water.as_ref());
         match (water, level) {
