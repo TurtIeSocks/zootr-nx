@@ -72,6 +72,11 @@ pub struct Spot {
     /// own item, out of the shuffle and the tracker (`fill::impossible`).
     #[serde(default, skip_serializing_if = "is_false")]
     pub impossible: bool,
+    /// On the player's exclusion list and dealt on its seed: it holds
+    /// filler only. The tracker dims it and leaves it out of its totals,
+    /// and it still ticks (`fill::Filled::excluded`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub excluded: bool,
     /// The Bools its stand-ins set once taken, which tick it without the
     /// hook (`pickups::taken`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

@@ -247,7 +247,15 @@ fn shuffle_from(
         .foreign(&new_game.foreign);
     let mut spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
     let given = gifts::pocket(&new_game.on);
+    let listed: std::collections::BTreeSet<u64> = match (&filled, frozen) {
+        (Some((_, filled)), _) => filled.excluded.iter().map(|c| c.hash).collect(),
+        (None, Some(report)) => (report.excluded.iter())
+            .filter_map(|n| crate::check_names::named(n))
+            .collect(),
+        (None, None) => Default::default(),
+    };
     spots.iter_mut().for_each(|s| {
+        s.excluded = listed.contains(&s.hash);
         s.given = given.contains(&s.hash);
         s.kept = kept.contains(&s.hash);
         s.impossible = impossible.contains(&s.hash);

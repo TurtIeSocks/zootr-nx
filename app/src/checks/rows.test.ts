@@ -106,3 +106,27 @@ test("hints take the whole list, never on a done row", () => {
   expect(rehint(got, [])[1]?.hint).toBeNull();
   expect(hintText(hint("2"))).toBe("Hinted: Hookshot for Zelda");
 });
+
+test("an excluded check stays listed and ticks, but leaves the area's counts", () => {
+  const listed = [
+    ...rows,
+    row("5", "Kokiri Forest", "Fake Pot", {
+      checked: true,
+      status: "in_logic",
+      spot: { ...row("5", "Kokiri Forest", "Fake Pot").spot, excluded: true },
+    }),
+    row("6", "Kokiri Forest", "Fake Crate", {
+      status: "in_logic",
+      spot: { ...row("6", "Kokiri Forest", "Fake Crate").spot, excluded: true },
+    }),
+  ];
+  const forest = areas(listed, "", "all")[1];
+  expect(forest?.rows.map((r) => r.spot.hash)).toEqual([
+    "1",
+    "6",
+    "5",
+    "3",
+    "4",
+  ]);
+  expect([forest?.done, forest?.total, forest?.inLogic]).toEqual([2, 3, 0]);
+});

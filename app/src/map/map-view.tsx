@@ -1,7 +1,7 @@
 import { ArrowLeft, Minus, Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
-import { isDone } from "@/checks/rows";
+import { isCounted, isDone } from "@/checks/rows";
 import { stoneKey } from "@/checks/stones";
 import { Button } from "@/components/ui/button";
 import {
@@ -240,7 +240,10 @@ export function MapView({
                   text={
                     unseen
                       ? "?"
-                      : String(shown.filter((r) => !isDone(r)).length)
+                      : String(
+                          shown.filter((r) => isCounted(r) && !isDone(r))
+                            .length,
+                        )
                   }
                   label={unseen ? `${a.label}, ${unseenNote(a)}` : a.label}
                   onOpen={() => onLevel(levelFor(state, a, level.age))}

@@ -2066,7 +2066,10 @@ export type Progress = {
 	 *  or skipped.
 	 */
 	found: number,
-	/**  The seed's checks, less those it left out as impossible. */
+	/**
+	 *  The seed's checks, less those it left out as impossible and those
+	 *  the player's exclusion list holds to filler.
+	 */
 	total: number,
 	/**  Stones and medallions held, of nine. */
 	rewards: number,
@@ -2569,6 +2572,12 @@ export type Spot = {
 	 *  own item, out of the shuffle and the tracker (`fill::impossible`).
 	 */
 	impossible?: boolean,
+	/**
+	 *  On the player's exclusion list and dealt on its seed: it holds
+	 *  filler only. The tracker dims it and leaves it out of its totals,
+	 *  and it still ticks (`fill::Filled::excluded`).
+	 */
+	excluded?: boolean,
 	/**
 	 *  The Bools its stand-ins set once taken, which tick it without the
 	 *  hook (`pickups::taken`).

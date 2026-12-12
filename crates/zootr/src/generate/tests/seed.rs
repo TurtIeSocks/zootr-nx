@@ -265,3 +265,52 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
     assert!(report.spots.iter().all(|s| s.item != item::WEIRD_EGG.get()));
     assert!(report.spoiler(&[]).contains(" (given at start)\n"));
 }
+
+#[test]
+fn a_listed_check_is_marked_excluded_on_its_spot_and_in_the_report() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let settings = crate::settings::favorites::randomizer();
+    let first = generate(
+        &romfs,
+        &scratch::dir("exclude-first"),
+        7,
+        &settings,
+        &Extras::default(),
+        &Run::silent(),
+    )
+    .unwrap();
+    assert!(first.spots.iter().all(|s| !s.excluded), "no list, no mark");
+    let listed: Vec<&Spot> = (first.spots.iter())
+        .filter(|s| !s.impossible && !s.kept && crate::check_names::of(s.hash).is_some())
+        .take(3)
+        .collect();
+    assert_eq!(listed.len(), 3);
+    let names: Vec<String> = (listed.iter())
+        .filter_map(|s| crate::check_names::of(s.hash).map(str::to_owned))
+        .collect();
+    let extras = Extras {
+        exclude: names.clone(),
+        ..Default::default()
+    };
+    let report = generate(
+        &romfs,
+        &scratch::dir("exclude-listed"),
+        7,
+        &settings,
+        &extras,
+        &Run::silent(),
+    )
+    .unwrap();
+    let marked: HashSet<u64> = (report.spots.iter())
+        .filter(|s| s.excluded)
+        .map(|s| s.hash)
+        .collect();
+    assert_eq!(marked, listed.iter().map(|s| s.hash).collect());
+    let mut said = report.excluded.clone();
+    said.sort();
+    let mut names = names;
+    names.sort();
+    assert_eq!(said, names, "the report lists the same checks");
+}

@@ -12,7 +12,14 @@ import {
   type StandingEvent,
   type Stone,
 } from "@/bindings";
-import { flip, isDone, rehint, restand, update } from "@/checks/rows";
+import {
+  flip,
+  isCounted,
+  isDone,
+  rehint,
+  restand,
+  update,
+} from "@/checks/rows";
 import { type AreaHint, hintsByArea, readInGame } from "@/checks/stones";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
@@ -69,8 +76,9 @@ export const useChecks = create<Checks>()(
 );
 
 useChecks.subscribePath("rows", (rows) => {
-  useChecks.setPath("done", rows.filter(isDone).length);
-  useChecks.setPath("total", rows.length);
+  const counted = rows.filter(isCounted);
+  useChecks.setPath("done", counted.filter(isDone).length);
+  useChecks.setPath("total", counted.length);
 });
 
 /** Works the area hints out again from the rows and stones. */

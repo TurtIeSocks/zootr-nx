@@ -169,3 +169,25 @@ test("the stones follow the filter and search, their bar counting them all", () 
   expect(screen.getByText("Fake Hill")).toBeTruthy();
   expect(screen.queryByText("Fake Vale")).toBeNull();
 });
+
+test("an excluded check is dimmed and says so, still ticks, and isn't counted", () => {
+  const pot = row("2", "Kokiri Forest", "Fake Pot", { checked: true });
+  useChecks.setState({
+    rows: [
+      row("1", "Kokiri Forest", "Fake Chest", { checked: true }),
+      { ...pot, spot: { ...pot.spot, excluded: true } },
+      row("3", "Kokiri Forest", "Fake Crate"),
+    ],
+    loaded: true,
+    id: 7,
+  });
+  render(<CheckList />, short);
+  expect(screen.getAllByText("Filler only")).toHaveLength(1);
+  const dim = screen.getByText("Fake Pot").closest("tr");
+  expect(dim?.className).toContain("opacity-55");
+  expect(screen.getByText("Fake Chest").closest("tr")?.className).not.toContain(
+    "opacity-55",
+  );
+  const { done, total } = useChecks.getState();
+  expect([done, total]).toEqual([1, 2]);
+});

@@ -220,6 +220,7 @@ export const CheckRow = memo(function CheckRow({
         className={cn(
           "group transition-colors duration-(--duration-fast) hover:bg-surface-hover",
           done && "text-ink-faint",
+          row.spot.excluded && "opacity-55",
           picked && "bg-surface-hover",
         )}
       >
@@ -265,6 +266,14 @@ export const CheckRow = memo(function CheckRow({
           {row.mark?.kind === "Note" && row.mark.text}
           {row.spot.given && !row.mark && (
             <Badge shape="square">Given at Start</Badge>
+          )}
+          {row.spot.excluded && (
+            <Tip
+              focusable
+              tip="On your exclusion list: it holds filler only, and isn't counted"
+            >
+              <Badge shape="square">Filler only</Badge>
+            </Tip>
           )}
         </td>
         <td className={cn(cellClass, "text-right")}>
