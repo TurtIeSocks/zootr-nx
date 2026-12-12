@@ -489,7 +489,7 @@ fn captions_dir(evidence: &Path) -> std::path::PathBuf {
 #[tokio::test]
 async fn look_answers_in_words_never_a_picture_and_its_frame_is_the_runs() {
     let (looker, asked) = seeing_true();
-    let (client, _world) = playing_as("fake-look", Some(looker)).await;
+    let (client, world) = playing_as("fake-look", Some(looker)).await;
     let args = json!({ "questions": ["Is a FakeBox open?", "What does the FakeSign say?:"] });
     let now = result(&client, "look", args).await;
     let said = now.structured_content.clone().unwrap();
@@ -505,6 +505,12 @@ async fn look_answers_in_words_never_a_picture_and_its_frame_is_the_runs() {
     let earlier = crate::fake_world::call(&client, "look", args).await;
     assert_eq!(earlier["frame"], "f001", "{earlier}");
     assert_eq!(*asked.lock().unwrap(), ["f001.png", "f001.png"]);
+    let log = std::fs::read_to_string(world.evidence().join("log.txt")).unwrap();
+    let last: Vec<&str> = log.lines().last().unwrap().split('\t').collect();
+    assert_eq!(
+        last[3..],
+        ["done: looked", "f001", r#"{"Is a FakeBox open?":true}"#]
+    );
     client.cancel().await.unwrap();
 }
 
