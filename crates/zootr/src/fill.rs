@@ -1,6 +1,7 @@
 //! Glitchless placement. Each important item goes where logic proves Link
 //! can reach it without that item, then filler takes the rest. A check
-//! logic can't prove a way into only ever gets filler.
+//! logic can't prove a way into only ever gets filler, and so does one the
+//! player's exclusion list names.
 
 use std::collections::{HashMap, HashSet};
 
@@ -112,7 +113,9 @@ pub struct Filled<'a> {
 
 /// Deal `deal` with logic, trying up to `TRIES` shuffles. A stop lands
 /// between tries. With `sim`, a try the spend sim finds stuck is logged
-/// and thrown out, but in Vanilla key mode.
+/// and thrown out, but in Vanilla key mode. The free checks
+/// `new_game.excluded` names take filler only, and their own items stay in
+/// the pool to land elsewhere.
 pub fn fill<'a>(
     world: &World,
     sim: Option<&Sim>,
@@ -125,6 +128,8 @@ pub fn fill<'a>(
     let start = start(new_game);
     let base = fixed(checks, &deal);
     let provable = provable(world, checks, &deal, &start);
+    let excluded = |h: &u64| new_game.excluded.contains(h);
+    let placeable: HashSet<u64> = provable.iter().copied().filter(|h| !excluded(h)).collect();
     let mentioned = world.items();
     let important = |i: &str| mentioned.contains(i);
     let open = Let::of(new_game);
@@ -140,7 +145,7 @@ pub fn fill<'a>(
         run.check()?;
         let mut rng = Rng::new(seed.wrapping_add(t));
         match once(
-            world, &deal, &base, &provable, &start, &important, &pinned, &mut rng, &may,
+            world, &deal, &base, &provable, &placeable, &start, &important, &pinned, &mut rng, &may,
         ) {
             Ok((dealt, at, play)) => {
                 if let Some(why) = sim.and_then(|s| s.stuck(world, &start, &at, &play)) {
@@ -166,7 +171,12 @@ pub fn fill<'a>(
         }
     }
     let why = last.map_or(String::new(), |e| format!("{e:#}"));
-    bail!("no beatable seed in {TRIES} tries. The last: {why}")
+    let listed = deal.free.iter().filter(|c| excluded(&c.hash)).count();
+    let list = match listed {
+        0 => String::new(),
+        n => format!(" with the exclusion list's {n} checks holding filler only"),
+    };
+    bail!("no beatable seed in {TRIES} tries{list}. The last: {why}")
 }
 
 /// Why a test fails `filled`: a try the spend sim found stuck, where its
@@ -182,14 +192,16 @@ pub(crate) fn sim_failure(new_game: &NewGame, filled: &Filled) -> Option<String>
 }
 
 /// One try: the copies a region pick pins first, then the important items,
-/// each where Link reaches it without it, then filler, gifts first since
-/// they can't hold everything.
+/// each where Link reaches it without it at one of the `placeable` checks, then
+/// filler, gifts first since they can't hold everything. Every `provable`
+/// check has to be reached.
 #[allow(clippy::too_many_arguments)]
 fn once<'a>(
     world: &World,
     deal: &Deal<'a>,
     base: &HashMap<u64, &'a str>,
     provable: &HashSet<u64>,
+    placeable: &HashSet<u64>,
     start: &Have,
     important: &dyn Fn(&str) -> bool,
     pinned: &dyn Fn(&str) -> bool,
@@ -212,7 +224,7 @@ fn once<'a>(
         let reached = world.play(&have, &at).reached;
         let Some(spot) = empty
             .iter()
-            .position(|c| provable.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
+            .position(|c| placeable.contains(&c.hash) && reached.contains(&c.hash) && may(c, item))
         else {
             bail!("nowhere Link reaches without {item} can hold it");
         };
@@ -569,6 +581,107 @@ mod tests {
         assert!(!gone.contains(&CHILD_SILVER_ROCK), "the child lifts it");
         let kept = deal_keeping(&checks, &fixed, &new_game, &gone).unwrap();
         assert!(kept.free.iter().any(|c| c.hash == CHILD_SILVER_ROCK));
+    }
+
+    /// The Randomizer favorite's new game, its checks and its world.
+    fn randomizer(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
+        let settings = crate::settings::favorites::randomizer();
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let checks = crate::checks::dealt(romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        (new_game, checks, world)
+    }
+
+    /// `new_game`'s seed `seed`, filled.
+    fn fill_seed<'a>(
+        world: &World,
+        checks: &'a [crate::checks::ItemCheck],
+        fixed: &'a Fixed,
+        new_game: &NewGame,
+        seed: u64,
+    ) -> Result<Filled<'a>> {
+        let dealt = deal(checks, fixed, new_game).unwrap();
+        fill(world, None, checks, dealt, seed, new_game, &Run::silent())
+    }
+
+    #[test]
+    fn excluded_checks_hold_filler_and_the_pool_stays_whole() {
+        let Some(romfs) = dev_dump() else { return };
+        let (mut new_game, checks, world) = randomizer(&romfs);
+        let fixed = Fixed::new();
+        let mentioned = world.items();
+        let full = deal(&checks, &fixed, &new_game).unwrap();
+        let provable = provable(&world, &checks, &full, &start(&new_game));
+        // Every provable check whose own item logic mentions, so each of
+        // those items has to land somewhere else.
+        new_game.excluded = (full.free.iter())
+            .filter(|c| provable.contains(&c.hash) && mentioned.contains(keys::held(c)))
+            .map(|c| c.hash)
+            .collect();
+        assert!(new_game.excluded.len() > 5, "{:?}", new_game.excluded);
+        let mut pool = full.items.clone();
+        pool.sort();
+        for seed in 0..10 {
+            let filled = fill_seed(&world, &checks, &fixed, &new_game, seed * TRIES).unwrap();
+            let mut dealt: Vec<&str> = filled.placements[full.placed.len()..]
+                .iter()
+                .map(|p| p.item)
+                .collect();
+            dealt.sort();
+            assert_eq!(dealt, pool, "seed {seed}: the pool is unchanged");
+            for p in &filled.placements {
+                let listed = new_game.excluded.contains(&p.check.hash);
+                assert!(
+                    !listed || !mentioned.contains(p.item),
+                    "seed {seed}: {} at excluded {}",
+                    p.item,
+                    p.check.hash
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_excluded_check_the_seed_does_not_deal_changes_nothing() {
+        let Some(romfs) = dev_dump() else { return };
+        let (mut new_game, checks, world) = randomizer(&romfs);
+        let fixed = Fixed::new();
+        let full = deal(&checks, &fixed, &new_game).unwrap();
+        let dealt: HashSet<u64> = full.free.iter().map(|c| c.hash).collect();
+        // A check whose kind the Randomizer favorite leaves off, like a pot.
+        let every = crate::checks::all(&romfs).unwrap();
+        let off = every.iter().find(|c| !dealt.contains(&c.hash)).unwrap();
+        let placed = |new_game: &NewGame| -> Vec<(u64, String)> {
+            let filled = fill_seed(&world, &checks, &fixed, new_game, 3).unwrap();
+            let placed = filled.placements.iter();
+            placed.map(|p| (p.check.hash, p.item.to_owned())).collect()
+        };
+        let before = placed(&new_game);
+        new_game.excluded.insert(off.hash);
+        assert_eq!(placed(&new_game), before);
+    }
+
+    #[test]
+    fn an_exclusion_list_with_no_room_left_fails_naming_itself() {
+        let Some(romfs) = dev_dump() else { return };
+        let (mut new_game, checks, world) = randomizer(&romfs);
+        let fixed = Fixed::new();
+        let full = deal(&checks, &fixed, &new_game).unwrap();
+        new_game.excluded = provable(&world, &checks, &full, &start(&new_game))
+            .into_iter()
+            .collect();
+        let n = new_game.excluded.len();
+        let Err(e) = fill_seed(&world, &checks, &fixed, &new_game, 0) else {
+            panic!("the fill found room")
+        };
+        let e = format!("{e:#}");
+        assert!(
+            e.contains(&format!(
+                "the exclusion list's {n} checks holding filler only"
+            )),
+            "{e}"
+        );
     }
 
     #[test]

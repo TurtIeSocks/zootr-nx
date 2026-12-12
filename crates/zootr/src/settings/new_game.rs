@@ -103,6 +103,9 @@ pub struct NewGame {
     pub door_pins: Vec<String>,
     /// Each age's start an Archipelago seed carries, when starts shuffle.
     pub spawn_pins: Option<crate::entrances::SpawnPins>,
+    /// The checks the player's exclusion list names, by hash: each dealt
+    /// one holds filler only (`generate::exclude`).
+    pub excluded: BTreeSet<u64>,
     /// Where each exit leads, rolled with the seed.
     pub entrances: Entrances,
     /// The seed, for what's rolled while writing.
@@ -351,6 +354,7 @@ impl NewGame {
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             spawn_pins: None,
+            excluded: BTreeSet::new(),
             entrances: Entrances::default(),
             shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
             slot_parts: carried(settings, SHOP_SLOTS),
@@ -625,6 +629,7 @@ mod tests {
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
                 spawn_pins: None,
+                excluded: BTreeSet::new(),
                 entrances: Entrances::default(),
                 seed: 0,
                 carried_prices: Default::default(),

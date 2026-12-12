@@ -728,6 +728,8 @@ fn build(
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
     }
     let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
+    super::exclude::refuse_pins(&excluded, place)?;
+    new_game.excluded = excluded.hashes.clone();
     let shuffle = || shuffle_from(romfs, mod_dir, seed, place, &new_game, frozen, run);
     let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
     let mut report = report?;
