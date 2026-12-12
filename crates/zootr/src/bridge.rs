@@ -208,6 +208,11 @@ mod tests {
         ] {
             tools.add(tool);
         }
+        // The castle's small keys, which the light trial's doors ask.
+        let castle = crate::keys::dungeon_in(flag::INSIDE_GANON_CASTLE.get()).unwrap();
+        for _ in 0..crate::keys::dungeon(castle).keys {
+            tools.add(&crate::key_tints::ring(castle));
+        }
         // The trials' silver rupees, each taken: a search sets them as it
         // reaches each rupee's route.
         for slug in [
