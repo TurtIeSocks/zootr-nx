@@ -1,5 +1,13 @@
 `$hook($s => $body)` where {
   $hook <: r"use[A-Z]\w*",
-  $body <: contains or { `$_.map($_)`, `$_.filter($_)`, `$_.reduce($_)`, `$_.reduce($_, $_)`, `Object.values($_)`, `Object.keys($_)`, `Object.entries($_)` },
-  register_diagnostic(span = $hook, message = "Derives inside a selector, so every subscriber reruns it on every store write: compute it once in the store or one memoized selector (zustand-subscription-patterns skill).")
+  $body <: contains or {
+    `$_.map($_)`,
+    `$_.filter($_)`,
+    `$_.reduce($_)`,
+    `$_.reduce($_, $_)`,
+    `Object.values($_)`,
+    `Object.keys($_)`,
+    `Object.entries($_)`
+  },
+  register_diagnostic(span=$hook, message="Derives inside a selector, so every subscriber reruns it on every store write: compute it once in the store or one memoized selector (zustand-subscription-patterns skill).")
 }
