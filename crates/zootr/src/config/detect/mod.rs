@@ -64,6 +64,7 @@ impl Target {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let shape = if let Some(builder) = builder::Builder::of(folder) {
             target.app = builder.program.clone().unwrap_or_default();

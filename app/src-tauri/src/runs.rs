@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use anyhow::{Context, anyhow, ensure};
+use anyhow::{Context, anyhow};
 use serde::Serialize;
 use specta::Type;
 use tauri::ipc::Channel;
@@ -14,7 +14,7 @@ use tauri_specta::Event as _;
 use zootr::config::{Config, Draft, Launching, Target};
 use zootr::history::{History, Label};
 use zootr::platform;
-use zootr::playthroughs::{Build, Kind, Playthrough, Row, Runs, Scope, Why};
+use zootr::playthroughs::{self, Build, Kind, Playthrough, Row, Runs, Scope, Why};
 use zootr::progress::StepEvent;
 
 use crate::generating::{Generating, Place};
@@ -231,37 +231,13 @@ pub(crate) fn run_reveal(id: String) -> Res<()> {
     platform::reveal(&dir).map_err(|_| format!("Couldn't show {}", dir.display()))
 }
 
-/// Launches run `id` ([`run_launch`]).
+/// Launches run `id` ([`run_launch`]), its seed reinstalled first if its
+/// target doesn't hold it, then watched until its game quits.
 fn launch(app: &AppHandle, id: &str, steps: Channel<StepEvent>) -> anyhow::Result<Playthrough> {
-    let config = Config::load()?;
-    let name = read(|runs| Ok(runs.get(id)?.target.clone()))?;
-    let target = (config.targets.iter())
-        .find(|t| t.name == name)
-        .with_context(|| format!("No target named {name}"))?
-        .clone();
-    ensure!(
-        !target.running(),
-        "Close the game first: {} is running",
-        target.name
-    );
-    let args = target.launch_args(config.game.as_deref())?;
-    // The launch's snapshot first, so the reinstall's finds it taken.
-    edit(|runs| runs.snapshot(&config, id, Why::Launch))?;
-    restyle(app, id, steps, false)?;
-    let gate = game_gate();
-    let save = edit(|runs| runs.lend(&config, &History::load()?, id, Target::running))?;
-    let env = target.launch_env(save.as_deref())?;
-    target.claim_settings()?;
-    let launching = target.launching();
-    drop(gate);
-    platform::open_game(&target.app, &args, &env, target.control.as_deref())
-        .with_context(|| format!("Couldn't open {}", target.app.display()))?;
-    let run = edit(|runs| Ok(runs.launched(id)?.clone()))?;
-    let playing = target.clone();
-    zootr::turn::plays(config.turn.clone(), move || playing.running());
-    watch(app.clone(), id.to_owned(), target, launching);
+    let opened = playthroughs::play(id, || restyle(app, id, steps, false), game_gate)?;
+    watch(app.clone(), id.to_owned(), opened.target, opened.launching);
     let _ = RunsChanged.emit(app);
-    Ok(run)
+    Ok(opened.run)
 }
 
 /// The runs changed with no command asked: a launched run's game quit.

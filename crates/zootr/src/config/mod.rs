@@ -23,6 +23,7 @@ mod mods_root;
 mod preset;
 mod rebuild;
 mod settings_file;
+mod side;
 mod slots;
 mod socket_env;
 mod target;
@@ -33,6 +34,8 @@ pub use draft::Draft;
 pub use preset::home;
 pub use rebuild::{PROFILE, Rebuild};
 pub use settings_file::SettingsFile;
+pub use side::{Side, harness_dir};
+use target::SAVE;
 pub use target::{HARNESS, Launching, STAMP, Target, with_save};
 
 /// Overrides where `config.json` lives, for tests and portable setups.
@@ -225,12 +228,18 @@ impl Config {
     }
 
     /// The saved config, or the default when there is none yet, with only
-    /// the targets of the game this shell plays ([`turn::playing`]): a
-    /// command on one slot never sees another's.
+    /// the targets of the game this shell plays ([`turn::playing`]) and of
+    /// this program's [`Side`]: a command on one slot never sees another's,
+    /// and the harness never sees the maintainer's games.
     pub fn load() -> Result<Self> {
+        Self::load_on(Side::now())
+    }
+
+    /// [`Config::load`] for `side`, whatever this program's is.
+    pub fn load_on(side: Side) -> Result<Self> {
         let all = Self::load_all()?;
         let game = crate::turn::playing(&all.turn);
-        Ok(all.of_game(&game))
+        Ok(all.of_game(&game).of_side(side))
     }
 
     /// The saved config with every game's targets.
@@ -297,7 +306,8 @@ impl Config {
     pub fn save(&self) -> Result<()> {
         let path = Self::path()?;
         std::fs::create_dir_all(path.parent().context("config path has no folder")?)?;
-        let all = self.with_others(Self::load_all()?, &crate::turn::playing(&self.turn));
+        let game = crate::turn::playing(&self.turn);
+        let all = self.with_others(Self::load_all()?, &game, Side::now());
         let part = path.with_extension(format!("{}.part", std::process::id()));
         std::fs::write(&part, serde_json::to_vec_pretty(&all)?)
             .and_then(|()| std::fs::rename(&part, &path))
@@ -312,6 +322,9 @@ impl Config {
             .filter(|t| self.picked.as_ref() == Some(&t.name));
         match picked.chain(&self.targets).find_map(get) {
             Some(v) => Ok(v),
+            None if self.targets.is_empty() && Side::now() == Side::Harness => {
+                bail!("no harness target: run `zootr target harness` first")
+            }
             None => bail!(
                 "no target has a {what}; pass one or add a target in the app ({})",
                 Self::path()?.display()
@@ -435,6 +448,7 @@ pub(crate) mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         }
     }
 

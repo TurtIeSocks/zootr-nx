@@ -737,6 +737,7 @@ mod tests {
             rebuild: Some(crate::config::Rebuild::default()),
             game: None,
             release: None,
+            harness: false,
         };
         let (_, mut wide) = mix(pinned("everything").unwrap());
         wide.insert("chests".into(), true.into());

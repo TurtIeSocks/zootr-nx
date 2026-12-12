@@ -123,6 +123,10 @@ test("pages are those of the sidebar for the run's state", () => {
   );
   for (const t of ["Save Editor", "Checks", "Settings", "Targets"])
     expect(titles("unstarted")).not.toContain(t);
+  expect(titles("ready")).toEqual(
+    expect.arrayContaining(["Play", "Checks", "Map", "Shuffles", "Colors"]),
+  );
+  expect(titles("ready")).not.toContain("Save Editor");
   expect(titles("ap-unstarted")).not.toContain("Shuffles");
   expect(titles("ap-unstarted")).not.toContain("Plando");
   expect(titles("ap-unstarted")).not.toContain("Locations");

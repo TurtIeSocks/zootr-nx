@@ -1998,7 +1998,10 @@ export type Playthrough = {
 	 *  save folder for the run migrated from its installed seed.
 	 */
 	save: string,
-	/**  Made by the CLI, shown only with developer tools on. */
+	/**
+	 *  Handed over by `zootr shuffle --hand`, likely a branch's build:
+	 *  Continue keeps any build of its seed ([`crate::generate::keeps`]).
+	 */
 	test?: boolean,
 };
 
@@ -2828,6 +2831,11 @@ export type Target = {
 	 *  (a game that picks its patch by the build IDs in the file names).
 	 */
 	release?: Release | null,
+	/**
+	 *  The play harness's own game: agents launch and install only here,
+	 *  and the app never makes a run on it ([`Side`](super::Side)).
+	 */
+	harness?: boolean,
 } & ({
 	/**  Settings file lines written on install, e.g. `KEY={romfs}`. */
 	settings_file?: SettingsFile | null,

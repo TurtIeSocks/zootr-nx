@@ -737,6 +737,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let (tx, rx) = std::sync::mpsc::channel();
         let hub = Hub::new(

@@ -27,8 +27,15 @@ pub use run::{Run, run, session};
 pub use script::{Kind, Launch, Script, Step};
 
 /// The target's game as an [`Input`]: through its bridge when the target
-/// has one, else read directly. `game` is the dump `{game}` names.
+/// has one, else read directly. `game` is the dump `{game}` names. Only a
+/// harness target's: the maintainer's games are never the harness's.
 pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Send>> {
+    anyhow::ensure!(
+        target.harness,
+        "{} isn't a harness target: the harness plays only on its own \
+         (`zootr target harness`)",
+        target.name
+    );
     let (app, args, env) = (
         target.app.clone(),
         target.launch_args(game)?,
@@ -68,4 +75,41 @@ pub fn folder(kind: &str, name: &str) -> Result<PathBuf> {
     Ok(crate::recorder::logs()?
         .with_file_name(kind)
         .join(format!("{time}-{slug}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_harness_never_takes_a_target_that_isnt_its_own() {
+        let own = Target {
+            name: "FakeOwn".into(),
+            app: "/a.app".into(),
+            mod_dir: "/mods/FakeOwn".into(),
+            settings_file: None,
+            save_dir: None,
+            args: vec![],
+            control: None,
+            bridge: None,
+            env: vec![],
+            harness_env: vec![],
+            rebuild: None,
+            game: None,
+            release: None,
+            harness: false,
+        };
+        let refused = input(&own, None).err().expect("refused");
+        assert!(
+            refused
+                .to_string()
+                .contains("FakeOwn isn't a harness target"),
+            "{refused}"
+        );
+        let harness = Target {
+            harness: true,
+            ..own
+        };
+        assert!(input(&harness, None).is_ok());
+    }
 }

@@ -504,6 +504,13 @@ pub(super) enum TargetCommand {
     /// Test each target's setup, or only NAME's, and say what's wrong:
     /// its app, mod folder, save folder and patch list.
     Check { name: Option<String> },
+    /// Add a harness target beside the app's picked one: the same game on
+    /// folders of its own, where agents play and install. With `--mark`,
+    /// make NAME, a target only agents use (a slot), a harness target.
+    Harness {
+        #[arg(long, value_name = "NAME")]
+        mark: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -632,6 +639,13 @@ pub(super) struct Install {
     /// is open now.
     #[arg(long, conflicts_with_all = ["mod_dir", "history"])]
     pub(super) no_install: bool,
+    /// Hand the seed to the maintainer: install it onto her game (the
+    /// app's picked target) instead of the harness's, make it a run, and
+    /// open it as her Play does, her last run's save kept. Takes her game
+    /// in the turn queue, then waits for it to quit and copies its save
+    /// back to the run. Run it in the background.
+    #[arg(long, conflicts_with_all = ["mod_dir", "history", "no_install"])]
+    pub(super) hand: bool,
 }
 
 #[derive(Subcommand)]
