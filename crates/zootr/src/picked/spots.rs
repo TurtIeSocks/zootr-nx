@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, murmur3};
 use zootr_hook::Spot;
 
-use super::{After, Holder, LYING, flag, held, seen_flag};
+use super::{After, Holder, LYING, flag, held, known_flag};
 use crate::checks::{self, DROP_ACTOR, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 
 /// How far, in metres, a flying pot's drop may lie from where it stood
@@ -70,12 +70,12 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
             },
             far: *far,
             follows: false,
-            // Seen-able: a breakable's break (Twin, Gone, Alone) or a
+            // Known-able: a breakable's break (Twin, Gone, Alone) or a
             // pickup lying in the open's reach (Taken). A boulder's seat,
             // Ruto's letter and a Skulltula are not.
-            seen: match after {
+            known: match after {
                 After::Twin(_) | After::Gone | After::Alone | After::Taken(_) => {
-                    murmur3(seen_flag(*hash).as_bytes())
+                    murmur3(known_flag(*hash).as_bytes())
                 }
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
@@ -88,7 +88,7 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
 /// Each pickup lying in the open among `pieces` that isn't a holder — one
 /// dealt what shows no step at a time, so it never stands until picked and
 /// [`spots`] lists no spot for it — as the hook's walk-up table lists it:
-/// where it lies and its [`seen_flag`], marked seen by Link walking within
+/// where it lies and its [`known_flag`], marked known by Link walking within
 /// its reach ([`Spot::walk`]), not by breaking. A holder already carries
 /// its own walk-up spot, so it's skipped.
 pub fn walkups(root: &Byml, holders: &[Holder], pieces: &[ItemCheck]) -> Result<Vec<Spot>> {
@@ -117,7 +117,7 @@ pub fn walkups(root: &Byml, holders: &[Holder], pieces: &[ItemCheck]) -> Result<
             held: 0,
             far: 0,
             follows: false,
-            seen: murmur3(seen_flag(placed).as_bytes()),
+            known: murmur3(known_flag(placed).as_bytes()),
             walk: true,
         });
     }
@@ -249,7 +249,7 @@ mod tests {
             held: 0,
             far,
             follows: false,
-            seen: 0,
+            known: 0,
             walk: false,
         };
         let mut spots = [
@@ -277,7 +277,7 @@ mod tests {
             held: 0,
             far: 0,
             follows: false,
-            seen: 0,
+            known: 0,
             walk: false,
         };
         // Holder 1's copies come last in the file. Holder 9 has no twin
@@ -316,7 +316,7 @@ mod tests {
             held: flag * 3,
             far: flag as u16 * 5,
             follows: flag == 2,
-            seen: flag * 0x0100_0000,
+            known: flag * 0x0100_0000,
             walk: flag == 1,
         };
         let spots = [spot(1), spot(2)];
@@ -335,7 +335,7 @@ mod tests {
     }
 
     #[test]
-    fn a_pickup_lying_in_the_open_lists_where_it_lies_and_its_seen_bool() {
+    fn a_pickup_lying_in_the_open_lists_where_it_lies_and_its_known_bool() {
         let Some(_) = dev_dump() else { return };
         let (romfs, _) = pool();
         // Keys dealt what shows no step at a time lie in the open and are
@@ -347,13 +347,13 @@ mod tests {
         assert!(!spots.is_empty());
         for s in &spots {
             // It *is* the item, taken by the game: no flag, no drop, no
-            // twin, and marked seen by Link's walk, not a break.
+            // twin, and marked known by Link's walk, not a break.
             assert_eq!(
                 (s.flag, s.name, s.twin, s.held, s.far, s.follows),
                 (0, 0, 0, 0, 0, false)
             );
             assert!(s.walk);
-            assert_eq!(s.seen, murmur3(seen_flag(s.placed).as_bytes()));
+            assert_eq!(s.known, murmur3(known_flag(s.placed).as_bytes()));
         }
         let mine = spots.iter().find(|s| s.placed == key.hash).unwrap();
         let actors = checks::actors(&doc.root).unwrap();

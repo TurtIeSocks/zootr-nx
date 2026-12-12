@@ -33,17 +33,17 @@ pub struct Tracker {
     /// Spot to what's set once it's checked.
     flags: HashMap<u64, Flag>,
     /// Spot to the Bool set once Link reveals it out in the world, before
-    /// he collects it (`picked::seen_flag`). Only the seen-able checks: a
+    /// he collects it (`picked::known_flag`). Only the known-able checks: a
     /// breakable's break or a pickup lying in the open's reach.
-    seen: HashMap<u64, Flag>,
+    known: HashMap<u64, Flag>,
     /// Each spot's stand-ins' taken Bools, which check it too, set without
     /// the hook (`pickups::taken`).
     taken: Vec<(u64, Flag)>,
     /// Tracked flags that are set.
     on: HashSet<Flag>,
     checked: BTreeSet<u64>,
-    /// Spots a seen flag in the game has marked.
-    seen_on: BTreeSet<u64>,
+    /// Spots a known flag in the game has marked.
+    known_on: BTreeSet<u64>,
     /// Each shuffled door, by id, and the Bool set once Link has been
     /// through it.
     doors: Vec<(String, u32)>,
@@ -71,9 +71,9 @@ pub struct Flips {
     /// After loading an older save, say.
     pub unchecked: Vec<u64>,
     /// Spots Link has revealed in the world since the last look: a
-    /// breakable broke or he walked up to a pickup, seen but not necessarily
+    /// breakable broke or he walked up to a pickup, known but not necessarily
     /// collected. It never un-marks but with a new seed.
-    pub seen: Vec<u64>,
+    pub known: Vec<u64>,
     /// Whether a door was revealed, or hidden again.
     pub doors: bool,
     /// Already checked by the room or by hand, now by the game too.
@@ -151,9 +151,9 @@ pub struct Row {
     pub spot: Spot,
     pub checked: bool,
     /// Whether Link has revealed it in the world — a breakable broke or he
-    /// walked up to it — before collecting it. Only the seen-able checks
+    /// walked up to it — before collecting it. Only the known-able checks
     /// carry one, and it speaks only for an unchecked row.
-    pub seen: bool,
+    pub known: bool,
     /// Whether the tracker watches a flag for it, so it ticks once Link
     /// gets it.
     pub tracked: bool,
@@ -185,13 +185,13 @@ impl Tracker {
             .iter()
             .filter_map(|s| Some((s.hash, flags::at(gd, &chests, s)?)))
             .collect();
-        let seen = spots
+        let known = spots
             .iter()
-            .filter(|s| crate::picked::seen_at(&s.holder))
+            .filter(|s| crate::picked::known_at(&s.holder))
             .map(|s| {
                 (
                     s.hash,
-                    Flag::Bool(murmur3(crate::picked::seen_flag(s.hash).as_bytes())),
+                    Flag::Bool(murmur3(crate::picked::known_flag(s.hash).as_bytes())),
                 )
             })
             .collect();
@@ -205,7 +205,7 @@ impl Tracker {
             .collect();
         Ok(Self {
             flags,
-            seen,
+            known,
             taken,
             ..Default::default()
         })
@@ -232,7 +232,7 @@ impl Tracker {
         let stones = self.stones.iter().map(|(_, f)| Flag::Bool(*f));
         let taken = self.taken.iter().map(|(_, f)| *f);
         (self.flags.values().copied())
-            .chain(self.seen.values().copied())
+            .chain(self.known.values().copied())
             .chain(taken)
             .chain(doors)
             .chain(stones)
@@ -299,8 +299,8 @@ impl Tracker {
             .filter(|(_, f)| self.on.contains(f))
             .map(|(s, _)| s)
             .collect();
-        let seen: BTreeSet<u64> = self
-            .seen
+        let known: BTreeSet<u64> = self
+            .known
             .iter()
             .filter(|(_, f)| self.on.contains(f))
             .map(|(&s, _)| s)
@@ -323,14 +323,14 @@ impl Tracker {
         let flips = Flips {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
-            seen: seen.difference(&self.seen_on).copied().collect(),
+            known: known.difference(&self.known_on).copied().collect(),
             doors: revealed != self.revealed,
             claimed,
             stones: read.difference(&self.read).cloned().collect(),
         };
         self.game = game;
         self.checked = now;
-        self.seen_on = seen;
+        self.known_on = known;
         self.revealed = revealed;
         self.read = read;
         flips
@@ -382,7 +382,7 @@ impl Tracker {
             Row {
                 spot: spot.clone(),
                 checked,
-                seen: self.seen_on.contains(&spot.hash),
+                known: self.known_on.contains(&spot.hash),
                 tracked: self.tracks(spot.hash),
                 flag,
                 label: flag.and_then(&label),
@@ -786,7 +786,7 @@ mod tests {
     }
 
     #[test]
-    fn a_seen_bool_maps_the_check_and_a_flip_marks_its_row() {
+    fn a_known_bool_maps_the_check_and_a_flip_marks_its_row() {
         // Matching an actor to its cell needs the game's names.
         if crate::game::dev_dump().is_none() {
             return;
@@ -803,21 +803,21 @@ mod tests {
         };
         let spots = [pot, chest];
         let mut t = Tracker::new(&gd, &spots).unwrap();
-        let seen = |hash| Flag::Bool(murmur3(crate::picked::seen_flag(hash).as_bytes()));
-        // A pot is seen-able; a chest is not.
-        assert_eq!(t.seen.get(&1), Some(&seen(1)));
-        assert!(!t.seen.contains_key(&2));
-        // The seen Bool is watched, so the pot's break reaching it marks
-        // the check seen — once.
-        let hash = murmur3(crate::picked::seen_flag(1).as_bytes());
+        let known = |hash| Flag::Bool(murmur3(crate::picked::known_flag(hash).as_bytes()));
+        // A pot is known-able; a chest is not.
+        assert_eq!(t.known.get(&1), Some(&known(1)));
+        assert!(!t.known.contains_key(&2));
+        // The known Bool is watched, so the pot's break reaching it marks
+        // the check known — once.
+        let hash = murmur3(crate::picked::known_flag(1).as_bytes());
         let flips = t.change(&bool_(hash, "false -> true"));
-        assert_eq!(flips.seen, vec![1]);
+        assert_eq!(flips.known, vec![1]);
         let again = t.change(&bool_(hash, "false -> true"));
-        assert!(again.seen.is_empty());
-        // The row shows it seen, and the chest's never is.
+        assert!(again.known.is_empty());
+        // The row shows it known, and the chest's never is.
         let (history, report) = one_entry(spots.to_vec());
         let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
-        let seen: Vec<bool> = rows.iter().map(|r| r.seen).collect();
-        assert_eq!(seen, [true, false]);
+        let known: Vec<bool> = rows.iter().map(|r| r.known).collect();
+        assert_eq!(known, [true, false]);
     }
 }

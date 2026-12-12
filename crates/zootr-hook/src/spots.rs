@@ -20,7 +20,7 @@ pub const ANYWHERE: u16 = u16::MAX;
 /// that runs this twice would tick it too. A holder without a twin (a
 /// Gold Skulltula) keeps no key at the break, so `whole` isn't asked. A
 /// spot with no flag of its own (a walk-up: the game takes it, the hook
-/// only marks it seen) never ticks.
+/// only marks it known) never ticks.
 pub fn nearest(
     spots: impl Iterator<Item = Spot>,
     name: &[u8],
@@ -69,10 +69,10 @@ pub struct Spot {
     pub far: u16,
     /// A step copy of the same holder as the spot before it.
     pub follows: bool,
-    /// The Bool the seed marks seen once Link reveals this drop: a
+    /// The Bool the seed marks known once Link reveals this drop: a
     /// breakable's break or a walk-up's reach (0 for none).
-    pub seen: u32,
-    /// Marked seen by Link walking within its reach, not by breaking.
+    pub known: u32,
+    /// Marked known by Link walking within its reach, not by breaking.
     pub walk: bool,
 }
 
@@ -83,7 +83,7 @@ impl Spot {
     /// The GameData hash of spot `i`'s `word`: 0 its flag, name and
     /// whether it's walked up to, 1 where it stands and how far it
     /// reaches, 2 its placement, 3 its twin's, 4 its twin's hold and its
-    /// seen Bool.
+    /// known Bool.
     pub fn key(i: u32, word: u32) -> u32 {
         SPOT_KEY
             .wrapping_add(i.wrapping_mul(Self::WORDS))
@@ -106,14 +106,14 @@ impl Spot {
             placed,
             twin,
             held: held as u32,
-            seen: (held >> 32) as u32,
+            known: (held >> 32) as u32,
             far: (at >> 48) as u16,
         }
     }
 
     /// Its GameData words: the flag, name, whether it follows and whether
     /// it's walked up to, where it stands, its placement, its twin's, then
-    /// its twin's hold and its seen Bool.
+    /// its twin's hold and its known Bool.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
         let who = u64::from(self.flag)
@@ -121,7 +121,7 @@ impl Spot {
             | u64::from(self.follows) << FOLLOWS
             | u64::from(self.walk) << WALK;
         let at = pack(self.at) | u64::from(self.far) << 48;
-        let held = u64::from(self.held) | u64::from(self.seen) << 32;
+        let held = u64::from(self.held) | u64::from(self.known) << 32;
         [who, at, self.placed, self.twin, held]
     }
 
@@ -143,7 +143,7 @@ impl Spot {
     }
 
     /// Whether Link, lying `at`, is within `reach` metres of this spot:
-    /// how the seen poll reveals a pickup walking up to it. Only the
+    /// how the known poll reveals a pickup walking up to it. Only the
     /// game's poll calls it; the host build keeps it to test.
     #[cfg_attr(not(target_os = "none"), allow(dead_code))]
     pub fn within(&self, at: [f32; 3], reach: f32) -> bool {
@@ -221,7 +221,7 @@ pub(crate) mod tests {
             held: 0,
             far: 0,
             follows: false,
-            seen: 0,
+            known: 0,
             walk: false,
         }
     }
@@ -253,7 +253,7 @@ pub(crate) mod tests {
     #[test]
     fn a_flagless_walk_up_spot_never_ticks() {
         // A walk-up spot has no flag and no drop of its own: the game
-        // takes it and the hook only marks it seen. Even sharing a name
+        // takes it and the hook only marks it known. Even sharing a name
         // with a take, it ticks nothing, and a real holder takes it.
         let mut walk_up = spot(0, "Obj_FakeGreen", [10, 0, 10]);
         walk_up.twin = 0;
@@ -365,7 +365,7 @@ pub(crate) mod tests {
         far.held = u32::MAX;
         far.far = u16::MAX;
         far.follows = true;
-        far.seen = u32::MAX;
+        far.known = u32::MAX;
         far.walk = true;
         assert_eq!(Spot::from_words(far.words()), far);
         assert_eq!(Spot::from_words(far.words()).name, far.name);

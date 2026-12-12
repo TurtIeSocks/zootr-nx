@@ -21,13 +21,13 @@ mod fish;
 mod freeze;
 mod full_wallets;
 mod gear;
+mod known;
 mod landing;
 mod look;
 mod menu;
 mod refill;
 mod rescue;
 mod rt;
-mod seen;
 mod songbook;
 mod start;
 mod swap;
@@ -914,7 +914,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
-        seen::watch(main, &table, actor);
+        known::watch(main, &table, actor);
         if dev::playing(main, table.offsets) == Some(false) && shared(main).with(List::idle) {
             weapon_bags::repair_missing(main, &table);
             chests::refresh(main, &table);

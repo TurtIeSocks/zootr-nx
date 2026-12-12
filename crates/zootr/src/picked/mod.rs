@@ -99,13 +99,13 @@ const KINDS: [&Kind; 8] = [
     &SKULLTULAS,
 ];
 
-/// The breakable kinds whose break marks the check seen ([`seen_flag`]).
-/// With [`LYING`], every seen-able check. Ruto's letter and the Gold
+/// The breakable kinds whose break marks the check known ([`known_flag`]).
+/// With [`LYING`], every known-able check. Ruto's letter and the Gold
 /// Skulltulas are out: the letter is picked up, not broken, and a
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const SEEN_BREAK: [&Kind; 6] = [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES];
+const KNOWN_BREAK: [&Kind; 6] = [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES];
 
 /// A holder of a shuffled item, standing until it's picked.
 pub struct Holder {
@@ -157,26 +157,26 @@ fn placed_flag(hash: u64) -> String {
 /// before he collects it. Unlike [`flag`], nothing clears it but a new
 /// seed: it's an ordinary Bool, so the area reset leaves it, and it follows
 /// `Rando_Picked`'s path to the save.
-pub fn seen_flag(hash: u64) -> String {
-    format!("Rando_Seen_{}", crate::pickups::variants::canonical(hash))
+pub fn known_flag(hash: u64) -> String {
+    format!("Rando_Known_{}", crate::pickups::variants::canonical(hash))
 }
 
 /// Whether the holder named `holder` is a check Link reveals in the world:
-/// a [`SEEN_BREAK`]'s break or a [`LYING`]'s reach marks it seen. The
-/// tracker reads a check's [`seen_flag`] by it, as [`flag_at`] reads its
+/// a [`KNOWN_BREAK`]'s break or a [`LYING`]'s reach marks it known. The
+/// tracker reads a check's [`known_flag`] by it, as [`flag_at`] reads its
 /// picked flag.
-pub fn seen_at(holder: &str) -> bool {
-    SEEN_BREAK.iter().any(|k| k.places(holder)) || LYING.iter().any(|k| k.places(holder))
+pub fn known_at(holder: &str) -> bool {
+    KNOWN_BREAK.iter().any(|k| k.places(holder)) || LYING.iter().any(|k| k.places(holder))
 }
 
-/// The [`seen_flag`] of every seen-able check among `pieces`: each
-/// [`SEEN_BREAK`]'s break and each [`LYING`]'s reach marks it seen, once
+/// The [`known_flag`] of every known-able check among `pieces`: each
+/// [`KNOWN_BREAK`]'s break and each [`LYING`]'s reach marks it known, once
 /// each by its hash.
-pub fn seen_flags(pieces: &[ItemCheck]) -> Vec<String> {
+pub fn known_flags(pieces: &[ItemCheck]) -> Vec<String> {
     pieces
         .iter()
-        .filter(|c| SEEN_BREAK.iter().any(|k| k.holds(c)) || LYING.iter().any(|k| k.holds(c)))
-        .map(|c| seen_flag(c.hash))
+        .filter(|c| KNOWN_BREAK.iter().any(|k| k.holds(c)) || LYING.iter().any(|k| k.holds(c)))
+        .map(|c| known_flag(c.hash))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .collect()
@@ -887,43 +887,43 @@ mod tests {
     }
 
     #[test]
-    fn a_seen_flag_names_its_check_and_canonical_its_hash() {
-        assert_eq!(seen_flag(123), "Rando_Seen_123");
+    fn a_known_flag_names_its_check_and_canonical_its_hash() {
+        assert_eq!(known_flag(123), "Rando_Known_123");
         // A physical variant keeps its main check's flag, as `flag` does.
         let &(alternate, main) = &crate::pickups::variants::LINKED[0];
-        assert_eq!(seen_flag(alternate), seen_flag(main));
+        assert_eq!(known_flag(alternate), known_flag(main));
         // It's its own Bool, not the picked one.
-        assert_ne!(seen_flag(main), flag(main));
+        assert_ne!(known_flag(main), flag(main));
     }
 
     #[test]
-    fn only_breakables_and_pickups_lying_in_the_open_are_seen_able() {
+    fn only_breakables_and_pickups_lying_in_the_open_are_known_able() {
         // A breakable's break and a pickup lying in the open's reach mark a
-        // check seen.
-        assert!(seen_at(actor::OBJ_POT_A_01.get()));
-        assert!(seen_at(actor::OBJ_HEART_PIECE.get()));
-        assert!(seen_at(actor::OBJ_RUPEE_GREEN.get()));
+        // check known.
+        assert!(known_at(actor::OBJ_POT_A_01.get()));
+        assert!(known_at(actor::OBJ_HEART_PIECE.get()));
+        assert!(known_at(actor::OBJ_RUPEE_GREEN.get()));
         // Ruto's letter, a Gold Skulltula and a boulder's seat are not.
-        assert!(!seen_at(actor::OBJ_BOTTLE_LETTER.get()));
-        assert!(!seen_at(actor::ENEMY_SKULLTULA_GOLD.get()));
-        assert!(!seen_at(actor::OBJ_BROKEN_ROCK_A_01.get()));
+        assert!(!known_at(actor::OBJ_BOTTLE_LETTER.get()));
+        assert!(!known_at(actor::ENEMY_SKULLTULA_GOLD.get()));
+        assert!(!known_at(actor::OBJ_BROKEN_ROCK_A_01.get()));
     }
 
     #[test]
-    fn every_seen_able_check_gets_one_seen_bool() {
+    fn every_known_able_check_gets_one_known_bool() {
         if dev_dump().is_none() {
             return;
         }
         let (_, pieces) = pool();
-        let flags = seen_flags(&pieces);
-        // Once each by its hash, and every one a `Rando_Seen_` Bool.
+        let flags = known_flags(&pieces);
+        // Once each by its hash, and every one a `Rando_Known_` Bool.
         let unique: BTreeSet<_> = flags.iter().cloned().collect();
         assert_eq!(flags.len(), unique.len());
-        assert!(flags.iter().all(|f| f.starts_with("Rando_Seen_")));
+        assert!(flags.iter().all(|f| f.starts_with("Rando_Known_")));
         // A dealt pot is in; the pool's Skulltulas are not.
         let pot = pieces.iter().find(|c| POTS.holds(c)).unwrap();
-        assert!(flags.contains(&seen_flag(pot.hash)));
+        assert!(flags.contains(&known_flag(pot.hash)));
         let skulltula = pieces.iter().find(|c| SKULLTULAS.holds(c)).unwrap();
-        assert!(!flags.contains(&seen_flag(skulltula.hash)));
+        assert!(!flags.contains(&known_flag(skulltula.hash)));
     }
 }

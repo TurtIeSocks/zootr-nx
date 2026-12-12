@@ -77,7 +77,7 @@ pub struct Header {
     /// ([`crate::dream`]).
     pub dream: u32,
     /// How close Link must walk to a pickup lying in the open for the
-    /// seen poll to mark it seen, in millimetres.
+    /// known poll to mark it known, in millimetres.
     pub reach: u32,
 }
 
@@ -140,7 +140,7 @@ pub struct Table<'a> {
     /// The Dream World's checks, see [`crate::dream`].
     pub dream: &'a [u8],
     /// How close Link must walk to a pickup lying in the open for the
-    /// seen poll to mark it seen, in millimetres.
+    /// known poll to mark it known, in millimetres.
     pub reach: u32,
 }
 
@@ -551,7 +551,7 @@ mod tests {
 
     const BAGS: &[(&str, &str)] = &[("Bag_S", "Bag_S"), ("Bag_M", "Bag_M"), ("Bag_L", "Bag_L")];
     const HOOK: &[(&str, &str)] = &[("Hook", "Hook"), ("Long", "Long")];
-    /// The seen reach the seed writes, in millimetres.
+    /// The known reach the seed writes, in millimetres.
     const REACH: u32 = 8000;
     /// Owned under another name.
     const GLOVES: &[(&str, &str)] = &[("Glove_S", "Arm_S"), ("Glove_G", "Arm_G")];
