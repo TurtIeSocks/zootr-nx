@@ -4,13 +4,7 @@
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 3 edges"
-
-[[link]]
-to = 1
-needs = "jump"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m)"
+why = "walk, 7 edges"
 
 [[link]]
 to = 2

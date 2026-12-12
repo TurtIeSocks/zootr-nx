@@ -4,7 +4,7 @@
 to = 11
 needs = "always"
 via = "walk"
-why = "walk, 36 edges"
+why = "walk, 27 edges"
 
 [[link]]
 to = 11

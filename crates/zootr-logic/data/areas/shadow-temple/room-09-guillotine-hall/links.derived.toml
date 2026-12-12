@@ -36,24 +36,10 @@ why = "walk, 5 edges"
 [[link]]
 from = "c"
 to = 12
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
-from = "c"
-to = 12
 needs = "lock:4557136689105715861"
 via = "door"
 why = "door 3785621893886752067, 4557136689105715861, 12153709326086969096; Door Chain Lock A 01 4557136689105715861: lock:4557136689105715861; Door Chain Lock A 01 7096657485762074319: lock:4557136689105715861"
 guess = true
-
-[[link]]
-from = "c"
-to = 12
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 1.7 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
 
 [[link]]
 from = "c"

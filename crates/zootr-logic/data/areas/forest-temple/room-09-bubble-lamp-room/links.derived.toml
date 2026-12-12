@@ -8,7 +8,8 @@ why = "ride moving floor 13316454886115529094 along its rail: a guess until a pl
 guess = true
 
 [[link]]
-to = "10b"
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
+to = 10
+needs = "lock:1606015627706811120"
+via = "door"
+why = "door 1606015627706811120, 5481916789431949409; Door Chain Lock A 01 1606015627706811120: lock:1606015627706811120; Door Chain Lock A 01 7720686958187384114: lock:1606015627706811120"
+guess = true
