@@ -134,6 +134,15 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
         .cloned()
         .collect();
     groups.iter().for_each(|g| wanted.extend(references(g)));
+    let mut groups = groups;
+    for group in &mut groups {
+        let own = checks::str_field(group, "Logic").and_then(crate::jabu_mouth::to_adult);
+        if let Some(own) = own {
+            group
+                .as_mut_map()?
+                .insert("Logic".into(), Byml::String(own.into()));
+        }
+    }
     let mut copies: Vec<Byml> = (checks::actors(&child.root)?.iter())
         .filter(|a| checks::hash_of(a).is_some_and(|h| wanted.contains(&h)))
         .cloned()
