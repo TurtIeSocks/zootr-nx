@@ -4,12 +4,12 @@ from = "zora-fountain-child"
 to = "jabu-jabu"
 needs = "setting:jabu-open or bottle"
 
-# The Adult Jabu-Jabu setting copies him into the frozen fountain. Whether
-# a fish opens his mouth for adult isn't tested, so only the preset counts.
+# The Adult Jabu-Jabu setting copies him into the frozen fountain. Adult
+# Link has no fish to give: his mouth is open once child has opened it.
 [[exit]]
 from = "zora-fountain-adult"
 to = "jabu-jabu"
-needs = "adult-jabu-jabu and setting:jabu-open"
+needs = "adult-jabu-jabu and event:jabu-opened"
 
 # Boss doors. Boss keys are `always`, like small keys.
 #
