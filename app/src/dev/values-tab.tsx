@@ -156,7 +156,6 @@ function RecentValues() {
  * where it was, and a way to move the quest itself in Give. */
 function SavedStep({ name }: { name: string }) {
   const [quests] = useDev.usePath("options.quests");
-  const [value] = useDev.usePath("gameValue");
   const challenge = name.startsWith(SAVED) ? name.slice(SAVED.length) : "";
   if (!stepsOf(quests, challenge)) return null;
 
@@ -167,7 +166,10 @@ function SavedStep({ name }: { name: string }) {
         type="button"
         className={linkClass}
         onClick={() => {
-          useUi.setPath("dev.quest", { challenge, step: value });
+          useUi.setPath("dev.quest", {
+            challenge,
+            step: useDev.getPath("gameValue"),
+          });
           openTab("give");
         }}
       >
@@ -244,7 +246,6 @@ function isName(names: string[], name: string) {
 function useValue() {
   const [unsafeName] = useUi.usePath("dev.set.name");
   const [names] = useDev.usePath("options.names");
-  const [, setValue] = useDev.usePath("gameValue");
 
   const name = isName(names, unsafeName.trim()) ? unsafeName.trim() : "";
 
@@ -253,8 +254,11 @@ function useValue() {
 
   useEffect(() => {
     if (shown?.value)
-      setValue(shown.value.live ?? shown.value.info.default ?? "");
-  }, [shown, setValue]);
+      useDev.setPath(
+        "gameValue",
+        shown.value.live ?? shown.value.info.default ?? "",
+      );
+  }, [shown]);
 
   // Nothing of the last name stays up while this one loads.
   return {

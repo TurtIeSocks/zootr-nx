@@ -39,8 +39,7 @@ function Tab({
   icon: Icon,
   selected,
 }: (typeof TABS)[number] & { selected: boolean }) {
-  const [hidden] = useDev.usePath("live.hidden");
-  const count = id === "actors" ? hidden.length : 0;
+  const count = useDev((s) => (id === "actors" ? s.live.hidden.length : 0));
 
   return (
     <button

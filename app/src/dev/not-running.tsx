@@ -6,7 +6,7 @@ import { useDev } from "@/stores/dev";
 /** What the body shows while the game can't be read: how to start it. */
 export function NotRunning() {
   const [target] = useDev.usePath("target");
-  const [running] = useDev.usePath("activity.running");
+  const [running] = useDev.usePath("activity.running.what");
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
@@ -22,7 +22,7 @@ export function NotRunning() {
         <WhyButton
           variant="secondary"
           className="mt-1"
-          why={running && `Wait for ${running.what} to finish`}
+          why={running && `Wait for ${running} to finish`}
           onClick={() => void play(target)}
         >
           <Play />

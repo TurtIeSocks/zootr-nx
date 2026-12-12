@@ -108,14 +108,18 @@ function PaletteDialog() {
   const [query, setQuery] = useState("");
   const hits = useHits(query);
   const can = useCanSend();
-  const items = hits.map((hit, i) => ({
-    ...hit,
-    id: `${hit.tab}/${i}`,
-    group: hit.tab,
-    icon: icon(hit.tab),
-    title: hit.label,
-    muted: hit.sends && !can,
-  }));
+  const items = useMemo(
+    () =>
+      hits.map((hit, i) => ({
+        ...hit,
+        id: `${hit.tab}/${i}`,
+        group: hit.tab,
+        icon: icon(hit.tab),
+        title: hit.label,
+        muted: hit.sends && !can,
+      })),
+    [hits, can],
+  );
 
   return (
     <SharedPalette

@@ -69,11 +69,14 @@ function Dot({ on }: { on: boolean }) {
  * the area, then the area and map id, and what holds the game up. Or why
  * the game can't be read. */
 function Where() {
-  const [{ state, error }] = useDev.usePath("game");
+  const [map] = useDev.usePath("game.state.map");
+  const [loading] = useDev.usePath("game.state.loading");
+  const [event] = useDev.usePath("game.state.event");
+  const [error] = useDev.usePath("game.error");
   const [warp] = useDev.usePath("lastWarp");
   const title = "flex items-center gap-2 font-semibold text-[15px] leading-5";
 
-  if (!state)
+  if (map === undefined)
     return (
       <div className="min-w-0 flex-1">
         <Tip focusable tip={error}>
@@ -85,26 +88,24 @@ function Where() {
         <p className="type-mono mt-0.5 text-ink-faint text-xs">—</p>
       </div>
     );
-  const name = area(state.map);
+  const name = area(map);
   return (
     <div className="min-w-0 flex-1">
       <p className={title}>
         <Dot on />
-        <span className="truncate">
-          {warp?.map === state.map ? warp.spot : name}
-        </span>
+        <span className="truncate">{warp?.map === map ? warp.spot : name}</span>
       </p>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-ink-faint">
         <span>{name}</span>
         <span aria-hidden>·</span>
-        <span className="type-mono">{state.map}</span>
-        {state.loading ? (
+        <span className="type-mono">{map}</span>
+        {loading ? (
           <Badge variant="gold">
             <LoaderCircle className="animate-spin" />
             Loading
           </Badge>
         ) : (
-          state.event && <Badge variant="gold">Event Playing</Badge>
+          event && <Badge variant="gold">Event Playing</Badge>
         )}
       </p>
     </div>

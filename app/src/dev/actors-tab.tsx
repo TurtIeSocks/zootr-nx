@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
 import { SwitchField } from "@/components/toggle-field";
@@ -163,15 +163,21 @@ function LiveList() {
   const [ready] = useDev.usePath("ready");
   const [sort] = useUi.usePath("dev.sort.nearby");
   const stars = useStars("actors");
-  const rows =
-    live.status === "ok"
-      ? sortRows(live.rows, sort, (r) => ({
-          name: r.near.actor,
-          tag: r.tag,
-          distance: r.near.distance ?? undefined,
-        }))
-      : [];
-  const starred = rows.filter((r) => stars.has(r.near.hash));
+  const rows = useMemo(
+    () =>
+      live.status === "ok"
+        ? sortRows(live.rows, sort, (r) => ({
+            name: r.near.actor,
+            tag: r.tag,
+            distance: r.near.distance ?? undefined,
+          }))
+        : [],
+    [live, sort],
+  );
+  const starred = useMemo(
+    () => rows.filter((r) => stars.list.includes(r.near.hash)),
+    [rows, stars.list],
+  );
 
   return (
     <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
