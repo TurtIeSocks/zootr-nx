@@ -71,9 +71,9 @@ export function SaveView() {
   const [slot] = useUi.usePath("save.slot");
   const [done, setDone] = useState<SaveEdit>();
   const reload = () => setVersion((v) => v + 1);
-  useFollowSlots(slots);
   return (
     <Page wide>
+      <FollowSlots slots={slots} />
       <PageHeader
         title="Save Editor"
         help="save-editor"
@@ -102,8 +102,9 @@ export function SaveView() {
 }
 
 /** Picks the newest slot when none is, or the picked one is gone, and
- * takes the picked slot's stamp once it's read again after a save. */
-function useFollowSlots(slots: Loaded<SlotRow[]>) {
+ * takes the picked slot's stamp once it's read again after a save. It
+ * draws nothing, so the page doesn't redraw as the slot and stamp move. */
+function FollowSlots({ slots }: { slots: Loaded<SlotRow[]> }) {
   const [slot] = useUi.usePath("save.slot");
   const [stamp, setStamp] = useUi.usePath("save.stamp");
   useEffect(() => {
@@ -116,6 +117,7 @@ function useFollowSlots(slots: Loaded<SlotRow[]>) {
       setStamp(row.stamp);
     }
   }, [slots, slot, stamp, setStamp]);
+  return null;
 }
 
 /** The inner tabs, each a view of the slot as Save would leave it. */
@@ -203,7 +205,6 @@ interface SaveBarProps {
 function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const pending = usePending();
   const [slot] = useUi.usePath("save.slot");
-  const [stamp, setStamp] = useUi.usePath("save.stamp");
   const save = useRequestState({ inline: true });
   const [stale, setStale] = useState<number>();
   const n = usePendingCount();
@@ -216,6 +217,7 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const write = () =>
     save.run(async () => {
       const run = useRoute.getState().run;
+      const { stamp } = useUi.getState().save;
       const rows = await call(commands.saveSlots(run));
       const now = rows.find((r) => r.slot === slot)?.stamp;
       if (now !== undefined && now !== stamp) return setStale(now);
@@ -229,7 +231,10 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
       // Another run opened meanwhile: the work showing is its own.
       if (useUi.getState().save.run !== run) return onSaved(edit);
       discard();
-      setStamp(after?.find((r) => r.slot === slot)?.stamp ?? null);
+      useUi.setPath(
+        "save.stamp",
+        after?.find((r) => r.slot === slot)?.stamp ?? null,
+      );
       onSaved(edit);
     });
   return (
@@ -243,7 +248,7 @@ function SaveBar({ onSaved, onReload }: SaveBarProps) {
               type="button"
               className={linkClass}
               onClick={() => {
-                setStamp(stale);
+                useUi.setPath("save.stamp", stale);
                 setStale(undefined);
                 onReload();
               }}
