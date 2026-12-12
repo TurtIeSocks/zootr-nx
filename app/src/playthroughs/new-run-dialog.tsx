@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { RunKind } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { linkClass } from "@/components/styles";
@@ -53,7 +53,9 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const [rows] = useRuns.usePath("rows");
   const [favorites] = useConfig.usePath("config.favorites");
   const devTools = useDevTools();
-  const shown = listed(rows, devTools);
+  // Kept between renders: the picker prices every run it is given, and a new
+  // list on each keystroke in Name would have it do that again.
+  const shown = useMemo(() => listed(rows, devTools), [rows, devTools]);
   const [draft, setDraft] = useState<RunDraft>({
     target: names[0] ?? "",
     name: nextName(rows),
