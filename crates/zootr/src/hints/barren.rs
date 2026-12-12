@@ -30,7 +30,7 @@ pub struct Tally {
     pub spots: usize,
     /// The spots that went through the shuffle: not `kept`.
     pub shuffled: usize,
-    /// The spots holding an item a rule names.
+    /// The spots on the Way of the Hero.
     pub needed: usize,
 }
 
@@ -44,20 +44,16 @@ impl Tally {
 /// Every pause-map area `spots` stand in, with what it holds. A spot
 /// that's `impossible` or `given` is left out. A `kept` spot counts as
 /// holding what it holds, as vanilla locations do in Ship, but is no
-/// reason for an area to be hinted. `areas` is each spot's area ([`areas`]),
-/// `wanted` the items a rule names.
-pub fn tallies(
-    spots: &[Spot],
-    areas: &HashMap<u64, String>,
-    wanted: &BTreeSet<&str>,
-) -> BTreeMap<String, Tally> {
+/// reason for an area to be hinted. `areas` is each spot's area ([`areas`]);
+/// a spot is needed when it's on the Way of the Hero (`Spot.hero`).
+pub fn tallies(spots: &[Spot], areas: &HashMap<u64, String>) -> BTreeMap<String, Tally> {
     let mut out: BTreeMap<String, Tally> = BTreeMap::new();
     for s in spots.iter().filter(|s| !s.impossible && !s.given) {
         let area = areas.get(&s.hash).unwrap_or(&s.area);
         let tally = out.entry(area.clone()).or_default();
         tally.spots += 1;
         tally.shuffled += usize::from(!s.kept);
-        tally.needed += usize::from(wanted.contains(s.item.as_str()));
+        tally.needed += usize::from(s.hero);
     }
     out
 }
@@ -71,12 +67,8 @@ pub struct Candidate {
 }
 
 /// The barren areas of `spots`, by area key.
-pub fn candidates(
-    spots: &[Spot],
-    areas: &HashMap<u64, String>,
-    wanted: &BTreeSet<&str>,
-) -> Vec<Candidate> {
-    (tallies(spots, areas, wanted).into_iter())
+pub fn candidates(spots: &[Spot], areas: &HashMap<u64, String>) -> Vec<Candidate> {
+    (tallies(spots, areas).into_iter())
         .filter(|(_, t)| t.barren())
         .map(|(area, t)| Candidate {
             area,
@@ -128,7 +120,7 @@ pub fn mixed(
     area_name: impl Fn(&str) -> String,
 ) -> Result<Vec<Hint>> {
     let areas = areas(romfs, spots)?;
-    let drawn = pick(&candidates(spots, &areas, wanted), count, seed);
+    let drawn = pick(&candidates(spots, &areas), count, seed);
     if drawn.is_empty() {
         return Ok(choose(spots, wanted, named, seed));
     }
@@ -325,8 +317,8 @@ mod tests {
         BTreeSet::from([item::HOOKSHOT.get()])
     }
 
-    /// Spots of three fake areas: the first holds a needed item, the
-    /// second only junk, the third only junk that never moved.
+    /// Spots of three fake areas: the first has a spot on the Way of the
+    /// Hero, the second none, the third none and never shuffled.
     fn spots() -> Vec<Spot> {
         let mut spots = vec![
             spot(1, "FakeHill", item::HOOKSHOT.get()),
@@ -336,16 +328,17 @@ mod tests {
             spot(5, "FakeLake", "Item_FakeJunk"),
             spot(6, "FakeCave", "Item_FakeJunk"),
         ];
+        spots[0].hero = true;
         spots[5].kept = true;
         spots
     }
 
     #[test]
-    fn an_area_is_barren_when_no_spot_holds_a_wanted_item_and_one_was_shuffled() {
+    fn an_area_is_barren_when_no_spot_is_on_the_way_of_the_hero_and_one_was_shuffled() {
         let spots = spots();
         let none = HashMap::new();
-        let got = candidates(&spots, &none, &wanted());
-        // The hill holds the Hookshot; the cave never took part.
+        let got = candidates(&spots, &none);
+        // The hill has a spot on the Way; the cave never took part.
         assert_eq!(
             got,
             [Candidate {
@@ -353,18 +346,21 @@ mod tests {
                 weight: 3
             }]
         );
-        // A kept spot holding a wanted item still keeps its area from being
-        // barren, as a vanilla location does in Ship.
+        // A kept spot on the Way still keeps its area from being barren, as
+        // a vanilla location does in Ship. What an item is makes no
+        // difference: only the Way counts.
         let mut spots = spots;
-        spots[5].item = item::HOOKSHOT.get().into();
+        spots[5].hero = true;
+        spots[0].item = "Item_FakeJunk".into();
+        spots[3].item = item::HOOKSHOT.get().into();
         spots[2].area = "FakeCave".into();
-        let got = candidates(&spots, &none, &wanted());
+        let got = candidates(&spots, &none);
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].area, "FakeLake");
         // Spots out of the shuffle or given in the opening don't count.
         spots[0].given = true;
         spots[3].impossible = true;
-        let got: Vec<_> = candidates(&spots, &none, &wanted())
+        let got: Vec<_> = candidates(&spots, &none)
             .into_iter()
             .map(|c| (c.area, c.weight))
             .collect();
@@ -378,7 +374,7 @@ mod tests {
     fn an_area_comes_from_its_spots_own_position_not_its_folder() {
         let spots = spots();
         let areas = HashMap::from([(3, "FakeFarm".to_owned()), (4, "FakeFarm".to_owned())]);
-        let got: Vec<_> = candidates(&spots, &areas, &wanted())
+        let got: Vec<_> = candidates(&spots, &areas)
             .into_iter()
             .map(|c| (c.area, c.weight))
             .collect();
@@ -566,23 +562,23 @@ mod tests {
     }
 
     #[test]
-    fn a_barren_area_holds_nothing_a_rule_names() {
+    fn a_barren_area_holds_nothing_on_the_way_of_the_hero() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (report, wanted, _) = seeded(&romfs, "barren-holds", 10);
-        let wanted = refs(&wanted);
+        let (report, ..) = seeded(&romfs, "barren-holds", 10);
+        assert!(
+            report.spots.iter().any(|s| s.hero),
+            "the Way is on the spots"
+        );
         let areas = areas(&romfs, &report.spots).unwrap();
-        let all = candidates(&report.spots, &areas, &wanted);
+        let all = candidates(&report.spots, &areas);
         assert!(all.len() >= 5, "a handful on the favorite: {all:?}");
         for c in &all {
             let spots: Vec<&Spot> = (report.spots.iter())
                 .filter(|s| !s.impossible && !s.given && areas[&s.hash] == c.area)
                 .collect();
-            assert!(
-                spots.iter().all(|s| !wanted.contains(s.item.as_str())),
-                "{c:?}"
-            );
+            assert!(spots.iter().all(|s| !s.hero), "{c:?}");
             assert_eq!(spots.iter().filter(|s| !s.kept).count(), c.weight, "{c:?}");
         }
         // The stones name the first ten of them, each once.

@@ -21,22 +21,7 @@ pub(super) fn barren(
     base.extend(settings.iter().cloned());
     let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
     let checks = crate::checks::dealt(romfs, &new_game)?;
-    let book = crate::rules::Book::load()?;
-    let ctx = crate::rules::Ctx::new(&new_game);
-    let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
-    let wanted = world.items();
     let names = Names::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
-    println!(
-        "\nitems a rule names: {} of {} placed kinds",
-        wanted.len(),
-        checks
-            .iter()
-            .map(|c| c.item.as_str())
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-    );
-    let listed: Vec<String> = wanted.iter().map(|i| names.item(i)).collect();
-    println!("  {}", listed.join(", "));
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
         let report = crate::generate::shuffle(
@@ -50,7 +35,7 @@ pub(super) fn barren(
         let _ = std::fs::remove_dir_all(&dir);
         let report = report?;
         let areas = barren::areas(romfs, &report.spots)?;
-        let tallies = barren::tallies(&report.spots, &areas, &wanted);
+        let tallies = barren::tallies(&report.spots, &areas);
         let candidates = tallies.values().filter(|t| t.barren()).count();
         println!(
             "\nseed {seed}: {} spots, {} areas, {candidates} barren with a shuffled spot",
@@ -59,7 +44,7 @@ pub(super) fn barren(
         );
         let mut held: BTreeMap<&str, usize> = BTreeMap::new();
         for s in report.spots.iter().filter(|s| !s.impossible && !s.given) {
-            if wanted.contains(s.item.as_str()) {
+            if s.hero {
                 *held.entry(&s.item).or_default() += 1;
             }
         }
@@ -67,8 +52,8 @@ pub(super) fn barren(
             .iter()
             .map(|(i, n)| format!("{}x{n}", names.item(i)))
             .collect();
-        println!("  needed kinds placed: {}", held.join(", "));
-        println!("  {:<22} {:<28} spots shuffled needed", "area", "name");
+        println!("  Way of the Hero items placed: {}", held.join(", "));
+        println!("  {:<22} {:<28} spots shuffled on-way", "area", "name");
         for (area, t) in &tallies {
             let flag = match (t.needed, t.shuffled) {
                 (0, 0) => "barren, kept",

@@ -520,8 +520,7 @@ pub enum Probe {
     /// Which areas a barren hint could name: every check's pause-map area
     /// (where the game's volumes put it, and the checks no area takes),
     /// then for each of `seeds` seeds each area's checks, how many were
-    /// shuffled and how many hold an item some rule names, with the width
-    /// of that list of items
+    /// shuffled and how many are on the Way of the Hero
     Barren {
         #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
