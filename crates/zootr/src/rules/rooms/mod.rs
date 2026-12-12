@@ -28,6 +28,7 @@ mod heat;
 pub(in crate::rules) mod labels;
 mod layer;
 pub(in crate::rules) mod load;
+mod locks;
 mod named;
 mod pins;
 pub(in crate::rules) mod spots;

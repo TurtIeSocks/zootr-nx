@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::layer::{Found, lay_leaf};
 use super::tree::{self, Place, Tree};
-use super::{Entry, Expr, LOCK, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
+use super::{Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
 use crate::rules::{defeat, parse, vocab};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
@@ -78,22 +78,8 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
 pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     let mut expr = parse(needs)?;
     vocab::words(&mut expr)?;
-    locks_shaped(&expr)?;
+    super::locks::shaped(&expr)?;
     Ok(expr)
-}
-
-/// Each `lock:` word `expr` names is a door's id: a placement hash.
-fn locks_shaped(expr: &Expr) -> Result<()> {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().try_for_each(locks_shaped),
-        Expr::Word(w) => match w.strip_prefix(LOCK) {
-            Some(id) => {
-                ensure!(id.parse::<u64>().is_ok(), "`{w}` isn't a lock's id");
-                Ok(())
-            }
-            None => Ok(()),
-        },
-    }
 }
 
 /// Check `file`'s keys are unique and its knowledge well shaped, and parse
@@ -149,42 +135,6 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     }
     for l in &mut file.level {
         l.expr = rule(&l.needs).with_context(|| at(l))?;
-    }
-    Ok(())
-}
-
-/// Whether `expr` names plain `small-key`.
-fn says_small_key(expr: &Expr) -> bool {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(says_small_key),
-        Expr::Word(w) => w == crate::tools::SMALL_KEY,
-    }
-}
-
-/// Each rule in a dungeon with keys names the small-key doors it crosses
-/// (`lock:` and its id), never plain `small-key`, which says no door. The
-/// Gerudo Fortress's cells keep it: the carpenters' logic counts their keys.
-fn check_keys(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
-    fn each<T: Entry>(entries: &[T], node: &str) -> Result<()> {
-        for e in entries {
-            if let Some((_, expr)) = e.rule() {
-                ensure!(
-                    !says_small_key(expr),
-                    "{}: {} in {node} says `small-key`: name its door, `{LOCK}` and its id",
-                    e.origin(),
-                    e.key()
-                );
-            }
-        }
-        Ok(())
-    }
-    let keyed = (rooms.iter()).filter(|((node, _), _)| crate::keys::dungeon_in(node).is_some());
-    for ((node, _), (file, _)) in keyed {
-        each(&file.link, node)?;
-        each(&file.check, node)?;
-        each(&file.flag, node)?;
-        each(&file.bean, node)?;
-        each(&file.rupee, node)?;
     }
     Ok(())
 }
@@ -262,7 +212,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     super::named::check_named(&rooms, named)?;
     super::named::check_beans(&rooms)?;
     super::named::check_water(&rooms, &tree.places)?;
-    check_keys(&rooms)?;
+    super::locks::check(&rooms)?;
     super::pins::check(&rooms)?;
     check_parts(&rooms)?;
     for (file, _) in rooms.values() {
@@ -324,40 +274,6 @@ pub(in crate::rules) mod tests {
     /// A part key, as a file writes it.
     pub(in crate::rules::rooms) fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
-    }
-
-    /// A `lock:` word names a door by a placement hash, or fails to load.
-    #[test]
-    fn a_lock_word_is_a_hash() {
-        assert!(super::rule("lock:6366132769367170560 and hookshot").is_ok());
-        for bad in ["lock:", "lock:door", "lock:-1"] {
-            assert!(super::rule(bad).is_err(), "{bad}");
-        }
-    }
-
-    /// A dungeon with keys names each small-key door; plain `small-key`
-    /// loads only where no door spends a dungeon's keys.
-    #[test]
-    fn plain_small_key_fails_in_a_dungeon_with_keys() {
-        needs_names!();
-        let room = BASE.replace("needs = \"always\"", "needs = \"small-key\"");
-        assert!(loaded(&[base(&room)]).is_ok());
-        let forest = "name = \"Forest Temple\"\nderived = true\nrooms = \"forest-temple\"\n";
-        let files = [
-            vec![(
-                "areas/forest-temple/place.toml".to_owned(),
-                forest.to_owned(),
-            )],
-            split("areas/forest-temple/room-04", true, &room),
-        ];
-        let err = load(&pairs(&files.concat())).unwrap_err();
-        assert!(format!("{err:#}").contains("says `small-key`"), "{err:#}");
-        let named = room.replace("small-key", "lock:5");
-        let files = [
-            files[0].clone(),
-            split("areas/forest-temple/room-04", true, &named),
-        ];
-        assert!(load(&pairs(&files.concat())).is_ok());
     }
 
     /// Past `z`, part keys run on as two letters: `aa`, `ab`.
