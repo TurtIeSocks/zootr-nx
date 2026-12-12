@@ -36,7 +36,7 @@ pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Have, Need, texts};
-pub use words::{Term, Words};
+pub use words::{Term, Words, water_word};
 pub use zootr_logic::files::ALWAYS;
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 

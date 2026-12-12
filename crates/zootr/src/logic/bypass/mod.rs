@@ -23,7 +23,7 @@ use super::nothing::{self, Bare, Set, cheapest};
 use super::scope::{self, Scope};
 use super::{Edge, Gives, Source, World};
 use crate::rules::rooms::room_part;
-use crate::rules::{Book, Have, Need, flag_hash};
+use crate::rules::{Book, Have, Need, flag_hash, water_word};
 use crate::world::Era;
 
 pub mod gates;
@@ -361,13 +361,22 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
             .filter(|(_, r)| r.live && r.folder == *folder)
             .map(|(i, _)| i)
             .collect();
-        // Each part by its place's name, as room files write it.
+        // Each part by its place's name, as room files write it, and each
+        // of its copies with its water level.
         let places = &bare.rooms;
         let label: HashMap<String, String> = (rooms.iter().map(|&r| &book.rooms[r]))
             .flat_map(|r| {
-                let room = r.file.room;
-                (r.file.parts().into_iter())
-                    .map(move |p| (places.node(&r.node, (room, p)), room_part(room, p)))
+                let (room, levels) = (r.file.room, places.levels(&r.node));
+                let watered = levels.len() > 1;
+                (r.file.parts().into_iter()).flat_map(move |p| {
+                    levels.clone().into_iter().map(move |level| {
+                        let name = match level.filter(|_| watered) {
+                            Some(l) => format!("{} ({})", room_part(room, p), water_word(l)),
+                            None => room_part(room, p),
+                        };
+                        (places.node_at(&r.node, (room, p), level), name)
+                    })
+                })
             })
             .collect();
         let world = &bare.world;

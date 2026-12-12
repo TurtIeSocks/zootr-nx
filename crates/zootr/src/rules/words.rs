@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use serde::Serialize;
 
-use super::rooms::{BEAN, WATER};
+use super::rooms::{BEAN, WATER, place_of};
 use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
@@ -364,9 +364,23 @@ impl Words {
         join(parts.collect(), if all { " and " } else { " or " })
     }
 
+    /// The water level the part's copy `node` stands at, and its place's
+    /// levels, in a place with water levels.
+    pub fn water<'n>(&'n self, node: &'n str) -> Option<(&'n str, &'n [String])> {
+        let map = node.split_once('#').map_or(node, |(m, _)| m);
+        let water = place_of(&self.book.places, map)?.water.as_ref()?;
+        let level = node.split_once(crate::logic::LEVEL);
+        Some((
+            level.map_or(water.start.as_str(), |(_, l)| l),
+            &water.levels,
+        ))
+    }
+
     /// A place as the check panel names it: a dungeon room by its own
-    /// name (`Scrub Before Slingshot`), a hand region by its area's and
-    /// its own (`Goron City, Lower Ledge`), anything else by its area's.
+    /// name (`Scrub Before Slingshot`), with the water's level in a place
+    /// with water levels (`Map Room (the water at low)`), a hand region by
+    /// its area's and its own (`Goron City, Lower Ledge`), anything else
+    /// by its area's.
     pub fn place(&self, node: &str) -> String {
         let (map, part) = node
             .split_once('#')
@@ -377,7 +391,10 @@ impl Words {
                 .find(|r| r.node == map && r.file.room == n && !r.file.name.is_empty())
         });
         if let Some(room) = room {
-            return room.file.name.clone();
+            return match self.water(node) {
+                Some((level, _)) => format!("{} ({})", room.file.name, water_word(level)),
+                None => room.file.name.clone(),
+            };
         }
         let area = self.area(node);
         match crate::logic::regions::split(node) {
@@ -705,7 +722,7 @@ fn unnamed(actor: &str) -> String {
 }
 
 /// A `water:<level>` word as a player says it: `the water at low`.
-fn water_word(level: &str) -> String {
+pub fn water_word(level: &str) -> String {
     format!("the water at {level}")
 }
 

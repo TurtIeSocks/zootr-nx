@@ -493,21 +493,88 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
     events
 }
 
+/// A check's rule in the rule files' words, the items it names, and the
+/// rule as the check panel says it.
+type Text = (String, Vec<String>, String);
+
 /// The rule at a check's locations, each settled at its place's age and
 /// joined with "or", and the items it names. A location whose need never
 /// holds there (a copy at the wrong water level) is left out while
-/// another's can.
-fn need(world: &World, words: &crate::rules::Words, hash: u64) -> (String, Vec<String>, String) {
-    let mut needs: Vec<(&Need, Era)> = (world.locations.iter())
+/// another's can. In a place with water levels, a rule that isn't the
+/// same at every level says the levels it holds at.
+fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
+    let mut needs: Vec<(&Need, Era, Option<&str>)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
-        .map(|l| (&l.need, world.places[l.place].1))
+        .map(|l| {
+            let (node, era) = &world.places[l.place];
+            (&l.need, *era, words.water(node).map(|(level, _)| level))
+        })
         .collect();
-    if needs.iter().any(|(n, era)| n.ever(*era)) {
-        needs.retain(|(n, era)| n.ever(*era));
+    if needs.iter().any(|(n, era, _)| n.ever(*era)) {
+        needs.retain(|(n, era, _)| n.ever(*era));
     }
-    let settled: Vec<Need> = needs.iter().map(|(n, era)| n.in_era(*era)).collect();
-    let (text, items) = crate::rules::texts(&settled.iter().collect::<Vec<_>>());
-    (text, items, words.texts(&needs).0)
+    let text = |needs: &[(&Need, Era, Option<&str>)]| {
+        let settled: Vec<Need> = needs.iter().map(|(n, era, _)| n.in_era(*era)).collect();
+        let (text, items) = rules::texts(&settled.iter().collect::<Vec<_>>());
+        let said: Vec<(&Need, Era)> = needs.iter().map(|&(n, era, _)| (n, era)).collect();
+        (text, items, words.texts(&said).0)
+    };
+    let levels = (world.locations.iter().filter(|l| l.hash == hash))
+        .find_map(|l| words.water(&world.places[l.place].0))
+        .map_or(&[][..], |(_, levels)| levels);
+    // Each level's text, levels with the same text together.
+    let mut by_text: Vec<(Text, Vec<&str>)> = Vec::new();
+    for level in levels.iter().map(String::as_str) {
+        let at: Vec<_> = needs
+            .iter()
+            .copied()
+            .filter(|n| n.2 == Some(level))
+            .collect();
+        if at.is_empty() {
+            continue;
+        }
+        let said = text(&at);
+        match by_text.iter_mut().find(|(t, _)| *t == said) {
+            Some((_, levels)) => levels.push(level),
+            None => by_text.push((said, vec![level])),
+        }
+    }
+    if by_text.is_empty() || (by_text.len() == 1 && by_text[0].1.len() == levels.len()) {
+        return text(&needs);
+    }
+    let wrap = |t: &str| match t.contains(" or ") {
+        true => format!("({t})"),
+        false => t.to_owned(),
+    };
+    let (mut raw, mut items, mut said) = (vec![], BTreeSet::new(), vec![]);
+    for ((text, its, words), levels) in &by_text {
+        let water = levels.iter().map(|l| format!("{}{l}", rules::rooms::WATER));
+        let water = water.collect::<Vec<_>>().join(" or ");
+        let water = match levels.len() > 1 {
+            true => format!("({water})"),
+            false => water,
+        };
+        raw.push(match text.as_str() {
+            "always" => water,
+            t => format!("{} and {water}", wrap(t)),
+        });
+        items.extend(its.iter().cloned());
+        let at = levels.iter().map(|l| rules::water_word(l));
+        let at = at.collect::<Vec<_>>().join(" or ");
+        said.push(match words.as_str() {
+            "nothing" => at,
+            w => format!("{w}, with {at}"),
+        });
+    }
+    let raw = match raw.len() > 1 {
+        true => raw.iter().map(|r| format!("({r})")).collect::<Vec<_>>(),
+        false => raw,
+    };
+    (
+        raw.join(" or "),
+        items.into_iter().collect(),
+        said.join("; or "),
+    )
 }
 
 /// The new game `settings` start, with what `extras` adds on top. The
@@ -702,6 +769,51 @@ pub fn time_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Water Temple's chests say the water levels their rules hold
+    /// at, where those differ by level: the one behind the basement gate
+    /// holds at the low and the middle water, never at the high.
+    #[test]
+    fn a_check_held_at_some_water_levels_says_them() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::favorites::randomizer_and(Settings::new());
+        let extras = Extras::default();
+        let spawns = Spawns::default();
+        let (world, words) = known_world(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
+        let (text, items, said) = need(&world, &words, 11682974908842171598);
+        assert!(text.ends_with(" and (water:low or water:middle)"), "{text}");
+        assert!(items.iter().any(|i| i.contains("Hookshot")), "{items:?}");
+        assert!(
+            said.ends_with(", with the water at low or the water at middle"),
+            "{said}"
+        );
+        // The Dragon Chest at the low water alone.
+        let (text, _, said) = need(&world, &words, 2503861086004941173);
+        assert!(text.ends_with(" and water:low"), "{text}");
+        assert!(said.ends_with(", with the water at low"), "{said}");
+        // The Compass Chest takes the Iron Boots but at the low water.
+        let (text, _, said) = need(&world, &words, 16424266294822218796);
+        assert!(text.contains(" and water:low) or ("), "{text}");
+        assert!(
+            text.ends_with(" and (water:middle or water:high))"),
+            "{text}"
+        );
+        assert_eq!(said.matches(", with the water at").count(), 2, "{said}");
+        // The Deku Tree's 2F Map Chest, outside the temple, names no water.
+        let (text, _, said) = need(&world, &words, 8579518566955184384);
+        assert!(
+            !text.contains("water") && !said.contains("water"),
+            "{text} / {said}"
+        );
+        // A room's copy names its level, the start level's too.
+        let temple = crate::known::map::WATER_TEMPLE.get();
+        let low = words.place(&format!("{temple}#17~low"));
+        assert!(low.ends_with(" (the water at low)"), "{low}");
+        let high = words.place(&format!("{temple}#17"));
+        assert_eq!(high.replace("high", "low"), low);
+    }
 
     #[test]
     fn extra_fields_join_the_presets_fields() {
