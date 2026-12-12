@@ -45,7 +45,11 @@ impl World {
 
     /// Whether Link reaches Ganondorf with `have`.
     pub fn beaten(&self, have: &Have) -> bool {
-        let seen = self.seen(have);
+        self.beaten_at(&self.seen(have), have)
+    }
+
+    /// Whether Link reaches Ganondorf with `have` from the places `seen`.
+    pub fn beaten_at(&self, seen: &[bool], have: &Have) -> bool {
         let era = |p: usize| self.places[p].1;
         self.goal
             .iter()

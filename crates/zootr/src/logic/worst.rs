@@ -6,9 +6,10 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::Place;
 use super::rooms::RoomPlaces;
 use super::scope::Scope;
+use super::{Place, World};
+use crate::entrances::Dungeon;
 use crate::keys::worst::{self, Form, Graph, Pair, Words};
 use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
@@ -209,17 +210,27 @@ fn rule_of(
     })
 }
 
-/// Each node's rule in the dungeon `scope` holds, whose small keys are
-/// dungeon `n` of [`crate::keys::DUNGEONS`].
-fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> Result<Vec<Rule>> {
-    let (world, ctx) = (&bare.world, &bare.ctx);
+/// A dungeon's graph, and what each of its numbers stands for.
+pub(super) struct Built {
+    pub graph: Graph,
+    /// Each node's place in the world.
+    pub places: Vec<usize>,
+    pub words: Vec<Atom>,
+    /// Each word's need, resolved.
+    pub resolved: HashMap<String, Need>,
+}
+
+/// The graph of the dungeon `scope` holds in `world`, whose small keys
+/// are dungeon `n` of [`crate::keys::DUNGEONS`].
+pub(super) fn graph(
+    world: &World,
+    book: &Book,
+    ctx: &Ctx,
+    scope: &Scope,
+    n: usize,
+) -> Result<Built> {
     let d = crate::keys::dungeon(n);
     let node = d.name.get();
-    // In a why, a place with no word goes by its name.
-    let named = |p: usize| {
-        let name = &world.places[p].0;
-        label(&bare.rooms, node, name).unwrap_or_else(|_| name.clone())
-    };
     let places: Vec<usize> = (0..world.places.len()).filter(|&i| scope.kept[i]).collect();
     let at: HashMap<usize, usize> = places.iter().enumerate().map(|(n, &p)| (p, n)).collect();
     let mut b = Build {
@@ -301,6 +312,30 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
         locks: b.locks.len(),
         flags: b.flags.len(),
     };
+    Ok(Built {
+        graph,
+        places: b.places,
+        words: b.words,
+        resolved: b.resolved,
+    })
+}
+
+/// Each node's rule in the dungeon `scope` holds, whose small keys are
+/// dungeon `n` of [`crate::keys::DUNGEONS`].
+fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> Result<Vec<Rule>> {
+    let world = &bare.world;
+    let node = crate::keys::dungeon(n).name.get();
+    // In a why, a place with no word goes by its name.
+    let named = |p: usize| {
+        let name = &world.places[p].0;
+        label(&bare.rooms, node, name).unwrap_or_else(|_| name.clone())
+    };
+    let Built {
+        graph,
+        places,
+        words,
+        ..
+    } = graph(world, book, &bare.ctx, scope, n)?;
     let keys = crate::keys::copies_of(n);
     let word = vocab::place_word(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
@@ -310,17 +345,17 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
         let (from, to) = through.map_or((0, 0), |a| (a.from, a.to));
         format!(
             "the door from {} to {}",
-            named(b.places[from]),
-            named(b.places[to])
+            named(places[from]),
+            named(places[to])
         )
     };
     let rules = graph.rules(keys);
-    (b.places.iter().zip(rules))
+    (places.iter().zip(rules))
         .map(|(&p, r)| {
             let place = world.places[p].clone();
             let needs = r
                 .reached
-                .then(|| rule_of(&r.pairs, &b.words, &keys_word, place.1));
+                .then(|| rule_of(&r.pairs, &words, &keys_word, place.1));
             let needs = needs.flatten();
             let why = r.worst.map(|order| {
                 let order: Vec<String> = order.into_iter().map(door).collect();
@@ -473,15 +508,30 @@ pub(super) fn boss_door_need(
     ))
 }
 
-/// Each dungeon's rules but the Water Temple's, which keeps its hand
-/// table until its levels are derived; only `only`'s when it names one
-/// by its id (`fire-temple`).
+/// Each [`counted`] dungeon's rules; only `only`'s when it names one by
+/// its id (`fire-temple`).
 pub fn every(
     romfs: &ounce_formats::Romfs,
     book: &Book,
     only: Option<&str>,
 ) -> Result<Vec<(usize, Vec<Rule>)>> {
     let bare = super::nothing::Bare::build(romfs, book)?;
+    let mut out = Vec::new();
+    for (n, d) in counted()? {
+        if only.is_some_and(|o| o != d.id) {
+            continue;
+        }
+        let scope = Scope::new(&bare.world, book, &bare.ctx, Some(d), d.id)?;
+        let rules = rules(&bare, book, &scope, n).with_context(|| d.id)?;
+        out.push((n, rules));
+    }
+    Ok(out)
+}
+
+/// Each dungeon the calculator counts, by its number in
+/// [`crate::keys::DUNGEONS`]: all but the Water Temple, which keeps its
+/// hand table until its levels are derived.
+pub(super) fn counted() -> Result<Vec<(usize, &'static Dungeon)>> {
     let mut out = Vec::new();
     for n in 1..=crate::keys::DUNGEONS.len() {
         let node = crate::keys::dungeon(n).name.get();
@@ -491,12 +541,7 @@ pub fn every(
         let d = (crate::entrances::DUNGEONS.iter())
             .find(|d| d.node.get() == node)
             .with_context(|| format!("no dungeon's map is {node}"))?;
-        if only.is_some_and(|o| o != d.id) {
-            continue;
-        }
-        let scope = Scope::new(&bare.world, book, &bare.ctx, Some(d), d.id)?;
-        let rules = rules(&bare, book, &scope, n).with_context(|| d.id)?;
-        out.push((n, rules));
+        out.push((n, d));
     }
     Ok(out)
 }

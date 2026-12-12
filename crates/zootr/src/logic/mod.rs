@@ -37,6 +37,7 @@ pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;
 pub mod sets;
+pub mod spend;
 pub mod worst;
 use scan::{Scan, eras_of, places_of};
 mod start;

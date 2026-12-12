@@ -164,6 +164,10 @@ pub(super) enum LogicCommand {
         /// Write every dungeon's `keys.derived.toml` instead.
         #[arg(long, conflicts_with = "dungeon")]
         write: bool,
+        /// Run the spend sim on history seed N instead: whether the
+        /// worst key spends keep Link from Ganondorf.
+        #[arg(long, value_name = "N", conflicts_with_all = ["dungeon", "write"])]
+        sim: Option<u32>,
     },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.

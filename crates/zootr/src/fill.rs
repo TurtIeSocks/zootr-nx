@@ -4,11 +4,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use ounce_formats::par_map;
 
 use crate::checks::ItemCheck;
 use crate::gifts;
+use crate::logic::spend::{self, Sim};
 use crate::logic::{Play, World};
 use crate::narrowing::{self, Let};
 use crate::progress::Run;
@@ -103,12 +104,18 @@ pub struct Filled<'a> {
     pub play: Play,
     /// What every check holds, dealt or not.
     pub at: HashMap<u64, &'a str>,
+    /// What the spend sim found stuck ([`Sim::stuck`]): each try it threw
+    /// out before this one, then this one's own where the key mode keeps
+    /// it ([`spend::refuses`]).
+    pub stuck: Vec<String>,
 }
 
 /// Deal `deal` with logic, trying up to `TRIES` shuffles. A stop lands
-/// between tries.
+/// between tries. With `sim`, a try the spend sim finds stuck is logged
+/// and thrown out, but in Vanilla key mode.
 pub fn fill<'a>(
     world: &World,
+    sim: Option<&Sim>,
     checks: &'a [ItemCheck],
     deal: Deal<'a>,
     seed: u64,
@@ -127,6 +134,7 @@ pub fn fill<'a>(
     // first, and then nothing is left the copy may land in.
     let pinned = |i: &str| open.maps.pinned() && crate::map_copies::is_copy(i);
     let mut last = None;
+    let mut stuck = Vec::new();
     for t in 0..TRIES {
         run.detail(format!("try {} of {TRIES}", t + 1));
         run.check()?;
@@ -135,6 +143,14 @@ pub fn fill<'a>(
             world, &deal, &base, &provable, &start, &important, &pinned, &mut rng, &may,
         ) {
             Ok((dealt, at, play)) => {
+                if let Some(why) = sim.and_then(|s| s.stuck(world, &start, &at, &play)) {
+                    log::warn!("seed {seed}, try {}: {why}", t + 1);
+                    stuck.push(why);
+                    if spend::refuses(new_game.keys) {
+                        last = stuck.last().map(|why| anyhow!("{why}"));
+                        continue;
+                    }
+                }
                 let mut placements = deal.placed.clone();
                 placements.extend(dealt);
                 let unprovable = deal.free.iter().filter(|c| !provable.contains(&c.hash));
@@ -143,6 +159,7 @@ pub fn fill<'a>(
                     unprovable: unprovable.copied().collect(),
                     play,
                     at,
+                    stuck,
                 });
             }
             Err(e) => last = Some(e),
@@ -150,6 +167,18 @@ pub fn fill<'a>(
     }
     let why = last.map_or(String::new(), |e| format!("{e:#}"));
     bail!("no beatable seed in {TRIES} tries. The last: {why}")
+}
+
+/// Why a test fails `filled`: a try the spend sim found stuck, where its
+/// key mode refuses one. Vanilla mode's are printed as warnings.
+#[cfg(test)]
+pub(crate) fn sim_failure(new_game: &NewGame, filled: &Filled) -> Option<String> {
+    let why = filled.stuck.first()?;
+    if spend::refuses(new_game.keys) {
+        return Some(format!("the spend sim: {why}"));
+    }
+    eprintln!("warning, the spend sim in Vanilla key mode: {why}");
+    None
 }
 
 /// One try: the copies a region pick pins first, then the important items,
@@ -264,13 +293,9 @@ mod tests {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
-        let world = World::build(
-            &romfs,
-            &Book::load().unwrap(),
-            &Ctx::new(&new_game),
-            &checks,
-        )
-        .unwrap();
+        let (book, ctx) = (Book::load().unwrap(), Ctx::new(&new_game));
+        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let sim = Sim::new(&world, &book, &ctx).unwrap();
         let fixed = Fixed::new();
         let needed = world.items();
         let one = |&seed: &u64| {
@@ -279,6 +304,7 @@ mod tests {
             crate::ice_traps::swap(&romfs, &mut deal.items, &needed, how, seed).unwrap();
             match fill(
                 &world,
+                Some(&sim),
                 &checks,
                 deal,
                 seed * TRIES,
@@ -287,7 +313,7 @@ mod tests {
             ) {
                 Ok(filled) => {
                     each(&filled);
-                    None
+                    sim_failure(&new_game, &filled).map(|why| format!("seed {seed}: {why}"))
                 }
                 Err(e) => Some(format!("seed {seed}: {e:#}")),
             }
@@ -399,7 +425,7 @@ mod tests {
         assert!(!world.beaten(&start), "a new game can't reach Ganondorf");
         let fixed = Fixed::new();
         let deal = deal(&checks, &fixed, &new_game).unwrap();
-        let filled = fill(&world, &checks, deal, 0, &new_game, &Run::silent()).unwrap();
+        let filled = fill(&world, None, &checks, deal, 0, &new_game, &Run::silent()).unwrap();
         assert!(
             world.beaten(&filled.play.have),
             "the seed reaches Ganondorf"
@@ -449,7 +475,7 @@ mod tests {
         });
         let fixed = Fixed::new();
         let deal = deal(&checks, &fixed, &new_game).unwrap();
-        let Err(e) = fill(&world, &checks, deal, 0, &new_game, &run) else {
+        let Err(e) = fill(&world, None, &checks, deal, 0, &new_game, &run) else {
             panic!("the fill went on")
         };
         assert!(progress::stopped(&e).is_some(), "{e:#}");
@@ -618,6 +644,14 @@ mod tests {
             &Settings::from([fortress(), (NPC_GIFTS.into(), true.into())]),
             dealt,
         );
+    }
+
+    /// Vanilla keys are the default seeds', and rings the ring test's.
+    #[test]
+    fn single_and_mixed_key_seeds_pass_the_spend_sim() {
+        for mode in ["singles", "mixed"] {
+            seeds_fill(&Settings::from([(KEYS.into(), mode.into())]));
+        }
     }
 
     #[test]

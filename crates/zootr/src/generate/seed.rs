@@ -10,6 +10,7 @@ use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write
 use crate::entrances::{
     DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, SpawnPool, Spawns, Table, leaves, reveal,
 };
+use crate::logic::spend::Sim;
 use crate::logic::{Data, Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -153,7 +154,8 @@ fn shuffle_from(
                     false => {
                         let needed = world.items();
                         ice_traps::swap(romfs, &mut deal.items, &needed, new_game.ice_traps, seed)?;
-                        match fill::fill(&world, &checks, deal, seed, &new_game, run) {
+                        let sim = Sim::new(&world, &book, &Ctx::new(&new_game))?;
+                        match fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, run) {
                             Ok(filled) => Some(filled),
                             Err(e) if !shuffles || tries == DOOR_TRIES => return Err(e),
                             Err(_) => None,
@@ -580,6 +582,30 @@ fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Text {
 /// The new game `settings` start, with what `extras` adds on top. The
 /// extras' fields and gifts join the presets' own, never replace them. A
 /// random age is rolled from `seed` first, so it forces what its pick does.
+/// A seed's new game from its settings and extras, its starting
+/// inventory settled to the pouch and its quest progress read: what
+/// [`build`] starts from, and the spend sim's replay of a seed
+/// ([`super::frozen::spend_sim`]).
+pub(super) fn settled(
+    romfs: &Romfs,
+    settings: &Settings,
+    extras: &Extras,
+    seed: u64,
+) -> Result<NewGame> {
+    let mut new_game = new_game(settings, extras, seed)?;
+    let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
+    for note in new_game.settle_start(&pouch) {
+        eprintln!("starting inventory, no room for it in this seed: {note}");
+    }
+    if !extras.progress.is_empty() {
+        let gd = gamedata::GameData::load(romfs)?;
+        new_game
+            .progress
+            .extend(steps::parse_all(&gd, &extras.progress)?);
+    }
+    Ok(new_game)
+}
+
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> {
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
@@ -658,19 +684,15 @@ fn build(
         "an Archipelago seed carries what its world rolled, never {}",
         unrolled.unwrap_or_default()
     );
-    let mut new_game = new_game(settings, extras, seed)?;
+    // What the steps from here on parse of the dump more than once (every
+    // map, every logic graph), they share until the seed is written.
+    let _held = crate::per_seed::hold(romfs);
+    let mut new_game = settled(romfs, settings, extras, seed)?;
     let rolled = (crate::prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
     ensure!(
         ap.is_none() || !rolled || !new_game.carried_prices.is_empty(),
         "an Archipelago seed carries the prices its world rolled, and this one has none"
     );
-    // What the steps from here on parse of the dump more than once (every
-    // map, every logic graph), they share until the seed is written.
-    let _held = crate::per_seed::hold(romfs);
-    let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
-    for note in new_game.settle_start(&pouch) {
-        eprintln!("starting inventory, no room for it in this seed: {note}");
-    }
     if ap.is_some() {
         let shuffle = Shuffle::of(&new_game);
         ensure!(
@@ -697,12 +719,6 @@ fn build(
         super::frozen::pin(romfs, &mut new_game, report)?;
     }
     let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
-    if !extras.progress.is_empty() {
-        let gd = gamedata::GameData::load(romfs)?;
-        new_game
-            .progress
-            .extend(steps::parse_all(&gd, &extras.progress)?);
-    }
     let shuffle = || shuffle_from(romfs, mod_dir, seed, place, &new_game, frozen, run);
     let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
     let report = report?;

@@ -329,6 +329,26 @@ impl Graph {
         seen
     }
 
+    /// Every set of locks the worst player can end on with `keys` keys:
+    /// each one spent, or no lock left in reach.
+    pub fn ends(&self, keys: u32) -> Vec<Open> {
+        let stuck = |o: Open| self.touched(&self.reach(Words::MAX, o)) & !o == 0;
+        (self.spends(keys).into_keys())
+            .filter(|&o| o.count_ones() == keys || stuck(o))
+            .collect()
+    }
+
+    /// What Link reaches holding `words` whichever of `ends` the worst
+    /// player left open.
+    pub fn sure(&self, words: Words, ends: &[Open]) -> Vec<bool> {
+        let mut sure = vec![true; self.nodes];
+        for &open in ends {
+            let reach = self.reach(words, open);
+            sure.iter_mut().zip(reach).for_each(|(s, r)| *s &= r);
+        }
+        sure
+    }
+
     /// The locks in `open`, in the order the worst player opened them.
     fn order(spends: &HashMap<Open, Option<(Open, usize)>>, mut open: Open) -> Vec<usize> {
         let mut out = Vec::new();
@@ -564,11 +584,19 @@ mod tests {
             for keys in 0..=all {
                 let mut out = Vec::new();
                 ends(&g, keys, 0, &mut out);
+                let mut found = g.ends(keys);
+                let mut every = out.clone();
+                found.sort_unstable();
+                every.sort_unstable();
+                every.dedup();
+                assert_eq!(found, every, "{g:?}\n{keys} keys");
                 for words in 0..(1 << g.words) as Words {
                     let reach: Vec<_> = out.iter().map(|&o| g.reach(words, o)).collect();
                     let open = g.reach(words, Open::MAX);
+                    let sure = g.sure(words, &found);
                     for (p, rule) in rules.iter().enumerate() {
                         let safe = reach.iter().all(|r| r[p]);
+                        assert_eq!(sure[p], safe, "{g:?}\nnode {p}, {keys} keys");
                         let said = open[p]
                             && (rule.pairs.iter())
                                 .any(|q| q.keys <= keys && q.words & words == q.words);

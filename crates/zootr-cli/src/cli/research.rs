@@ -427,7 +427,19 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 print!("{}", logic::benchmark::report(&held));
             }
         }
-        LogicCommand::Keys { dungeon, write } => {
+        LogicCommand::Keys { sim: Some(id), .. } => {
+            let history = crate::history::History::load()?;
+            let entry = history.get(id)?;
+            let report = history.report(id)?;
+            let stuck = crate::generate::spend_sim(romfs, &entry.settings, &entry.extras, &report)?;
+            match stuck {
+                Some(why) => println!("#{id} fails the spend sim: {why}"),
+                None => println!(
+                    "#{id} passes the spend sim: Link beats Ganondorf whatever keys he wastes"
+                ),
+            }
+        }
+        LogicCommand::Keys { dungeon, write, .. } => {
             let book = crate::rules::Book::load()?;
             let files = write
                 .then(|| logic::worst::files(romfs, &book))
