@@ -14,6 +14,7 @@ use crate::rules::{Ctx, Need};
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KEYS};
 use crate::{key_rooms, key_tints};
 
+pub mod doors;
 mod modes;
 pub use modes::{KeyMode, KeyModes};
 

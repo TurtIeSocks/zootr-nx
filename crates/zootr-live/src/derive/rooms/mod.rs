@@ -99,6 +99,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         .map(|f| flames::flames(romfs, &f.level, flagmap, kind_at))
         .collect::<Result<Vec<_>>>()?;
     let lit = flames::Lit::of(&floors, &flames)?;
+    let named = floor::named_locks(&floors)?;
     let chest_gate = |h: u64| whole.chest_gates.iter().find(|g| g.hash == h);
     let check_hashes: BTreeSet<u64> = whole.checks.iter().map(|c| c.hash).collect();
     let in_game = |h: u32| whole.game_data.entry(h).is_some();
@@ -132,6 +133,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         confirmed.wall(&mut graph);
         let graph = graph;
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
+        floor::name_locks(&mut floor.obstacles, &named);
         let obstacles = &floor.obstacles;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);

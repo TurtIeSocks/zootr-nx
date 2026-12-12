@@ -418,6 +418,10 @@ impl Bean {
 /// The prefix of a bean's word.
 pub const BEAN: &str = "bean:";
 
+/// The prefix of a small-key door's word: `lock:` and its id, the lower
+/// hash of its door's chain locks (`keys::doors`).
+pub const LOCK: &str = "lock:";
+
 /// A silver rupee a counter links, taken once Link reaches its part and
 /// meets `needs`: what `rupee:<hash>` names, and with vanilla rupees its
 /// puzzle's `silver:<slug>` is its five (silver rupee counters spec).

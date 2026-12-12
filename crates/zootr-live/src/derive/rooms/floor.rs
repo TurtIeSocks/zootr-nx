@@ -289,6 +289,36 @@ impl<'k> Floor<'k> {
     }
 }
 
+/// Each small-key door's lock among `floors`' obstacles, by placement,
+/// as a kind of its own that asks for its door by name: `lock:` and the
+/// door's id (`keys::doors`), so a link through it says which door.
+pub(super) fn named_locks(floors: &[Floor]) -> Result<HashMap<u64, Kind>> {
+    let mut named = HashMap::new();
+    for f in floors {
+        let doors = crate::keys::doors::doors(&f.level.placed);
+        for (h, k, _) in &f.obstacles {
+            if let Some(&id) = doors.get(h) {
+                let word = crate::keys::doors::word(id);
+                named.insert(*h, k.needing(word, k.why.clone())?);
+            }
+        }
+    }
+    Ok(named)
+}
+
+/// Each small-key door's lock among `obstacles` takes its own kind from
+/// `named` ([`named_locks`]).
+pub(super) fn name_locks<'k>(
+    obstacles: &mut [(u64, &'k Kind, Vec<Solid>)],
+    named: &'k HashMap<u64, Kind>,
+) {
+    for (h, k, _) in obstacles {
+        if let Some(n) = named.get(h) {
+            *k = n;
+        }
+    }
+}
+
 /// Where a fall through the breaking floor at `at` stops, when it would
 /// land at height `land`: the highest other breaking floor on its way
 /// down, which holds until it's broken in turn.
@@ -507,5 +537,19 @@ mod tests {
             &rock,
             &[[0.0, 3.0, 0.0], [1.0, 3.0, 0.0], [1.0, 3.0, 1.0]]
         ));
+    }
+
+    /// A small-key door's lock asks for its door by name; another lock
+    /// keeps its kind's word.
+    #[test]
+    fn a_named_lock_asks_for_its_door() {
+        let text = "hash = 1\nname = \"Fake Lock\"\nneeds = \"small-key\"\nsets = \"opens\"\nwhy = \"fake\"";
+        let kind: Kind = toml::from_str(text).unwrap();
+        let door = kind.needing("lock:5".into(), "fake".into()).unwrap();
+        let named = HashMap::from([(7, door)]);
+        let mut obstacles = vec![(7, &kind, vec![]), (8, &kind, vec![])];
+        name_locks(&mut obstacles, &named);
+        assert_eq!(obstacles[0].1.needs, "lock:5");
+        assert_eq!(obstacles[1].1.needs, "small-key");
     }
 }

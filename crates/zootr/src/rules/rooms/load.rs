@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::layer::{Found, lay_leaf};
 use super::tree::{self, Place, Tree};
-use super::{Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
+use super::{Entry, Expr, LOCK, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
 use crate::rules::{defeat, parse, vocab};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
@@ -78,7 +78,22 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
 pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     let mut expr = parse(needs)?;
     vocab::words(&mut expr)?;
+    locks_shaped(&expr)?;
     Ok(expr)
+}
+
+/// Each `lock:` word `expr` names is a door's id: a placement hash.
+fn locks_shaped(expr: &Expr) -> Result<()> {
+    match expr {
+        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().try_for_each(locks_shaped),
+        Expr::Word(w) => match w.strip_prefix(LOCK) {
+            Some(id) => {
+                ensure!(id.parse::<u64>().is_ok(), "`{w}` isn't a lock's id");
+                Ok(())
+            }
+            None => Ok(()),
+        },
+    }
 }
 
 /// Check `file`'s keys are unique and its knowledge well shaped, and parse
@@ -272,6 +287,15 @@ pub(in crate::rules) mod tests {
     /// A part key, as a file writes it.
     pub(in crate::rules::rooms) fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
+    }
+
+    /// A `lock:` word names a door by a placement hash, or fails to load.
+    #[test]
+    fn a_lock_word_is_a_hash() {
+        assert!(super::rule("lock:6366132769367170560 and hookshot").is_ok());
+        for bad in ["lock:", "lock:door", "lock:-1"] {
+            assert!(super::rule(bad).is_err(), "{bad}");
+        }
     }
 
     /// Past `z`, part keys run on as two letters: `aa`, `ab`.
