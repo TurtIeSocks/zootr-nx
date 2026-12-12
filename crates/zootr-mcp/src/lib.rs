@@ -13,6 +13,7 @@ mod fake_world;
 mod frame;
 mod log;
 mod questions;
+pub mod relay;
 mod report;
 mod run;
 mod said;

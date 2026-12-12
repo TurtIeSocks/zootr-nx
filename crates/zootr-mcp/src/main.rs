@@ -63,6 +63,17 @@ enum Command {
         #[command(flatten)]
         built: Built,
     },
+    /// Serve the play tools for a lead's whole session: each start is
+    /// checked, then played by a fresh `serve` of its build, both through
+    /// `WRAPPER`. A start may come inline, written to `DIR` first.
+    Relay {
+        /// The folder of start files.
+        #[arg(long, value_name = "DIR")]
+        starts: PathBuf,
+        /// The wrapper whose `check NAME` and `serve` play each run.
+        #[arg(long, value_name = "PATH")]
+        wrapper: PathBuf,
+    },
     /// Check the start `DIR/NAME.toml` before a player is spent on it:
     /// every name in it, and its seed built where nothing plays it. Prints
     /// the start back, or every bad name with the real ones nearest it.
@@ -103,6 +114,7 @@ fn main() -> Result<()> {
             };
             served(starts, session, on, files)
         }
+        Command::Relay { starts, wrapper } => relayed(starts, wrapper),
         Command::Check {
             name,
             starts,
@@ -148,6 +160,30 @@ fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) ->
     // the exit.
     runtime.shutdown_background();
     ended.map_err(|_| anyhow!("the server crashed"))?.map(drop)
+}
+
+fn relayed(starts: PathBuf, wrapper: PathBuf) -> Result<()> {
+    use zootr_mcp::relay::{Relay, Wrapper};
+    #[cfg(unix)]
+    let writer = zootr_mcp::stream::protocol_out()?;
+    #[cfg(not(unix))]
+    let writer = tokio::io::stdout();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let relay = Relay::new(starts, Wrapper(wrapper));
+        let signal = signal()?;
+        let running = rmcp::ServiceExt::serve(relay.clone(), (tokio::io::stdin(), writer)).await?;
+        let why = tokio::select! {
+            _ = running.waiting() => Ended::Closed,
+            why = signal => why,
+        };
+        // The run under way ends as a player's does when its client goes.
+        relay.close().await;
+        cleanup(why);
+        anyhow::Ok(())
+    })
 }
 
 /// The first SIGINT, SIGTERM or SIGHUP. Once caught, each stays caught,

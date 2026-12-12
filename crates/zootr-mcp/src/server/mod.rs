@@ -287,6 +287,19 @@ impl Server {
         self.played(tool, args, context, ready, verb).await
     }
 
+    /// Every tool's listing, with no server to serve it: the relay's.
+    pub fn listed() -> Vec<rmcp::model::Tool> {
+        Self::tools().list_all()
+    }
+
+    /// The server's name, version and instructions.
+    pub fn info() -> ServerConfig {
+        let tools = ServerCapabilities::builder().enable_tools().build();
+        ServerConfig::new(tools)
+            .with_server_info(Implementation::new("zootr", env!("CARGO_PKG_VERSION")))
+            .with_instructions(instructions())
+    }
+
     /// Every tool: the seven of the run, the senses and the acts.
     fn tools() -> ToolRouter<Self> {
         Self::tool_router()
@@ -511,10 +524,7 @@ fn instructions() -> String {
 #[tool_handler(router = self.tools)]
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
-        let tools = ServerCapabilities::builder().enable_tools().build();
-        ServerConfig::new(tools)
-            .with_server_info(Implementation::new("zootr", env!("CARGO_PKG_VERSION")))
-            .with_instructions(instructions())
+        Self::info()
     }
 }
 
