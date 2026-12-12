@@ -30,6 +30,13 @@ pub(super) enum Dev {
 pub(super) enum DevCommand {
     /// The map, the age, and whether a teleport would be refused.
     State,
+    /// Save a frame of the game, its picture alone (no desktop around
+    /// it), and say where. A read: it needs no turn.
+    Shot {
+        /// The `.png` to write. Without it, a folder of its own under the
+        /// play folder.
+        out: Option<std::path::PathBuf>,
+    },
     /// Where Link stands, as a room file names a spot, and the dungeon
     /// room he is in.
     Here {
@@ -726,6 +733,18 @@ mod tests {
         assert!(parses("zootr dev find thing Obj_FakePot --json"));
         assert!(!parses("zootr dev find hook"));
         assert!(!parses("zootr dev find items hook"));
+    }
+
+    #[test]
+    fn a_shot_takes_an_optional_path() {
+        assert!(matches!(
+            dev("zootr dev shot"),
+            DevCommand::Shot { out: None }
+        ));
+        let DevCommand::Shot { out } = dev("zootr dev shot /fake/frame.png") else {
+            panic!()
+        };
+        assert_eq!(out.unwrap(), std::path::Path::new("/fake/frame.png"));
     }
 
     fn dev(line: &str) -> DevCommand {

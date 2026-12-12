@@ -74,6 +74,21 @@ fn input() -> Result<Box<dyn Input>> {
     Ok(target_input()?.1)
 }
 
+/// A frame of the game, through the target's own way of taking one, at
+/// `out` or in a folder of its own.
+fn shot(out: Option<std::path::PathBuf>) -> Result<std::path::PathBuf> {
+    let to = match out {
+        Some(out) => out,
+        None => {
+            let dir = play::folder("play", "shot")?;
+            std::fs::create_dir_all(&dir)?;
+            dir.join("shot.png")
+        }
+    };
+    target_input()?.1.shot(&to)?;
+    Ok(to)
+}
+
 /// A report as lines, or as one JSON object with `json`.
 pub(super) fn said<T: Display + Serialize>(report: &T, json: bool) -> Result<String> {
     Ok(match json {
@@ -148,6 +163,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     let reads = matches!(
         cmd,
         DevCommand::State
+            | DevCommand::Shot { .. }
             | DevCommand::Here { .. }
             | DevCommand::Where { .. }
             | DevCommand::Around { .. }
@@ -159,6 +175,7 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
     let game = Dev::new(attach(!reads)?)?;
     let said = match cmd {
         DevCommand::State => said(&game.stated()?, false)?,
+        DevCommand::Shot { out } => shot(out)?.display().to_string(),
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Where { json } => said(&bounds::read(&game, romfs, game_path)?, json)?,
         DevCommand::Teleport {
