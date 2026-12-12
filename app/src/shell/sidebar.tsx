@@ -29,7 +29,6 @@ import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
-import { useRunRow } from "@/stores/runs";
 import { useGroupDrifted } from "@/stores/scope-drift";
 import { openSettings, pageKey, useHasDraft } from "@/stores/shell";
 
@@ -281,8 +280,6 @@ function BlockItems({ block }: { block: Block }) {
 
 /** The app's only navigation, running the window's full height. */
 export function Sidebar() {
-  const [run] = useRoute.usePath("run");
-  const row = useRunRow(run);
   const mode = useMode();
   return (
     <aside className="flex min-h-0 flex-col border-line border-r bg-sidebar">
@@ -300,7 +297,7 @@ export function Sidebar() {
         aria-label="Sidebar"
         className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3"
       >
-        {mode === "outside" ? null : <RunHeader row={row} />}
+        {mode === "outside" ? null : <RunHeader />}
         {SIDEBAR[mode].map((block) => (
           <BlockItems key={blockKey(block)} block={block} />
         ))}

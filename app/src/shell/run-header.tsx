@@ -7,6 +7,7 @@ import { useRunProgress } from "@/playthroughs/progress";
 import { Ping } from "@/shell/status-pill";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
+import { useRunRow } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { go } from "@/stores/shell";
 
@@ -39,8 +40,8 @@ function lineOf(row: RunRow, version: string | undefined) {
 /** The run as one nav item: its mark, name and line, current while its Play
  * page shows. It is the way to Play. */
 function RunNav({ row }: { row: RunRow }) {
-  const [targets] = useConfig.usePath("config.targets");
-  const [status] = useSeeds.usePath("status.targets");
+  const version = useConfig((s) => versionOf(row, s.config.targets));
+  const playing = useSeeds((s) => isPlaying(row, s.status.targets));
   const [tab] = useRoute.usePath("tab");
   const progress = useRunProgress(row);
   const current = tab === "Play";
@@ -61,23 +62,19 @@ function RunNav({ row }: { row: RunRow }) {
           {row.run.name}
         </span>
         <span className="mt-px block truncate text-ink-faint text-xs leading-4">
-          {lineOf(row, versionOf(row, targets))}
+          {lineOf(row, version)}
         </span>
       </span>
-      {isPlaying(row, status) && <PlayingDot />}
+      {playing && <PlayingDot />}
     </button>
   );
 }
 
-/** Props for {@link RunHeader}. */
-interface RunHeaderProps {
-  /** The run's row, once read. */
-  row: RunRow | undefined;
-}
-
 /** The top of the sidebar inside a run: the way back to Playthroughs, then
  * the run itself, which is the nav item for Play. */
-export function RunHeader({ row }: RunHeaderProps) {
+export function RunHeader() {
+  const [run] = useRoute.usePath("run");
+  const row = useRunRow(run);
   return (
     <div className="mb-4 flex flex-col gap-2">
       <button
