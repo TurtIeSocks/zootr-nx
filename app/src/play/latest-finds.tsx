@@ -124,12 +124,15 @@ function Jump({ tab, icon: Icon, name, line }: JumpProps) {
 /** The checks line: how many are left and how many logic reaches now, once
  * the run's checks are read. */
 function useChecksLine(row: RunRow): string {
-  const [id] = useChecks.usePath("id");
-  const [rows] = useChecks.usePath("rows");
-  if (id === null || String(id) !== row.run.seed) return "What's left to find";
-  const left = rows.filter((r) => !isDone(r)).length;
-  const logic = rows.filter(isInLogic).length;
-  return `${left.toLocaleString("en-US")} left · ${logic.toLocaleString("en-US")} in logic now`;
+  // The line is worked out in the selector, once, and answers a string: a
+  // read of the rows that changes no count leaves the card as it was.
+  return useChecks((s) => {
+    if (s.id === null || String(s.id) !== row.run.seed)
+      return "What's left to find";
+    const left = s.rows.filter((r) => !isDone(r)).length;
+    const logic = s.rows.filter(isInLogic).length;
+    return `${left.toLocaleString("en-US")} left · ${logic.toLocaleString("en-US")} in logic now`;
+  });
 }
 
 /** The run's tracker pages, each with a line of what's there. They repeat

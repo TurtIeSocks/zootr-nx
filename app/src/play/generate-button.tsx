@@ -44,12 +44,11 @@ interface GenerateButtonProps {
  * While its job runs it shows the step and turns into Stop on hover.
  * Blocked, it stays hoverable and its tooltip says why. */
 export function GenerateButton({ row, again = false }: GenerateButtonProps) {
-  const [generating] = useSeeds.usePath("generating");
-  const [steps] = useSeeds.usePath("steps");
+  const mine = useSeeds((s) => s.generating && s.steps?.of?.run === row.run.id);
   const [blocked] = useSeeds.usePath("blocked");
   const [busy] = useSeeds.usePath("busy");
   const [dialog, setDialog] = useState<"seed" | "share">();
-  if (generating && steps?.of?.run === row.run.id) return <Progress />;
+  if (mine) return <Progress />;
   const why = noFile(row) || blocked;
   const go = (
     <WhyButton
