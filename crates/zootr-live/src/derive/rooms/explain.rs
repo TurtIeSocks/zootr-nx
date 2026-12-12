@@ -82,7 +82,10 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
     let mut drawn = 0;
     for (map, seed) in &scope.maps {
         let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kinds)?);
-        let graph = floor.level.graph();
+        let graph = match scope.is_area() {
+            true => floor.level.graph(),
+            false => (floor.level.graph()).with_doors(&super::key_doors(&floor.level.placed)),
+        };
         let labels = floor.labels(&graph, |_| false);
         let room = &labels.room;
         let gaps = graph.gaps(GAP);

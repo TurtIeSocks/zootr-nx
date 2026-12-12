@@ -66,6 +66,16 @@ use tuning::{
     PIERRE_BODY,
 };
 
+/// One placement for each small-key door among `placed`: the lock that
+/// names it (`keys::doors`).
+fn key_doors(placed: &[Placement]) -> Vec<Placement> {
+    let doors = crate::keys::doors::doors(placed);
+    (placed.iter())
+        .filter(|p| p.hash.is_some_and(|h| doors.get(&h) == Some(&h)))
+        .cloned()
+        .collect()
+}
+
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
 
@@ -99,7 +109,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         .map(|f| flames::flames(romfs, &f.level, flagmap, kind_at))
         .collect::<Result<Vec<_>>>()?;
     let lit = flames::Lit::of(&floors, &flames)?;
-    let named = floor::named_locks(&floors)?;
+    // A dungeon's small-key doors by name. An area's keep `small-key`: the
+    // Gerudo Fortress's cells, whose keys the carpenters' logic counts.
+    let named = match scope.is_area() {
+        true => HashMap::new(),
+        false => floor::named_locks(&floors)?,
+    };
     let chest_gate = |h: u64| whole.chest_gates.iter().find(|g| g.hash == h);
     let check_hashes: BTreeSet<u64> = whole.checks.iter().map(|c| c.hash).collect();
     let in_game = |h: u32| whole.game_data.entry(h).is_some();
@@ -129,7 +144,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
         let gated = floor.obstacles.iter().map(|(h, ..)| *h);
         gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
-        let mut graph = level.graph();
+        // A dungeon's small-key door joins its two sides as a door does,
+        // whether or not the floor runs through its doorway: the navmesh
+        // and the collision floor leave some doorways out (the Gerudo
+        // Training Ground's maze).
+        let mut graph = match scope.is_area() {
+            true => level.graph(),
+            false => level.graph().with_doors(&key_doors(&level.placed)),
+        };
         confirmed.wall(&mut graph);
         let graph = graph;
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
