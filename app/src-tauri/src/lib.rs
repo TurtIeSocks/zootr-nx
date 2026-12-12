@@ -1,4 +1,5 @@
 //! The zootr window: Tauri commands over the `zootr` library.
+//! file-size-guard: KnownEvent registration in collect_events!
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -501,6 +502,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             app_log::AppLogEvent,
             checks::ChecksEvent,
             checks::DoorsEvent,
+            checks::KnownEvent,
             checks::RoomHintsEvent,
             checks::StandingEvent,
             checks::StoneReadEvent,

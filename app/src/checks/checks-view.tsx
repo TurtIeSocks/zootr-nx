@@ -4,7 +4,7 @@ import type { Row } from "@/bindings";
 import { CheckDetail } from "@/checks/detail";
 import { CheckList, FoldAll } from "@/checks/list";
 import { SORTS } from "@/checks/nearby";
-import { type Edit, FILTERS, nameOf } from "@/checks/rows";
+import { type Edit, FILTERS, type KnownFilter, nameOf } from "@/checks/rows";
 import { InlineError } from "@/components/callout";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Help } from "@/components/help";
@@ -104,6 +104,34 @@ function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
   return (
     <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
+  );
+}
+
+/** The known filter beside the picker: every check, only the ones Link
+ * knows, or the ones he knows hidden. One button cycles the three, and it
+ * narrows whichever filter the picker holds. */
+const KNOWN_STATES: Record<KnownFilter, { label: string; next: KnownFilter }> =
+  {
+    all: { label: "Known", next: "only" },
+    only: { label: "Only known", next: "hide" },
+    hide: { label: "Hide known", next: "all" },
+  };
+
+function KnownToggle() {
+  const [known, setKnown] = useUi.usePath("checks.known");
+  const { label, next } = KNOWN_STATES[known];
+  return (
+    <Tip tip="Cycle the known filter: every check, only the known ones, or the known ones hidden">
+      <Button
+        size="sm"
+        variant={known === "all" ? "secondary" : "selected"}
+        aria-pressed={known !== "all"}
+        aria-label={`Known filter: ${label}`}
+        onClick={() => setKnown(next)}
+      >
+        {label}
+      </Button>
+    </Tip>
   );
 }
 
@@ -224,6 +252,7 @@ function Checks() {
       bar={
         <>
           <FilterPicker />
+          <KnownToggle />
           <SortPicker />
           <Done />
           <span className="ml-auto flex items-center gap-2">

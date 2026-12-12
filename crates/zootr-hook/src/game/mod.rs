@@ -1,5 +1,6 @@
 //! The hooks as the game runs them: the entry stubs the patches branch to,
 //! the handlers behind them, and the reads of the game's memory they share.
+//! file-size-guard: wires the known poll module (known.rs) into the game loop
 
 use core::{arch::asm, arch::global_asm, slice};
 
@@ -21,6 +22,7 @@ mod fish;
 mod freeze;
 mod full_wallets;
 mod gear;
+mod known;
 mod landing;
 mod look;
 mod menu;
@@ -892,7 +894,8 @@ const ACTOR_NAME: usize = 0x260;
 
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
-/// and between events forget the last credit.
+/// mark the checks he revealed out in the world, and between events forget
+/// the last credit.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
@@ -912,6 +915,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
+        known::watch(main, &table, actor);
         if dev::playing(main, table.offsets) == Some(false) && shared(main).with(List::idle) {
             weapon_bags::repair_missing(main, &table);
             chests::refresh(main, &table);

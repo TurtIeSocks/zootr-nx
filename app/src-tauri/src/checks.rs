@@ -2,6 +2,7 @@
 //! in logic, the player's marks and picks, and the seed's gossip stones.
 //! The run playing is kept current by the watcher; another is read from
 //! its last save.
+//! file-size-guard: KnownEvent emission for the known-checks feature
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;
@@ -54,6 +55,20 @@ impl tauri_specta::Event for RoomHintsEvent {
 
 impl tauri_specta::Event for ChecksEvent {
     const NAME: &'static str = "checks-event";
+}
+
+/// Spots the game marked known in the seed playing: Link revealed their
+/// item out in the world before he collects it.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct KnownEvent {
+    /// The seed's History id.
+    seed: u32,
+    /// The spots that became known, as placement hashes.
+    hashes: Vec<String>,
+}
+
+impl tauri_specta::Event for KnownEvent {
+    const NAME: &'static str = "known-event";
 }
 
 /// The playing seed's doors, once one is revealed or hidden again.
@@ -213,6 +228,14 @@ impl Seed {
         }
         let at = self.tick(flips, live);
         send(app, self.id, flips, None, at);
+        // Spots Link revealed out in the world, before collecting them.
+        if !flips.known.is_empty() {
+            let _ = KnownEvent {
+                seed: self.id,
+                hashes: flips.known.iter().map(|h| h.to_string()).collect(),
+            }
+            .emit(app);
+        }
         for name in &flips.stones {
             let hint = self.report.stones.iter().find(|h| &h.name == name);
             if let Some(hint) = hint {

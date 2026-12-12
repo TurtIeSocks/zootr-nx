@@ -18,6 +18,7 @@ export const row = (
     item_name: `Item in ${name}`,
   },
   checked: false,
+  known: false,
   tracked: true,
   flag: 1,
   label: null,

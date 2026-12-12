@@ -5,6 +5,7 @@ import {
   flip,
   hintText,
   isDone,
+  markKnown,
   nameOf,
   rehint,
   update,
@@ -105,4 +106,33 @@ test("hints take the whole list, never on a done row", () => {
   expect(got.map((r) => r.hint?.hash ?? null)).toEqual([null, "2", null, null]);
   expect(rehint(got, [])[1]?.hint).toBeNull();
   expect(hintText(hint("2"))).toBe("Hinted: Hookshot for Zelda");
+});
+
+test("markKnown marks the named spots and keeps the rest", () => {
+  const got = markKnown(rows, ["2", "4"]);
+  expect(got.map((r) => r.known)).toEqual([false, true, false, true]);
+  // Marking an already-known spot again keeps the same row, so it doesn't redraw.
+  expect(markKnown(got, ["2"])[1]).toBe(got[1]);
+  // An empty list returns the rows unchanged.
+  expect(markKnown(rows, [])).toBe(rows);
+});
+
+test("the known filter narrows the list and composes with the picker", () => {
+  const known = markKnown(rows, ["1", "4"]);
+  // Only the known ones: row 1 and row 4, both in Kokiri Forest.
+  expect(areas(known, "", "all", "only").map((a) => a.name)).toEqual([
+    "Kokiri Forest",
+  ]);
+  // It composes with the picker: row 1 is done, so "remaining" leaves row 4.
+  expect(
+    areas(known, "", "remaining", "only").flatMap((a) =>
+      a.rows.map((r) => r.spot.hash),
+    ),
+  ).toEqual(["4"]);
+  // Hide the known ones: what Link doesn't know yet.
+  expect(
+    areas(known, "", "all", "hide").flatMap((a) =>
+      a.rows.map((r) => r.spot.hash),
+    ),
+  ).toEqual(["2", "3"]);
 });

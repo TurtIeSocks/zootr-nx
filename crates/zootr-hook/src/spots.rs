@@ -18,7 +18,9 @@ pub const ANYWHERE: u16 = u16::MAX;
 /// key is set at the break, so one still `whole` (by its placement) can't
 /// have dropped anything. Its mark would go while it stands, and one take
 /// that runs this twice would tick it too. A holder without a twin (a
-/// Gold Skulltula) keeps no key at the break, so `whole` isn't asked.
+/// Gold Skulltula) keeps no key at the break, so `whole` isn't asked. A
+/// spot with no flag of its own (a walk-up: the game takes it, the hook
+/// only marks it known) never ticks.
 pub fn nearest(
     spots: impl Iterator<Item = Spot>,
     name: &[u8],
@@ -29,7 +31,7 @@ pub fn nearest(
     let name = Spot::name_hash(name);
     let standing = |s: &Spot| s.twin != 0 && whole(s.placed);
     let mut best: Option<(f32, Spot)> = None;
-    for s in spots.filter(|s| s.name == name) {
+    for s in spots.filter(|s| s.flag != 0 && s.name == name) {
         let d = s.distance2(at);
         let nearer = best.is_none_or(|(b, _)| d < b);
         let reach = s.reach();
@@ -67,15 +69,21 @@ pub struct Spot {
     pub far: u16,
     /// A step copy of the same holder as the spot before it.
     pub follows: bool,
+    /// The Bool the seed marks known once Link reveals this drop: a
+    /// breakable's break or a walk-up's reach (0 for none).
+    pub known: u32,
+    /// Marked known by Link walking within its reach, not by breaking.
+    pub walk: bool,
 }
 
 impl Spot {
     /// How many GameData words a spot takes.
     pub const WORDS: u32 = 5;
 
-    /// The GameData hash of spot `i`'s `word`: 0 its flag and name, 1
-    /// where it stands and how far it reaches, 2 its placement, 3 its
-    /// twin's, 4 its twin's hold.
+    /// The GameData hash of spot `i`'s `word`: 0 its flag, name and
+    /// whether it's walked up to, 1 where it stands and how far it
+    /// reaches, 2 its placement, 3 its twin's, 4 its twin's hold and its
+    /// known Bool.
     pub fn key(i: u32, word: u32) -> u32 {
         SPOT_KEY
             .wrapping_add(i.wrapping_mul(Self::WORDS))
@@ -93,22 +101,28 @@ impl Spot {
             flag: who as u32,
             name: (who >> 32) as u16,
             follows: who >> FOLLOWS & 1 != 0,
+            walk: who >> WALK & 1 != 0,
             at: unpack(at),
             placed,
             twin,
             held: held as u32,
+            known: (held >> 32) as u32,
             far: (at >> 48) as u16,
         }
     }
 
-    /// Its GameData words: the flag, name and whether it follows, where it
-    /// stands, its placement, its twin's, then its twin's hold.
+    /// Its GameData words: the flag, name, whether it follows and whether
+    /// it's walked up to, where it stands, its placement, its twin's, then
+    /// its twin's hold and its known Bool.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
-        let who =
-            u64::from(self.flag) | u64::from(self.name) << 32 | u64::from(self.follows) << FOLLOWS;
+        let who = u64::from(self.flag)
+            | u64::from(self.name) << 32
+            | u64::from(self.follows) << FOLLOWS
+            | u64::from(self.walk) << WALK;
         let at = pack(self.at) | u64::from(self.far) << 48;
-        [who, at, self.placed, self.twin, self.held.into()]
+        let held = u64::from(self.held) | u64::from(self.known) << 32;
+        [who, at, self.placed, self.twin, held]
     }
 
     /// How far its drop may lie from it, in metres.
@@ -127,10 +141,20 @@ impl Spot {
             .map(|d| d * d)
             .sum()
     }
+
+    /// Whether Link, lying `at`, is within `reach` metres of this spot:
+    /// how the known poll reveals a pickup walking up to it. Only the
+    /// game's poll calls it; the host build keeps it to test.
+    #[cfg_attr(not(target_os = "none"), allow(dead_code))]
+    pub fn within(&self, at: [f32; 3], reach: f32) -> bool {
+        self.distance2(at) <= reach * reach
+    }
 }
 
 /// The bit of a spot's first word that says it [`Spot::follows`].
 const FOLLOWS: u32 = 48;
+/// The bit of a spot's first word that says it [`Spot::walk`].
+const WALK: u32 = 49;
 
 /// Breaks every step copy of a holder once one of them broke: each run
 /// of the `count` spots ([`Spot::follows`]) gets its most broken key,
@@ -197,6 +221,8 @@ pub(crate) mod tests {
             held: 0,
             far: 0,
             follows: false,
+            known: 0,
+            walk: false,
         }
     }
 
@@ -222,6 +248,35 @@ pub(crate) mod tests {
     fn a_picked_holder_passes_the_tick_to_the_next() {
         assert_eq!(take("Obj_FakeGreen", [10.0, 0.0, 10.0], &[1]), Some(2));
         assert_eq!(take("Obj_FakeGreen", [10.0, 0.0, 10.0], &[1, 2]), None);
+    }
+
+    #[test]
+    fn a_flagless_walk_up_spot_never_ticks() {
+        // A walk-up spot has no flag and no drop of its own: the game
+        // takes it and the hook only marks it known. Even sharing a name
+        // with a take, it ticks nothing, and a real holder takes it.
+        let mut walk_up = spot(0, "Obj_FakeGreen", [10, 0, 10]);
+        walk_up.twin = 0;
+        walk_up.walk = true;
+        let ticked = nearest(
+            [walk_up, SPOTS[0]]
+                .iter()
+                .map(|s| Spot::from_words(s.words())),
+            b"Obj_FakeGreen",
+            [10.0, 0.0, 10.0],
+            |_| false,
+            |_| false,
+        );
+        assert_eq!(ticked.map(|s| s.flag), Some(1));
+        // Alone, it ticks nothing.
+        let alone = nearest(
+            [walk_up].into_iter(),
+            b"Obj_FakeGreen",
+            [10.0, 0.0, 10.0],
+            |_| false,
+            |_| false,
+        );
+        assert_eq!(alone, None);
     }
 
     #[test]
@@ -310,6 +365,8 @@ pub(crate) mod tests {
         far.held = u32::MAX;
         far.far = u16::MAX;
         far.follows = true;
+        far.known = u32::MAX;
+        far.walk = true;
         assert_eq!(Spot::from_words(far.words()), far);
         assert_eq!(Spot::from_words(far.words()).name, far.name);
         assert_eq!(
@@ -361,5 +418,19 @@ pub(crate) mod tests {
     fn the_name_hash_is_fnvs_low_half() {
         assert_eq!(Spot::name_hash(b"Obj_FakeGreen"), SPOTS[0].name);
         assert_eq!(fnv(b""), 0x811c_9dc5);
+    }
+
+    #[test]
+    fn a_walk_up_is_within_its_reach_and_no_further() {
+        // A pickup lying at 10, 0, 10 (whole metres, as the table
+        // writes it), and Link within 8 m of it.
+        let pickup = spot(1, "Obj_FakeGreen", [10, 0, 10]);
+        assert!(pickup.within([14.0, 0.0, 10.0], 8.0));
+        assert!(pickup.within([10.0, 6.0, 10.0], 8.0));
+        // Past the reach, in any direction.
+        assert!(!pickup.within([18.5, 0.0, 10.0], 8.0));
+        assert!(!pickup.within([10.0, 0.0, 18.1], 8.0));
+        // On the reach's edge counts as within.
+        assert!(pickup.within([18.0, 0.0, 10.0], 8.0));
     }
 }

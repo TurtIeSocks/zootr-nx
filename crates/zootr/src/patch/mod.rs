@@ -3,6 +3,7 @@
 //! Each build of the game has its own [`Hook`]: its offsets, `main`'s
 //! build ID, and the code `build.rs` compiled against them. The sites and
 //! the table are built here; `files` writes them out and manages the files.
+//! file-size-guard: the known poll hook and its registration in the patch
 
 use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
@@ -16,6 +17,12 @@ use crate::menu_slots;
 
 mod files;
 pub use files::{EXEFS, SeedTable, carries_table, exefs, install, remove, remove_cheat, split};
+
+/// How close Link must walk to a pickup lying in the open for the known
+/// poll to mark it known, in millimetres: the pot reach, an established
+/// value, settled by play. Table data, so tuning it regenerates the
+/// seed's table alone and never rebuilds the patch.
+const KNOWN_REACH_MM: u32 = 8000;
 
 /// The hook as `build.rs` built it for one build of the game.
 pub struct Hook {
@@ -305,7 +312,16 @@ impl Hook {
         let actors: Vec<_> = cycled.clone().map(|s| s.actors()).collect();
         let slots: Vec<_> = cycled.zip(&actors).map(|(s, a)| s.spec(a)).collect();
         let table = encode(
-            flags, &lines, &keyed, credits, &slots, spots, look, starts, dream,
+            flags,
+            &lines,
+            &keyed,
+            credits,
+            &slots,
+            spots,
+            look,
+            starts,
+            dream,
+            KNOWN_REACH_MM,
         );
         let r = &self.build.regions;
         let table = fit(r.table, table, r.table_end, self.release, "table")?;
@@ -369,6 +385,8 @@ mod tests {
         held: 8,
         far: 9,
         follows: false,
+        known: 10,
+        walk: false,
     };
     /// The 1.1.1 hook, which most tests check: the 1.0.0 one is the same
     /// code against other offsets.

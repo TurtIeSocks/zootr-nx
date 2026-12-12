@@ -90,11 +90,29 @@ export type Filter = (typeof FILTERS)[number]["id"];
 export const keeps = (filter: Filter) =>
   FILTERS.find((f) => f.id === filter)?.keep ?? (() => true);
 
+/** The known filter beside the picker: every check, only the known ones,
+ * or the known ones hidden. It composes with the picker's filter. */
+export type KnownFilter = "all" | "only" | "hide";
+
+/** The rows the known filter keeps. */
+const keepsKnown = (known: KnownFilter) =>
+  known === "only"
+    ? (r: Row) => r.known
+    : known === "hide"
+      ? (r: Row) => !r.known
+      : () => true;
+
 /** Rows by area, both sorted by name. Counts cover the whole area, the
  * search and `filter` only change what's shown. */
-export function areas(rows: Row[], query: string, filter: Filter): Area[] {
+export function areas(
+  rows: Row[],
+  query: string,
+  filter: Filter,
+  known: KnownFilter = "all",
+): Area[] {
   const q = query.toLowerCase();
   const keep = keeps(filter);
+  const knownKeep = keepsKnown(known);
   const groups = new Map<string, Row[]>();
   for (const r of rows) {
     const k = areaOf(r);
@@ -111,6 +129,7 @@ export function areas(rows: Row[], query: string, filter: Filter): Area[] {
       inLogic: all.filter(isInLogic).length,
       rows: all
         .filter(keep)
+        .filter(knownKeep)
         .filter((r) =>
           [name, nameOf(r)].some((f) => f.toLowerCase().includes(q)),
         )
@@ -148,6 +167,16 @@ export const flip = (
     ...((ticked !== null || !checked) && { ticked }),
     ...(checked && { hint: null }),
   });
+
+/** `rows` with each spot in `hashes` marked known. A row already known
+ * stays the same row, so it doesn't redraw. */
+export const markKnown = (rows: Row[], hashes: string[]) => {
+  if (hashes.length === 0) return rows;
+  const set = new Set(hashes);
+  return rows.map((r) =>
+    set.has(r.spot.hash) && !r.known ? { ...r, known: true } : r,
+  );
+};
 
 /** `rows` with the room's hints, the whole list: each row not done takes
  * its hint, or drops one it had. */

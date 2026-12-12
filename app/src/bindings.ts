@@ -524,6 +524,7 @@ export const events = {
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
 	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
+	knownEvent: makeEvent<KnownEvent, KnownEvent>("known-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
@@ -1503,6 +1504,17 @@ off: string | null } |
  */
 { type: "number"; default: number; min: number; max: number; step: number };
 
+/**
+ *  Spots the game marked known in the seed playing: Link revealed their
+ *  item out in the world before he collects it.
+ */
+export type KnownEvent = {
+	/**  The seed's History id. */
+	seed: number,
+	/**  The spots that became known, as placement hashes. */
+	hashes: string[],
+};
+
 /**  What a seed is for, in the player's words. Both may be blank. */
 export type Label = {
 	name?: string,
@@ -2156,6 +2168,12 @@ export type RoundEvent = {
 export type Row = {
 	spot: Spot,
 	checked: boolean,
+	/**
+	 *  Whether Link has revealed it in the world — a breakable broke or he
+	 *  walked up to it — before collecting it. Only the known-able checks
+	 *  carry one, and it speaks only for an unchecked row.
+	 */
+	known: boolean,
 	/**
 	 *  Whether the tracker watches a flag for it, so it ticks once Link
 	 *  gets it.

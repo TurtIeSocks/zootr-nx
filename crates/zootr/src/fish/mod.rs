@@ -66,7 +66,8 @@ impl Fish {
     }
 
     /// Where the hook finds it: its placement, its `Landed` Bool to set.
-    /// Nothing takes a fish, so no drop names it: its name is its own.
+    /// Nothing takes a fish, so no drop names it: its name is its own. A
+    /// fish is caught, not broken or walked up to, so it's never known-able.
     pub fn spot(&self) -> Spot {
         Spot {
             flag: murmur3(self.landed().as_bytes()),
@@ -77,6 +78,8 @@ impl Fish {
             held: 0,
             far: 0,
             follows: false,
+            known: 0,
+            walk: false,
         }
     }
 }

@@ -1,6 +1,7 @@
 import {
   Check,
   Ellipsis,
+  Eye,
   type LucideIcon,
   Pencil,
   SkipForward,
@@ -201,6 +202,20 @@ function Unseen({ row }: RowProps) {
   );
 }
 
+/** A check Link has revealed out in the world but not collected yet: its
+ * item is out, waiting for him. */
+function KnownMark({ row }: RowProps) {
+  if (!row.known || row.checked) return null;
+  return (
+    <Tip tip="Link revealed this item; he hasn't collected it yet" focusable>
+      <span className="inline-flex text-ink-muted">
+        <Eye className="size-3.5" aria-hidden />
+        <span className="sr-only">Known, not collected</span>
+      </span>
+    </Tip>
+  );
+}
+
 /** A check's row, with its own request for marking it: one mark at a
  * time, and why one failed shown in the row. Memoized: a store update
  * keeps every row it doesn't touch, so only the changed rows redraw. */
@@ -244,6 +259,7 @@ export const CheckRow = memo(function CheckRow({
               >
                 {nameOf(row)}
               </button>
+              <KnownMark row={row} />
               <NearBadge hash={row.spot.hash} />
               <AgeBadge age={row.age} first={row.first} />
               <RoomBadges row={row} />
@@ -252,7 +268,7 @@ export const CheckRow = memo(function CheckRow({
           </td>
         </Tip>
         <td className={cellClass}>
-          {row.checked ? (
+          {row.checked || row.known ? (
             row.spot.item_name || row.spot.item
           ) : (
             <Unseen row={row} />

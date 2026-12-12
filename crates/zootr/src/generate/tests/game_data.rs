@@ -48,3 +48,73 @@ fn breakables_and_their_twins_respawn_on_load_only_with_the_setting() {
     assert!(!on.contains_key(&88));
     assert_eq!(on[&24], off[&24]);
 }
+
+#[test]
+fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = scratch::dir("known-gen");
+    // Every breakable shuffled and fish on: the largest spot table a seed
+    // writes, grass and all.
+    let new_game = NewGame {
+        pots: true,
+        crates: true,
+        rocks: true,
+        grass: true,
+        hives: true,
+        skulltulas: true,
+        fishsanity: true,
+        ..NewGame::rings()
+    };
+    let out = dir.join("seed");
+    shuffle(&romfs, &out, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+    let data = crate::game::read_built(&romfs, &out, gamedata::PATH);
+    let doc = BymlDoc::parse(&data).unwrap();
+    let hashes = |kind: &str| -> HashSet<i64> {
+        doc.root["Data"][kind]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e.as_map().unwrap()["Hash"].as_int::<i64>().ok())
+            .collect()
+    };
+    // Every known-able check has its Bool, whatever kind it is.
+    let pieces = pickups::dealt(&romfs, &new_game).unwrap();
+    let bools = hashes("Bool");
+    for name in crate::picked::known_flags(&pieces) {
+        assert!(
+            bools.contains(&i64::from(murmur3(name.as_bytes()))),
+            "{name} has no Bool in the seed's GameData"
+        );
+    }
+    // The spots fit: five words a spot, unbroken from the first key, as
+    // many as the breakables the seed deals — grass and all — which the
+    // pickups lying in the open and the fish only add to.
+    let words = hashes("UInt64");
+    let mut spots: u32 = 0;
+    while (0..zootr_hook::Spot::WORDS)
+        .all(|w| words.contains(&i64::from(zootr_hook::Spot::key(spots, w))))
+    {
+        spots += 1;
+    }
+    let breakables = pieces
+        .iter()
+        .filter(|c| {
+            [
+                &pickups::POTS,
+                &pickups::FLYING_POTS,
+                &pickups::CRATES,
+                &pickups::ROCKS,
+                &pickups::GRASS,
+                &pickups::HIVES,
+            ]
+            .iter()
+            .any(|k| k.holds(c))
+        })
+        .count();
+    assert!(
+        spots >= breakables as u32,
+        "the spot table holds {spots} spots, under the {breakables} breakables"
+    );
+}

@@ -43,6 +43,7 @@ export const OFF: DevView = {
 export const undealtRow = (spot: Spot): Row => ({
   spot,
   checked: false,
+  known: false,
   tracked: false,
   flag: null,
   label: null,
