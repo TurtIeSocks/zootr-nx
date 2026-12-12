@@ -68,11 +68,17 @@ pub fn scene_marks(flow: &Flowchart, scene: &str) -> (Vec<u16>, Vec<u16>) {
     (plays, swapped)
 }
 
+/// Scenes whose skip cuts every fade of the event that played them, so the
+/// screen is up when the played flag is set and a fade-in only flashes it.
+/// The Saria skip cuts the whole farewell on the bridge.
+pub(super) const UNFADED: [&Name; 1] = [scene::KOKIRI_0155];
+
 /// Grant `item` right after each of `flow`'s transitions to the cutscene
 /// `scene`, or the sets of its played flag a skip swapped them for, before
 /// whatever follows. The grant is inline: a caller's event never binds
 /// `GetPouchContent`. A set gets a fade-in first: the scenes faded back in
-/// as they ended, and the caller may have faded out before them.
+/// as they ended, and the caller may have faded out before them. An
+/// `UNFADED` scene's set gets none.
 pub(super) fn grant_after(
     flow: &mut Flowchart,
     flows: &Flows,
@@ -98,10 +104,11 @@ pub(super) fn grant_after_unless(
         flow.name
     );
     let inline = models(flows)?;
+    let fades = !UNFADED.iter().any(|n| **n == *scene);
     for (at, fade) in plays
         .into_iter()
         .map(|at| (at, false))
-        .chain(swapped.into_iter().map(|at| (at, true)))
+        .chain(swapped.into_iter().map(|at| (at, fades)))
     {
         let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
             unreachable!("transition found an action");
@@ -569,8 +576,10 @@ mod tests {
             let (plays, sets) = scene_marks(&flow, scene);
             assert!(plays.is_empty());
             assert_eq!(sets.len(), sites);
-            // Each set is followed by a fade-in, its grant and the get
-            // window, before anything the caller does next.
+            // Each set is followed by a fade-in (none for an `UNFADED`
+            // scene), its grant and the get window, before anything the
+            // caller does next.
+            let fades = !UNFADED.contains(&scene);
             let after = |at: u16| {
                 let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
                     unreachable!();
@@ -580,12 +589,14 @@ mod tests {
             for at in sets {
                 let mut shown = Vec::new();
                 let mut e = at;
-                for _ in 0..4 {
+                for _ in 0..3 + fades as usize {
                     e = after(e);
                     shown.push(event(&flow, e));
                 }
-                assert_eq!(shown[0], FADE, "{scene} in {caller}");
-                assert_eq!(shown[1..], granted(item), "{scene} in {caller}");
+                if fades {
+                    assert_eq!(shown.remove(0), FADE, "{scene} in {caller}");
+                }
+                assert_eq!(shown, granted(item), "{scene} in {caller}");
             }
             // The scene's own flow is never written to grant it again.
             if let Some(bytes) = rewrites.get(&flows::rel(scene)) {
@@ -596,7 +607,8 @@ mod tests {
     }
 
     /// A grant a skip moves into a caller opens its window on a screen the
-    /// caller may have faded out, so each is run straight after a fade-in.
+    /// caller may have faded out, so each is run straight after a fade-in,
+    /// but for an `UNFADED` scene's, run straight after its played flag.
     #[test]
     fn every_moved_grant_in_a_skip_all_seed_follows_a_fade_in() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -614,6 +626,9 @@ mod tests {
             // A moved grant is one added to the flow that opens the get
             // window: a cut scene's copied grants and starting items don't.
             let shown = shown(&flow);
+            let unfaded: Vec<u16> = (UNFADED.iter())
+                .flat_map(|scene| scene_marks(&flow, scene).1)
+                .collect();
             let opens = |e: usize| match flow.events[e].kind {
                 EventKind::Action { next: Some(n), .. } => {
                     shown[n as usize].contains(grant::GET_LINES[0].as_str())
@@ -629,7 +644,9 @@ mod tests {
                     let Link::Next(p) = link else {
                         panic!("{} grants at #{e} off a {link:?}", flow.name);
                     };
-                    assert_eq!(shown[p as usize], FADE, "{} grants at #{e}", flow.name);
+                    if !unfaded.contains(&p) {
+                        assert_eq!(shown[p as usize], FADE, "{} grants at #{e}", flow.name);
+                    }
                 }
             }
         }

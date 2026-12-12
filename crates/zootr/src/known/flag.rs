@@ -121,6 +121,7 @@ pub const HOUNTED_WASTELAND: &Name = &n!(0x029ced3d01501fff);
 pub const HYRULE_CASTLE: &Name = &n!(0x63110091494fa838);
 pub const HYRULE_FIELD: &Name = &n!(0xfbec970496cc2ea0);
 pub const HYRULE_FIELD_ARRIVE_ENTRANCE: &Name = &n!(0xb800ec04cb7d252c);
+pub const HYRULE_FIELD_CHANGE_ENV: &Name = &n!(0xc89b33df84dbda14);
 pub const HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01: &Name = &n!(0xcdec55f0feee10b9);
 pub const ICE_ARROW: &Name = &n!(0x95778376e36b6819);
 pub const ICE_CAVERN: &Name = &n!(0x5492622bcb6954b9);

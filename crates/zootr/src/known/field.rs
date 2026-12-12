@@ -456,6 +456,7 @@ pub const LOCK_ON_SIDE_MOVE: &Name = &n!(0x7c72831a79506c8d);
 pub const LOGIC_ALIVE: &Name = &n!(0x81fe8edf07da49e3);
 pub const LOGIC_CREATE: &Name = &n!(0x08d88954cd1ea57e);
 pub const LOGIC_DELETE: &Name = &n!(0x95262d5805e9a8d5);
+pub const LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD: &Name = &n!(0x39c536e7ff254dd9);
 pub const LOST_WOOD_GORON_CITY_SIDE_AFTER: &Name = &n!(0x5caf79bd6a1828d5);
 pub const MAINTAIN_PERFORMANCE_STATE: &Name = &n!(0x495048d316415f07);
 pub const MARKET_ADULT_ALL_SAGE_START: &Name = &n!(0x2627ace92db26e21);

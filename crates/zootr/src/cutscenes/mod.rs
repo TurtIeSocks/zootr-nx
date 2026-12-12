@@ -344,6 +344,24 @@ fn played<'a>(strings: impl IntoIterator<Item = &'a str>) -> Vec<String> {
         .collect()
 }
 
+/// The placement fields `skips` changes beside its flows: with the Saria
+/// skip, the forest's door into the field boots the field's first arrival
+/// ([`named::bridge_door`]).
+pub fn fields(skips: &Skips) -> Vec<String> {
+    match skips.saria {
+        true => bridge_door(),
+        false => Vec::new(),
+    }
+}
+
+/// [`fields`] in the door table, before the door rewrite reads it.
+pub fn doors(skips: &Skips, table: &mut crate::entrances::Table) -> Result<()> {
+    match skips.saria {
+        true => bridge_landing(table),
+        false => Ok(()),
+    }
+}
+
 /// Skip what `skips` covers: the flows that start it, relinked, and the
 /// new-game flags that stop the map starting it. `all` is every flow.
 pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<String>)> {

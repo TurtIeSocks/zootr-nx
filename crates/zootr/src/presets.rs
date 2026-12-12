@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use ounce_formats::Byml;
 
-use crate::cutscenes::{played_flag, played_set};
+use crate::cutscenes::played_set;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::savefile;
@@ -209,14 +209,7 @@ const JABU_MOUTH: u64 = 4228704915231375030;
 /// the only event that moves the water stone quest to `Step09`, which
 /// Ruto's schedules and the belly's rooms wait on.
 fn jabu_arrival() -> Vec<String> {
-    let event = flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY;
-    let played = played_flag(event);
-    [
-        (field::INIT_EVENT_NAME, event.to_string()),
-        (field::INIT_EVENT_FLAG, played),
-    ]
-    .map(|(k, v)| format!("{JABU_MOUTH}.{}.{k}={v}", crate::checks::DYNAMIC))
-    .into()
+    crate::arrivals::first(JABU_MOUTH, flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY)
 }
 
 /// The preset that opens the forest.
