@@ -79,6 +79,13 @@ why = "walk, 20 edges"
 
 [[link]]
 to = 24
+needs = "lock:14513911094637899073"
+via = "door"
+why = "door 14513911094637899073; Door Chain Lock A 01 14513911094637899073: lock:14513911094637899073"
+guess = true
+
+[[link]]
+to = 24
 needs = "always"
 via = "drop"
 why = "drop 4.9 m"

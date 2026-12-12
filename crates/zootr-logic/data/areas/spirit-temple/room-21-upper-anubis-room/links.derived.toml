@@ -19,8 +19,23 @@ via = "jump"
 why = "level gap 1.8 to 2.2 m: within a running jump (2.7 m)"
 
 [[link]]
-to = 27
+to = "b"
 needs = "lock:2766708938549560407"
-via = "walk"
-why = "walk, 1 edges; Spirit Temple Door Chain Lock A 01 2766708938549560407 on the way across the room: lock:2766708938549560407; Spirit Temple Door Chain Lock A 01 4659246881237799603 on the way across the room: lock:2766708938549560407"
+via = "door"
+why = "door 2766708938549560407; Spirit Temple Door Chain Lock A 01 2766708938549560407: lock:2766708938549560407; Spirit Temple Door Chain Lock A 01 4659246881237799603: lock:2766708938549560407"
 guess = true
+
+[[link]]
+from = "b"
+to = 21
+needs = "lock:2766708938549560407"
+via = "door"
+why = "door 2766708938549560407; Spirit Temple Door Chain Lock A 01 2766708938549560407: lock:2766708938549560407; Spirit Temple Door Chain Lock A 01 4659246881237799603: lock:2766708938549560407"
+guess = true
+
+[[link]]
+from = "b"
+to = 27
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"

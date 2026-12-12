@@ -89,26 +89,14 @@ mod tests {
     /// The small-key doors no rule names yet, by dungeon: derive finds no
     /// link across each and no check behind it.
     const UNNAMED: &[(&str, u64)] = &[
-        // Both doors' locks number one room each, the west door's the
-        // cell's and the east door's the main hall's, so the room's
-        // floor runs through the door.
+        // Walled, but each room's floor runs on round its wall, so the
+        // walls part nothing (not traced yet).
         ("BottomOfTheWell", 3319209815529016108),
         ("BottomOfTheWell", 6473379215105332547),
-        ("ForestTemple", 1606015627706811120),
-        ("FireTemple", 724416859636160277),
-        ("FireTemple", 3614902084320549987),
         ("FireTemple", 4570572956140385418),
-        ("FireTemple", 14513911094637899073),
         // Water's derive is level-blind until the Water levels PR.
         ("WaterTemple", 2038425833565516354),
-        ("WaterTemple", 2575464487536116969),
         ("WaterTemple", 2619204632418175456),
-        ("WaterTemple", 8668424997716871402),
-        ("ShadowTemple", 5488250920106304897),
-        // Two of the maze's nine, which the door arcs don't reach (not
-        // traced yet).
-        ("GerudoTrainingGround", 16032980200030652239),
-        ("GerudoTrainingGround", 16716979847497849479),
     ];
 
     /// The `lock:` ids `expr` names.
@@ -129,6 +117,8 @@ mod tests {
         };
         let book = Book::load().unwrap();
         let mut all = 0;
+        // Every dungeon's, at once: one fix often names doors in several.
+        let mut wrong = vec![];
         for d in &DUNGEONS {
             let area = d.name.get();
             let placed = crate::warp::placements_in(&romfs, area).unwrap();
@@ -144,26 +134,31 @@ mod tests {
                 let exprs = (f.link.iter().map(|e| &e.expr))
                     .chain(f.check.iter().map(|e| &e.expr))
                     .chain(f.flag.iter().map(|e| &e.expr))
-                    .chain(f.rupee.iter().map(|e| &e.expr));
+                    .chain(f.rupee.iter().map(|e| &e.expr))
+                    .chain(f.level.iter().map(|e| &e.expr));
                 exprs.for_each(|e| ids(e, &mut named));
             }
-            let stray: Vec<_> = named.difference(&doors).collect();
-            assert!(stray.is_empty(), "{area}: no such door {stray:?}");
             let unnamed: Vec<u64> = (UNNAMED.iter())
                 .filter(|(a, _)| *a == area)
                 .map(|(_, id)| *id)
                 .collect();
+            let stray: Vec<_> = named.difference(&doors).collect();
             let missing: Vec<_> = (doors.difference(&named))
                 .filter(|id| !unnamed.contains(id))
                 .collect();
-            assert!(missing.is_empty(), "{area}: no rule names door {missing:?}");
             let stale: Vec<_> = unnamed.iter().filter(|id| named.contains(id)).collect();
-            assert!(
-                stale.is_empty(),
-                "{area}: named now, off the list: {stale:?}"
-            );
+            for (what, ids) in [
+                ("no such door", stray),
+                ("no rule names door", missing),
+                ("named now, off the list", stale),
+            ] {
+                if !ids.is_empty() {
+                    wrong.push(format!("{area}: {what} {ids:?}"));
+                }
+            }
             all += doors.len();
         }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
         assert_eq!(all, 39);
     }
 }

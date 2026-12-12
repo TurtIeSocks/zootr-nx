@@ -7,7 +7,7 @@ via = "walk"
 why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
 
 [[link]]
-to = 14
+to = "14b"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"

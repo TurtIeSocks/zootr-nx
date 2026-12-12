@@ -8,7 +8,7 @@ why = "ride moving floor 1531498091461464828 along its rail: a guess until a pla
 guess = true
 
 [[link]]
-to = 16
+to = "16b"
 needs = "always"
 via = "ride"
 why = "ride moving floor 17260829956752640064 along its rail: a guess until a playtest"

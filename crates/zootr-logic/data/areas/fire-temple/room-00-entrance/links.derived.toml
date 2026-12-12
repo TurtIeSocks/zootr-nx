@@ -8,10 +8,9 @@ why = "walk, 3 edges"
 
 [[link]]
 to = 1
-needs = "lock:6366132769367170560"
+needs = "jump"
 via = "jump"
-why = "level gap 0.8 to 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 6366132769367170560, Door Chain Lock A 04 16749222922798629329; Door Chain Lock A 04 6366132769367170560: lock:6366132769367170560; Door Chain Lock A 04 16749222922798629329: lock:6366132769367170560"
-guess = true
+why = "level gap 1.2 m: within a running jump (2.7 m)"
 
 [[link]]
 to = 2

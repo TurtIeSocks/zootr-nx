@@ -2,16 +2,29 @@
 
 [[link]]
 to = 0
-needs = "lock:4729034710058592315"
+needs = "always"
 via = "walk"
-why = "walk, 16 edges; Door Chain Lock A 01 4729034710058592315 on the way across the room: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710 on the way across the room: lock:4729034710058592315"
+why = "walk, 16 edges"
+
+[[link]]
+to = "c"
+needs = "lock:4729034710058592315"
+via = "door"
+why = "door 4729034710058592315; Door Chain Lock A 01 4729034710058592315: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710: lock:4729034710058592315"
 guess = true
 
 [[link]]
-to = "r"
-needs = "(lock:6260297592277477468) and (lock:4729034710058592315)"
+to = "e"
+needs = "lock:7140426876303506519"
 via = "door"
-why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468; Door Chain Lock A 01 4729034710058592315 on the way across the room: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710 on the way across the room: lock:4729034710058592315"
+why = "door 7140426876303506519; Door Chain Lock A 01 7140426876303506519: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322: lock:7140426876303506519"
+guess = true
+
+[[link]]
+to = "f"
+needs = "lock:6529416815503050438"
+via = "door"
+why = "door 6529416815503050438; Door Chain Lock A 01 6529416815503050438: lock:6529416815503050438; Door Chain Lock A 01 7086260418021088058: lock:6529416815503050438"
 guess = true
 
 [[link]]
@@ -36,8 +49,120 @@ via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 12014808007378132009, Switch Shutter A 02 15883709403725239509, Gerudo Switch Shutter A 04 18314542979296415492"
 
 [[link]]
-from = "r"
+from = "c"
 to = 8
+needs = "lock:4729034710058592315"
+via = "door"
+why = "door 4729034710058592315; Door Chain Lock A 01 4729034710058592315: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710: lock:4729034710058592315"
+guess = true
+
+[[link]]
+from = "c"
+to = "r"
+needs = "lock:6260297592277477468"
+via = "door"
+why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
+guess = true
+
+[[link]]
+from = "d"
+to = "e"
+needs = "lock:16269947655335899386"
+via = "door"
+why = "door 16269947655335899386; Door Chain Lock A 01 16269947655335899386: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662: lock:16269947655335899386"
+guess = true
+
+[[link]]
+from = "d"
+to = "h"
+needs = "lock:14257004884708516555"
+via = "door"
+why = "door 14257004884708516555; Door Chain Lock A 01 14257004884708516555: lock:14257004884708516555; Door Chain Lock A 01 14381737056932368094: lock:14257004884708516555"
+guess = true
+
+[[link]]
+from = "e"
+to = 8
+needs = "lock:7140426876303506519"
+via = "door"
+why = "door 7140426876303506519; Door Chain Lock A 01 7140426876303506519: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322: lock:7140426876303506519"
+guess = true
+
+[[link]]
+from = "e"
+to = "d"
+needs = "lock:16269947655335899386"
+via = "door"
+why = "door 16269947655335899386; Door Chain Lock A 01 16269947655335899386: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662: lock:16269947655335899386"
+guess = true
+
+[[link]]
+from = "f"
+to = 8
+needs = "lock:6529416815503050438"
+via = "door"
+why = "door 6529416815503050438; Door Chain Lock A 01 6529416815503050438: lock:6529416815503050438; Door Chain Lock A 01 7086260418021088058: lock:6529416815503050438"
+guess = true
+
+[[link]]
+from = "f"
+to = "i"
+needs = "lock:11988615565039423740"
+via = "door"
+why = "door 11988615565039423740; Door Chain Lock A 01 11988615565039423740: lock:11988615565039423740; Door Chain Lock A 01 13453627328859108020: lock:11988615565039423740"
+guess = true
+
+[[link]]
+from = "g"
+to = "h"
+needs = "lock:16716979847497849479"
+via = "door"
+why = "door 16716979847497849479; Door Chain Lock A 01 16716979847497849479: lock:16716979847497849479; Door Chain Lock A 01 17376844688619404139: lock:16716979847497849479"
+guess = true
+
+[[link]]
+from = "g"
+to = "i"
+needs = "lock:16032980200030652239"
+via = "door"
+why = "door 16032980200030652239; Door Chain Lock A 01 16032980200030652239: lock:16032980200030652239; Door Chain Lock A 01 16921349922895077794: lock:16032980200030652239"
+guess = true
+
+[[link]]
+from = "h"
+to = "d"
+needs = "lock:14257004884708516555"
+via = "door"
+why = "door 14257004884708516555; Door Chain Lock A 01 14257004884708516555: lock:14257004884708516555; Door Chain Lock A 01 14381737056932368094: lock:14257004884708516555"
+guess = true
+
+[[link]]
+from = "h"
+to = "g"
+needs = "lock:16716979847497849479"
+via = "door"
+why = "door 16716979847497849479; Door Chain Lock A 01 16716979847497849479: lock:16716979847497849479; Door Chain Lock A 01 17376844688619404139: lock:16716979847497849479"
+guess = true
+
+[[link]]
+from = "i"
+to = "f"
+needs = "lock:11988615565039423740"
+via = "door"
+why = "door 11988615565039423740; Door Chain Lock A 01 11988615565039423740: lock:11988615565039423740; Door Chain Lock A 01 13453627328859108020: lock:11988615565039423740"
+guess = true
+
+[[link]]
+from = "i"
+to = "g"
+needs = "lock:16032980200030652239"
+via = "door"
+why = "door 16032980200030652239; Door Chain Lock A 01 16032980200030652239: lock:16032980200030652239; Door Chain Lock A 01 16921349922895077794: lock:16032980200030652239"
+guess = true
+
+[[link]]
+from = "r"
+to = "c"
 needs = "lock:6260297592277477468"
 via = "door"
 why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
