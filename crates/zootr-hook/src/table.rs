@@ -3,6 +3,7 @@
 //! menu slots Link cycles, and how many twinned holders ([`Spot`]) the seed
 //! wrote. The hook only reads it: a cheat that writes it many
 //! times a second would put back anything the hook wrote.
+//! file-size-guard: per-check reach field for the walk-up known poll
 
 use crate::build::Offsets;
 #[cfg(not(target_os = "none"))]

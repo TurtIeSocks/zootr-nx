@@ -4,6 +4,7 @@
 //! by the hook at the pickup, swaps one for the other through their
 //! Presence. The twin keeps a key of its own, so it stays broken until its
 //! area resets, as the vanilla holder does.
+//! file-size-guard: Rando_Known tracking, the reveal logic, and Flips.known
 //!
 //! A holder with no key (`AlwaysRespawn`: a regrowing shrub, a respawning
 //! pot) leaves the take nothing to copy, so the hook also sets its twin's

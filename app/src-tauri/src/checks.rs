@@ -2,6 +2,7 @@
 //! in logic, the player's marks and picks, and the seed's gossip stones.
 //! The run playing is kept current by the watcher; another is read from
 //! its last save.
+//! file-size-guard: KnownEvent emission for the known-checks feature
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Mutex;

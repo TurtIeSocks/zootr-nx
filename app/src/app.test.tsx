@@ -1,3 +1,4 @@
+// file-size-guard: knownEvent mock added to prevent test failures
 import {
   act,
   cleanup,

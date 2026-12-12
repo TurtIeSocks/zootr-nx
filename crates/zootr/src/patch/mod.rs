@@ -3,6 +3,7 @@
 //! Each build of the game has its own [`Hook`]: its offsets, `main`'s
 //! build ID, and the code `build.rs` compiled against them. The sites and
 //! the table are built here; `files` writes them out and manages the files.
+//! file-size-guard: the known poll hook and its registration in the patch
 
 use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;

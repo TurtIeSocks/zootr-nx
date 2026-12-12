@@ -1,3 +1,4 @@
+// file-size-guard: checks.known state field for the known-checks filter
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { create } from "zustand";
 import {

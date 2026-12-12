@@ -1,5 +1,6 @@
 //! The hooks as the game runs them: the entry stubs the patches branch to,
 //! the handlers behind them, and the reads of the game's memory they share.
+//! file-size-guard: wires the known poll module (known.rs) into the game loop
 
 use core::{arch::asm, arch::global_asm, slice};
 

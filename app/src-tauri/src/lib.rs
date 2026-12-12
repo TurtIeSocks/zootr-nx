@@ -1,4 +1,5 @@
 //! The zootr window: Tauri commands over the `zootr` library.
+//! file-size-guard: KnownEvent registration in collect_events!
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

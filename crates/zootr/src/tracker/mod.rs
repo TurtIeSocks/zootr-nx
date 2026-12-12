@@ -6,6 +6,7 @@
 //! own token by the seed's Bool the hook sets once their drop is picked up
 //! (`picked`). See `docs/research/chests.md` and
 //! `docs/research/tracker-flags.md`.
+//! file-size-guard: known_on set, Flips.known, and Row.known for the known reads
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 

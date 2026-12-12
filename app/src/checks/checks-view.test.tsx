@@ -1,3 +1,4 @@
+// file-size-guard: new test cases for KnownToggle and KnownMark UI
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   act,
