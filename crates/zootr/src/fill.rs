@@ -101,6 +101,8 @@ pub struct Filled<'a> {
     pub placements: Vec<Placement<'a>>,
     /// Free checks logic can't prove a way into. They hold filler.
     pub unprovable: Vec<&'a ItemCheck>,
+    /// Free checks the exclusion list names. They hold filler too.
+    pub excluded: Vec<&'a ItemCheck>,
     /// The seed played from a new game.
     pub play: Play,
     /// What every check holds, dealt or not.
@@ -159,9 +161,11 @@ pub fn fill<'a>(
                 let mut placements = deal.placed.clone();
                 placements.extend(dealt);
                 let unprovable = deal.free.iter().filter(|c| !provable.contains(&c.hash));
+                let listed = deal.free.iter().filter(|c| excluded(&c.hash));
                 return Ok(Filled {
                     placements,
                     unprovable: unprovable.copied().collect(),
+                    excluded: listed.copied().collect(),
                     play,
                     at,
                     stuck,
@@ -630,6 +634,11 @@ mod tests {
                 .collect();
             dealt.sort();
             assert_eq!(dealt, pool, "seed {seed}: the pool is unchanged");
+            let listed = filled.excluded.iter().map(|c| c.hash);
+            assert_eq!(
+                listed.collect::<std::collections::BTreeSet<_>>(),
+                new_game.excluded
+            );
             for p in &filled.placements {
                 let listed = new_game.excluded.contains(&p.check.hash);
                 assert!(

@@ -153,6 +153,7 @@ pub(super) fn played<'a>(
     let filled = Filled {
         placements: placements.to_vec(),
         unprovable: vec![],
+        excluded: vec![],
         play,
         at,
         stuck: vec![],

@@ -264,7 +264,7 @@ fn shuffle_from(
         }
         (true, None, None) => vec![],
     };
-    let (mut events, mut unprovable) = (Vec::new(), Vec::new());
+    let (mut events, mut unprovable, mut excluded) = (Vec::new(), Vec::new(), Vec::new());
     if let Some((world, filled)) = &filled {
         events = rounds(world, filled, &mut spots);
         let needed = fill::way(world, &have, filled);
@@ -281,9 +281,11 @@ fn shuffle_from(
         unprovable = names
             .map(|s| format!("{}: {}", s.area_name, s.name()))
             .collect();
+        excluded = super::exclude::names(&filled.excluded);
     }
     if let Some(report) = frozen {
         unprovable = report.unprovable.clone();
+        excluded = report.excluded.clone();
     }
     run.step(Step::Writing)?;
     let written = write_mod(
@@ -307,6 +309,7 @@ fn shuffle_from(
         way: vec![],
         playthrough: vec![],
         unprovable,
+        excluded,
         unknown_excluded: vec![],
         start: match frozen {
             Some(report) => report.start.clone(),

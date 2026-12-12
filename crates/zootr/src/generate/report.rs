@@ -230,6 +230,9 @@ pub struct Report {
     /// filler.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unprovable: Vec<String>,
+    /// The checks the exclusion list kept to filler on this seed, by name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub excluded: Vec<String>,
     /// The exclusion list's names no check has, dropped from this seed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unknown_excluded: Vec<String>,
@@ -414,6 +417,9 @@ impl Report {
                 .map(|d| format!("  {d}\n"))
                 .collect::<String>();
         }
+        if !self.excluded.is_empty() {
+            out += &format!("\nExcluded (filler only): {}\n", self.excluded.join(", "));
+        }
         let mut area = None;
         for s in &self.spots {
             if area != Some(&s.area_name) {
@@ -537,6 +543,7 @@ mod tests {
             way: vec![],
             playthrough: vec![],
             unprovable: vec![],
+            excluded: vec![],
             unknown_excluded: vec![],
             start: Default::default(),
             entrances: vec![],
@@ -676,6 +683,24 @@ mod tests {
         let old = serde_json::json!({ "item": "Item_A", "name": "A", "count": 1 });
         let old = serde_json::from_value::<Held>(old).unwrap();
         assert!(old.from.is_empty() && old.via.is_none());
+    }
+
+    #[test]
+    fn the_spoiler_lists_the_excluded_checks_on_one_line() {
+        let listed = Report {
+            seed: 7,
+            spots: vec![],
+            excluded: vec!["KF Fake Chest".into(), "LW Fake Pot".into()],
+            ..report()
+        };
+        assert_eq!(
+            listed.spoiler(&[]),
+            "seed 7\nicons \ngame 1.1.1\n\nExcluded (filler only): KF Fake Chest, LW Fake Pot\n"
+        );
+        assert!(
+            !report().spoiler(&[]).contains("Excluded"),
+            "no list, no line"
+        );
     }
 
     #[test]
