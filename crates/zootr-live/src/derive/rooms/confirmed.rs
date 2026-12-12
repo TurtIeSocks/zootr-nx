@@ -271,7 +271,7 @@ impl<'b> Confirmed<'b> {
     }
 
     /// Each part's node, with its first entry's spot and why.
-    pub fn parts(&self) -> BTreeMap<u32, (Point, String, Option<String>)> {
+    pub fn parts(&self) -> super::Parts {
         let mut out = BTreeMap::new();
         for e in &self.parts {
             let why = format!("confirmed: {}", e.it.why);

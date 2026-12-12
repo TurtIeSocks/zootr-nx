@@ -70,8 +70,7 @@ pub(super) struct Traced<'k> {
     pub checks: BTreeMap<u32, Vec<CheckOut>>,
     /// Each room's exits and arrival spots, by key, with their names.
     pub spots: BTreeMap<(u32, &'static str), BTreeMap<u32, String>>,
-    /// Each part's node, with its spot, why, and the hand region it stands for.
-    pub parts: BTreeMap<u32, (rooms::Point, String, Option<String>)>,
+    pub parts: super::Parts,
     /// The quest step gating each placement a rule word promises.
     pub gates: HashMap<u64, super::quests::Gate>,
     /// The soils the child plants a bean in, by node.

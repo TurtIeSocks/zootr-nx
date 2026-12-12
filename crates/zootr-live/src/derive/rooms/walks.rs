@@ -31,11 +31,7 @@ pub(super) fn held(level: &Level, kept: &BTreeSet<u64>) -> Vec<[f32; 3]> {
 /// ways with nothing in the way: an overworld map is one room, and its
 /// places are these parts. The biggest walk stays the room's own; each
 /// other takes the next key, with a spot at its first face.
-pub(super) fn cut(
-    graph: &Graph,
-    labels: &mut Labels,
-    held: &[[f32; 3]],
-) -> BTreeMap<u32, (rooms::Point, String, Option<String>)> {
+pub(super) fn cut(graph: &Graph, labels: &mut Labels, held: &[[f32; 3]]) -> super::Parts {
     let on = |p: [f32; 3]| {
         graph.locate(p).map(|s| s.face).or_else(|| {
             (graph.centers.iter().enumerate())

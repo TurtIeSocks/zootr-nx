@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use super::Parts;
 use super::confirmed::{node, split, wall_off, walls_off_way};
 use super::floor::Floor;
 use super::label::{GAP, Labels, parts_where};
@@ -23,7 +24,7 @@ pub(super) fn wall_and_cut(
     labels: &mut Labels,
     floor: &Floor,
     doors: &[Placement],
-) -> (Walls, BTreeMap<u32, (Point, String, Option<String>)>) {
+) -> (Walls, Parts) {
     let walls = Walls::of(graph, &labels.room, doors);
     let seeds: Vec<usize> = (floor.level.placed.iter())
         .filter(|p| p.hash.is_some_and(|h| floor.rooms_of.contains_key(&h)))
@@ -110,12 +111,7 @@ impl Walls {
     /// holding no door's side. A room already in pieces is cut only within
     /// each: the Fire Temple's lava room takes its floor from the lock in
     /// its doorway, apart from the corridor that holds its other seeds.
-    pub fn cut(
-        &self,
-        graph: &Graph,
-        labels: &mut Labels,
-        seeds: &[usize],
-    ) -> BTreeMap<u32, (Point, String, Option<String>)> {
+    pub fn cut(&self, graph: &Graph, labels: &mut Labels, seeds: &[usize]) -> Parts {
         let mut parts = BTreeMap::new();
         if self.0.is_empty() {
             return parts;

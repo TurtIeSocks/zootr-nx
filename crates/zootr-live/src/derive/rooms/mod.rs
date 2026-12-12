@@ -21,6 +21,9 @@ use crate::shape::{cached, distance, hook_faces, spread};
 use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
+
+/// Each part's node, with its spot, why, and the hand region it stands for.
+pub type Parts = BTreeMap<u32, (rooms::Point, String, Option<String>)>;
 pub use files::each;
 pub use inputs::Scope;
 use inputs::Whole;
