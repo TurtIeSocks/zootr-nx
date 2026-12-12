@@ -66,7 +66,15 @@ impl RoomPlaces {
     /// The level of the part's copy that is the place `place`, in a
     /// dungeon with water levels.
     pub fn level_of(&self, place: &str) -> Option<&str> {
-        self.levels.get(place).map(String::as_str)
+        self.levels.get(place).map(|(level, _)| level.as_str())
+    }
+
+    /// The place node of the start level's copy of the part `place` is a
+    /// copy of: `place` itself outside a dungeon with water levels.
+    pub fn start_copy<'p>(&'p self, place: &'p str) -> &'p str {
+        self.levels
+            .get(place)
+            .map_or(place, |(_, start)| start.as_str())
     }
 
     /// Whether `place` is a part's copy at a level other than the one a
@@ -75,17 +83,17 @@ impl RoomPlaces {
         place.contains(LEVEL) && self.levels.contains_key(place)
     }
 
-    /// The level of every part's copy, by its place node.
-    pub(super) fn copy_levels(&self) -> HashMap<String, String> {
+    /// The level of every part's copy, and its part's start copy, by its
+    /// place node.
+    pub(super) fn copy_levels(&self) -> HashMap<String, (String, String)> {
         let mut out = HashMap::new();
         for (node, d) in &self.dungeons {
             let Some(water) = &d.water else { continue };
             for &part in &d.every {
+                let start = self.node(node, part);
                 for level in &water.levels {
-                    out.insert(
-                        self.node_at(node, part, Some(level.as_str())),
-                        level.clone(),
-                    );
+                    let copy = self.node_at(node, part, Some(level.as_str()));
+                    out.insert(copy, (level.clone(), start.clone()));
                 }
             }
         }
@@ -192,6 +200,8 @@ mod tests {
         );
         assert_eq!(places.level_of("FakeWater"), Some("high"));
         assert_eq!(places.level_of("FakeWater#04b~low"), Some("low"));
+        assert_eq!(places.start_copy("FakeWater#03~low"), "FakeWater");
+        assert_eq!(places.start_copy("FakeField"), "FakeField");
         assert!(places.off_start("FakeWater#04b~low") && !places.off_start("FakeWater#04b"));
         // An arrival lands at the level a new file starts at, and an exit
         // leaves from every level.

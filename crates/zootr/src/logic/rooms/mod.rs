@@ -31,9 +31,9 @@ pub(super) struct RoomPlaces {
     checks: HashMap<u64, Vec<(String, Part)>>,
     /// The part standing for a hand region, by its node and the region.
     regions: HashMap<(String, String), Part>,
-    /// The level of each part's copy in a dungeon with water levels, by
-    /// its place node.
-    levels: HashMap<String, String>,
+    /// The level of each part's copy in a dungeon with water levels, and
+    /// the start level's copy of its part, by its place node.
+    levels: HashMap<String, (String, String)>,
 }
 
 struct Rooms {

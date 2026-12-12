@@ -55,6 +55,9 @@ pub(crate) struct Holding<'a> {
     pub without: &'a Have,
     /// The sources play takes without the need: none that gives it.
     pub sources: &'a dyn Fn(&Source) -> bool,
+    /// The place standing for each place's part: a part's start-level
+    /// copy for each of its water levels' copies, else the place itself.
+    pub part: &'a dyn Fn(usize) -> usize,
 }
 
 /// Whether `world` reaches what the edges `cut` lead to without them and
@@ -94,7 +97,15 @@ pub(crate) fn judge(
     let left: Vec<usize> = (0..all.len()).filter(|i| !cut.contains(i)).collect();
     world.edges = left.iter().map(|&i| all[i].take().expect("once")).collect();
     let (without, held) = reach(world, holding.without, holding.sources);
-    let lost: Vec<usize> = behind.iter().copied().filter(|&i| !without[i]).collect();
+    // A part is lost only when none of its copies is reached: a copy at
+    // another water level is the same floor.
+    let kept: BTreeSet<usize> = (0..without.len())
+        .filter(|&i| without[i])
+        .map(holding.part)
+        .collect();
+    let lost: Vec<usize> = (behind.iter().copied())
+        .filter(|&i| !without[i] && !kept.contains(&(holding.part)(i)))
+        .collect();
     let judged = match lost.is_empty() {
         false => Judged::Holds(lost),
         true => {
@@ -378,6 +389,16 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
             }
         };
         let gates = gates::gates(book, &rooms);
+        // Each place's part's place: a level copy folds to its start copy.
+        let index: HashMap<&crate::logic::Place, usize> = (world.places.iter().enumerate())
+            .map(|(i, p)| (p, i))
+            .collect();
+        let part: Vec<usize> = (world.places.iter().enumerate())
+            .map(|(i, (node, era))| {
+                let start = (places.start_copy(node).to_owned(), *era);
+                index.get(&start).copied().unwrap_or(i)
+            })
+            .collect();
         let scope = Scope::new(world, book, &bare.ctx, scope::dungeon(id), id)
             .with_context(|| format!("the scope of {id}"))?;
         let mut sub = Sub::new(world, &scope.kept);
@@ -434,6 +455,7 @@ pub fn audit(romfs: &Romfs, book: &Book, only: Option<&str>) -> Result<Vec<Findi
                     with: &with,
                     without: &without.have,
                     sources: &|s| without.keeps(s),
+                    part: &|p| part[p],
                 };
                 let from = &scope.from[era as usize];
                 let verdict = match judge(&mut sub.world, from, &inside, &holding, &cut) {
@@ -668,6 +690,7 @@ mod tests {
             with,
             without: &without.have,
             sources: &|s| without.keeps(s),
+            part: &|p| p,
         };
         judge(world, &[0], inside, &holding, &[0])
     }
@@ -692,6 +715,37 @@ mod tests {
         let mut world = vault(false);
         let judged = door(&mut world, &|_| true, &held(&[DOOR]));
         assert_eq!(judged, Judged::Holds(vec![2]));
+    }
+
+    /// A door into a part's copy at another water level: the copy is lost
+    /// without it, but the part itself is reached round the door, so the
+    /// door keeps nothing behind it.
+    #[test]
+    fn a_part_reached_at_one_level_is_not_lost_at_another() {
+        let mut world = vault(true);
+        world
+            .places
+            .push(("FakeKeep_Child#02~low".into(), Era::Child));
+        world.edges.push(Edge {
+            from: Some(1),
+            to: 4,
+            need: Need::Flag(DOOR.into()),
+            words: None,
+        });
+        let without = Without::new(&Have::default(), &Need::Flag(DOOR.into()));
+        let with = held(&[DOOR]);
+        let mut judged = |part: &dyn Fn(usize) -> usize| {
+            let holding = Holding {
+                with: &with,
+                without: &without.have,
+                sources: &|s| without.keeps(s),
+                part,
+            };
+            judge(&mut world, &[0], &|_| true, &holding, &[4])
+        };
+        assert_eq!(judged(&|p| p), Judged::Holds(vec![4]));
+        let folded = judged(&|p| if p == 4 { 2 } else { p });
+        assert!(matches!(folded, Judged::Bypassed { .. }), "{folded:?}");
     }
 
     #[test]
@@ -756,6 +810,7 @@ mod tests {
                 with: &all,
                 without: &without.have,
                 sources: &|s| without.keeps(s),
+                part: &|p| p,
             };
             judge(&mut world, &[0], &|_| true, &holding, &[0])
         };

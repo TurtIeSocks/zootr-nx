@@ -102,6 +102,7 @@ spirit-temple	17993265765729459830	child	flag:#abd74cf1	3	ok	the shutters' link 
 water-temple	849026435548697533	adult	flag:#21ca72a6	22	open		
 water-temple	1111038694044152434	adult	flag:#21ca72a6	22	open		
 water-temple	1556216465502857688	adult	flag:#21ca72a6	22	open		
+water-temple	2496641995633191992	adult	scarecrows-song	6	ok	Pierre's link leads from the hall by the main chamber back into the main chamber, where Link comes in: it keeps nothing behind it from him	guides (raw/zeldadungeon/water-temple.md:105, raw/game8/water-temple.md:195-197): Pierre on the ledge by the main chamber is a quicker way back, for raising and lowering the water; game data: the link citing his marker leads from room 6 into room 0, the lobby
 water-temple	6473227869904234414	adult	flag:#09089c4a	18	ok	the spike pit's door back shuts behind Link; the room before is where he came from	precedent: bypass row 11789951689557365618; guides: raw/zeldadungeon/water-temple.md:32
 water-temple	6515079686964049298	adult	flag:#21ca72a6	22	open		
 water-temple	7273086900439047433	adult	flag:#f324b64a	22	ok	the Dark Link room's door back shuts behind Link; the room before is reached by swimming and opens into it	game data: room-06 links.derived.toml:40-44; guides: raw/zeldadungeon/water-temple.md:128
