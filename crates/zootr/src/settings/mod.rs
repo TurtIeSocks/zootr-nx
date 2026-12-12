@@ -742,6 +742,7 @@ mod tests {
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
                 ),
                 (BOSS_RUSH_CHESTS, Requires::on(CHESTS)),
+                (BARREN_HINTS, Requires::not(HINTS, HINTS_OFF_PICK)),
                 (ALTAR, Requires::not(DOOR_OF_TIME, DOOR_OPEN_PICK)),
             ]
         );

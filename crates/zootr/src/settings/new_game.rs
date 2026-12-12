@@ -154,6 +154,8 @@ pub struct NewGame {
     pub trials: Trials,
     /// What a gossip stone tells Link, if anything.
     pub stone_hints: StoneHints,
+    /// How many of the stones name a barren area instead of an item.
+    pub barren_hints: usize,
     pub logic: Logic,
     /// Every toggle that's on, by id, for rules that read settings.
     pub on: BTreeSet<String>,
@@ -384,6 +386,7 @@ impl NewGame {
             bridge,
             trials,
             stone_hints: chosen::<StoneHints>(settings, HINTS),
+            barren_hints: number_of(&schema, settings, BARREN_HINTS) as usize,
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
             give: presets::gives(&picked)?,
@@ -652,6 +655,7 @@ mod tests {
                 bridge: Bridge::Vanilla,
                 trials: Trials::AllSix,
                 stone_hints: StoneHints::Off,
+                barren_hints: 0,
                 spawn: None,
                 fields: vec![],
                 give: vec![],

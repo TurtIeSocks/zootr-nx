@@ -182,8 +182,9 @@ pub fn write(
     let items = lines
         .iter()
         .flat_map(|l| l.new.iter().map(|(_, i)| *i).chain([l.like.1]));
-    let named = hints
-        .iter()
+    // A barren hint names no item.
+    let named = (hints.iter())
+        .filter(|h| h.kind == hints::Kind::Item)
         .map(|h| h.item.as_str())
         .chain(spoken.iter().map(|h| h.item.as_str()));
     let labels = name_labels(romfs, items.chain(named))?;

@@ -517,6 +517,21 @@ pub enum Probe {
         /// The area, by its Archipelago name, like "Water Temple".
         area: String,
     },
+    /// Which areas a barren hint could name: every check's pause-map area
+    /// (where the game's volumes put it, and the checks no area takes),
+    /// then for each of `seeds` seeds each area's checks, how many were
+    /// shuffled and how many hold an item some rule names, with the width
+    /// of that list of items
+    Barren {
+        #[arg(long, default_value_t = 3, value_parser = clap::value_parser!(u64).range(1..))]
+        seeds: u64,
+        /// Start from a favorite's settings, as `shuffle` does.
+        #[arg(long, value_name = "NAME", value_parser = crate::cli::args::favorite)]
+        favorite: Option<crate::settings::Settings>,
+        /// A setting by id, as `shuffle` takes it. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
+    },
     /// The silver rupee puzzles' spots as `[[check]]` entries that name
     /// them: each spot's check hash and name, numbered west to east, then
     /// south to north.

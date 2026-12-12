@@ -206,6 +206,7 @@ mod tests {
     fn a_read_stone_round_trips_and_clears() {
         let mut history = History::default();
         let stone = |name: &str| crate::generate::StoneHint {
+            kind: crate::hints::Kind::Item,
             name: name.into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),

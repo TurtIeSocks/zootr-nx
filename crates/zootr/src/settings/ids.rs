@@ -71,6 +71,10 @@ pub const SONGS: &str = "songs";
 pub const BRIDGE: &str = "rainbow-bridge";
 pub const TRIALS: &str = "ganons-trials";
 pub(super) const HINTS: &str = "hints";
+/// Gossip Stone Hints' pick that says nothing, which greys the hints that
+/// ride on the stones.
+pub(super) const HINTS_OFF_PICK: &str = "off";
+pub(crate) const BARREN_HINTS: &str = "barren-hints";
 pub(crate) const DAMPES_DIARY: &str = "dampes-diary";
 pub(crate) const TOKEN_10: &str = "ten-token-hint";
 pub(crate) const TOKEN_20: &str = "twenty-token-hint";

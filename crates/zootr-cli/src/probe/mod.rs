@@ -12,6 +12,7 @@ use crate::items::show;
 mod actors;
 mod args;
 mod arsenal;
+mod barren;
 mod beans;
 mod climbs;
 mod collision;
@@ -130,6 +131,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),
+        Probe::Barren {
+            seeds,
+            favorite,
+            settings,
+        } => barren::barren(romfs, seeds, favorite.unwrap_or_default(), &settings),
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
         Probe::Water {

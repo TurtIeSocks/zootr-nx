@@ -68,13 +68,15 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut NewGame, report: &Report) -> Res
 /// The hints `stones` read, once each: the stones take them in turn,
 /// repeating from the first when there are fewer hints than stones.
 fn hints(stones: &[StoneHint]) -> Vec<Hint> {
-    let same =
-        |a: &StoneHint, b: &StoneHint| (&a.area, &a.item, a.hash) == (&b.area, &b.item, b.hash);
+    let same = |a: &StoneHint, b: &StoneHint| {
+        (a.kind, &a.area, &a.item, a.hash) == (b.kind, &b.area, &b.item, b.hash)
+    };
     let once = (stones.iter().skip(1))
         .position(|s| same(s, &stones[0]))
         .map_or(stones.len(), |at| at + 1);
     (stones[..once].iter())
         .map(|s| Hint {
+            kind: s.kind,
             place: Place::Area(s.area.clone()),
             item: s.item.clone(),
             hash: s.hash,
@@ -198,6 +200,7 @@ pub fn spend_sim(
 mod tests {
     use super::*;
     use crate::generate::{Extras, Spot, frozen, generate};
+    use crate::hints::Kind;
     use crate::narrowing::tests::chest;
     use crate::progress::Run;
     use crate::settings::{self, Settings};
@@ -272,8 +275,41 @@ mod tests {
     }
 
     #[test]
+    fn frozen_keeps_barren_hints() {
+        let stone = |name: &str, kind, area: &str, hash| StoneHint {
+            kind,
+            name: name.into(),
+            area: area.into(),
+            area_name: String::new(),
+            item: if kind == Kind::Item { "Item_A" } else { "" }.into(),
+            item_name: String::new(),
+            hash,
+        };
+        // Two stones with the same area and no item are one hint only when
+        // they're the same kind.
+        let stones = [
+            stone("FakeStone1", Kind::Barren, "FakeLake", None),
+            stone("FakeStone2", Kind::Item, "FakeLake", Some(1)),
+            stone("FakeStone3", Kind::Barren, "FakeHill", None),
+            stone("FakeStone4", Kind::Barren, "FakeLake", None),
+            stone("FakeStone5", Kind::Item, "FakeLake", Some(1)),
+            stone("FakeStone6", Kind::Barren, "FakeHill", None),
+        ];
+        let got = hints(&stones);
+        let kinds: Vec<_> = got.iter().map(|h| h.kind).collect();
+        assert_eq!(kinds, [Kind::Barren, Kind::Item, Kind::Barren]);
+        assert_eq!(got[0].place, Place::Area("FakeLake".into()));
+        assert!(got[0].item.is_empty() && got[0].hash.is_none());
+        let item = stone("FakeStone7", Kind::Item, "FakeLake", None);
+        let barren = stone("FakeStone8", Kind::Barren, "FakeLake", None);
+        let both = [item.clone(), barren.clone(), item, barren];
+        assert_eq!(hints(&both).len(), 2, "an item hint isn't a barren one");
+    }
+
+    #[test]
     fn stones_give_back_each_hint_once() {
         let stone = |name: &str, hash| StoneHint {
+            kind: Kind::Item,
             name: name.into(),
             area: format!("FakeArea{hash}"),
             area_name: String::new(),

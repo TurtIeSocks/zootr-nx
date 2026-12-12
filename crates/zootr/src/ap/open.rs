@@ -12,7 +12,7 @@ use super::ids::Ids;
 use super::seed::{Dealt, base, named_by_id};
 use super::{AP_COMPAT, GAME};
 use crate::foreign::{self, Foreign, Owner};
-use crate::hints::{Hint, Place};
+use crate::hints::{Hint, Kind, Place};
 use crate::ice_traps;
 use crate::settings::{IceTraps, Settings};
 use crate::shuffle::Fixed;
@@ -353,6 +353,7 @@ impl ApSeed {
                 } => (item, Place::Words(their_place(location, player)), None),
             };
             Ok(Hint {
+                kind: Kind::Item,
                 place,
                 item: actor(*item)?,
                 hash,
@@ -591,6 +592,7 @@ mod tests {
         let item = resolved.fixed[&own].clone();
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let want = [(Place::Area(area), Some(own)), (words, None)].map(|(place, hash)| Hint {
+            kind: Kind::Item,
             place,
             item: item.clone(),
             hash,

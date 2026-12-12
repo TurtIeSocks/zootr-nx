@@ -260,7 +260,13 @@ fn shuffle_from(
         (false, ..) => vec![],
         (true, Some(given), _) => given.clone(),
         (true, None, Some((world, _))) => {
-            hints::choose(&spots, &world.items(), &hints::named(&dedicated), seed)
+            let (wanted, named) = (world.items(), hints::named(&dedicated));
+            match new_game.barren_hints {
+                0 => hints::choose(&spots, &wanted, &named, seed),
+                count => hints::barren::mixed(romfs, &spots, &wanted, &named, count, seed, |a| {
+                    names.area(a)
+                })?,
+            }
         }
         (true, None, None) => vec![],
     };

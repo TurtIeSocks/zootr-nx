@@ -97,6 +97,11 @@ impl Names {
         self
     }
 
+    /// Whether the game's text has a name for area `id`.
+    pub fn knows_area(&self, id: &str) -> bool {
+        self.areas.contains_key(id)
+    }
+
     pub fn area(&self, id: &str) -> String {
         self.areas.get(id).cloned().unwrap_or_else(|| pretty(id))
     }

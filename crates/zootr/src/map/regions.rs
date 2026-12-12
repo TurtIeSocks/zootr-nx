@@ -60,6 +60,17 @@ pub struct Regions {
 impl Regions {
     /// Each map holding more than one area, read in one pass.
     pub fn all(romfs: &Romfs) -> Result<HashMap<String, Regions>> {
+        Self::holding(romfs, 2)
+    }
+
+    /// Each map holding at least one area, the single-area maps too: what
+    /// names the area of a spot on any map ([`Self::main`]).
+    pub fn every(romfs: &Romfs) -> Result<HashMap<String, Regions>> {
+        Self::holding(romfs, 1)
+    }
+
+    /// Each map holding at least `least` areas, read in one pass.
+    fn holding(romfs: &Romfs, least: usize) -> Result<HashMap<String, Regions>> {
         let mut by_map: BTreeMap<&str, Vec<String>> = BTreeMap::new();
         let files = banc_files(romfs)?;
         for rel in files.iter() {
@@ -69,7 +80,7 @@ impl Regions {
         for (map, rels) in by_map {
             let regions = Self::of(romfs, &rels)?;
             let names: BTreeSet<&str> = regions.regions.iter().map(|r| r.name.as_str()).collect();
-            if names.len() > 1 {
+            if names.len() >= least {
                 out.insert(map.to_owned(), regions);
             }
         }
