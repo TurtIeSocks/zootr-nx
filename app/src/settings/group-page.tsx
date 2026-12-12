@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { SettingDef } from "@/bindings";
 import { divided } from "@/components/styles";
 import { GROUP_HELP } from "@/help/topics";
+import { ROLLED_GROUPS } from "@/lib/randomize";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { isOn, type Patch, setToggles, tally } from "@/lib/settings";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { FirstRunBanner } from "@/onboarding/first-run-banner";
 import { AllNone, Checklist, ChecklistItem } from "@/settings/checklist";
 import { Fold } from "@/settings/fold";
+import { RandomizeButton } from "@/settings/randomize-button";
 import { ResetButton } from "@/settings/reset-button";
 import { ApBadge, ExperimentalBadge, UntestedBadge } from "@/settings/row";
 import {
@@ -49,7 +51,12 @@ export function GroupPage({ group }: GroupPageProps) {
       <PageHeader
         title={group}
         help={GROUP_HELP[group]}
-        actions={<ResetButton defs={defs} />}
+        actions={
+          <>
+            {ROLLED_GROUPS.includes(group) && <RandomizeButton />}
+            <ResetButton defs={defs} />
+          </>
+        }
       />
       <FirstRunBanner />
       {grids.map((d) => (
