@@ -153,6 +153,42 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     Ok(())
 }
 
+/// Whether `expr` names plain `small-key`.
+fn says_small_key(expr: &Expr) -> bool {
+    match expr {
+        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().any(says_small_key),
+        Expr::Word(w) => w == crate::tools::SMALL_KEY,
+    }
+}
+
+/// Each rule in a dungeon with keys names the small-key doors it crosses
+/// (`lock:` and its id), never plain `small-key`, which says no door. The
+/// Gerudo Fortress's cells keep it: the carpenters' logic counts their keys.
+fn check_keys(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
+    fn each<T: Entry>(entries: &[T], node: &str) -> Result<()> {
+        for e in entries {
+            if let Some((_, expr)) = e.rule() {
+                ensure!(
+                    !says_small_key(expr),
+                    "{}: {} in {node} says `small-key`: name its door, `{LOCK}` and its id",
+                    e.origin(),
+                    e.key()
+                );
+            }
+        }
+        Ok(())
+    }
+    let keyed = (rooms.iter()).filter(|((node, _), _)| crate::keys::dungeon_in(node).is_some());
+    for ((node, _), (file, _)) in keyed {
+        each(&file.link, node)?;
+        each(&file.check, node)?;
+        each(&file.flag, node)?;
+        each(&file.bean, node)?;
+        each(&file.rupee, node)?;
+    }
+    Ok(())
+}
+
 /// Every room, yours over derived, each rule parsed, and the places
 /// they're in. "Yours beats derived. Deeper beats shallower": at a leaf,
 /// each key holds the deepest of your entries from the leaf up to its
@@ -226,6 +262,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     super::named::check_named(&rooms, named)?;
     super::named::check_beans(&rooms)?;
     super::named::check_water(&rooms, &tree.places)?;
+    check_keys(&rooms)?;
     super::pins::check(&rooms)?;
     check_parts(&rooms)?;
     for (file, _) in rooms.values() {
@@ -296,6 +333,31 @@ pub(in crate::rules) mod tests {
         for bad in ["lock:", "lock:door", "lock:-1"] {
             assert!(super::rule(bad).is_err(), "{bad}");
         }
+    }
+
+    /// A dungeon with keys names each small-key door; plain `small-key`
+    /// loads only where no door spends a dungeon's keys.
+    #[test]
+    fn plain_small_key_fails_in_a_dungeon_with_keys() {
+        needs_names!();
+        let room = BASE.replace("needs = \"always\"", "needs = \"small-key\"");
+        assert!(loaded(&[base(&room)]).is_ok());
+        let forest = "name = \"Forest Temple\"\nderived = true\nrooms = \"forest-temple\"\n";
+        let files = [
+            vec![(
+                "areas/forest-temple/place.toml".to_owned(),
+                forest.to_owned(),
+            )],
+            split("areas/forest-temple/room-04", true, &room),
+        ];
+        let err = load(&pairs(&files.concat())).unwrap_err();
+        assert!(format!("{err:#}").contains("says `small-key`"), "{err:#}");
+        let named = room.replace("small-key", "lock:5");
+        let files = [
+            files[0].clone(),
+            split("areas/forest-temple/room-04", true, &named),
+        ];
+        assert!(load(&pairs(&files.concat())).is_ok());
     }
 
     /// Past `z`, part keys run on as two letters: `aa`, `ab`.
