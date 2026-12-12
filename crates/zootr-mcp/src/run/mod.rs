@@ -2,10 +2,12 @@
 //! and the clock that starts with play.
 
 use std::fmt;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde_json::json;
+use zootr_live::look::Looked;
 use zootr_live::nav::bounds::Where;
 
 use zootr::progress::Stopper;
@@ -17,9 +19,13 @@ use crate::frame::{Frame, Play, Run, completed};
 use crate::log::Log;
 use crate::said::{Link, Said};
 use crate::shots::{Files, Shots};
+use crate::start::Eyes;
 use crate::world::{Seeded, Times, World};
 
 mod steps;
+
+/// A vision model's answers to questions about a saved frame: `look`'s.
+pub type Looker = Arc<dyn Fn(&Path, &[String]) -> anyhow::Result<Looked> + Send + Sync>;
 
 /// How far a run has got: the step in flight, or the next.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -89,6 +95,8 @@ pub struct Runner {
     pub(crate) boxes: Boxes,
     pub(crate) shots: Shots,
     pub(crate) log: Log,
+    /// The vision model `look` asks: none when the server has none.
+    pub(crate) looker: Option<Looker>,
     /// Whether the run has ended. Held while it ends.
     pub(crate) ended: Mutex<bool>,
     /// Held while a cancel leaves the line, so an end waits for it.
@@ -105,6 +113,7 @@ impl Runner {
         times: Times,
         sense: Duration,
         files: Files,
+        looker: Option<Looker>,
     ) -> Self {
         Self {
             world,
@@ -115,6 +124,7 @@ impl Runner {
             boxes: Boxes::new(times.minute),
             shots: Shots::new(files),
             log: Log::new(),
+            looker,
             ended: Mutex::new(false),
             leaving: Mutex::default(),
         }
@@ -207,6 +217,12 @@ impl Runner {
         self.record().checked.clone().expect("read before")
     }
 
+    /// How the run's player sees: its start's eyes, `see` before a start
+    /// is read.
+    pub(crate) fn eyes(&self) -> Eyes {
+        (self.record().checked.as_ref()).map_or(Eyes::default(), |c| c.eyes)
+    }
+
     /// `start`'s answer once Link is in play. The first starts the clock.
     fn playing(self: &Arc<Self>, line: &mut Option<Run>) -> Said {
         let answer = self.record().answer.clone();
@@ -250,11 +266,14 @@ impl Runner {
             "setup": record.setup,
             "questions": checked.questions,
             "box": checked.minutes,
+            "eyes": checked.eyes,
             "card": crate::server::CARD,
         });
         let why = format!(
-            "{}: Link is in play on {}, on slot {game}",
-            checked.name, placed.map
+            "{}: Link is in play on {}, on slot {game}; your eyes: {}",
+            checked.name,
+            placed.map,
+            eyes_said(checked.eyes)
         );
         Said {
             evidence: Some(evidence),
@@ -321,6 +340,15 @@ fn cancelled(step: Step) -> Said {
         step => format!("{step} goes on to its end and is kept: call start again to go on"),
     };
     Said::gave_up("cancelled", why)
+}
+
+/// What `start` tells the player of its eyes.
+fn eyes_said(eyes: Eyes) -> &'static str {
+    match eyes {
+        Eyes::See => "see shows you the picture",
+        Eyes::Look => "look answers questions about the picture in words; see is off",
+        Eyes::Both => "see shows you the picture, look answers questions about it in words",
+    }
 }
 
 #[cfg(test)]
@@ -573,6 +601,7 @@ mod tests {
             QUICK,
             SENSE,
             files,
+            None,
         ))
     }
 

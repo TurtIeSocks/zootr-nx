@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use clap::{Args, Parser, Subcommand};
-use zootr_mcp::{Build, Ended, Files, SENSE, Server, Slot, Times, serve};
+use zootr::vision::VisionArgs;
+use zootr_mcp::{Build, Ended, Files, Looker, SENSE, Server, Slot, Times, serve};
 
 /// The MCP server player agents drive the game through.
 #[derive(Parser)]
@@ -62,6 +63,10 @@ enum Command {
         on: Option<String>,
         #[command(flatten)]
         built: Built,
+        /// The vision model `look` asks. Without a key file the server has
+        /// none, and `look` refuses.
+        #[command(flatten)]
+        vision: VisionArgs,
     },
     /// Serve the play tools for a lead's whole session: each start is
     /// checked, then played by a fresh `serve` of its build, both through
@@ -98,6 +103,7 @@ fn main() -> Result<()> {
             mirror,
             on,
             built,
+            vision,
         } => {
             if timings {
                 zootr_mcp::timings::on();
@@ -112,7 +118,7 @@ fn main() -> Result<()> {
                 mirror,
                 build: built.into(),
             };
-            served(starts, session, on, files)
+            served(starts, session, on, files, looker(vision)?)
         }
         Command::Relay { starts, wrapper } => relayed(starts, wrapper),
         Command::Check {
@@ -132,7 +138,26 @@ fn main() -> Result<()> {
     }
 }
 
-fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) -> Result<()> {
+/// `look`'s vision model from the flags, none without a key file.
+fn looker(vision: VisionArgs) -> Result<Option<Looker>> {
+    let Some(vision) = vision.given()? else {
+        return Ok(None);
+    };
+    let looker: Looker = Arc::new(move |frame, questions| {
+        use anyhow::Context;
+        let looked = zootr_live::look::look_at(&vision, frame, questions);
+        looked.with_context(|| format!("{} at {} didn't answer", vision.model, vision.url))
+    });
+    Ok(Some(looker))
+}
+
+fn served(
+    starts: PathBuf,
+    session: String,
+    on: Option<String>,
+    files: Files,
+    looker: Option<Looker>,
+) -> Result<()> {
     zootr::turn::name_session(&session)?;
     let world = Arc::new(Slot::new(starts, session, on));
     #[cfg(unix)]
@@ -147,7 +172,7 @@ fn served(starts: PathBuf, session: String, on: Option<String>, files: Files) ->
         runtime.block_on(async {
             let signal = signal()?;
             serve(
-                Server::new(SENSE, world, Times::default(), files),
+                Server::new(SENSE, world, Times::default(), files, looker),
                 tokio::io::stdin(),
                 writer,
                 signal,

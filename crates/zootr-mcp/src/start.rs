@@ -75,10 +75,53 @@ pub struct Start {
     /// The run's minutes.
     #[serde(default = "minutes", rename = "box")]
     pub minutes: u32,
+    /// How the run's player sees the game. `see` when left out.
+    #[serde(default)]
+    pub eyes: Eyes,
 }
 
 fn minutes() -> u32 {
     BOX
+}
+
+/// How a run's player sees the game: the tools that show it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Eyes {
+    /// `see`'s picture, in the player's context.
+    #[default]
+    See,
+    /// `look`'s words from a vision model, never a picture.
+    Look,
+    /// Both tools.
+    Both,
+}
+
+impl Eyes {
+    /// Whether these eyes have `see`.
+    pub fn sees(self) -> bool {
+        self != Eyes::Look
+    }
+
+    /// Whether these eyes have `look`.
+    pub fn looks(self) -> bool {
+        self != Eyes::See
+    }
+
+    /// The name a start gives them.
+    pub fn name(self) -> &'static str {
+        match self {
+            Eyes::See => "see",
+            Eyes::Look => "look",
+            Eyes::Both => "both",
+        }
+    }
+}
+
+impl std::fmt::Display for Eyes {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(self.name())
+    }
 }
 
 /// Where Link starts and what he holds: the app's test setup, his age and

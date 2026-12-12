@@ -18,6 +18,7 @@ use crate::build::Build;
 use crate::check::Checked;
 use crate::fake::Fakes;
 use crate::frame::Reach;
+use crate::run::Looker;
 use crate::shots::{Files, Shots};
 use crate::start::Start;
 use crate::world::{Known, Seeded, Times, World};
@@ -298,6 +299,8 @@ minutes = 10
             "fake-other" => other,
             "fake-other-bad" => other.replace("seed = 7", "seed = 7\nfake-unknown = 1"),
             "fake-on" => format!("on = \"FakeGame\"\n{text}"),
+            "fake-look" => format!("eyes = \"look\"\n{text}"),
+            "fake-both" => format!("eyes = \"both\"\n{text}"),
             _ => text.to_owned(),
         };
         let start = Start {
@@ -324,6 +327,7 @@ minutes = 10
             switches: zootr_live::dev::Switches::named(&start.setup.switches())?,
             questions: start.questions.clone(),
             minutes: start.minutes,
+            eyes: start.eyes,
         })
     }
 
@@ -510,12 +514,26 @@ pub fn served(sense: Duration, times: Times) -> (crate::Server, FakeWorld) {
 
 /// A server that is the build `build`, on a fresh fake world.
 pub fn served_as(sense: Duration, times: Times, build: Build) -> (crate::Server, FakeWorld) {
+    served_with(sense, times, build, None)
+}
+
+/// A server whose looks `looker` answers, on a fresh fake world.
+pub fn served_looking(sense: Duration, times: Times, looker: Looker) -> (crate::Server, FakeWorld) {
+    served_with(sense, times, Build::default(), Some(looker))
+}
+
+fn served_with(
+    sense: Duration,
+    times: Times,
+    build: Build,
+    looker: Option<Looker>,
+) -> (crate::Server, FakeWorld) {
     let world = FakeWorld::new();
     let files = Files {
         build,
         ..world.files()
     };
-    let server = crate::Server::new(sense, Arc::new(world.clone()), times, files);
+    let server = crate::Server::new(sense, Arc::new(world.clone()), times, files, looker);
     (server, world)
 }
 

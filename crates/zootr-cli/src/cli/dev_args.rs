@@ -241,7 +241,7 @@ pub(super) enum DevCommand {
         #[arg(long)]
         out: Option<std::path::PathBuf>,
         #[command(flatten)]
-        vision: super::args::VisionArgs,
+        vision: crate::vision::VisionArgs,
         /// One JSON object instead of lines.
         #[arg(long)]
         json: bool,

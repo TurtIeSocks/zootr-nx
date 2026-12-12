@@ -9,7 +9,7 @@ use super::dev_args::{Dev, MemCommand};
 use super::logic_args::LogicCommand;
 use super::sweep_args::{GauntletArgs, SweepArgs};
 use crate::sweep::drills::Skill;
-use crate::vision::{Api, Effort};
+use crate::vision::{Api, Effort, VisionArgs};
 use crate::{generate, presets};
 
 pub(super) use super::new_game::NewGame;
@@ -28,38 +28,6 @@ pub(super) struct Cli {
     pub(super) game: Option<PathBuf>,
     #[command(subcommand)]
     pub(super) command: Command,
-}
-
-/// The vision model a command asks about frames.
-#[derive(Args)]
-pub(super) struct VisionArgs {
-    /// The vision model. Defaults to `claude-opus-5-5` on the Anthropic
-    /// API.
-    #[arg(long, env = "ZOOTR_VISION_MODEL")]
-    pub model: Option<String>,
-    /// Which shape the vision model's API speaks.
-    #[arg(long, env = "ZOOTR_VISION_API", value_enum, default_value_t = Api::Anthropic)]
-    pub api: Api,
-    /// The vision model's API, without `/v1/...`. Defaults to
-    /// `https://api.anthropic.com` on the Anthropic API and is required on
-    /// OpenAI's.
-    #[arg(long, env = "ZOOTR_VISION_URL")]
-    pub url: Option<String>,
-    /// A file holding the API's key, kept out of the command line.
-    #[arg(long, env = "ZOOTR_VISION_KEY_FILE")]
-    pub key_file: Option<PathBuf>,
-    /// How hard an Anthropic model thinks.
-    #[arg(long, value_enum)]
-    pub effort: Option<Effort>,
-}
-
-impl VisionArgs {
-    pub(super) fn vision(self) -> anyhow::Result<crate::vision::Vision> {
-        use anyhow::Context;
-        let key_file =
-            (self.key_file).context("--key-file or ZOOTR_VISION_KEY_FILE is required")?;
-        crate::vision::Vision::new(self.api, self.url, self.model, key_file, self.effort)
-    }
 }
 
 #[derive(Args)]

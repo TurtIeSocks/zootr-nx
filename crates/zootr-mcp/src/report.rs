@@ -18,7 +18,7 @@ use crate::log::Called;
 use crate::questions::Answered;
 use crate::run::Runner;
 use crate::said::Kind;
-use crate::start::Question;
+use crate::start::{Eyes, Question};
 
 /// The tools that write to the game, whose every call the report lists.
 const WRITES: [&str; 3] = ["apply", "play", "warp"];
@@ -42,6 +42,7 @@ struct Ran {
     slot: String,
     build: Build,
     seed: Option<u64>,
+    eyes: Eyes,
     minutes: u32,
     questions: Vec<Question>,
     answers: Vec<Answered>,
@@ -75,6 +76,7 @@ impl Runner {
                 slot,
                 build: self.shots.files().build.clone(),
                 seed,
+                eyes: checked.eyes,
                 minutes,
                 questions: checked.questions.clone(),
                 answers,
@@ -172,12 +174,13 @@ impl Ran {
             md,
             "# Run report: {}\n\n\
              - Start: {}\n- Session: {}\n- Slot: {}\n- Seed: {seed}\n\
-             - Build: {}\n- Minutes used: {}\n\n",
+             - Build: {}\n- Eyes: {}\n- Minutes used: {}\n\n",
             self.start,
             self.start,
             self.session,
             or_none(&self.slot),
             self.build,
+            self.eyes,
             self.minutes,
         );
         md.push_str("## Answers\n\n");
@@ -435,6 +438,7 @@ mod tests {
             QUICK,
             SENSE,
             files.clone(),
+            None,
         ));
         let finished = runner.end(crate::End::Idle, false).unwrap();
         let report = finished.report.unwrap();
