@@ -23,7 +23,9 @@ pub(super) fn drain(map: &str) -> Option<String> {
 /// Maps whose water level play changes, and the level that has their low
 /// rooms dry. A new file starts the Water Temple at 2, its lower rooms
 /// flooded and their chests under the surface. At 0, as Zelda's Lullaby at
-/// the lowest tablet leaves it, they're dry (Mac, 2026-11-14). The map
+/// the Map Room's tablet (room 17, Stone Tablet A 01) leaves it, they're
+/// dry (Mac, 2026-11-14); the lowest tablet by height, A 03 in room 1,
+/// sets the middle level, 1. The map
 /// reads the level as it loads, so it's held like a flag. The Forest
 /// Temple's well stays full, its chest under the surface, until its switch
 /// clears the room: the water plane's own Bool alone left Link swimming
