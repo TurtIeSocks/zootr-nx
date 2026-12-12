@@ -109,7 +109,6 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("Hammer", Some("hammer")),
         (flag::SOLAR_SWITCH, Some("light")),
         ("RupeeToken", Some("silver-rupees")),
-        ("DoorChainLock", Some("small-key")),
         (field::SPIDER_WEB, Some("explosives or fire")),
         ("DiggingHoleSoil", Some("digging")),
         // A grotto's air wall stands for neither cover; the cover's pack
@@ -123,6 +122,48 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         ("MagicBean", None),
     ]
 });
+
+/// The ability word a small-key door's lock stands for, where its door
+/// has no name of its own (`lock:` and its id, derive's): the Gerudo
+/// Fortress's cells.
+pub const SMALL_KEY: &str = "small-key";
+
+/// What a door's chain lock opens on, by the AI its pack holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lock {
+    /// A small-key door: its AI (`DoorChainLock`) spends one of its
+    /// dungeon's small keys and sets the door's own open flag.
+    Small,
+    /// A boss door: its AI (`BossDoorChainLock`) reads its dungeon's boss
+    /// key and spends nothing. It's no obstacle and writes no word:
+    /// `keys::boss_door_need` asks the boss key (and the small keys) on
+    /// the way into each dungeon's boss room, the map this door opens on.
+    Boss,
+    /// Neither: the Treasure Chest Game's doors, which the game's own key
+    /// from each room's chest opens (`actors/obstacles.toml`).
+    Other,
+}
+
+/// Every chain lock actor the game places, and what it opens on. Each
+/// pack's AI says which: `AI/BossDoorChainLock` in the boss doors' packs,
+/// the small-key graph (`DoorChainLock`) in the others'.
+pub const LOCKS: [(&Name, Lock); 6] = [
+    (actor::OBJ_DOOR_CHAIN_LOCK_A_01, Lock::Small),
+    (actor::OBJ_DOOR_CHAIN_LOCK_A_04, Lock::Small),
+    (actor::OBJ_SPIRIT_TEMPLE_DOOR_CHAIN_LOCK_A_01, Lock::Small),
+    (actor::OBJ_DOOR_CHAIN_LOCK_A_02, Lock::Boss),
+    // The Fire Temple's boss door, which plays a cutscene as it opens.
+    (actor::DEMO_OBJ_DOOR_CHAIN_LOCK_A_01, Lock::Boss),
+    (actor::OBJ_HRL_CITY_SHOP_DOOR_CHAIN_LOCK_A_01, Lock::Other),
+];
+
+/// What the chain lock `gyaml` opens on, `None` if it's no chain lock.
+pub fn lock(gyaml: &str) -> Option<Lock> {
+    LOCKS
+        .iter()
+        .find(|(n, _)| n.get() == gyaml)
+        .map(|(_, l)| *l)
+}
 
 /// Damage types an obstacle may need, in the order rules list them, and
 /// the ability that deals each.
@@ -305,6 +346,9 @@ impl<'a> Tools<'a> {
 fn guess(gyaml: &str) -> Option<&'static str> {
     if !is_object(gyaml) {
         return None;
+    }
+    if let Some(lock) = lock(gyaml) {
+        return (lock == Lock::Small).then_some(SMALL_KEY);
     }
     OBSTACLES.iter().find(|(frag, _)| gyaml.contains(frag))?.1
 }
@@ -841,5 +885,45 @@ mod tests {
                 "abilities.toml's damage is every attack"
             );
         }
+    }
+
+    /// Every chain lock the game places has a row, and each pack's AI
+    /// agrees with it: a boss door's holds the boss graph, the Treasure
+    /// Chest Game's a graph of its own, a small-key door's neither (the
+    /// shared small-key graph lives outside the pack).
+    #[test]
+    fn every_chain_lock_is_classed_by_its_pack() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut placed = std::collections::BTreeSet::new();
+        for rel in banc_files(&romfs).unwrap() {
+            let doc = load_banc(&romfs, &rel).unwrap();
+            for a in actors(&doc.root).unwrap() {
+                let gyaml = str_field(a, GYAML).unwrap_or_default();
+                if gyaml.contains("DoorChainLock") {
+                    placed.insert(gyaml.to_owned());
+                }
+            }
+        }
+        for gyaml in &placed {
+            assert!(lock(gyaml).is_some(), "{gyaml} has no row");
+        }
+        for (name, kind) in LOCKS {
+            let gyaml = name.get();
+            assert!(placed.contains(gyaml), "{gyaml} isn't placed");
+            let pack = ActorPack::load(&romfs, gyaml).unwrap();
+            let holds = |ai: &str| pack.files().iter().any(|f| f.starts_with(ai));
+            let own = format!("AI/{gyaml}.root");
+            assert_eq!(
+                holds("AI/BossDoorChainLock.root"),
+                kind == Lock::Boss,
+                "{gyaml}"
+            );
+            assert_eq!(holds(&own), kind == Lock::Other, "{gyaml}");
+        }
+        assert_eq!(
+            guess(actor::OBJ_DOOR_CHAIN_LOCK_A_04.get()),
+            Some(SMALL_KEY)
+        );
+        assert_eq!(guess(actor::OBJ_DOOR_CHAIN_LOCK_A_02.get()), None);
     }
 }
