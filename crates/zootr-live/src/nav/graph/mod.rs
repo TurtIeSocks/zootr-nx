@@ -291,14 +291,17 @@ impl<'a> Graph<'a> {
         };
         graph.edge_arcs();
         graph.border_arcs();
-        graph.door_arcs(placed.iter().filter(|p| kinds::is_door(&p.name)));
+        graph.door_arcs(placed.iter().filter(|p| kinds::is_door(&p.name)), false);
         graph
     }
 
     /// The graph with a door link through each of `doors` besides the
-    /// placements named doors: the ones Link pushes through.
+    /// placements named doors: the ones Link pushes through. One whose
+    /// front and back find the same face faces along its wall, and is
+    /// crossed the other way: the Fire Temple's lone lock, on the upper
+    /// Flare Dancer's door, is turned 45° and reads so.
     pub fn with_doors(mut self, doors: &[Placement]) -> Self {
-        self.door_arcs(doors.iter());
+        self.door_arcs(doors.iter(), true);
         self
     }
 
@@ -647,17 +650,27 @@ impl<'a> Graph<'a> {
     /// it, by its facing, within 2.5 m. The mesh around a doorway is not
     /// centered on the door, so the faces are the nearest anywhere on a
     /// side, not the first along a line through its center.
-    fn door_arcs<'p>(&mut self, doors: impl Iterator<Item = &'p Placement>) {
+    /// With `across`, a door whose front and back find one face is crossed
+    /// at right angles to its facing.
+    fn door_arcs<'p>(&mut self, doors: impl Iterator<Item = &'p Placement>, across: bool) {
         for door in doors {
             let [x, y, z] = door.pose.at;
             let [ahead_x, _, ahead_z] = warp::landing_at(&door.pose, Side::Front, 1.0);
-            let facing = [ahead_x - x, ahead_z - z];
-            let side = |sign: f32| {
-                let keep =
-                    |_, q: [f32; 3]| sign * ((q[0] - x) * facing[0] + (q[2] - z) * facing[1]) > 0.0;
-                self.nearest([x, y, z], DOOR_REACH, keep)
+            let sides = |facing: [f32; 2]| {
+                let side = |sign: f32| {
+                    let keep = |_, q: [f32; 3]| {
+                        sign * ((q[0] - x) * facing[0] + (q[2] - z) * facing[1]) > 0.0
+                    };
+                    self.nearest([x, y, z], DOOR_REACH, keep)
+                };
+                (side(1.0), side(-1.0))
             };
-            let (Some(front), Some(back)) = (side(1.0), side(-1.0)) else {
+            let facing = [ahead_x - x, ahead_z - z];
+            let found = match sides(facing) {
+                (Some(f), Some(b)) if across && f.face == b.face => sides([-facing[1], facing[0]]),
+                found => found,
+            };
+            let (Some(front), Some(back)) = found else {
                 continue;
             };
             if front.face != back.face {
@@ -673,7 +686,7 @@ impl<'a> Graph<'a> {
 mod tests {
     use super::*;
     use crate::known::actor;
-    use crate::nav::fixture::{mesh, placed, quad};
+    use crate::nav::fixture::{mesh, placed, quad, turned};
 
     fn door(at: [f32; 3]) -> Placement {
         placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(7), at)
@@ -819,6 +832,27 @@ mod tests {
         let g = bare.with_doors(&[gate]);
         assert_eq!(links(&g, 0), [(1, Via::Door(Some(7)))]);
         assert_eq!(links(&g, 1), [(0, Via::Door(Some(7)))]);
+    }
+
+    #[test]
+    fn a_lock_facing_along_its_wall_is_crossed_the_other_way() {
+        needs_names!();
+        // Two floors east and west of a gap, a lock 0.2 m off the west
+        // one's edge facing north: north and south of it lie on one face.
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
+        let lock = turned(
+            actor::OBJ_DOOR_CHAIN_LOCK_A_01,
+            Some(7),
+            [2.2, 0.0, 1.0],
+            [0.0; 3],
+        );
+        let bare = Graph::build(&m, &[], step_up());
+        let mut plain = Graph::build(&m, &[], step_up());
+        plain.door_arcs([&lock].into_iter(), false);
+        assert_eq!(links(&plain, 0), links(&bare, 0), "no arc by its facing");
+        let g = bare.with_doors(std::slice::from_ref(&lock));
+        assert!(links(&g, 0).contains(&(1, Via::Door(Some(7)))));
+        assert!(links(&g, 1).contains(&(0, Via::Door(Some(7)))));
     }
 
     #[test]
