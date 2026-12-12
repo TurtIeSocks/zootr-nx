@@ -8,12 +8,11 @@ import {
   SplitSquareHorizontal,
   Sword,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   commands,
   type Group,
   type PaletteView,
-  type Pick,
   type Picked,
 } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
@@ -161,20 +160,23 @@ function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
   /** Colors the pickers hold that haven't saved yet, by palette. */
   const [live, setLive] = useState<Record<string, Picked>>({});
   const store = useSaveDraft();
+  // The row's callbacks hold still, so a pick redraws its own row only.
+  const saves = useRef(store);
+  saves.current = store;
   const timers = useRef<Record<string, number>>({});
 
   // A saved draft (a loaded set, a reset) wins over a held color.
   // biome-ignore lint/correctness/useExhaustiveDependencies: clears whenever the saved draft changes
   useEffect(() => setLive({}), [colors]);
 
-  const pickLive = (id: string, picked: Picked) => {
+  const pickLive = useCallback((id: string, picked: Picked) => {
     setLive((l) => ({ ...l, [id]: picked }));
     window.clearTimeout(timers.current[id]);
     timers.current[id] = window.setTimeout(
-      () => void store(setPick(id, picked)),
+      () => void saves.current(setPick(id, picked)),
       SAVE_AFTER_MS,
     );
-  };
+  }, []);
 
   const shown = palettes.filter((p) => p.group === group);
   const current =
@@ -193,11 +195,10 @@ function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
           <PaletteRow
             key={p.id}
             palette={p}
-            pick={colors[p.id]}
             live={live[p.id]}
             selected={p.id === current?.id}
-            onSelect={() => setSelected(p.id)}
-            onLive={(picked) => pickLive(p.id, picked)}
+            onSelect={setSelected}
+            onLive={pickLive}
           />
         ))}
       </ul>
@@ -248,26 +249,26 @@ function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
 /** Props for {@link PaletteRow}. */
 interface PaletteRowProps {
   palette: PaletteView;
-  pick: Pick | undefined;
   /** The colors the pickers hold before they save. */
   live?: Picked;
   selected: boolean;
-  onSelect: () => void;
-  onLive: (picked: Picked) => void;
+  /** Both callbacks hold still: the row is memoized on them. */
+  onSelect: (id: string) => void;
+  onLive: (id: string, picked: Picked) => void;
 }
 
 /** One palette: its name, Vanilla, Random or a color, the picker, its
  * lock and reset. A palette with several slots can Split them, a picker
  * each. Hovering or focusing it shows it in the preview. */
-function PaletteRow({
+const PaletteRow = memo(function PaletteRow({
   palette,
-  pick,
   live,
   selected,
   onSelect,
   onLive,
 }: PaletteRowProps) {
   const store = useSaveDraft();
+  const pick = useDraft((s) => s.config.colors[palette.id]);
   const { busy, run } = useRequest();
   const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
   const mode = live ? "color" : modeOf(pick);
@@ -289,8 +290,8 @@ function PaletteRow({
   const slots = split ? [picked.hex, ...(picked.split ?? [])] : [picked.hex];
   return (
     <li
-      onMouseEnter={onSelect}
-      onFocusCapture={onSelect}
+      onMouseEnter={() => onSelect(palette.id)}
+      onFocusCapture={() => onSelect(palette.id)}
       className={cn(
         "flex flex-col gap-2 rounded-md px-3 py-2.5 transition-colors",
         selected && "bg-surface-hover",
@@ -339,7 +340,7 @@ function PaletteRow({
               hex={hex}
               name={split ? palette.names[i] : undefined}
               label={`${palette.label} ${split ? palette.names[i] : "color"}`}
-              onChange={(h) => onLive(withSlot(picked, i, h))}
+              onChange={(h) => onLive(palette.id, withSlot(picked, i, h))}
             />
           ))
         )}
@@ -377,7 +378,7 @@ function PaletteRow({
       )}
     </li>
   );
-}
+});
 
 /** Props for {@link Swatch}. */
 interface SwatchProps {

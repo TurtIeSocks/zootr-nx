@@ -77,9 +77,10 @@ function SourceNote() {
  * its AP contract isn't the seed's. Silent for a release whose notes name
  * none. */
 function ApCompatNote({ release }: { release: Release }) {
-  const installed = useSeeds((s) => s.history.installed);
-  if (!installed?.ap_slot || release.apCompat === null) return null;
-  if (installed.ap_compat === release.apCompat) return null;
+  const slot = useSeeds((s) => s.history.installed?.ap_slot);
+  const compat = useSeeds((s) => s.history.installed?.ap_compat);
+  if (!slot || release.apCompat === null) return null;
+  if (compat === release.apCompat) return null;
   return (
     <Callout tone="gold" icon={TriangleAlert} className="mx-4 mb-3">
       This update can't continue your Archipelago game. Finish it first, or keep

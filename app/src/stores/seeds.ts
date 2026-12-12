@@ -15,7 +15,7 @@ import {
   type View,
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
-import { blocked, noDump, unbuildable } from "@/lib/config";
+import { blocked, DUMP_GONE, NEED_DUMP, unbuildable } from "@/lib/config";
 import {
   NO_PANES,
   named,
@@ -422,7 +422,7 @@ export const stale = (build: Build | null | undefined) =>
 
 /** Why there's no game dump to read, or "" when there is one. */
 export function useNoDump(): string {
-  const status = useSeeds((s) => s.status);
-  const config = useConfig((s) => s.config);
-  return noDump(status, config);
+  const found = useSeeds((s) => s.status.game);
+  const named = useConfig((s) => !!s.config.game);
+  return found ? "" : named ? DUMP_GONE : NEED_DUMP;
 }

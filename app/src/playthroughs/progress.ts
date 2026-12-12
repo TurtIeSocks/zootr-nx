@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { commands, type Progress, type RunRow } from "@/bindings";
+import { isPlaying } from "@/lib/runs";
 import { useChecks } from "@/stores/checks";
 import { useRoute } from "@/stores/route";
-import { usePlayingRun } from "@/stores/tracked";
+import { useSeeds } from "@/stores/seeds";
 
 /** How far a started run has got, from its save. */
 export interface RunProgress {
@@ -64,20 +65,23 @@ export function rereadProgress(row: RunRow) {
 export function useRunProgress(row: RunRow): RunProgress | undefined {
   const started = row.state === "started";
   const read = useRead((s) => s[row.run.id]?.progress);
-  const [id] = useChecks.usePath("id");
-  const [done] = useChecks.usePath("done");
-  const [total] = useChecks.usePath("total");
   const open = useRoute((s) => s.run);
-  const playing = usePlayingRun(row);
+  const playing = useSeeds((s) => isPlaying(row, s.status.targets));
+  const following = open === row.run.id || (open === null && playing);
+  // A row the tracker isn't following reads 0, so a found check redraws the
+  // followed row only, not every row of the list.
+  const seed = row.seed?.id;
+  const done = useChecks((s) =>
+    following && seed !== undefined && s.id === seed ? s.done : 0,
+  );
+  const total = useChecks((s) =>
+    following && seed !== undefined && s.id === seed ? s.total : 0,
+  );
   useEffect(() => {
     if (started) void readFor(row);
   }, [started, row]);
   if (!started) return undefined;
-  const following = open === row.run.id || (open === null && playing);
-  const live =
-    following && total > 0 && id !== null && id === row.seed?.id
-      ? { found: done, total }
-      : undefined;
+  const live = total > 0 ? { found: done, total } : undefined;
   if (!read) return live;
   return {
     found: read.found,

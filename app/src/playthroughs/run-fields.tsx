@@ -45,14 +45,14 @@ export function TargetField({
  * one shows the next default as its placeholder. */
 export function NameField({ draft, onChange }: RunFieldProps) {
   const id = useId();
-  const [rows] = useRuns.usePath("rows");
+  const fallback = useRuns((s) => nextName(s.rows));
   return (
     <Field id={id} label="Name">
       <Input
         id={id}
         clearable={false}
         autoFocus
-        placeholder={nextName(rows)}
+        placeholder={fallback}
         value={draft.name}
         onFocus={(e) => e.target.select()}
         onChange={(e) => onChange({ name: e.target.value })}

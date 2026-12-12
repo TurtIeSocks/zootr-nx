@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Tip } from "@/components/tip";
 import { Badge, ChangedDot } from "@/components/ui/badge";
 import { MAC } from "@/lib/platform";
-import { isChanged } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { useLogsDot } from "@/logs/attention";
 import { usePendingCount } from "@/save/tabs";
@@ -26,11 +25,13 @@ import { RunHeader } from "@/shell/run-header";
 import { LiveDot } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
-import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
-import { useRunRow } from "@/stores/runs";
-import { useGroupDrifted } from "@/stores/scope-drift";
+import {
+  useGroupChanged,
+  useGroupDrifted,
+  usePinCount,
+} from "@/stores/scope-drift";
 import { openSettings, pageKey, useHasDraft } from "@/stores/shell";
 
 /** Props for {@link NavItem}. */
@@ -212,9 +213,7 @@ function Groups() {
 function GroupItem({ name }: { name: string }) {
   const [run] = useRoute.usePath("run");
   const sinceSeed = useGroupDrifted(name);
-  const fromBase = useDraft((s) =>
-    s.schema.some((d) => d.group === name && isChanged(d, s.config.settings)),
-  );
+  const fromBase = useGroupChanged(name);
   const drifted = run === null ? fromBase : sinceSeed;
   return (
     <SectionItem section={name} label={name} icon={groupIcon(name)}>
@@ -229,7 +228,7 @@ function GroupItem({ name }: { name: string }) {
 
 /** How many checks the next seed pins, when it pins any. */
 function PlandoOn() {
-  const pins = useDraft((s) => Object.keys(s.config.place).length);
+  const pins = usePinCount();
   return (
     pins > 0 && (
       <Tip focusable tip={`${pins} pinned`}>
@@ -281,8 +280,6 @@ function BlockItems({ block }: { block: Block }) {
 
 /** The app's only navigation, running the window's full height. */
 export function Sidebar() {
-  const [run] = useRoute.usePath("run");
-  const row = useRunRow(run);
   const mode = useMode();
   return (
     <aside className="flex min-h-0 flex-col border-line border-r bg-sidebar">
@@ -300,7 +297,7 @@ export function Sidebar() {
         aria-label="Sidebar"
         className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3"
       >
-        {mode === "outside" ? null : <RunHeader row={row} />}
+        {mode === "outside" ? null : <RunHeader />}
         {SIDEBAR[mode].map((block) => (
           <BlockItems key={blockKey(block)} block={block} />
         ))}

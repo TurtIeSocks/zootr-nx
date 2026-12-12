@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { commands, type SharedBuild } from "@/bindings";
 import { isShareCode } from "@/lib/format";
 
@@ -41,8 +41,12 @@ export function useSeedRead(text: string): SeedRead {
       current = false;
     };
   }, [code]);
-  if (!trimmed) return { kind: "empty" };
-  if (code) return read?.code === code ? read.result : { kind: "reading" };
-  if (/^\d+$/.test(trimmed)) return { kind: "number", seed: trimmed };
-  return { kind: "bad", error: "A seed is a whole number or a share string" };
+  // Kept between renders, so a box that didn't change doesn't redraw what
+  // reads it.
+  return useMemo((): SeedRead => {
+    if (!trimmed) return { kind: "empty" };
+    if (code) return read?.code === code ? read.result : { kind: "reading" };
+    if (/^\d+$/.test(trimmed)) return { kind: "number", seed: trimmed };
+    return { kind: "bad", error: "A seed is a whole number or a share string" };
+  }, [trimmed, code, read]);
 }

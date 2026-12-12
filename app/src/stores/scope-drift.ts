@@ -1,9 +1,10 @@
+import { useMemo } from "react";
 import type { RunRow, SettingDef, Summary } from "@/bindings";
 import type { FullConfig, Settings } from "@/lib/config";
 import { PANE_OF, type PaneChange, paneChanges } from "@/lib/drift";
 import { count } from "@/lib/format";
 import { runOf, useScope } from "@/lib/scope";
-import { type Change, settingsChanges } from "@/lib/settings";
+import { type Change, isChanged, settingsChanges } from "@/lib/settings";
 import { useDraft } from "@/stores/draft";
 import { useRunRow } from "@/stores/runs";
 
@@ -134,3 +135,32 @@ export function paneWords(panes: PaneChange[]) {
     .filter(Boolean)
     .join(" and ");
 }
+
+/** How many checks the scope's draft pins: counted once per place map,
+ * not on every draft write. */
+export function usePinCount(): number {
+  const place = useDraft((s) => s.config.place);
+  return useMemo(() => Object.keys(place).length, [place]);
+}
+
+/** The groups that hold a setting off its default, as `settings` stood
+ * against `schema`, found once per settings map for every group's reader. */
+const changedGroups = new WeakMap<
+  Settings,
+  { schema: SettingDef[]; groups: Set<string> }
+>();
+
+function groupsChanged(schema: SettingDef[], settings: Settings) {
+  const kept = changedGroups.get(settings);
+  if (kept && kept.schema === schema) return kept.groups;
+  const groups = new Set(
+    schema.filter((d) => isChanged(d, settings)).map((d) => d.group),
+  );
+  changedGroups.set(settings, { schema, groups });
+  return groups;
+}
+
+/** Whether group `name` holds a setting off its default in the scope's
+ * draft: from the base game, whatever the seed. */
+export const useGroupChanged = (name: string) =>
+  useDraft((s) => groupsChanged(s.schema, s.config.settings).has(name));

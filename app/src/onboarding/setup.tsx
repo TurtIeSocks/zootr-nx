@@ -50,7 +50,7 @@ function StepBar({ step }: { step: SetupStep }) {
 export function Setup() {
   const [game] = useConfig.usePath("config.game");
   const [assets] = useConfig.usePath("config.game_assets");
-  const [targets] = useConfig.usePath("config.targets");
+  const hasTargets = useConfig((s) => s.config.targets.length > 0);
   const noDump = useNoDump();
   const ready = game !== null && !noDump;
   const [step, setStep] = useState(() => useSetup.getState().step);
@@ -58,14 +58,10 @@ export function Setup() {
   const [icons, setIcons] = useState(() => (game ? assets : true));
   const [where, setWhere] = useState(START);
   const [run, setRun] = useState<RunDraft>({ target: "", name: "", note: "" });
-  const hadTargets = useRef(targets.length > 0).current;
+  const hadTargets = useRef(hasTargets).current;
   const save = useRequestState({ inline: true });
 
-  const done = [
-    ready,
-    targets.length > 0 && whereDone(where, hadTargets),
-    false,
-  ][step];
+  const done = [ready, hasTargets && whereDone(where, hadTargets), false][step];
   const why = [
     "Choose your game dump first",
     "Add a target and check it, or skip its check",
