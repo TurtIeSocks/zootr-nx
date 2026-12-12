@@ -66,7 +66,7 @@ enum Command {
         /// The vision model `look` asks. Without a key file the server has
         /// none, and `look` refuses.
         #[command(flatten)]
-        vision: VisionArgs,
+        vision: Box<VisionArgs>,
     },
     /// Serve the play tools for a lead's whole session: each start is
     /// checked, then played by a fresh `serve` of its build, both through
@@ -118,7 +118,7 @@ fn main() -> Result<()> {
                 mirror,
                 build: built.into(),
             };
-            served(starts, session, on, files, looker(vision)?)
+            served(starts, session, on, files, looker(*vision)?)
         }
         Command::Relay { starts, wrapper } => relayed(starts, wrapper),
         Command::Check {
