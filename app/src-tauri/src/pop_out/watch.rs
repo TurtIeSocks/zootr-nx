@@ -236,6 +236,9 @@ impl Inner {
 #[derive(Default)]
 struct Seen {
     pids: Vec<i32>,
+    /// The harness started the game, for an agent's run: the overlays
+    /// treat it as no game, so they stay down and take nothing from it.
+    harness: bool,
     told: Option<Option<Frame>>,
     toggle: Toggle,
     /// The game's window a tick ago, and as last kept in `ui.json`: a frame
@@ -283,7 +286,7 @@ fn watch(app: &AppHandle) {
             )
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
-        if minimap != hides_minimap() || (minimap && tick % PIDS_EVERY == 0) {
+        if !seen.harness && (minimap != hides_minimap() || (minimap && tick % PIDS_EVERY == 0)) {
             hide_minimap(minimap);
         }
         if docked.is_empty() && overlays.is_empty() {
@@ -301,8 +304,12 @@ fn watch(app: &AppHandle) {
             seen.pids = target_app()
                 .and_then(|app| game_window::pids(&app).ok())
                 .unwrap_or_default();
+            seen.harness = game_window::harnessed(&seen.pids);
         }
-        let screen = game_window::on_screen(&seen.pids).ok().flatten();
+        let screen = match seen.harness {
+            true => None,
+            false => game_window::on_screen(&seen.pids).ok().flatten(),
+        };
         let frame = screen.as_ref().map(|s| s.game.frame);
         seen.above = screen.map(|s| s.above).unwrap_or_default();
         // Read off the lock: it waits on the main thread, which may be

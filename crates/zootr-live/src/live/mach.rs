@@ -21,6 +21,21 @@ mod imp {
             .collect())
     }
 
+    /// Whether any of `pids` was started with `line` (`NAME=VALUE`) in its
+    /// environment, as `ps` shows it for a process of this user.
+    pub fn started_with(pids: &[i32], line: &str) -> Result<bool> {
+        if pids.is_empty() {
+            return Ok(false);
+        }
+        let list: Vec<_> = pids.iter().map(i32::to_string).collect();
+        let out = (Command::new("ps"))
+            .args(["eww", "-o", "command=", "-p", &list.join(",")])
+            .output()?;
+        Ok(String::from_utf8_lossy(&out.stdout)
+            .split_whitespace()
+            .any(|word| word == line))
+    }
+
     type Port = u32;
     const BASIC_INFO_64: i32 = 9;
 
@@ -106,6 +121,10 @@ mod imp {
         Err(crate::live::Unsupported.into())
     }
 
+    pub fn started_with(_: &[i32], _: &str) -> Result<bool> {
+        Ok(false)
+    }
+
     pub fn task(_: i32) -> Option<u32> {
         None
     }
@@ -131,4 +150,60 @@ pub fn code(task: u32) -> Vec<(u64, usize)> {
         .filter(|&(_, _, prot)| prot & 5 == 5)
         .map(|(at, size, _)| (at, size))
         .collect()
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use std::process::{Child, Command};
+
+    use super::*;
+
+    /// Not a test: what the test below starts, a process of this binary
+    /// (macOS shows no environment for its own binaries, like `sleep`).
+    #[test]
+    #[ignore = "started by a_process_started_with_an_env_line_says_so"]
+    fn fake_process_sleeps() {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+    }
+
+    fn spawned(mark: bool) -> Child {
+        let mut cmd = Command::new(std::env::current_exe().unwrap());
+        cmd.args([
+            "--ignored",
+            "--exact",
+            "live::mach::tests::fake_process_sleeps",
+        ]);
+        if mark {
+            cmd.env("ZOOTR_FAKE_MARK", "1");
+        }
+        (cmd.stdout(std::process::Stdio::null()).spawn()).unwrap()
+    }
+
+    #[test]
+    fn a_process_started_with_an_env_line_says_so() {
+        let (mut marked, mut bare) = (spawned(true), spawned(false));
+        let ids = |c: &Child| vec![c.id() as i32];
+        // A child read before its exec still shows this process's env.
+        let seen = |c: &Child| {
+            (0..40).any(|_| {
+                let found = started_with(&ids(c), "ZOOTR_FAKE_MARK=1").unwrap_or(false);
+                found || {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    false
+                }
+            })
+        };
+        let found = (
+            Ok::<_, anyhow::Error>(seen(&marked)),
+            started_with(&ids(&bare), "ZOOTR_FAKE_MARK=1"),
+            started_with(&[], "ZOOTR_FAKE_MARK=1"),
+        );
+        for kid in [&mut marked, &mut bare] {
+            kid.kill().unwrap();
+            kid.wait().unwrap();
+        }
+        assert!(found.0.unwrap(), "the marked process");
+        assert!(!found.1.unwrap(), "the bare process");
+        assert!(!found.2.unwrap(), "no process");
+    }
 }

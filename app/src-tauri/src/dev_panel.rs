@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use serde::Serialize;
@@ -47,10 +48,35 @@ impl Places {
 /// of `main` on the Mac, and dropped the values' kept places.
 static ATTACHED: Mutex<Option<(Target, Arc<Dev>)>> = Mutex::new(None);
 
+/// How long a read of whether the harness started the game holds: `ps`
+/// is slow beside a memory read, and the watch asks ten times a second.
+const HARNESS_EVERY: Duration = Duration::from_secs(2);
+static HARNESS_SEEN: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+
+/// Whether `target`'s game was started by the harness, for an agent's run.
+fn harnessed(target: &Target) -> bool {
+    let mut seen = HARNESS_SEEN.lock().unwrap();
+    if let Some((at, was)) = *seen
+        && at.elapsed() < HARNESS_EVERY
+    {
+        return was;
+    }
+    let pids = zootr_live::game_window::pids(&target.app).unwrap_or_default();
+    let now = zootr_live::game_window::harnessed(&pids);
+    *seen = Some((Instant::now(), now));
+    now
+}
+
 /// The running game, through the picked target: the one attached before
-/// while it still answers a read, or a new attach.
+/// while it still answers a read, or a new attach. Refused for a game the
+/// harness started: an agent's run holds it, and the app's writes (a taken
+/// button, a switch, a request) would play against it.
 pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
     let target = Config::load()?.target()?;
+    anyhow::ensure!(
+        !harnessed(&target),
+        "an agent's run holds the game, so the app leaves it alone"
+    );
     let mut kept = ATTACHED.lock().unwrap();
     if let Some((was, dev)) = kept.as_ref()
         && *was == target

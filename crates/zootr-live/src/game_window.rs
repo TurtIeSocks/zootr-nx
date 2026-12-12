@@ -36,6 +36,13 @@ pub fn pids(app: &Path) -> Result<Vec<i32>> {
     crate::live::pids(app)
 }
 
+/// Whether the game of `pids` was started by the harness, for an agent's
+/// run: the app leaves such a game alone.
+pub fn harnessed(pids: &[i32]) -> bool {
+    let (name, value) = crate::config::HARNESS;
+    crate::live::started_with(pids, &format!("{name}={value}")).unwrap_or(false)
+}
+
 /// The running game's main window started from `app`, or None while the
 /// game isn't running or has no window yet.
 pub fn frame(app: &Path) -> Result<Option<Frame>> {
