@@ -61,11 +61,7 @@ export function Setup() {
   const hadTargets = useRef(hasTargets).current;
   const save = useRequestState({ inline: true });
 
-  const done = [
-    ready,
-    hasTargets && whereDone(where, hadTargets),
-    false,
-  ][step];
+  const done = [ready, hasTargets && whereDone(where, hadTargets), false][step];
   const why = [
     "Choose your game dump first",
     "Add a target and check it, or skip its check",
