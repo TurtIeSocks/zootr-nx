@@ -352,10 +352,7 @@ pub fn place_word(node: &str) -> Option<&'static str> {
 /// kept. The item behind a beat is `BEAT` and the boss's name, and behind
 /// an event `EVENT` and the event's.
 pub fn id(word: &str) -> Result<String> {
-    let (base, count) = match word.split_once('*') {
-        Some((base, n)) => (base, format!("*{n}")),
-        None => (word, String::new()),
-    };
+    let (base, count) = counted(word);
     let id = match base.split_once(':') {
         Some(("item", w)) => find(ITEMS, w).map(|n| n.get().to_owned()),
         Some(("beat", w)) => find(BEATS, w).map(|n| format!("{BEAT}{}", n.get())),
@@ -365,6 +362,29 @@ pub fn id(word: &str) -> Result<String> {
     match id {
         Some(id) => Ok(format!("{id}{count}")),
         None => bail!("unknown word `{word}`"),
+    }
+}
+
+/// The word a rule file writes for `id`, [`id`] backwards:
+/// `item:silver-scale*2` for the Silver Scale's id counted twice. Any
+/// other word is its own.
+pub fn spelled(id: &str) -> String {
+    let (base, count) = counted(id);
+    let item = ITEMS.iter().find(|(_, n)| n.get() == base);
+    match item
+        .map(|(w, _)| format!("item:{w}"))
+        .or_else(|| word_of(base))
+    {
+        Some(word) => format!("{word}{count}"),
+        None => id.to_owned(),
+    }
+}
+
+/// A word without its `*n` count, and that count as written.
+fn counted(word: &str) -> (&str, String) {
+    match word.split_once('*') {
+        Some((base, n)) => (base, format!("*{n}")),
+        None => (word, String::new()),
     }
 }
 
@@ -447,6 +467,17 @@ mod tests {
         for w in &words {
             assert_eq!(word_of(&id(w).unwrap()).as_deref(), Some(w.as_str()));
         }
+    }
+
+    #[test]
+    fn every_word_spells_back_from_its_id() {
+        let words = (every_table().into_iter())
+            .filter(|(kind, _)| *kind != "place")
+            .flat_map(|(kind, table)| table.iter().map(move |(w, _)| format!("{kind}:{w}")));
+        for w in words.chain(["item:silver-scale*2".to_owned()]) {
+            assert_eq!(spelled(&id(&w).unwrap()), w);
+        }
+        assert_eq!(spelled("hookshot"), "hookshot");
     }
 
     /// Each [`done`] row's save value is in the game's data: a saved Bool,

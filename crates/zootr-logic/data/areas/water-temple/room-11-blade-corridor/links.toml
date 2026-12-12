@@ -4,7 +4,7 @@
 # off the lobby's north ledge at the highest water.
 [[link]]
 to = 23
-needs = "small-key and longshot and iron-boots and water:high"
+needs = "longshot and iron-boots and water:high"
 via = "jump"
 why = "the way to Morpha's door: at the highest water, the Longshot reaches the target over the north doorway, and the Iron Boots hold Link on the slope against the water rushing down it"
 guess = true

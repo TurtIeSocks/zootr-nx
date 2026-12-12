@@ -1,0 +1,127 @@
+# Each part's small keys in the worst order Link could spend them,
+# from `zootr logic keys --write`. A part asking none isn't listed.
+
+[[part]]
+part = "bongo-bongo-room"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "8"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "9"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "9b"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "9c"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "9d"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "10"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "11"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"
+
+[[part]]
+part = "12"
+needs = "keys:shadow-temple:2"
+why = "the door from 8 to 9 first, then out of reach"
+
+[[part]]
+part = "13"
+needs = "keys:shadow-temple:2"
+why = "the door from 8 to 9 first, then out of reach"
+
+[[part]]
+part = "14"
+needs = "keys:shadow-temple:3"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+
+[[part]]
+part = "14b"
+needs = "keys:shadow-temple:2"
+why = "the door from 8 to 9 first, then out of reach"
+
+[[part]]
+part = "15"
+needs = "keys:shadow-temple:3"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+
+[[part]]
+part = "16"
+needs = "keys:shadow-temple:3"
+why = "the door from 8 to 9, the door from 9c to 12 first, then out of reach"
+
+[[part]]
+part = "16b"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "17"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "17b"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "18"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "19"
+needs = "keys:shadow-temple:5"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b, the door from 16 to 14 first, then out of reach"
+
+[[part]]
+part = "20"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "21"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "22"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "23"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "24"
+needs = "keys:shadow-temple:4"
+why = "the door from 8 to 9, the door from 9c to 12, the door from 14 to 14b first, then out of reach"
+
+[[part]]
+part = "31"
+needs = "keys:shadow-temple:1"
+why = "no order spends a key before it's out of reach"

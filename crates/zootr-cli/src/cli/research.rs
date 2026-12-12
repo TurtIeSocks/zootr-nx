@@ -405,8 +405,15 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             place,
             held_out,
             maintainer_verified,
+            keys,
         } => {
             let book = crate::rules::Book::load()?;
+            if keys {
+                let mut rows = logic::benchmark::keys::rows(romfs, &book)?;
+                rows.retain(|d, _| place.as_deref().is_none_or(|p| p == d));
+                print!("{}", logic::benchmark::keys::report(&rows));
+                return Ok(());
+            }
             let ctx = logic::benchmark::ctx(romfs)?;
             let mut rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
             if maintainer_verified {
@@ -418,6 +425,37 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                     logic::benchmark::held_out::rows(romfs, &dir, &book, &ctx, place.as_deref())?;
                 println!("\nHeld out ({}), apart from the baseline:", dir.display());
                 print!("{}", logic::benchmark::report(&held));
+            }
+        }
+        LogicCommand::Keys { sim: Some(id), .. } => {
+            let history = crate::history::History::load()?;
+            let entry = history.get(id)?;
+            let report = history.report(id)?;
+            let stuck = crate::generate::spend_sim(romfs, &entry.settings, &entry.extras, &report)?;
+            match stuck {
+                Some(why) => println!("#{id} fails the spend sim: {why}"),
+                None => println!(
+                    "#{id} passes the spend sim: Link beats Ganondorf whatever keys he wastes"
+                ),
+            }
+        }
+        LogicCommand::Keys { dungeon, write, .. } => {
+            let book = crate::rules::Book::load()?;
+            let files = write
+                .then(|| logic::worst::files(romfs, &book))
+                .transpose()?;
+            for (path, text) in files.into_iter().flatten() {
+                let path = std::path::Path::new(crate::rules::LOGIC_DIR).join(path);
+                std::fs::write(&path, text)?;
+                println!("{}", path.display());
+            }
+            let shown = (!write).then(|| logic::worst::every(romfs, &book, dungeon.as_deref()));
+            for (_, rules) in shown.transpose()?.into_iter().flatten() {
+                for r in rules {
+                    let Some(needs) = r.needs else { continue };
+                    let why = r.why.map(|w| format!("\n    {w}")).unwrap_or_default();
+                    println!("{} {:?}: {needs}{why}", r.part, r.place.1);
+                }
             }
         }
         LogicCommand::Sample { .. } => {

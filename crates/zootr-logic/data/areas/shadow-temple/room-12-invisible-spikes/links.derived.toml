@@ -7,26 +7,14 @@ via = "walk"
 why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
 
 [[link]]
-to = 14
+to = "14b"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
 to = "9c"
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-
-[[link]]
-to = "9c"
-needs = "small-key"
+needs = "lock:4557136689105715861"
 via = "door"
-why = "door 3785621893886752067, 12153709326086969096; Door Chain Lock A 01 4557136689105715861: small-key; Door Chain Lock A 01 7096657485762074319: small-key"
+why = "door 3785621893886752067, 4557136689105715861, 12153709326086969096; Door Chain Lock A 01 4557136689105715861: lock:4557136689105715861; Door Chain Lock A 01 7096657485762074319: lock:4557136689105715861"
 guess = true
-
-[[link]]
-to = "9c"
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 to 1.7 m: within a running jump (2.7 m)"

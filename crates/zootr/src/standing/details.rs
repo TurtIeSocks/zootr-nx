@@ -271,6 +271,7 @@ mod tests {
             item: "#0d00d00d".into(),
             gives: Gives::Flag,
             need,
+            words: None,
         };
         let places = [
             place("FakeKeep"),

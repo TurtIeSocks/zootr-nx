@@ -1,0 +1,72 @@
+# Settled by game data and the maintainer.
+
+# The east inner room (room 4, the keese pit) has no navmesh floor of its
+# own: its anchor stands over the pit, so derive numbered the scraps of
+# floor under its invisible path with the hall, and the room's locked
+# door gated nothing. Its landing inside the door is part k; the path
+# round its edge, joined over the Glass of Truth, is part l.
+[[part]]
+key = "k"
+at = "11.2,100.0,-23.8"
+why = "the east inner room's landing inside its locked door"
+evidence = [
+    "the maintainer, 2026-12-12: each inner room's locked door leads to its 1 or 2 checks, and no other way in",
+    "game data: the lock (Door Chain Lock A 01 3319209815529016108) at 11.3, 100.0, -22.5, the room's anchor at 8.3, 100.0, -27.8; logic explain: walk floor 134 (faces 134, 144, 159, 686) is the door's far side",
+]
+
+[[part]]
+key = "l"
+at = "11.9,100.0,-27.1"
+why = "the east inner room's invisible path, east side"
+evidence = [
+    "raw/ign/bottom-of-the-well.md:182: past the northeast locked door, a pit room where the Lens of Truth reveals a path round the outer edge to a Gold Skulltula",
+    "logic explain: walk floor 700 joins the landing (134) and the back (755) only through Well Glass Truth A 13 12462351281058982672",
+]
+
+[[part]]
+key = "l"
+at = "7.3,99.99,-31.3"
+why = "the east inner room's invisible path, back side"
+evidence = [
+    "logic explain: walk floor 755 joins the east side (700) and the west side (199, 753) only through Well Glass Truth A 13 12462351281058982672",
+]
+
+[[part]]
+key = "l"
+at = "4.4,99.99,-31.6"
+why = "the east inner room's invisible path, west side, under its Gold Skulltula"
+evidence = [
+    "game data: the Gold Skulltula (2.6, 103.8, -30.5) hangs on the room's west wall over this floor (walk floor 187: faces 187, 199, 753)",
+]
+
+# The east inner room's front and back walls: derive swam under the one
+# and climbed over the other, round its locked door.
+[[wall]]
+from = "3.6,99.0,-22.6"
+to = "10.2,99.0,-22.6"
+tall = 4.0
+why = "the east inner room's front wall, west of its locked door"
+evidence = [
+    "the maintainer, 2026-12-12: each inner room's locked door leads to its 1 or 2 checks, and no other way in",
+    "logic explain: derive swims over Well Water Plane A 02 4655344047118288161 from the landing (face 159 at 8.3, 100.0, -24.3) to the hall past the wall (3677 at 5.1, 100.0, -21.9)",
+]
+
+[[wall]]
+from = "3.4,96.0,-32.5"
+to = "13.9,96.0,-32.5"
+tall = 8.0
+why = "the east inner room's back wall"
+evidence = [
+    "the maintainer, 2026-12-12: each inner room's locked door leads to its 1 or 2 checks, and no other way in",
+    "game data: pillars stand in it at 3.1, 7.3 and 13.7 (z -32.8); logic explain: derive climbs Air Wall Climb Player 677397224290123459 (8.8, 97.3, -35.2) behind it into the path's back (face 755 at 7.3, 100.0, -31.3)",
+]
+
+[[wall]]
+from = "2.0,99.0,-32.5"
+to = "2.0,99.0,-29.0"
+tall = 6.0
+why = "the east inner room's west wall, where its Gold Skulltula hangs: derive hit it from the hall's middle past the wall"
+evidence = [
+    "game data: the Gold Skulltula (Enemy Skulltula Gold 12165938013608963606) at 2.6, 103.8, -30.5 hangs before its web (2.3, 103.8, -30.6), on the wall's east face; logic explain: the hall's middle ends at x 1.4 there (faces 3712 to 3716), the room's path starts at x 3.5 (187)",
+    "raw/ign/bottom-of-the-well.md:182: the Lens reveals a path round the room's outer edge, leading to the Gold Skulltula",
+]

@@ -5,7 +5,6 @@
 use anyhow::{Result, ensure};
 
 use super::{Scan, World, eras_of};
-use crate::keys;
 use crate::known::{Name, map};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
@@ -19,17 +18,19 @@ pub(super) fn exits(
     book: &Book,
     ctx: &Ctx,
     scan: &Scan,
+    rooms: &super::rooms::RoomPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<Vec<(usize, Need)>> {
     let mut goal = Vec::new();
     for rule in book.exits.iter().filter(|r| r.to == GOAL) {
-        let mut need = book.need(&rule.expr, ctx)?;
-        // The tower's boss key door, as on the exit's own edge.
-        if let Some(keys) = keys::boss_door_need(&rule.to, ctx) {
-            need = Need::All(vec![need, keys]);
-        }
+        let need = book.need(&rule.expr, ctx)?;
         for era in eras_of(&scan.places, &rule.from) {
-            goal.push((at(&rule.from, era)?, need.clone()));
+            // The tower's boss key door, as on the exit's own edge.
+            let need = match super::worst::boss_door_need(book, rooms, &rule.to, era, ctx)? {
+                Some(keys) => Need::All(vec![need.clone(), keys]),
+                None => need.clone(),
+            };
+            goal.push((at(&rule.from, era)?, need));
         }
     }
     ensure!(!goal.is_empty(), "no exit into {GOAL}");
@@ -44,7 +45,11 @@ impl World {
 
     /// Whether Link reaches Ganondorf with `have`.
     pub fn beaten(&self, have: &Have) -> bool {
-        let seen = self.seen(have);
+        self.beaten_at(&self.seen(have), have)
+    }
+
+    /// Whether Link reaches Ganondorf with `have` from the places `seen`.
+    pub fn beaten_at(&self, seen: &[bool], have: &Have) -> bool {
         let era = |p: usize| self.places[p].1;
         self.goal
             .iter()
@@ -56,8 +61,8 @@ impl World {
 mod tests {
     use super::super::tests::{adult_edges, world};
     use super::*;
-    use crate::checks;
     use crate::known::flag;
+    use crate::{checks, keys};
 
     /// What the tower's climb asks past the trials, the collapse's
     /// Longshot and bombs included.
@@ -235,7 +240,8 @@ mod tests {
         let (boss, ring) = (crate::key_tints::boss(n), crate::key_tints::ring(n));
         assert!(beaten(&[boss.clone(), ring.clone()]));
         assert!(!beaten(&[ring]), "the tower's boss key door");
-        // The castle's one small key, for the Light trial's door.
-        assert!(!beaten(&[boss]), "the Light trial's small key door");
+        // The castle's one small key opens the Light Trial's door, which
+        // the tower doesn't wait on once the trials are done.
+        assert!(beaten(&[boss]), "the tower asks no small key");
     }
 }

@@ -37,6 +37,8 @@ pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;
 pub mod sets;
+pub mod spend;
+pub mod worst;
 use scan::{Scan, eras_of, places_of};
 mod start;
 pub use start::{Reach, Returns, Starts, start_of};
@@ -98,6 +100,9 @@ pub struct Source {
     pub item: String,
     pub gives: Gives,
     pub need: Need,
+    /// The rule as its file writes it, when `need` is that rule alone,
+    /// as [`Edge::words`].
+    pub words: Option<Expr>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -233,7 +238,7 @@ impl World {
             .filter(|v| v.target != v.door)
             .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))
             .collect();
-        let goal = goal::exits(book, ctx, scan, &at)?;
+        let goal = goal::exits(book, ctx, scan, &b.rooms, &at)?;
         let start = ctx.spawns.of(ctx.age);
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
         let starts = b.starts(returns);
@@ -451,6 +456,7 @@ impl Build<'_> {
                 None => s.place.clone(),
             };
             let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
+            let keys = crate::carpenters::logic::source_need(book, ctx, &s.item)?;
             let places = (self.pinned(&s.place, age).into_iter())
                 .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
@@ -459,10 +465,11 @@ impl Build<'_> {
                 places,
                 item: s.item.clone(),
                 gives: if s.flag { Gives::Flag } else { Gives::Item },
-                need: match crate::carpenters::logic::source_need(book, ctx, &s.item)? {
-                    Some(keys) => Need::All(vec![book.need(&s.expr, ctx)?, keys]),
+                need: match &keys {
+                    Some(keys) => Need::All(vec![book.need(&s.expr, ctx)?, keys.clone()]),
                     None => book.need(&s.expr, ctx)?,
                 },
+                words: keys.is_none().then(|| s.expr.clone()),
             });
         }
         Ok(sources)
@@ -523,6 +530,7 @@ impl Build<'_> {
                         item: item.clone(),
                         gives: Gives::Flag,
                         need,
+                        words: Some(expr.clone()),
                     });
                 }
             }

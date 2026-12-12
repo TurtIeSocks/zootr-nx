@@ -717,6 +717,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xcce4960d
+name = "Door Chain Lock A 02"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xfa900776
 name = "Door Hinge A 01"
 needs = "always"
@@ -1734,6 +1741,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0x7659c06d
 name = "Hrl City Shop Door A 01"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xd89f55fe
+name = "Hrl City Shop Door Chain Lock A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"

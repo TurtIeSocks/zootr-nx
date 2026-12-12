@@ -437,12 +437,13 @@ pub(super) fn seeds(
     let book = crate::rules::Book::load()?;
     let ctx = crate::rules::Ctx::new(&new_game);
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let sim = crate::logic::spend::Sim::new(&world, &book, &ctx)?;
     let fixed = crate::shuffle::Fixed::new();
     let run = crate::progress::Run::silent();
     let (mut beaten, mut last) = (0, None);
     for seed in 1..=seeds {
         let deal = crate::shuffle::deal(&checks, &fixed, &new_game)?;
-        match crate::fill::fill(&world, &checks, deal, seed, &new_game, &run) {
+        match crate::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
             Ok(_) => beaten += 1,
             Err(e) => last = Some(format!("seed {seed}: {e:#}")),
         }

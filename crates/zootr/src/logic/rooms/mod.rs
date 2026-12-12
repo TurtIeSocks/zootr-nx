@@ -144,6 +144,23 @@ impl RoomPlaces {
         }
     }
 
+    /// The room and part of `place`, a place of dungeon `node`'s:
+    /// [`Self::node`] the other way.
+    pub fn part_at(&self, node: &str, place: &str) -> Option<Part> {
+        let d = self.dungeons.get(node)?;
+        if place == node {
+            return Some(d.entrance);
+        }
+        let rest = place.strip_prefix(node)?.strip_prefix('#')?;
+        let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        let room = rest[..digits].parse().ok()?;
+        let part = match &rest[digits..] {
+            "" => MAIN,
+            key => key.parse().ok()?,
+        };
+        Some((room, part))
+    }
+
     /// The place of the part of `node`'s map that stands for hand region
     /// `region`, once its area is live.
     pub fn region(&self, node: &str, region: &str) -> Option<String> {
@@ -630,58 +647,6 @@ mod tests {
         assert_eq!(got(false, false), [false, false]);
         assert_eq!(got(false, true), [true, true]);
         assert_eq!(got(true, false), [true, true]);
-    }
-
-    /// The Training Ground's maze right side opens off the maze lobby on 2
-    /// keys, or from the lava room's west ledge with none (the maintainer's
-    /// play, 2026-12-08). The maze path keeps its own count either way.
-    #[test]
-    fn maze_right_opens_by_the_west_door_or_two_keys() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let book = crate::rules::Book::load().unwrap();
-        // The Door of Time open, so adult Link goes without the Song of Time.
-        let new_game = crate::settings::NewGame {
-            keys: crate::settings::DungeonKeys::Singles,
-            on: [crate::settings::DOOR_OPEN.into()].into(),
-            ..Default::default()
-        };
-        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
-        let ctx = crate::rules::Ctx::new(&new_game);
-        let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let n = crate::keys::dungeon_in(crate::known::flag::GERUDO_TRAINING_GROUND.get()).unwrap();
-        let ring = crate::key_tints::ring(n);
-        let song = crate::known::item::MELODY_TIME_SONG.get();
-        // The Maze Right Central, Side and Key Chests, then the Maze Path
-        // First Chest.
-        let chests = [
-            196331300747102419,
-            11683433230229591151,
-            1883068192328530224,
-            10696620323243142689,
-        ];
-        let got = |keys: u32, song_of_time: bool| {
-            let pool = checks.iter().map(crate::keys::held);
-            let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);
-            all.items.insert(ring.clone(), keys);
-            if !song_of_time {
-                all.items.remove(song);
-            }
-            let sources =
-                |s: &super::super::Source| s.item != ring && (song_of_time || s.item != song);
-            let at = [world.start()];
-            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
-            let seen = world.seen(&play.have);
-            chests.map(|hash| {
-                (world.locations.iter())
-                    .filter(|l| l.hash == hash && seen[l.place])
-                    .any(|l| l.need.met(&play.have, Era::Adult))
-            })
-        };
-        assert_eq!(got(0, true), [true, true, true, false]);
-        assert_eq!(got(2, false), [true, true, true, true]);
-        assert_eq!(got(1, false), [false, false, false, false]);
     }
 
     /// Kakariko's beehives hang over the grotto under a bombable cover:

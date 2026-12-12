@@ -78,6 +78,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
 pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     let mut expr = parse(needs)?;
     vocab::words(&mut expr)?;
+    super::locks::shaped(&expr)?;
     Ok(expr)
 }
 
@@ -211,6 +212,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     super::named::check_named(&rooms, named)?;
     super::named::check_beans(&rooms)?;
     super::named::check_water(&rooms, &tree.places)?;
+    super::locks::check(&rooms)?;
     super::pins::check(&rooms)?;
     check_parts(&rooms)?;
     for (file, _) in rooms.values() {

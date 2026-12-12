@@ -186,6 +186,7 @@ pub(super) fn label(
                 room: *rooms.get(&p.hash?)?,
                 counter: p.name.contains(ENEMY_COUNTER),
                 wall: p.name == actor::AIR_WALL_ENEMY.get(),
+                facing: facing(p.pose.rotate),
             })
         })
         .collect();
@@ -302,6 +303,15 @@ struct Seed {
     counter: bool,
     /// Whether it's an air wall a fight puts up across a door.
     wall: bool,
+    /// The way it faces, flat: a door leaf's, across its doorway.
+    facing: [f32; 2],
+}
+
+/// The way a placement turned by `rotate` faces, flat: its own +z. A turn
+/// of half a circle on x and z flips its yaw, as many door leaves stand.
+fn facing(rotate: [f32; 3]) -> [f32; 2] {
+    let turn = crate::heights::euler(rotate);
+    [turn[0][2], turn[2][2]]
 }
 
 /// Whether two placements of different rooms are one door's leaves: side
@@ -317,8 +327,12 @@ fn leaves(a: &Seed, b: &Seed) -> bool {
 /// `seeds` with each one on a doorway moved to its own side. Placements of
 /// two rooms side by side are a door's leaves (a Deku shutter's carry the
 /// room on each side), so each moves [`DOORWAY_OUT`] further along the line
-/// from the other rooms' leaves to it. Side by side, not on one face: the
-/// collision floors' small faces put a doorway's leaves on several.
+/// from the other rooms' leaves to it, across the doorway the way it faces:
+/// a leaf at its doorway's edge stands beside the other side's, and straight
+/// away would slide it along the doorway, past its frame. An enemy counter
+/// or air wall faces no doorway, so moves straight away. Side by side, not
+/// on one face: the collision floors' small faces put a doorway's leaves on
+/// several.
 fn doorway_seeds(seeds: &[Seed]) -> Vec<([f32; 3], u32)> {
     (seeds.iter())
         .map(|s| {
@@ -334,6 +348,14 @@ fn doorway_seeds(seeds: &[Seed]) -> Vec<([f32; 3], u32)> {
             let mid: [f32; 3] =
                 std::array::from_fn(|k| others.iter().map(|o| o[k]).sum::<f32>() / n);
             let away = [at[0] - mid[0], 0.0, at[2] - mid[2]];
+            let away = match s.counter || s.wall {
+                true => away,
+                false => {
+                    let [x, z] = s.facing;
+                    let across = away[0] * x + away[2] * z;
+                    [x * across, 0.0, z * across]
+                }
+            };
             let len = dist(away, [0.0; 3]).max(f32::EPSILON);
             (
                 std::array::from_fn(|k| at[k] + away[k] / len * DOORWAY_OUT),
@@ -350,7 +372,7 @@ fn parts(near: &[Vec<usize>]) -> Vec<usize> {
 
 /// Each face's part: the faces `near` joins where `same` holds of both
 /// ends, numbered by their first face.
-fn parts_where(near: &[Vec<usize>], same: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+pub(super) fn parts_where(near: &[Vec<usize>], same: impl Fn(usize, usize) -> bool) -> Vec<usize> {
     let mut part = vec![usize::MAX; near.len()];
     for start in 0..near.len() {
         if part[start] != usize::MAX {
@@ -557,7 +579,44 @@ mod tests {
             room,
             counter,
             wall,
+            facing: [0.0, 1.0],
         }
+    }
+
+    /// The Fire Temple lobby's door leaf stands at its doorway's edge,
+    /// beside the lava room's lock rather than across from it: it moves out
+    /// across the doorway, the way it faces, never along it onto the lava
+    /// room's floor past the frame.
+    #[test]
+    fn a_leaf_at_its_doorways_edge_moves_out_across_it() {
+        let across = |at, room| Seed {
+            facing: [-1.0, 0.0],
+            ..seed(at, room, false, false)
+        };
+        let moved = doorway_seeds(&[across([0.6, 0.0, 0.0], 1), across([0.5, 0.0, 1.0], 0)]);
+        assert_eq!(
+            moved[1].0,
+            [-0.5, 0.0, 1.0],
+            "the door's leaf, to its room's side"
+        );
+        assert_eq!(moved[0].0, [1.6, 0.0, 0.0], "the lock, to its own");
+    }
+
+    /// The fire wall maze's leaves by room 24's door are turned half a
+    /// circle on x and z, so face a quarter turn off their yaw: across the
+    /// doorway, as room 24's own leaf there does.
+    #[test]
+    fn a_leaf_flipped_on_x_and_z_faces_by_its_whole_turn() {
+        use std::f32::consts::{FRAC_PI_4, PI};
+        let near =
+            |[x, z]: [f32; 2], [a, b]: [f32; 2]| (x - a).abs() < 1e-5 && (z - b).abs() < 1e-5;
+        let flipped = facing([PI, FRAC_PI_4, PI]);
+        let plain = facing([0.0, -FRAC_PI_4, 0.0]);
+        assert!(
+            near(flipped, [-plain[0], -plain[1]]),
+            "{flipped:?} {plain:?}"
+        );
+        assert!(near(facing([0.0, -FRAC_PI_4 * 2.0, 0.0]), [-1.0, 0.0]));
     }
 
     /// The air wall across an enemy counter's door hangs 1.25 m over the

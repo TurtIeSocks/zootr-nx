@@ -174,13 +174,13 @@ forest-temple	room-02-main-hall: link to 14 by Swim	looser	geometry
 forest-temple	room-02-main-hall: link to 14 by Walk	looser	geometry
 forest-temple	room-02-main-hall: link to 2b by Drop	looser	geometry
 forest-temple	room-02-main-hall: link to 2b by Swim	looser	geometry
-forest-temple	room-05-blue-bubble-hall: link to 12 by Jump	looser	geometry
+forest-temple	room-05-blue-bubble-hall: link from b to 12 by Jump	looser	geometry
 forest-temple	room-08-eye-switch-chest-room: flag #2662855d	looser	enemies
 forest-temple	room-11-wallmaster-hall: check 5306318520835485827	looser	enemies
 forest-temple	room-12-vine-courtyard: link to 12b by Climb	looser	flags
 forest-temple	room-12-vine-courtyard: link to 12b by Drop	looser	flags
 forest-temple	room-12-vine-courtyard: link to 12d by Walk	looser	geometry
-forest-temple	room-12-vine-courtyard: link to 5 by Jump	looser	geometry
+forest-temple	room-12-vine-courtyard: link to 5b by Jump	looser	geometry
 forest-temple	room-12-vine-courtyard: link to 6 by Walk	looser	geometry
 forest-temple	room-14-map-courtyard: link to 15 by Climb	looser	flags
 forest-temple	room-14-map-courtyard: link to 15 by Drop	looser	flags
@@ -257,6 +257,7 @@ gerudo-training-ground	room-08-central-maze: check 8186301369655588602	match	-
 gerudo-training-ground	room-08-central-maze: check 9911316961118170383	match	-
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Jump	looser	flags
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Walk	looser	flags
+gerudo-training-ground	room-08-central-maze: link from c to 8r by Door	looser	other
 gerudo-training-ground	room-09-underwater-room: check 3717705376223508790	looser	songs
 gerudo-training-ground	room-09-underwater-room: rupee 14916358415073176190	looser	hazards
 gerudo-training-ground	room-09-underwater-room: rupee 15974290870850886067	looser	songs
@@ -338,6 +339,7 @@ inside-ganons-castle	room-10-fire-trial-room: link to 11 by Walk	looser	hazards
 inside-ganons-castle	room-12-light-trial-chest-room: flag #ce91ac58	looser	hazards
 inside-ganons-castle	room-13-light-trial-lullaby-room: check 15320975652699461295	match	-
 inside-ganons-castle	room-13-light-trial-lullaby-room: flag #03384d24	looser	songs
+inside-ganons-castle	room-13-light-trial-lullaby-room: link to 14 by Door	match	-
 inside-ganons-castle	room-14-light-trial-boulder-room: flag #1af5aa9e	looser	reach
 inside-ganons-castle	room-16-spirit-trial-armos-room: flag #cf4f16d6	match	-
 inside-ganons-castle	room-17-spirit-trial-mirror-room: flag #d02ce38b	looser	blocks
@@ -387,7 +389,7 @@ market	map-child: check 6781536951709667179	looser	hazards
 sacred-forest-meadow	map-child: check 1764383515296652106	looser	songs
 shadow-temple	room-05-beamos-junction: link to 6 by Walk	stricter	hazards
 shadow-temple	room-05-beamos-junction: link to 7 by Walk	stricter	hazards
-shadow-temple	room-06-spinning-blade-room: link to 17 by Ride	match	-
+shadow-temple	room-06-spinning-blade-room: link to 17 by Ride	looser	geometry
 shadow-temple	room-08-guillotine-corridor: link to 9 by Ride	match	-
 shadow-temple	room-09-guillotine-hall: link from c to 12 by Jump	looser	geometry
 shadow-temple	room-09-guillotine-hall: link from c to 12 by Walk	looser	geometry
@@ -395,13 +397,13 @@ shadow-temple	room-09-guillotine-hall: link to 8 by Ride	match	-
 shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
-shadow-temple	room-12-invisible-spikes: link to 14 by Walk	looser	hazards
 shadow-temple	room-12-invisible-spikes: link to 9c by Jump	looser	geometry
 shadow-temple	room-12-invisible-spikes: link to 9c by Walk	looser	geometry
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
+shadow-temple	room-14-wind-room: link from b to 14 by Door	looser	hazards
+shadow-temple	room-16-gibdo-room: link from b to 17 by Ride	match	-
 shadow-temple	room-16-gibdo-room: link to 14 by Hookshot	looser	hazards
 shadow-temple	room-16-gibdo-room: link to 14 by Longshot	looser	hazards
-shadow-temple	room-16-gibdo-room: link to 17 by Ride	match	-
 shadow-temple	room-17-boat-room: check 1269682677594157588	looser	songs
 shadow-temple	room-17-boat-room: check 17044246235202554271	match	-
 shadow-temple	room-17-boat-room: check 17234756865109480535	match	-
@@ -414,8 +416,9 @@ shadow-temple	room-17-boat-room: check 9528320623415061098	looser	songs
 shadow-temple	room-17-boat-room: check 9913774638860555567	looser	songs
 shadow-temple	room-17-boat-room: link from b to 22 by Jump	looser	blocks
 shadow-temple	room-17-boat-room: link from b to 22 by Walk	looser	blocks
-shadow-temple	room-17-boat-room: link to 16 by Ride	match	-
-shadow-temple	room-17-boat-room: link to 6 by Ride	stricter	blocks
+shadow-temple	room-17-boat-room: link to 16b by Ride	match	-
+shadow-temple	room-17-boat-room: link to 6 by Ride	match	-
+shadow-temple	room-18-floormaster-junction: link to 19 by Door	stricter	flags
 shadow-temple	room-19-boss-key-room: check 9221365632831348137	looser	blocks
 shadow-temple	room-19-boss-key-room: check 9852624243105848451	looser	blocks
 shadow-temple	room-20-skull-pot-alcove: check 10270336409167849808	looser	blocks
@@ -457,7 +460,7 @@ spirit-temple	room-31-dinolfos-mirror-room: flag #79d251c2	looser	blocks
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Hover	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Jump	looser	geometry
 spirit-temple	room-33-twinrova-room: check 4720088048159616469	looser	enemies
-water-temple	room-00-lobby: link to 24 by Jump	looser	geometry
+water-temple	room-00-lobby: link from b to 24 by Jump	looser	geometry
 water-temple	room-00-lobby: link to 4 by Drop	looser	songs
 water-temple	room-00-lobby: link to 4 by Walk	looser	songs
 water-temple	room-01-tablet-ledge: check 11571778270592589517	looser	songs

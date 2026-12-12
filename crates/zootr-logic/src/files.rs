@@ -14,6 +14,9 @@ use crate::debug_but_origin;
 /// The need that costs nothing, as the language parses and prints it.
 pub const ALWAYS: &str = "always";
 
+/// The need nothing meets.
+pub const NEVER: &str = "never";
+
 pub fn always() -> Expr {
     Expr::Word(ALWAYS.into())
 }

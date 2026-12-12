@@ -111,7 +111,7 @@ const SWEEP_SEEDS: u64 = 20;
 /// pouch), since a round's finds are held only for the next. Each seed is
 /// beatable and each copy sits at a check the sweep reaches.
 fn rupees_come_before_their_doors(seeds: u64) {
-    use crate::fill::{TRIES, fill};
+    use crate::fill::{TRIES, fill, sim_failure};
     use crate::logic::{Got, World};
     use crate::rules::{Book, Ctx};
     use crate::settings::{
@@ -143,7 +143,9 @@ fn rupees_come_before_their_doors(seeds: u64) {
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             assert_eq!(new_game.silver_rupees, mode);
             let checks = checks::dealt(&romfs, &new_game).unwrap();
-            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            let ctx = Ctx::new(&new_game);
+            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let sim = crate::logic::spend::Sim::new(&world, &book, &ctx).unwrap();
             let fixed = Fixed::new();
             let gated = std::sync::atomic::AtomicU32::new(0);
             let each = if mode == SilverRupees::Pouches {
@@ -155,11 +157,22 @@ fn rupees_come_before_their_doors(seeds: u64) {
                 let at = format!("{mode:?} keys {keys} +{} seed {seed}", extra.len());
                 let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
                 let run = Run::silent();
-                let filled = match fill(&world, &checks, deal, seed * TRIES, &new_game, &run) {
+                let filled = match fill(
+                    &world,
+                    Some(&sim),
+                    &checks,
+                    deal,
+                    seed * TRIES,
+                    &new_game,
+                    &run,
+                ) {
                     Ok(filled) => filled,
                     Err(e) => return vec![format!("{at}: {e:#}")],
                 };
-                let mut bad = Vec::new();
+                let mut bad: Vec<String> = sim_failure(&new_game, &filled)
+                    .map(|why| format!("{at}: {why}"))
+                    .into_iter()
+                    .collect();
                 if !world.beaten(&filled.play.have) {
                     bad.push(format!("{at}: not beatable"));
                 }

@@ -101,6 +101,9 @@ impl Book {
                     Need::Flag(hash.to_ascii_lowercase())
                 }
                 Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
+                // A small-key door, named: it opens as `small-key` does,
+                // since keys gate by the counts (`keys::dungeon_need`).
+                Some(("lock", id)) if id.parse::<u64>().is_ok() => Need::Always,
                 // A soil's bean, planted: a room file's `[[bean]]` gives it.
                 Some(("bean", soil)) if soil.parse::<u64>().is_ok() => Need::Flag(word.into()),
                 // The water at one of its place's levels: met in that
@@ -265,6 +268,17 @@ mod tests {
         ] {
             assert!(book.resolve(bad, &ctx(true, &[])).is_err(), "{bad}");
         }
+    }
+
+    /// A small-key door's word opens as `small-key` does; a lock with no
+    /// id is no word.
+    #[test]
+    fn a_lock_reads_as_always() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        assert!(matches!(book.resolve("lock:42", &c).unwrap(), Need::Always));
+        assert!(book.resolve("lock:door", &c).is_err());
     }
 
     #[test]

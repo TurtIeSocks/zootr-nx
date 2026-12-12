@@ -148,3 +148,10 @@ guess = true
 hash = 18246106759865127065
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 12165938013608963606
+needs = "(lens) and (kill-gold-skulltula-far)"
+why = "on a wall of room 4, which has no floor; Well Glass Truth A 13 12462351281058982672 in front: lens; 4.4 m from its room's floor: its token stays there, in each one's range"
+part = "l"
+guess = true

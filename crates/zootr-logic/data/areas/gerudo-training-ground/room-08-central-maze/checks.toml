@@ -9,7 +9,8 @@ needs = "lens"
 why = "its platform shows only through the Lens of Truth"
 evidence = ["playtest 2026-12-08, the maintainer: the Hidden Ceiling Chest needs 1 key and the Lens"]
 
-# The maze path's chests, each past its locked doors and nothing else.
+# The maze path's chests, each past its locked doors and nothing else:
+# the links between the maze's parts name the doors.
 [[check]]
 hash = 10696620323243142689
 needs = "always"

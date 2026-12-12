@@ -241,12 +241,11 @@ pub(super) fn edges(
             continue;
         }
         ensure!(rule.added, "no exit from {} to {}", rule.from, rule.to);
-        let mut need = book.need(&rule.expr, ctx)?;
-        let mut words = Some(rule.expr.clone());
-        if let Some(keys) = keys::boss_door_need(&rule.to, ctx) {
-            need = Need::All(vec![need, keys]);
-            words = None;
-        }
+        let need = book.need(&rule.expr, ctx)?;
+        // The boss key door's keys leave words that don't say all it asks.
+        let words = keys::boss_room_of(&rule.to)
+            .is_none()
+            .then(|| rule.expr.clone());
         let to_eras = eras_of(&scan.places, &rule.to);
         for era in eras_of(&scan.places, &rule.from) {
             let to_era = match to_eras.contains(&era) {
@@ -254,6 +253,10 @@ pub(super) fn edges(
                 false => *to_eras
                     .first()
                     .with_context(|| format!("no place {}", rule.to))?,
+            };
+            let need = match super::worst::boss_door_need(book, rooms, &rule.to, to_era, ctx)? {
+                Some(keys) => Need::All(vec![need.clone(), keys]),
+                None => need.clone(),
             };
             for from in rooms.leave(&rule.from, &rule.to, world::NO_START_POS)? {
                 edges.push(Edge {

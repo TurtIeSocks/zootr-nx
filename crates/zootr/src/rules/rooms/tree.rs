@@ -135,6 +135,9 @@ pub struct Place {
     pub maps: Vec<(String, String)>,
     /// A dungeon's water levels, where it has more than one.
     pub water: Option<Water>,
+    /// A dungeon's small keys by part, yours over derived
+    /// ([`super::key_rules`]).
+    pub keys: Vec<super::key_rules::KeyRule>,
     pub origin: Origin,
 }
 
@@ -222,6 +225,7 @@ impl Place {
             rooms,
             maps,
             water: raw.water,
+            keys: vec![],
             origin,
         })
     }
@@ -237,6 +241,20 @@ fn join(root: &str, dir: &str) -> String {
     match dir {
         "" => root.to_owned(),
         d => format!("{root}/{d}"),
+    }
+}
+
+/// The folder of the place whose keys file `path` is, and whether it's
+/// derived: `areas/fire-temple/keys.derived.toml`.
+fn keys_file(path: &str) -> Option<(&str, bool)> {
+    let (folder, name) = path.strip_prefix(AREAS)?.split_once('/')?;
+    let stem = super::key_rules::KEYS;
+    match name
+        .strip_suffix(DERIVED)
+        .or_else(|| name.strip_suffix(".toml"))
+    {
+        Some(s) if s == stem => Some((folder, name.ends_with(DERIVED))),
+        _ => None,
     }
 }
 
@@ -301,9 +319,15 @@ impl<'t> Tree<'t> {
     pub fn read(files: &[(&'t str, &'t str)]) -> Result<Self> {
         let mut places = vec![];
         let mut by_dir: BTreeMap<String, Vec<_>> = BTreeMap::new();
+        // Each place's keys files, by its folder: derived's, then yours.
+        let mut keys: BTreeMap<&str, [Option<(&str, &str)>; 2]> = BTreeMap::new();
         for &(path, text) in files.iter().filter(|(p, _)| p.starts_with(AREAS)) {
             if path.ends_with(&format!("/{PLACE}")) {
                 places.push(Place::read(path, text).with_context(|| path.to_owned())?);
+                continue;
+            }
+            if let Some((folder, derived)) = keys_file(path) {
+                keys.entry(folder).or_default()[usize::from(!derived)] = Some((path, text));
                 continue;
             }
             let s = standard(path)?;
@@ -363,6 +387,11 @@ impl<'t> Tree<'t> {
             if let Some((path, ..)) = files.iter().find(|f| f.3) {
                 ensure!(leaf, "{path}: derive writes only at a leaf");
             }
+        }
+        for (folder, [derived, yours]) in keys {
+            let place = (places.iter_mut()).find(|p| p.folder == folder && p.rooms.is_some());
+            let place = place.with_context(|| format!("{AREAS}{folder}: keys, but no dungeon"))?;
+            place.keys = super::key_rules::rules(derived, yours)?;
         }
         let mut seen = BTreeMap::new();
         for p in &places {

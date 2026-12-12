@@ -50,7 +50,7 @@ evidence = [
 # The way back to the entrance is the same locked door (room 0's link).
 [[link]]
 to = 0
-needs = "small-key"
+needs = "lock:6366132769367170560"
 via = "walk"
-why = "as room 0's walk the other way: the entrance is through the locked door, which derive's walk slips past on floor at its edge; Door Chain Lock A 04 6366132769367170560: small-key; Door Chain Lock A 04 16749222922798629329: small-key"
+why = "as room 0's walk the other way: the entrance is through the locked door, which derive's walk slips past on floor at its edge; Door Chain Lock A 04 6366132769367170560: lock:6366132769367170560; Door Chain Lock A 04 16749222922798629329: lock:6366132769367170560"
 evidence = ["game data: as room 0's walk to room 1"]

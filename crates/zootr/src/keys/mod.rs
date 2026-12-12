@@ -14,7 +14,9 @@ use crate::rules::{Ctx, Need};
 use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KEYS};
 use crate::{key_rooms, key_tints};
 
+pub mod doors;
 mod modes;
+pub mod worst;
 pub use modes::{KeyMode, KeyModes};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
@@ -225,14 +227,17 @@ pub(crate) fn word(rest: &str) -> Result<(usize, u32)> {
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::fill::start`]), so the need is met.
 /// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
-/// and under Mixed each of the dungeon's modes behind its part's word.
+/// and under Mixed each of the dungeon's modes behind its part's word. In
+/// their chests, less any a door the new game opens saves ([`doors::spent`]).
 pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
-    let own = || rings_of(n, ctx.keys.mode(n).count(count));
+    let saved = |keys| count - doors::spent(n, keys);
+    let own = || rings_of(n, ctx.keys.mode(n).count(saved(ctx.keys.setting())));
     let mode = |mode: KeyMode| rings_of(n, mode.count(count));
     let ask = |keys| match keys {
+        DungeonKeys::Vanilla => rings_of(n, saved(keys)),
         DungeonKeys::Rings => rings_of(n, 1),
         DungeonKeys::Mixed => {
             (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
@@ -257,22 +262,44 @@ fn rings_of(n: usize, count: u32) -> Need {
 /// wait on itself: the checks past its doors ask for every key, so for
 /// every key chest's route.
 pub fn dungeon_need(check: &ItemCheck, ctx: &Ctx) -> Option<Need> {
-    let vanilla = ctx.keys.setting() == DungeonKeys::Vanilla;
-    if vanilla && check.item == SMALL && !key_rooms::by_room(check) {
+    if keeps_own_key(check, ctx) && !key_rooms::by_room(check) {
         return None;
     }
     let (n, count) = key_rooms::count(check)?;
     smalls(n, count, ctx)
 }
 
-/// With keys dealt as copies or left in their chests, what logic adds to
-/// the way into `room`, a boss room: its dungeon's boss key and small keys.
-pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
-    let n = 1 + DUNGEONS
+/// Whether `check` is a chest keeping its vanilla small key, which asks
+/// for no small keys, or it would wait on itself.
+pub fn keeps_own_key(check: &ItemCheck, ctx: &Ctx) -> bool {
+    ctx.keys.setting() == DungeonKeys::Vanilla && check.item == SMALL
+}
+
+/// The dungeon whose boss room `room` is, by its number in [`DUNGEONS`].
+pub fn boss_room_of(room: &str) -> Option<usize> {
+    let at = DUNGEONS
         .iter()
-        .position(|d| d.boss_room.is_some_and(|r| *r == *room))?;
-    let small = smalls(n, copies_of(n), ctx)?;
-    Some(Need::All(vec![holds(key_tints::boss(n)), small]))
+        .position(|d| d.boss_room.is_some_and(|r| *r == *room));
+    at.map(|i| i + 1)
+}
+
+/// The way into dungeon `n`'s boss room: its boss key, and `small`, the
+/// small keys its rule asks.
+pub fn boss_door(n: usize, small: Option<Need>) -> Need {
+    Need::All(
+        [Some(holds(key_tints::boss(n))), small]
+            .into_iter()
+            .flatten()
+            .collect(),
+    )
+}
+
+/// With keys dealt as copies or left in their chests, what logic adds to
+/// the way into `room`, a boss room, where its dungeon has no derived key
+/// rules: its boss key and every small key.
+pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
+    let n = boss_room_of(room)?;
+    Some(boss_door(n, smalls(n, copies_of(n), ctx)))
 }
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
@@ -672,6 +699,27 @@ mod tests {
             };
             assert_eq!(actors, vec![key_tints::ring(n)], "{}", d.name);
             assert_eq!(count, modes.mode(n).count(copies_of(n)), "{}", d.name);
+        }
+    }
+
+    /// With keys in their chests, the Fire Temple asks one key fewer, the
+    /// one its loop door saves, and every other dungeon its own count.
+    #[test]
+    fn vanilla_keys_ask_the_fire_temple_for_one_key_fewer() {
+        needs_names!();
+        for keys in [DungeonKeys::Vanilla, DungeonKeys::Singles] {
+            let ctx = Ctx {
+                keys: KeyModes::roll(keys, 7),
+                ..Ctx::for_checks()
+            };
+            for (i, d) in DUNGEONS.iter().enumerate() {
+                let all = copies_of(i + 1);
+                let Some(Need::Items { count, .. }) = smalls(i + 1, all, &ctx) else {
+                    panic!("{}", d.name)
+                };
+                let saved = keys == DungeonKeys::Vanilla && d.name == flag::FIRE_TEMPLE;
+                assert_eq!(count, all - u32::from(saved), "{keys:?}, {}", d.name);
+            }
         }
     }
 

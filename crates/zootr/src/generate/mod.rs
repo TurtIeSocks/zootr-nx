@@ -23,6 +23,7 @@ pub(crate) mod tests;
 
 pub use args::SeedArgs;
 pub use extras::{Drafts, Extras};
+pub use frozen::spend_sim;
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, throwaway, uninstall};

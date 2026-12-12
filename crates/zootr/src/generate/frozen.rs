@@ -7,14 +7,15 @@ use std::collections::{HashMap, HashSet};
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::Romfs;
 
-use super::{Report, StoneHint};
+use super::{Extras, Report, StoneHint};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::{self, Filled};
 use crate::hints::{Hint, Place};
+use crate::logic::spend::{self, Sim};
 use crate::logic::{Data, World};
 use crate::rules::{Book, Ctx};
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, prices};
 
@@ -154,8 +155,43 @@ pub(super) fn played<'a>(
         unprovable: vec![],
         play,
         at,
+        stuck: vec![],
     };
     Ok((world, filled))
+}
+
+/// The spend sim's verdict on a seed ([`crate::logic::spend`]), replayed
+/// from its report and the settings and extras it was made with: why the
+/// worst player keeps Link from Ganondorf, or `None`.
+pub fn spend_sim(
+    romfs: &Romfs,
+    settings: &Settings,
+    extras: &Extras,
+    report: &Report,
+) -> Result<Option<String>> {
+    ensure!(
+        extras.ap.is_none(),
+        "an Archipelago seed's items are its world's to place"
+    );
+    let mut new_game = super::seed::settled(romfs, settings, extras, report.seed)?;
+    pin(romfs, &mut new_game, report)?;
+    let checks = crate::checks::dealt(romfs, &new_game)?;
+    let (placements, ..) = placements(&checks, report, &new_game)?;
+    let (world, filled) = played(romfs, &checks, &placements, &new_game)?;
+    ensure!(
+        world.beaten(&filled.play.have),
+        "logic today doesn't beat this seed, so the sim has nothing to check"
+    );
+    let sim = Sim::new(&world, &Book::load()?, &Ctx::new(&new_game))?;
+    let start = fill::start(&new_game);
+    let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
+    let warned = !spend::refuses(new_game.keys);
+    Ok(stuck.map(|why| match warned {
+        true => {
+            format!("{why} (Vanilla keys: the game's own placements, which generate only warns of)")
+        }
+        false => why,
+    }))
 }
 
 #[cfg(test)]

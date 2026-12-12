@@ -21,6 +21,9 @@ use crate::shape::{cached, distance, hook_faces, spread};
 use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
+
+/// Each part's node, with its spot, why, and the hand region it stands for.
+pub type Parts = BTreeMap<u32, (rooms::Point, String, Option<String>)>;
 pub use files::each;
 pub use inputs::Scope;
 use inputs::Whole;
@@ -28,6 +31,7 @@ use inputs::Whole;
 pub mod beans;
 mod confirmed;
 mod derived;
+mod doors;
 mod entries;
 pub mod explain;
 mod files;
@@ -66,6 +70,16 @@ use tuning::{
     PIERRE_BODY,
 };
 
+/// One placement for each small-key door among `placed`: the lock that
+/// names it (`keys::doors`).
+fn key_doors(placed: &[Placement]) -> Vec<Placement> {
+    let doors = crate::keys::doors::doors(placed);
+    (placed.iter())
+        .filter(|p| p.hash.is_some_and(|h| doors.get(&h) == Some(&h)))
+        .cloned()
+        .collect()
+}
+
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
 
@@ -99,6 +113,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         .map(|f| flames::flames(romfs, &f.level, flagmap, kind_at))
         .collect::<Result<Vec<_>>>()?;
     let lit = flames::Lit::of(&floors, &flames)?;
+    // A dungeon's small-key doors by name. An area's keep `small-key`: the
+    // Gerudo Fortress's cells, whose keys the carpenters' logic counts.
+    let named = match scope.is_area() {
+        true => HashMap::new(),
+        false => floor::named_locks(&floors)?,
+    };
     let chest_gate = |h: u64| whole.chest_gates.iter().find(|g| g.hash == h);
     let check_hashes: BTreeSet<u64> = whole.checks.iter().map(|c| c.hash).collect();
     let in_game = |h: u32| whole.game_data.entry(h).is_some();
@@ -128,10 +148,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
         let gated = floor.obstacles.iter().map(|(h, ..)| *h);
         gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
-        let mut graph = level.graph();
+        // A dungeon's small-key door joins its two sides as a door does,
+        // whether or not the floor runs through its doorway: the navmesh
+        // and the collision floor leave some doorways out (the Gerudo
+        // Training Ground's maze).
+        let small_doors = match scope.is_area() {
+            true => vec![],
+            false => key_doors(&level.placed),
+        };
+        let mut graph = level.graph().with_doors(&small_doors);
         confirmed.wall(&mut graph);
-        let graph = graph;
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
+        floor::name_locks(&mut floor.obstacles, &named);
         let obstacles = &floor.obstacles;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
@@ -144,6 +172,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let held = walks::held(level, &kept);
             auto_parts.extend(walks::cut(&graph, &mut labels, &held));
         }
+        // Once rooms are numbered: a small-key door one room holds both
+        // sides of is walled, and cuts the room where its wall parts it.
+        let (walls, cut) =
+            doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors, |w| {
+                confirmed.cuts(w)
+            });
+        auto_parts.extend(cut);
+        let graph = graph;
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
@@ -268,7 +304,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             };
             // A jump, drop or float through a confirmed wall: walks are
             // already cut from the graph.
-            if confirmed.cuts(&[graph.centers[a], path.0, path.1, graph.centers[b]]) {
+            let way = [graph.centers[a], path.0, path.1, graph.centers[b]];
+            if confirmed.cuts(&way) || walls.cuts(&way, by) {
                 return;
             }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
@@ -658,9 +695,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let mut walled = None;
             if !floored.contains(&r) && !has_main(r) {
                 // A gold skulltula on a floorless room's wall is hit from
-                // the floor nearest it, whichever room that is.
+                // the floor nearest it, whichever room that is, but past no
+                // confirmed wall: the Well's east inner room's hangs a wall
+                // away from the hall's middle.
+                let seen = |f: usize| stands(f) && !confirmed.cuts(&[at, graph.centers[f]]);
                 let near = skulltula
-                    .then(|| graph.nearest_floor(at, REACH_MAX, stands))
+                    .then(|| graph.nearest_floor(at, REACH_MAX, seen))
                     .flatten();
                 let Some(near) = near.and_then(|n| room[n.face]) else {
                     roomless.push(check.hash);

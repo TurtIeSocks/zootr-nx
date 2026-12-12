@@ -5,13 +5,15 @@ rooms = "bottom-of-the-well"
 # Two locks, both off the hall (room 1), each into one of the two inner
 # rooms of the hall's central block: room 5 west, room 4 east, a Gold
 # Skulltula in each. Either may take the first key. Ship's well has a
-# third lock, ours doesn't.
+# third lock, ours doesn't. Room 4 has no floor of its own: its path is
+# the hall's parts k and l, so its Gold Skulltula is counted by itself.
 [keys]
 keys = 0
 rooms = [
     { room = 4, keys = 2 },
     { room = 5, keys = 2 },
 ]
+checks = [{ hash = 12165938013608963606, keys = 2 }]
 
 # 01. The shutter between the basement (9) and the stairs (10). The five
 # rupees lie around the basement's central pillar. The stairs lead up to

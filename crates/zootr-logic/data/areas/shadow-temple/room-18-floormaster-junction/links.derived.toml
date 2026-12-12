@@ -2,9 +2,10 @@
 
 [[link]]
 to = 19
-needs = "small-key"
-via = "walk"
-why = "confirmed: the chain-locked door into the spike-wall room"
+needs = "(flag:#87e91260) and (lock:15182601213658853510)"
+via = "door"
+why = "door 15182601213658853510; Shadow Temple Switch Shutter A 04 7859741725793759796 shut until flag #87e91260; Door Chain Lock A 01 15182601213658853510: lock:15182601213658853510"
+guess = true
 
 [[link]]
 to = 20

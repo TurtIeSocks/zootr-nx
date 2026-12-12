@@ -25,9 +25,11 @@ use super::files::always;
 pub mod areas;
 pub mod gated;
 mod heat;
+pub mod key_rules;
 pub(in crate::rules) mod labels;
 mod layer;
 pub(in crate::rules) mod load;
+mod locks;
 mod named;
 mod pins;
 pub(in crate::rules) mod spots;
@@ -417,6 +419,10 @@ impl Bean {
 
 /// The prefix of a bean's word.
 pub const BEAN: &str = "bean:";
+
+/// The prefix of a small-key door's word: `lock:` and its id, the lower
+/// hash of its door's chain locks (`keys::doors`).
+pub const LOCK: &str = "lock:";
 
 /// A silver rupee a counter links, taken once Link reaches its part and
 /// meets `needs`: what `rupee:<hash>` names, and with vanilla rupees its

@@ -2,9 +2,10 @@
 
 [[link]]
 to = 9
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
+needs = "lock:1606015627706811120"
+via = "door"
+why = "door 1606015627706811120, 5481916789431949409; Door Chain Lock A 01 1606015627706811120: lock:1606015627706811120; Door Chain Lock A 01 7720686958187384114: lock:1606015627706811120"
+guess = true
 
 [[link]]
 to = 11

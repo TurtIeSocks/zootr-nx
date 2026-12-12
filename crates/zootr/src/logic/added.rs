@@ -50,7 +50,7 @@ pub fn of(book: &Book, ctx: &Ctx, check: &ItemCheck, slots: &[shops::Slot]) -> R
     out.extend(keeper(book, ctx, slot)?);
     out.extend(cost(ctx, check, slot)?);
     out.extend(kind(book, ctx, check, book.check(check.hash))?);
-    out.extend(keys(book, ctx, check)?);
+    out.extend(keys(book, ctx, check, None)?);
     Ok(out)
 }
 
@@ -176,11 +176,23 @@ pub(super) fn kind(
     Ok(Some(added!("its kind's word", code, Some(word), need)))
 }
 
-/// What its dungeon's doors and quests ask: small keys, the carpenters'
-/// quest, a puzzle's silver rupees.
-pub(super) fn keys(book: &Book, ctx: &Ctx, check: &ItemCheck) -> Result<Vec<Added>> {
-    let small =
-        keys::dungeon_need(check, ctx).map(|n| added!("small keys", "keys::dungeon_need", None, n));
+/// What its dungeon's doors and quests ask: small keys, by the rule of
+/// its part at `at` where its dungeon's are derived, the carpenters'
+/// quest, a puzzle's silver rupees. With no place (dev mode's card), the
+/// small keys are the hand table's.
+pub(super) fn keys(
+    book: &Book,
+    ctx: &Ctx,
+    check: &ItemCheck,
+    at: Option<(&super::rooms::RoomPlaces, &super::Place)>,
+) -> Result<Vec<Added>> {
+    let derived = at.map(|(rooms, place)| super::worst::small_keys(book, rooms, place, ctx));
+    let small = match derived.transpose()?.flatten() {
+        Some(_) if keys::keeps_own_key(check, ctx) => None,
+        Some(rule) => rule.map(|n| added!("small keys", "logic::worst::small_keys", None, n)),
+        None => keys::dungeon_need(check, ctx)
+            .map(|n| added!("small keys", "keys::dungeon_need", None, n)),
+    };
     let carpenters =
         crate::carpenters::logic::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
             added!(

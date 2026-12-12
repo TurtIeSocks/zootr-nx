@@ -287,6 +287,7 @@ mod tests {
                 item: flag.into(),
                 gives: Gives::Flag,
                 need: Need::Always,
+                words: None,
             }],
             obstacles: BTreeMap::new(),
             goal: vec![],
@@ -339,6 +340,7 @@ mod tests {
                     item: flag.into(),
                     gives: Gives::Flag,
                     need: Need::Always,
+                    words: None,
                 })
                 .collect(),
             obstacles: BTreeMap::new(),

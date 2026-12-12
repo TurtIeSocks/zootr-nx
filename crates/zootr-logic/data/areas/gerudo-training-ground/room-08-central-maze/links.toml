@@ -22,14 +22,18 @@ via = "jump"
 why = "as the walk: the same door"
 evidence = ["as the walk link to the statue room"]
 
-# The maze's right side (r) opens off the maze lobby on 2 keys, or from the
-# lava room's west ledge (6d) with none.
+# The maze's right side (r) opens off the maze lobby through two locked
+# doors, the lobby's east door into the cell between (c) and the cell's
+# door on, or from the lava room's west ledge (6d) with none. The keys
+# they take are the calculator's to count.
 [[link]]
-from = "15.0,98.0,-37.6"
-to = "15.0,98.0,-39.2"
-needs = "keys:gerudo-training-ground:2"
-via = "walk"
-why = "into the maze's right side through its locked doors off the maze lobby: 2 keys"
+from = "c"
+from-at = "3.6432292,98,-40.802082"
+to = "r"
+to-at = "5.5,98.0,-45.5"
+needs = "lock:6260297592277477468"
+via = "door"
+why = "into the maze's right side through its locked doors off the maze lobby; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
 evidence = [
     "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
     "the maintainer, 2026-12-08: 2 keys open the maze lobby off the training ground's lobby; the maze splits left and right there, and the two sides never meet",
@@ -43,3 +47,49 @@ needs = "always"
 via = "walk"
 why = "out of the maze's right side through the lava room's west door, which needs nothing"
 evidence = ["playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys"]
+
+# The fence between the center and the maze lobby (spots.toml's wall)
+# falls once the chest in the center is opened, so the way back out is
+# one way: in, it's the whole chain of locked doors round the left.
+[[link]]
+from = "-2.1,98.0,-46.8"
+to = "-1.3,98.0,-41.2"
+needs = "always"
+via = "walk"
+why = "open the Ice Arrows chest in the center, and the fence to the maze lobby falls"
+evidence = [
+    "the maintainer, 2026-12-12: the maze is a one-way chain; opening the center chest opens a way that completes the ring, but only once Link has gone the whole chain on the left",
+    "game data: the falling net (Obj SpiritTemple FallNet B 03, 17323391692123588522) stands between them at -1.8, 98.0, -43.1, with the camera anchor 08_FenceFallDown_CamAim beside it; no flag names it (probe key)",
+]
+
+# Past the lobby's west door, a mesh wall climbs through an illusory
+# ceiling to the top floor and the hidden ceiling chest.
+[[link]]
+from = "-7.435547,98,-40.83203"
+to = "-2.0,105.0,-41.0"
+needs = "always"
+via = "climb"
+why = "climb the mesh wall past the lobby's west door, through the illusory ceiling, to the top floor"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:133, raw/game8/gerudo-training-ground.md:129, raw/nintendolife/gerudo-training-ground.md:140-142): through the first door on the left, climb the mesh wall through the illusory ceiling to the chest with the last key",
+    "the maintainer, 2026-12-08: the Hidden Ceiling Chest needs 1 key and the Lens",
+]
+
+
+# Two chests stand above the maze, and neither way up reaches the other's.
+# The east side's invisible climb, the mirror of the west one, tops out
+# where the hidden ceiling chest shows but can't be reached: only the
+# illusory ceiling past the lobby's west door leads to it.
+[[link]]
+from = "v"
+from-at = "3.4,103.03,-43.3"
+to = "t"
+to-at = "-2.0,105.0,-41.0"
+needs = "never"
+via = "climb"
+why = "the east side's climb doesn't reach the hidden ceiling chest's floor, which only the west side's illusory ceiling does"
+evidence = [
+    "the maintainer, 2026-12-12: the hidden ceiling chest is reached only by climbing through the illusory ceiling after 1 key to the left; the other chest above the maze only through the door by Pierre in the statue room",
+    "guides (raw/ign/gerudo-training-ground.md:130-132): the right side's mesh wall climbs to a top floor 'where you can spot a chest that can be accessed from the other side', and the left side's, through an illusory ceiling, to the final key",
+    "game data: the east side's invisible climb wall 9914200936478672052 at 4.2, 102.6, -36.9 mirrors the west side's 11636873578844201596 at -7.8, 102.6, -36.9",
+]

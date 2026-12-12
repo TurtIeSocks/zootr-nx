@@ -230,22 +230,7 @@ impl<'b> Confirmed<'b> {
     /// node, so the way runs through each end face's centre, as an edge's
     /// does: one wide triangle under the wall can't carry Link across it.
     pub fn wall(&self, graph: &mut Graph) {
-        for f in 0..graph.arcs.len() {
-            let start = graph.centers[f];
-            let centers = &graph.centers;
-            graph.arcs[f].retain(|arc| {
-                let (a, b) = match arc.cross {
-                    Cross::Edge(_) => (start, centers[arc.to]),
-                    Cross::Link {
-                        via: NavVia::Walk | NavVia::Step,
-                        from,
-                        to,
-                    } => (from, to),
-                    Cross::Link { .. } => return true,
-                };
-                !self.cuts(&[start, a, b, centers[arc.to]])
-            });
-        }
+        wall_off(graph, |way| self.cuts(way));
     }
 
     /// Whether the way through `way`'s points crosses any `[[wall]]`.
@@ -286,7 +271,7 @@ impl<'b> Confirmed<'b> {
     }
 
     /// Each part's node, with its first entry's spot and why.
-    pub fn parts(&self) -> BTreeMap<u32, (Point, String, Option<String>)> {
+    pub fn parts(&self) -> super::Parts {
         let mut out = BTreeMap::new();
         for e in &self.parts {
             let why = format!("confirmed: {}", e.it.why);
@@ -497,8 +482,29 @@ fn walls_off(a: [f32; 3], b: [f32; 3], p: [f32; 3], q: [f32; 3], tall: f32) -> b
     (base - crate::nav::graph::step_up()..base + tall).contains(&y)
 }
 
+/// Cuts every walk and step in `graph` whose way `cuts` says crosses a
+/// wall, the way through each end face's centre.
+pub(super) fn wall_off(graph: &mut Graph, cuts: impl Fn(&[[f32; 3]]) -> bool) {
+    for f in 0..graph.arcs.len() {
+        let start = graph.centers[f];
+        let centers = &graph.centers;
+        graph.arcs[f].retain(|arc| {
+            let (a, b) = match arc.cross {
+                Cross::Edge(_) => (start, centers[arc.to]),
+                Cross::Link {
+                    via: NavVia::Walk | NavVia::Step,
+                    from,
+                    to,
+                } => (from, to),
+                Cross::Link { .. } => return true,
+            };
+            !cuts(&[start, a, b, centers[arc.to]])
+        });
+    }
+}
+
 /// [`walls_off`] along each leg of `way`.
-fn walls_off_way(way: &[[f32; 3]], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
+pub(super) fn walls_off_way(way: &[[f32; 3]], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
     way.windows(2).any(|w| walls_off(w[0], w[1], p, q, tall))
 }
 

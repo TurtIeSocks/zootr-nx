@@ -2,10 +2,11 @@
 
 [[link]]
 to = 6
-needs = "always"
+needs = "push"
 via = "ride"
-why = "ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) up to the silver rupee room"
+why = "pull the block at the lift's foot (Movable Box A 05, 3873385058732997992) clear, then ride the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) up to the silver rupee room"
 evidence = [
+    "the maintainer, 2026-12-12: pulling the block from the boat room's side unblocks the lift, a shortcut back",
     "playtest 2026-11-29, a slot: from the boat room's floor Link walked onto the lift at its foot and rode it up into room 6 (72.5 m and rising)",
     "game data: the lift by the silver rupees (Shadow Temple Move Floor A 04, 1531498091461464828) names a rail and no switch, flag or link that starts it",
 ]

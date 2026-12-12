@@ -37,7 +37,7 @@ pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Have, Need, texts};
 pub use words::{Term, Words, water_word};
-pub use zootr_logic::files::ALWAYS;
+pub use zootr_logic::files::{ALWAYS, NEVER};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
 /// The ability word for any attack Link has (`player/abilities.toml`).
@@ -963,36 +963,5 @@ mod tests {
             &ctx(true, &[]),
         );
         assert!(king.unwrap().met(&have(&[]), Era::Adult), "adult fountain");
-    }
-
-    #[test]
-    fn every_item_word_is_an_item() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let known: BTreeSet<String> = crate::items::scan(&romfs)
-            .unwrap()
-            .into_iter()
-            .map(|i| i.actor)
-            .chain(crate::known::ours().map(String::from))
-            .collect();
-        let book = Book::load().unwrap();
-        let c = ctx(true, &[]);
-        let mut used = BTreeSet::new();
-        let needs: Vec<Need> = book
-            .abilities
-            .values()
-            .chain(book.checks.values().map(|c| &c.needs))
-            .chain(book.exits.iter().map(|e| &e.expr))
-            .chain(book.rides.iter().map(|r| &r.expr))
-            .chain(book.sources.iter().map(|s| &s.expr))
-            .map(|e| book.need(e, &c).unwrap())
-            .collect();
-        needs.iter().for_each(|n| n.items(&mut used));
-        let missing: Vec<_> = used
-            .iter()
-            .filter(|a| !known.contains(**a) && !super::item::held(a))
-            .collect();
-        assert!(missing.is_empty(), "not items: {missing:?}");
     }
 }

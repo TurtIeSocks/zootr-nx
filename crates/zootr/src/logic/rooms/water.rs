@@ -167,6 +167,7 @@ mod tests {
                 levels: vec!["low".into(), "high".into()],
                 start: "high".into(),
             }),
+            keys: vec![],
             origin: Default::default(),
         };
         (rooms, vec![place])
