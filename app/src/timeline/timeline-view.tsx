@@ -69,7 +69,10 @@ function Timeline({ id, live }: TimelineProps) {
     return entry && (nameOf(entry) || `Seed ${entry.seed}`);
   });
   const timeline = loaded.status === "ok" ? loaded.data : undefined;
-  const laid = lay(timeline?.moments ?? [], areas);
+  const laid = useMemo(
+    () => lay(timeline?.moments ?? [], areas),
+    [timeline, areas],
+  );
   const untimed = timeline?.untimed ?? [];
   const checks = laid.checks + untimed.length;
   return (
