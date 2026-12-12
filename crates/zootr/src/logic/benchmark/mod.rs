@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::Romfs;
 
 use super::nothing::{self, Set};
-use crate::rules::rooms::{Overruled, Room, place_of};
+use crate::rules::rooms::{Overruled, Room, names_water, place_of};
 use crate::rules::{Book, Ctx, Expr, Have, Need, parse};
 use crate::settings::NewGame;
 use crate::world::Era;
@@ -184,7 +184,7 @@ pub fn rows(book: &Book, ctx: &Ctx, place: Option<&str>) -> Result<Vec<Row>> {
     let rupees = Rupees::of(book, ctx)?;
     for j in judged(book, place)? {
         let o = j.entry;
-        let row = row(book, ctx, &rupees, &eras(&j.room.node), o)
+        let row = row(book, ctx, &rupees, &j.room.node, o)
             .with_context(|| format!("{}: {}", o.origin, o.key))?;
         let row = Row {
             place: j.place,
@@ -222,10 +222,40 @@ fn eras(node: &str) -> Vec<Era> {
     }
 }
 
-fn row(book: &Book, ctx: &Ctx, rupees: &Rupees, eras: &[Era], o: &Overruled) -> Result<Row> {
-    let hand = taken(&book.need(&o.expr, ctx)?, &rupees.hand);
-    let derived = taken(&book.need(&o.derived.1, ctx)?, &rupees.derived);
-    let verdict = verdict(&hand, &derived, eras)?;
+/// The ctxs entry `o` in a room at `node` resolves with: one per level of
+/// its place's water where either side names a `water:` word, as logic
+/// splits a need over a part's copies, else `ctx` alone.
+fn levels(book: &Book, node: &str, o: &Overruled, ctx: &Ctx) -> Vec<Ctx> {
+    let water = (place_of(&book.places, node)).and_then(|p| p.water.as_ref());
+    match water {
+        Some(w) if names_water(&o.expr) || names_water(&o.derived.1) => {
+            (w.levels.iter()).map(|l| ctx.at_water(Some(l))).collect()
+        }
+        _ => vec![ctx.clone()],
+    }
+}
+
+/// How `derived` stands to `hand` at each level, each pair resolved at
+/// one: the worst of them.
+pub fn by_level(sides: &[(Need, Need)], eras: &[Era]) -> Result<Verdict> {
+    let mut out = Verdict::Match;
+    for (hand, derived) in sides {
+        let v = verdict(hand, derived, eras)?;
+        if worse(v) > worse(out) {
+            out = v;
+        }
+    }
+    Ok(out)
+}
+
+fn row(book: &Book, ctx: &Ctx, rupees: &Rupees, node: &str, o: &Overruled) -> Result<Row> {
+    let mut sides = vec![];
+    for ctx in levels(book, node, o, ctx) {
+        let hand = taken(&book.need(&o.expr, &ctx)?, &rupees.hand);
+        let derived = taken(&book.need(&o.derived.1, &ctx)?, &rupees.derived);
+        sides.push((hand, derived));
+    }
+    let verdict = by_level(&sides, &eras(node))?;
     // Causes read the words as written: `event:` and `beat:`, not the
     // names they stand for.
     let cause = verdict.cause(&parse(&o.needs)?, &parse(&o.derived.0)?);
@@ -604,6 +634,22 @@ mod tests {
         assert_eq!(eras("FakeVale_Child"), [Era::Child]);
         assert_eq!(eras("FakeVale_Adult_Alternative"), [Era::Adult]);
         assert_eq!(eras("FakeTemple"), Era::BOTH);
+    }
+
+    /// A row in a place with water levels is the worst of its levels: a
+    /// match at two and looser at one is looser.
+    #[test]
+    fn a_row_is_its_worst_water_level() {
+        let at = [
+            (hook(), hook()),
+            (Need::Never, Need::Never),
+            (Need::Never, hook()),
+        ];
+        let both = Era::BOTH;
+        assert_eq!(by_level(&at[..2], &both).unwrap(), Verdict::Match);
+        assert_eq!(by_level(&at, &both).unwrap(), Verdict::Looser);
+        let stricter = [(hook(), hook()), (hook(), Need::Never)];
+        assert_eq!(by_level(&stricter, &both).unwrap(), Verdict::Stricter);
     }
 
     #[test]
