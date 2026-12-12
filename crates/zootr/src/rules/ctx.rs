@@ -66,8 +66,6 @@ pub struct Ctx {
 }
 
 impl Ctx {
-    /// Toggle `id`: met when on, unmet when off, left to the player when
-    /// open.
     /// This, with the water standing at `level`.
     pub fn at_water(&self, level: Option<&str>) -> Self {
         Self {
@@ -86,6 +84,8 @@ impl Ctx {
         }
     }
 
+    /// Toggle `id`: met when on, unmet when off, left to the player when
+    /// open.
     pub fn setting(&self, id: &str) -> Need {
         if self.open.contains(id) {
             Need::Setting(id.into())

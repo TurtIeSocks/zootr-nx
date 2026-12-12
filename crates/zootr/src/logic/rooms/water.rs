@@ -103,9 +103,7 @@ impl RoomPlaces {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
-    use std::collections::{BTreeMap, HashMap, HashSet};
+    use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
     use super::super::tests::{exit, room};
     use super::*;
