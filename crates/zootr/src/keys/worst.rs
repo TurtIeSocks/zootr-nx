@@ -308,16 +308,17 @@ impl Graph {
         node
     }
 
-    /// Every set of locks the worst player can have open with `keys`
-    /// keys, each with the set before it and the lock he opened last.
-    fn spends(&self, keys: u32) -> HashMap<Open, Option<(Open, usize)>> {
+    /// Every set of locks the worst player holding `words` can have open
+    /// with `keys` keys, each with the set before it and the lock he opened
+    /// last.
+    fn spends(&self, words: Words, keys: u32) -> HashMap<Open, Option<(Open, usize)>> {
         let mut seen = HashMap::from([(0, None)]);
         let mut todo: VecDeque<Open> = VecDeque::from([0]);
         while let Some(open) = todo.pop_front() {
             if open.count_ones() >= keys {
                 continue;
             }
-            let next = self.touched(&self.reach(Words::MAX, open)) & !open;
+            let next = self.touched(&self.reach(words, open)) & !open;
             for l in (0..self.locks).filter(|l| next & (1 << l) != 0) {
                 let child = open | 1 << l;
                 if let Entry::Vacant(e) = seen.entry(child) {
@@ -329,11 +330,13 @@ impl Graph {
         seen
     }
 
-    /// Every set of locks the worst player can end on with `keys` keys:
-    /// each one spent, or no lock left in reach.
-    pub fn ends(&self, keys: u32) -> Vec<Open> {
-        let stuck = |o: Open| self.touched(&self.reach(Words::MAX, o)) & !o == 0;
-        (self.spends(keys).into_keys())
+    /// Every set of locks the worst player holding `words` can end on with
+    /// `keys` keys: each one spent, or no lock left in reach. He may hold a
+    /// key until he holds more words, so a player holding `words` now could
+    /// have spent his keys in any of these orders, and in no other.
+    pub fn ends(&self, words: Words, keys: u32) -> Vec<Open> {
+        let stuck = |o: Open| self.touched(&self.reach(words, o)) & !o == 0;
+        (self.spends(words, keys).into_keys())
             .filter(|&o| o.count_ones() == keys || stuck(o))
             .collect()
     }
@@ -365,7 +368,7 @@ impl Graph {
     pub fn rules(&self, keys: u32) -> Vec<Rule> {
         assert!(self.words <= MAX_WORDS, "{} words", self.words);
         let index = self.index();
-        let spends = self.spends(keys);
+        let spends = self.spends(Words::MAX, keys);
         let stuck = |open: Open| {
             let seen = self.reach(Words::MAX, open);
             self.touched(&seen) & !open == 0
@@ -526,15 +529,15 @@ mod tests {
         assert_eq!(pairs(&g.rules(1))[2], [(1, 0)]);
     }
 
-    /// Every set the worst player can end on with `keys`, one spend order
-    /// at a time.
-    fn ends(g: &Graph, keys: u32, open: Open, out: &mut Vec<Open>) {
-        let next = g.touched(&g.reach(Words::MAX, open)) & !open;
+    /// Every set the worst player holding `words` can end on with `keys`,
+    /// one spend order at a time.
+    fn ends(g: &Graph, words: Words, keys: u32, open: Open, out: &mut Vec<Open>) {
+        let next = g.touched(&g.reach(words, open)) & !open;
         if open.count_ones() == keys || next == 0 {
             return out.push(open);
         }
         for l in (0..g.locks).filter(|l| next & (1 << l) != 0) {
-            ends(g, keys, open | 1 << l, out);
+            ends(g, words, keys, open | 1 << l, out);
         }
     }
 
@@ -582,21 +585,30 @@ mod tests {
             let all = g.locks as u32;
             let rules = g.rules(all);
             for keys in 0..=all {
-                let mut out = Vec::new();
-                ends(&g, keys, 0, &mut out);
-                let mut found = g.ends(keys);
-                let mut every = out.clone();
-                found.sort_unstable();
-                every.sort_unstable();
-                every.dedup();
-                assert_eq!(found, every, "{g:?}\n{keys} keys");
+                // The rules' worst player holds every word, the sim's Link's.
+                let every = |words: Words| {
+                    let mut out = Vec::new();
+                    ends(&g, words, keys, 0, &mut out);
+                    out
+                };
+                let worst = every(Words::MAX);
                 for words in 0..(1 << g.words) as Words {
-                    let reach: Vec<_> = out.iter().map(|&o| g.reach(words, o)).collect();
+                    let mut found = g.ends(words, keys);
+                    let mut out = every(words);
+                    found.sort_unstable();
+                    out.sort_unstable();
+                    out.dedup();
+                    assert_eq!(found, out, "{g:?}\n{keys} keys, words {words:b}");
+                    let reach = |ends: &[Open]| -> Vec<Vec<bool>> {
+                        ends.iter().map(|&o| g.reach(words, o)).collect()
+                    };
+                    let (mine, reach) = (reach(&out), reach(&worst));
                     let open = g.reach(words, Open::MAX);
                     let sure = g.sure(words, &found);
                     for (p, rule) in rules.iter().enumerate() {
+                        let mine = mine.iter().all(|r| r[p]);
+                        assert_eq!(sure[p], mine, "{g:?}\nnode {p}, {keys} keys");
                         let safe = reach.iter().all(|r| r[p]);
-                        assert_eq!(sure[p], safe, "{g:?}\nnode {p}, {keys} keys");
                         let said = open[p]
                             && (rule.pairs.iter())
                                 .any(|q| q.keys <= keys && q.words & words == q.words);

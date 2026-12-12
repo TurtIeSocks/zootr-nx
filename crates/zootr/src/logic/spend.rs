@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 
 use super::scope::Scope;
 use super::{Play, World};
-use crate::keys::worst::{Graph, Open, Words};
+use crate::keys::worst::{Graph, Words};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::DungeonKeys;
 use crate::world::Era;
@@ -28,12 +28,11 @@ struct Dungeon {
     words: Vec<Option<(Need, Era)>>,
     /// What holding each count of its small keys asks, from one up.
     counts: Vec<Need>,
-    /// The sets of locks the worst player can end on, by keys held.
-    ends: Vec<Vec<Open>>,
 }
 
 impl Dungeon {
-    /// Its nodes Link is sure to reach holding `have`.
+    /// Its nodes Link is sure to reach holding `have`, the worst player
+    /// spending his keys with Link's own items.
     fn sure(&self, have: &Have) -> Vec<bool> {
         let keys = (self.counts.iter())
             .take_while(|n| n.met(have, Era::Adult))
@@ -42,7 +41,7 @@ impl Dungeon {
         let words = (self.words.iter().enumerate())
             .filter(|(_, w)| held(w))
             .fold(0 as Words, |ws, (w, _)| ws | 1 << w);
-        self.graph.sure(words, &self.ends[keys])
+        (self.graph).sure(words, &self.graph.ends(words, keys as u32))
     }
 }
 
@@ -69,7 +68,6 @@ impl Sim {
             let counts = (1..=keys)
                 .map(|k| crate::keys::smalls(n, k, ctx).context("a count of keys"))
                 .collect::<Result<_>>()?;
-            let ends = (0..=keys).map(|k| built.graph.ends(k)).collect();
             for (node, &p) in built.places.iter().enumerate() {
                 at[p] = Some((dungeons.len(), node));
             }
@@ -77,7 +75,6 @@ impl Sim {
                 graph: built.graph,
                 words,
                 counts,
-                ends,
             });
         }
         Ok(Self { dungeons, at })
