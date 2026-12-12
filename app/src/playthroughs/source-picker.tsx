@@ -7,8 +7,7 @@ import {
   Network,
 } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { type ReactNode, useId, useMemo } from "react";
-import type { Favorite, RunRow } from "@/bindings";
+import { memo, type ReactNode, useId, useMemo } from "react";
 import { Field } from "@/components/field";
 import { NativeSelect } from "@/components/native-select";
 import { cn } from "@/lib/utils";
@@ -20,8 +19,9 @@ import {
   changeWords,
   runSource,
 } from "@/playthroughs/source-counts";
-import { useConfig } from "@/stores/config";
+import { useConfig, useDevTools } from "@/stores/config";
 import { useRunDrafts } from "@/stores/draft";
+import { listed, useRuns } from "@/stores/runs";
 
 /** What a new playthrough's settings start from. */
 export type StartKind = "defaults" | "favorite" | "run" | "share" | "slot";
@@ -42,11 +42,8 @@ export interface Start {
 /** Props for {@link SourcePicker}. */
 interface SourcePickerProps {
   value: Start;
+  /** Holds still between renders: the picker is memoized on it. */
   onChange: (patch: Partial<Start>) => void;
-  /** The playthroughs to copy from. Archipelago and copying are offered
-   * only once there is one. */
-  runs: RunRow[];
-  favorites: Favorite[];
   /** What the share string or seed typed in is. */
   seed: SeedRead;
 }
@@ -150,14 +147,18 @@ function Pick({
 }
 
 /** "Settings start from": a bordered list of radio rows, the picked one
- * open to hold its picker. */
-export function SourcePicker({
+ * open to hold its picker. It reads the playthroughs to copy from (Archipelago
+ * and copying are offered only once there is one) and the favorites itself,
+ * and is memoized, so typing elsewhere in the form doesn't draw it. */
+export const SourcePicker = memo(function SourcePicker({
   value,
   onChange,
-  runs,
-  favorites,
   seed,
 }: SourcePickerProps) {
+  const [rows] = useRuns.usePath("rows");
+  const [favorites] = useConfig.usePath("config.favorites");
+  const devTools = useDevTools();
+  const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
   const [schema] = useConfig.usePath("schema");
   const [config] = useConfig.usePath("config");
   const drafts = useRunDrafts((s) => s.drafts);
@@ -263,4 +264,4 @@ export function SourcePicker({
       )}
     </RadioGroup.Root>
   );
-}
+});

@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { RunKind } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { linkClass } from "@/components/styles";
@@ -51,7 +51,6 @@ export function NewRunDialog({ open, onClose, from }: NewRunDialogProps) {
 function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const names = useTargetNames();
   const [rows] = useRuns.usePath("rows");
-  const [favorites] = useConfig.usePath("config.favorites");
   const devTools = useDevTools();
   // Kept between renders: the picker prices every run it is given, and a new
   // list on each keystroke in Name would have it do that again.
@@ -64,13 +63,17 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const [describing, setDescribing] = useState(false);
   const [start, setStart] = useState<Start>(() => ({
     kind: from && rows.some((r) => r.run.id === from) ? "run" : "defaults",
-    favorite: favorites[0]?.name ?? "",
+    favorite: useConfig.getState().config.favorites[0]?.name ?? "",
     run: from ?? shown[0]?.run.id ?? "",
     share: "",
     file: "",
   }));
   const change = (patch: Partial<RunDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
+  const pick = useCallback(
+    (patch: Partial<Start>) => setStart((s) => ({ ...s, ...patch })),
+    [],
+  );
   const slot = start.kind === "slot";
   const shared = start.kind === "share";
   const seed = useSeedRead(start.share);
@@ -91,6 +94,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
         );
         const scope = { Run: made.id };
         if (start.kind === "favorite") {
+          const { favorites } = useConfig.getState().config;
           const f = favorites.find((f) => f.name === start.favorite);
           if (f) await takeDraft(scope, f);
         } else if (start.kind === "run") {
@@ -122,13 +126,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Settings start from</Label>
-        <SourcePicker
-          value={start}
-          onChange={(patch) => setStart((s) => ({ ...s, ...patch }))}
-          runs={shown}
-          favorites={favorites}
-          seed={seed}
-        />
+        <SourcePicker value={start} onChange={pick} seed={seed} />
       </div>
       <TargetField draft={draft} onChange={change} label="Plays on" />
     </RequestForm>
