@@ -11,7 +11,9 @@
 //! dump-backed test fails on a bypass with no row and on a row whose
 //! bypass is gone. `ZOOTR_BYPASS=update` keeps the `ok` rows and rewrites
 //! the `open` ones; the `open` rows main had on 2026-12-07 are the
-//! baseline, which only shrinks as each place is triaged.
+//! baseline, which only shrinks as each place is triaged. It grew once,
+//! on 2026-12-12, when holding every item came to include the items the
+//! shuffles add: 24 gates logic hadn't reached before.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;

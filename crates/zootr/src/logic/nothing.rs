@@ -39,7 +39,7 @@ pub struct Bare {
     pub new_game: NewGame,
     pub ctx: Ctx,
     pub world: World,
-    /// The start and every check's item.
+    /// The start, every check's item and the items the shuffles add.
     pub everything: Have,
     pub(super) rooms: rooms::RoomPlaces,
 }
@@ -53,7 +53,8 @@ impl Bare {
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;
-        let pool = every.iter().map(crate::keys::held);
+        let added = crate::starter_bags::added(&new_game);
+        let pool = every.iter().map(crate::keys::held).chain(added);
         let everything = fill::everything(&fill::start(&new_game), pool);
         Ok(Self {
             new_game,
