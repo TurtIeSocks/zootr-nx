@@ -681,17 +681,20 @@ mod tests {
     pub(super) const DEKU_STICKS_CHEST: u64 = 12889104996486369065;
 
     #[test]
-    fn the_deku_tree_basement_asks_a_swim_and_its_sticks_chest_nothing_more() {
+    fn the_deku_tree_basement_asks_a_swim_and_a_way_through_the_lobby_web() {
         let swim = Settings::from([(crate::settings::SHUFFLE_SWIM.into(), true.into())]);
         let Some(mut s) = standing(&swim, &[]) else {
             return;
         };
         let held = word_items(&s, &swim, "swim");
+        let third = word_items(&s, &swim, "deku-tree-3f");
         s.update(&[sword()], &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
         assert!(
-            lacks.len() == 1 && held.contains(&lacks[0]),
-            "a scale, and no bomb or fire for the web: {lacks:?}"
+            lacks.len() == 2
+                && lacks.iter().any(|a| held.contains(a))
+                && lacks.iter().any(|a| third.contains(a)),
+            "a scale, and a way to 3F for the fall through the lobby's web: {lacks:?}"
         );
         holding_all_but(&mut s, "");
         assert_eq!(s.status(DEKU_STICKS_CHEST, false), CheckStatus::InLogic);
@@ -712,7 +715,16 @@ mod tests {
                 .filter(|l| l.to == to && l.via.word() == via)
                 .all(|l| l.needs.contains("swim"))
         };
-        assert!(swims(room(0), 4, "climb"), "the ivy down to the basement");
+        assert!(
+            swims(room(0), 4, "drop"),
+            "the fall through the lobby's web"
+        );
+        assert!(
+            (room(0).link.iter())
+                .filter(|l| l.to == 4 && l.via.word() == "climb")
+                .all(|l| l.needs == "never"),
+            "the ivy runs under the web: never down past it"
+        );
         assert!(swims(room(4), 9, "drop"), "the drop into B2's pit of water");
         assert!(
             swims(room(6), 7, "walk") && swims(room(6), 7, "jump"),
