@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { type Cell, type Placement, TRACKER_COLUMNS } from "@/bindings";
 import { isLight } from "@/items/fallback-icons";
 import {
@@ -28,8 +28,13 @@ interface TrackerTileProps {
   ink: string;
 }
 
-/** A tile that flashes when its tier goes up. */
-function TrackerTile({ cell, size, ink }: TrackerTileProps) {
+/** A tile that flashes when its tier goes up. Memoized: the store keeps
+ * the cells a state didn't change, so only the changed tiles redraw. */
+const TrackerTile = memo(function TrackerTile({
+  cell,
+  size,
+  ink,
+}: TrackerTileProps) {
   const { gained, done } = useGained(cell.tier);
   const veil = useItems((s) => missingColor(s.options));
   return (
@@ -42,7 +47,7 @@ function TrackerTile({ cell, size, ink }: TrackerTileProps) {
       onAnimationEnd={done}
     />
   );
-}
+});
 
 /** Props for {@link ItemsGrid}. */
 export interface ItemsGridProps {

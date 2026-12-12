@@ -10,7 +10,7 @@ import {
   type TrackerOptions,
 } from "@/bindings";
 import { TITLES } from "@/items/layout";
-import { call, message } from "@/lib/api";
+import { call, keep, message, same } from "@/lib/api";
 import { once } from "@/stores/once";
 import { onTracked, trackedRun } from "@/stores/tracked";
 
@@ -99,6 +99,24 @@ function showArt(gameArt: boolean) {
     });
 }
 
+/** `next`'s cells, each the very one in `prev` while it holds the same
+ * data, so a tile that didn't change keeps its cell and skips its redraw.
+ * The list too, while no cell changed. */
+const keepCells = (prev: Cell[], next: Cell[]) => {
+  const kept = next.map((cell, i) => {
+    const was = prev[i];
+    return was && same(was, cell) ? was : cell;
+  });
+  return kept.length === prev.length && kept.every((c, i) => c === prev[i])
+    ? prev
+    : kept;
+};
+
+/** `next` as the options, the very ones in `prev` while they hold the same
+ * data, and its sections too when only another option changed. */
+const keepOptions = (prev: Options, next: Options): Options =>
+  keep({ ...next, sections: keep(next.sections)(prev.sections) })(prev);
+
 /** Takes the backend's whole state. The first one clears why loading
  * failed before it. */
 function put({ run, cells, options, game_art }: ItemsState) {
@@ -106,8 +124,8 @@ function put({ run, cells, options, game_art }: ItemsState) {
     ...s,
     loaded: true,
     run,
-    cells,
-    options: fullOptions(options),
+    cells: keepCells(s.cells, cells),
+    options: keepOptions(s.options, fullOptions(options)),
     error: s.loaded ? s.error : undefined,
   }));
   showArt(game_art);
