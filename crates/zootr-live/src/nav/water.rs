@@ -26,6 +26,8 @@ const VOLUME: &str = "WaterVolume";
 
 /// The lowest and highest corner of a box.
 pub type Bounds = ([f32; 3], [f32; 3]);
+/// A model's triangles, each its three corners.
+pub type Triangles = Vec<[[f32; 3]; 3]>;
 /// How far apart two overlapping waters' surfaces may be and still be one
 /// water, in m: Zora's River steps down 3 m from plane to plane.
 const FALLS: f32 = 3.0;
@@ -74,8 +76,10 @@ const SHEET: f32 = 0.05;
 pub struct Water {
     pub name: String,
     pub hash: Option<u64>,
-    /// Its footprint's corners in x, z, in turn round it.
+    /// Its box's corners in x, z, in turn round it.
     pub corners: [[f32; 2]; 4],
+    /// Its model's triangles in x, z, which [`Water::spreads`] reads.
+    pub cover: Vec<[[f32; 2]; 3]>,
     pub surface: f32,
     /// How far under the surface it reaches, in m.
     pub depth: f32,
@@ -101,21 +105,35 @@ impl Water {
                 corner(max[0], max[2]),
                 corner(min[0], max[2]),
             ],
+            cover: vec![],
             surface,
             depth: (max[1] - min[1]) * placed.pose.scale[1].abs(),
             presence: placed.presence.clone(),
         }
     }
 
-    /// Whether its footprint covers (x, z), edges included.
-    pub fn covers(&self, x: f32, z: f32) -> bool {
-        let sides = (0..4).map(|i| turn(self.corners[i], self.corners[(i + 1) % 4], [x, z]));
-        let (mut left, mut right) = (false, false);
-        for t in sides {
-            left |= t > 1e-6;
-            right |= t < -1e-6;
+    /// [`Water::of`], with the `triangles` its model draws.
+    pub fn shaped(placed: &Placement, bounds: Bounds, triangles: &Triangles) -> Self {
+        let flat = |c: [f32; 3]| {
+            let p = place(c, &placed.pose);
+            [p[0], p[2]]
+        };
+        Self {
+            cover: (triangles.iter()).map(|t| t.map(flat)).collect(),
+            ..Self::of(placed, bounds)
         }
-        !(left && right)
+    }
+
+    /// Whether its box covers (x, z), edges included.
+    pub fn covers(&self, x: f32, z: f32) -> bool {
+        inside(&self.corners, [x, z])
+    }
+
+    /// Whether its surface spreads over (x, z): its box, narrowed to its
+    /// model's triangles when it has any. The Hyrule Castle moat's box
+    /// spans the dry road Link enters by, its triangles don't.
+    pub fn spreads(&self, x: f32, z: f32) -> bool {
+        self.covers(x, z) && (self.cover.is_empty() || self.cover.iter().any(|t| inside(t, [x, z])))
     }
 
     /// Whether Link at `p` is in it: over its footprint, from its depth
@@ -141,6 +159,18 @@ impl Water {
     }
 }
 
+/// Whether the convex ring `ring` holds `p`, edges included. A flat ring
+/// (a wall's triangle, seen from above) holds only its own line.
+fn inside(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
+    let sides = (0..ring.len()).map(|i| turn(ring[i], ring[(i + 1) % ring.len()], p));
+    let (mut left, mut right) = (false, false);
+    for t in sides {
+        left |= t > 1e-6;
+        right |= t < -1e-6;
+    }
+    !(left && right)
+}
+
 /// The box `points` span.
 fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
     points.into_iter().fold(None, |acc, p| {
@@ -152,15 +182,16 @@ fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
     })
 }
 
-/// The box an actor's water model spans: its volume meshes' when it has
-/// them, else all its meshes', [`DEEP`] deep. `None` when it has no model.
-pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
+/// The box an actor's water model spans, and its triangles: its volume
+/// meshes' when it has them, else all its meshes', [`DEEP`] deep. `None`
+/// when it has no model.
+pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
     Ok(
-        spanned(romfs, game, actor)?.map(|((mut min, max), has_volume)| {
+        spanned(romfs, game, actor)?.map(|((mut min, max), has_volume, triangles)| {
             if !has_volume {
                 min[1] = max[1] - DEEP;
             }
-            (min, max)
+            ((min, max), triangles)
         }),
     )
 }
@@ -168,11 +199,12 @@ pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>>
 /// The box an actor's model spans as it is: its volume meshes' when it
 /// has them, else all its meshes'. `None` when it has no model.
 pub fn model_box(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
-    Ok(spanned(romfs, game, actor)?.map(|(b, _)| b))
+    Ok(spanned(romfs, game, actor)?.map(|(b, ..)| b))
 }
 
-/// The box an actor's model spans, and whether it has volume meshes.
-fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool)>> {
+/// The box an actor's model spans, whether it has volume meshes, and
+/// their triangles: none when a mesh's can't be read.
+fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
     let Some((project, model)) = crate::standins::model_file(&ActorPack::load(romfs, actor)?)?
     else {
         return Ok(None);
@@ -184,19 +216,29 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
     let data = romfs.dicts().decompress(path, data)?;
     // A mesh whose vertices aren't plain floats (the Water Temple's water
     // surface) is left out: the rest of the model still spans its box.
-    let meshes: Vec<(bool, Vec<[f32; 3]>)> = (ounce_formats::shape_names(&data).into_iter())
-        .filter_map(|shape| {
-            Some((
-                shape.contains(VOLUME),
-                ounce_formats::positions(&data, &shape).ok()?,
-            ))
-        })
+    let meshes: Vec<(bool, Vec<[f32; 3]>, Option<Triangles>)> = (ounce_formats::shape_names(&data)
+        .into_iter())
+    .filter_map(|shape| {
+        let points = ounce_formats::positions(&data, &shape).ok()?;
+        let corners = |t: &[usize; 3]| {
+            Some([points.get(t[0])?, points.get(t[1])?, points.get(t[2])?].map(|p| *p))
+        };
+        let triangles = (ounce_formats::triangles(&data, &shape).ok())
+            .and_then(|t| t.as_chunks::<3>().0.iter().map(corners).collect());
+        Some((shape.contains(VOLUME), points, triangles))
+    })
+    .collect();
+    let has_volume = meshes.iter().any(|(v, ..)| *v);
+    let used: Vec<_> = (meshes.into_iter())
+        .filter(|(v, ..)| *v || !has_volume)
         .collect();
-    let has_volume = meshes.iter().any(|(v, _)| *v);
-    let points = (meshes.into_iter())
-        .filter(|(v, _)| *v || !has_volume)
-        .flat_map(|(_, points)| points);
-    Ok(span(points).map(|b| (b, has_volume)))
+    let triangles = (used.iter())
+        .map(|(_, _, t)| t.clone())
+        .collect::<Option<Vec<_>>>()
+        .map(|t| t.concat())
+        .unwrap_or_default();
+    let points = used.into_iter().flat_map(|(_, points, _)| points);
+    Ok(span(points).map(|b| (b, has_volume, triangles)))
 }
 
 /// The waters among `placed` that `set` shows: each placement
@@ -213,19 +255,19 @@ pub fn waters(
 }
 
 /// The planes among `placed` that `set` shows, posed as waters are: each
-/// placement `is` names whose actor `bounds` gives a box. Each actor's
-/// box is read once.
+/// placement `is` names whose actor `model` gives a box and its triangles
+/// (none when it draws none). Each actor's model is read once.
 pub fn planes(
     placed: &[Placement],
     is: impl Fn(&str) -> bool,
-    bounds: impl Fn(&str) -> Result<Option<Bounds>>,
+    model: impl Fn(&str) -> Result<Option<(Bounds, Triangles)>>,
     set: impl Fn(&str) -> bool,
 ) -> Result<Vec<Water>> {
-    let mut boxes: HashMap<&str, Option<Bounds>> = HashMap::new();
+    let mut models: HashMap<&str, Option<(Bounds, Triangles)>> = HashMap::new();
     let mut out = vec![];
     for p in placed.iter().filter(|p| is(&p.name)) {
-        if let Some(b) = *cached(&mut boxes, &p.name, || bounds(&p.name))? {
-            out.extend(Some(Water::of(p, b)).filter(|w| w.shown(&set)));
+        if let Some((b, t)) = cached(&mut models, &p.name, || model(&p.name))? {
+            out.extend(Some(Water::shaped(p, *b, t)).filter(|w| w.shown(&set)));
         }
     }
     Ok(out)
@@ -419,19 +461,28 @@ impl Graph<'_> {
     /// that depth (the Deku Tree basement pool: 0.80 m under its surface,
     /// with no floor under it within 1 m).
     pub fn deep(&self, p: [f32; 3]) -> bool {
-        self.under(p, self.float - SHEET)
+        self.under(p, self.float - SHEET, Water::covers)
+    }
+
+    /// Which faces lie on a water's bed, under the sheet Link swims on
+    /// ([`Graph::sunk`] at their middles): he floats over them, or sinks to
+    /// them in the Iron Boots.
+    pub fn bottoms(&self) -> Vec<bool> {
+        self.centers.iter().map(|&c| self.sunk(c)).collect()
     }
 
     /// Whether `p` lies under the sheet Link swims on, where he can't be
-    /// without diving.
+    /// without diving: under a water's surface ([`Water::spreads`]), not
+    /// just its box.
     pub fn sunk(&self, p: [f32; 3]) -> bool {
-        self.under(p, self.float + SHEET)
+        self.under(p, self.float + SHEET, Water::spreads)
     }
 
-    /// Whether `p` lies at least `depth` under a water's surface.
-    fn under(&self, p: [f32; 3], depth: f32) -> bool {
+    /// Whether `p` lies at least `depth` under a water's surface, where
+    /// `over` says the water lies over it.
+    fn under(&self, p: [f32; 3], depth: f32, over: fn(&Water, f32, f32) -> bool) -> bool {
         (self.waters.iter()).any(|w| {
-            w.covers(p[0], p[2])
+            over(w, p[0], p[2])
                 && (w.surface - w.depth - IN..w.surface).contains(&p[1])
                 && w.surface - p[1] >= depth
         })
@@ -691,6 +742,30 @@ pub(crate) mod tests {
         assert_eq!(graph.above([1.0, 19.0, 2.0]), None, "he floats there");
         assert_eq!(graph.above([1.0, 8.0, 2.0]), None, "under its depth");
         assert_eq!(graph.above([6.0, 12.0, 2.0]), None, "off its tile");
+    }
+
+    #[test]
+    fn a_shaped_plane_spreads_over_its_triangles_not_its_whole_box() {
+        // The tile's half over the diagonal from (-5, -5) to (5, 5), moved
+        // to x 100: the box covers the other half too.
+        let half = vec![[[-5.0, 0.0, -5.0], [5.0, 0.0, -5.0], [5.0, 0.0, 5.0]]];
+        let w = Water::shaped(&placed([100.0, 0.0, 0.0], 0.0, [1.0; 3]), TILE, &half);
+        assert!(w.spreads(104.0, -4.0));
+        assert!(w.spreads(100.0, 0.0), "its edge");
+        assert!(!w.spreads(96.0, 4.0), "in its box, off its triangles");
+        assert!(w.covers(96.0, 4.0), "its box");
+        let boxed = Water::shaped(&placed([0.0; 3], 0.0, [1.0; 3]), TILE, &vec![]);
+        assert!(boxed.spreads(-4.0, 4.0), "no triangles: its box");
+    }
+
+    #[test]
+    fn only_floor_under_the_swim_sheet_is_a_bed() {
+        let w = Water::of(&placed([0.0, 20.0, 0.0], 0.0, [1.0; 3]), TILE);
+        let quad = |y| crate::nav::fixture::quad(-1.0, -1.0, 1.0, 1.0, y);
+        // Dry floor, the sheet a child swims on (0.8 m under), the bed.
+        let mesh = crate::nav::fixture::mesh(&[quad(21.0), quad(19.2), quad(15.0)]);
+        let graph = Graph::build(&mesh, &[], crate::nav::graph::step_up()).with_swims(&[w], true);
+        assert_eq!(graph.bottoms(), [false, false, true]);
     }
 
     #[test]

@@ -710,6 +710,7 @@ mod tests {
             name: "Obj_FakeWaterPlane".into(),
             hash: Some(7),
             corners: [[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]],
+            cover: vec![],
             surface: 0.0,
             depth: 10.0,
             presence: None,

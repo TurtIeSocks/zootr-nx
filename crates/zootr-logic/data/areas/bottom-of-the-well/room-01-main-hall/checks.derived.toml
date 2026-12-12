@@ -130,7 +130,7 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well 
 [[check]]
 hash = 15945446340598299551
 needs = "always"
-why = "in reach from its room"
+why = "it stands in a part of its room closed off"
 
 [[check]]
 hash = 16040130639953056224

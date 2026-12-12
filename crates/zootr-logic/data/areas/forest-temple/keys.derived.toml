@@ -18,14 +18,7 @@ why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "2b"
-era = "child"
-needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and item:silver-scale*2) or keys:forest-temple:4"
-why = "no order spends a key before it's out of reach"
-
-[[part]]
-part = "2b"
-era = "adult"
-needs = "(keys:forest-temple:1 and song-of-time and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:3 and shoot and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:4"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
@@ -105,14 +98,7 @@ why = "the door from 0 to 1, the door from 5 to 5b first, then out of reach"
 
 [[part]]
 part = "14"
-era = "child"
-needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and item:silver-scale*2) or keys:forest-temple:4"
-why = "no order spends a key before it's out of reach"
-
-[[part]]
-part = "14"
-era = "adult"
-needs = "(keys:forest-temple:1 and song-of-time and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:3 and shoot and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:4"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
@@ -127,7 +113,7 @@ why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first,
 
 [[part]]
 part = "15"
-needs = "(keys:forest-temple:1 and song-of-time) or (keys:forest-temple:3 and shoot) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and jump) or (keys:forest-temple:1 and song-of-time and swim) or (keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:3 and shoot and jump) or (keys:forest-temple:3 and shoot and swim) or (keys:forest-temple:3 and shoot and iron-boots) or keys:forest-temple:4"
 why = "no order spends a key before it's out of reach"
 
 [[part]]

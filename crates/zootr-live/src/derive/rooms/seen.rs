@@ -63,8 +63,9 @@ pub(super) struct Seen<'k> {
 #[derive(Default)]
 pub(super) struct Inside<'k> {
     pub on: Vec<(u64, &'k Kind)>,
-    /// The ways on it that take a tool (a crawl, a pull).
-    pub by: Vec<rooms::Via>,
+    /// The ways on it that take a tool (a crawl, a pull), each with the
+    /// ways that do as well in its place.
+    pub by: Vec<Vec<rooms::Via>>,
     pub needs: Vec<String>,
     pub guess: bool,
 }
@@ -183,6 +184,10 @@ pub(super) fn link(
             span("m")
         ),
         rooms::Via::Walk => format!("walk, {} edges", s.count),
+        rooms::Via::Sink => format!(
+            "walk floor under deep water in the Iron Boots, {} edges",
+            s.count
+        ),
         rooms::Via::Drop if into_water => format!("drop {} into water", span("m")),
         rooms::Via::Drop => format!("drop {}", span("m")),
         rooms::Via::Step => format!("step up {}", span("m")),
@@ -339,15 +344,23 @@ pub(super) fn link(
     let mut by = inside.by.clone();
     by.sort_unstable();
     by.dedup();
-    for v in by.into_iter().filter(|&v| v != via) {
-        let tool = v.tool().unwrap_or_default();
+    // Any way the link's own tool goes is paid already.
+    for either in by.into_iter().filter(|e| !e.contains(&via)) {
+        let tools: Vec<String> = (either.iter())
+            .map(|v| v.tool().unwrap_or_default().to_owned())
+            .collect();
+        let ways: Vec<String> = either
+            .iter()
+            .map(|&v| super::hand::Crossing::by(v))
+            .collect();
         write!(
             why,
-            "; {} across the room: {tool}",
-            super::hand::Crossing::by(v)
+            "; {} across the room: {}",
+            ways.join(" or "),
+            tools.join(" or ")
         )
         .unwrap();
-        needs.push(tool.to_owned());
+        needs.push(any_of(&tools));
     }
     needs.extend(inside.needs.iter().cloned());
     guess |= inside.guess;
@@ -553,6 +566,20 @@ mod tests {
             let (needs, ..) = link(rooms::Via::Drop, (1, 2), &s, &Traced::default());
             assert_eq!(needs, "always");
         }
+    }
+
+    /// A pool Link swims or hovers over on the way across the room takes
+    /// either tool, and neither when the link's own way is one of them.
+    #[test]
+    fn a_way_across_the_room_takes_any_tool_that_crosses_it() {
+        let mut s = Seen::default();
+        s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.inside.by.push(vec![rooms::Via::Hover, rooms::Via::Swim]);
+        let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "(hover-boots) or (swim)");
+        assert!(why.contains("by hover or by swim across the room"), "{why}");
+        let (needs, ..) = link(rooms::Via::Swim, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, "swim");
     }
 
     /// A shutter free by kind but locked by a flag, standing on the way

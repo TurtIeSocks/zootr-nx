@@ -10,14 +10,15 @@ use crate::checks::xyz;
 use crate::nav::Level;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Graph, step_up};
-use crate::nav::water::{NoSwim, bodies};
+use crate::nav::water::{NoSwim, Water, bodies};
 
 /// Prints each body of water in `map`: its planes with their surface,
 /// depth and presence, then each two stretches of its shore and the swim
 /// between them, or that the way across is over land or off the water.
 /// Ends with how many crossings swim and how many islands of mesh there
 /// are without swims and with them. Waters show as with no flag set. With
-/// `svg`, also draws it to that file, round a point when one is given.
+/// `svg`, also draws it to that file, round a point when one is given, and
+/// says whether each plane's box and surface lie over that point.
 pub fn water(
     romfs: &Romfs,
     game: &Path,
@@ -28,6 +29,18 @@ pub fn water(
     let graph = level.graph();
     let crossings = graph.crossings();
     let shores = &graph.shores;
+    let at = svg.as_ref().and_then(|(_, at, _)| *at);
+    let over = |w: &Water| match at {
+        Some(p) => {
+            let yes = |b: bool| if b { "yes" } else { "no" };
+            format!(
+                "; over the point: box {}, surface {}",
+                yes(w.covers(p[0], p[2])),
+                yes(w.spreads(p[0], p[2]))
+            )
+        }
+        None => String::new(),
+    };
     for (n, body) in bodies(&level.waters).iter().enumerate() {
         let on = shores.iter().filter(|s| body.contains(&s.water)).count();
         println!("body {n}: {} planes, {on} shore points", body.len());
@@ -39,8 +52,12 @@ pub fn water(
                 .as_ref()
                 .map_or(String::new(), |p| format!(" if {p}"));
             println!(
-                "  {} {hash} surface {:.1} depth {:.1}{presence}",
-                w.name, w.surface, w.depth
+                "  {} {hash} surface {:.1} depth {:.1}{presence}, {} triangles{}",
+                w.name,
+                w.surface,
+                w.depth,
+                w.cover.len(),
+                over(w)
             );
         }
         for c in crossings.iter().filter(|c| c.body == n) {
@@ -81,7 +98,8 @@ const SHOWN_TALL: f32 = 8.0;
 const SHOWN_WATER: f32 = 4.0;
 
 /// The map from above as an SVG, x right and z down: each face shaded from
-/// dark (low) to light (high), each water's box in blue, shore points in
+/// dark (low) to light (high), each water's box in blue, its model's
+/// triangles in cyan, shore points in
 /// orange, swims in green and crossings that don't swim in red. Only what
 /// lies within `within` of `at`, when given.
 fn draw(
@@ -149,6 +167,17 @@ fn draw(
             w.name,
             w.surface
         );
+        for t in &w.cover {
+            let points: Vec<String> = t
+                .iter()
+                .map(|c| format!("{:.2},{:.2}", c[0], c[1]))
+                .collect();
+            let _ = writeln!(
+                out,
+                r##"<polygon points="{}" fill="#20e0ff" fill-opacity="0.25" stroke="#20e0ff" stroke-width="0.05"/>"##,
+                points.join(" "),
+            );
+        }
     }
     for c in crossings.iter().filter(|c| near(c.from.at, SHOWN_WATER)) {
         let (color, width) = if c.not.is_none() {

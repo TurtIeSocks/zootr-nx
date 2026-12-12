@@ -52,6 +52,17 @@ pub(super) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     }
 }
 
+/// The rules' way across a walk or a step from face `a` to `b`: a sink in
+/// the Iron Boots where either lies on a water's bed ([`Graph::bottoms`]),
+/// since Link floats there without them (the maintainer, 2026-12-12).
+pub(super) fn on_foot(via: rooms::Via, bottoms: &[bool], a: usize, b: usize) -> rooms::Via {
+    let walked = matches!(via, rooms::Via::Walk | rooms::Via::Step);
+    match walked && (bottoms[a] || bottoms[b]) {
+        true => rooms::Via::Sink,
+        false => via,
+    }
+}
+
 /// What stands on a way: nothing, only a block Link moves aside, or a
 /// door's shutter, a web or another obstacle that parts two rooms.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -114,6 +125,9 @@ pub(super) fn label(
     let mut back: Vec<Vec<usize>> = vec![vec![]; n];
     // Both ways, a walk or a step with nothing in the way.
     let mut walk: Vec<Vec<usize>> = vec![vec![]; n];
+    // A water's bed is a part of its own, Link reaching it only in the
+    // Iron Boots, but stays in its walk: an area's walks keep their keys.
+    let bottoms = graph.bottoms();
     // Both ways, anything but a crawl; and each crawl's two ends.
     let mut beside: Vec<Vec<usize>> = vec![vec![]; n];
     let mut crawls: Vec<usize> = vec![];
@@ -127,7 +141,7 @@ pub(super) fn label(
             beside[b].push(a);
         }
         let open = !crawl && way == InWay::Clear;
-        if open {
+        if open && bottoms[a] == bottoms[b] {
             near[a].push(b);
             near[b].push(a);
         }
@@ -468,6 +482,27 @@ mod tests {
         let g = Graph::build(&m, &placed, graph::step_up());
         let labels = label(&g, &placed, &rooms, usize::MAX, |_| InWay::Clear).room;
         assert_eq!(labels, [Some(1), Some(1), Some(2), Some(2), None]);
+    }
+
+    /// A pool 5 m deep over the middle two floors: its bed is a part of
+    /// its own, still its room's, and a walk onto it sinks.
+    #[test]
+    fn a_pools_bed_is_a_part_of_its_own() {
+        use crate::nav::water::{Water, tests};
+        let (m, placed, rooms) = row();
+        let pool = Water::of(
+            &tests::placed([4.0, 5.0, 1.0], 0.0, [0.3, 1.0, 0.3]),
+            tests::TILE,
+        );
+        let g = Graph::build(&m, &placed, graph::step_up()).with_swims(&[pool], true);
+        let labels = label(&g, &placed, &rooms, usize::MAX, |_| InWay::Clear);
+        assert_eq!(labels.room, [Some(1), Some(1), Some(2), Some(2), None]);
+        assert_eq!(labels.part, [0, 1, 1, 3, 4]);
+        let bottoms = g.bottoms();
+        assert_eq!(on_foot(rooms::Via::Walk, &bottoms, 0, 1), rooms::Via::Sink);
+        assert_eq!(on_foot(rooms::Via::Step, &bottoms, 2, 1), rooms::Via::Sink);
+        assert_eq!(on_foot(rooms::Via::Walk, &bottoms, 3, 4), rooms::Via::Walk);
+        assert_eq!(on_foot(rooms::Via::Drop, &bottoms, 0, 1), rooms::Via::Drop);
     }
 
     /// Whether a way crosses x `x`.

@@ -35,13 +35,19 @@ guess = true
 to = 10
 needs = "always"
 via = "walk"
-why = "walk, 3 edges"
+why = "walk, 1 edges"
 
 [[link]]
 to = 10
 needs = "jump"
 via = "jump"
 why = "level gap 2.2 m: within a running jump (2.7 m)"
+
+[[link]]
+to = 10
+needs = "iron-boots"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 2 edges"
 
 [[link]]
 to = 11

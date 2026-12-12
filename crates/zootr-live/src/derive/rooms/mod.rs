@@ -335,6 +335,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 }
             }
         };
+        let bottoms = graph.bottoms();
         for (from, arcs) in graph.arcs.iter().enumerate() {
             for arc in arcs {
                 let path = path_of(&graph, from, arc);
@@ -345,6 +346,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                         (v, by, (f[1] - to[1]).abs())
                     }
                 };
+                let via = label::on_foot(via, &bottoms, from, arc.to);
                 note(from, arc.to, via, metric, by, path, 0.0);
                 crossings.extend(cross(from, arc.to, path, via));
             }
@@ -634,6 +636,27 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // An obstacle free by kind may still wait on a flag (a tentacle).
         let locked: HashSet<u64> = traced.locks.keys().copied().collect();
         let pays = |(h, k): &&(u64, &Kind)| k.needs != super::ALWAYS || locked.contains(h);
+        // A way across with a tool, and every other straight between its
+        // two parts at its cost past the same obstacles: a pool swum or
+        // hovered over takes either tool.
+        let mut between: HashMap<(usize, usize), Vec<&hand::Crossing>> = HashMap::new();
+        for c in crossings
+            .iter()
+            .filter(|c| c.puzzle.is_none() && c.tool().is_some())
+        {
+            between.entry((c.from, c.to)).or_default().push(c);
+        }
+        let either = |c: &hand::Crossing| -> Vec<rooms::Via> {
+            let hashes = |c: &hand::Crossing| c.on.iter().map(|(h, _)| *h).collect::<Vec<_>>();
+            let mut vias: Vec<rooms::Via> = (between.get(&(c.from, c.to)).into_iter().flatten())
+                .filter(|o| o.cost() == c.cost() && hashes(o) == hashes(c))
+                .map(|o| o.via)
+                .chain([c.via])
+                .collect();
+            vias.sort_unstable();
+            vias.dedup();
+            vias
+        };
         for (&(ra, rb, _), s) in traced.seen.iter_mut() {
             if s.puzzle.is_some() {
                 continue;
@@ -649,7 +672,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let Some(way) = best else { continue };
             for c in way {
                 (s.inside.on).extend(c.on.iter().filter(pays));
-                s.inside.by.extend(c.tool().map(|_| c.via));
+                s.inside.by.extend(c.tool().map(|_| either(c)));
                 if let Some(p) = c.puzzle.filter(|p| !confirmed::free(p)) {
                     s.inside.needs.push(p.needs.clone());
                     s.inside.guess |= p.guess;
