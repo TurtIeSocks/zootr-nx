@@ -12,20 +12,20 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 8186301369655588602
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
+needs = "(lock:7140426876303506519) and (lock:14257004884708516555) and (lock:16269947655335899386)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Door Chain Lock A 01 7140426876303506519 in front: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322 in front: lock:7140426876303506519; Door Chain Lock A 01 14257004884708516555 in front: lock:14257004884708516555; Door Chain Lock A 01 14381737056932368094 in front: lock:14257004884708516555; Door Chain Lock A 01 16269947655335899386 in front: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662 in front: lock:16269947655335899386"
 guess = true
 
 [[check]]
 hash = 10696620323243142689
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
+needs = "(lock:6529416815503050438) and (lock:11988615565039423740)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Door Chain Lock A 01 6529416815503050438 in front: lock:6529416815503050438; Door Chain Lock A 01 7086260418021088058 in front: lock:6529416815503050438; Door Chain Lock A 01 11988615565039423740 in front: lock:11988615565039423740; Door Chain Lock A 01 13453627328859108020 in front: lock:11988615565039423740"
 guess = true
 
 [[check]]
 hash = 10743352138513225188
-needs = "always"
-why = "its placement names no room, so its nearest floor's; 0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
+needs = "(lock:7140426876303506519) and (lock:16269947655335899386)"
+why = "its placement names no room, so its nearest floor's; 0.0 m from its room's floor, within a small chest's reach (1.25 m); Door Chain Lock A 01 7140426876303506519 in front: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322 in front: lock:7140426876303506519; Door Chain Lock A 01 16269947655335899386 in front: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662 in front: lock:16269947655335899386"
 guess = true
 
 [[check]]

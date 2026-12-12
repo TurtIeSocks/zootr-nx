@@ -8,16 +8,16 @@ why = "walk, 36 edges"
 
 [[link]]
 to = 11
-needs = "small-key"
+needs = "lock:3821680550391843340"
 via = "door"
-why = "door 458358399851065497, 1357454618756669151, 17520323088057735070; Door Chain Lock A 04 3821680550391843340: small-key; Door Chain Lock A 04 11850579166655186247: small-key"
+why = "door 458358399851065497, 1357454618756669151, 3821680550391843340, 17520323088057735070; Door Chain Lock A 04 3821680550391843340: lock:3821680550391843340; Door Chain Lock A 04 11850579166655186247: lock:3821680550391843340"
 guess = true
 
 [[link]]
 to = 11
-needs = "small-key"
+needs = "lock:3821680550391843340"
 via = "jump"
-why = "gap 0.8 to 3.5 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3821680550391843340, Door Chain Lock A 04 11850579166655186247; Door Chain Lock A 04 3821680550391843340: small-key; Door Chain Lock A 04 11850579166655186247: small-key"
+why = "gap 0.8 to 3.5 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3821680550391843340, Door Chain Lock A 04 11850579166655186247; Door Chain Lock A 04 3821680550391843340: lock:3821680550391843340; Door Chain Lock A 04 11850579166655186247: lock:3821680550391843340"
 guess = true
 
 [[link]]

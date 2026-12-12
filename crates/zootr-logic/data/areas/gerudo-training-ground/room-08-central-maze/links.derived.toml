@@ -2,15 +2,17 @@
 
 [[link]]
 to = 0
-needs = "always"
+needs = "lock:4729034710058592315"
 via = "walk"
-why = "walk, 16 edges"
+why = "walk, 16 edges; Door Chain Lock A 01 4729034710058592315 on the way across the room: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710 on the way across the room: lock:4729034710058592315"
+guess = true
 
 [[link]]
 to = "r"
-needs = "keys:gerudo-training-ground:2"
-via = "walk"
-why = "confirmed: into the maze's right side through its locked doors off the maze lobby: 2 keys"
+needs = "(lock:6260297592277477468) and (lock:4729034710058592315)"
+via = "door"
+why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468; Door Chain Lock A 01 4729034710058592315 on the way across the room: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710 on the way across the room: lock:4729034710058592315"
+guess = true
 
 [[link]]
 from = "b"
@@ -32,6 +34,14 @@ to = "4b"
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 12014808007378132009, Switch Shutter A 02 15883709403725239509, Gerudo Switch Shutter A 04 18314542979296415492"
+
+[[link]]
+from = "r"
+to = 8
+needs = "lock:6260297592277477468"
+via = "door"
+why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
+guess = true
 
 [[link]]
 from = "r"

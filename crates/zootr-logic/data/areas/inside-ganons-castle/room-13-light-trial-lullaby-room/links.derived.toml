@@ -8,6 +8,7 @@ why = "walk, 1 edges"
 
 [[link]]
 to = 14
-needs = "small-key"
-via = "walk"
-why = "confirmed: through the chained key door to the Boulder Room"
+needs = "lock:2283475099250961327"
+via = "door"
+why = "door 2283475099250961327; Door Chain Lock A 01 2283475099250961327: lock:2283475099250961327; Door Chain Lock A 01 10894516617929325162: lock:2283475099250961327"
+guess = true
