@@ -52,7 +52,7 @@ impl Bare {
         every.extend(crate::pickups::every(romfs)?);
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
-        let rooms = rooms::RoomPlaces::new(&book.rooms, &data.exits)?;
+        let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;
         let pool = every.iter().map(crate::keys::held);
         let everything = fill::everything(&fill::start(&new_game), pool);
         Ok(Self {

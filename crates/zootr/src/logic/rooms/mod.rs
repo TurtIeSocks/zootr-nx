@@ -3,7 +3,9 @@
 //! the dungeon still lands there; each other part is a place named after
 //! its room and part, joined by the room files' links. A live area's map
 //! is one room, and the part an age's start, or else an exit (another
-//! area's before a dungeon's), lands in keeps the map's place.
+//! area's before a dungeon's), lands in keeps the map's place. A dungeon
+//! whose water stands at several levels has a copy of each part per level
+//! ([`water`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -11,8 +13,11 @@ use anyhow::{Context, Result};
 use zootr_hook::starts::From;
 
 use crate::entrances::DUNGEONS;
-use crate::rules::rooms::{MAIN, Room, part_of, spot};
+use crate::rules::rooms::{MAIN, Place, Room, Water, part_of, place_of, spot};
 use crate::world;
+
+mod water;
+pub(crate) use water::LEVEL;
 
 /// A room and one of its parts.
 pub(super) type Part = (u32, crate::rules::rooms::Key);
@@ -26,6 +31,9 @@ pub(super) struct RoomPlaces {
     checks: HashMap<u64, Vec<(String, Part)>>,
     /// The part standing for a hand region, by its node and the region.
     regions: HashMap<(String, String), Part>,
+    /// The level of each part's copy in a dungeon with water levels, by
+    /// its place node.
+    levels: HashMap<String, String>,
 }
 
 struct Rooms {
@@ -37,13 +45,17 @@ struct Rooms {
     /// The part each exit leaves from, and each spot is in, by key.
     exits: HashMap<u32, Part>,
     arrivals: HashMap<u32, Part>,
+    /// Its water's levels, where its place has more than one.
+    water: Option<Water>,
 }
 
 impl RoomPlaces {
-    /// The places of the live rooms in `rooms`. `exits` finds each
-    /// dungeon's entrance: the part holding a spot an outside exit lands on.
+    /// The places of the live rooms in `rooms`, in `places`. `exits`
+    /// finds each dungeon's entrance: the part holding a spot an outside
+    /// exit lands on.
     pub fn new<'a>(
         rooms: impl IntoIterator<Item = &'a Room>,
+        places: &[Place],
         exits: &BTreeSet<world::Exit>,
     ) -> Result<Self> {
         let mut by_node: BTreeMap<&str, Vec<&Room>> = BTreeMap::new();
@@ -113,9 +125,11 @@ impl RoomPlaces {
                 every,
                 exits: exits_at,
                 arrivals,
+                water: place_of(places, node).and_then(|p| p.water.clone()),
             };
             out.dungeons.insert(node.to_owned(), dungeon);
         }
+        out.levels = out.copy_levels();
         Ok(out)
     }
 
@@ -136,23 +150,26 @@ impl RoomPlaces {
         (self.regions.get(&(node.to_owned(), region.to_owned()))).map(|&p| self.node(node, p))
     }
 
-    /// The place nodes the parts add, with the dungeon node each stands in.
+    /// The place nodes the parts add, each level's copy of each, with the
+    /// dungeon node each stands in.
     pub fn added(&self) -> impl Iterator<Item = (String, &str)> {
         (self.dungeons.iter()).flat_map(move |(node, d)| {
             (d.every.iter())
-                .filter(|p| **p != d.entrance)
-                .map(move |p| (self.node(node, *p), node.as_str()))
+                .flat_map(move |p| self.copies(node, *p))
+                .filter(move |copy| copy != node)
+                .map(move |copy| (copy, node.as_str()))
         })
     }
 
-    /// Where an exit from `from` to `to`'s spot `start` leaves from.
-    pub fn leave(&self, from: &str, to: &str, start: &str) -> Result<String> {
+    /// Where an exit from `from` to `to`'s spot `start` leaves from: each
+    /// level's copy of its part, since Link leaves at whatever level.
+    pub fn leave(&self, from: &str, to: &str, start: &str) -> Result<Vec<String>> {
         if !self.dungeons.contains_key(from) {
-            return Ok(from.to_owned());
+            return Ok(vec![from.to_owned()]);
         }
         let part = self.exit_part(from, to, start);
         let part = part.with_context(|| format!("the exit from {from} to {to} is in no room"))?;
-        Ok(self.node(from, part))
+        Ok(self.copies(from, part))
     }
 
     /// The room of a live dungeon `from` an exit to `to`'s spot `start`
@@ -181,7 +198,8 @@ impl RoomPlaces {
         (self.dungeons.get(to)).is_some_and(|d| d.area && d.arrivals.contains_key(&spot(to, start)))
     }
 
-    /// Where an exit to `to`'s spot `start` lands.
+    /// Where an exit to `to`'s spot `start` lands: in a dungeon with
+    /// water levels, the copy at the level a new file starts at.
     pub fn arrive(&self, to: &str, start: &str) -> Result<String> {
         let Some(d) = self.dungeons.get(to) else {
             return Ok(to.to_owned());
@@ -191,17 +209,23 @@ impl RoomPlaces {
         Ok(self.node(to, *part))
     }
 
-    /// The place node of each of a live check's parts, and its map's node.
+    /// The place node of each copy of each of a live check's parts, and
+    /// its map's node.
     pub fn check(&self, hash: u64) -> Vec<(String, &str)> {
         (self.checks.get(&hash).into_iter().flatten())
-            .map(|(node, part)| (self.node(node, *part), node.as_str()))
+            .flat_map(|(node, part)| {
+                (self.copies(node, *part).into_iter()).map(move |copy| (copy, node.as_str()))
+            })
             .collect()
     }
 
-    /// The place node of each of a live check's parts, with the part.
+    /// The place node of each copy of each of a live check's parts, with
+    /// the part.
     pub fn parts(&self, hash: u64) -> Vec<(String, Part)> {
         (self.checks.get(&hash).into_iter().flatten())
-            .map(|(node, part)| (self.node(node, *part), *part))
+            .flat_map(|(node, part)| {
+                (self.copies(node, *part).into_iter()).map(move |copy| (copy, *part))
+            })
             .collect()
     }
 }
@@ -212,7 +236,7 @@ mod tests {
     use crate::rules::rooms::RoomFile;
     use crate::world::Era;
 
-    fn room(node: &str, text: &str) -> Room {
+    pub(super) fn room(node: &str, text: &str) -> Room {
         let file: RoomFile = toml::from_str(text).unwrap();
         Room {
             node: node.into(),
@@ -225,7 +249,7 @@ mod tests {
         }
     }
 
-    fn exit(from: &str, to: &str, start: &str) -> world::Exit {
+    pub(super) fn exit(from: &str, to: &str, start: &str) -> world::Exit {
         world::Exit {
             from: from.into(),
             era: Era::Child,
@@ -249,7 +273,7 @@ mod tests {
         );
         let rooms = [room("FakeDungeon", &hall), room("FakeDungeon", &boss)];
         let exits = BTreeSet::from([exit("FakeField", "FakeDungeon", "Front")]);
-        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&rooms, &[], &exits).unwrap();
         // The hall keeps the dungeon's place, the lair is its own.
         assert_eq!(
             places.arrive("FakeDungeon", "Front").unwrap(),
@@ -259,7 +283,7 @@ mod tests {
             places
                 .leave("FakeDungeon", "FakeBoss", world::NO_START_POS)
                 .unwrap(),
-            "FakeDungeon#07"
+            ["FakeDungeon#07"]
         );
         assert_eq!(places.check(1), [("FakeDungeon#07".into(), "FakeDungeon")]);
         let added: Vec<_> = places.added().collect();
@@ -267,7 +291,7 @@ mod tests {
         // Outside a live dungeon nothing moves, and an exit in no room is an error.
         assert_eq!(
             places.leave("FakeField", "FakeDungeon", "Front").unwrap(),
-            "FakeField"
+            ["FakeField"]
         );
         assert!(places.leave("FakeDungeon", "FakeField", "Back").is_err());
     }
@@ -282,7 +306,7 @@ mod tests {
         );
         let rooms = [room("FakeDungeon", &hall)];
         let exits = BTreeSet::from([exit("FakeField", "FakeDungeon", "Front")]);
-        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&rooms, &[], &exits).unwrap();
         assert_eq!(
             places.arrive("FakeDungeon", "Front").unwrap(),
             "FakeDungeon"
@@ -302,7 +326,7 @@ mod tests {
         );
         let rooms = [room("FakeVale", &vale)];
         let exits = BTreeSet::from([exit("FakeField", "FakeVale", "Front")]);
-        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&rooms, &[], &exits).unwrap();
         assert_eq!(
             places.region("FakeVale", "fake-den").as_deref(),
             Some("FakeVale#02b")
@@ -321,7 +345,7 @@ mod tests {
         );
         let rooms = [room("FakeVale_Child", &vale)];
         let exits = BTreeSet::from([exit("FakeField", "FakeVale_Child", "Front")]);
-        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&rooms, &[], &exits).unwrap();
         assert!(places.lands("FakeVale_Child", "Front"));
         assert!(!places.lands("FakeVale_Child", "FromFakeCave"));
         assert!(places.lands("FakeField", "Anywhere"));
@@ -341,7 +365,7 @@ mod tests {
         );
         let rooms = [room(alt, &vale)];
         let exits = BTreeSet::from([exit("FakeField", "FakeVale_Adult", "Front")]);
-        let places = RoomPlaces::new(&rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&rooms, &[], &exits).unwrap();
         assert_eq!(places.arrive(alt, "Front").unwrap(), alt);
         assert_eq!(places.arrive(alt, "Back").unwrap(), format!("{alt}#01b"));
     }
@@ -383,7 +407,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         let exits = world::exits(&romfs).unwrap();
-        let places = RoomPlaces::new(&book.rooms, &exits).unwrap();
+        let places = RoomPlaces::new(&book.rooms, &book.places, &exits).unwrap();
         let temple = crate::known::map::FOREST_TEMPLE.get();
         let ledge = crate::known::field::OUTSIDE_OF_FOREST_TEMPLE.get();
         // Saria and Sheik wait in the meadow, which the Lost Woods' way in

@@ -59,10 +59,17 @@ impl Standing {
     /// What the check `hash` takes as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
         let (world, words) = (&self.world, &self.words);
-        let ever = |era: Era| {
-            (world.locations.iter())
-                .find(|l| l.hash == hash && self.ever[l.place] && world.places[l.place].1 == era)
+        // A copy at a water level its rule never holds at only where
+        // there's no other.
+        let at = |era: Era, held: bool| {
+            (world.locations.iter()).find(|l| {
+                l.hash == hash
+                    && self.ever[l.place]
+                    && world.places[l.place].1 == era
+                    && (!held || l.need.ever(era))
+            })
         };
+        let ever = |era: Era| at(era, true).or_else(|| at(era, false));
         let eras: Vec<Era> = [Era::Child, Era::Adult]
             .into_iter()
             .filter(|e| ever(*e).is_some())

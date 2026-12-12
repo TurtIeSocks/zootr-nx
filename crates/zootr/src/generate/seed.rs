@@ -494,12 +494,17 @@ fn rounds(world: &World, filled: &fill::Filled, spots: &mut [Spot]) -> Vec<Round
 }
 
 /// The rule at a check's locations, each settled at its place's age and
-/// joined with "or", and the items it names.
+/// joined with "or", and the items it names. A location whose need never
+/// holds there (a copy at the wrong water level) is left out while
+/// another's can.
 fn need(world: &World, words: &crate::rules::Words, hash: u64) -> (String, Vec<String>, String) {
-    let needs: Vec<(&Need, Era)> = (world.locations.iter())
+    let mut needs: Vec<(&Need, Era)> = (world.locations.iter())
         .filter(|l| l.hash == hash)
         .map(|l| (&l.need, world.places[l.place].1))
         .collect();
+    if needs.iter().any(|(n, era)| n.ever(*era)) {
+        needs.retain(|(n, era)| n.ever(*era));
+    }
     let settled: Vec<Need> = needs.iter().map(|(n, era)| n.in_era(*era)).collect();
     let (text, items) = crate::rules::texts(&settled.iter().collect::<Vec<_>>());
     (text, items, words.texts(&needs).0)

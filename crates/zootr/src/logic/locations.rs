@@ -52,6 +52,9 @@ impl Build<'_> {
                     true => Need::Always,
                     false => Need::All(vec![presence.clone(), cost.clone(), need]),
                 };
+                if self.dropped(&place.0, &need, place.1) {
+                    continue;
+                }
                 locations.push(Location {
                     hash: check.hash,
                     place: self.at(&place.0, place.1)?,
@@ -146,7 +149,8 @@ impl Build<'_> {
     ) -> Result<Need> {
         let ctx = self.ctx;
         let need = match rule {
-            Some(r) => self.book.need(&r.needs, ctx)?,
+            // At its part's copy's water level, where it has one.
+            Some(r) => self.book.need(&r.needs, self.ctx_of(&place.0))?,
             None => {
                 let obstacles = self.obstacles_at(place, by_tool)?;
                 match self.gates.get(&check.hash) {

@@ -1,0 +1,14 @@
+# Settled by game data.
+
+# The tablet for the high water: Zelda's Lullaby played at it sets the
+# level the rest of the temple's rules read as `water:high`.
+[[level]]
+level = "high"
+marker = 15071919168581666533
+needs = "zeldas-lullaby"
+why = "Stone Tablet A 02 plays the event Water Temple Water Level Change 03, whose cutscene sets the water to its high level"
+evidence = [
+    "flagmap: edge #321208, placement Stone Tablet A 02 15071919168581666533 plays the event Water Temple Water Level Change 03 (ReplaceEventParam); the tablet's own pack names the same event",
+    "flagmap: that event runs the cutscene Dm Water Temple 0022, which sets the level Int (field::WATER_TEMPLE_ROOM00_WATER_LEVEL) to 2, its own Bool true and the other two false",
+    "flagmap: only the three cutscenes write the level Int; it is save-kept (ResetTypeValue 8) and starts at 2, so the water stays where Link leaves it",
+]

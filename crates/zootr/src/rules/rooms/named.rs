@@ -77,6 +77,13 @@ fn waters_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
     }
 }
 
+/// Whether `expr` names a `water:` word: met at some levels alone.
+pub fn names_water(expr: &Expr) -> bool {
+    let mut named = vec![];
+    waters_named(expr, &mut named);
+    !named.is_empty()
+}
+
 /// Each `water:` word a room's rules name, and each `[[level]]` it holds,
 /// names a level of its own place's `[water]`: none outside a place with
 /// one, and no level it lacks.

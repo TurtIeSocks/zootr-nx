@@ -273,20 +273,25 @@ fn link_edges(bare: &Bare, book: &Book) -> HashMap<(usize, usize), Vec<usize>> {
     let mut out: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
     for (r, room) in book.rooms.iter().enumerate().filter(|(_, r)| r.live) {
         for (l, link) in room.file.link.iter().enumerate() {
-            let from = bare.rooms.node(&room.node, (room.file.room, link.from));
-            let to = bare.rooms.node(&room.node, (link.to, link.to_part));
-            for era in Era::BOTH {
-                let ends = (index.get(&(from.as_str(), era))).zip(index.get(&(to.as_str(), era)));
-                let Some((&f, &t)) = ends else { continue };
-                let Some(edges) = by_ends.get_mut(&(f, t)) else {
-                    continue;
-                };
-                let words = Some(&link.expr);
-                if let Some(at) = edges
-                    .iter()
-                    .position(|&i| world.edges[i].words.as_ref() == words)
-                {
-                    out.entry((r, l)).or_default().push(edges.remove(at));
+            // A link stands at each of its dungeon's water levels.
+            for level in bare.rooms.levels(&room.node) {
+                let from = (room.file.room, link.from);
+                let from = bare.rooms.node_at(&room.node, from, level);
+                let to = bare.rooms.node_at(&room.node, (link.to, link.to_part), level);
+                for era in Era::BOTH {
+                    let ends =
+                        (index.get(&(from.as_str(), era))).zip(index.get(&(to.as_str(), era)));
+                    let Some((&f, &t)) = ends else { continue };
+                    let Some(edges) = by_ends.get_mut(&(f, t)) else {
+                        continue;
+                    };
+                    let words = Some(&link.expr);
+                    if let Some(at) = edges
+                        .iter()
+                        .position(|&i| world.edges[i].words.as_ref() == words)
+                    {
+                        out.entry((r, l)).or_default().push(edges.remove(at));
+                    }
                 }
             }
         }

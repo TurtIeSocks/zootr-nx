@@ -95,7 +95,9 @@ fn before_copy(name: &str, part: &str) -> String {
 /// A place's name. An overworld region, `{node}#{region}`, is the region,
 /// then its copy's era and kind, `gerudo-valley-fortress-side-adult`. A
 /// live room's part, `{node}#NN` or `{node}#NNb`, is its map's name with
-/// the room and part before the era, `goron-city-room-01-adult`.
+/// the room and part before the era, `goron-city-room-01-adult`, and a
+/// part's copy at a water level, `{node}#NN~low`, the level after them,
+/// `water-temple-room-08-water-low-adult`.
 fn place_name(place: &str, era: Era) -> String {
     match crate::logic::regions::split(place) {
         Some((node, region)) => {
@@ -105,7 +107,10 @@ fn place_name(place: &str, era: Era) -> String {
             format!("{region}{copy}")
         }
         None => match place.split_once('#') {
-            Some((node, room)) => before_copy(&named(node, era), &format!("-room-{room}")),
+            Some((node, room)) => {
+                let room = room.replace(crate::logic::LEVEL, "-water-");
+                before_copy(&named(node, era), &format!("-room-{room}"))
+            }
             None => named(place, era),
         },
     }
@@ -142,5 +147,17 @@ mod tests {
             name(format!("{water}#08"), Era::Adult),
             "water-temple-room-08-adult"
         );
+        // Each water level's copy of a part is a place of its own.
+        let copies = [
+            format!("{water}#08"),
+            format!("{water}#08~low"),
+            format!("{water}#08~middle"),
+            format!("{water}#08b~low"),
+        ];
+        let names: std::collections::BTreeSet<String> =
+            copies.into_iter().map(|c| name(c, Era::Adult)).collect();
+        assert_eq!(names.len(), 4, "{names:?}");
+        assert!(names.contains("water-temple-room-08-water-low-adult"));
+        assert!(names.iter().all(|n| !n.contains(crate::logic::LEVEL)));
     }
 }

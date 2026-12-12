@@ -435,21 +435,18 @@ mod tests {
     fn the_water_temples_dragon_chest_wants_low_water_boots_and_the_hookshot() {
         needs_names!();
         let book = Book::load().unwrap();
-        let c = ctx(false, &[]);
-        let all: [&str; 4] = [
-            item::OCARINA_FAIRY,
-            item::MELODY_ZELDA_LULLABY,
-            item::HEAVY_BOOT,
-            item::HOOKSHOT,
-        ];
-        let needs = book
-            .need(&book.check(2503861086004941173).unwrap().needs, &c)
-            .unwrap();
+        let high = ctx(false, &[]);
+        let c = high.at_water(Some("low"));
+        let all: [&str; 2] = [item::HEAVY_BOOT, item::HOOKSHOT];
+        let rule = &book.check(2503861086004941173).unwrap().needs;
+        let needs = book.need(rule, &c).unwrap();
         assert!(needs.met(&have(&all), Era::Adult));
         for missing in all {
             let some: Vec<_> = all.into_iter().filter(|i| *i != missing).collect();
             assert!(!needs.met(&have(&some), Era::Adult), "without {missing}");
         }
+        // Only at the low water.
+        assert!(!book.need(rule, &high).unwrap().met(&have(&all), Era::Adult));
         // The way in pushes the red block, and asks no shot but the Hookshot.
         let lobby = water_room(&book, 0);
         let way = (lobby.link.iter()).find(|l| l.to == 8).unwrap();
@@ -464,15 +461,18 @@ mod tests {
     fn the_water_temples_torches_light_from_an_arrow_through_the_lit_one() {
         needs_names!();
         let book = Book::load().unwrap();
-        let c = ctx(false, &[]);
+        let high = ctx(false, &[]);
+        let c = high.at_water(Some("low"));
         let cleared = (water_room(&book, 17).flag.iter())
             .find(|f| f.name == "Water Temple Room17 Cleared")
             .unwrap();
         let needs = book.need(&cleared.expr, &c).unwrap();
-        let lullaby: [&str; 2] = [item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
-        assert!(!needs.met(&have(&lullaby), Era::Adult));
-        let bow: [&str; 3] = [lullaby[0], lullaby[1], item::RANGE_BOW];
+        assert!(!needs.met(&have(&[]), Era::Adult));
+        let bow: [&str; 1] = [item::RANGE_BOW];
         assert!(needs.met(&have(&bow), Era::Adult));
+        // Under the high water the candles stay out.
+        let under = book.need(&cleared.expr, &high).unwrap();
+        assert!(!under.met(&have(&bow), Era::Adult));
     }
 
     /// Dodongo's Cavern's step switch stands on a ledge (room 9) that only

@@ -10,6 +10,7 @@ use ounce_formats::Romfs;
 use crate::checks::ItemCheck;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, flag, item, map};
+use crate::rules::rooms::names_water;
 use crate::rules::{Book, Ctx, Expr, Have, Need};
 use crate::tools::Tools;
 use crate::world::{self, Era};
@@ -32,6 +33,7 @@ mod play;
 pub mod regions;
 mod rides;
 mod rooms;
+pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;
 pub mod sets;
@@ -47,7 +49,7 @@ pub(crate) fn landings(
     book: &Book,
     exits: &BTreeSet<world::Exit>,
 ) -> Result<impl Fn(&str, &str) -> bool> {
-    let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+    let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, exits)?;
     Ok(move |map: &str, spot: &str| rooms.lands(map, spot))
 }
 
@@ -169,7 +171,7 @@ impl World {
             cows,
         } = data;
         let scan: &Scan = scan;
-        let rooms = rooms::RoomPlaces::new(&book.rooms, exits)?;
+        let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, exits)?;
         let starts = (exits.iter().map(|e| (e.to.as_str(), e.to_start.as_str()))).chain(
             scan.warps
                 .iter()
@@ -190,6 +192,7 @@ impl World {
         let b = Build {
             book,
             ctx,
+            waters: waters(book, ctx),
             scan,
             index: (places.iter().enumerate())
                 .map(|(i, p)| (p.clone(), i))
@@ -280,10 +283,20 @@ fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
         .collect()
 }
 
+/// `ctx` with the water at each level a place's water has, by level.
+fn waters(book: &Book, ctx: &Ctx) -> HashMap<String, Ctx> {
+    (book.places.iter().filter_map(|p| p.water.as_ref()))
+        .flat_map(|w| &w.levels)
+        .map(|l| (l.clone(), ctx.at_water(Some(l))))
+        .collect()
+}
+
 /// What the world's parts read as it's built for one seed.
 struct Build<'a> {
     book: &'a Book,
     ctx: &'a Ctx,
+    /// `ctx` at each water level ([`waters`]).
+    waters: HashMap<String, Ctx>,
     scan: &'a Scan,
     rooms: rooms::RoomPlaces,
     regions: regions::RegionPlaces<'a>,
@@ -305,6 +318,25 @@ impl Build<'_> {
 
     fn resolve(&self, text: &str) -> Result<Need> {
         self.book.resolve(text, self.ctx)
+    }
+
+    /// The ctx with the water at `level`, or the seed's with none.
+    fn ctx_at(&self, level: Option<&str>) -> &Ctx {
+        level.and_then(|l| self.waters.get(l)).unwrap_or(self.ctx)
+    }
+
+    /// The ctx a rule at place node `place` resolves with: the water at
+    /// its copy's level, in a dungeon with water levels.
+    fn ctx_of(&self, place: &str) -> &Ctx {
+        self.ctx_at(self.rooms.level_of(place))
+    }
+
+    /// Whether a thing at place node `place` whose need is `need` is left
+    /// out at `era`: a copy at a level other than the start's, where it
+    /// can never be met. The start's copy stays, as a part with no water
+    /// levels does, so each thing keeps a place.
+    fn dropped(&self, place: &str, need: &Need, era: Era) -> bool {
+        self.rooms.off_start(place) && !need.ever(era)
     }
 
     /// The eras a thing in `node` at `era` counts for: a boss room's every
@@ -334,21 +366,52 @@ impl Build<'_> {
         Ok(edges)
     }
 
-    /// A live dungeon's rooms, joined by their links.
+    /// A live dungeon's rooms, joined by their links at each water level,
+    /// and each level's copies by the markers that set it.
     fn room_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
+        let eras = |room: &crate::rules::rooms::Room| eras_of(&self.scan.places, &room.node);
         for room in self.book.rooms.iter().filter(|r| r.live) {
+            let levels = self.rooms.levels(&room.node);
             for link in &room.file.link {
-                let from = self.rooms.node(&room.node, (room.file.room, link.from));
-                let need = self.book.need(&link.expr, self.ctx)?;
-                let to = self.rooms.node(&room.node, (link.to, link.to_part));
-                for era in eras_of(&self.scan.places, &room.node) {
-                    edges.push(Edge {
-                        from: Some(self.at(&from, era)?),
-                        to: self.at(&to, era)?,
-                        need: need.clone(),
-                        words: Some(link.expr.clone()),
-                    });
+                for &level in &levels {
+                    let from = (room.file.room, link.from);
+                    let from = self.rooms.node_at(&room.node, from, level);
+                    let need = self.book.need(&link.expr, self.ctx_at(level))?;
+                    let to = (link.to, link.to_part);
+                    let to = self.rooms.node_at(&room.node, to, level);
+                    for era in eras(room) {
+                        if self.dropped(&from, &need, era) || self.dropped(&to, &need, era) {
+                            continue;
+                        }
+                        edges.push(Edge {
+                            from: Some(self.at(&from, era)?),
+                            to: self.at(&to, era)?,
+                            need: need.clone(),
+                            words: Some(link.expr.clone()),
+                        });
+                    }
+                }
+            }
+            // A marker takes Link from its part at any other level to the
+            // same part at its own, met at the level he plays it at.
+            for marker in &room.file.level {
+                let part = (room.file.room, crate::rules::rooms::part_of(marker.part));
+                let to = self.rooms.node_at(&room.node, part, Some(&marker.level));
+                for level in levels.iter().flatten().filter(|l| **l != marker.level) {
+                    let from = self.rooms.node_at(&room.node, part, Some(level));
+                    let need = self.book.need(&marker.expr, self.ctx_at(Some(level)))?;
+                    for era in eras(room) {
+                        if !need.ever(era) {
+                            continue;
+                        }
+                        edges.push(Edge {
+                            from: Some(self.at(&from, era)?),
+                            to: self.at(&to, era)?,
+                            need: need.clone(),
+                            words: Some(marker.expr.clone()),
+                        });
+                    }
                 }
             }
         }
@@ -428,19 +491,40 @@ impl Build<'_> {
                     &r.expr,
                 )
             });
+            let levels = self.rooms.levels(&room.node);
             for (name, part, item, expr) in flags.chain(beans).chain(rupees) {
                 let part = (room.file.room, crate::rules::rooms::part_of(part));
-                let node = self.rooms.node(&room.node, part);
-                let places = (eras_of(&self.scan.places, &room.node).into_iter())
-                    .map(|era| self.at(&node, era))
-                    .collect::<Result<_>>()?;
-                sources.push(Source {
-                    name,
-                    places,
-                    item,
-                    gives: Gives::Flag,
-                    need: self.book.need(expr, self.ctx)?,
-                });
+                // A flag set at one water level is a source at each level's
+                // copy; any other is one source over every copy.
+                let each: Vec<Vec<Option<&str>>> = match names_water(expr) {
+                    true => levels.iter().map(|&l| vec![l]).collect(),
+                    false => vec![levels.clone()],
+                };
+                for at in each {
+                    let need = match at[..] {
+                        [level] => self.book.need(expr, self.ctx_at(level))?,
+                        _ => self.book.need(expr, self.ctx)?,
+                    };
+                    let mut places = vec![];
+                    for level in at {
+                        let node = self.rooms.node_at(&room.node, part, level);
+                        for era in eras_of(&self.scan.places, &room.node) {
+                            if !self.dropped(&node, &need, era) {
+                                places.push(self.at(&node, era)?);
+                            }
+                        }
+                    }
+                    if places.is_empty() {
+                        continue;
+                    }
+                    sources.push(Source {
+                        name: name.clone(),
+                        places,
+                        item: item.clone(),
+                        gives: Gives::Flag,
+                        need,
+                    });
+                }
             }
         }
         Ok(sources)
