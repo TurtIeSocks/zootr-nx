@@ -1193,6 +1193,8 @@ export type Favorite = {
 	settings: { [key in string]: Value },
 	/**  The plando it pins: chest hash to the item it holds. */
 	place?: { [key in string]: string } | null,
+	/**  The exclusion list it keeps: checks by name that hold filler only. */
+	exclude?: string[] | null,
 	/**  The colors as the Colors pane asked for them. */
 	colors?: { [key in string]: Pick } | null,
 	/**  The music as the Audio pane asked for it. */

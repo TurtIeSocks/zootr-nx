@@ -230,6 +230,9 @@ pub struct Report {
     /// filler.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unprovable: Vec<String>,
+    /// The exclusion list's names no check has, dropped from this seed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unknown_excluded: Vec<String>,
     /// What logic starts Link with. Empty for seeds from before it was kept.
     #[serde(default, skip_serializing_if = "Start::is_empty")]
     pub start: Start,
@@ -534,6 +537,7 @@ mod tests {
             way: vec![],
             playthrough: vec![],
             unprovable: vec![],
+            unknown_excluded: vec![],
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],

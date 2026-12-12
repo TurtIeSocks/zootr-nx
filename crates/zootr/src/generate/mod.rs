@@ -6,6 +6,7 @@
 //! `place`.
 
 mod args;
+pub mod exclude;
 mod extras;
 mod frozen;
 mod install;

@@ -32,6 +32,11 @@ pub struct Extras {
     /// Plando: chest hash to item.
     #[serde(skip_serializing_if = "Fixed::is_empty")]
     pub place: Fixed,
+    /// The exclusion list: checks by their stable names (`check_names`)
+    /// that hold filler only ([`super::exclude`]). Names, so a share code
+    /// and a YAML read the same list.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exclude: Vec<String>,
     /// Where a new game starts, as `MAP/SPOT`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spawn: Option<String>,

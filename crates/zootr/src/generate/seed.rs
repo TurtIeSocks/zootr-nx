@@ -307,6 +307,7 @@ fn shuffle_from(
         way: vec![],
         playthrough: vec![],
         unprovable,
+        unknown_excluded: vec![],
         start: match frozen {
             Some(report) => report.start.clone(),
             None => start(&have, new_game, &names, &started),
@@ -718,10 +719,19 @@ fn build(
     if let Some(report) = frozen {
         super::frozen::pin(romfs, &mut new_game, report)?;
     }
+    // An Archipelago seed's list is its YAML's, which its world read.
+    let excluded = match &ap {
+        Some(_) => super::exclude::Excluded::default(),
+        None => super::exclude::resolve(&extras.exclude),
+    };
+    for name in &excluded.unknown {
+        log::warn!("the exclusion list names {name}, which no check is called: dropped");
+    }
     let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
     let shuffle = || shuffle_from(romfs, mod_dir, seed, place, &new_game, frozen, run);
     let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
-    let report = report?;
+    let mut report = report?;
+    report.unknown_excluded = excluded.unknown;
     run.step(Step::Spoiler)?;
     let icons = icons::icons(seed, settings, extras);
     let dump = crate::enemies::shuffle::Dump::of(romfs)?;
