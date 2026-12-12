@@ -22,6 +22,7 @@ use crate::settings::NewGame;
 use crate::world::Era;
 
 pub mod held_out;
+pub mod keys;
 mod words;
 pub use words::{Cause, Label};
 

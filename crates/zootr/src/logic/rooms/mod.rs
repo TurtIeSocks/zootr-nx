@@ -144,6 +144,23 @@ impl RoomPlaces {
         }
     }
 
+    /// The room and part of `place`, a place of dungeon `node`'s:
+    /// [`Self::node`] the other way.
+    pub fn part_at(&self, node: &str, place: &str) -> Option<Part> {
+        let d = self.dungeons.get(node)?;
+        if place == node {
+            return Some(d.entrance);
+        }
+        let rest = place.strip_prefix(node)?.strip_prefix('#')?;
+        let digits = rest.len() - rest.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        let room = rest[..digits].parse().ok()?;
+        let part = match &rest[digits..] {
+            "" => MAIN,
+            key => key.parse().ok()?,
+        };
+        Some((room, part))
+    }
+
     /// The place of the part of `node`'s map that stands for hand region
     /// `region`, once its area is live.
     pub fn region(&self, node: &str, region: &str) -> Option<String> {
@@ -632,11 +649,13 @@ mod tests {
         assert_eq!(got(true, false), [true, true]);
     }
 
-    /// The Training Ground's maze right side opens off the maze lobby on 2
-    /// keys, or from the lava room's west ledge with none (the maintainer's
-    /// play, 2026-12-08). The maze path keeps its own count either way.
+    /// The Training Ground's maze right side opens from the lava room's
+    /// west ledge with no key (the maintainer's play, 2026-12-08), or off
+    /// the maze lobby on every key: in the worst order, Link spends the
+    /// rest down the left side before its two doors (the key calculator).
+    /// The maze path asks 4 either way.
     #[test]
-    fn maze_right_opens_by_the_west_door_or_two_keys() {
+    fn maze_right_opens_by_the_west_door_or_every_key() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -680,8 +699,9 @@ mod tests {
             })
         };
         assert_eq!(got(0, true), [true, true, true, false]);
-        assert_eq!(got(2, false), [true, true, true, true]);
-        assert_eq!(got(1, false), [false, false, false, false]);
+        assert_eq!(got(9, false), [true; 4]);
+        assert_eq!(got(8, false), [false, false, false, true]);
+        assert_eq!(got(3, false), [false; 4]);
     }
 
     /// Kakariko's beehives hang over the grotto under a bombable cover:

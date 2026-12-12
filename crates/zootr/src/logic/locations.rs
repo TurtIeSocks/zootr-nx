@@ -166,9 +166,10 @@ impl Build<'_> {
             Some(kind) => Need::All(vec![need, kind.need]),
             None => need,
         };
-        let keys: Vec<Need> = (added::keys(self.book, ctx, check)?.into_iter())
-            .map(|a| a.need)
-            .collect();
+        let keys: Vec<Need> = (added::keys(self.book, ctx, check, Some((&self.rooms, place)))?
+            .into_iter())
+        .map(|a| a.need)
+        .collect();
         Ok(match keys.is_empty() {
             true => need,
             false => Need::All([vec![need], keys].concat()),

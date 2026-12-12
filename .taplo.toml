@@ -46,6 +46,13 @@ include = ["crates/zootr-logic/data/areas/*/place.toml"]
 schema.path = "crates/zootr-logic/schema/place.json"
 
 [[rule]]
+include = [
+    "crates/zootr-logic/data/areas/*/keys.toml",
+    "crates/zootr-logic/data/areas/*/keys.derived.toml",
+]
+schema.path = "crates/zootr-logic/schema/keys.json"
+
+[[rule]]
 include = ["crates/zootr-logic/data/non-checks.toml"]
 schema.path = "crates/zootr-logic/schema/non-checks.json"
 

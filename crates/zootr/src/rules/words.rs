@@ -88,9 +88,12 @@ impl Words {
                 .flat_map(|l| l.iter().map(|(d, _)| d.get())),
         );
         let names = crate::names::Names::load(romfs, actors.iter().copied())?;
+        // A key copy reads as its dungeon's small key in every key mode.
         let labels = (actors.iter())
             .map(|a| match names.item(a) {
-                name if name == crate::names::pretty(a) => (a.to_string(), unnamed(a)),
+                name if keys_of(a).is_some() || name == crate::names::pretty(a) => {
+                    (a.to_string(), unnamed(a))
+                }
                 name => (a.to_string(), name),
             })
             .collect();

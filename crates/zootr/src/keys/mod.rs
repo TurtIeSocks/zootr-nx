@@ -16,6 +16,7 @@ use crate::{key_rooms, key_tints};
 
 pub mod doors;
 mod modes;
+pub mod worst;
 pub use modes::{KeyMode, KeyModes};
 
 pub const SMALL: &Name = item::DUNGEON_SMALL_KEY;
@@ -258,22 +259,44 @@ fn rings_of(n: usize, count: u32) -> Need {
 /// wait on itself: the checks past its doors ask for every key, so for
 /// every key chest's route.
 pub fn dungeon_need(check: &ItemCheck, ctx: &Ctx) -> Option<Need> {
-    let vanilla = ctx.keys.setting() == DungeonKeys::Vanilla;
-    if vanilla && check.item == SMALL && !key_rooms::by_room(check) {
+    if keeps_own_key(check, ctx) && !key_rooms::by_room(check) {
         return None;
     }
     let (n, count) = key_rooms::count(check)?;
     smalls(n, count, ctx)
 }
 
-/// With keys dealt as copies or left in their chests, what logic adds to
-/// the way into `room`, a boss room: its dungeon's boss key and small keys.
-pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
-    let n = 1 + DUNGEONS
+/// Whether `check` is a chest keeping its vanilla small key, which asks
+/// for no small keys, or it would wait on itself.
+pub fn keeps_own_key(check: &ItemCheck, ctx: &Ctx) -> bool {
+    ctx.keys.setting() == DungeonKeys::Vanilla && check.item == SMALL
+}
+
+/// The dungeon whose boss room `room` is, by its number in [`DUNGEONS`].
+pub fn boss_room_of(room: &str) -> Option<usize> {
+    let at = DUNGEONS
         .iter()
-        .position(|d| d.boss_room.is_some_and(|r| *r == *room))?;
-    let small = smalls(n, copies_of(n), ctx)?;
-    Some(Need::All(vec![holds(key_tints::boss(n)), small]))
+        .position(|d| d.boss_room.is_some_and(|r| *r == *room));
+    at.map(|i| i + 1)
+}
+
+/// The way into dungeon `n`'s boss room: its boss key, and `small`, the
+/// small keys its rule asks.
+pub fn boss_door(n: usize, small: Option<Need>) -> Need {
+    Need::All(
+        [Some(holds(key_tints::boss(n))), small]
+            .into_iter()
+            .flatten()
+            .collect(),
+    )
+}
+
+/// With keys dealt as copies or left in their chests, what logic adds to
+/// the way into `room`, a boss room, where its dungeon has no derived key
+/// rules: its boss key and every small key.
+pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
+    let n = boss_room_of(room)?;
+    Some(boss_door(n, smalls(n, copies_of(n), ctx)))
 }
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:

@@ -151,6 +151,19 @@ pub(super) enum LogicCommand {
         /// (evidence `playtest <date>, the maintainer`).
         #[arg(long)]
         maintainer_verified: bool,
+        /// Each dungeon check's hand key count against the fewest keys its
+        /// derived key rule asks, in place of the rules.
+        #[arg(long, conflicts_with_all = ["held_out", "maintainer_verified"])]
+        keys: bool,
+    },
+    /// Each dungeon part's key rule, by the worst order Link could spend
+    /// its keys in, and that order where the part asks for keys.
+    Keys {
+        /// One dungeon, by its id (`fire-temple`).
+        dungeon: Option<String>,
+        /// Write every dungeon's `keys.derived.toml` instead.
+        #[arg(long, conflicts_with = "dungeon")]
+        write: bool,
     },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.

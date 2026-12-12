@@ -42,6 +42,8 @@ pub struct Bare {
     /// The start, every check's item and the items the shuffles add.
     pub everything: Have,
     pub(super) rooms: rooms::RoomPlaces,
+    /// Every check and pickup the world places.
+    pub checks: Vec<checks::ItemCheck>,
 }
 
 impl Bare {
@@ -62,6 +64,7 @@ impl Bare {
             world,
             everything,
             rooms,
+            checks: every,
         })
     }
 

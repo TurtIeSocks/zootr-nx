@@ -358,6 +358,7 @@ mod tests {
             item: item.into(),
             gives,
             need,
+            words: None,
         }
     }
 

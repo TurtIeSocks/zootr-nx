@@ -19,6 +19,7 @@ use super::Book;
 use super::files::RuleFile;
 use super::halves::HAND_TABLES;
 use super::kinds::KindFile;
+use super::rooms::key_rules::KeyFile;
 use super::rooms::labels;
 use super::rooms::spots::RawFile;
 use super::rooms::tree::{KINDS, RawPlace};
@@ -299,6 +300,11 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     set(&mut field(&mut s, "RawPlace", "maps")["additionalProperties"]);
     hold(&mut s, "check", &checks, &[("Check", "hash")]);
     out.push(("place", s, "A place", "`areas/*/place.toml`".into()));
+
+    let mut s = root::<KeyFile>();
+    needs(&mut s, &words, &[]);
+    let files = "`areas/*/keys.toml` and `keys.derived.toml`".into();
+    out.push(("keys", s, "A dungeon's small keys by part", files));
 
     let mut s = root::<labels::File>();
     hold(

@@ -37,7 +37,7 @@ pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Have, Need, texts};
 pub use words::{Term, Words, water_word};
-pub use zootr_logic::files::ALWAYS;
+pub use zootr_logic::files::{ALWAYS, NEVER};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
 /// The ability word for any attack Link has (`player/abilities.toml`).
@@ -989,9 +989,11 @@ mod tests {
             .map(|e| book.need(e, &c).unwrap())
             .collect();
         needs.iter().for_each(|n| n.items(&mut used));
+        // A key copy is the seed's own item, made as it's dealt.
         let missing: Vec<_> = used
             .iter()
             .filter(|a| !known.contains(**a) && !super::item::held(a))
+            .filter(|a| !crate::keys::is_shuffled(a))
             .collect();
         assert!(missing.is_empty(), "not items: {missing:?}");
     }

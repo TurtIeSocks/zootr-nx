@@ -791,6 +791,7 @@ mod tests {
             item: DOOR.into(),
             gives: Gives::Flag,
             need: Need::Always,
+            words: None,
         });
         let judged = door(&mut world, &|_| true, &Have::default());
         assert_eq!(judged, Judged::Holds(vec![2]));
