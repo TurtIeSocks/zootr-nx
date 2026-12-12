@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { RunRow, SettingDef, Summary } from "@/bindings";
 import type { FullConfig, Settings } from "@/lib/config";
 import { PANE_OF, type PaneChange, paneChanges } from "@/lib/drift";
@@ -135,20 +136,11 @@ export function paneWords(panes: PaneChange[]) {
     .join(" and ");
 }
 
-/** How many pins each place map holds, counted once per map: a selector
- * reads it as often as the store changes. */
-const pinCounts = new WeakMap<object, number>();
-
-/** How many checks the scope's draft pins. */
+/** How many checks the scope's draft pins: counted once per place map,
+ * not on every draft write. */
 export function usePinCount(): number {
-  return useDraft((s) => {
-    let n = pinCounts.get(s.config.place);
-    if (n === undefined) {
-      n = Object.keys(s.config.place).length;
-      pinCounts.set(s.config.place, n);
-    }
-    return n;
-  });
+  const place = useDraft((s) => s.config.place);
+  return useMemo(() => Object.keys(place).length, [place]);
 }
 
 /** The groups that hold a setting off its default, as `settings` stood
