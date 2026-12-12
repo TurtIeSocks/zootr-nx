@@ -444,7 +444,10 @@ pub enum Probe {
         settings: Vec<(String, serde_json::Value)>,
     },
     /// How many of `seeds` seeds logic fills within its tries, and the
-    /// last failure's reason: a dungeon PR's before and after.
+    /// last failure's reason: a dungeon PR's before and after. First, the
+    /// pool: its items logic mentions, its filler, and the provable checks
+    /// left over once those items have one each, which is how many checks
+    /// an exclusion list can hold.
     Seeds {
         #[arg(long, default_value_t = 50, value_parser = clap::value_parser!(u64).range(1..))]
         seeds: u64,
