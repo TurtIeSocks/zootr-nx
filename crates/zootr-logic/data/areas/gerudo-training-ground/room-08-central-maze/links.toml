@@ -75,3 +75,21 @@ evidence = [
     "the maintainer, 2026-12-08: the Hidden Ceiling Chest needs 1 key and the Lens",
 ]
 
+
+# Two chests stand above the maze, and neither way up reaches the other's.
+# The east side's invisible climb, the mirror of the west one, tops out
+# where the hidden ceiling chest shows but can't be reached: only the
+# illusory ceiling past the lobby's west door leads to it.
+[[link]]
+from = "v"
+from-at = "3.4,103.03,-43.3"
+to = "t"
+to-at = "-2.0,105.0,-41.0"
+needs = "never"
+via = "climb"
+why = "the east side's climb doesn't reach the hidden ceiling chest's floor, which only the west side's illusory ceiling does"
+evidence = [
+    "the maintainer, 2026-12-12: the hidden ceiling chest is reached only by climbing through the illusory ceiling after 1 key to the left; the other chest above the maze only through the door by Pierre in the statue room",
+    "guides (raw/ign/gerudo-training-ground.md:130-132): the right side's mesh wall climbs to a top floor 'where you can spot a chest that can be accessed from the other side', and the left side's, through an illusory ceiling, to the final key",
+    "game data: the east side's invisible climb wall 9914200936478672052 at 4.2, 102.6, -36.9 mirrors the west side's 11636873578844201596 at -7.8, 102.6, -36.9",
+]

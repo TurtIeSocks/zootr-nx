@@ -108,27 +108,13 @@ why = ""
 
 [[part]]
 part = "8t"
-era = "child"
-needs = "(defeat:#cbabd293 and defeat:#d8bd9906 and hookshot and bow and silver:gerudo-training-ground-boulder-room-wolfos-door and goron-tunic) or (projectile and hookshot and bow and hammer and hover-boots and defeat:#1c7725f8 and goron-tunic and scarecrows-song) or (projectile and hookshot and bow and hammer and defeat:#1c7725f8 and goron-tunic and longshot and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and hover-boots and goron-tunic and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and goron-tunic and longshot and scarecrows-song) or keys:gerudo-training-ground:3"
-why = ""
-
-[[part]]
-part = "8t"
-era = "adult"
-needs = "(defeat:#cbabd293 and defeat:#d8bd9906 and hookshot and bow and silver:gerudo-training-ground-boulder-room-wolfos-door and goron-tunic) or (projectile and hookshot and bow and hammer and hover-boots and defeat:#1c7725f8 and goron-tunic and scarecrows-song) or (projectile and hookshot and bow and hammer and defeat:#1c7725f8 and goron-tunic and scarecrows-song and longshot) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and hover-boots and goron-tunic and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and goron-tunic and scarecrows-song and longshot) or keys:gerudo-training-ground:3"
-why = ""
+needs = "keys:gerudo-training-ground:3"
+why = "the door from 8c to 8f, the door from 8c to 8r first, then out of reach"
 
 [[part]]
 part = "8u"
-era = "child"
-needs = "(defeat:#cbabd293 and defeat:#d8bd9906 and hookshot and bow and silver:gerudo-training-ground-boulder-room-wolfos-door and goron-tunic) or (projectile and hookshot and bow and hammer and hover-boots and defeat:#1c7725f8 and goron-tunic and scarecrows-song) or (projectile and hookshot and bow and hammer and defeat:#1c7725f8 and goron-tunic and longshot and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and hover-boots and goron-tunic and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and goron-tunic and longshot and scarecrows-song) or keys:gerudo-training-ground:3"
-why = ""
-
-[[part]]
-part = "8u"
-era = "adult"
-needs = "(defeat:#cbabd293 and defeat:#d8bd9906 and hookshot and bow and silver:gerudo-training-ground-boulder-room-wolfos-door and goron-tunic) or (projectile and hookshot and bow and hammer and hover-boots and defeat:#1c7725f8 and goron-tunic and scarecrows-song) or (projectile and hookshot and bow and hammer and defeat:#1c7725f8 and goron-tunic and scarecrows-song and longshot) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and hover-boots and goron-tunic and scarecrows-song) or (keys:gerudo-training-ground:2 and projectile and hookshot and bow and hammer and goron-tunic and scarecrows-song and longshot) or keys:gerudo-training-ground:3"
-why = ""
+needs = "keys:gerudo-training-ground:3"
+why = "the door from 8c to 8f, the door from 8c to 8r first, then out of reach"
 
 [[part]]
 part = "8v"
