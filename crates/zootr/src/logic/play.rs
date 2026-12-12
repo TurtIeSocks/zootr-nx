@@ -616,4 +616,47 @@ mod tests {
             .collect();
         assert_eq!(held, Vec::<&str>::new(), "given with no boss beaten");
     }
+
+    /// A child start with the Door of Time closed reaches no adult map
+    /// before the moat scene, even holding every item: an adult map's
+    /// checks, however open in their map, wait for the door (#1400). The
+    /// moat scene counts the beaten bosses, not the stones held, so
+    /// Spiritual Stones dealt to adult checks never hold the door shut.
+    #[test]
+    fn a_closed_door_keeps_a_child_start_out_of_every_adult_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::settings::*;
+        let picks = [
+            (DOOR_OF_TIME, "closed".into()),
+            (STARTING_AGE, "child".into()),
+            (DUNGEON_REWARDS, true.into()),
+            (MASTER_SWORD, true.into()),
+            (ADULT_JABU, "always".into()),
+            (crate::presets::ADULT_DEKU_TREE, true.into()),
+            (crate::presets::JABU_OPEN, true.into()),
+        ];
+        let picks = picks.map(|(id, value): (&str, serde_json::Value)| (id.to_owned(), value));
+        let settings = favorites::randomizer_and(Settings::from(picks));
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let book = crate::rules::Book::load().unwrap();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let moat = crate::rules::vocab::id("event:moat-scene").unwrap();
+        let adult_maps = |moat_played: bool| {
+            let kept = |s: &Source| moat_played || s.item != moat;
+            let from = [world.start()];
+            let play = world.play_in(&from, &|_| true, &kept, &all, &HashMap::new());
+            let seen = world.seen(&play.have);
+            (world.places.iter().zip(seen))
+                .filter(|(p, s)| *s && p.1 == Era::Adult)
+                .map(|(p, _)| p.0.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(adult_maps(false), Vec::<String>::new());
+        assert!(!adult_maps(true).is_empty(), "the door opens after it");
+    }
 }
