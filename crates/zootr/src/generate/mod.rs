@@ -11,6 +11,7 @@ mod extras;
 mod frozen;
 mod install;
 pub mod kind;
+mod need;
 mod place;
 pub mod plando;
 mod report;
