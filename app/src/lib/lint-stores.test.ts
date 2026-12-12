@@ -23,7 +23,7 @@ function stores(): string[] {
       ...readFileSync(path, "utf8").matchAll(
         /const (use\w+) = create\w*(?:<[^>]*>)?\(/g,
       ),
-    ].map((m) => m[1]),
+    ].flatMap((m) => (m[1] ? [m[1]] : [])),
   );
   return [...new Set(found)].sort();
 }
@@ -31,7 +31,9 @@ function stores(): string[] {
 /** The store hooks `lint/bare.grit` refuses to see called bare. */
 function linted(): string[] {
   const grit = readFileSync(BARE, "utf8");
-  return [...grit.matchAll(/`(use\w+)`/g)].map((m) => m[1]).sort();
+  return [...grit.matchAll(/`(use\w+)`/g)]
+    .flatMap((m) => (m[1] ? [m[1]] : []))
+    .sort();
 }
 
 test("the bare-store lint rule names every store hook", () => {
