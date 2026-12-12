@@ -114,11 +114,13 @@ export function listed(rows: RunRow[], devTools: boolean): RunRow[] {
     .sort((a, b) => at(b) - at(a));
 }
 
+/** The row of run `id` in `rows`, once read. */
+export const rowIn = (rows: RunRow[], id: string | null) =>
+  id === null ? undefined : rows.find((r) => r.run.id === id);
+
 /** The row of run `id`, once read. */
 export const useRunRow = (id: string | null) =>
-  useRuns((s) =>
-    id === null ? undefined : s.rows.find((r) => r.run.id === id),
-  );
+  useRuns((s) => rowIn(s.rows, id));
 
 /** The name a run gets when its name is left blank: `Playthrough N` for the
  * first N not taken, counting from how many runs there are. */
