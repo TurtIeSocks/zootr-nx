@@ -11,8 +11,8 @@ import {
   Swords,
   Volume2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { AudioDraft, Pool, PoolMode, TrackView } from "@/bindings";
+import { memo, useEffect, useMemo, useState } from "react";
+import type { Pool, PoolMode, TrackView } from "@/bindings";
 import { FolderTabs } from "@/components/folder-tabs";
 import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
@@ -211,10 +211,13 @@ interface PoolSectionProps {
 
 /** One pool: its mode, then its tracks. */
 function PoolSection({ pool, heading, tracks, player }: PoolSectionProps) {
-  const draft = useDraft((s) => s.config.audio);
+  const mode = useDraft((s) => poolMode(s.config.audio, pool));
   const store = useSaveDraft();
   const { busy } = useRequest();
-  const mode = poolMode(draft, pool);
+  const inPool = useMemo(
+    () => tracks.filter((t) => t.pool === pool),
+    [tracks, pool],
+  );
   return (
     <section className="flex flex-col gap-3">
       {heading && (
@@ -232,17 +235,9 @@ function PoolSection({ pool, heading, tracks, player }: PoolSectionProps) {
         <span className="text-ink-muted text-xs">{POOL_HINTS[mode]}</span>
       </div>
       <ul className="flex flex-col divide-y divide-line">
-        {tracks
-          .filter((t) => t.pool === pool)
-          .map((t) => (
-            <TrackRow
-              key={t.id}
-              track={t}
-              catalog={tracks}
-              draft={draft}
-              player={player}
-            />
-          ))}
+        {inPool.map((t) => (
+          <TrackRow key={t.id} track={t} catalog={tracks} player={player} />
+        ))}
       </ul>
     </section>
   );
@@ -252,20 +247,32 @@ function PoolSection({ pool, heading, tracks, player }: PoolSectionProps) {
 interface TrackRowProps {
   track: TrackView;
   catalog: TrackView[];
-  draft: AudioDraft;
   /** Null without game assets: no play button. */
   player: ReturnType<typeof usePlayer> | null;
 }
 
 /** One track: its name, play, Pool, Vanilla or Pick, the picked song and
- * its length. */
-function TrackRow({ track, catalog, draft, player }: TrackRowProps) {
+ * its length. It reads its own pick, and is memoized, so a pick redraws
+ * its row only. */
+const TrackRow = memo(function TrackRow({
+  track,
+  catalog,
+  player,
+}: TrackRowProps) {
   const store = useSaveDraft();
   const { busy } = useRequest();
+  const pick = useDraft((s) => s.config.audio.tracks?.[track.id]);
+  const draft = useMemo(
+    () => ({ tracks: pick === undefined ? {} : { [track.id]: pick } }),
+    [track.id, pick],
+  );
   const mode = trackMode(draft, track.id);
-  const songs = songsFor(catalog, track);
-  const picked = mode === "pick" ? draft.tracks?.[track.id] : undefined;
-  const donor = catalog.find((t) => t.id === picked);
+  const songs = useMemo(() => songsFor(catalog, track), [catalog, track]);
+  const picked = mode === "pick" ? pick : undefined;
+  const donor = useMemo(
+    () => catalog.find((t) => t.id === picked),
+    [catalog, picked],
+  );
   const shown = donor ?? track;
   const note = donor && bandNote(track, donor);
   const plays = heard(draft, track);
@@ -341,7 +348,7 @@ function TrackRow({ track, catalog, draft, player }: TrackRowProps) {
       {note && <p className="text-ink-muted text-xs">{note}</p>}
     </li>
   );
-}
+});
 
 /** Plays or stops the song a row would play. Disabled when it has none to
  * play: vanilla music in sections. */
