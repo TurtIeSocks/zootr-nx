@@ -212,6 +212,24 @@ fn jabu_arrival() -> Vec<String> {
     crate::arrivals::first(JABU_MOUTH, flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY)
 }
 
+/// [`fields`] in the door table, before the door rewrite reads it: with
+/// the Jabu-Jabu open preset, [`jabu_arrival`] goes with the door that
+/// leads into his belly, so a shuffled door there boots it the first time
+/// and his mouth keeps it when it leads home.
+pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) -> Result<()> {
+    if !presets.contains(JABU_OPEN) {
+        return Ok(());
+    }
+    let (from, name) = (
+        flag::ZORA_FOUNTAIN.get(),
+        field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get(),
+    );
+    let i = (table.door_named(from, name))
+        .with_context(|| format!("no door {from}/{name} in the table"))?;
+    table.first_arrival(i, flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.get());
+    Ok(())
+}
+
 /// The preset that opens the forest.
 pub const OPEN_FOREST: &str = "open-forest";
 /// The presets that open the Kakariko gate and the Zora's River waterfall.

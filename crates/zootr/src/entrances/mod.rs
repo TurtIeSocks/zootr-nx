@@ -370,6 +370,36 @@ mod tests {
         assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
     }
 
+    /// The Jabu-Jabu open preset's first arrival rides the door into his
+    /// belly: a door led there boots it the first time, and his mouth
+    /// keeps it when it leads home.
+    #[test]
+    fn a_door_into_jabus_belly_boots_the_open_presets_first_arrival() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut table = Table::read(&romfs).unwrap();
+        let on = [crate::presets::JABU_OPEN.to_string()].into();
+        crate::presets::doors(&on, &mut table).unwrap();
+        let mouth = (table.exits().iter())
+            .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
+            .unwrap();
+        let way = (table.exits().iter())
+            .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
+            .unwrap();
+        let led = Entrances::led(&table, &[(way.id.as_str(), mouth.id.as_str())]);
+        let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
+        let arrival = crate::known::flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.to_string();
+        let want = [arrival.clone(), crate::cutscenes::played_flag(&arrival)];
+        for node in [map::KAKARIKO_VILLAGE_CHILD, map::ZORA_FOUNTAIN_CHILD] {
+            let doors = doors_in(&romfs, node, &led, &table);
+            assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
+        }
+        let plain = Table::read(&romfs).unwrap();
+        let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
+        assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
+    }
+
     #[test]
     fn a_swapped_door_leads_into_the_other_dungeon_and_back_out() {
         let Some(romfs) = crate::game::dev_dump() else {

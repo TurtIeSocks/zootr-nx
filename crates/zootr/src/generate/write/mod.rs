@@ -82,6 +82,7 @@ impl Reads {
             true => {
                 let mut table = entrances::Table::read(romfs)?;
                 cutscenes::doors(&new_game.skips, &mut table)?;
+                crate::presets::doors(&new_game.on, &mut table)?;
                 let targets = shuffle.listed(&table)?;
                 Some(Doors {
                     flags: entrances::reveal::flags(&table, &targets),
