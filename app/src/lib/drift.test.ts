@@ -12,13 +12,15 @@ const base: PaneBase = {
   colors: { hair: "random", bow: { hex: "#112233" } },
   audio: { pools: { area: "shuffle" }, tracks: { market: "vanilla" } },
   place: { 7: "Item_A" },
+  exclude: ["KF Fake Chest"],
 };
 
-test("a palette, a pool, a track and a pin each count once", () => {
+test("a palette, a pool, a track, a pin and an exclusion each count once", () => {
   const config = full({
     colors: { hair: "random", bow: { hex: "#445566" } },
     audio: { pools: { area: "random" } },
     place: { 7: "Item_A", 8: "Item_B" },
+    exclude: ["KF Fake Chest", "KF Fake Pot"],
   });
   expect(paneChanges(base, config)).toEqual([
     {
@@ -30,6 +32,12 @@ test("a palette, a pool, a track and a pin each count once", () => {
     { kind: "pool", key: "area", before: "shuffle", after: "random" },
     { kind: "track", key: "market", before: "vanilla", after: undefined },
     { kind: "pin", key: "8", before: undefined, after: "Item_B" },
+    {
+      kind: "excluded",
+      key: "KF Fake Pot",
+      before: undefined,
+      after: "excluded",
+    },
   ]);
 });
 
@@ -47,20 +55,27 @@ test("each pane resets to the base, a locked palette keeping its pick", () => {
     color_locks: ["bow", "hair"],
     audio: { pools: { battle: "random" } },
     place: { 9: "Item_C" },
+    exclude: ["KF Fake Pot"],
   });
-  const apply = (pane: "colors" | "audio" | "plando", to: PaneBase) =>
-    resetPane(pane, to)(config);
+  const apply = (
+    pane: "colors" | "audio" | "plando" | "locations",
+    to: PaneBase,
+  ) => resetPane(pane, to)(config);
   expect(apply("colors", base).colors).toEqual({ bow: "random" });
   expect(apply("colors", NO_PANES).colors).toEqual({ bow: "random" });
   expect(apply("audio", base).audio).toEqual(base.audio);
   expect(apply("audio", NO_PANES).audio).toEqual({});
   expect(apply("plando", base).place).toEqual(base.place);
   expect(apply("plando", NO_PANES).place).toEqual({});
+  expect(apply("locations", base).exclude).toEqual(base.exclude);
+  expect(apply("locations", NO_PANES).exclude).toEqual([]);
 });
 
 test("a reset that lands where the config is changes nothing", () => {
   const config = full({ ...base, color_locks: [] });
   expect(changesAnything(resetPane("colors", base), config)).toBe(false);
   expect(changesAnything(resetPane("plando", base), config)).toBe(false);
+  expect(changesAnything(resetPane("locations", base), config)).toBe(false);
   expect(changesAnything(resetPane("plando", NO_PANES), config)).toBe(true);
+  expect(changesAnything(resetPane("locations", NO_PANES), config)).toBe(true);
 });

@@ -20,6 +20,10 @@ pub struct Draft {
     #[serde(skip_serializing_if = "Fixed::is_empty", deserialize_with = "hashes")]
     #[cfg_attr(feature = "specta", specta(type = BTreeMap<String, String>))]
     pub place: Fixed,
+    /// The exclusion list the next seed gets: checks by their stable names
+    /// that hold filler only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exclude: Vec<String>,
     /// The Colors pane's draft: palette id to Vanilla, Random or a color.
     /// Random is drawn when a seed is built.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -44,6 +48,7 @@ impl Draft {
     pub fn extras(&self) -> Extras {
         Extras {
             place: self.place.clone(),
+            exclude: self.exclude.clone(),
             overlays: (self.overlays.iter())
                 .filter(|o| o.on)
                 .map(|o| o.path.clone())

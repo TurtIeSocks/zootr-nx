@@ -6,11 +6,12 @@ import { saveDraft } from "@/stores/draft";
 const now = () => Math.floor(Date.now() / 1000);
 
 /** The open draft's — a playthrough's, or the defaults' outside one — as a
- * favorite keeps it: its settings, pins, colors and music. Every pane is named, so using the favorite clears what the current
+ * favorite keeps it: its settings, pins, exclusion list, colors and music. Every pane is named, so using the favorite clears what the current
  * draft has nothing in. */
 const kept = (c: FullConfig) => ({
   settings: c.settings,
   place: c.place,
+  exclude: c.exclude,
   colors: c.colors,
   audio: c.audio,
 });

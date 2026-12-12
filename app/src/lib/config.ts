@@ -41,6 +41,7 @@ export const full = (c: Config): FullConfig => ({
   test: fullTest(c.test),
   saved_tests: c.saved_tests ?? {},
   place: c.place ?? {},
+  exclude: c.exclude ?? [],
   plandos: c.plandos ?? {},
   favorites: c.favorites ?? [],
   colors: c.colors ?? {},

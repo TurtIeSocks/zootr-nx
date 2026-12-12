@@ -87,6 +87,7 @@ impl Runs {
                 // The file's placements stand in for the plando.
                 let extras = Extras {
                     place: Default::default(),
+                    exclude: Default::default(),
                     ..extras
                 };
                 (
@@ -117,6 +118,7 @@ impl Runs {
             let run = self.get_mut(id)?;
             run.draft.settings = build.settings.clone();
             run.draft.place = build.extras.place.clone();
+            run.draft.exclude = build.extras.exclude.clone();
         }
         Ok(())
     }

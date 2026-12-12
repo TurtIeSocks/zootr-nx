@@ -85,6 +85,7 @@ fn draft(entry: &Entry) -> Draft {
     Draft {
         settings: entry.settings.clone(),
         place: extras.place.clone(),
+        exclude: extras.exclude.clone(),
         colors: asked.colors,
         audio: asked.audio,
         overlays: (extras.overlays.iter())

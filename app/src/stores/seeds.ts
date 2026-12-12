@@ -386,7 +386,7 @@ export async function stopGenerate() {
 /** Takes the mod off every target. */
 export const uninstall = () => run(() => call(commands.uninstall()));
 /** The panes a draft covers, beside the settings. */
-const PANES = ["colors", "audio", "plando"] as const;
+const PANES = ["colors", "audio", "plando", "locations"] as const;
 
 /** Makes the draft `source` keeps the current one: its settings, pins,
  * colors and music. A pane it says nothing about — a built-in's, or a

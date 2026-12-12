@@ -56,6 +56,8 @@ pub struct Summary {
     /// The plando: chest hash to the item it holds.
     #[cfg_attr(feature = "specta", specta(type = std::collections::BTreeMap<String, String>))]
     pub(super) place: Fixed,
+    /// The exclusion list: checks by name that hold filler only.
+    pub(super) exclude: Vec<String>,
     /// The player keeps it from trimming and Clear.
     pub(super) starred: bool,
     /// The black screen rescues the app saw on it, oldest first.
@@ -98,6 +100,7 @@ impl From<&Entry> for Summary {
             kept: e.brief.kept,
             test: !Extras {
                 place: Fixed::new(),
+                exclude: vec![],
                 ap: None,
                 release: None,
                 ..e.extras.cosmetic_free()
@@ -114,6 +117,7 @@ impl From<&Entry> for Summary {
             colors: asked.colors,
             audio: asked.audio,
             place: e.extras.place.clone(),
+            exclude: e.extras.exclude.clone(),
             starred: e.starred,
             custom_files: e.brief.custom_files.clone(),
         }
@@ -214,6 +218,11 @@ mod tests {
             let s = Summary::from(&history.entries[0]);
             (s.test, s.plando)
         };
+        let listed = Extras {
+            exclude: vec!["FakeCheck".into()],
+            ..Default::default()
+        };
+        assert_eq!(flags(listed), (false, false), "a list isn't a test");
         let place = Fixed::from([(1, item::HOOKSHOT.to_string())]);
         let give = vec![item::BOMB.to_string()];
         assert_eq!(flags(Extras::default()), (false, false));

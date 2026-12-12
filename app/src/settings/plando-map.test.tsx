@@ -55,6 +55,7 @@ const check = (hash: string, place: string, needs: string | null = null) => ({
   hash,
   area: "Fake Field",
   place,
+  name: null,
   vanilla: "Green Rupee",
   needs,
 });
