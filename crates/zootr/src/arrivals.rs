@@ -26,6 +26,18 @@ const REQUESTED: [(&Name, &Name, &Name); 1] = [(
     flag::LON_LON_RANCH_IS_VISITED_CHILD,
 )];
 
+/// The edits that make door `door` boot `event` the first time Link comes
+/// through it, until `event`'s played flag is set, and its plain arrival
+/// after: what a map change booting `event` did once.
+pub(crate) fn first(door: u64, event: &str) -> Vec<String> {
+    [
+        (field::INIT_EVENT_NAME, event.to_string()),
+        (field::INIT_EVENT_FLAG, played_flag(event)),
+    ]
+    .map(|(k, v)| format!("{door}.{}.{k}={v}", checks::DYNAMIC))
+    .into()
+}
+
 /// The action that shows an area's name banner. Opening it marks the area
 /// visited, and the map and minimap show only visited areas.
 const BANNER: &Name = flow::EVENT_TRIGGER_OPEN_LOCATION_UI;

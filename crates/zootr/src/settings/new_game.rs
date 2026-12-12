@@ -296,20 +296,22 @@ impl NewGame {
             edits.to_vec(),
         ]
         .concat();
+        let skips = Skips {
+            intro: on(SKIP_INTRO),
+            saria: on(SKIP_SARIA),
+            owl: on(SKIP_OWL),
+            great_deku: on(SKIP_GREAT_DEKU),
+            arrivals: on(SKIP_ARRIVALS),
+            areas: AREAS
+                .iter()
+                .map(|a| a.0)
+                .filter(|a| on(&skip_id(a)))
+                .collect(),
+        };
+        let fields = [presets::fields(&picked)?, crate::cutscenes::fields(&skips)].concat();
         Ok(Self {
             defaults: presets::expand(&picked, &defaults)?,
-            skips: Skips {
-                intro: on(SKIP_INTRO),
-                saria: on(SKIP_SARIA),
-                owl: on(SKIP_OWL),
-                great_deku: on(SKIP_GREAT_DEKU),
-                arrivals: on(SKIP_ARRIVALS),
-                areas: AREAS
-                    .iter()
-                    .map(|a| a.0)
-                    .filter(|a| on(&skip_id(a)))
-                    .collect(),
-            },
+            skips,
             chest_size: chosen(settings, CHEST_SIZE),
             chest_looks: on(CHEST_LOOKS),
             ice_traps: chosen(settings, ICE_TRAPS),
@@ -391,7 +393,7 @@ impl NewGame {
             ]
             .concat(),
             spawn: None,
-            fields: presets::fields(&picked)?,
+            fields,
             ints: vec![],
             major: BTreeSet::new(),
             foreign: vec![],

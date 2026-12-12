@@ -80,7 +80,8 @@ impl Reads {
         let doors = match shuffle.any() {
             false => None,
             true => {
-                let table = entrances::Table::read(romfs)?;
+                let mut table = entrances::Table::read(romfs)?;
+                cutscenes::doors(&new_game.skips, &mut table)?;
                 let targets = shuffle.listed(&table)?;
                 Some(Doors {
                     flags: entrances::reveal::flags(&table, &targets),

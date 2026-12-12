@@ -456,6 +456,31 @@ impl Table {
         })
     }
 
+    /// The exit whose child copy stands in folder `from`, named `name`.
+    pub fn door_named(&self, from: &str, name: &str) -> Option<usize> {
+        (self.exits.iter()).position(|e| e.door(Era::Child) == (from, name))
+    }
+
+    /// Give exit `i`'s child copy, and whatever door takes its target, the
+    /// first arrival [`crate::arrivals::first`] gives a door: `event`
+    /// until its played flag is set. The door rewrite then keeps it on the
+    /// door that leads there.
+    pub fn first_arrival(&mut self, i: usize, event: &str) {
+        let flag = crate::cutscenes::played_flag(event);
+        let child = Era::Child as usize;
+        let exit = &mut self.exits[i];
+        for block in [&mut exit.blocks[child], &mut exit.lands[child]] {
+            for (key, value) in [
+                (field::INIT_EVENT_NAME, event),
+                (field::INIT_EVENT_FLAG, &flag),
+            ] {
+                let at = BLOCK.iter().position(|k| *k == key);
+                let at = at.expect("the init event is in a door's block");
+                block[at] = Some(Byml::String(value.into()));
+            }
+        }
+    }
+
     /// Exit `i`'s landings, for the writer's copy to rename arrival events
     /// in.
     pub(super) fn lands_mut(&mut self, i: usize) -> &mut [Block; 2] {

@@ -3,14 +3,14 @@
 //! the owl's and Saria's skips make.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
 use crate::arrivals;
+use crate::entrances::Table;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag, flow, map, scene};
-use crate::prune;
 
 /// The opening movie and Navi waking Link, both timelines in `OpeningEvent`.
 pub(super) const INTRO: [&Name; 2] = [scene::KOKIRI_0000, scene::KOKIRI_0030];
@@ -97,70 +97,127 @@ pub(super) fn great_deku_flags() -> [String; 6] {
         crate::steps::at(flow::GET_STONE_OF_FOREST, field::GO_INSIDE),
     ]
 }
-/// Saria's farewell, cut: her wave and her gift each set their played flag
-/// where they played, and the gift's grant follows its flag on the bridge
-/// (`gifts`), a plain get window for whatever the seed put there (#910).
-/// Its flag is set there, not at a new game, so the gift counts as found
-/// only on the bridge. The fades to black the bridge ran into the wave and
-/// between the two go too: with no scene to cut to, they only blacked the
-/// screen out. Nothing fades back in after the wave, so the wrapper pass
-/// leaves its fade-out.
+/// Saria's farewell, cut whole (Saria's gift spec, 2026-12-12): crossing
+/// the bridge either way gives the gift in a get window, and Link walks on.
+/// The entry keeps its event start, then sets the wave's and the gift's
+/// played flags where the scenes played, and the gift's grant follows its
+/// flag (`gifts`, #910). Its music stop, Link's stop, Saria, her fairy and
+/// Navi warped in beside him, the ducking, the fades and the map change
+/// never run: the map change threw Link back into the field when he
+/// crossed from there. The field's first arrival it booted comes through
+/// the forest's own door instead ([`bridge_door`]). The evening sky that
+/// arrival's scene plays under is still asked for, but only while the
+/// field's first entry hasn't run, so a crossing from the field never
+/// leaves it set.
 pub(super) fn bridge(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, out, BRIDGE, |f| {
-        arrivals::swap(f, SARIA_WAVE, &played_flag(SARIA_WAVE))?;
-        let [wave] = gifts::scene_marks(f, SARIA_WAVE).1[..] else {
-            bail!("{BRIDGE} doesn't set {SARIA_WAVE}'s flag once");
+        let wave = swapped(f, SARIA_WAVE)?;
+        let gift = swapped(f, SARIA_GIFT)?;
+        let sky = (flows::reachable_from(f, Some(gift)).into_iter())
+            .filter(|&e| sets(f, e, flag::HYRULE_FIELD_CHANGE_ENV))
+            .collect::<Vec<_>>();
+        let [sky] = sky[..] else {
+            bail!("{BRIDGE} doesn't set the field's evening sky once after the gift");
         };
-        // The bridge's own Saria is created from its trigger's event bool,
-        // then warped beside Link with her fairy and Navi for the scenes:
-        // Link goes from his stop straight to the flags instead.
-        let staged = before_in_entry(f, wave, SARIA_STAGE);
-        let [stage] = staged[..] else {
-            bail!("{BRIDGE} doesn't call Saria to the bridge once");
-        };
-        for link in f.links_to(stage) {
-            f.link(link, Some(wave))?;
-        }
-        let before = fades_before(f, wave);
-        ensure!(!before.is_empty(), "{BRIDGE} never fades into the wave");
-        for at in before {
-            prune::remove(f, at)?;
-        }
-        let fades = fades_into(f, SARIA_GIFT);
-        ensure!(
-            !fades.is_empty(),
-            "{BRIDGE} never fades out into {SARIA_GIFT}"
-        );
-        for at in fades {
-            flows::step_over(f, at)?;
-        }
-        arrivals::swap(f, SARIA_GIFT, &played_flag(SARIA_GIFT))
+        let start = event_start(f, wave)?;
+        f.link(Link::Next(start), Some(wave))?;
+        f.link(Link::Next(wave), Some(gift))?;
+        f.link(Link::Next(sky), None)?;
+        let mut clear = f.events[sky as usize].kind.clone();
+        flows::set(
+            flows::params_mut(&mut clear),
+            field::VALUE,
+            Value::Bool(vec![false]),
+        )?;
+        let clear = f.push(clear);
+        let bools = flows::Bools::load(f)?;
+        let entered = flows::string(flag::HYRULE_FIELD_ARRIVE_ENTRANCE);
+        let ask = bools.ask(f, entered, clear, sky)?;
+        f.link(Link::Next(gift), Some(ask))
     })
 }
 
-/// The fade-outs the entry that runs event `at` runs before it.
-fn fades_before(f: &Flowchart, at: u16) -> Vec<u16> {
-    before_in_entry(f, at, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
+/// Swap `scene`'s one transition on the bridge for its played flag, and
+/// return the set.
+fn swapped(f: &mut Flowchart, scene: &Name) -> Result<u16> {
+    arrivals::swap(f, scene, &played_flag(scene))?;
+    match gifts::scene_marks(f, scene).1[..] {
+        [at] => Ok(at),
+        _ => bail!("{BRIDGE} doesn't set {scene}'s flag once"),
+    }
 }
 
-/// The bridge's call for its Saria: its trigger's event bool.
-const SARIA_STAGE: (&Name, &Name) = (
-    flow::EVENT_REQUEST_ACTOR,
-    flow::EVENT_TRIGGER_SET_EVENT_BOOL,
+/// Whether event `e` sets GameData `name`.
+fn sets(f: &Flowchart, e: u16, name: &Name) -> bool {
+    flows::running(f, flows::SET_BOOL).contains(&e)
+        && flows::params_of(&f.events[e as usize].kind)
+            .and_then(|p| flows::param(p, flows::GAME_DATA))
+            == Some(&**name)
+}
+
+/// The actions that start Link's part in the bridge's event, which the
+/// entry runs first.
+const STARTS: [&Name; 2] = [
+    flow::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_DRAWN,
+    flow::EVENT_TRIGGER_PLAYER_EVENT_START_WITH_ROLLING,
+];
+
+/// The last of the event starts the entry that runs event `at` opens on.
+fn event_start(f: &Flowchart, at: u16) -> Result<u16> {
+    let main = (f.entry_points.iter())
+        .map(|e| e.main)
+        .find(|&m| flows::reachable_from(f, m).contains(&at))
+        .flatten()
+        .with_context(|| format!("no entry of {BRIDGE} runs #{at}"))?;
+    let mut last = None;
+    let mut e = Some(main);
+    while let Some(i) = e {
+        let EventKind::Action {
+            actor,
+            action,
+            next,
+            ..
+        } = &f.events[i as usize].kind
+        else {
+            break;
+        };
+        let actor = f.actor_of(*actor);
+        let starts = actor.name == actor::PLAYER_EVENT.get()
+            && STARTS
+                .iter()
+                .any(|s| actor.actions[*action as usize] == **s);
+        if !starts {
+            break;
+        }
+        (last, e) = (Some(i), *next);
+    }
+    last.with_context(|| format!("{BRIDGE}'s farewell doesn't start Link's part first"))
+}
+
+/// The forest's door into the field, its child copy: the placement, its
+/// folder and its name.
+const BRIDGE_DOOR: (u64, &Name, &Name) = (
+    6926381327103603486,
+    flag::KOKIRI_FOREST,
+    field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
 );
 
-/// The events running `what` that the entry running event `at` runs
-/// before it.
-fn before_in_entry(f: &Flowchart, at: u16, what: (&Name, &Name)) -> Vec<u16> {
-    let after = flows::reachable_from(f, Some(at));
-    let runs = (f.entry_points.iter())
-        .map(|e| flows::reachable_from(f, e.main))
-        .find(|runs| runs.contains(&at))
-        .unwrap_or_default();
-    flows::running(f, what)
-        .into_iter()
-        .filter(|e| runs.contains(e) && !after.contains(e))
-        .collect()
+/// The Saria skip's edits to the forest's door into the field: its first
+/// use boots the field's arrival the bridge's map change did, with its
+/// first-visit setup, Navi's ocarina guide and the field skip's copy
+/// ([`field_entry`]), and its plain arrival after.
+pub(super) fn bridge_door() -> Vec<String> {
+    arrivals::first(BRIDGE_DOOR.0, FIELD_ARRIVE.1)
+}
+
+/// [`bridge_door`] in the door table, so a shuffled door that leads to
+/// the field's bridge landing boots that arrival the first time instead.
+pub(super) fn bridge_landing(table: &mut Table) -> Result<()> {
+    let (_, from, name) = BRIDGE_DOOR;
+    let i = (table.door_named(from, name))
+        .with_context(|| format!("no door {from}/{name} in the table"))?;
+    table.first_arrival(i, FIELD_ARRIVE.1);
+    Ok(())
 }
 
 /// The Master Sword's discovery, walking up to the pedestal as child: an
@@ -356,26 +413,6 @@ const SAVE: (&Name, &Name) = (
 /// How many events the field's first entry may run to.
 const ENTRY_LEN: usize = 40;
 
-/// How far on from a fade-out the transition it fades into may stand.
-const INTO: usize = 4;
-
-/// The fade-outs of `f` whose next events run into `scene`'s transition,
-/// past nothing but other actions.
-pub(super) fn fades_into(f: &Flowchart, scene: &str) -> Vec<u16> {
-    let next = |e: u16| match f.events[e as usize].kind {
-        EventKind::Action { next, .. } => next,
-        _ => None,
-    };
-    flows::running(f, (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT))
-        .into_iter()
-        .filter(|&out| {
-            std::iter::successors(next(out), |&e| next(e))
-                .take(INTO)
-                .any(|e| transition(f, &f.events[e as usize].kind) == Some(scene))
-        })
-        .collect()
-}
-
 /// The lake owl's ride, flown as a map change the way the summit owl's is:
 /// his landing's transition becomes a copy of the summit's change, aimed at
 /// the field's start where the landing set Link down ([`LAKE_RIDE_TO`]),
@@ -449,6 +486,7 @@ mod tests {
     use crate::events::Flows;
     use crate::known::map;
     use ounce_formats::Flowchart;
+    use std::collections::BTreeSet;
 
     /// The bridge's arrival in the field starts on the clock the field's
     /// first entry sets, under the loading fade, so the sky doesn't snap
@@ -645,8 +683,29 @@ mod tests {
         }
     }
 
+    /// The bridge's farewell entry as `skips` writes it, or vanilla when
+    /// they leave the flow alone, and the events that entry runs.
+    fn farewell(romfs: &Romfs, skips: &Skips) -> (Flowchart, BTreeSet<u16>) {
+        let (out, _) = skip(romfs, &Flows::shared(romfs).unwrap(), skips).unwrap();
+        let f = match out.get(&flows::rel(BRIDGE)) {
+            Some(data) => Flowchart::parse(data).unwrap().unwrap(),
+            None => flows::load(romfs, BRIDGE).unwrap().unwrap(),
+        };
+        let vanilla = flows::load(romfs, BRIDGE).unwrap().unwrap();
+        let [wave] = gifts::scene_marks(&vanilla, SARIA_WAVE).0[..] else {
+            panic!("the bridge plays her wave other than once");
+        };
+        let name = &vanilla.events[wave as usize].name;
+        let wave = (f.events.iter()).position(|e| &e.name == name).unwrap() as u16;
+        let runs = (f.entry_points.iter())
+            .map(|e| flows::reachable_from(&f, e.main))
+            .find(|r| r.contains(&wave))
+            .unwrap();
+        (f, runs)
+    }
+
     #[test]
-    fn saria_waves_and_gives_off_screen_and_her_gift_still_counts_on_the_bridge() {
+    fn saria_gives_her_gift_on_the_bridge_and_leaves_link_where_he_stands() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -654,56 +713,108 @@ mod tests {
             saria: true,
             ..Default::default()
         };
-        let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
-        let bridge = Flowchart::parse(&out[&flows::rel(BRIDGE)])
-            .unwrap()
-            .unwrap();
-        let bridge = flows::render(&bridge);
+        let (f, runs) = farewell(&romfs, &skips);
+        let rendered = flows::render(&f);
         // Neither scene plays: each sets its played flag on the bridge, the
         // gift's grant after its own (`gifts` tests the grant).
         for scene in [SARIA_WAVE, SARIA_GIFT] {
-            assert!(!bridge.contains(&format!(r#"{}="{scene}""#, flow::EVENT_NAME)));
-            assert!(bridge.contains(&format!(
+            assert!(!rendered.contains(&format!(r#"{}="{scene}""#, flow::EVENT_NAME)));
+            assert!(rendered.contains(&format!(
                 r#"{}="{PLAYED}.{scene}" Index=-1 Value=true"#,
                 field::GAME_DATA_NAME
             )));
         }
-        // Saria is never called to the bridge: nothing on the way sets the
-        // trigger's bool that creates her, or warps anyone into place.
-        let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
-            .unwrap()
-            .unwrap();
-        let runs: Vec<u16> = (written.entry_points.iter())
-            .map(|e| flows::reachable_from(&written, e.main))
-            .find(|r| r.contains(&gifts::scene_marks(&written, SARIA_WAVE).1[0]))
-            .unwrap()
-            .into_iter()
-            .collect();
-        assert!(
-            !flows::running(&written, SARIA_STAGE)
-                .iter()
-                .any(|e| runs.contains(e))
-        );
-        // Nothing fades the screen out into her wave or her gift any more.
-        let written = Flowchart::parse(&out[&flows::rel(BRIDGE)])
-            .unwrap()
-            .unwrap();
-        let vanilla = flows::load(&romfs, BRIDGE).unwrap().unwrap();
-        let [wave] = gifts::scene_marks(&vanilla, SARIA_WAVE).0[..] else {
-            panic!("the bridge plays her wave other than once");
-        };
-        let into_wave = fades_before(&vanilla, wave);
-        assert!(!into_wave.is_empty() && !fades_into(&vanilla, SARIA_GIFT).is_empty());
-        for at in into_wave
-            .into_iter()
-            .chain(fades_into(&vanilla, SARIA_GIFT))
-        {
-            assert!(
-                written.links_to(at).is_empty(),
-                "the bridge still fades out at #{at}"
-            );
+        // Link's part starts, flags are set and one Bool is asked: no music
+        // stop, no stop, nobody warped in, no ducking, no fade and no map
+        // change.
+        let bools = flows::running(&f, flows::SET_BOOL);
+        let mut asks = vec![];
+        for &e in &runs {
+            match &f.events[e as usize].kind {
+                EventKind::Action { actor, action, .. } => {
+                    let actor = f.actor_of(*actor);
+                    let action = &actor.actions[*action as usize];
+                    let starts = actor.name == actor::PLAYER_EVENT.get()
+                        && STARTS.iter().any(|s| action == s.get());
+                    assert!(starts || bools.contains(&e), "the farewell runs {action}");
+                }
+                EventKind::Switch { cases, .. } => asks.push((e, cases.clone())),
+                other => panic!("the farewell runs {other:?} at #{e}"),
+            }
         }
-        assert!(!out.contains_key(&flows::rel(SARIA_GIFT)));
-        assert!(!flags.iter().any(|f| f.contains(&**SARIA_GIFT)));
+        // The evening sky is asked for only while the field's first entry
+        // hasn't run, and cleared once it has.
+        let [(ask, cases)] = &asks[..] else {
+            panic!("the farewell asks {asks:?}");
+        };
+        let params = flows::params_of(&f.events[*ask as usize].kind).unwrap();
+        assert_eq!(
+            flows::param(params, flows::GAME_DATA),
+            Some(&**flag::HYRULE_FIELD_ARRIVE_ENTRANCE)
+        );
+        let value = |case: usize| {
+            let e = cases[case].1;
+            assert!(sets(&f, e, flag::HYRULE_FIELD_CHANGE_ENV));
+            let EventKind::Action { next, params, .. } = &f.events[e as usize].kind else {
+                unreachable!("a set is an action");
+            };
+            assert_eq!(*next, None, "the farewell runs on past the sky");
+            flows::value(&params.iter().find(|(k, _)| k == &**field::VALUE).unwrap().1)
+        };
+        assert_eq!([value(0), value(1)], ["false", "true"]);
+    }
+
+    #[test]
+    fn with_the_saria_skip_off_the_farewell_plays_as_vanilla() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let skips = Skips {
+            saria: false,
+            ..Skips::every()
+        };
+        let (f, runs) = farewell(&romfs, &skips);
+        let (vanilla, vanilla_runs) = farewell(&romfs, &Skips::default());
+        let render = |f: &Flowchart, runs: &BTreeSet<u16>| -> Vec<String> {
+            let lines = flows::render(f);
+            let lines: Vec<&str> = lines.lines().collect();
+            runs.iter()
+                .map(|e| {
+                    let at = format!("#{e} ");
+                    lines
+                        .iter()
+                        .find(|l| l.starts_with(&at))
+                        .unwrap()
+                        .to_string()
+                })
+                .collect()
+        };
+        assert_eq!(render(&f, &runs), render(&vanilla, &vanilla_runs));
+    }
+
+    #[test]
+    fn the_saria_skip_points_the_forest_door_at_the_fields_first_arrival() {
+        let Some(_romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let on = Skips {
+            saria: true,
+            ..Default::default()
+        };
+        let fields = crate::cutscenes::fields(&on);
+        let (door, arrival) = (BRIDGE_DOOR.0, FIELD_ARRIVE.1);
+        use crate::checks::DYNAMIC;
+        assert_eq!(
+            fields,
+            [
+                format!("{door}.{DYNAMIC}.{}={arrival}", field::INIT_EVENT_NAME),
+                format!(
+                    "{door}.{DYNAMIC}.{}={}",
+                    field::INIT_EVENT_FLAG,
+                    played_flag(arrival)
+                ),
+            ]
+        );
+        assert!(crate::cutscenes::fields(&Skips::default()).is_empty());
     }
 }
