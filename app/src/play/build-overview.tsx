@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { RunRow } from "@/bindings";
 import { SearchInput } from "@/components/search-input";
 import { SwitchField } from "@/components/toggle-field";
@@ -17,13 +17,6 @@ import { useDraft } from "@/stores/draft";
  * be searched. */
 export function BuildOverview({ row }: { row: RunRow }) {
   const started = row.state === "started";
-  const settings = useDraft((s) => s.config.settings);
-  const pins = useDraft((s) => Object.keys(s.config.place).length);
-  const name = useDraft((s) => savedAs(s.config));
-  const mods = useDraft((s) => s.config.overlays);
-  const noTab = useDraft((s) => s.config.no_randomizer_tab);
-  const colors = useDraft((s) => s.config.colors);
-  const audio = useDraft((s) => s.config.audio);
   const [query, setQuery] = useState("");
   const [defaults, setDefaults] = useState(false);
   return (
@@ -44,18 +37,50 @@ export function BuildOverview({ row }: { row: RunRow }) {
           />
         </div>
       )}
-      <Tiles
-        settings={settings}
-        base={started ? null : (row.seed?.settings ?? null)}
-        plando={plandoView(pins, name)}
-        mods={modsView(mods, noTab)}
-        colors={colorsView(colors)}
-        audio={audioView(audio)}
-        expanded={started}
-        defaults={defaults}
-        query={query}
-      />
+      <DraftTiles row={row} defaults={defaults} query={query} />
     </div>
+  );
+}
+
+/** Props for {@link DraftTiles}. */
+interface DraftTilesProps {
+  row: RunRow;
+  defaults: boolean;
+  query: string;
+}
+
+/** The tiles of the run's draft: {@link Tiles} stays a plain view, and this
+ * is the one place that reads the draft, so a settings change redraws the
+ * tiles and not the search above them. Each extra's tile is worked out once
+ * per change of what it reads. */
+function DraftTiles({ row, defaults, query }: DraftTilesProps) {
+  const started = row.state === "started";
+  const settings = useDraft((s) => s.config.settings);
+  const place = useDraft((s) => s.config.place);
+  const name = useDraft((s) => savedAs(s.config));
+  const mods = useDraft((s) => s.config.overlays);
+  const noTab = useDraft((s) => s.config.no_randomizer_tab);
+  const colors = useDraft((s) => s.config.colors);
+  const audio = useDraft((s) => s.config.audio);
+  const plando = useMemo(
+    () => plandoView(Object.keys(place).length, name),
+    [place, name],
+  );
+  const modTile = useMemo(() => modsView(mods, noTab), [mods, noTab]);
+  const colorTile = useMemo(() => colorsView(colors), [colors]);
+  const audioTile = useMemo(() => audioView(audio), [audio]);
+  return (
+    <Tiles
+      settings={settings}
+      base={started ? null : (row.seed?.settings ?? null)}
+      plando={plando}
+      mods={modTile}
+      colors={colorTile}
+      audio={audioTile}
+      expanded={started}
+      defaults={defaults}
+      query={query}
+    />
   );
 }
 

@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { count, dayOf, shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
-import { isPlaying, playedAgo, STATE_LABELS } from "@/lib/runs";
+import { playedAgo, STATE_LABELS } from "@/lib/runs";
 import { useCopied } from "@/lib/use-copied";
 import { BuiltBy } from "@/play/built-by";
 import { GenerateButton } from "@/play/generate-button";
@@ -27,6 +27,7 @@ import { SlotPicker } from "@/play/slot-picker";
 import { RunMenu } from "@/playthroughs/run-menu";
 import { updateRun } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
+import { usePlayingRun } from "@/stores/tracked";
 
 /** The actions the run's state offers: Generate while it has no seed,
  * Generate again beside Play once it has one, and Continue after its
@@ -153,15 +154,23 @@ function Foot({ row }: { row: RunRow }) {
  * target's crashed hook, the seed's black screen rescues, and a mod folder
  * or a build the history doesn't know. */
 function Notes({ row }: { row: RunRow }) {
-  const [targets] = useSeeds.usePath("status.targets");
-  const status = targets.find((t) => t.name === row.run.target);
-  const build = status?.build?.text;
-  const texts = [
-    ...new Set([status?.foreign, build].filter((t): t is string => !!t)),
-  ];
+  const target = row.run.target;
+  const found = useSeeds((s) =>
+    s.status.targets.some((t) => t.name === target),
+  );
+  const foreign = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === target)?.foreign,
+  );
+  const build = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === target)?.build?.text,
+  );
+  const hookOff = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === target)?.hook_off,
+  );
+  const texts = [...new Set([foreign, build].filter((t): t is string => !!t))];
   return (
     <>
-      {status?.hook_off && <HookOffNote name={status.name} />}
+      {hookOff && found && <HookOffNote name={target} />}
       {row.seed?.rescues.map((r) => (
         <RescueNote key={r.time} rescue={r} />
       ))}
@@ -177,7 +186,7 @@ function Notes({ row }: { row: RunRow }) {
 /** The run's hero, at the top of its Play page: what it is, where it
  * stands and what to do next. Its Play button's request fails under it. */
 export function RunHero({ row }: { row: RunRow }) {
-  const [status] = useSeeds.usePath("status.targets");
+  const playing = usePlayingRun(row);
   const { run, seed } = row;
   const played = row.state === "started" ? playedAgo(row) : undefined;
   return (
@@ -196,7 +205,7 @@ export function RunHero({ row }: { row: RunRow }) {
                 </Badge>
               )}
               {seed && <ExtrasBadges entry={seed} />}
-              {isPlaying(row, status) && <Badge variant="green">Playing</Badge>}
+              {playing && <Badge variant="green">Playing</Badge>}
             </div>
             <InlineEdit
               as="h2"

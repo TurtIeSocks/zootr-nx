@@ -20,10 +20,11 @@ interface StepView {
 
 /** How long run `id`'s seed took to build, when this session built it. */
 function useBuiltIn(id: string): number | undefined {
-  const [steps] = useSeeds.usePath("steps");
-  return steps?.of?.run === id && steps.end?.kind === "done"
-    ? steps.secs
-    : undefined;
+  return useSeeds((s) =>
+    s.steps?.of?.run === id && s.steps.end?.kind === "done"
+      ? s.steps.secs
+      : undefined,
+  );
 }
 
 /** Props for {@link RunSteps}. */

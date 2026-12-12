@@ -1,5 +1,5 @@
 import { CornerDownRight, History, Star } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { SearchInput } from "@/components/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { area, areas, type Spot, spots } from "@/dev/areas";
@@ -51,14 +51,24 @@ function Places() {
   const [starred] = useUi.usePath("dev.starred");
   const [recent] = useUi.usePath("dev.recent.places");
   const [query, setQuery] = useUi.usePath("dev.teleport.places");
-  const shown = areas(places, child, query, map);
-  const stars = spots(starred, child, query);
+  const shown = useMemo(
+    () => areas(places, child, query, map),
+    [places, child, query, map],
+  );
+  const stars = useMemo(
+    () => spots(starred, child, query),
+    [starred, child, query],
+  );
   // Starred places leave Recent, which still shows its five.
-  const lately = spots(
-    recent.filter((p) => !starred.includes(p)),
-    child,
-    query,
-  ).slice(0, RECENT_PLACES);
+  const lately = useMemo(
+    () =>
+      spots(
+        recent.filter((p) => !starred.includes(p)),
+        child,
+        query,
+      ).slice(0, RECENT_PLACES),
+    [recent, starred, child, query],
+  );
 
   return (
     <>
@@ -125,15 +135,15 @@ function PlaceRow({
   mixed: boolean;
   children: ReactNode;
 }) {
-  const [starred, setStarred] = useUi.usePath("dev.starred");
-  const on = starred.includes(spot.place);
+  const on = useUi((s) => s.dev.starred.includes(spot.place));
 
   return (
     <StarRow
       star={{
         name: spot.spot,
         on,
-        onToggle: () => setStarred((s) => toggled(s, spot.place)),
+        onToggle: () =>
+          useUi.setPath("dev.starred", (s) => toggled(s, spot.place)),
       }}
       onClick={() => void warpTo(spot)}
     >

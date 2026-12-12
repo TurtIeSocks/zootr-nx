@@ -21,9 +21,12 @@ export const useAttention = create<Attention>()(
 
 /** Whether an error line is newer than the Logs page last showed. */
 export function useLogsDot() {
-  const [lines] = useAppLog.usePath("lines");
   const [seen] = useAttention.usePath("seen");
-  return lines.some((l) => l.level === "error" && l.seq >= seen);
+  // The sidebar draws this on every page: it answers in the selector, so a
+  // line that isn't a new error leaves it as it was.
+  return useAppLog((s) =>
+    s.lines.some((l) => l.level === "error" && l.seq >= seen),
+  );
 }
 
 /** Opens Logs with the line a toast of `text` at `at` wrote in view,

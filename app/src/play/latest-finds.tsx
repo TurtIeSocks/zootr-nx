@@ -126,10 +126,13 @@ function Jump({ tab, icon: Icon, name, line }: JumpProps) {
 function useChecksLine(row: RunRow): string {
   const [id] = useChecks.usePath("id");
   const [rows] = useChecks.usePath("rows");
-  if (id === null || String(id) !== row.run.seed) return "What's left to find";
-  const left = rows.filter((r) => !isDone(r)).length;
-  const logic = rows.filter(isInLogic).length;
-  return `${left.toLocaleString("en-US")} left · ${logic.toLocaleString("en-US")} in logic now`;
+  return useMemo(() => {
+    if (id === null || String(id) !== row.run.seed)
+      return "What's left to find";
+    const left = rows.filter((r) => !isDone(r)).length;
+    const logic = rows.filter(isInLogic).length;
+    return `${left.toLocaleString("en-US")} left · ${logic.toLocaleString("en-US")} in logic now`;
+  }, [id, rows, row.run.seed]);
 }
 
 /** The run's tracker pages, each with a line of what's there. They repeat

@@ -222,11 +222,18 @@ export function lineOf(i: Item): string {
 /** Items as lines, one each. */
 export const textOf = (items: Item[]) => items.map(lineOf).join("\n");
 
+/** Every kind of value among the rows, sorted, as one string. A selector
+ * can answer with it, which compares equal while no new kind arrives. */
+export const kindKey = (items: Item[]) =>
+  [...new Set(items.filter(isRow).map((r) => r.change.kind))].sort().join("\n");
+
+/** The kinds `key` names and any hidden, sorted. */
+export const withHidden = (key: string, hidden: string[]) =>
+  [...new Set([...(key ? key.split("\n") : []), ...hidden])].sort();
+
 /** Every kind of value among the rows, and any hidden, sorted. */
 export const kindsOf = (items: Item[], hidden: string[]) =>
-  [
-    ...new Set([...items.filter(isRow).map((r) => r.change.kind), ...hidden]),
-  ].sort();
+  withHidden(kindKey(items), hidden);
 
 /** `mm:ss` for a time in seconds. */
 export function clock(secs: number): string {

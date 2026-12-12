@@ -43,9 +43,9 @@ export function GenerateSteps({
 }: GenerateStepsProps) {
   const [failure] = useSeeds.usePath("steps.failure");
   const [runAp] = useSeeds.usePath("steps.ap");
-  const [of] = useSeeds.usePath("steps.of");
+  const [mine] = useSeeds.usePath("steps.of.run");
   useListed(run ?? "");
-  if (run !== undefined && of?.run !== run) return null;
+  if (run !== undefined && mine !== run) return null;
   return (
     <>
       <StepList ap={ap} done={done} />

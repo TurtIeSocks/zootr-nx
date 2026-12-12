@@ -231,9 +231,7 @@ export async function send(
 /** Whether a request can go now: the game can be read and none is
  * running. */
 export function useCanSend() {
-  const [ready] = useDev.usePath("ready");
-  const [running] = useDev.usePath("activity.running");
-  return ready && !running;
+  return useDev((s) => s.ready && !s.activity.running);
 }
 
 /** Sets one switch, keeping the rest as the game last held them, and shows

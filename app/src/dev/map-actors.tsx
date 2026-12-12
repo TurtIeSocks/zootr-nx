@@ -1,5 +1,5 @@
 import { MapPin, Star } from "lucide-react";
-import type { PropsWithChildren, ReactNode } from "react";
+import { type PropsWithChildren, type ReactNode, useMemo } from "react";
 import { SearchInput } from "@/components/search-input";
 import { SpotSplit } from "@/components/spot-split";
 import { GroupHead } from "@/dev/dev-card";
@@ -94,7 +94,7 @@ export function MapActors({ list }: { list: "warp" | "all" }) {
         <SortToggle list={list} />
       </div>
       {list === "warp" && <TeleportSpot />}
-      <ActorLists list={list} map={map} />
+      <ActorLists list={list} />
     </>
   );
 }
@@ -117,24 +117,33 @@ interface Shown extends ActorRow {
 
 /** The starred placements of this map, then every one matching the
  * search, in the list's order. Or why there are none to show. */
-function ActorLists({ list, map }: { list: "warp" | "all"; map: string }) {
+function ActorLists({ list }: { list: "warp" | "all" }) {
+  const [map] = useDev.usePath("game.state.map");
   const actors = useActors();
   const [sort] = useUi.usePath(`dev.sort.${list}`);
   const link = useLinkPos(sort === "near");
   const stars = useStars("actors");
 
   const note = (text: string) => <ListNote>{text}</ListNote>;
-  const rows = sortRows(
-    (actors.status === "ok" ? actors.rows : []).map(
-      (r): Shown => ({
-        ...r,
-        distance: sort === "near" ? distance(link, r.placed.pos) : undefined,
-      }),
-    ),
-    sort,
-    (r) => ({ name: r.placed.actor, tag: r.tag, distance: r.distance }),
+  const rows = useMemo(
+    () =>
+      sortRows(
+        (actors.status === "ok" ? actors.rows : []).map(
+          (r): Shown => ({
+            ...r,
+            distance:
+              sort === "near" ? distance(link, r.placed.pos) : undefined,
+          }),
+        ),
+        sort,
+        (r) => ({ name: r.placed.actor, tag: r.tag, distance: r.distance }),
+      ),
+    [actors, sort, link],
   );
-  const starred = rows.filter((r) => stars.has(r.placed.hash));
+  const starred = useMemo(
+    () => rows.filter((r) => stars.list.includes(r.placed.hash)),
+    [rows, stars.list],
+  );
   const rowsOf = (shown: Shown[]) =>
     shown.map((row) => (
       <li key={row.placed.hash}>

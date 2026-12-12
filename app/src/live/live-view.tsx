@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useRequestState } from "@/lib/request";
 import { LiveHeader, LiveRow, NoteRow } from "@/live/live-row";
-import { fold, isRow, kindsOf, textOf, visible } from "@/live/rows";
+import { fold, isRow, kindKey, textOf, visible, withHidden } from "@/live/rows";
 import { Room, useColumnsStyle, useRoom } from "@/live/use-columns";
 import { useFresh } from "@/live/use-fresh";
 import { LiveDot } from "@/shell/status-pill";
@@ -62,17 +62,21 @@ const VIEWS = [
 /** Says what the watcher is doing, when the session falls back to autosaves, and
  * why. */
 function SourceNote() {
-  const [st] = useLive.usePath("status");
-  const [s] = useLive.usePath("session");
+  const [state] = useLive.usePath("status.state");
+  const stated = useLive((s) =>
+    "reason" in s.status ? s.status.reason : null,
+  );
+  const [sessionReason] = useLive.usePath("session.reason");
+  const [source] = useLive.usePath("session.source");
   const [unsaved] = useLive.usePath("unsaved");
-  const on = st.state === "Recording";
-  const reason = "reason" in st ? st.reason : on && s?.reason;
+  const on = state === "Recording";
+  const reason = stated ?? (on && sessionReason);
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <LiveDot state={st.state} />
-      <span className="font-medium text-sm">{WATCHING[st.state]}</span>
+      <LiveDot state={state} />
+      <span className="font-medium text-sm">{WATCHING[state]}</span>
       <Help topic="live-status" />
-      {on && s?.source === "Saves" && <Badge variant="info">Autosaves</Badge>}
+      {on && source === "Saves" && <Badge variant="info">Autosaves</Badge>}
       {on && unsaved !== "" && (
         <Tip focusable tip={unsaved}>
           <Badge variant="danger">Not Saved to a File</Badge>
@@ -142,9 +146,11 @@ function useShown() {
 
 /** Picks which kinds of value the log shows. */
 function TypesMenu() {
-  const [items] = useLive.usePath("items");
+  // The kinds are worked out once, in the selector, and come back as a
+  // string: a new row of a kind already seen leaves the menu as it was.
+  const seen = useLive((s) => kindKey(s.items));
   const [hidden, setHidden] = useUi.usePath("live.hiddenKinds");
-  const kinds = kindsOf(items, hidden);
+  const kinds = useMemo(() => withHidden(seen, hidden), [seen, hidden]);
   return (
     <HiddenMenu
       label="Types"

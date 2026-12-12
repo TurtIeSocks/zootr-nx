@@ -211,14 +211,13 @@ function ForHosts({ apworld }: { apworld: ReturnType<typeof useApworld> }) {
  * Both lock while the client is connecting or connected. */
 function Room({ entry }: { entry: Summary }) {
   const status = useAp((s) => s.status);
-  const [rooms, setRooms] = useUi.usePath("ap.rooms");
-  const room = roomIn(rooms, entry);
+  const [kept, setKept] = useUi.usePath(`ap.rooms.${entry.id}`);
+  const room = kept ?? roomIn({}, entry);
   const [shown, setShown] = useState(false);
   const server = useRef<HTMLInputElement>(null);
   const id = useId();
   const locked = status === "connecting" || status === "connected";
-  const edit = (part: Partial<typeof room>) =>
-    setRooms({ ...rooms, [entry.id]: { ...room, ...part } });
+  const edit = (part: Partial<typeof room>) => setKept({ ...room, ...part });
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3">

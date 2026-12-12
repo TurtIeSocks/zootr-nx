@@ -61,8 +61,7 @@ export function DevWindow() {
  * and no tab was picked since. */
 function Body() {
   const [tab] = useUi.usePath("dev.tab");
-  const [{ state, error }] = useDev.usePath("game");
-  const [browsing] = useDev.usePath("browsing");
+  const stopped = useDev((s) => !s.game.state && !!s.game.error && !s.browsing);
   const Tab = BODIES[tab];
 
   return (
@@ -72,7 +71,7 @@ function Body() {
       aria-labelledby={tabId(tab)}
       className="flex min-h-0 flex-1 flex-col overflow-auto p-3"
     >
-      {!state && error && !browsing ? <NotRunning /> : <Tab />}
+      {stopped ? <NotRunning /> : <Tab />}
     </div>
   );
 }
