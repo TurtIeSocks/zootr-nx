@@ -506,6 +506,35 @@ mod tests {
         );
     }
 
+    /// Anju's offer as adult in English, her check dealt the Hammer: each
+    /// line's words, and its copy's.
+    fn anju_adult_offers() -> Vec<(String, String)> {
+        let romfs = dev_dump().unwrap();
+        let anju = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.flow == actor::NPC_HYLIA_049_ADULT);
+        let hash = anju.unwrap().hash();
+        let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
+        let lines = crate::gifts::lines(&drops, Default::default());
+        let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT);
+        let line = in_english(&romfs, &[], &lines, &file);
+        let anju = lines.iter().filter(|l| l.file == file);
+        anju.map(|l| (line(l.like.0), line(&l.new[0].0))).collect()
+    }
+
+    #[test]
+    fn anju_adult_offers_the_hammer_her_check_holds_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let offers = anju_adult_offers();
+        assert_eq!(offers.len(), 2);
+        for (old, new) in &offers {
+            assert!(old.contains("pocket cucco"), "{old}");
+            assert_eq!(*new, old.replace("pocket cucco", "Megaton Hammer"));
+        }
+    }
+
     #[test]
     fn only_languages_without_item_names_fall_back() {
         let Some(romfs) = dev_dump() else { return };

@@ -88,8 +88,15 @@ fn anju(line: &'static Name) -> Named {
     own(from, actor::NPC_HYLIA_049_CHILD, line, item::BOTTLE)
 }
 
+/// One of Anju's lines as adult offering her check, naming the pocket
+/// cucco rather than the egg her check hands over.
+fn anju_adult(line: &'static Name) -> Named {
+    let from = From::Gift(actor::NPC_HYLIA_049_ADULT);
+    own(from, actor::NPC_HYLIA_049_ADULT, line, item::POCKET_CUCCO)
+}
+
 /// Each line naming its item.
-static NAMED: LazyLock<[Named; 13]> = LazyLock::new(|| {
+static NAMED: LazyLock<[Named; 15]> = LazyLock::new(|| {
     let gift = |flow| From::Gift(flow);
     [
         own(
@@ -136,6 +143,11 @@ static NAMED: LazyLock<[Named; 13]> = LazyLock::new(|| {
         anju(field::TALK_12),
         anju(field::TALK_07),
         anju(field::TALK_21),
+        // Anju as adult, offering her check: her first words on it ("It's
+        // from a breed I call the pocket cucco!") and her asking Link to
+        // look after it ("...this little pocket cucco for me?").
+        anju_adult(field::TALK_50),
+        anju_adult(field::TALK_52),
         // The bean seller's offer ("How about some magic beans?"), its
         // choice to hear more ("Magic beans?"), and his thanks once paid
         // ("Go ahead and try planting those magic beans!").
@@ -728,6 +740,59 @@ mod tests {
         }
         let lines = lines(&drops, crate::progressive::Lines::default());
         assert!(lines.iter().all(|l| l.file != anjus()));
+    }
+
+    /// Anju's flow as adult after the gift pass, her check dealt `item`.
+    fn anju_adult_after(item: &str) -> (HashMap<u64, Drop>, Flowchart) {
+        let flow = actor::NPC_HYLIA_049_ADULT;
+        let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
+        flow_after(flow, gift.hash(), item, false)
+    }
+
+    /// Anju's message file as adult.
+    fn anjus_adult() -> String {
+        format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_ADULT)
+    }
+
+    /// Her offer lines as adult, by the talk saying each: her first words
+    /// on the egg, and her asking Link to look after it.
+    const ANJU_ADULT_OFFERS: [(u16, &Name); 2] = [(7, field::TALK_50), (10, field::TALK_52)];
+
+    #[test]
+    fn anju_adult_promises_what_her_check_holds() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (drops, flow) = anju_adult_after(item::HAMMER);
+        let file = anjus_adult();
+        for (at, line) in ANJU_ADULT_OFFERS {
+            let said = said_at(&flow, at);
+            assert_eq!(said, copy(&file, line, item::HAMMER), "#{at}");
+        }
+        let lines = lines(&drops, crate::progressive::Lines::default());
+        let anju: Vec<_> = lines.iter().filter(|l| l.file == file).collect();
+        let labels: Vec<&str> = anju.iter().map(|l| l.like.0).collect();
+        assert_eq!(labels, ANJU_ADULT_OFFERS.map(|(_, l)| l.get()));
+        for l in anju {
+            assert_eq!(l.like.1, item::POCKET_CUCCO.get());
+            let named = [(label(l.like.0, item::HAMMER), item::HAMMER.get())];
+            assert_eq!(l.new, named);
+        }
+    }
+
+    #[test]
+    fn anju_adult_keeps_her_offer_while_her_check_holds_the_egg() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let (drops, flow) = anju_adult_after(item::POCKET_EGG);
+        let vanilla = flows::load(&romfs, actor::NPC_HYLIA_049_ADULT);
+        let vanilla = vanilla.unwrap().unwrap();
+        for (at, _) in ANJU_ADULT_OFFERS {
+            assert_eq!(said_at(&flow, at), said_at(&vanilla, at), "#{at}");
+        }
+        let lines = lines(&drops, crate::progressive::Lines::default());
+        assert!(lines.iter().all(|l| l.file != anjus_adult()));
     }
 
     fn params_of(flow: &Flowchart, at: u16) -> &Params {
