@@ -350,7 +350,7 @@ fn parts(near: &[Vec<usize>]) -> Vec<usize> {
 
 /// Each face's part: the faces `near` joins where `same` holds of both
 /// ends, numbered by their first face.
-fn parts_where(near: &[Vec<usize>], same: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+pub(super) fn parts_where(near: &[Vec<usize>], same: impl Fn(usize, usize) -> bool) -> Vec<usize> {
     let mut part = vec![usize::MAX; near.len()];
     for start in 0..near.len() {
         if part[start] != usize::MAX {

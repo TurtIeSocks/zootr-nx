@@ -28,6 +28,7 @@ use inputs::Whole;
 pub mod beans;
 mod confirmed;
 mod derived;
+mod doors;
 mod entries;
 pub mod explain;
 mod files;
@@ -148,12 +149,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // whether or not the floor runs through its doorway: the navmesh
         // and the collision floor leave some doorways out (the Gerudo
         // Training Ground's maze).
-        let mut graph = match scope.is_area() {
-            true => level.graph(),
-            false => level.graph().with_doors(&key_doors(&level.placed)),
+        let small_doors = match scope.is_area() {
+            true => vec![],
+            false => key_doors(&level.placed),
         };
+        let mut graph = level.graph().with_doors(&small_doors);
         confirmed.wall(&mut graph);
-        let graph = graph;
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
         floor::name_locks(&mut floor.obstacles, &named);
         let obstacles = &floor.obstacles;
@@ -168,6 +169,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let held = walks::held(level, &kept);
             auto_parts.extend(walks::cut(&graph, &mut labels, &held));
         }
+        // Once rooms are numbered: a small-key door one room holds both
+        // sides of is walled, and cuts the room where its wall parts it.
+        let (walls, cut) = doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors);
+        auto_parts.extend(cut);
+        let graph = graph;
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
@@ -292,7 +298,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             };
             // A jump, drop or float through a confirmed wall: walks are
             // already cut from the graph.
-            if confirmed.cuts(&[graph.centers[a], path.0, path.1, graph.centers[b]]) {
+            let way = [graph.centers[a], path.0, path.1, graph.centers[b]];
+            if confirmed.cuts(&way) || walls.cuts(&way, by) {
                 return;
             }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {

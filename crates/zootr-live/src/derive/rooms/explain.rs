@@ -82,11 +82,14 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
     let mut drawn = 0;
     for (map, seed) in &scope.maps {
         let (map, floor) = (map.as_str(), Floor::of(romfs, game, map, *seed, &kinds)?);
-        let graph = match scope.is_area() {
-            true => floor.level.graph(),
-            false => (floor.level.graph()).with_doors(&super::key_doors(&floor.level.placed)),
+        let small_doors = match scope.is_area() {
+            true => vec![],
+            false => super::key_doors(&floor.level.placed),
         };
-        let labels = floor.labels(&graph, |_| false);
+        let mut graph = floor.level.graph().with_doors(&small_doors);
+        let mut labels = floor.labels(&graph, |_| false);
+        super::doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors);
+        let graph = graph;
         let room = &labels.room;
         let gaps = graph.gaps(GAP);
         if let Some(at) = ask.at {
