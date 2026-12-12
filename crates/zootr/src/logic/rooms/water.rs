@@ -37,11 +37,30 @@ impl RoomPlaces {
         }
     }
 
+    /// The place nodes the parts add, each level's copy of each, with the
+    /// dungeon node each stands in.
+    pub fn added(&self) -> impl Iterator<Item = (String, &str)> {
+        (self.dungeons.iter()).flat_map(move |(node, d)| {
+            (d.every.iter())
+                .flat_map(move |p| self.copies(node, *p))
+                .filter(move |copy| copy != node)
+                .map(move |copy| (copy, node.as_str()))
+        })
+    }
+
     /// The place node of each of `part`'s copies, one per level.
     pub fn copies(&self, node: &str, part: Part) -> Vec<String> {
         (self.levels(node).into_iter())
             .map(|level| self.node_at(node, part, level))
             .collect()
+    }
+
+    /// Each level's copy of each of a live check's parts: its place node,
+    /// its map's node and the part.
+    pub(super) fn check_copies(&self, hash: u64) -> impl Iterator<Item = (String, &str, Part)> {
+        (self.checks.get(&hash).into_iter().flatten()).flat_map(|(node, part)| {
+            (self.copies(node, *part).into_iter()).map(move |c| (c, node.as_str(), *part))
+        })
     }
 
     /// The level of the part's copy that is the place `place`, in a
@@ -63,7 +82,10 @@ impl RoomPlaces {
             let Some(water) = &d.water else { continue };
             for &part in &d.every {
                 for level in &water.levels {
-                    out.insert(self.node_at(node, part, Some(level.as_str())), level.clone());
+                    out.insert(
+                        self.node_at(node, part, Some(level.as_str())),
+                        level.clone(),
+                    );
                 }
             }
         }
@@ -111,9 +133,15 @@ mod tests {
         let mut rooms = vec![room("FakeWater", &hall), room("FakeWater", pool)];
         for r in &mut rooms {
             let f = &mut r.file;
-            f.link.iter_mut().for_each(|l| l.expr = parse(&l.needs).unwrap());
-            f.flag.iter_mut().for_each(|l| l.expr = parse(&l.needs).unwrap());
-            f.level.iter_mut().for_each(|l| l.expr = parse(&l.needs).unwrap());
+            f.link
+                .iter_mut()
+                .for_each(|l| l.expr = parse(&l.needs).unwrap());
+            f.flag
+                .iter_mut()
+                .for_each(|l| l.expr = parse(&l.needs).unwrap());
+            f.level
+                .iter_mut()
+                .for_each(|l| l.expr = parse(&l.needs).unwrap());
         }
         let place = Place {
             folder: "fake-water".into(),
@@ -141,14 +169,26 @@ mod tests {
         let places = places();
         let b = "b".parse().unwrap();
         assert_eq!(places.levels("FakeWater"), [Some("low"), Some("high")]);
-        assert_eq!(places.copies("FakeWater", (3, MAIN)), ["FakeWater#03~low", "FakeWater"]);
-        assert_eq!(places.copies("FakeWater", (4, b)), ["FakeWater#04b~low", "FakeWater#04b"]);
+        assert_eq!(
+            places.copies("FakeWater", (3, MAIN)),
+            ["FakeWater#03~low", "FakeWater"]
+        );
+        assert_eq!(
+            places.copies("FakeWater", (4, b)),
+            ["FakeWater#04b~low", "FakeWater#04b"]
+        );
         let added: BTreeSet<String> = places.added().map(|(p, _)| p).collect();
         assert_eq!(
             added,
-            ["FakeWater#03~low", "FakeWater#04", "FakeWater#04~low", "FakeWater#04b", "FakeWater#04b~low"]
-                .map(String::from)
-                .into()
+            [
+                "FakeWater#03~low",
+                "FakeWater#04",
+                "FakeWater#04~low",
+                "FakeWater#04b",
+                "FakeWater#04b~low"
+            ]
+            .map(String::from)
+            .into()
         );
         assert_eq!(places.level_of("FakeWater"), Some("high"));
         assert_eq!(places.level_of("FakeWater#04b~low"), Some("low"));
@@ -191,7 +231,9 @@ mod tests {
             scan: &scan,
             rooms,
             regions: regions::RegionPlaces::default(),
-            index: (all.iter().enumerate()).map(|(i, p)| (p.clone(), i)).collect(),
+            index: (all.iter().enumerate())
+                .map(|(i, p)| (p.clone(), i))
+                .collect(),
             boss_rooms: HashSet::new(),
             gates: &gates,
             creation_ages: &ages,
@@ -242,15 +284,22 @@ mod tests {
             .filter(|l| l.need.ever(world.places[l.place].1))
             .map(|l| world.places[l.place].0.as_str())
             .collect();
-        assert!(!at.is_empty() && at.iter().all(|p| p.ends_with("~low")), "{at:?}");
+        assert!(
+            !at.is_empty() && at.iter().all(|p| p.ends_with("~low")),
+            "{at:?}"
+        );
         let water = crate::known::map::WATER_TEMPLE.get();
         let inside = (world.edges.iter()).filter(|e| {
-            e.from.is_some_and(|f| !world.places[f].0.starts_with(water))
+            e.from
+                .is_some_and(|f| !world.places[f].0.starts_with(water))
                 && world.places[e.to].0.starts_with(water)
         });
         for e in inside {
-            assert!(!world.places[e.to].0.contains(LEVEL), "{:?}", world.places[e.to]);
+            assert!(
+                !world.places[e.to].0.contains(LEVEL),
+                "{:?}",
+                world.places[e.to]
+            );
         }
     }
 }
-

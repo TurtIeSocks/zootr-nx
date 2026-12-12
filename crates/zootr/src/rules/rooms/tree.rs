@@ -598,7 +598,8 @@ pub(in crate::rules) mod tests {
         assert!(read(&place("levels = [\"low\"]\nstart = \"high\"\n")).is_err());
         assert!(read(&place("levels = [\"low\", \"low\"]\nstart = \"low\"\n")).is_err());
         // An area has no water levels.
-        let area = "name = \"Fake\"\nderived = false\n[water]\nlevels = [\"low\"]\nstart = \"low\"\n";
+        let area =
+            "name = \"Fake\"\nderived = false\n[water]\nlevels = [\"low\"]\nstart = \"low\"\n";
         assert!(read(area).is_err());
     }
 

@@ -128,8 +128,8 @@ pub(super) fn check_water(
 
 #[cfg(test)]
 mod tests {
-    use super::super::load::tests::{BASE, PARTS, SPOTS, base, hand, k, loaded, mine, placed};
     use super::super::load::load;
+    use super::super::load::tests::{BASE, PARTS, SPOTS, base, hand, k, loaded, mine, placed};
     use super::super::tree::tests::split;
     use crate::rules::Book;
     use crate::rules::data::pairs;
@@ -204,7 +204,10 @@ mod tests {
         };
         let rooms = watered(&marker("low")).unwrap();
         let l = &rooms[0].file.level[0];
-        assert_eq!((l.level.as_str(), l.marker, l.part), ("low", 9, Some(k("b"))));
+        assert_eq!(
+            (l.level.as_str(), l.marker, l.part),
+            ("low", 9, Some(k("b")))
+        );
         let err = watered(&marker("middle")).unwrap_err();
         assert!(format!("{err:#}").contains("`middle`"), "{err:#}");
         assert!(loaded(&[base(&marker("low"))]).is_err());

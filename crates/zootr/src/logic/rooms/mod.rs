@@ -150,17 +150,6 @@ impl RoomPlaces {
         (self.regions.get(&(node.to_owned(), region.to_owned()))).map(|&p| self.node(node, p))
     }
 
-    /// The place nodes the parts add, each level's copy of each, with the
-    /// dungeon node each stands in.
-    pub fn added(&self) -> impl Iterator<Item = (String, &str)> {
-        (self.dungeons.iter()).flat_map(move |(node, d)| {
-            (d.every.iter())
-                .flat_map(move |p| self.copies(node, *p))
-                .filter(move |copy| copy != node)
-                .map(move |copy| (copy, node.as_str()))
-        })
-    }
-
     /// Where an exit from `from` to `to`'s spot `start` leaves from: each
     /// level's copy of its part, since Link leaves at whatever level.
     pub fn leave(&self, from: &str, to: &str, start: &str) -> Result<Vec<String>> {
@@ -212,20 +201,16 @@ impl RoomPlaces {
     /// The place node of each copy of each of a live check's parts, and
     /// its map's node.
     pub fn check(&self, hash: u64) -> Vec<(String, &str)> {
-        (self.checks.get(&hash).into_iter().flatten())
-            .flat_map(|(node, part)| {
-                (self.copies(node, *part).into_iter()).map(move |copy| (copy, node.as_str()))
-            })
+        (self.check_copies(hash))
+            .map(|(c, node, _)| (c, node))
             .collect()
     }
 
     /// The place node of each copy of each of a live check's parts, with
     /// the part.
     pub fn parts(&self, hash: u64) -> Vec<(String, Part)> {
-        (self.checks.get(&hash).into_iter().flatten())
-            .flat_map(|(node, part)| {
-                (self.copies(node, *part).into_iter()).map(move |copy| (copy, *part))
-            })
+        (self.check_copies(hash))
+            .map(|(c, _, part)| (c, part))
             .collect()
     }
 }

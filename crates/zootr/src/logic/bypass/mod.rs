@@ -277,7 +277,9 @@ fn link_edges(bare: &Bare, book: &Book) -> HashMap<(usize, usize), Vec<usize>> {
             for level in bare.rooms.levels(&room.node) {
                 let from = (room.file.room, link.from);
                 let from = bare.rooms.node_at(&room.node, from, level);
-                let to = bare.rooms.node_at(&room.node, (link.to, link.to_part), level);
+                let to = bare
+                    .rooms
+                    .node_at(&room.node, (link.to, link.to_part), level);
                 for era in Era::BOTH {
                     let ends =
                         (index.get(&(from.as_str(), era))).zip(index.get(&(to.as_str(), era)));
