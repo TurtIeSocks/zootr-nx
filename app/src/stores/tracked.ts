@@ -17,11 +17,21 @@ export function playingNow(id: string | null): boolean {
 }
 
 /** Whether the run open (outside a run, any run) is playing now, kept in
- * step with the targets' status. */
+ * step with the targets' status. Subscribes to the answer alone, so the
+ * rows and targets churning leave the caller as it was. */
 export function usePlayingNow(): boolean {
-  useSeeds((s) => s.status.targets);
-  useRuns((s) => s.rows);
-  return playingNow(useRoute((s) => s.run));
+  const run = useRoute((s) => s.run);
+  const target = useRuns(
+    (s) => s.rows.find((r) => r.run.id === run)?.run.target,
+  );
+  return useSeeds((s) =>
+    run === null
+      ? s.status.targets.some((t) => t.running && !!t.run)
+      : target !== undefined &&
+        s.status.targets.some(
+          (t) => t.name === target && t.running && t.run === run,
+        ),
+  );
 }
 
 /** What the tracker views load for, as one string: the run, its seed, and
@@ -64,18 +74,11 @@ export function useRunSeed(): number | undefined {
 
 /** Whether the run open is the one playing. Outside a run, whether any
  * run plays. */
-export function usePlaying(): boolean {
-  const run = useRoute((s) => s.run);
-  const row = useRuns((s) => s.rows.find((r) => r.run.id === run));
-  const targets = useSeeds((s) => s.status.targets);
-  if (run === null) return targets.some((t) => t.running && !!t.run);
-  return !!row && isPlaying(row, targets);
-}
+export const usePlaying = usePlayingNow;
 
 /** Whether `row`'s run is the one playing, by the targets' status. */
 export function usePlayingRun(row: RunRow): boolean {
-  const targets = useSeeds((s) => s.status.targets);
-  return isPlaying(row, targets);
+  return useSeeds((s) => isPlaying(row, s.status.targets));
 }
 
 /** Whether {@link followOpenRun} has started. */
