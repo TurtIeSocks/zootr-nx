@@ -3,6 +3,7 @@
 //! when every order the worst player could spend them in leaves it in
 //! reach. [`Graph::rules`] finds each part's fewest keys and words.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 
 /// A set of a dungeon's words, one bit each.
@@ -319,8 +320,8 @@ impl Graph {
             let next = self.touched(&self.reach(Words::MAX, open)) & !open;
             for l in (0..self.locks).filter(|l| next & (1 << l) != 0) {
                 let child = open | 1 << l;
-                if !seen.contains_key(&child) {
-                    seen.insert(child, Some((open, l)));
+                if let Entry::Vacant(e) = seen.entry(child) {
+                    e.insert(Some((open, l)));
                     todo.push_back(child);
                 }
             }

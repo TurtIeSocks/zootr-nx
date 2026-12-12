@@ -121,4 +121,37 @@ mod tests {
         assert!(!names(BEAT));
         assert!(!names("always"));
     }
+
+    #[test]
+    fn every_item_word_is_an_item() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let known: std::collections::BTreeSet<String> = crate::items::scan(&romfs)
+            .unwrap()
+            .into_iter()
+            .map(|i| i.actor)
+            .chain(crate::known::ours().map(String::from))
+            .collect();
+        let book = crate::rules::Book::load().unwrap();
+        let c = super::super::tests::ctx(true, &[]);
+        let mut used = std::collections::BTreeSet::new();
+        let needs: Vec<Need> = book
+            .abilities
+            .values()
+            .chain(book.checks.values().map(|c| &c.needs))
+            .chain(book.exits.iter().map(|e| &e.expr))
+            .chain(book.rides.iter().map(|r| &r.expr))
+            .chain(book.sources.iter().map(|s| &s.expr))
+            .map(|e| book.need(e, &c).unwrap())
+            .collect();
+        needs.iter().for_each(|n| n.items(&mut used));
+        // A key copy is the seed's own item, made as it's dealt.
+        let missing: Vec<_> = used
+            .iter()
+            .filter(|a| !known.contains(**a) && !held(a))
+            .filter(|a| !crate::keys::is_shuffled(a))
+            .collect();
+        assert!(missing.is_empty(), "not items: {missing:?}");
+    }
 }
