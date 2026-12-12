@@ -1,0 +1,4 @@
+or { `$hook($s => $s)`, `$hook(($s) => $s)` } where {
+  $hook <: r"use[A-Z]\w*",
+  register_diagnostic(span = $hook, message = "Selects the whole store: select the one value this component uses (zustand-subscription-patterns skill).")
+}

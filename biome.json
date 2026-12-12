@@ -24,16 +24,39 @@
     "rules": {
       "preset": "recommended",
       "style": {
-        "useComponentExportOnlyModules": "error"
+        "useComponentExportOnlyModules": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "zustand/react/shallow": {
+                "importNames": [
+                  "useShallow"
+                ],
+                "message": "useShallow is banned: select each value on its own, or use usePath (zustand-subscription-patterns skill)."
+              },
+              "zustand/shallow": {
+                "importNames": [
+                  "useShallow"
+                ],
+                "message": "useShallow is banned: select each value on its own, or use usePath (zustand-subscription-patterns skill)."
+              }
+            }
+          }
+        }
       }
     }
   },
   "overrides": [
     {
-      "includes": ["app/src/components/ui/**"],
+      "includes": [
+        "app/src/components/ui/**"
+      ],
       "linter": {
         "rules": {
-          "style": { "useComponentExportOnlyModules": "off" }
+          "style": {
+            "useComponentExportOnlyModules": "off"
+          }
         }
       }
     }
@@ -55,5 +78,31 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "plugins": [
+    {
+      "path": "./app/lint/whole.grit",
+      "includes": [
+        "app/src/**"
+      ]
+    },
+    {
+      "path": "./app/lint/fresh.grit",
+      "includes": [
+        "app/src/**"
+      ]
+    },
+    {
+      "path": "./app/lint/derive.grit",
+      "includes": [
+        "app/src/**"
+      ]
+    },
+    {
+      "path": "./app/lint/bare.grit",
+      "includes": [
+        "app/src/**"
+      ]
+    }
+  ]
 }
