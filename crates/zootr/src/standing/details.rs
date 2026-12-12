@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use serde::Serialize;
 
 use super::{Age, Standing};
+use crate::logic::Source;
 use crate::rules::Need;
 use crate::world::Era;
 
@@ -59,10 +60,17 @@ impl Standing {
     /// What the check `hash` takes as of the last [`Standing::update`].
     pub fn details(&self, hash: u64) -> Details {
         let (world, words) = (&self.world, &self.words);
-        let ever = |era: Era| {
-            (world.locations.iter())
-                .find(|l| l.hash == hash && self.ever[l.place] && world.places[l.place].1 == era)
+        // A copy at a water level its rule never holds at only where
+        // there's no other.
+        let at = |era: Era, held: bool| {
+            (world.locations.iter()).find(|l| {
+                l.hash == hash
+                    && self.ever[l.place]
+                    && world.places[l.place].1 == era
+                    && (!held || l.need.ever(era))
+            })
         };
+        let ever = |era: Era| at(era, true).or_else(|| at(era, false));
         let eras: Vec<Era> = [Era::Child, Era::Adult]
             .into_iter()
             .filter(|e| ever(*e).is_some())
@@ -126,8 +134,9 @@ impl Standing {
         if let Some(l) = first {
             l.need.flags(&mut flags);
         }
+        let level = first.and_then(|l| level_of(&world.places[l.place].0));
         for flag in flags.into_iter().filter(|f| !self.have.flag(f)) {
-            let Some(at) = (world.sources.iter()).position(|s| same_flag(&s.item, flag)) else {
+            let Some(at) = source_of(&world.places, &world.sources, flag, level) else {
                 continue;
             };
             let source = &world.sources[at];
@@ -197,6 +206,31 @@ impl Standing {
     }
 }
 
+/// The water level of a part's copy by its place node, `None` for the
+/// start level's copy or a place without water levels.
+fn level_of(node: &str) -> Option<&str> {
+    node.split_once(crate::logic::LEVEL).map(|(_, level)| level)
+}
+
+/// The source of `flag` to show: of those whose need can ever hold at a
+/// place they stand in, one at the water `level` the check's way leads
+/// to, else the first. A rule that names `water:` makes a source per
+/// level, and the one at a level it never holds at would read as never.
+fn source_of(
+    places: &[(String, Era)],
+    sources: &[Source],
+    flag: &str,
+    level: Option<&str>,
+) -> Option<usize> {
+    let can = |s: &Source| (s.places.iter()).any(|&p| s.need.ever(places[p].1));
+    let at = |s: &Source| (s.places.iter()).any(|&p| level_of(&places[p].0) == level);
+    let sources = || (sources.iter().enumerate()).filter(|(_, s)| same_flag(&s.item, flag));
+    (sources().find(|(_, s)| can(s) && at(s)))
+        .or_else(|| sources().find(|(_, s)| can(s)))
+        .or_else(|| sources().next())
+        .map(|(i, _)| i)
+}
+
 /// Whether `a` and `b` name the same flag, by name or as `#hash`.
 fn same_flag(a: &str, b: &str) -> bool {
     a == b || crate::rules::flag_hash(a).is_some_and(|h| crate::rules::flag_hash(b) == Some(h))
@@ -223,6 +257,45 @@ mod tests {
     const DC_MAP: u64 = 8291119063305855945;
     /// The chest by the west wall of Dodongo's Cavern's lobby.
     const DC_LOBBY_SIDE: u64 = 8607798771661947511;
+
+    /// A flag set at each water level, its rule met only at the low one:
+    /// the low copy's source is shown, wherever it stands in the list, and
+    /// of those that can hold, one at the level the way leads to.
+    #[test]
+    fn a_flags_source_is_one_its_need_can_hold_at() {
+        use crate::logic::Gives;
+        let place = |name: &str| (name.to_owned(), Era::Adult);
+        let source = |place: usize, need: Need| Source {
+            name: "FakeFlag".into(),
+            places: vec![place],
+            item: "#0d00d00d".into(),
+            gives: Gives::Flag,
+            need,
+        };
+        let places = [
+            place("FakeKeep"),
+            place("FakeKeep#01~middle"),
+            place("FakeKeep#01~low"),
+            place("FakeKeep#02~low"),
+            place("FakeKeep#03~middle"),
+        ];
+        let sources = [
+            source(0, Need::Never),
+            source(1, Need::Never),
+            source(2, Need::Always),
+            source(3, Need::Always),
+            source(4, Need::Always),
+        ];
+        let of = |level| source_of(&places, &sources, "#0d00d00d", level);
+        assert_eq!(of(None), Some(2));
+        assert_eq!(of(Some("middle")), Some(4));
+        assert_eq!(of(Some("low")), Some(2));
+        assert_eq!(
+            source_of(&places, &sources[..2], "#0d00d00d", None),
+            Some(0)
+        );
+        assert_eq!(source_of(&places, &sources, "#0dead", None), None);
+    }
 
     fn words(d: &Details) -> Vec<&str> {
         d.steps.iter().map(|s| s.words.as_str()).collect()

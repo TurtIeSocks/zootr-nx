@@ -158,7 +158,8 @@ fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
 fn word(word: &str) -> Option<Cause> {
     let head = word.split_once(':').map_or(word, |(h, _)| h);
     Some(match head {
-        w if crate::known::melody::WORDS.contains(&w) => Cause::Songs,
+        // The water's level, set by the Lullaby at a marker.
+        w if crate::known::melody::WORDS.contains(&w) || w == "water" => Cause::Songs,
         "boomerang" | "slingshot" | "bow" | "shoot" | "projectile" | "defeat" | "melee"
         | "flare-dancer" | "stun-scrub" | "beat-deku-scrub" | "knock-down" => Cause::Enemies,
         w if w.starts_with("kill-") => Cause::Enemies,
@@ -210,6 +211,7 @@ mod tests {
     fn a_cause_is_read_off_the_words_the_stricter_need_adds() {
         let of = |more: &str, less: &str| Cause::of(&parse(more).unwrap(), &parse(less).unwrap());
         assert_eq!(of("hookshot and zeldas-lullaby", "hookshot"), Cause::Songs);
+        assert_eq!(of("water:low and hookshot", "hookshot"), Cause::Songs);
         assert_eq!(of("flag:#0000002a or bow", "always"), Cause::Enemies);
         assert_eq!(of("flag:#0000002a", "always"), Cause::Flags);
         assert_eq!(of("kill-fake", "always"), Cause::Enemies);

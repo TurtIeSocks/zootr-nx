@@ -2,6 +2,11 @@ name = "Water Temple"
 derived = true
 rooms = "water-temple"
 
+[water]
+# The level Int's values 0, 1, 2 (`field::WATER_TEMPLE_ROOM00_WATER_LEVEL`); a new file starts at 2.
+levels = ["low", "middle", "high"]
+start = "high"
+
 # Four locks and four keys (the original game had six keys for five).
 # A: the central pillar's west door, low water, into the pillar (rooms 1
 # and 2). B: the hall's west wall at mid water, into the jet room (10).

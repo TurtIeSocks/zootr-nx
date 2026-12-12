@@ -412,6 +412,7 @@ impl Book {
 
     /// Resolves every rule once, so an unknown word or a loop fails at load.
     fn validate(&self) -> Result<()> {
+        rooms::check_book_water(self)?;
         let ctx = Ctx::for_checks();
         let none = Origin::default();
         for (word, expr) in &self.abilities {
@@ -672,6 +673,7 @@ mod tests {
             tables.extend(f.flag.iter().map(|e| (&e.origin, "[[flag]]")));
             tables.extend(f.bean.iter().map(|e| (&e.origin, "[[bean]]")));
             tables.extend(f.rupee.iter().map(|e| (&e.origin, "[[rupee]]")));
+            tables.extend(f.level.iter().map(|e| (&e.origin, "[[level]]")));
             tables.extend(f.exit.iter().map(|e| (&e.origin, "[[exit]]")));
             tables.extend(f.arrival.iter().map(|e| (&e.origin, "[[arrival]]")));
             tables.extend(f.part.iter().map(|e| (&e.origin, "[[part]]")));

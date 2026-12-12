@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::layer::{Found, lay_leaf};
 use super::tree::{self, Place, Tree};
-use super::{BEAN, Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
+use super::{Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
 use crate::rules::{defeat, parse, vocab};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
@@ -35,6 +35,7 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
             .chain(file.flag.iter().map(|f| (f.key(), f.part)))
             .chain(file.bean.iter().map(|b| (b.key(), b.part)))
             .chain(file.rupee.iter().map(|r| (r.key(), r.part)))
+            .chain(file.level.iter().map(|l| (l.key(), l.part)))
             .chain(
                 file.exit
                     .iter()
@@ -80,17 +81,6 @@ pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     Ok(expr)
 }
 
-/// The flags `expr` names, by hash.
-pub(super) fn flags_named(expr: &Expr, out: &mut Vec<u32>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| flags_named(e, out)),
-        Expr::Word(w) => out.extend(
-            w.strip_prefix("flag:")
-                .and_then(crate::rules::lang::flag_hash),
-        ),
-    }
-}
-
 /// Check `file`'s keys are unique and its knowledge well shaped, and parse
 /// each of its rules.
 pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
@@ -110,6 +100,7 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     unique(&file.knowledge)?;
     unique(&file.bean)?;
     unique(&file.rupee)?;
+    unique(&file.level)?;
     fn at<T: Entry>(e: &T) -> String {
         format!("{}: {}", e.origin(), e.key())
     }
@@ -141,54 +132,8 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     for r in &mut file.rupee {
         r.expr = rule(&r.needs).with_context(|| at(r))?;
     }
-    Ok(())
-}
-
-/// Each `(node, what, hash)` an entry of yours names: some flag entry in
-/// its dungeon, placed or not, sets it.
-fn check_named(
-    rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>,
-    named: Vec<(String, String, u32)>,
-) -> Result<()> {
-    for (node, what, hash) in named {
-        let set = (rooms.range((node.clone(), 0)..=(node, u32::MAX)))
-            .flat_map(|(_, (file, spots))| file.flag.iter().chain(&spots.flag))
-            .any(|f| f.hash == hash);
-        ensure!(
-            set,
-            "{what} needs flag #{hash:08x}, which no [[flag]] in its dungeon sets"
-        );
-    }
-    Ok(())
-}
-
-/// The `bean:` words `expr` names.
-fn beans_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| beans_named(e, out)),
-        Expr::Word(w) if w.starts_with(BEAN) => out.push(w),
-        Expr::Word(_) => {}
-    }
-}
-
-/// Each ride a link names grows from a soil some `[[bean]]` plants: the
-/// soil in the child's map, the ride in the adult's.
-fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()> {
-    let planted: BTreeSet<String> = (rooms.values())
-        .flat_map(|(file, _)| file.bean.iter().map(super::Bean::word))
-        .collect();
-    for ((node, n), (file, _)) in rooms {
-        for l in &file.link {
-            let mut named = vec![];
-            beans_named(&l.expr, &mut named);
-            for word in named {
-                ensure!(
-                    planted.contains(word),
-                    "{node} room {n}: {} needs {word}, which no [[bean]] plants",
-                    l.key()
-                );
-            }
-        }
+    for l in &mut file.level {
+        l.expr = rule(&l.needs).with_context(|| at(l))?;
     }
     Ok(())
 }
@@ -263,8 +208,9 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         }
     }
     super::heat::ask(&mut rooms)?;
-    check_named(&rooms, named)?;
-    check_beans(&rooms)?;
+    super::named::check_named(&rooms, named)?;
+    super::named::check_beans(&rooms)?;
+    super::named::check_water(&rooms, &tree.places)?;
     super::pins::check(&rooms)?;
     check_parts(&rooms)?;
     for (file, _) in rooms.values() {
@@ -324,7 +270,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
 #[cfg(test)]
 pub(in crate::rules) mod tests {
     /// A part key, as a file writes it.
-    fn k(s: &str) -> super::super::Key {
+    pub(in crate::rules::rooms) fn k(s: &str) -> super::super::Key {
         s.parse().unwrap()
     }
 
@@ -589,7 +535,7 @@ pub(in crate::rules) mod tests {
         assert!(format!("{err:#}").contains("no evidence"), "{err:#}");
     }
 
-    const SPOTS: &str = r#"
+    pub(in crate::rules::rooms) const SPOTS: &str = r#"
         room = 4
         name = "Room04"
         [[link]]
@@ -649,19 +595,6 @@ pub(in crate::rules) mod tests {
         assert!(bad("from = \"1,2,3\"", "to = 0").contains("names a spot `to`"));
         assert!(bad("from = \"1,2\"", "to = \"1,2,3\"").contains("isn't x,y,z"));
         assert!(bad("from = \"1,2,3\"", "to = \"1,2\"").contains("isn't x,y,z"));
-    }
-
-    #[test]
-    fn a_confirmed_entry_names_only_flags_its_dungeon_sets() {
-        let unset = SPOTS.replace("flag:#1a2b3c4d", "flag:#0badf1a6");
-        let err = loaded(&[base(BASE), mine(&unset)]).unwrap_err();
-        assert!(
-            format!("{err:#}").contains("no [[flag]] in its dungeon sets"),
-            "{err:#}"
-        );
-        // A flag a confirmed entry places counts as set.
-        let placed = SPOTS.replace("flag:#1a2b3c4d", "flag:#5e5e5e5e");
-        loaded(&[base(BASE), mine(&placed)]).unwrap();
     }
 
     #[test]
@@ -955,29 +888,6 @@ pub(in crate::rules) mod tests {
         assert_eq!(checks.len(), 2);
         assert!(checks.iter().all(|c| c.needs == "bombs"), "{checks:?}");
         assert_eq!(checks.iter().map(|c| c.part).collect::<Vec<_>>(), parts);
-    }
-
-    /// A ride's `bean:<soil>` needs a soil some room plants, and the book
-    /// reads it as the flag that planting gives.
-    #[test]
-    fn a_bean_ride_needs_its_soil_planted() {
-        let ride = PARTS.replace("needs = \"hookshot\"", "needs = \"bean:77\"");
-        let err = loaded(&[base(&ride)]).unwrap_err();
-        assert!(format!("{err:#}").contains("no [[bean]] plants"), "{err:#}");
-        let planted = format!(
-            "{ride}\n[[bean]]\nsoil = 77\npart = \"b\"\nneeds = \"magic-beans\"\nwhy = \"fake soil\"\n"
-        );
-        let rooms = loaded(&[base(&planted)]).unwrap();
-        let bean = &rooms[0].file.bean[0];
-        assert_eq!((bean.word().as_str(), bean.part), ("bean:77", Some(k("b"))));
-        needs_names!();
-        let book = Book::from_parts(&hand(), &placed(&[])).unwrap();
-        let ctx = crate::rules::Ctx::for_checks();
-        assert_eq!(
-            book.resolve("bean:77", &ctx).unwrap(),
-            crate::rules::Need::Flag("bean:77".into())
-        );
-        assert!(book.resolve("bean:soil", &ctx).is_err());
     }
 
     #[test]

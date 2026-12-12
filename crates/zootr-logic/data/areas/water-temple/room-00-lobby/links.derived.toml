@@ -38,7 +38,7 @@ why = "swim 18305078603527261656"
 
 [[link]]
 to = 8
-needs = "zeldas-lullaby and goron-bracelet and iron-boots and hookshot"
+needs = "water:low and goron-bracelet and iron-boots and hookshot"
 via = "walk"
 why = "confirmed: the Dragon Chest's water, past the gate in the whirlpool room: off the lowered hall Link pushes the red block into its hole and sinks through the flooded passage in the Iron Boots, then on the dragon Hookshots the switch in its mouth and the target past the gate it opens; derive leaves the faces round that gate without a room, so nothing else reaches room 8"
 guess = true

@@ -407,7 +407,10 @@ mod tests {
             keys("links"),
             ["alternative", "exit", "inside", "link", "region", "ride"]
         );
-        assert_eq!(keys("flags"), ["bean", "flag", "keeper", "rupee", "source"]);
+        assert_eq!(
+            keys("flags"),
+            ["bean", "flag", "keeper", "level", "rupee", "source"]
+        );
         assert_eq!(
             keys("spots"),
             [

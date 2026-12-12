@@ -180,52 +180,54 @@ pub(super) fn edges(
             if !lands_here && alternative.is_none() {
                 continue;
             }
-            // A live dungeon is left from the exit's room and entered in its
-            // spot's, unless a moved door leads in at the front. An overworld
-            // map is left from the exit's region and entered in the spot's
-            // the door leads to, its own or the one it stands in for.
-            let leaves = rooms.leave(&e.from, &e.to, &e.to_start)?;
-            let leaves = regions.leave(&leaves, e.name.as_deref());
-            // A dungeon's copy for an era its exit's map doesn't have, like
-            // child Link leaving Ganon's Castle for the adult Market.
-            let Ok(from) = at(&leaves, e.era) else {
-                continue;
-            };
-            if let Some(alternative) = alternative {
-                let alternative = match to_node == e.to {
-                    true => rooms.arrive(&alternative, to_start)?,
-                    false => alternative,
+            // A live dungeon is left from the exit's room, at each water
+            // level, and entered in its spot's, unless a moved door leads
+            // in at the front. An overworld map is left from the exit's
+            // region and entered in the spot's the door leads to, its own
+            // or the one it stands in for.
+            for leaves in rooms.leave(&e.from, &e.to, &e.to_start)? {
+                let leaves = regions.leave(&leaves, e.name.as_deref());
+                // A dungeon's copy for an era its exit's map doesn't have,
+                // like child Link leaving Ganon's Castle for the adult Market.
+                let Ok(from) = at(&leaves, e.era) else {
+                    continue;
                 };
-                let alternative = regions.arrive(&alternative, to_start);
-                if let Ok(to) = at(&alternative, e.era) {
-                    let swaps = book.alternative(to_node, ctx)?;
-                    via(edges.len(), Need::All(vec![theirs.clone(), swaps.clone()]));
-                    edges.push(Edge {
-                        from: Some(from),
-                        to,
-                        need: Need::All(vec![need.clone(), swaps]),
-                        words: None,
-                    });
+                if let Some(alternative) = &alternative {
+                    let alternative = match to_node == e.to {
+                        true => rooms.arrive(alternative, to_start)?,
+                        false => alternative.clone(),
+                    };
+                    let alternative = regions.arrive(&alternative, to_start);
+                    if let Ok(to) = at(&alternative, e.era) {
+                        let swaps = book.alternative(to_node, ctx)?;
+                        via(edges.len(), Need::All(vec![theirs.clone(), swaps.clone()]));
+                        edges.push(Edge {
+                            from: Some(from),
+                            to,
+                            need: Need::All(vec![need.clone(), swaps]),
+                            words: None,
+                        });
+                    }
                 }
+                if !lands_here {
+                    continue;
+                }
+                let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
+                    true => rooms.arrive(to_node, to_start)?,
+                    false => to_node.to_owned(),
+                };
+                let lands = regions.arrive(&lands, to_start);
+                let Ok(to) = at(&lands, e.era) else {
+                    continue;
+                };
+                via(edges.len(), theirs.clone());
+                edges.push(Edge {
+                    from: Some(from),
+                    to,
+                    need: need.clone(),
+                    words: words.clone(),
+                });
             }
-            if !lands_here {
-                continue;
-            }
-            let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
-                true => rooms.arrive(to_node, to_start)?,
-                false => to_node.to_owned(),
-            };
-            let lands = regions.arrive(&lands, to_start);
-            let Ok(to) = at(&lands, e.era) else {
-                continue;
-            };
-            via(edges.len(), theirs);
-            edges.push(Edge {
-                from: Some(from),
-                to,
-                need,
-                words,
-            });
         }
     }
     for rule in &book.exits {
@@ -253,15 +255,14 @@ pub(super) fn edges(
                     .first()
                     .with_context(|| format!("no place {}", rule.to))?,
             };
-            edges.push(Edge {
-                from: Some(at(
-                    &rooms.leave(&rule.from, &rule.to, world::NO_START_POS)?,
-                    era,
-                )?),
-                to: at(&rule.to, to_era)?,
-                need: need.clone(),
-                words: words.clone(),
-            });
+            for from in rooms.leave(&rule.from, &rule.to, world::NO_START_POS)? {
+                edges.push(Edge {
+                    from: Some(at(&from, era)?),
+                    to: at(&rule.to, to_era)?,
+                    need: need.clone(),
+                    words: words.clone(),
+                });
+            }
         }
     }
     Ok((edges, vias))

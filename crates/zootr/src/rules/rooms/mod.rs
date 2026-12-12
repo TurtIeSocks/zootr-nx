@@ -28,14 +28,17 @@ mod heat;
 pub(in crate::rules) mod labels;
 mod layer;
 pub(in crate::rules) mod load;
+mod named;
 mod pins;
 pub(in crate::rules) mod spots;
 pub mod tree;
 pub mod write;
 pub(super) use layer::overlay;
 pub(super) use load::{load, rule, unique};
+pub(super) use named::check_book_water;
+pub use named::names_water;
 pub use spots::{FloorClaim, Grotto, Part, Point, SpotLink, Spots, UNDER, Wall};
-pub use tree::{Place, place_of};
+pub use tree::{Place, Water, place_of};
 
 /// The part of a room a file means when it names none: its largest
 /// (room parts spec).
@@ -128,6 +131,8 @@ pub struct RoomFile {
     pub bean: Vec<Bean>,
     /// The silver rupees Link takes from here.
     pub rupee: Vec<Rupee>,
+    /// The markers that set the water's level here.
+    pub level: Vec<Level>,
     /// What Link pushes or pulls here, recorded by hand.
     pub pushable: Vec<Pushable>,
     /// The grottos under its holes, derived alone.
@@ -464,6 +469,48 @@ impl Rupee {
 /// The prefix of a silver rupee's word.
 pub const RUPEE: &str = "rupee:";
 
+/// A marker that sets its dungeon's water to `level` once Link reaches
+/// its part and meets `needs`, like a tablet the Lullaby is played at
+/// (Water Temple levels spec). Logic reads it as the way from each other
+/// level's copy of its part to this level's: the only way between them.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Level {
+    /// The level it sets: one of its place's `[water]` levels.
+    pub level: String,
+    /// The marker's placement.
+    pub marker: u64,
+    pub needs: String,
+    /// For people: logic reads its needs.
+    pub why: String,
+    #[serde(default)]
+    pub evidence: Vec<String>,
+    /// The part of the room it's in, when not [`MAIN`].
+    pub part: Option<Key>,
+    /// The spot derive wrote for `part` (`pins`): yours names it beside
+    /// the letter, which a rederive may give another part.
+    #[serde(rename = "part-at")]
+    pub part_at: Option<Point>,
+    #[serde(skip, default = "always")]
+    pub expr: Expr,
+    #[serde(skip)]
+    pub origin: Origin,
+}
+
+debug_but_origin!(Level {
+    level,
+    marker,
+    needs,
+    why,
+    evidence,
+    part,
+    part_at,
+    expr
+});
+
+/// The prefix of a water level's word.
+pub const WATER: &str = "water:";
+
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
 /// ignores it.
@@ -720,6 +767,24 @@ impl Entry for Rupee {
     }
     fn key(&self) -> String {
         format!("rupee {}", self.rupee)
+    }
+    fn evidence(&self) -> &[String] {
+        &self.evidence
+    }
+    fn origin(&self) -> &Origin {
+        &self.origin
+    }
+    fn adopt(&mut self, base: &Self) {
+        self.part = self.part.or(base.part);
+    }
+}
+
+impl Entry for Level {
+    fn rule(&self) -> Option<(&str, &Expr)> {
+        Some((&self.needs, &self.expr))
+    }
+    fn key(&self) -> String {
+        format!("level {}", self.marker)
     }
     fn evidence(&self) -> &[String] {
         &self.evidence

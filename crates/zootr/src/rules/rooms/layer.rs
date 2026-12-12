@@ -8,9 +8,10 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::load::{flags_named, parse_rules, unique};
+use super::load::{parse_rules, unique};
+use super::named::flags_named;
 use super::tree::{self, Leaf, Tree};
-use super::{Entry, Expr, Flag, Knowledge, Overruled, RoomFile, Spots};
+use super::{Entry, Expr, Flag, Knowledge, Level, Overruled, RoomFile, Spots};
 use crate::rules::data::Origin;
 use crate::rules::defeat;
 
@@ -167,6 +168,7 @@ pub(super) fn lay_leaf(
                 &mut none,
             )?);
             add(&mut base.knowledge, std::mem::take(&mut file.knowledge))?;
+            add_levels(&mut base.level, std::mem::take(&mut file.level))?;
             out.extend(lay_over(
                 &mut base.exit,
                 std::mem::take(&mut file.exit),
@@ -261,6 +263,24 @@ fn lay_over<T: Entry>(
 pub(in crate::rules) fn overlay<T: Entry>(base: &mut [T], confirmed: Vec<T>) -> Result<()> {
     for (origin, key, found) in lay_over(base, confirmed, &mut Swapped::new())? {
         ensure!(found, "{origin}: confirmed {key} has no baseline entry");
+    }
+    Ok(())
+}
+
+/// Each level marker of yours in place of the derived one for its
+/// marker, else added: derive doesn't write markers yet (Water Temple
+/// levels spec, part 2), so one of yours needs no derived entry.
+fn add_levels(base: &mut Vec<Level>, yours: Vec<Level>) -> Result<()> {
+    unique(&yours)?;
+    for mut l in yours {
+        l.settle()?;
+        match base.iter().position(|b| b.key() == l.key()) {
+            Some(i) => {
+                l.adopt(&base[i]);
+                base[i] = l;
+            }
+            None => base.push(l),
+        }
     }
     Ok(())
 }

@@ -158,7 +158,8 @@ fn score(text: &'static str) {
     for ((map, child), spots) in by_map {
         let level = crate::nav::kept::floored_off(&romfs, game, map, child).unwrap();
         let rooms = rooms_on(&book, map);
-        let every = parts::every_item(&book, &Ctx::for_checks(), &rooms).unwrap();
+        let ctxs = Ctx::for_checks().at_levels(&book.places, map);
+        let every = parts::every_item(&book, &ctxs, &rooms).unwrap();
         let sight = Sight::of(&romfs, &level, &book, &every).unwrap();
         for s in spots {
             let at = match SETTLED.iter().any(|f| s.from.starts_with(f)) {

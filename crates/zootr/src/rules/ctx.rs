@@ -8,6 +8,7 @@ use clap::ValueEnum;
 use ounce_formats::Romfs;
 
 use super::Need;
+use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns};
 use crate::settings::{
@@ -58,9 +59,31 @@ pub struct Ctx {
     /// tool or the load check has it, `defeat` is always met: a world
     /// ([`crate::logic::World::from_data`]) reads them before it resolves.
     pub defeats: Option<Arc<Defeats>>,
+    /// The level the water stands at, in a place with `[water]`: what
+    /// `water:<level>` reads. Logic sets it for each level's copy of a
+    /// part; elsewhere it's `None`, and every `water:` word is unmet.
+    pub water: Option<String>,
 }
 
 impl Ctx {
+    /// This, with the water standing at `level`.
+    pub fn at_water(&self, level: Option<&str>) -> Self {
+        Self {
+            water: level.map(str::to_owned),
+            ..self.clone()
+        }
+    }
+
+    /// This at each water level of the place in `places` that holds the
+    /// map `node`, as logic resolves a rule at each level's copy of a
+    /// part; this alone where the place has no water levels.
+    pub fn at_levels(&self, places: &[Place], node: &str) -> Vec<Self> {
+        match place_of(places, node).and_then(|p| p.water.as_ref()) {
+            Some(w) => (w.levels.iter()).map(|l| self.at_water(Some(l))).collect(),
+            None => vec![self.clone()],
+        }
+    }
+
     /// Toggle `id`: met when on, unmet when off, left to the player when
     /// open.
     pub fn setting(&self, id: &str) -> Need {
@@ -94,6 +117,7 @@ impl Ctx {
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
             defeats: None,
+            water: None,
         }
     }
 
@@ -118,6 +142,7 @@ impl Ctx {
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),
             defeats: None,
+            water: None,
         }
     }
 

@@ -143,6 +143,59 @@
       ],
       "type": "object"
     },
+    "Level": {
+      "additionalProperties": false,
+      "description": "A marker that sets its dungeon's water to `level` once Link reaches\nits part and meets `needs`, like a tablet the Lullaby is played at\n(Water Temple levels spec). Logic reads it as the way from each other\nlevel's copy of its part to this level's: the only way between them.",
+      "properties": {
+        "evidence": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "level": {
+          "description": "The level it sets: one of its place's `[water]` levels.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The marker's placement.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "needs": {
+          "$ref": "#/definitions/needs"
+        },
+        "part": {
+          "description": "The part of the room it's in, when not [`MAIN`].",
+          "pattern": "^[a-z]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "part-at": {
+          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "why": {
+          "description": "For people: logic reads its needs.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "marker",
+        "needs",
+        "why"
+      ],
+      "type": "object"
+    },
     "Rupee": {
       "additionalProperties": false,
       "description": "A silver rupee a counter links, taken once Link reaches its part and\nmeets `needs`: what `rupee:<hash>` names, and with vanilla rupees its\npuzzle's `silver:<slug>` is its five (silver rupee counters spec).",
@@ -1325,6 +1378,12 @@
     "keeper": {
       "items": {
         "$ref": "#/definitions/KeeperRule"
+      },
+      "type": "array"
+    },
+    "level": {
+      "items": {
+        "$ref": "#/definitions/Level"
       },
       "type": "array"
     },

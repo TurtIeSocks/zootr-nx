@@ -95,7 +95,9 @@ pub fn rows(
         for j in (judged.iter()).filter(|j| j.place == row.place && j.key == row.key) {
             let o = j.entry;
             laid = laid.with_rule(&j.room.leaf, j.room.file.room, &o.key, &o.expr)?;
-            needs.extend([held.need(&o.expr, ctx)?, held.need(&o.derived.1, ctx)?]);
+            for ctx in super::levels(&held, &j.room.node, o, ctx) {
+                needs.extend([held.need(&o.expr, &ctx)?, held.need(&o.derived.1, &ctx)?]);
+            }
         }
         let laid = Bare::build(romfs, &laid).with_context(|| row.key.clone())?;
         let (mut looser, mut stricter) = (false, false);
