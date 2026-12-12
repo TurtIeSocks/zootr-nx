@@ -70,6 +70,48 @@ pub(super) fn check_beans(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) ->
 }
 
 /// The `water:` words `expr` names, by level.
+/// Each `water:` word in an exit, a ride, an inside, an alternative, a
+/// source or a region's link names a level of the water of the place
+/// holding the map it stands in.
+pub(in crate::rules) fn check_book_water(book: &crate::rules::Book) -> Result<()> {
+    let node = |word: &str| crate::rules::vocab::node(word).unwrap_or_else(|_| word.to_owned());
+    let regions = (book.regions.iter()).flat_map(|r| {
+        let map = node(&r.map);
+        (r.link.iter()).map(move |l| (map.clone(), &l.expr, &l.origin))
+    });
+    let places = (book.insides.iter().chain(&book.alternatives))
+        .map(|p| (p.place.clone(), &p.expr, &p.origin));
+    let rules = (book
+        .exits
+        .iter()
+        .map(|e| (e.from.clone(), &e.expr, &e.origin)))
+    .chain(
+        book.rides
+            .iter()
+            .map(|r| (r.from.clone(), &r.expr, &r.origin)),
+    )
+    .chain(
+        book.sources
+            .iter()
+            .map(|s| (s.place.clone(), &s.expr, &s.origin)),
+    )
+    .chain(places)
+    .chain(regions);
+    for (map, expr, origin) in rules {
+        let levels = (place_of(&book.places, &map).and_then(|p| p.water.as_ref()))
+            .map_or(&[][..], |w| &w.levels[..]);
+        let mut named = vec![];
+        waters_named(expr, &mut named);
+        for level in named {
+            ensure!(
+                levels.iter().any(|l| l == level),
+                "{origin}: needs {WATER}{level}, a level the water of {map}'s place lacks"
+            );
+        }
+    }
+    Ok(())
+}
+
 fn waters_named<'e>(expr: &'e Expr, out: &mut Vec<&'e str>) {
     match expr {
         Expr::All(exprs) | Expr::Any(exprs) => exprs.iter().for_each(|e| waters_named(e, out)),
@@ -131,6 +173,7 @@ mod tests {
     use super::super::load::load;
     use super::super::load::tests::{BASE, PARTS, SPOTS, base, hand, k, loaded, mine, placed};
     use super::super::tree::tests::split;
+    use super::check_book_water;
     use crate::rules::Book;
     use crate::rules::data::pairs;
 
@@ -211,6 +254,31 @@ mod tests {
         let err = watered(&marker("middle")).unwrap_err();
         assert!(format!("{err:#}").contains("`middle`"), "{err:#}");
         assert!(loaded(&[base(&marker("low"))]).is_err());
+    }
+
+    /// An exit's `water:` word names a level of its own map's place's
+    /// water: one in the Water Temple may, one anywhere else may not.
+    #[test]
+    fn a_book_rules_water_word_names_a_level_of_its_maps_place() {
+        use crate::rules::ExitRule;
+        needs_names!();
+        let mut book = Book::load().unwrap();
+        check_book_water(&book).unwrap();
+        let exit = |from: &str| ExitRule {
+            from: from.into(),
+            to: from.into(),
+            added: false,
+            needs: "water:low".into(),
+            quest_gate_ok: None,
+            expr: crate::rules::parse("water:low").unwrap(),
+            origin: Default::default(),
+        };
+        book.exits.push(exit(crate::known::map::WATER_TEMPLE.get()));
+        check_book_water(&book).unwrap();
+        book.exits
+            .push(exit(crate::known::map::INSIDE_THE_DEKU_TREE.get()));
+        let err = check_book_water(&book).unwrap_err();
+        assert!(format!("{err:#}").contains("water:low"), "{err:#}");
     }
 
     /// The book reads `water:<level>` as met in that level's copy alone,

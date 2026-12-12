@@ -412,6 +412,7 @@ impl Book {
 
     /// Resolves every rule once, so an unknown word or a loop fails at load.
     fn validate(&self) -> Result<()> {
+        rooms::check_book_water(self)?;
         let ctx = Ctx::for_checks();
         let none = Origin::default();
         for (word, expr) in &self.abilities {
