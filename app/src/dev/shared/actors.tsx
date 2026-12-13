@@ -3,7 +3,6 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { SpotSplit } from "@/components/spot-split";
 import { GroupHead } from "@/dev/shared/cards";
 import type { ActorView } from "@/dev/sort";
-import { LIST } from "@/dev/styles";
 import { useActorMapLabel } from "@/dev/use-live-actors";
 import { cn } from "@/lib/utils";
 import { useDev } from "@/stores/dev";
@@ -57,67 +56,58 @@ export function ListNote({ children }: { children: ReactNode }) {
   return <li className="px-3 py-1 text-ink-faint text-xs">{children}</li>;
 }
 
-/** Props for {@link ActorList}. */
-interface ActorListProps<R> {
+/** Props for {@link StarredRows} and {@link ShownRows}. */
+interface RowsProps<R> {
   view: ActorView<R>;
-  /** What it lists, which names its two groups. */
+  /** What the list holds, which names it. */
   what: "Actors" | "Live actors";
-  /** Said while the first read is out. */
-  reading: string;
-  /** Kept above both groups. */
-  head?: ReactNode;
-  className?: string;
   /** A row's `<li>`, keyed. */
   children: (row: R) => ReactNode;
 }
 
-/** A list of the map's actors: the starred ones under their own heading,
- * then every row. Or a note in the rows' place: still reading, why it
- * couldn't be read, or that none match. */
-export function ActorList<R>({
-  view,
-  what,
-  reading,
-  head,
-  className,
-  children: row,
-}: ActorListProps<R>) {
+/** A list's starred rows under their own heading. Nothing with none, or
+ * before the list is read. */
+export function StarredRows<R>({ view, what, children: row }: RowsProps<R>) {
+  if (view.status !== "ok" || view.rows.length === 0) return null;
+
   return (
-    <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
-      {head}
-      {view.status === "ok" && view.starred.length > 0 && (
-        <>
-          <GroupHead title="Starred" count={view.starred.length} />
-          <ul aria-label={`Starred ${what.toLowerCase()}`}>
-            {view.starred.map(row)}
-          </ul>
-        </>
-      )}
-      <MapList what={what} className={className}>
-        {view.status === "error" ? (
-          <ListNote>{view.error}</ListNote>
-        ) : view.status === "loading" ? (
-          <ListNote>{reading}</ListNote>
-        ) : view.rows.length === 0 ? (
-          <ListNote>No actors match</ListNote>
-        ) : (
-          view.rows.map(row)
-        )}
-      </MapList>
-    </div>
+    <>
+      <GroupHead title="Starred" count={view.rows.length} />
+      <ul aria-label={`Starred ${what.toLowerCase()}`}>{view.rows.map(row)}</ul>
+    </>
   );
 }
 
-/** A list's rows, named for what they are and the map Link is on. */
-function MapList({
+/** Props for {@link ShownRows}. */
+interface ShownRowsProps<R> extends RowsProps<R> {
+  /** Said while the first read is out. */
+  reading: string;
+  className?: string;
+}
+
+/** A list's rows, named for what they are and the map Link is on. Or a
+ * note in their place: still reading, why it couldn't be read, or that
+ * none match. */
+export function ShownRows<R>({
+  view,
   what,
+  reading,
   className,
-  children,
-}: PropsWithChildren<Pick<ActorListProps<unknown>, "what" | "className">>) {
+  children: row,
+}: ShownRowsProps<R>) {
   const label = useActorMapLabel(what);
+
   return (
     <ul aria-label={label} className={className}>
-      {children}
+      {view.status === "error" ? (
+        <ListNote>{view.error}</ListNote>
+      ) : view.status === "loading" ? (
+        <ListNote>{reading}</ListNote>
+      ) : view.rows.length === 0 ? (
+        <ListNote>No actors match</ListNote>
+      ) : (
+        view.rows.map(row)
+      )}
     </ul>
   );
 }

@@ -28,14 +28,18 @@ vi.mock(
 
 fakeGame();
 
-/** Runs `change`, then names the icons that drew during it. */
-async function drawn(change: () => unknown) {
+/** Runs `change`, then says how often each icon drew during it. */
+async function counted(change: () => unknown) {
   for (const name of Object.keys(draws)) delete draws[name];
   await act(async () => {
     await change();
   });
-  return Object.keys(draws).sort();
+  return { ...draws };
 }
+
+/** Runs `change`, then names the icons that drew during it. */
+const drawn = async (change: () => unknown) =>
+  Object.keys(await counted(change)).sort();
 
 test("a poll that changes nothing draws nothing", async () => {
   vi.useFakeTimers();
@@ -77,4 +81,24 @@ test("switching tabs draws the two tabs that changed, not all five", async () =>
   expect(icons).not.toContain("Box");
   expect(icons).not.toContain("Variable");
   expect(icons).not.toContain("FlaskConical");
+});
+
+test("starring a place draws its row and its copy under Starred, not every row", async () => {
+  await renderReady();
+  const stars = screen.getAllByRole("button", { name: /^Star / });
+  // A second row, which must keep still.
+  expect(stars.length).toBeGreaterThan(1);
+  const icons = await counted(() => fireEvent.click(stars[0] as HTMLElement));
+  // Each of the two rows draws its star button and its gold mark.
+  expect(icons.Star).toBe(4);
+});
+
+test("starring a map actor draws its row and its copy under Starred, not every row", async () => {
+  await renderReady();
+  fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));
+  const star = await screen.findByRole("button", { name: "Star Npc_A" });
+  expect(screen.getAllByRole("button", { name: /^Star / })).toHaveLength(3);
+  const icons = await counted(() => fireEvent.click(star));
+  // Each of the two rows draws its star button and its gold mark.
+  expect(icons.Star).toBe(4);
 });

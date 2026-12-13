@@ -1,105 +1,112 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { commands, type DevActor } from "@/bindings";
-import { type ActorView, distance, useLinkPos, viewOf } from "@/dev/sort";
+import { type ActorView, distance, sortRows } from "@/dev/sort";
 import { matches, tag } from "@/dev/tag";
 import { call, message } from "@/lib/api";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
-interface Base {
-  /** The map they were read for. */
-  of: string | null;
-}
+/** How often Link's position is read while a list sorts by it. */
+export const LINK_EVERY_MS = 2000;
 
-/** A map's actors once read, why they couldn't be, or still reading. */
-type Actors = (
-  | { status: "ok"; list: DevActor[] }
-  | { status: "error"; error: string }
-  | { status: "loading" }
-) &
-  Base;
-
-/** A placement and what tells it from its actor's other placements. */
-interface ActorRow {
-  placed: DevActor;
-  tag: string | null;
-}
-
-/** The map's rows matching the search, why they couldn't be read, or
- * still reading. */
-type Rows =
-  { status: "ok"; rows: ActorRow[] } | Exclude<Actors, { status: "ok" }>;
-
-/** Before any map's actors are read. */
-const DEFAULT_ACTORS: Extract<Actors, { status: "loading" }> = {
-  status: "loading",
-  of: null,
-};
-
-/** The current map's actors matching Teleport's search, read again when the
- * map changes, or why they couldn't be. Tags count over every placement,
- * so a search keeps each one's `#n` and label. */
-function useActors(): Rows {
+/** Reads the map's placements into the store, again when the map changes.
+ * Call once, from the list that shows them. */
+export function useMapReads() {
   const map = useDev((s) => s.game.state?.map);
-  const query = useUi((s) => s.dev.teleport.actors);
-  const [actors, setActors] = useState<Actors>(DEFAULT_ACTORS);
 
   useEffect(() => {
     if (!map) return;
 
     let live = true;
-    setActors({ of: map, status: "loading" });
+    useDev.setPath("placed", { of: map, status: "loading" });
     call(commands.devActors(map))
       .then(
-        (found) => live && setActors({ of: map, list: found, status: "ok" }),
+        (found) =>
+          live &&
+          useDev.setPath("placed", { of: map, list: found, status: "ok" }),
       )
       .catch(
         (e) =>
-          live && setActors({ of: map, error: message(e), status: "error" }),
+          live &&
+          useDev.setPath("placed", {
+            of: map,
+            error: message(e),
+            status: "error",
+          }),
       );
     return () => {
       live = false;
     };
   }, [map]);
-
-  return useMemo(() => {
-    if (actors.of !== map) return DEFAULT_ACTORS;
-    if (actors.status !== "ok") return actors;
-    const rows = actors.list
-      .map((placed) => ({ placed, tag: tag(actors.list, placed) }))
-      .filter(({ placed }) => matches(placed, query));
-    return { status: "ok", rows };
-  }, [query, actors, map]);
 }
 
-/** A row as a list shows it: the placement, its tag, and how far it's
- * placed from Link when that's known and the list sorts by it. */
-export interface ShownActor extends ActorRow {
+/** Reads where Link stands into the store while `list` sorts by it: at
+ * once, on each map change, then every {@link LINK_EVERY_MS}. Unknown until
+ * the first read answers, or while a read fails. Call once, beside
+ * {@link useMapReads}. */
+export function useLinkReads(list: "warp" | "all") {
+  const on = useUi((s) => s.dev.sort[list] === "near");
+  const map = useDev((s) => s.game.state?.map);
+
+  useEffect(() => {
+    useDev.setPath("link", undefined);
+    if (!on || !map) return;
+    let live = true;
+    const read = () =>
+      call(commands.devLink())
+        .then((p) => live && useDev.setPath("link", p))
+        .catch(() => live && useDev.setPath("link", undefined));
+    void read();
+    const every = setInterval(read, LINK_EVERY_MS);
+    return () => {
+      live = false;
+      clearInterval(every);
+    };
+  }, [on, map]);
+}
+
+/** A placement as a list shows it: what tells it from its actor's other
+ * placements, and how far it's placed from Link when that's known and the
+ * list sorts by it. */
+export interface ShownActor {
+  placed: DevActor;
+  tag: string | null;
   distance?: number;
 }
 
 /** The map's placements as `list` shows them: those matching the search,
- * in that list's order, and the starred ones of those. Link's position is
- * read only while the list sorts by it. */
-export function useActorRows(list: "warp" | "all"): ActorView<ShownActor> {
-  const actors = useActors();
+ * in that list's order. With `starred`, only the starred ones of those,
+ * and stars are read only then. Tags count over every placement, so a
+ * search keeps each one's `#n` and label. */
+export function useActorRows(
+  list: "warp" | "all",
+  starred: boolean,
+): ActorView<ShownActor> {
+  const map = useDev((s) => s.game.state?.map);
+  const read = useDev((s) => s.placed);
+  const query = useUi((s) => s.dev.teleport.actors);
   const sort = useUi((s) => s.dev.sort[list]);
-  const stars = useUi((s) => s.dev.stars.actors);
-  const link = useLinkPos(sort === "near");
+  const link = useDev((s) => s.link);
+  const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
 
-  return useMemo(() => {
-    if (actors.status !== "ok") return actors;
-    const rows = actors.rows.map(
-      (r): ShownActor => ({
-        ...r,
-        distance: sort === "near" ? distance(link, r.placed.pos) : undefined,
+  // A read for the map Link just left isn't this map's.
+  if (read.of !== map) return { status: "loading" };
+  if (read.status !== "ok") return read;
+  const rows = read.list
+    .filter((p) => (stars?.includes(p.hash) ?? true) && matches(p, query))
+    .map(
+      (placed): ShownActor => ({
+        placed,
+        tag: tag(read.list, placed),
+        distance: sort === "near" ? distance(link, placed.pos) : undefined,
       }),
     );
-    return viewOf(rows, sort, stars, (r) => ({
+  return {
+    status: "ok",
+    rows: sortRows(rows, sort, (r) => ({
       name: r.placed.actor,
       tag: r.tag,
       distance: r.distance,
-      hash: r.placed.hash,
-    }));
-  }, [actors, sort, stars, link]);
+    })),
+  };
 }

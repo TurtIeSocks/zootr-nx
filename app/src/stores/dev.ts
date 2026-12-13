@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import {
   commands,
+  type DevActor,
   type DevNear,
   type DevState,
   type DevSwitches,
@@ -29,6 +30,17 @@ export type LiveRead =
   | { status: "loading" }
   | { status: "ok"; map: string; list: DevNear[] }
   | { status: "error"; error: string };
+
+/** A map's placed actors as its lists last read them, why they couldn't
+ * be, or still reading. */
+export type MapRead = {
+  /** The map they were read for. */
+  of: string | null;
+} & (
+  | { status: "loading" }
+  | { status: "ok"; list: DevActor[] }
+  | { status: "error"; error: string }
+);
 
 /** An actor Live actors hid, hidden again after each load of its map. */
 export interface HiddenActor {
@@ -102,6 +114,11 @@ interface Dev {
     follow: boolean;
     query: string;
   };
+  /** The map's placed actors, read while a list of them shows. */
+  placed: MapRead;
+  /** Where Link stands, read while a list sorts by it. A float the game
+   * couldn't read is null. */
+  link?: (number | null)[];
   /** Every request's result, and the one running: one at a time across
    * the window. */
   activity: {
@@ -137,6 +154,7 @@ export const useDev = create<Dev>()(
         follow: false,
         query: "",
       },
+      placed: { of: null, status: "loading" },
       options: { places: [], spawns: [], items: [], names: [], quests: {} },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },
