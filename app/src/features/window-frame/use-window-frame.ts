@@ -1,8 +1,9 @@
 import { getCurrentWindow, PhysicalPosition } from "@tauri-apps/api/window";
-import { useEffect, useRef, useState } from "react";
-import { commands, events, type Frame } from "@/bindings";
+import { useEffect, useRef } from "react";
+import { commands, events } from "@/bindings";
 import { hasBar, shows, takesClicks } from "@/features/window-frame/overlay";
 import { message } from "@/lib/api";
+import { useGameFrame } from "@/stores/game-frame";
 import { saveUi, useUi } from "@/stores/ui";
 
 /** Whether this pop out is collapsed to its bar: only a floating or docked
@@ -31,16 +32,16 @@ const onGame = (mode: string) => mode === "docked" || mode === "overlay";
  * An overlay sits on its part of the game, which the page keeps: where it
  * was first put, then wherever it's dragged or resized while arranging.
  *
- * Returns where the game's window is while docked or an overlay, null
- * while there's no game.
+ * Keeps where the game's window is, while docked or an overlay, in the
+ * game frame store, where the bar's waiting note reads it. The frame goes
+ * when the pop out does.
  */
-export function useWindowFrame(fits: boolean): Frame | null {
+export function useWindowFrame(fits: boolean) {
   const mode = useUi((s) => s.pop.mode);
   const side = useUi((s) => s.pop.side);
   const collapsed = useUi((s) => s.pop.collapsed);
   const show = useUi((s) => s.pop.show);
   const clicks = useUi((s) => s.pop.clicks);
-  const [game, setGame] = useState<Frame | null>(null);
   const shown = useRef(false);
 
   useEffect(() => {
@@ -81,7 +82,7 @@ export function useWindowFrame(fits: boolean): Frame | null {
           if (done.status === "error") throw new Error(done.error);
           reopens = true;
         } else if (live) {
-          setGame(r.data.game);
+          useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
         }
       })
@@ -104,7 +105,7 @@ export function useWindowFrame(fits: boolean): Frame | null {
     void events.gameFrame
       .listen((e) => {
         if (!live) return;
-        setGame(e.payload);
+        useGameFrame.setPath("frame", e.payload);
         // Made an overlay before the game was seen, it takes its spot from
         // where it sits once the game's window holds still: it slides in
         // when the game's fullscreen desktop comes up.
@@ -167,5 +168,5 @@ export function useWindowFrame(fits: boolean): Frame | null {
     };
   }, [fits]);
 
-  return onGame(mode) ? game : null;
+  useEffect(() => () => useGameFrame.setPath("frame", null), []);
 }
