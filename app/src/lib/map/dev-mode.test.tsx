@@ -11,7 +11,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { state } from "@/features/map-view/fixture";
 import { row } from "@/routes/checks/fixture";
 import { TeleportSpot } from "@/routes/dev/shared/actors";
-import { MapTab } from "@/routes/map/map-tab";
+import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { ChecksView } from "@/routes/checks";
 import { Items } from "@/routes/items";
 import { LiveView } from "@/routes/live";
-import { MapTab } from "@/routes/map";
+import { MapTab } from "@/routes/map-tab";
 import { PlayView } from "@/routes/play";
 import { PlaythroughsView } from "@/routes/playthroughs";
 import { SaveView } from "@/routes/save";

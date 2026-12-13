@@ -8,7 +8,7 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import type { Stone } from "@/bindings";
 import { row } from "@/routes/checks/fixture";
-import { MapTab } from "@/routes/map/map-tab";
+import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
 
 const checksReadStone = vi.hoisted(() =>
