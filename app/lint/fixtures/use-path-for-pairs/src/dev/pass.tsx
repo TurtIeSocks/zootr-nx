@@ -14,3 +14,6 @@ function TabPicker({ path }: { path: Path }) {
   const [, setTab] = useUi.usePath(path);
   return <Segmented onValueChange={setTab} />;
 }
+
+// One half by its place, of a path handed in.
+export const useCardSaved = (key: string) => useHeld.usePath(`kept.${key}`)[0];
