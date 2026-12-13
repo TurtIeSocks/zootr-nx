@@ -447,6 +447,18 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk",
             StoneHints::label,
         ),
+        unless(
+            HINTS,
+            HINTS_OFF_PICK,
+            number(
+                BARREN_HINTS,
+                place::HINTS,
+                "Barren Hints",
+                "How many gossip stones name an area where nothing Link needs is hidden, taken out of the 40 stones. Each stone says \"They say that Kokiri Forest hides nothing you need\" and no area is named twice. An area counts as barren when none of its checks holds an item any rule asks for. Fewer areas than the count leave their stones naming items. 0 leaves every stone naming an item",
+                (0, 10, 1),
+                0,
+            ),
+        ),
         toggle(
             DAMPES_DIARY,
             place::HINTS,

@@ -127,13 +127,20 @@ fn whereabouts(label: &str, name: &str) -> String {
     if let Some(rest) = name.strip_prefix("Inside ") {
         return format!("inside {rest}");
     }
-    let the = if THE.iter().any(|n| **n == *label) {
-        "the "
-    } else {
-        ""
-    };
     let inside = *flag::INSIDE_THE_DEKU_TREE == *label;
-    format!("{} {the}{name}", if inside { "inside" } else { "in" })
+    format!(
+        "{} {}{name}",
+        if inside { "inside" } else { "in" },
+        article(label)
+    )
+}
+
+/// The article the English name of area `label` takes: "the " or nothing.
+pub(crate) fn article(label: &str) -> &'static str {
+    match THE.iter().any(|n| **n == *label) {
+        true => "the ",
+        false => "",
+    }
 }
 
 /// The line `hint` reads in an archive naming items and areas by `words`

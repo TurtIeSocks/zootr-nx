@@ -270,11 +270,16 @@ pub struct Report {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct StoneHint {
+    /// What the stone says. A report from before kinds reads as `Item`.
+    #[serde(default, skip_serializing_if = "crate::hints::Kind::is_item")]
+    pub kind: crate::hints::Kind,
     /// The stone's instance name.
     pub name: String,
     /// The hinted area, as [`Spot::area`], or another slot's check in words.
+    /// A barren hint's is the pause map's area key (`Regions::at`).
     pub area: String,
     pub area_name: String,
+    /// Empty for a barren hint, as is `item_name`.
     pub item: String,
     pub item_name: String,
     /// The hinted spot, for whether Link holds its item yet. None for
@@ -586,6 +591,7 @@ mod tests {
     #[test]
     fn stone_hints_round_trip_and_an_old_report_has_none() {
         let stone = |hash| StoneHint {
+            kind: crate::hints::Kind::Item,
             name: "FakeStone_01".into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
@@ -607,6 +613,28 @@ mod tests {
         old.as_object_mut().unwrap().remove("stones");
         let old: Report = serde_json::from_value(old).unwrap();
         assert!(old.stones.is_empty());
+    }
+
+    #[test]
+    fn a_report_without_a_kind_loads_as_item() {
+        use crate::hints::Kind;
+        let stone = |kind| StoneHint {
+            kind,
+            name: "FakeStone_01".into(),
+            area: "FakeField".into(),
+            area_name: "Fake Field".into(),
+            item: String::new(),
+            item_name: String::new(),
+            hash: None,
+        };
+        let json = serde_json::to_value(stone(Kind::Item)).unwrap();
+        assert!(json.get("kind").is_none(), "an item hint reads as it did");
+        let old: StoneHint = serde_json::from_value(json).unwrap();
+        assert_eq!(old, stone(Kind::Item));
+        let json = serde_json::to_value(stone(Kind::Barren)).unwrap();
+        assert_eq!(json["kind"], "barren");
+        let back: StoneHint = serde_json::from_value(json).unwrap();
+        assert_eq!(back.kind, Kind::Barren);
     }
 
     #[test]

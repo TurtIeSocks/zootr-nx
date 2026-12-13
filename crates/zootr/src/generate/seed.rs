@@ -262,25 +262,36 @@ fn shuffle_from(
     });
     places::fill(romfs, &mut spots)?;
     spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
+    // The Way of the Hero first: a barren hint reads it.
+    let way = filled.as_ref().map(|(world, f)| fill::way(world, &have, f));
+    if let Some(way) = &way {
+        spots
+            .iter_mut()
+            .for_each(|s| s.hero = way.contains(&s.hash));
+    }
     let given = new_game.given_dedicated.as_deref();
     let dedicated = hints::dedicated(&spots, &new_game.on, given, &new_game.foreign);
     let hints = match (new_game.stone_hints.on(), &new_game.given_hints, &filled) {
         (false, ..) => vec![],
         (true, Some(given), _) => given.clone(),
         (true, None, Some((world, _))) => {
-            hints::choose(&spots, &world.items(), &hints::named(&dedicated), seed)
+            let (wanted, named) = (world.items(), hints::named(&dedicated));
+            match new_game.barren_hints {
+                0 => hints::choose(&spots, &wanted, &named, seed),
+                count => hints::barren::mixed(romfs, &spots, &wanted, &named, count, seed, |a| {
+                    names.area(a)
+                })?,
+            }
         }
         (true, None, None) => vec![],
     };
     let (mut events, mut unprovable, mut excluded) = (Vec::new(), Vec::new(), Vec::new());
     if let Some((world, filled)) = &filled {
         events = rounds(world, filled, &mut spots);
-        let needed = fill::way(world, &have, filled);
         let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
         // Each spot's rule is found and worded alone, so on every core.
         let needs = par_map(&spots, |s| super::need::need(world, &words, s.hash));
         for (s, need) in spots.iter_mut().zip(needs) {
-            s.hero = needed.contains(&s.hash);
             (s.need, s.need_items, s.need_words) = need;
             s.child = world.only_child(s.hash);
         }

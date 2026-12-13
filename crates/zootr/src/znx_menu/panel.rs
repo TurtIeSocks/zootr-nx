@@ -36,8 +36,10 @@ pub fn lines(
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
     let rewards = crate::inventory::DUNGEONS.map(|(d, ..)| reward(d.get()));
-    let actors = (hints.iter().map(|h| h.item.as_str()))
-        .chain(rewards.iter().flatten().map(|g| g.item.get()));
+    // A barren hint names no item.
+    let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
+    let actors =
+        (items.map(|h| h.item.as_str())).chain(rewards.iter().flatten().map(|g| g.item.get()));
     let names = Names::load(romfs, actors)?;
 
     let mut lines = vec![];
@@ -135,7 +137,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::hints::Place;
+    use crate::hints::{Kind, Place};
     use crate::known::item;
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
@@ -184,6 +186,7 @@ mod tests {
             spot(2, "FakeHill", ""),
         ];
         let hints = [Hint {
+            kind: Kind::Item,
             place: Place::Area(forest.into()),
             item: item::HOOKSHOT.get().into(),
             hash: Some(1),

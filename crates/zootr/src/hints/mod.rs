@@ -18,10 +18,11 @@ use crate::rng::Rng;
 use crate::settings::StoneHints;
 use crate::text;
 
+pub mod barren;
 mod dedicated;
 
-pub(crate) use dedicated::spoken;
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, answers, dedicated, levels, named};
+pub(crate) use dedicated::{article, spoken};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
@@ -51,10 +52,33 @@ pub fn read_flag(name: &str) -> String {
     format!("ReadGossipStone.{name}")
 }
 
-/// One hint: an item and where it is.
+/// What a hint says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    /// Where an item is.
+    #[default]
+    Item,
+    /// An area where nothing Link needs is hidden ([`barren`]). It carries
+    /// an area and no item.
+    Barren,
+}
+
+impl Kind {
+    /// For `skip_serializing_if`: a report keeps a kind only when it isn't
+    /// the old one.
+    pub fn is_item(&self) -> bool {
+        *self == Kind::Item
+    }
+}
+
+/// One hint: an item and where it is, or an area with nothing needed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hint {
+    pub kind: Kind,
     pub place: Place,
+    /// Empty for a [`Kind::Barren`] hint.
     pub item: String,
     /// The hinted spot, when it's in this seed.
     pub hash: Option<u64>,
@@ -86,6 +110,7 @@ pub fn choose(
     Rng::new(seed ^ u64::from_le_bytes(*b"gossip!!")).shuffle(&mut found);
     found.truncate(STONES);
     let hint = |s: &&Spot| Hint {
+        kind: Kind::Item,
         place: Place::Area(s.area.clone()),
         item: s.item.clone(),
         hash: Some(s.hash),
@@ -122,12 +147,17 @@ pub fn on_stones(
                 Place::Area(a) => (a.clone(), area(a)),
                 Place::Words(words) => (words.clone(), words.clone()),
             };
+            let item_name = match hint.kind {
+                Kind::Item => item(&hint.item),
+                Kind::Barren => String::new(),
+            };
             StoneHint {
+                kind: hint.kind,
                 name: name.clone(),
                 area: id,
                 area_name,
                 item: hint.item.clone(),
-                item_name: item(&hint.item),
+                item_name,
                 hash: hint.hash,
             }
         })
@@ -312,10 +342,17 @@ pub(crate) fn language(
             Place::Area(a) => word(&areas, a).unwrap_or_else(|| pretty(a)),
             Place::Words(words) => words.clone(),
         };
-        let item = (labels.get(hint.item.as_str()))
-            .and_then(|l| word(&pouch, l))
-            .unwrap_or_else(|| pretty(&hint.item));
-        let parts = paged(&msbt, &line(rel, &area, &item));
+        let said = match (hint.kind, &hint.place) {
+            (Kind::Barren, Place::Area(label)) => barren::line(rel, label, &area),
+            (Kind::Barren, Place::Words(words)) => barren::line(rel, "", words),
+            (Kind::Item, _) => {
+                let item = (labels.get(hint.item.as_str()))
+                    .and_then(|l| word(&pouch, l))
+                    .unwrap_or_else(|| pretty(&hint.item));
+                line(rel, &area, &item)
+            }
+        };
+        let parts = paged(&msbt, &said);
         msbt.set(stone, &parts)?;
     }
     replace_file(data, &path, &msbt.to_binary())
@@ -470,6 +507,7 @@ mod tests {
     fn every_stone_names_a_hint_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
         let hint = |place| Hint {
+            kind: Kind::Item,
             place,
             item: item::HAMMER.to_string(),
             hash: None,
@@ -511,6 +549,78 @@ mod tests {
     }
 
     #[test]
+    fn a_barren_stone_reads_its_area_and_nothing_else_in_every_language() {
+        let Some(romfs) = dev_dump() else { return };
+        let hints = [
+            Hint {
+                kind: Kind::Barren,
+                place: Place::Area(flag::FIRE_TEMPLE.to_string()),
+                item: String::new(),
+                hash: None,
+            },
+            Hint {
+                kind: Kind::Item,
+                place: Place::Area(flag::KOKIRI_FOREST.to_string()),
+                item: item::HAMMER.to_string(),
+                hash: None,
+            },
+        ];
+        let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
+        let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
+        for rel in text::archives(&romfs).unwrap() {
+            let data = language(&romfs.read(&rel).unwrap(), &rel, &hints, &labels).unwrap();
+            let sarc = Sarc::new(&data).unwrap();
+            let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
+            let read: Vec<&String> = stones(&lines).iter().map(|s| &lines[*s]).collect();
+            let areas = messages(sarc.get_data(AREAS).unwrap()).unwrap();
+            let fire = &areas[flag::FIRE_TEMPLE.get()];
+            match text::is_english(&rel) {
+                true => assert_eq!(
+                    read[0],
+                    "They say that the Fire Temple\nhides nothing you need."
+                ),
+                false => assert_eq!(*read[0], format!("{fire}:\n-"), "{rel}"),
+            }
+            assert!(read.iter().step_by(2).all(|l| *l == read[0]), "{rel}");
+            assert!(read[1].contains("Megaton Hammer") || !text::is_english(&rel));
+        }
+    }
+
+    #[test]
+    fn a_barren_hint_names_no_item_on_its_stone() {
+        let names: Vec<String> = (1..=3).map(|i| format!("FakeStone_{i}")).collect();
+        let hints = [
+            Hint {
+                kind: Kind::Barren,
+                place: Place::Area("FakeLake".into()),
+                item: String::new(),
+                hash: None,
+            },
+            Hint {
+                kind: Kind::Item,
+                place: Place::Area("FakeField".into()),
+                item: "Item_FakeHook".into(),
+                hash: Some(7),
+            },
+        ];
+        let stones = on_stones(
+            &names,
+            &hints,
+            |a| format!("named {a}"),
+            |i| {
+                assert!(!i.is_empty(), "a barren hint named an item");
+                format!("named {i}")
+            },
+        );
+        let kinds: Vec<_> = stones.iter().map(|s| s.kind).collect();
+        assert_eq!(kinds, [Kind::Barren, Kind::Item, Kind::Barren]);
+        assert_eq!(stones[0].area, "FakeLake");
+        assert_eq!(stones[0].area_name, "named FakeLake");
+        assert!(stones[0].item.is_empty() && stones[0].item_name.is_empty());
+        assert_eq!(stones[0].hash, None);
+    }
+
+    #[test]
     fn a_long_line_wraps_at_spaces() {
         let long = format!("They say that {} (FakePlayer)", "Fake Location ".repeat(6));
         let lines = wrapped(&long);
@@ -527,6 +637,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let place = format!("{}(FakePlayer)", "Fake Location ".repeat(4));
         let hints = [Hint {
+            kind: Kind::Item,
             place: Place::Words(place.clone()),
             item: item::HAMMER.to_string(),
             hash: None,
@@ -577,6 +688,7 @@ mod tests {
     fn each_stone_names_its_hint_in_turn_and_repeats() {
         let names: Vec<String> = (1..=5).map(|i| format!("FakeStone_{i}")).collect();
         let hint = |place, item: &str, hash| Hint {
+            kind: Kind::Item,
             place,
             item: item.into(),
             hash,

@@ -175,11 +175,12 @@ pub fn named(hints: &[Dedicated]) -> BTreeSet<&str> {
 mod specs;
 mod spoken;
 pub use specs::SPECS;
-pub(crate) use spoken::spoken;
+pub(crate) use spoken::{article, spoken};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hints::Kind;
 
     impl Dedicated {
         /// The area it names, which a seed of our own always does.
@@ -576,6 +577,7 @@ mod tests {
     /// AP put it.
     fn given(place: Place, hash: Option<u64>) -> Vec<Hint> {
         vec![Hint {
+            kind: Kind::Item,
             place,
             item: item::HOOKSHOT.to_string(),
             hash,
@@ -609,6 +611,7 @@ mod tests {
         };
         let at = |hash| {
             vec![Hint {
+                kind: Kind::Item,
                 place: Place::Area(home.area.clone()),
                 item: item::SWORD_BIGGORON.to_string(),
                 hash,

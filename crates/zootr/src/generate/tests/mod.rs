@@ -789,6 +789,7 @@ fn hints_fill_every_stone_only_with_the_option_on() {
     };
     let words = hints::Place::Words("Fake Pot 3 (Fake Player)".into());
     let hint = hints::Hint {
+        kind: hints::Kind::Item,
         place: words,
         item: item::HAMMER.to_string(),
         hash: None,

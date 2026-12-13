@@ -188,6 +188,7 @@ mod tests {
 
     fn stone(name: &str) -> StoneHint {
         StoneHint {
+            kind: crate::hints::Kind::Item,
             name: name.into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
