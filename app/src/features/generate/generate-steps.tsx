@@ -41,8 +41,6 @@ export function GenerateSteps({
   done = true,
   run,
 }: GenerateStepsProps) {
-  const failure = useSeeds((s) => s.steps?.failure);
-  const runAp = useSeeds((s) => s.steps?.ap);
   const mine = useSeeds((s) => s.steps?.of?.run);
   useListed(run ?? "");
   if (run !== undefined && mine !== run) return null;
@@ -50,9 +48,17 @@ export function GenerateSteps({
     <>
       <StepList ap={ap} done={done} />
       {!ap && <ModNotes />}
-      <InlineError report error={!!runAp === ap ? failure : undefined} />
+      <Failure ap={ap} />
     </>
   );
+}
+
+/** Why the last job failed, when it ran in this folder. Subscribes to the
+ * job's failure and where it ran. */
+function Failure({ ap }: { ap: boolean }) {
+  const failure = useSeeds((s) => s.steps?.failure);
+  const runAp = useSeeds((s) => s.steps?.ap);
+  return <InlineError report error={!!runAp === ap ? failure : undefined} />;
 }
 
 /** Counts run `run`'s step list as on screen while it's mounted, so its

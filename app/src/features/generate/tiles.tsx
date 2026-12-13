@@ -6,7 +6,7 @@ import {
   Palette,
   Pin,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Tip } from "@/components/tip";
 import { ChangedDot } from "@/components/ui/badge";
 import type { Settings } from "@/lib/config";
@@ -220,40 +220,22 @@ function Tile({ view, expanded, onToggle }: TileProps) {
         )}
       </span>
       {chips.length > 0 ? (
-        <Chips chips={chips} all={!!expanded} />
+        // A tile's first chips, then how many more.
+        <span className="flex flex-wrap gap-1">
+          {(expanded ? chips : chips.slice(0, SHOWN)).map((c) => (
+            <ChipView key={c.id} chip={c} />
+          ))}
+          {!expanded && chips.length > SHOWN && (
+            <span className="inline-flex h-[22px] items-center px-1 text-[12px] text-ink-faint">
+              +{chips.length - SHOWN} more
+            </span>
+          )}
+        </span>
       ) : (
-        empty && <Empty>{empty}</Empty>
+        // Quiet words in a tile with no chips.
+        empty && <span className="text-[12.5px] text-ink-faint">{empty}</span>
       )}
     </button>
-  );
-}
-
-/** Quiet words in a tile with no chips. */
-function Empty({ children }: { children: ReactNode }) {
-  return <span className="text-[12.5px] text-ink-faint">{children}</span>;
-}
-
-/** Props for {@link Chips}. */
-interface ChipsProps {
-  chips: MarkedChip[];
-  /** Lists every chip, with no "+N more". */
-  all: boolean;
-}
-
-/** A tile's first chips, then how many more. */
-function Chips({ chips, all }: ChipsProps) {
-  const more = all ? 0 : chips.length - SHOWN;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {(all ? chips : chips.slice(0, SHOWN)).map((c) => (
-        <ChipView key={c.id} chip={c} />
-      ))}
-      {more > 0 && (
-        <span className="inline-flex h-[22px] items-center px-1 text-[12px] text-ink-faint">
-          +{more} more
-        </span>
-      )}
-    </span>
   );
 }
 

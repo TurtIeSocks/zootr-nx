@@ -14,6 +14,21 @@ import { ROUTE, useRoute } from "@/stores/route";
 import { runRow, summary } from "@/test/fixtures";
 import { showRun, TARGET } from "@/test/run-play";
 
+/** How often the section's frame drew: it draws the run's steps with
+ * itself, so a source that moves must leave them alone. */
+const drawn = vi.hoisted(() => ({ frames: 0 }));
+vi.mock("@/features/generate/generate-steps", async (original) => {
+  const real =
+    await original<typeof import("@/features/generate/generate-steps")>();
+  return {
+    ...real,
+    GenerateSteps: (props: React.ComponentProps<typeof real.GenerateSteps>) => {
+      drawn.frames++;
+      return real.GenerateSteps(props);
+    },
+  };
+});
+
 beforeEach(() => mockIPC(() => {}));
 afterEach(() => {
   cleanup();
@@ -156,4 +171,15 @@ test("no gold before a seed; after it, a chip changed since the seed is new", ()
   showRun(run("ready", { x: true }), { draft: { settings: { x: true } } });
   act(() => useConfig.setPath("groups", [{ name: "g" }]));
   expect(mark()).toBeUndefined();
+});
+
+test("a favorite saved that the settings match redraws the source line, not the section", () => {
+  showRun(run("new"), { draft: { settings: { x: true } } });
+  const before = drawn.frames;
+  // The counter sees a draw at all.
+  expect(before).toBeGreaterThan(0);
+  expect(section().getByText("From your defaults ·")).toBeTruthy();
+  act(() => useConfig.setPath("config.favorites", [FAVORITE]));
+  expect(section().getByText("From the favorite FakeFavorite ·")).toBeTruthy();
+  expect(drawn.frames - before).toBe(0);
 });

@@ -1,5 +1,5 @@
 import type { AudioDraft, Pick } from "@/bindings";
-import type { ExtraView } from "@/features/generate/build-tiles";
+import type { ExtraView } from "@/features/generate/tiles";
 import { POOL_LABELS, type ShownPool } from "@/lib/audio";
 import { palettes } from "@/lib/catalogs";
 import { PRESETS } from "@/lib/colors";
