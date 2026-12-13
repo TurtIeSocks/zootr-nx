@@ -1,13 +1,14 @@
 // Every draw is `read`, `query` or `sort` changing.
-export function useLiveRows() {
+function LiveRows() {
   const read = useDev((s) => s.live.read);
   const query = useDev((s) => s.live.query);
   const sort = useUi((s) => s.dev.sort.nearby);
+  const rows = useMemo(() => rowsOf(read, query, sort), [read, query, sort]); // expect-error
 
-  return useMemo(() => rowsOf(read, query, sort), [read, query, sort]); // expect-error
+  return <ul>{rows.map(row)}</ul>;
 }
 
-// In a component too, and through a value made from the subscription.
+// Through a value made from the subscription too.
 function Hidden() {
   const hidden = useDev((s) => s.live.hidden);
   const count = hidden.length;

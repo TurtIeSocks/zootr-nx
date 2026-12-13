@@ -1,7 +1,9 @@
 // A `useMemo` skips its work only on a draw that none of its inputs caused.
-// In a component or hook whose every draw is one of the memo's own inputs
-// changing (it takes nothing, holds no state, and the memo depends on all it
+// In a component whose every draw is one of the memo's own inputs changing
+// (it takes nothing, holds no state, and the memo depends on all it
 // subscribes to), the memo never skips: it's the derive plus a compare.
+// A hook is left alone: it draws with whoever calls it, and the caller's
+// state, props and other subscriptions can't be seen from inside it.
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   args,
@@ -9,7 +11,6 @@ import {
   hookCalls,
   hooksOf,
   isComponentName,
-  isHookName,
   PASS,
   params,
   selectsStore,
@@ -29,8 +30,9 @@ export const memoEarnsItsPlace = defineRule({
   query: ast("JS_MODULE"),
   run(module) {
     for (const f of functions(module)) {
-      if (!isComponentName(f.name) && !isHookName(f.name)) continue;
-      // Props or arguments: its caller's draws are its own.
+      // A hook's draws are its caller's, which this can't see.
+      if (!isComponentName(f.name)) continue;
+      // Props: its parent's draws are its own.
       if (params(f.fn).length > 0) continue;
       const calls = hookCalls(f.fn);
       // State, context or a custom hook can draw it too.

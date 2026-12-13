@@ -23,6 +23,14 @@ export function useGoals(name: string) {
   return useMemo(() => lines?.map(unread), [lines]);
 }
 
+// A hook draws with its caller, whose state and props can't be seen here.
+export function useLiveRows() {
+  const read = useDev((s) => s.live.read);
+  const query = useDev((s) => s.live.query);
+
+  return useMemo(() => rowsOf(read, query), [read, query]);
+}
+
 function Row({ id }: { id: string }) {
   const row = useDev((s) => s.rows[id]);
   const text = useMemo(() => words(row), [row]);
