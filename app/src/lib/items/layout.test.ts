@@ -1,11 +1,13 @@
 import { expect, test, vi } from "vitest";
-import type { Placement, Section } from "@/bindings";
+import type { Cell, Placement, Section } from "@/bindings";
 import {
   columnsOf,
   fadedHex,
+  inSection,
   missingColor,
   move,
   sectionOf,
+  slotsIn,
 } from "@/lib/items/layout";
 
 vi.mock("@/bindings", () => ({ TRACKER_COLUMNS: 10 }));
@@ -95,4 +97,21 @@ test("missing items follow the background at 72% until given a color", () => {
   // A see-through background fades from its own opacity.
   expect(fadedHex("#18181b80")).toBe("#18181b5c");
   expect(fadedHex("#18181b00")).toBe("#18181b00");
+});
+
+test("slotsIn counts what inSection lists, hidden cells and other sections left out", () => {
+  const cell = (section: Section, hidden: boolean) =>
+    ({ section, hidden }) as Cell;
+  const cells = [
+    cell("Inventory", false),
+    cell("Songs", false),
+    cell("Inventory", true),
+    cell("Inventory", false),
+    cell("Songs", true),
+  ];
+  for (const section of ["Inventory", "Songs", "Quest"] as const) {
+    expect(slotsIn(cells, section)).toBe(inSection(cells, section).length);
+  }
+  expect(slotsIn(cells, "Inventory")).toBe(2);
+  expect(slotsIn(cells, "Quest")).toBe(0);
 });

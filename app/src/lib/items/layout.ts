@@ -136,3 +136,11 @@ export const inSection = (cells: Cell[], section: Section) =>
   cells.flatMap((cell, at) =>
     cell.section === section && !cell.hidden ? [{ cell, at }] : [],
   );
+
+/** How many cells {@link inSection} lists for `section`, counted without
+ * building the list. For a selector that runs on every write. */
+export const slotsIn = (cells: Cell[], section: Section) => {
+  let n = 0;
+  for (const cell of cells) if (cell.section === section && !cell.hidden) n++;
+  return n;
+};

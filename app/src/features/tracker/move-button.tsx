@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { Section } from "@/bindings";
 import { GhostIconButton } from "@/components/buttons/ghost";
-import { inSection, type Move, move, TITLES } from "@/lib/items/layout";
+import { type Move, move, slotsIn, TITLES } from "@/lib/items/layout";
 import { setSections, useItems } from "@/stores/items";
 
 /** Props for {@link MoveButton}. */
@@ -23,7 +23,7 @@ export function MoveButton({
   label,
 }: MoveButtonProps) {
   const sections = useItems((s) => s.options.sections);
-  const slots = useItems((s) => inSection(s.cells, section).length);
+  const slots = useItems((s) => slotsIn(s.cells, section));
   const next = move(sections, section, m, slots);
   return (
     <GhostIconButton
