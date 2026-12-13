@@ -33,11 +33,11 @@ const STUCK: Record<"x" | "y", Record<Edge, string>> = {
  * so it shows that it can be, and a bar on each edge of the game's
  * picture it's stuck to. */
 export function ResizeEdges() {
-  const on = useUi((s) => s.pop.on);
-  const stuck = [
-    on?.snap_x && STUCK.x[on.snap_x],
-    on?.snap_y && STUCK.y[on.snap_y],
-  ].filter((at): at is string => !!at);
+  const snapX = useUi((s) => s.pop.on?.snap_x);
+  const snapY = useUi((s) => s.pop.on?.snap_y);
+  const stuck = [snapX && STUCK.x[snapX], snapY && STUCK.y[snapY]].filter(
+    (at): at is string => !!at,
+  );
   const drag = (to: Direction) => (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();

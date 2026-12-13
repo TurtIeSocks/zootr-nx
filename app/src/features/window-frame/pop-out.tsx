@@ -46,7 +46,6 @@ interface PopOutProps {
 export function PopOut({ title, fits = false, children }: PopOutProps) {
   const game = useWindowFrame(fits);
   const mode = useUi((s) => s.pop.mode);
-  const collapsed = useUi((s) => s.pop.collapsed);
   const look = useUi((s) => s.pop.look);
   const floats = mode !== "window";
   const bar = useBar();
@@ -106,12 +105,23 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
     >
       {bar && <FloatBar title={title} waiting={mode === "docked" && !game} />}
       {arranging && <ResizeEdges />}
-      <div
-        className={hasBar(mode) && collapsed ? "hidden" : "min-h-0 flex-1"}
-        style={look.scale === 1 ? undefined : { zoom: look.scale }}
-      >
-        {children}
-      </div>
+      <Page>{children}</Page>
+    </div>
+  );
+}
+
+/** The page, scaled by the look. Collapsed, it stays (and keeps its
+ * state) but is hidden. Subscribes to whether it is collapsed to the bar
+ * and to the scale. */
+function Page({ children }: { children: ReactNode }) {
+  const hidden = useUi((s) => hasBar(s.pop.mode) && s.pop.collapsed);
+  const scale = useUi((s) => s.pop.look.scale);
+  return (
+    <div
+      className={hidden ? "hidden" : "min-h-0 flex-1"}
+      style={scale === 1 ? undefined : { zoom: scale }}
+    >
+      {children}
     </div>
   );
 }

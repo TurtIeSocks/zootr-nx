@@ -2,7 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ChevronDown, ChevronRight, PanelTop, X } from "lucide-react";
 import type { MouseEvent } from "react";
 import { FLOAT_BAR } from "@/bindings";
-import { Button } from "@/components/ui/button";
+import { GhostIconButton } from "@/components/buttons/ghost";
 import { openModeMenu } from "@/features/window-frame/mode-menu";
 import { useUi } from "@/stores/ui";
 
@@ -24,7 +24,6 @@ const toggle = () => useUi.setPath("pop.collapsed", (c) => !c);
  */
 export function FloatBar({ title, waiting }: FloatBarProps) {
   const mode = useUi((s) => s.pop.mode);
-  const collapsed = useUi((s) => s.pop.collapsed);
   // An overlay drags while it's arranged, the only time it has a bar.
   const drags = mode === "floating" || mode === "overlay" || undefined;
 
@@ -44,39 +43,40 @@ export function FloatBar({ title, waiting }: FloatBarProps) {
       onDoubleClick={mode === "overlay" ? undefined : toggle}
       onMouseDown={undock}
     >
-      {mode !== "overlay" && (
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={collapsed ? "Open" : "Collapse"}
-          aria-expanded={!collapsed}
-          onClick={toggle}
-        >
-          {collapsed ? <ChevronRight /> : <ChevronDown />}
-        </Button>
-      )}
+      {mode !== "overlay" && <CollapseButton />}
       <span data-tauri-drag-region={drags} className="min-w-0 flex-1 truncate">
         {title}
         {waiting && (
           <span className="text-ink-faint"> · Waiting for the game</span>
         )}
       </span>
-      <Button
-        size="icon-xs"
-        variant="ghost"
+      <GhostIconButton
         aria-label="Window mode"
         onClick={() => void openModeMenu()}
       >
         <PanelTop />
-      </Button>
-      <Button
-        size="icon-xs"
-        variant="ghost"
+      </GhostIconButton>
+      <GhostIconButton
         aria-label="Close"
         onClick={() => void getCurrentWindow().close()}
       >
         <X />
-      </Button>
+      </GhostIconButton>
     </div>
+  );
+}
+
+/** Opens the page again, or collapses it to the bar. Subscribes to
+ * whether it is collapsed. */
+function CollapseButton() {
+  const collapsed = useUi((s) => s.pop.collapsed);
+  return (
+    <GhostIconButton
+      aria-label={collapsed ? "Open" : "Collapse"}
+      aria-expanded={!collapsed}
+      onClick={toggle}
+    >
+      {collapsed ? <ChevronRight /> : <ChevronDown />}
+    </GhostIconButton>
   );
 }
