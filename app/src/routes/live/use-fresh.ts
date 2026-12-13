@@ -1,21 +1,19 @@
 import { createContext, use } from "react";
 
-/** What the page had looked at when it opened, and the log it's on now. */
+/** What the rows need to tell what's new since you last looked. */
 export interface Seen {
-  /** The log being written now. */
-  now: string | null;
-  /** The log and next id as the page opened. */
-  last: { log: string | null; id: number };
+  /** Whether the log being written differs from the one looked at: then
+   * every row is new. */
+  other: boolean;
+  /** The next id as the page opened: rows from it on are new. */
+  from: number;
 }
 
 /** Where the page's {@link Seen} comes from, for the rows to read. */
-export const SeenContext = createContext<Seen>({
-  now: null,
-  last: { log: null, id: 0 },
-});
+export const SeenContext = createContext<Seen>({ other: false, from: 0 });
 
 /** Whether row `id` is new since you last looked. */
 export function useFresh(id: number) {
-  const { now, last } = use(SeenContext);
-  return now !== last.log || id >= last.id;
+  const { other, from } = use(SeenContext);
+  return other || id >= from;
 }

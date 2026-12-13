@@ -16,7 +16,8 @@ interface FreshScopeProps {
 
 /** Hands the rows what was looked at before the page opened. Everything up
  * to now counts as looked at while the page is open. Subscribes to the
- * log being written. */
+ * log being written, but hands on only whether it differs from the one
+ * looked at, so a new log after another new one leaves the rows alone. */
 export function FreshScope({ children }: FreshScopeProps) {
   const now = useLive((s) => s.session?.log ?? null);
   const [last] = useState(() => useUi.getPath("live.seen"));
@@ -24,6 +25,7 @@ export function FreshScope({ children }: FreshScopeProps) {
     look();
     return useLive.subscribePath("next", look);
   }, []);
-  const seen = useMemo(() => ({ now, last }), [now, last]);
+  const other = now !== last.log;
+  const seen = useMemo(() => ({ other, from: last.id }), [other, last.id]);
   return <SeenContext value={seen}>{children}</SeenContext>;
 }

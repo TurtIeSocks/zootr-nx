@@ -39,8 +39,20 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-/** How often the log's frame drew. */
-const drawn = vi.hoisted(() => ({ tail: 0 }));
+/** How often the log's frame and its rows drew. */
+const drawn = vi.hoisted(() => ({ tail: 0, row: 0 }));
+vi.mock("@/components/log-view/use-selection", async (original) => {
+  const real =
+    await original<typeof import("@/components/log-view/use-selection")>();
+  return {
+    ...real,
+    useLine: (id: number) => {
+      drawn.row++;
+      return real.useLine(id);
+    },
+  };
+});
+
 vi.mock("@/components/log-view/tail", async (original) => {
   const real = await original<typeof import("@/components/log-view/tail")>();
   return {
@@ -87,4 +99,30 @@ test("a resize does not draw the log's frame again", async () => {
   size.mockRestore();
   vi.unstubAllGlobals();
   expect(drawn.tail - before).toBe(0);
+});
+
+test("a second session's log draws no row", async () => {
+  backend.next = 0;
+  await act(init);
+  render(<Live />);
+  send({ type: "Started", session });
+  send({ type: "Status", status: { state: "Recording", session } });
+  for (const hash of [1, 2, 3])
+    send({
+      type: "Row",
+      at: 75,
+      save: false,
+      change: {
+        hash,
+        name: `Fake.Value${hash}`,
+        label: null,
+        kind: "Int",
+        change: "1 -> 2",
+      },
+    });
+  expect(drawn.row).toBeGreaterThan(0);
+  act(() => useLive.setPath("session.log", "/m.log"));
+  const before = drawn.row;
+  act(() => useLive.setPath("session.log", "/n.log"));
+  expect(drawn.row - before).toBe(0);
 });
