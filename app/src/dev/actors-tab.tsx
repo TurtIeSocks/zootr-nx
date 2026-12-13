@@ -177,7 +177,7 @@ function LiveFollowSwitch() {
  * picked order at the last read. Or why there are none to show. */
 function LiveList() {
   const live = useLiveRows();
-  const label = useActorMapLabel();
+  const label = useActorMapLabel("Live actors");
   const sort = useUi((s) => s.dev.sort.nearby);
   const rows = useMemo(
     () =>

@@ -109,7 +109,7 @@ interface Dev {
     log: Entry[];
     /** What the running request does, while one runs. */
     running: { kind: Kind; what: string } | null;
-    /** */
+    /** Whether the last results are shown. */
     open: boolean;
   };
   /** The map and spot of the last teleport that worked. */

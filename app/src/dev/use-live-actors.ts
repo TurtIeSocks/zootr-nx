@@ -244,7 +244,8 @@ export function useHiddenChips(): HiddenChip[] {
   }, [hidden, read]);
 }
 
-export function useActorMapLabel() {
+/** A list's name: what it holds, and the map Link is on. */
+export function useActorMapLabel(what: "Actors" | "Live actors") {
   const map = useDev((s) => s.game.state?.map);
-  return map ? `Live actors in ${map}` : "Loading...";
+  return map ? `${what} in ${map}` : "Loading...";
 }

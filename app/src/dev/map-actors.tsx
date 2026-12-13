@@ -79,7 +79,7 @@ export function MapGate({ children }: PropsWithChildren) {
  * (`list="warp"`) also picks that spot. */
 export function MapActors({ list }: { list: "warp" | "all" }) {
   const [query, setQuery] = useUi.usePath("dev.teleport.actors");
-  const placeholder = useActorMapLabel();
+  const placeholder = useActorMapLabel("Actors");
 
   return (
     <>
@@ -122,7 +122,7 @@ function ActorLists({ list }: { list: "warp" | "all" }) {
   const sort = useUi((s) => s.dev.sort[list]);
   const link = useLinkPos(sort === "near");
   const stars = useStars("actors");
-  const label = useActorMapLabel();
+  const label = useActorMapLabel("Actors");
 
   const note = (text: string) => <ListNote>{text}</ListNote>;
   const rows = useMemo(
