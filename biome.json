@@ -11,7 +11,8 @@
       "app/**",
       "!app/src-tauri",
       "!app/dist",
-      "!app/src/bindings.ts"
+      "!app/src/bindings.ts",
+      "!app/lint/fixtures"
     ]
   },
   "formatter": {
