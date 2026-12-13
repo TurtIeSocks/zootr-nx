@@ -1,67 +1,59 @@
 import { CornerDownRight, History, Star } from "lucide-react";
-import { type ReactNode, useMemo } from "react";
+import type { ReactNode } from "react";
 import { SearchInput } from "@/components/search-input";
-import { area, areas, type Spot, spots } from "@/dev/areas";
-import { RECENT_PLACES, warpTo } from "@/dev/requests";
+import { area, type Spot } from "@/dev/areas";
+import { warpTo } from "@/dev/requests";
 import { GroupHead } from "@/dev/shared/cards";
 import { StarRow } from "@/dev/shared/stars";
 import { toggled } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
+import { usePlaces } from "@/dev/warp-tab/use-places";
 import { cn } from "@/lib/utils";
-import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
 /** Starred and recent places, then every arrival point for Link's age by
  * area, the area Link is in first, a click teleporting there. */
 export function Places() {
-  const places = useDev((s) => s.options.places);
-  const child = useDev((s) => s.game.state?.child);
-  const map = useDev((s) => s.game.state?.map);
-  const starred = useUi((s) => s.dev.starred);
-  const recent = useUi((s) => s.dev.recent.places);
-  const [query, setQuery] = useUi.usePath("dev.teleport.places");
-  const shown = useMemo(
-    () => areas(places, child, query, map),
-    [places, child, query, map],
-  );
-  const stars = useMemo(
-    () => spots(starred, child, query),
-    [starred, child, query],
-  );
-  // Starred places leave Recent, which still shows its five.
-  const lately = useMemo(
-    () =>
-      spots(
-        recent.filter((p) => !starred.includes(p)),
-        child,
-        query,
-      ).slice(0, RECENT_PLACES),
-    [recent, starred, child, query],
-  );
-
   return (
     <>
-      <SearchInput
-        label="Search places"
-        placeholder="Area or entrance"
-        value={query}
-        onChange={setQuery}
-      />
-      <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
-        {stars.length > 0 && (
-          <PlaceGroup title="Starred" spots={stars} kind="starred" />
-        )}
-        {lately.length > 0 && (
-          <PlaceGroup title="Recent" spots={lately} kind="recent" />
-        )}
-        {shown.map((a) => (
-          <PlaceGroup key={a.area} title={a.area} spots={a.spots} kind="area" />
-        ))}
-        {shown.length === 0 && (
-          <p className="px-3 py-2 text-ink-faint text-xs">No places match</p>
-        )}
-      </div>
+      <PlaceSearch />
+      <PlaceList />
     </>
+  );
+}
+
+/** The places search box. Subscribes to the search text it writes. */
+function PlaceSearch() {
+  const [query, setQuery] = useUi.usePath("dev.teleport.places");
+  return (
+    <SearchInput
+      label="Search places"
+      placeholder="Area or entrance"
+      value={query}
+      onChange={setQuery}
+    />
+  );
+}
+
+/** The scrolling list of starred, recent and area groups. Subscribes,
+ * through `usePlaces`, to what it lists. */
+function PlaceList() {
+  const { stars, lately, shown } = usePlaces();
+  return (
+    <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
+      {stars.length > 0 && (
+        <PlaceGroup title="Starred" spots={stars} kind="starred" />
+      )}
+      {lately.length > 0 && (
+        <PlaceGroup title="Recent" spots={lately} kind="recent" />
+      )}
+      {shown.map((a) => (
+        <PlaceGroup key={a.area} title={a.area} spots={a.spots} kind="area" />
+      ))}
+      {shown.length === 0 && (
+        <p className="px-3 py-2 text-ink-faint text-xs">No places match</p>
+      )}
+    </div>
   );
 }
 
