@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 /** The mark with `data-pin` `hash` within `box`, for a card to sit beside,
  * or null with none. It looks again whenever marks come or go under `box`
@@ -13,17 +14,20 @@ export function useAnchor(
   const shown = useRef<Element | null>(null);
   useLayoutEffect(() => {
     const root = box.current;
-    const find = () => {
+    const find = (sync: boolean) => {
       const next = hash
         ? (root?.querySelector(`[data-pin="${hash}"]`) ?? null)
         : null;
       if (next === shown.current) return;
       shown.current = next;
-      setAnchor(next);
+      // The observer reports from a microtask, outside React's render:
+      // the card moves before paint, not a frame on a mark that's gone.
+      if (sync) flushSync(() => setAnchor(next));
+      else setAnchor(next);
     };
-    find();
+    find(false);
     if (!root || !hash) return;
-    const watch = new MutationObserver(find);
+    const watch = new MutationObserver(() => find(true));
     watch.observe(root, {
       childList: true,
       subtree: true,

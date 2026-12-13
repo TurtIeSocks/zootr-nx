@@ -98,3 +98,20 @@ test("it draws nothing more when what changed isn't its mark, or only a mark's o
   expect(view.result.current).toBe(found);
   expect(draws()).toBe(before);
 });
+
+test("it has the new mark by the time the observer's microtask has run, before anything else gets a turn", async () => {
+  const { box, fill } = boxOf("a", "b");
+  const { view } = anchored(box, "b");
+  const first = view.result.current;
+  // Outside act, as the page is: the update must not wait for a later task.
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    fill("a", "b");
+    await Promise.resolve();
+  } finally {
+    env.IS_REACT_ACT_ENVIRONMENT = true;
+  }
+  expect(view.result.current).not.toBe(first);
+  expect(view.result.current).toBe(box.current.querySelector('[data-pin="b"]'));
+});
