@@ -62,3 +62,29 @@ test("a new session log does not draw the log's frame again", async () => {
   act(() => useLive.setPath("session.log", "/m.log"));
   expect(drawn.tail - before).toBe(0);
 });
+
+test("a resize does not draw the log's frame again", async () => {
+  let measure: (() => void) | undefined;
+  let width = 0;
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(cb: () => void) {
+        measure = cb;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const size = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockImplementation(() => width);
+  await act(init);
+  render(<Live />);
+  const before = drawn.tail;
+  width = 640;
+  act(() => measure?.());
+  size.mockRestore();
+  vi.unstubAllGlobals();
+  expect(drawn.tail - before).toBe(0);
+});

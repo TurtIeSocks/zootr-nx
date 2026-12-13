@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { Tail } from "@/components/log-view/tail";
 import { isRow } from "@/lib/live/rows";
 import { FreshScope } from "@/routes/live/fresh-scope";
@@ -14,7 +14,6 @@ import { useLive } from "@/stores/live";
 export function Log() {
   const shown = useShown();
   const box = useRef<HTMLDivElement>(null);
-  const room = useRoom(box);
   return (
     <Tail
       shown={shown}
@@ -22,7 +21,7 @@ export function Log() {
       box={box}
       empty={<Empty />}
     >
-      <Room.Provider value={room}>
+      <RoomScope box={box}>
         <FreshScope>
           <ColumnsBox>
             <LiveHeader />
@@ -36,9 +35,21 @@ export function Log() {
             )}
           </ColumnsBox>
         </FreshScope>
-      </Room.Provider>
+      </RoomScope>
     </Tail>
   );
+}
+
+/** Props for {@link RoomScope}. */
+interface RoomScopeProps {
+  box: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}
+
+/** Gives the rows inside the width of `box`. Holds the width as local
+ * state, so a resize redraws this and what reads it, not the log. */
+function RoomScope({ box, children }: RoomScopeProps) {
+  return <Room.Provider value={useRoom(box)}>{children}</Room.Provider>;
 }
 
 /** What the log says with nothing in it. */
