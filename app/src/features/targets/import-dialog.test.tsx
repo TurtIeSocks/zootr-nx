@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Target } from "@/bindings";
-import { ImportDialog } from "@/features/targets/import-target-dialog";
+import { ImportDialog } from "@/features/targets/import-dialog";
 import { beyondForm } from "@/features/targets/targets-draft";
 
 const importTarget = vi.fn(

@@ -31,7 +31,6 @@ export function SavedPath({
   ...input
 }: SavedPathProps) {
   const [path, setPath] = useState(saved ?? "");
-  const request = useRequestState();
   return (
     <div className="flex flex-col gap-1.5">
       <Field
@@ -42,16 +41,32 @@ export function SavedPath({
       >
         <div className="flex gap-2">
           <PathInput {...input} id={field.id} value={path} onChange={setPath} />
-          <Button
-            onClick={() => request.run(() => save(path.trim() || null))}
-            disabled={request.busy || path === (saved ?? "")}
-          >
-            {request.busy && <Loader2 className="animate-spin" />}
-            {request.busy ? saving : "Save"}
-          </Button>
+          <SaveButton path={path} saved={saved} save={save} saving={saving} />
         </div>
       </Field>
       {status}
     </div>
+  );
+}
+
+/** Props for {@link SaveButton}. */
+interface SaveButtonProps
+  extends Pick<SavedPathProps, "saved" | "save" | "saving"> {
+  /** The path typed now. */
+  path: string;
+}
+
+/** Saves the path typed, off while it's the saved one or a save runs. It
+ * keeps the request itself. */
+function SaveButton({ path, saved, save, saving }: SaveButtonProps) {
+  const request = useRequestState();
+  return (
+    <Button
+      onClick={() => request.run(() => save(path.trim() || null))}
+      disabled={request.busy || path === (saved ?? "")}
+    >
+      {request.busy && <Loader2 className="animate-spin" />}
+      {request.busy ? saving : "Save"}
+    </Button>
   );
 }

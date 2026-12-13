@@ -1,6 +1,7 @@
 export { BuildNote } from "./build-note";
 export { GameDump } from "./game-dump";
-export { ImportDialog } from "./import-target-dialog";
+export { ImportDialog } from "./import-dialog";
+export { TargetField } from "./target-field";
 export { TargetFindings } from "./target-findings";
 export { useTargetsEdited } from "./targets-cards";
 export {
@@ -14,4 +15,4 @@ export {
   toDraft,
   toTarget,
 } from "./targets-draft";
-export { TargetField, TargetsPane } from "./targets-pane";
+export { TargetsPane } from "./targets-pane";
