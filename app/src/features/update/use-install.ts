@@ -22,12 +22,16 @@ export function useOffer(version: string) {
       });
     }
     return () => {
-      if (--watchers > 0) return;
-      useUpdate.setState({
-        offered: null,
-        installable: null,
-        progress: null,
-        error: null,
+      watchers--;
+      // A place that mounts again at once (strict mode) keeps the lookup.
+      queueMicrotask(() => {
+        if (watchers > 0) return;
+        useUpdate.setState({
+          offered: null,
+          installable: null,
+          progress: null,
+          error: null,
+        });
       });
     };
   }, [version]);
@@ -38,12 +42,11 @@ export function useOffer(version: string) {
 export async function startInstall() {
   const { installable: update, progress } = useUpdate.getState();
   if (!update || progress) return;
-  const here = () => useUpdate.getState().installable === update;
   useUpdate.setPath("progress", { done: 0, total: null });
   try {
-    await install(update, (p) => here() && useUpdate.setPath("progress", p));
+    await install(update, (p) => useUpdate.setPath("progress", p));
   } catch (e) {
-    if (here()) useUpdate.setPath("progress", null);
+    useUpdate.setPath("progress", null);
     throw e;
   }
 }

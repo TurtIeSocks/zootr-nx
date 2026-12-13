@@ -7,6 +7,7 @@ import {
   renderHook,
   screen,
 } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { install, installable, type Progress } from "@/features/update/install";
 import { ReleaseCard } from "@/features/update/release-card";
@@ -143,4 +144,25 @@ test("a progress tick redraws the status line and not the card's frame", async (
     "60",
   );
   expect(drawn.card).toBe(before);
+});
+
+test("strict mode asks the updater once, and a failed install frees the button", async () => {
+  let fail: (e: string) => void = () => {};
+  vi.mocked(install).mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+  );
+  render(
+    <StrictMode>
+      <UpdateAlert />
+    </StrictMode>,
+  );
+  await act(async () => {});
+  expect(installable).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+  expect(screen.getByRole("button", { name: "Installing…" })).toBeTruthy();
+  await act(async () => fail("signature mismatch"));
+  expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy();
 });
