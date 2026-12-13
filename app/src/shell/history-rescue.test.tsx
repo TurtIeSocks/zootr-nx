@@ -28,7 +28,7 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-vi.mock("@/update/install", () => ({
+vi.mock("@/features/update/install", () => ({
   installable: async () => null,
   install: async () => {},
 }));

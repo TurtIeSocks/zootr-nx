@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands } from "@/bindings";
-import type { Edit } from "@/checks/rows";
 import { call } from "@/lib/api";
+import type { Edit } from "@/lib/checks/rows";
 import { DUMP_GONE, NEED_DUMP, NEED_TARGET } from "@/lib/config";
-import type { Section, Tab } from "@/shell/nav";
+import type { Section, Tab } from "@/lib/nav";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
 

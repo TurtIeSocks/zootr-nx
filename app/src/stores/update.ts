@@ -1,15 +1,10 @@
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands } from "@/bindings";
+import { fetchLatest, newer, RELEASES_REPO, type Release } from "@/lib/release";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { once } from "@/stores/once";
 import { useUi } from "@/stores/ui";
-import {
-  fetchLatest,
-  newer,
-  RELEASES_REPO,
-  type Release,
-} from "@/update/release";
 
 /** The update notice's state. Not saved: each launch checks again. */
 interface Update {

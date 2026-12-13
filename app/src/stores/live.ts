@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands, events, type Numbered } from "@/bindings";
 import { call, message } from "@/lib/api";
-import { type Action, IDLE, type Live, reduce } from "@/live/rows";
+import { type Action, IDLE, type Live, reduce } from "@/lib/live/rows";
 import { relabel } from "@/stores/checks";
 import { once } from "@/stores/once";
 

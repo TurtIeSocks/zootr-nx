@@ -1,10 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import type { RunRow } from "@/bindings";
 import { RunMark } from "@/components/run-mark";
+import { Ping } from "@/components/status-pill";
+import { useRunProgress } from "@/features/runs";
 import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
 import { cn } from "@/lib/utils";
-import { useRunProgress } from "@/playthroughs/progress";
-import { Ping } from "@/shell/status-pill";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
 import { useRunRow } from "@/stores/runs";

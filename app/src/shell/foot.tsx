@@ -2,19 +2,18 @@ import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { ChevronUp, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Status } from "@/bindings";
+import { Ping } from "@/components/status-pill";
 import { TipButton } from "@/components/tip-button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { UpdateAlert, Version } from "@/features/update";
 import { cn } from "@/lib/utils";
-import { Ping } from "@/shell/status-pill";
 import { useDevTools } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { openDev, openSettings } from "@/stores/shell";
-import { UpdateAlert } from "@/update/update-alert";
-import { Version } from "@/update/version";
 
 /** What keeps the game from playing, one phrase each. */
 function problems({ game, targets }: Status): string[] {

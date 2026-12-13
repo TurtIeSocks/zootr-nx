@@ -1,7 +1,8 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { Row, SettingDef } from "@/bindings";
-import { GROUP_HELP, TOPICS } from "@/help/topics";
-import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
+import { APP_FIELDS, MOD_FIELDS } from "@/lib/app-fields";
+import { GROUP_HELP, TOPICS } from "@/lib/help-topics";
+import type { Mode } from "@/lib/nav";
 import {
   type ActionState,
   actions,
@@ -12,13 +13,12 @@ import {
   search,
   settings,
 } from "@/shell/find/sources";
-import type { Mode } from "@/shell/nav";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
 import { runRow, toggleDef } from "@/test/fixtures";
 
-vi.mock("@/shell/find/reveal", async (real) => ({
-  ...(await real<typeof import("@/shell/find/reveal")>()),
+vi.mock("@/lib/reveal", async (real) => ({
+  ...(await real<typeof import("@/lib/reveal")>()),
   reveal: vi.fn(),
 }));
 

@@ -7,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { type HelpTopic, TOPICS, type Topic } from "@/help/topics";
+import { type HelpTopic, TOPICS, type Topic } from "@/lib/help-topics";
 import { cn } from "@/lib/utils";
 import { go } from "@/stores/shell";
 

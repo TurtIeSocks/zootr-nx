@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { useArmed } from "@/play/use-armed";
+import { useArmed } from "@/lib/use-armed";
 
 /** Props for {@link ArmedButton}: a button's, but for the handlers
  * {@link useArmed} owns. */

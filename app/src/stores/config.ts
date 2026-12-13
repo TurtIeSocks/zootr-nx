@@ -3,7 +3,7 @@ import { dotPath } from "zustand-dot";
 import { type BuiltIn, commands, type SettingDef } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { type FullConfig, full } from "@/lib/config";
-import { ownPane } from "@/shell/nav";
+import { ownPane } from "@/lib/nav";
 import { once } from "@/stores/once";
 import { useRoute } from "@/stores/route";
 

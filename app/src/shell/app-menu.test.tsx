@@ -9,15 +9,18 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { install, installable } from "@/features/update/install";
 import { AppMenu } from "@/shell/app-menu";
 import { useReport } from "@/stores/report";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
-import { install, installable } from "@/update/install";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("@/update/install", () => ({ installable: vi.fn(), install: vi.fn() }));
+vi.mock("@/features/update/install", () => ({
+  installable: vi.fn(),
+  install: vi.fn(),
+}));
 
 const UPDATE = { version: "0.2.0" } as Update;
 const RELEASE = {

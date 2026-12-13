@@ -9,16 +9,13 @@ import {
   SunMoon,
 } from "lucide-react";
 import type { Row, RunRow, SettingDef } from "@/bindings";
-import { revealCheck } from "@/checks/reveal-check";
-import { areaOf, areas, type Filter, placeOf } from "@/checks/rows";
 import type { PaletteItem } from "@/components/palette/palette";
-import { GROUP_HELP, TOPICS, type Topic } from "@/help/topics";
+import { ADVANCED_FIELDS, FIELDS, shown } from "@/features/targets";
+import { APP_FIELDS, MOD_FIELDS } from "@/lib/app-fields";
+import { revealCheck } from "@/lib/checks/reveal-check";
+import { areaOf, areas, type Filter, placeOf } from "@/lib/checks/rows";
+import { GROUP_HELP, TOPICS, type Topic } from "@/lib/help-topics";
 import { hasAll, words } from "@/lib/matching";
-import { APP_FIELDS, MOD_FIELDS } from "@/settings/app-fields";
-import { untested } from "@/settings/setting";
-import { ADVANCED_FIELDS, FIELDS, shown } from "@/settings/targets-draft";
-import { reveal, revealSetting } from "@/shell/find/reveal";
-import { lists } from "@/shell/mode";
 import {
   type Block,
   groupIcon,
@@ -28,7 +25,10 @@ import {
   SIDEBAR,
   TAB_ICONS,
   tabLabel,
-} from "@/shell/nav";
+} from "@/lib/nav";
+import { reveal, revealSetting } from "@/lib/reveal";
+import { untested } from "@/lib/setting";
+import { lists } from "@/shell/mode";
 import { go, type Place } from "@/stores/shell";
 import { type Found, useUi } from "@/stores/ui";
 

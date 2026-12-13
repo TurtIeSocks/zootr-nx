@@ -9,8 +9,8 @@ import {
   type Section,
   type TrackerOptions,
 } from "@/bindings";
-import { TITLES } from "@/items/layout";
 import { call, keep, message, same } from "@/lib/api";
+import { TITLES } from "@/lib/items/layout";
 import { once } from "@/stores/once";
 import { onTracked, trackedRun } from "@/stores/tracked";
 

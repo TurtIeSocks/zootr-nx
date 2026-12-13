@@ -1,6 +1,6 @@
 import { useEffect } from "react";
+import type { Mode } from "@/lib/nav";
 import { landing, modeOf } from "@/shell/mode";
-import type { Mode } from "@/shell/nav";
 import { type Route, useRoute } from "@/stores/route";
 import { rowIn, useRuns } from "@/stores/runs";
 

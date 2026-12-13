@@ -1,8 +1,8 @@
 import type { PaletteView, Pick, Picked } from "@/bindings";
 import type { FullConfig } from "@/lib/config";
+import { modsTag, onMods } from "@/lib/mods";
 import { schemeUrl } from "@/lib/platform";
 import { type Change, without } from "@/lib/saved-sets";
-import { modsTag, onMods } from "@/settings/mods";
 import { draftNow } from "@/stores/draft";
 
 /** The picker's preset swatches: plain colors with names, not a mode. */

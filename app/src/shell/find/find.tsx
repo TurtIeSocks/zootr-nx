@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { Palette, type PaletteGroup } from "@/components/palette/palette";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
+import { generateTyped } from "@/features/generate";
 import { playBlocked } from "@/lib/config";
-import { toggleMapDev } from "@/map/dev-mode";
-import { generateTyped } from "@/play/generate";
+import { toggleMapDev } from "@/lib/map/dev-mode";
 import {
   actions,
   checks,

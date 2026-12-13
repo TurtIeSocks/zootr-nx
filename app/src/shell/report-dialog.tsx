@@ -1,10 +1,10 @@
 import { commands } from "@/bindings";
-import { zipText } from "@/checks/report";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { call } from "@/lib/api";
+import { zipText } from "@/lib/checks/report";
 import { RequestProvider } from "@/lib/request-provider";
 import { askSavePath, ZIP } from "@/lib/save-file";
 import {

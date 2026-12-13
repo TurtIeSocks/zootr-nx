@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
 import { full } from "@/lib/config";
 import { ScopeContext, scopeOf } from "@/lib/scope";
-import { PlayView } from "@/play/play-view";
+import { PlayView } from "@/routes/play/play-view";
 import { useConfig } from "@/stores/config";
 import { type FullDraft, fullDraft, useRunDrafts } from "@/stores/draft";
 import { ROUTE, useRoute } from "@/stores/route";

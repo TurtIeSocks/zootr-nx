@@ -11,7 +11,7 @@ export interface Node {
 }
 
 /** The app's folders a person can name (a window, a tab, a pane, a named
- * part), keyed by folder name under `src`. A folder's files are its
+ * part), keyed by folder name under `src/routes`. A folder's files are its
  * private pieces and aren't listed. A new folder goes here first:
  * `tree.test.ts` holds the folders and the lint zone to it. */
 export const TREE = {

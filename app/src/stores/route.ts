@@ -1,7 +1,7 @@
 import type { StoreApi } from "zustand";
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
-import type { Section, Tab } from "@/shell/nav";
+import type { Section, Tab } from "@/lib/nav";
 
 /** Where the app is: a page, and the run it is inside, if any. */
 export interface Route {

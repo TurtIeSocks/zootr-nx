@@ -5,8 +5,8 @@ import {
   type TrackView,
 } from "@/bindings";
 import { call } from "@/lib/api";
+import { onMods } from "@/lib/mods";
 import { currentScope, runOf, useScope } from "@/lib/scope";
-import { onMods } from "@/settings/mods";
 import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 
