@@ -21,8 +21,6 @@ interface SetupProps {
 export function Setup({ name }: SetupProps) {
   const goals = useGoals(name);
   const expect = useDev((s) => s.tests.setups[name]?.expect);
-  const before = useDev((s) => s.tests.holds[name]);
-  const can = useCanSend();
 
   return (
     <li className="p-3">
@@ -31,19 +29,12 @@ export function Setup({ name }: SetupProps) {
         <span className="min-w-0 flex-1 truncate font-medium text-[13.5px]">
           {name}
         </span>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!can}
-          onClick={() => void apply(name)}
-        >
-          Apply Now
-        </Button>
+        <ApplyNow name={name} />
       </div>
       {(goals.length > 0 || expect) && (
         <ul className="mt-2 flex flex-col gap-1 text-xs">
           {goals.map((g) => (
-            <GoalLine key={g.name} goal={g} held={!!before?.includes(g.name)} />
+            <GoalLine key={g.name} goal={g} setup={name} />
           ))}
           {expect && <li className="mt-0.5 text-ink-muted">{expect}</li>}
         </ul>
@@ -54,6 +45,22 @@ export function Setup({ name }: SetupProps) {
         </p>
       )}
     </li>
+  );
+}
+
+/** Applies the setup. Subscribes to whether it can send. */
+function ApplyNow({ name }: { name: string }) {
+  const can = useCanSend();
+
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      disabled={!can}
+      onClick={() => void apply(name)}
+    >
+      Apply Now
+    </Button>
   );
 }
 
@@ -88,11 +95,8 @@ function Tally({ goals }: { goals: Goal[] }) {
   );
 }
 
-/** A goal, its mark, what the game holds for it, and whether it held
- * before Apply. */
-function GoalLine({ goal, held }: { goal: Goal; held: boolean }) {
-  const early = goal.met && held;
-  const Mark = goal.error ? CircleAlert : goal.met ? Check : Circle;
+/** A goal: its mark, then what the game holds for it. */
+function GoalLine({ goal, setup }: { goal: Goal; setup: string }) {
   return (
     <li
       className={cn(
@@ -100,30 +104,51 @@ function GoalLine({ goal, held }: { goal: Goal; held: boolean }) {
         goal.error && "text-danger-ink",
       )}
     >
-      <Mark
-        aria-hidden
-        className={cn(
-          "mt-px size-3.5 shrink-0",
-          goal.error
-            ? "text-danger-ink"
-            : goal.met
-              ? early
-                ? "text-gold"
-                : "text-primary-ink"
-              : "text-ink-faint",
-        )}
-      />
-      <span className="min-w-0 break-all">
-        {goal.name}={goal.want}
-        {(goal.error ?? goal.now) !== null && !goal.met && (
-          <span className="text-ink-faint">
-            {" "}
-            ({goal.error ?? `now ${goal.now}`})
-          </span>
-        )}
-        {early && <span className="text-ink-faint"> (held before Apply)</span>}
-      </span>
+      <GoalMark goal={goal} setup={setup} />
+      <GoalText goal={goal} setup={setup} />
     </li>
+  );
+}
+
+/** A goal's mark, gold when it was met before Apply. Subscribes to whether
+ * the setup held the goal before. */
+function GoalMark({ goal, setup }: { goal: Goal; setup: string }) {
+  const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
+  const early = goal.met && held;
+  const Mark = goal.error ? CircleAlert : goal.met ? Check : Circle;
+  return (
+    <Mark
+      aria-hidden
+      className={cn(
+        "mt-px size-3.5 shrink-0",
+        goal.error
+          ? "text-danger-ink"
+          : goal.met
+            ? early
+              ? "text-gold"
+              : "text-primary-ink"
+            : "text-ink-faint",
+      )}
+    />
+  );
+}
+
+/** What the game holds for a goal, and whether it held before Apply.
+ * Subscribes to whether the setup held the goal before. */
+function GoalText({ goal, setup }: { goal: Goal; setup: string }) {
+  const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
+  const early = goal.met && held;
+  return (
+    <span className="min-w-0 break-all">
+      {goal.name}={goal.want}
+      {(goal.error ?? goal.now) !== null && !goal.met && (
+        <span className="text-ink-faint">
+          {" "}
+          ({goal.error ?? `now ${goal.now}`})
+        </span>
+      )}
+      {early && <span className="text-ink-faint"> (held before Apply)</span>}
+    </span>
   );
 }
 
