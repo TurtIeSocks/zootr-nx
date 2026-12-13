@@ -301,6 +301,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
     ),
+    (
+        crate::settings::HOOKSHOT_SELECT,
+        Never("Hookshot Select is for playtesting logic, not for play"),
+    ),
 ];
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.

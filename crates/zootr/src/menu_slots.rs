@@ -1,22 +1,26 @@
 //! The pause menu's shared slots, as the hook cycles them: the trade slot,
 //! the Items page's `ItemArray` entry whose `SpecialDeal` is Biggoron's
-//! sword challenge, and the mask slot, the Equipment page's
-//! `EquipmentArray` entry whose `SpecialDeal` is `Mask`
-//! (`UI/Pouch/PouchTable`). Each slot's items are in the table's own
-//! order, each with the ages that use it. See `docs/research/in-game-ui.md`.
+//! sword challenge, the mask slot, the Equipment page's `EquipmentArray`
+//! entry whose `SpecialDeal` is `Mask`, and, with Hookshot Select, the
+//! Hookshot slot, the `ItemArray` entry holding the Longshot and the
+//! Hookshot (`UI/Pouch/PouchTable`). Each slot's items are in the table's
+//! own order, each with the ages that use it. See
+//! `docs/research/in-game-ui.md`.
 //!
-//! The trade slot's row is split into one row per item, in place: the
-//! Quick Swap wheel lists one entry per row whose item Link holds and his
-//! age can use, so each trade item gets its own. The rows share the slot's
-//! pane, each with its own cell, which the hook keeps on the pick.
+//! A split slot's row is split into one row per item, in place: the Quick
+//! Swap wheel lists one entry per row whose item Link holds and his age
+//! can use, so each item gets its own. The rows share the slot's pane, each
+//! with its own cell, which the hook keeps on the pick.
+
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
 use zootr_hook::SlotSpec;
 use zootr_hook::ui::{Age, Page};
 
 use crate::game::POUCH_TABLE;
-use crate::known::{Name, actor, field, flag, item};
+use crate::known::{Name, actor, field, item};
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -26,11 +30,14 @@ const BOTH: u8 = CHILD | ADULT;
 /// their ages, and what the page draws each one by.
 pub struct MenuSlot {
     page: Page,
-    /// The page's list in the pouch table, and the slot's `SpecialDeal`.
+    /// The page's list in the pouch table, and the slot's `SpecialDeal`,
+    /// `None` for a row that has none.
     list: &'static Name,
-    deal: &'static Name,
-    /// The slot's cell in the page's list.
+    deal: Option<&'static Name>,
+    /// The slot's row in the game's list, before any split.
     cell: u8,
+    /// The setting that turns the slot on, `None` for every seed.
+    setting: Option<&'static str>,
     /// Whether the seed splits the slot's row into one row per item.
     split: bool,
     items: &'static [(&'static Name, u8)],
@@ -45,8 +52,9 @@ pub struct MenuSlot {
 const TRADE: MenuSlot = MenuSlot {
     page: Page::Items,
     list: field::ITEM_ARRAY,
-    deal: field::SWORD_BIG_GORON_CHALLENGE,
+    deal: Some(field::SWORD_BIG_GORON_CHALLENGE),
     cell: 22,
+    setting: None,
     split: true,
     items: &[
         (item::CLAIM_CHECK, ADULT),
@@ -72,8 +80,9 @@ const TRADE: MenuSlot = MenuSlot {
 const MASKS: MenuSlot = MenuSlot {
     page: Page::Equipment,
     list: field::EQUIPMENT_ARRAY,
-    deal: field::MASK,
+    deal: Some(field::MASK),
     cell: 12,
+    setting: None,
     split: false,
     items: &[
         (actor::ARMOR_CHILD_MASK_TRUTH, BOTH),
@@ -88,65 +97,158 @@ const MASKS: MenuSlot = MenuSlot {
     kind: |i| [16, 17, 18, 19, 15, 14, 13, 12][i],
 };
 
+/// The Hookshot slot, with Hookshot Select: the Longshot first, as the
+/// table lists them. The game's item kind list has the Hookshot 6 and the
+/// Longshot 7, and the cell setter takes a kind less one. The row has no
+/// `SpecialDeal`.
+const HOOKSHOT: MenuSlot = MenuSlot {
+    page: Page::Items,
+    list: field::ITEM_ARRAY,
+    deal: None,
+    cell: 7,
+    setting: Some(crate::settings::HOOKSHOT_SELECT),
+    split: true,
+    items: &[(item::LONGSHOT, ADULT), (item::HOOKSHOT, ADULT)],
+    kind: |i| 6 - i as u8,
+};
+
 /// Every shared slot, in the table's order.
-pub const ALL: [&MenuSlot; 2] = [&TRADE, &MASKS];
+pub const ALL: [&MenuSlot; 3] = [&TRADE, &MASKS, &HOOKSHOT];
 
 impl MenuSlot {
-    /// Each item as the table writes it: its name, ages and kind.
-    pub fn actors(&self) -> Vec<(&'static str, u8, u8)> {
-        (self.items.iter().enumerate())
-            .map(|(i, &(name, ages))| (name.get(), ages, (self.kind)(i)))
-            .collect()
+    /// The slot's name in errors: its `SpecialDeal`, else its first item.
+    fn name(&self) -> &'static str {
+        self.deal.unwrap_or(self.items[0].0).get()
     }
 
-    /// The slot for the table, borrowing `actors`.
-    pub fn spec<'a>(&self, actors: &'a [(&'a str, u8, u8)]) -> SlotSpec<'a> {
-        SlotSpec {
-            page: self.page,
-            age_flag: murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes()),
-            cell: self.cell,
-            last: self.last(),
-            actors,
-        }
+    /// Whether `row`, the slot's in the game's list, is this slot's: its
+    /// `SpecialDeal`, or none for a slot without one.
+    fn is_row(&self, row: &BymlMap) -> bool {
+        let deal = row.get(field::SPECIAL_DEAL.get());
+        deal == self.deal.map(|d| Byml::String(d.get().into())).as_ref()
     }
 
-    /// The slot's last cell: a split row's items follow its first.
-    fn last(&self) -> u8 {
+    /// How many rows splitting it adds.
+    fn added(&self) -> u8 {
         match self.split {
-            true => self.cell + (self.items.len() - 1) as u8,
-            false => self.cell,
+            true => (self.items.len() - 1) as u8,
+            false => 0,
         }
     }
 }
 
-/// Split each split slot's row in the pause menu's table into one row per
-/// item, in place and in the table's order, each a copy of the row with one
-/// actor. Every row is an object the game allocates on the table's heap, so
-/// its RESTBL entry grows with the row count: grown by bytes alone, the Mac
-/// build crashes loading it.
-pub fn write(builder: &mut ModBuilder) -> Result<()> {
+/// The shared slots a seed cycles: every seed's, and those whose setting is
+/// on. Each item's ages are the row's, opened to the child where a Both
+/// Ages toggle on opens it.
+pub struct Cycled {
+    slots: Vec<&'static MenuSlot>,
+    opened: Vec<&'static Name>,
+}
+
+impl Default for Cycled {
+    /// Every seed's slots, with no toggle on.
+    fn default() -> Self {
+        Self::of(&BTreeSet::new())
+    }
+}
+
+impl Cycled {
+    /// The slots and toggles in `on`, a seed's settings on.
+    pub fn of(on: &BTreeSet<String>) -> Self {
+        Self {
+            slots: (ALL.into_iter())
+                .filter(|s| s.setting.is_none_or(|id| on.contains(id)))
+                .collect(),
+            opened: crate::ageless::toggles::Enabled::of(on).rows(),
+        }
+    }
+
+    /// Every slot, as the fullest table writes them.
+    pub fn every() -> Self {
+        Self {
+            slots: ALL.to_vec(),
+            opened: Vec::new(),
+        }
+    }
+
+    /// Each slot's items as the table writes them: name, ages and kind.
+    pub fn actors(&self) -> Vec<Vec<(&'static str, u8, u8)>> {
+        (self.slots.iter())
+            .map(|slot| {
+                (slot.items.iter().enumerate())
+                    .map(|(i, &(name, ages))| (name.get(), self.ages(name, ages), (slot.kind)(i)))
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// `ages`, with the child's where a toggle on opens `name`'s row.
+    fn ages(&self, name: &Name, ages: u8) -> u8 {
+        match self.opened.contains(&name) {
+            true => ages | CHILD,
+            false => ages,
+        }
+    }
+
+    /// The slots for the table, each borrowing its [`Self::actors`].
+    pub fn specs<'a>(&self, actors: &'a [Vec<(&'a str, u8, u8)>]) -> Vec<SlotSpec<'a>> {
+        (self.slots.iter().zip(actors))
+            .map(|(slot, actors)| {
+                let cell = self.cell(slot);
+                SlotSpec {
+                    page: slot.page,
+                    cell,
+                    last: cell + slot.added(),
+                    actors,
+                }
+            })
+            .collect()
+    }
+
+    /// `slot`'s first cell: its row, after the rows the splits before it on
+    /// its page add.
+    fn cell(&self, slot: &MenuSlot) -> u8 {
+        let before = (self.slots.iter())
+            .filter(|s| s.list == slot.list && s.cell < slot.cell)
+            .map(|s| s.added())
+            .sum::<u8>();
+        slot.cell + before
+    }
+
+    /// The split slots, the last row first, so a split leaves the rows
+    /// before it where the game has them.
+    fn splits(&self) -> Vec<&'static MenuSlot> {
+        let mut split: Vec<_> = self.slots.iter().copied().filter(|s| s.split).collect();
+        split.sort_by_key(|s| std::cmp::Reverse((s.list.get(), s.cell)));
+        split
+    }
+}
+
+/// Split each of `cycled`'s split slots' rows in the pause menu's table
+/// into one row per item, in place and in the table's order, each a copy
+/// of the row with one actor. Every row is an object the game allocates on
+/// the table's heap, so its RESTBL entry grows with the row count: grown
+/// by bytes alone, the Mac build crashes loading it.
+pub fn write(builder: &mut ModBuilder, cycled: &Cycled) -> Result<()> {
     let mut doc = BymlDoc::parse(&builder.read(POUCH_TABLE)?)?;
     let before = rows(&doc.root);
-    for slot in ALL.iter().filter(|s| s.split) {
+    for slot in cycled.splits() {
         let list = (doc.root.as_mut_map()?.get_mut(slot.list.get()))
             .with_context(|| format!("the pause menu lacks {}", slot.list))?
             .as_mut_array()?;
         let at = usize::from(slot.cell);
         let row = list.get(at).context("the slot's row")?.as_map()?.clone();
-        ensure!(
-            row.get(field::SPECIAL_DEAL.get()) == Some(&Byml::String(slot.deal.get().into())),
-            "row {at} isn't the {} slot",
-            slot.deal
-        );
+        ensure!(slot.is_row(&row), "row {at} isn't the {} slot", slot.name());
         let actors = row
             .get(field::ACTOR.get())
             .context("the slot's actors")?
             .as_array()?
             .to_vec();
+        let names = (actors.iter()).map(|a| a.as_map().ok().and_then(crate::ageless::name));
         ensure!(
-            actors.len() == slot.items.len(),
+            names.eq(slot.items.iter().map(|(n, _)| Some(n.get()))),
             "the {} slot changed",
-            slot.deal
+            slot.name()
         );
         let split = actors.into_iter().map(|actor| {
             let mut one = row.clone();
@@ -171,9 +273,23 @@ pub(crate) fn rows(root: &Byml) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Byml, BymlDoc};
+    use ounce_formats::{Byml, BymlDoc, murmur3};
 
     use super::*;
+    use crate::known::flag;
+
+    fn get(m: &Byml, key: &Name) -> Option<Byml> {
+        m.as_map().unwrap().get(&**key).cloned()
+    }
+
+    /// The rows of `slot`'s page in `doc`.
+    fn list(doc: &BymlDoc, slot: &MenuSlot) -> Vec<Byml> {
+        get(&doc.root, slot.list)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .to_vec()
+    }
 
     #[test]
     fn the_items_and_ages_are_the_game_s_in_its_order() {
@@ -181,15 +297,27 @@ mod tests {
             return;
         };
         let doc = BymlDoc::parse(&romfs.read(crate::game::POUCH_TABLE).unwrap()).unwrap();
-        let get = |m: &'_ Byml, key: &Name| m.as_map().unwrap().get(&**key).cloned();
         for slot in ALL {
-            let entries = get(&doc.root, slot.list).unwrap();
-            let entries = entries.as_array().unwrap();
-            let deal = |s: &&Byml| {
-                get(s, field::SPECIAL_DEAL) == Some(Byml::String(slot.deal.get().into()))
+            let entries = list(&doc, slot);
+            let names = |row: &Byml| -> Vec<String> {
+                let actors = get(row, field::ACTOR).unwrap();
+                (actors.as_array().unwrap().iter())
+                    .map(|a| {
+                        get(a, field::ACTOR_SHORT)
+                            .unwrap()
+                            .as_string()
+                            .unwrap()
+                            .to_string()
+                    })
+                    .collect()
             };
-            let cell = entries.iter().position(|s| deal(&s)).unwrap();
-            assert_eq!(cell, usize::from(slot.cell), "{}", slot.deal.get());
+            let ours = |s: &MenuSlot| -> Vec<String> {
+                s.items.iter().map(|(n, _)| n.get().to_owned()).collect()
+            };
+            let cell = (entries.iter())
+                .position(|row| slot.is_row(row.as_map().unwrap()) && names(row) == ours(slot))
+                .unwrap_or_else(|| panic!("no {} row", slot.name()));
+            assert_eq!(cell, usize::from(slot.cell), "{}", slot.name());
             let usable = |a: &Byml, f: &Name| get(a, f) == Some(Byml::Bool(true));
             let game: Vec<_> = get(&entries[cell], field::ACTOR)
                 .unwrap()
@@ -197,73 +325,134 @@ mod tests {
                 .unwrap()
                 .iter()
                 .map(|a| {
-                    let name = get(a, field::ACTOR_SHORT).unwrap();
-                    let ages = [
+                    [
                         (field::IS_USABLE_CHILD, CHILD),
                         (field::IS_USABLE_ADULT, ADULT),
                     ]
                     .into_iter()
                     .filter(|&(f, _)| usable(a, f))
-                    .fold(0, |ages, (_, age)| ages | age);
-                    (name.as_string().unwrap().to_string(), ages)
+                    .fold(0, |ages, (_, age)| ages | age)
                 })
                 .collect();
-            let ours: Vec<_> = (slot.actors().iter())
-                .map(|&(n, a, _)| (n.to_string(), a))
-                .collect();
-            assert_eq!(game, ours);
+            let ages: Vec<_> = slot.items.iter().map(|&(_, a)| a).collect();
+            assert_eq!(game, ages, "{}", slot.name());
+        }
+    }
+
+    /// The table `cycled` writes, beside the game's.
+    fn split(cycled: &Cycled) -> Option<(BymlDoc, BymlDoc)> {
+        let romfs = crate::game::dev_dump()?;
+        let dir = scratch::dir("zootr-menu-slots");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let vanilla = BymlDoc::parse(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
+        write(&mut builder, cycled).unwrap();
+        let split = BymlDoc::parse(&builder.read(POUCH_TABLE).unwrap()).unwrap();
+        std::fs::remove_dir_all(dir).ok();
+        Some((vanilla, split))
+    }
+
+    /// Each of `rows` holds one of `old`'s actors, in order, and is `old`
+    /// otherwise.
+    fn one_actor_each(rows: &[Byml], old: &Byml) {
+        let actors = get(old, field::ACTOR).unwrap();
+        let actors = actors.as_array().unwrap();
+        assert_eq!(rows.len(), actors.len());
+        for (i, row) in rows.iter().enumerate() {
+            let one = get(row, field::ACTOR).unwrap();
+            assert_eq!(one.as_array().unwrap(), &actors[i..=i]);
+            let (mut a, mut b) = (row.as_map().unwrap().clone(), old.as_map().unwrap().clone());
+            a.remove(field::ACTOR.get());
+            b.remove(field::ACTOR.get());
+            assert_eq!(a, b, "row {i} keeps the slot's pane and deal");
         }
     }
 
     #[test]
     fn the_trade_row_splits_into_one_row_per_item_in_place() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some((vanilla, split)) = split(&Cycled::default()) else {
             return;
         };
-        let dir = scratch::dir("zootr-menu-slots");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let vanilla = BymlDoc::parse(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
-        write(&mut builder).unwrap();
-        let split = BymlDoc::parse(&builder.read(POUCH_TABLE).unwrap()).unwrap();
-        let get = |m: &'_ Byml, key: &Name| m.as_map().unwrap().get(&**key).cloned();
-        let list = |d: &BymlDoc| {
-            get(&d.root, TRADE.list)
-                .unwrap()
-                .as_array()
-                .unwrap()
-                .to_vec()
-        };
-        let (old, new) = (list(&vanilla), list(&split));
+        let (old, new) = (list(&vanilla, &TRADE), list(&split, &TRADE));
         let n = TRADE.items.len();
         assert_eq!(new.len(), old.len() + n - 1);
         assert_eq!(new[..22], old[..22]);
         assert_eq!(new[22 + n..], old[23..]);
-        let actors = get(&old[22], field::ACTOR).unwrap();
-        for (i, row) in new[22..22 + n].iter().enumerate() {
-            let one = get(row, field::ACTOR).unwrap();
-            assert_eq!(one.as_array().unwrap(), &actors.as_array().unwrap()[i..=i]);
-            let (mut a, mut b) = (
-                row.as_map().unwrap().clone(),
-                old[22].as_map().unwrap().clone(),
-            );
-            a.remove(field::ACTOR.get());
-            b.remove(field::ACTOR.get());
-            assert_eq!(a, b, "row {i} keeps the slot's pane and deal");
-        }
-        assert_eq!(TRADE.last(), 22 + n as u8 - 1);
-        assert_eq!(MASKS.last(), MASKS.cell);
-        std::fs::remove_dir_all(dir).ok();
+        one_actor_each(&new[22..22 + n], &old[22]);
+    }
+
+    #[test]
+    fn hookshot_select_splits_its_row_too_and_the_trade_rows_follow() {
+        let Some((vanilla, split)) = split(&Cycled::every()) else {
+            return;
+        };
+        let (old, new) = (list(&vanilla, &TRADE), list(&split, &TRADE));
+        let n = TRADE.items.len();
+        assert_eq!(new.len(), old.len() + n);
+        assert_eq!(new[..7], old[..7]);
+        one_actor_each(&new[7..9], &old[7]);
+        assert_eq!(new[9..23], old[8..22]);
+        one_actor_each(&new[23..23 + n], &old[22]);
+        assert_eq!(new[23 + n..], old[23..]);
+    }
+
+    /// Each slot's first and last cell, as `cycled`'s table writes them.
+    fn cells(cycled: &Cycled) -> Vec<(u8, u8)> {
+        let actors = cycled.actors();
+        (cycled.specs(&actors).iter())
+            .map(|s| (s.cell, s.last))
+            .collect()
+    }
+
+    #[test]
+    fn a_split_moves_the_cells_after_it_on_its_page() {
+        assert_eq!(cells(&Cycled::default()), [(22, 35), (12, 12)]);
+        assert_eq!(cells(&Cycled::every()), [(23, 36), (12, 12), (7, 8)]);
+    }
+
+    #[test]
+    fn the_hookshot_slot_is_hookshot_select_s() {
+        let on = |ids: &[&str]| Cycled::of(&ids.iter().map(|s| s.to_string()).collect());
+        assert_eq!(on(&[]).slots.len(), 2);
+        assert_eq!(on(&[crate::settings::HOOKSHOT_SELECT]).slots.len(), 3);
+    }
+
+    #[test]
+    fn a_both_ages_toggle_opens_its_item_in_the_slot_to_the_child() {
+        let on = |ids: &[&str]| {
+            let mut ids: BTreeSet<String> = ids.iter().map(|s| s.to_string()).collect();
+            ids.insert(crate::settings::HOOKSHOT_SELECT.into());
+            Cycled::of(&ids).actors()[2]
+                .iter()
+                .map(|a| a.1)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(on(&[]), [ADULT, ADULT]);
+        assert_eq!(on(&["both-ages-hookshot"]), [ADULT, BOTH]);
+        assert_eq!(on(&["both-ages-longshot"]), [BOTH, ADULT]);
+    }
+
+    #[test]
+    fn the_hook_reads_the_ages_against_the_childhood_flag() {
+        needs_names!();
+        let childhood = murmur3(flag::SEQUENCE_IS_CHILDHOOD.as_bytes());
+        assert_eq!(zootr_hook::CHILDHOOD, childhood, "{childhood:#x}");
     }
 
     #[test]
     fn trade_kinds_run_from_the_claim_check_down_to_the_weird_egg() {
-        let kinds: Vec<_> = TRADE.actors().iter().map(|a| a.2).collect();
+        let kinds: Vec<_> = Cycled::default().actors()[0].iter().map(|a| a.2).collect();
         assert_eq!((kinds[0], kinds[13]), (44, 31));
     }
 
     #[test]
+    fn the_longshot_and_hookshot_kinds_are_the_game_s_less_one() {
+        let kinds: Vec<_> = Cycled::every().actors()[2].iter().map(|a| a.2).collect();
+        assert_eq!(kinds, [6, 5]);
+    }
+
+    #[test]
     fn each_mask_has_its_own_icon_frame() {
-        let mut frames: Vec<_> = MASKS.actors().iter().map(|a| a.2).collect();
+        let mut frames: Vec<_> = Cycled::default().actors()[1].iter().map(|a| a.2).collect();
         frames.sort();
         assert_eq!(frames, (12..20).collect::<Vec<_>>());
     }

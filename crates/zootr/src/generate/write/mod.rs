@@ -413,7 +413,8 @@ pub fn write_mod(
         crate::fishing::write_fast(&mut builder)?;
     }
     crate::time_savers::write(romfs, &mut builder, &new_game.on)?;
-    crate::menu_slots::write(&mut builder)?;
+    let cycled = crate::menu_slots::Cycled::of(&new_game.on);
+    crate::menu_slots::write(&mut builder, &cycled)?;
     crate::znx_menu::write(&mut builder)?;
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After the seed's own files, which win over every mod, and before the
@@ -442,6 +443,7 @@ pub fn write_mod(
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(&new_game.entrances.spawns),
         dream: &crate::dream::table(&dealt),
+        cycled,
         no_randomizer_tab: new_game.no_randomizer_tab,
     };
     patch::install(mod_dir, release, &table)?;

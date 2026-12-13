@@ -637,6 +637,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview",
         ),
         toggle(
+            HOOKSHOT_SELECT,
+            place::COMFORT,
+            "Hookshot Select",
+            "Holding both the Hookshot and the Longshot, Link picks which one to fire: A on its pause menu slot, then left or right, or its own entry in Quick Swap. For testing what the Hookshot alone reaches",
+        ),
+        toggle(
             FAST_FISHING,
             place::TIME_SAVERS,
             "Fast Fishing",

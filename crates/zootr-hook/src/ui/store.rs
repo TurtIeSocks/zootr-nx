@@ -172,7 +172,7 @@ mod tests {
     use crate::ui::slots::tests::FAKE;
 
     /// The table's slots: only the first.
-    const ONE: [Option<MultiSlot>; MAX_SLOTS] = [Some(FAKE), None];
+    const ONE: [Option<MultiSlot>; MAX_SLOTS] = [Some(FAKE), None, None];
 
     impl Store {
         /// A read with the one-tap songs off: what's kept from the game.
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn a_pick_both_ages_use_holds_for_both() {
         const BOTH: MultiSlot = MultiSlot { ages: &[3, 3] };
-        let both = [Some(BOTH), None];
+        let both = [Some(BOTH), None, None];
         let mut store = fresh(&[0, 1]);
         for press in [
             Buttons::A,
@@ -277,7 +277,7 @@ mod tests {
         let mut store = fresh(&[1, 2]);
         store.slots[1] = store.slots[0];
         store.slots[0].seen.on_slot = false;
-        let both = [Some(FAKE), Some(FAKE)];
+        let both = [Some(FAKE), Some(FAKE), None];
         assert_eq!(store.cycle(Buttons::A, &both), Buttons::A);
         store.cycle(Buttons::NONE, &both);
         assert!(!store.slots[0].cycling());
@@ -291,7 +291,7 @@ mod tests {
     fn a_tap_keeps_zl_from_the_game_until_it_s_let_go_after_the_song() {
         use songs::{Book, GAP_MS, HOLD_MS, SETTLE_MS, Seen, Song};
         let mut store = fresh(&[]);
-        let none = [None, None];
+        let none = [None; MAX_SLOTS];
         store.book = Seen {
             book: Book::Open(Song::ZeldasLullaby.notes()),
             ms: 0,
@@ -335,7 +335,7 @@ mod tests {
     fn a_book_last_seen_long_ago_reads_shut() {
         use songs::{Book, FRESH_MS, Seen, Song};
         let mut store = fresh(&[]);
-        let none = [None, None];
+        let none = [None; MAX_SLOTS];
         // The ocarina was put away with the book open.
         store.book = Seen {
             book: Book::Open(Song::ZeldasLullaby.notes()),

@@ -201,6 +201,8 @@ pub struct SeedTable<'a> {
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [StartSpec<'a>],
     pub dream: &'a [DreamSpec<'a>],
+    /// The shared menu slots the hook cycles.
+    pub cycled: crate::menu_slots::Cycled,
     /// Leave the − menu's Randomizer tab out ([`Hook::without_tab`]).
     pub no_randomizer_tab: bool,
 }
@@ -225,6 +227,7 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
         table.look,
         table.starts,
         table.dream,
+        &table.cycled,
     )?;
     let patches = match table.no_randomizer_tab {
         true => h.without_tab(patches),
@@ -633,7 +636,17 @@ mod tests {
             install(&dir, h.release, &table).unwrap();
             let lines: Vec<_> = lines.all().collect();
             let whole = h
-                .patches(&lines, &[], ALL, &[], &[SPOT], None, &[], &[])
+                .patches(
+                    &lines,
+                    &[],
+                    ALL,
+                    &[],
+                    &[SPOT],
+                    None,
+                    &[],
+                    &[],
+                    &Default::default(),
+                )
                 .unwrap();
             split(&dir).unwrap();
             assert_eq!(

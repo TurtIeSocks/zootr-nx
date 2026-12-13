@@ -38,6 +38,7 @@ pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
 pub(crate) const TRICK_DEKU_3F_NO_RANGE: &str = "trick-deku-3f-no-range";
 pub(super) const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
+pub(crate) const HOOKSHOT_SELECT: &str = "hookshot-select";
 pub(crate) const ENEMIES: &str = "enemies";
 pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
 pub(crate) const FAST_FISHING: &str = "fast-fishing";
