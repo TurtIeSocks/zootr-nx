@@ -1,4 +1,12 @@
-export { CheckDetail, CheckInfo } from "./detail";
-export { AreaPills, ElsewhereRow, ReadButton, StoneRow } from "./hint-rows";
-export { AgeBadge, HintLine, RoomBadges, StatusIcon } from "./status";
-export { AreaHeading, type Fold, type TrProps } from "./table";
+export { AgeBadge } from "./age-badge";
+export { AreaHeading } from "./area-heading";
+export { AreaPills } from "./area-pills";
+export { CheckDetail } from "./check-detail";
+export { CheckInfo } from "./check-info";
+export { ElsewhereRow } from "./elsewhere-row";
+export type { Fold, TrProps } from "./fold";
+export { HintLine } from "./hint-line";
+export { ReadButton } from "./read-button";
+export { RoomBadges } from "./room-badges";
+export { StatusIcon } from "./status-icon";
+export { StoneRow } from "./stone-row";
