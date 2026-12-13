@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { GhostIconButton } from "@/components/buttons/ghost";
-import { since, useNow } from "@/dev/time";
+import { Ago } from "@/dev/shared/time";
 import { cn } from "@/lib/utils";
 import { type Entry, type Kind, useDev } from "@/stores/dev";
 
@@ -34,12 +34,6 @@ const ICONS: Record<Kind, LucideIcon> = {
   time: Clock,
 };
 
-/** An entry's icon: its kind's, or an alert when it failed. */
-function EntryIcon({ entry }: { entry: Entry }) {
-  const Icon = entry.ok ? ICONS[entry.kind] : CircleAlert;
-  return <Icon aria-hidden className="size-4 shrink-0" />;
-}
-
 /** The line at the window's foot: what's running, else the newest result
  * and how long ago, with the last results a click away. */
 export function Activity() {
@@ -52,6 +46,12 @@ export function Activity() {
       </ErrorGate>
     </footer>
   );
+}
+
+/** An entry's icon: its kind's, or an alert when it failed. */
+function EntryIcon({ entry }: { entry: Entry }) {
+  const Icon = entry.ok ? ICONS[entry.kind] : CircleAlert;
+  return <Icon aria-hidden className="size-4 shrink-0" />;
 }
 
 function ErrorGate({ children }: React.PropsWithChildren) {
@@ -164,14 +164,4 @@ function HistoryLog() {
       <Ago at={e.at} />
     </li>
   ));
-}
-
-/** How long ago `at` was, ticking. */
-export function Ago({ at }: { at: number }) {
-  const now = useNow();
-  return (
-    <span className="shrink-0 text-ink-faint tabular-nums">
-      {since(at, Math.max(now, at))}
-    </span>
-  );
 }

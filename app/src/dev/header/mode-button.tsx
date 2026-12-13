@@ -6,10 +6,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ModeList } from "@/pop-out/mode-list";
-import { openModeMenu } from "@/pop-out/mode-menu";
-import { useBar } from "@/pop-out/overlay";
-import { padDriven } from "@/pop-out/pad";
+import { ModeList } from "@/dev/header/mode-list";
+import { openModeMenu, padDriven, useBar } from "@/pop-out";
 
 /** The window's mode: a window, floating over the game, or docked to it.
  * Hidden while the bar shows, since the bar has the same button. The

@@ -1,9 +1,10 @@
 import React from "react";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
 import { Activity } from "@/dev/activity";
-import { ActorsTab, LiveReads } from "@/dev/actors-tab";
+import { ActorsTab } from "@/dev/actors-tab";
 import { GiveTab } from "@/dev/give-tab";
-import { Header } from "@/dev/header/header";
+import { Header } from "@/dev/header";
+import { LiveReads } from "@/dev/live-reads";
 import { openPalette, openTab, PANEL, TABS, tabId } from "@/dev/nav";
 import { NotRunning } from "@/dev/not-running";
 import { Palette } from "@/dev/palette";
@@ -11,7 +12,7 @@ import { Tabs } from "@/dev/tabs";
 import { TestsTab } from "@/dev/tests-tab";
 import { ValuesTab } from "@/dev/values-tab";
 import { WarpTab } from "@/dev/warp-tab";
-import { type PadOptions, usePad } from "@/pop-out/pad";
+import { type PadOptions, usePad } from "@/pop-out";
 import { init, useDev } from "@/stores/dev";
 import { type DevTab, useUi } from "@/stores/ui";
 
@@ -37,7 +38,7 @@ const PAD: PadOptions = {
  * line, with Find anything over it on ⌘K. It floats over the game until
  * unpinned, and the controller drives it as an overlay a left stick click
  * brought up. */
-export function DevWindow() {
+export function Dev() {
   React.useEffect(() => {
     void init();
   }, []);

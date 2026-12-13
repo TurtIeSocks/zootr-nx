@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { useUi } from "@/stores/ui";
 import { devGive, devStep, devValue } from "@/test/dev-game";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
@@ -131,7 +131,7 @@ test("Give's draft is kept in the view", async () => {
   });
   expect(useUi.getState().dev.give.item).toBe("Item_A");
   cleanup();
-  render(<DevWindow />);
+  render(<Dev />);
   await openTab("Give");
   expect(
     (screen.getByRole("textbox", { name: "Item" }) as HTMLInputElement).value,

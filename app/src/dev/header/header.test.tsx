@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 import {
@@ -132,7 +132,7 @@ test("the mode button floats the window over the game", async () => {
 test("a poll that finds the game unchanged keeps what it held", async () => {
   vi.useFakeTimers();
   try {
-    render(<DevWindow />);
+    render(<Dev />);
     await act(() => vi.advanceTimersByTimeAsync(0));
     const held = useDev.getState().game;
     expect(held.state?.map).toBe("FakeHill_Child");
@@ -145,6 +145,6 @@ test("a poll that finds the game unchanged keeps what it held", async () => {
 
 test("with the game gone, the line says so", async () => {
   game.state = undefined;
-  render(<DevWindow />);
+  render(<Dev />);
   expect(await within(where()).findByText("Game not running")).toBeTruthy();
 });

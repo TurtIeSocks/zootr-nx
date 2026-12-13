@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { TipButton } from "@/components/tip-button";
-import { InfinitySwitches } from "@/dev/infinity-switches";
+import { InfinitySwitches } from "@/dev/header/infinity-switches";
 import { openPalette } from "@/dev/nav";
 import { AgePicker } from "./age-picker";
 import { ModeButton } from "./mode-button";

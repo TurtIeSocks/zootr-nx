@@ -11,32 +11,6 @@ import { useCanSend, useDev } from "@/stores/dev";
  * array between renders. */
 const NONE: never[] = [];
 
-/** The saved test setups in one card, each applied live with a click. */
-export function TestsTab() {
-  const names = useDev((s) => s.tests.names);
-
-  return (
-    <div className="flex flex-col gap-2.5">
-      {!!names?.length && (
-        <ul
-          aria-label="Test setups"
-          className="divide-y divide-line rounded-lg border border-line bg-surface shadow-xs"
-        >
-          {names.map((name) => (
-            <Setup key={name} name={name} />
-          ))}
-        </ul>
-      )}
-      {names?.length === 0 && (
-        <p className="py-2 text-center text-[13px] text-ink-faint">
-          No saved test setups. Add one under saved_tests in the config file to
-          list it here
-        </p>
-      )}
-    </div>
-  );
-}
-
 interface SetupProps {
   /** The setup's name. It may hold a dot, so it's never put in a path. */
   name: string;
@@ -44,7 +18,7 @@ interface SetupProps {
 
 /** A setup: its met goals of all, name and Apply Now, then its goals as
  * the game holds them and what to expect. */
-function Setup({ name }: SetupProps) {
+export function Setup({ name }: SetupProps) {
   const goals = useGoals(name);
   const expect = useDev((s) => s.tests.setups[name]?.expect);
   const before = useDev((s) => s.tests.holds[name]);

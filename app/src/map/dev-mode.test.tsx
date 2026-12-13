@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { row } from "@/checks/fixture";
-import { TeleportSpot } from "@/dev/map-actors";
+import { TeleportSpot } from "@/dev/shared/actors";
 import { state } from "@/map/fixture";
 import { MapTab } from "@/map/map-tab";
 import { useChecks } from "@/stores/checks";
