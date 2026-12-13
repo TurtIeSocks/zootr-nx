@@ -5,7 +5,8 @@ import { SOURCES } from "@/test/sources";
 
 afterEach(cleanup);
 
-/** Components whose `title` prop is their own heading, not a hover hint. */
+/** Components whose `title` prop is their own heading or name, not a
+ * hover hint. */
 const OWN_TITLE = new Set([
   "BasicDialog",
   "Card",
@@ -16,6 +17,8 @@ const OWN_TITLE = new Set([
   "Disclosure",
   "FloatBar",
   "Fold",
+  "GhostButton",
+  "GhostIconButton",
   "GroupHead",
   "NavGroup",
   "PageHeader",

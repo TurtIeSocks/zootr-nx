@@ -18,6 +18,6 @@ export function GhostButton(props: GhostButtonProps) {
   return <BaseGhostButton size="sm" {...props} />;
 }
 
-function BaseGhostButton(props: ButtonProps) {
-  return <Button variant="ghost" aria-label={props.title} {...props} />;
+function BaseGhostButton({ title, ...props }: ButtonProps) {
+  return <Button variant="ghost" aria-label={title} {...props} />;
 }
