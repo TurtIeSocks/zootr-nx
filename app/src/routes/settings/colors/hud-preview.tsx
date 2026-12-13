@@ -42,13 +42,7 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
           <HudHeader picked={slots("pause-backdrop").picked} text={text} />
           <div className="absolute top-[30%] left-3 flex flex-col gap-1">
             <div className="flex -space-x-1">
-              {[0, 1, 2].map((i) => (
-                <Heart
-                  key={i}
-                  picked={hearts.picked}
-                  pulse={low ? pulse : undefined}
-                />
-              ))}
+              <Hearts picked={hearts.picked} pulse={low ? pulse : undefined} />
             </div>
             <div className="relative h-2 w-28">
               <MeterGlow picked={meter.picked} magic={magic} />
@@ -111,27 +105,30 @@ function HudHeader({ picked, text }: SheetProps & { text?: string }) {
   );
 }
 
-/** One heart, and over it, at low health, its pulse in `pulse`. Loads the
- * hearts' sheet. */
-function Heart({ picked, pulse }: SheetProps & { pulse?: string }) {
+/** The three hearts, and over each, at low health, its pulse in `pulse`.
+ * Loads the hearts' sheet once for all three. */
+function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
   const src = useSheet("hearts", 0, picked);
-  if (!src) return <span className="size-8" />;
-  const mask = { maskImage: `url("${src}")`, maskSize: "contain" };
-  return (
-    <span className="relative size-8">
-      <img src={src} alt="" className="size-full" />
-      {pulse && (
-        <span
-          aria-hidden
-          className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
-          style={{
-            ...mask,
-            WebkitMaskImage: mask.maskImage,
-            background: pulse,
-          }}
-        />
-      )}
-    </span>
+  return [0, 1, 2].map((i) =>
+    src ? (
+      <span key={i} className="relative size-8">
+        <img src={src} alt="" className="size-full" />
+        {pulse && (
+          <span
+            aria-hidden
+            className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
+            style={{
+              maskImage: `url("${src}")`,
+              maskSize: "contain",
+              WebkitMaskImage: `url("${src}")`,
+              background: pulse,
+            }}
+          />
+        )}
+      </span>
+    ) : (
+      <span key={i} className="size-8" />
+    ),
   );
 }
 
