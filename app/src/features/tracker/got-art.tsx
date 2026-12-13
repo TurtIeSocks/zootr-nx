@@ -1,6 +1,6 @@
 import { Globe, Snowflake } from "lucide-react";
 import type { Got } from "@/bindings";
-import { ItemIcon } from "@/features/tracker/tile";
+import { ItemIcon } from "@/features/tracker/item-icon";
 
 /** What Link found: the Items grid's art, the snowflake for a trap, the
  * globe for another player's item. */
