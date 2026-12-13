@@ -7,8 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Nearby } from "@/bindings";
+import { CheckList } from "@/routes/checks/check-list";
 import { row } from "@/routes/checks/fixture";
-import { CheckList } from "@/routes/checks/list";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 import { virtual } from "@/test/virtual";

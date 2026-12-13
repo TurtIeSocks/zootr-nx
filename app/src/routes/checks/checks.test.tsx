@@ -20,7 +20,7 @@ import type {
   StandingEvent,
 } from "@/bindings";
 import { tickedAt } from "@/lib/format";
-import { ChecksView } from "@/routes/checks/checks-view";
+import { Checks } from "@/routes/checks/checks";
 import { row } from "@/routes/checks/fixture";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
@@ -166,7 +166,7 @@ const openMenu = async (name: string) =>
 
 async function show() {
   await act(init);
-  render(<ChecksView />, virtual);
+  render(<Checks />, virtual);
 }
 
 test("the table names its columns", async () => {
@@ -306,7 +306,7 @@ test("the filter and search are still set after leaving the tab", async () => {
     target: { value: "front" },
   });
   cleanup();
-  render(<ChecksView />, virtual);
+  render(<Checks />, virtual);
   expect(
     screen
       .getByRole("button", { name: "Remaining" })
@@ -480,7 +480,7 @@ test("each kind of way gets its own group, and picks offer each kind", async () 
 test("with no seed, it points to Play", async () => {
   useChecks.setState({ loaded: true, id: null });
   useRoute.setPath("tab", "Checks");
-  render(<ChecksView />, virtual);
+  render(<Checks />, virtual);
   expect(
     screen.getByText("Generate this run's seed on Play first."),
   ).toBeTruthy();

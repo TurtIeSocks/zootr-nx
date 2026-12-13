@@ -16,7 +16,7 @@ import type {
   Stone,
   StoneReadEvent,
 } from "@/bindings";
-import { ChecksView } from "@/routes/checks/checks-view";
+import { Checks } from "@/routes/checks/checks";
 import { row } from "@/routes/checks/fixture";
 import { init, load } from "@/stores/checks";
 import { virtual } from "@/test/virtual";
@@ -107,7 +107,7 @@ async function show() {
     await init();
     await load();
   });
-  render(<ChecksView />, virtual);
+  render(<Checks />, virtual);
   await screen.findAllByText("Kokiri Forest");
 }
 

@@ -9,7 +9,7 @@ import { ScopeContext, scopeOf } from "@/lib/scope";
 import { timeCommands } from "@/lib/timing";
 import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
-import { ChecksView } from "@/routes/checks";
+import { Checks } from "@/routes/checks";
 import { Items } from "@/routes/items";
 import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
@@ -40,7 +40,7 @@ import { init as initUpdate } from "@/stores/update";
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Play: PlayView,
   Save: Save,
-  Checks: ChecksView,
+  Checks,
   Map: MapTab,
   Items,
   Timeline,
