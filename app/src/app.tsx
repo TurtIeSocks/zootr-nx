@@ -39,7 +39,7 @@ import { init as initUpdate } from "@/stores/update";
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Play: PlayView,
-  Save: Save,
+  Save,
   Checks,
   Map: MapTab,
   Items,
