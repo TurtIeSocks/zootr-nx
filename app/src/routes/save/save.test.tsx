@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -15,6 +16,7 @@ import type {
   Pending,
   SlotRow,
 } from "@/bindings";
+import { followSaveRun } from "@/lib/save/by-run";
 import { Save } from "@/routes/save/save";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
@@ -104,6 +106,8 @@ const saveItems = vi.fn(
     return ok(view);
   },
 );
+/** The run each items read was for, as the page sent it. */
+const itemsRun = vi.fn((_run: string | null) => {});
 const saveClick = vi.fn(
   (_slot: number, { edits }: Pending, at: number, intent: Intent) => {
     if (typeof intent === "object") {
@@ -180,7 +184,10 @@ const saveWrite = vi.fn(
 vi.mock("@/bindings", () => ({
   commands: {
     saveSlots: (run: string | null) => saveSlots(run),
-    saveItems: (s: number, p: Pending) => saveItems(s, p),
+    saveItems: (s: number, p: Pending, run: string | null) => {
+      itemsRun(run);
+      return saveItems(s, p);
+    },
     saveClick: (s: number, p: Pending, at: number, i: Intent) =>
       saveClick(s, p, at, i),
     saveFlags: (s: number, p: Pending, q: FlagQuery) => saveFlags(s, p, q),
@@ -485,4 +492,15 @@ test("a preset stages and unstages", async () => {
   expect(useUi.getPath("save.presets")).toEqual(["fake-done"]);
   fireEvent.click(preset);
   expect(useUi.getPath("save.presets")).toEqual([]);
+});
+
+test("opening another run reloads the view for that run", async () => {
+  useRoute.setPath("run", "fake-run");
+  followSaveRun();
+  await open();
+  expect(itemsRun).toHaveBeenLastCalledWith("fake-run");
+  const reads = saveItems.mock.calls.length;
+  act(() => useRoute.setPath("run", "other-run"));
+  await waitFor(() => expect(itemsRun).toHaveBeenLastCalledWith("other-run"));
+  expect(saveItems.mock.calls.length).toBeGreaterThan(reads);
 });
