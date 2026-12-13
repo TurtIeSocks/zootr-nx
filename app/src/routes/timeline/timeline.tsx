@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { events, type Moment } from "@/bindings";
+import { events, type Timeline as Loaded, type Moment } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Loading } from "@/components/load-gate";
@@ -36,14 +36,14 @@ interface Key {
 
 /** The Timeline page: the open run's checks and area loads in the order
  * they happened, while it plays. Outside a run, the installed seed's. */
-export function TimelineView() {
+export function Timeline() {
   const run = useRoute((s) => s.run);
   const seed = useRunSeed();
   if (run === null) return <OutsideRun />;
   if (seed === undefined) return <NoSeed />;
   return (
     <WhilePlaying>
-      <Timeline id={seed} live />
+      <SeedTimeline id={seed} live />
     </WhilePlaying>
   );
 }
@@ -51,11 +51,11 @@ export function TimelineView() {
 /** The timeline outside a run: the installed seed's. */
 function OutsideRun() {
   const id = useSeeds((s) => s.history.installed?.id);
-  return id === undefined ? <NoSeed /> : <Timeline id={id} live />;
+  return id === undefined ? <NoSeed /> : <SeedTimeline id={id} live />;
 }
 
-/** Props for {@link Timeline}. */
-interface TimelineProps {
+/** Props for {@link SeedTimeline}. */
+interface SeedTimelineProps {
   id: number;
   /** It's the installed seed, which grows as checks come in. */
   live: boolean;
@@ -63,40 +63,18 @@ interface TimelineProps {
 
 /** Seed `id`'s timeline, loaded again as the installed seed's checks and
  * area loads move. */
-function Timeline({ id, live }: TimelineProps) {
-  const done = useChecks((s) => s.done);
-  const visits = useVisits(live);
-  const n = live ? done : 0;
-  const key = useMemo<Key>(() => ({ id, done: n, visits }), [id, n, visits]);
-  const loaded = useLoad(loadTimeline, key, true);
-  const [areas, setAreas] = useUi.usePath("timeline.areas");
-  const name = useSeeds((s) => {
-    const entry = s.history.entries.find((e) => e.id === id);
-    return entry && (nameOf(entry) || `Seed ${entry.seed}`);
-  });
-  const timeline = loaded.status === "ok" ? loaded.data : undefined;
-  const laid = useMemo(
-    () => lay(timeline?.moments ?? [], areas),
-    [timeline, areas],
-  );
-  const untimed = timeline?.untimed ?? [];
-  const checks = laid.checks + untimed.length;
+function SeedTimeline({ id, live }: SeedTimelineProps) {
+  const loaded = useTimeline(id, live);
+
   return (
     <PanelPage
       bar={
         <>
-          <p className="text-[13px] text-ink-muted">
-            {!live && name && <span className="text-ink">{name} · </span>}
-            {count(checks, "check")}
-            {laid.rows.length > 0 && ` · ${elapsed(laid.length)} played`}
-          </p>
-          <SwitchField
-            id="timeline-areas"
-            label="Area loads"
-            checked={areas}
-            onChange={setAreas}
-            className="ml-auto"
+          <Summary
+            id={live ? undefined : id}
+            timeline={loaded.status === "ok" ? loaded.data : undefined}
           />
+          <AreasSwitch />
         </>
       }
     >
@@ -104,24 +82,92 @@ function Timeline({ id, live }: TimelineProps) {
       {loaded.status === "error" && (
         <InlineError error={loaded.error} className="px-4 py-3" />
       )}
-      {timeline && (
-        <div className="min-h-0 flex-1 overflow-auto">
-          {untimed.length > 0 && <Untimed moments={untimed} />}
-          {laid.rows.length === 0 && untimed.length === 0 && (
-            <p className="px-4 py-8 text-center text-[13px] text-ink-muted">
-              Nothing yet. Checks show here as Link gets them.
-            </p>
-          )}
-          <ol className="divide-y divide-line">
-            {laid.rows.map((line) => (
-              <li key={lineKey(line)}>
-                <Row line={line} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+      {loaded.status === "ok" && <Moments timeline={loaded.data} />}
     </PanelPage>
+  );
+}
+
+/** Seed `id`'s timeline as loaded, loaded again while `live` as its checks
+ * and area loads move. */
+function useTimeline(id: number, live: boolean) {
+  const done = useChecks((s) => s.done);
+  const visits = useVisits(live);
+  const n = live ? done : 0;
+  const key = useMemo<Key>(() => ({ id, done: n, visits }), [id, n, visits]);
+  return useLoad(loadTimeline, key, true);
+}
+
+/** Props for {@link Summary}. */
+interface SummaryProps {
+  /** The seed to name, when it isn't the one being played. */
+  id?: number;
+  timeline?: Loaded;
+}
+
+/** How many checks the timeline holds and how long it ran, after the
+ * seed's name when it's given. Subscribes to whether area loads show,
+ * which the played time counts. */
+function Summary({ id, timeline }: SummaryProps) {
+  const areas = useUi((s) => s.timeline.areas);
+  const laid = lay(timeline?.moments ?? [], areas);
+
+  return (
+    <p className="text-[13px] text-ink-muted">
+      {id !== undefined && <SeedName id={id} />}
+      {count(laid.checks + (timeline?.untimed.length ?? 0), "check")}
+      {laid.rows.length > 0 && ` · ${elapsed(laid.length)} played`}
+    </p>
+  );
+}
+
+/** Seed `id`'s name, or its number when it has none. */
+function SeedName({ id }: { id: number }) {
+  const name = useSeeds((s) => {
+    const entry = s.history.entries.find((e) => e.id === id);
+    return entry && (nameOf(entry) || `Seed ${entry.seed}`);
+  });
+
+  return name && <span className="text-ink">{name} · </span>;
+}
+
+/** Whether area loads show among the checks. */
+function AreasSwitch() {
+  const [areas, setAreas] = useUi.usePath("timeline.areas");
+
+  return (
+    <SwitchField
+      id="timeline-areas"
+      label="Area loads"
+      checked={areas}
+      onChange={setAreas}
+      className="ml-auto"
+    />
+  );
+}
+
+/** The timeline's lines: the checks with no time folded on top, then each
+ * moment in order. Subscribes to whether area loads show. */
+function Moments({ timeline }: { timeline: Loaded }) {
+  const areas = useUi((s) => s.timeline.areas);
+  const { rows } = lay(timeline.moments, areas);
+  const { untimed } = timeline;
+
+  return (
+    <div className="min-h-0 flex-1 overflow-auto">
+      {untimed.length > 0 && <Untimed moments={untimed} />}
+      {rows.length === 0 && untimed.length === 0 && (
+        <p className="px-4 py-8 text-center text-[13px] text-ink-muted">
+          Nothing yet. Checks show here as Link gets them.
+        </p>
+      )}
+      <ol className="divide-y divide-line">
+        {rows.map((line) => (
+          <li key={lineKey(line)}>
+            <Row line={line} />
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

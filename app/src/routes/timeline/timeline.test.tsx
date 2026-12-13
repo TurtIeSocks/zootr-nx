@@ -8,8 +8,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Moment, Timeline } from "@/bindings";
-import { TimelineView } from "@/routes/timeline/timeline-view";
+import type { Timeline as Loaded, Moment } from "@/bindings";
+import { Timeline } from "@/routes/timeline/timeline";
 import { useChecks } from "@/stores/checks";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -36,7 +36,7 @@ const area = (
 ): Moment => ({ time, what: { kind: "area", area_name, age } });
 
 const backend = {
-  timeline: { untimed: [], moments: [] } as Timeline,
+  timeline: { untimed: [], moments: [] } as Loaded,
   asked: [] as number[],
   visit: undefined as (() => void) | undefined,
 };
@@ -60,10 +60,24 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
+/** How often the page's frame drew: it draws with the timeline's own
+ * component, which the area switch must leave alone. */
+const drawn = vi.hoisted(() => ({ frames: 0 }));
+vi.mock("@/components/page-header", async (original) => {
+  const real = await original<typeof import("@/components/page-header")>();
+  return {
+    ...real,
+    PanelPage: (props: React.ComponentProps<typeof real.PanelPage>) => {
+      drawn.frames++;
+      return real.PanelPage(props);
+    },
+  };
+});
+
 const seed = summary({ id: 7 });
 
 /** Shows the page for the installed seed, once its timeline loads. */
-async function show(timeline: Timeline, asks = 7) {
+async function show(timeline: Loaded, asks = 7) {
   backend.timeline = timeline;
   backend.asked = [];
   useSeeds.setPath("history", {
@@ -71,7 +85,7 @@ async function show(timeline: Timeline, asks = 7) {
     entries: [seed],
     ap_refresh: false,
   });
-  render(<TimelineView />);
+  render(<Timeline />);
   await waitFor(() => expect(backend.asked).toEqual([asks]));
 }
 
@@ -182,7 +196,7 @@ test("in a run, its seed's timeline shows only while it's the one playing", asyn
     game: true,
     targets: [{ ...target, run: "other-run" }],
   });
-  render(<TimelineView />);
+  render(<Timeline />);
   expect(screen.getByText("Play this run to see it live.")).toBeTruthy();
   act(() =>
     useSeeds.setPath("status", {
@@ -193,4 +207,18 @@ test("in a run, its seed's timeline shows only while it's the one playing", asyn
   await waitFor(() => expect(backend.asked).toEqual([9]));
   expect(screen.queryByText("Play this run to see it live.")).toBeNull();
   useRoute.setPath("run", null);
+});
+
+test("the area switch draws the lines and the count, not the page around them", async () => {
+  await show({
+    untimed: [],
+    moments: [area(1000, "Fake Hill"), check(1090, "Fake Chest", "Fake Item")],
+  });
+  await screen.findByText("Fake Hill (child)");
+  const before = drawn.frames;
+  // The counter sees a draw at all.
+  expect(before).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("switch", { name: "Area loads" }));
+  expect(screen.queryByText("Fake Hill (child)")).toBeNull();
+  expect(drawn.frames - before).toBe(0);
 });

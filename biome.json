@@ -64,6 +64,7 @@
     {
       "includes": [
         "app/src/routes/dev/**/*.tsx",
+        "app/src/routes/timeline/**/*.tsx",
         "!**/*.test.tsx"
       ],
       "linter": {
@@ -148,6 +149,7 @@
       "path": "./app/lint/one-export-per-file.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -156,6 +158,7 @@
       "path": "./app/lint/inline-single-use.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -164,6 +167,7 @@
       "path": "./app/lint/use-base-component.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -172,6 +176,7 @@
       "path": "./app/lint/private-to-folder.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -180,6 +185,7 @@
       "path": "./app/lint/index-is-a-door.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -188,6 +194,7 @@
       "path": "./app/lint/subscription-lands.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -196,6 +203,7 @@
       "path": "./app/lint/select-raw-value.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -204,6 +212,7 @@
       "path": "./app/lint/hook-returns-one-value.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -212,6 +221,7 @@
       "path": "./app/lint/memo-earns-its-place.js",
       "includes": [
         "app/src/routes/dev/**",
+        "app/src/routes/timeline/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
