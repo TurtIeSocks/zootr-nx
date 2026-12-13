@@ -59,6 +59,12 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useUpdate.setState({
+    offered: null,
+    installable: null,
+    progress: null,
+    error: null,
+  });
   vi.clearAllMocks();
   for (const t of toasts()) toast.dismiss(t.id);
 });
@@ -195,4 +201,19 @@ test("a card that opens never shows a failure from before it opened", async () =
   render(<ReleaseCard release={RELEASE} />);
   await act(async () => {});
   expect(screen.queryByText(/The update didn't install/)).toBeNull();
+});
+
+test("a running install outlives the places that show it, and a click starts no second", async () => {
+  vi.mocked(install).mockReturnValue(new Promise(() => {}));
+  const first = render(<UpdateAlert />);
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+  first.unmount();
+  await act(async () => {});
+  render(<UpdateAlert />);
+  await act(async () => {});
+  const button = screen.getByRole("button", { name: "Installing…" });
+  fireEvent.click(button);
+  expect(install).toHaveBeenCalledTimes(1);
+  expect(installable).toHaveBeenCalledTimes(1);
 });
