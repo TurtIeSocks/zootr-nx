@@ -97,7 +97,7 @@ export function EditDialog({ row, open, onClose }: RunDialogProps) {
 /** The targets run `row` can move to: any, until it has started. Then only
  * those of its game version, as the backend asks. */
 function useTargetsFor(row: RunRow) {
-  const [targets] = useConfig.usePath("config.targets");
+  const targets = useConfig((s) => s.config.targets);
   if (row.state !== "started") return targets;
   const version = versionOf(row, targets);
   return targets.filter((t) => t.release === version);

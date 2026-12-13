@@ -11,8 +11,8 @@ import { uninstall, useSeeds } from "@/stores/seeds";
  * as they are. It asks first. */
 export function RestoreVanilla() {
   const installed = useSeeds((s) => s.history.installed !== null);
-  const [busy] = useSeeds.usePath("busy");
-  const [running] = useSeeds.usePath("running");
+  const busy = useSeeds((s) => s.busy);
+  const running = useSeeds((s) => s.running);
   const [asking, setAsking] = useState(false);
   if (!installed) return null;
   return (

@@ -8,7 +8,7 @@ import { init, useItems } from "@/stores/items";
 /** The pop out: the grid alone on its background, for OBS to capture. The
  * window follows the grid's size. */
 export function TrackerWindow() {
-  const [ready] = useItems.usePath("loaded");
+  const ready = useItems((s) => s.loaded);
   const onBody = useWindowBackground();
   const grid = useRef<HTMLDivElement>(null);
 

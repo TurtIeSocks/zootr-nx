@@ -26,7 +26,7 @@ export function SeedEntry({
   numberNote,
 }: SeedEntryProps) {
   const id = useId();
-  const [schema] = useConfig.usePath("schema");
+  const schema = useConfig((s) => s.schema);
   const changes =
     read.kind === "code"
       ? changesFromBase(schema, { settings: read.shared.settings })

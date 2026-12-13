@@ -159,9 +159,9 @@ function LiveControls() {
  * picked order at the last read. Or why there are none to show. */
 function LiveList() {
   const live = useLiveRows();
-  const [map] = useDev.usePath("game.state.map");
-  const [ready] = useDev.usePath("ready");
-  const [sort] = useUi.usePath("dev.sort.nearby");
+  const map = useDev((s) => s.game.state?.map);
+  const ready = useDev((s) => s.ready);
+  const sort = useUi((s) => s.dev.sort.nearby);
   const stars = useStars("actors");
   const rows = useMemo(
     () =>
@@ -227,7 +227,7 @@ function LiveList() {
 
 /** How long ago the last read came. */
 function ReadAgo() {
-  const [at] = useDev.usePath("live.at");
+  const at = useDev((s) => s.live.at);
   return <Ago at={at} />;
 }
 

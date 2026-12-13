@@ -133,7 +133,6 @@ export function SpoilerBody({ id }: SpoilerBodyProps) {
 function TabBar() {
   const { spoiler } = useSpoiler();
   const tab = useShownTab();
-  const [, setTab] = useUi.usePath("spoiler.tab");
   const [heroOnly, setHeroOnly] = useUi.usePath("spoiler.heroOnly");
   if (!hasLogic(spoiler))
     return (
@@ -148,7 +147,7 @@ function TabBar() {
         <Segmented
           options={tabsFor(spoiler)}
           value={tab}
-          onValueChange={setTab}
+          onValueChange={(next) => useUi.setPath("spoiler.tab", next)}
         />
         <Help topic="spoiler" />
       </div>

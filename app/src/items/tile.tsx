@@ -129,7 +129,7 @@ const layers = (veil: Veil | undefined, layer: (color: string) => ReactNode) =>
 /** The dump's icon, a pulse while those build, or zootr-nx's own when
  * game assets are off or the icon won't load. Fills its parent. */
 export function ItemIcon({ icon, glyph, ink, veil }: ItemIconProps) {
-  const [art] = useItems.usePath("art");
+  const art = useItems((s) => s.art);
   if (art === "building") {
     return (
       <span

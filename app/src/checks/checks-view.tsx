@@ -33,7 +33,7 @@ interface TextDialogProps {
 /** The check text dialog, while a check's note or name is edited and its
  * row is still there. */
 function EditingText() {
-  const [editing] = useShell.usePath("checkText");
+  const editing = useShell((s) => s.checkText);
   const row = useChecks((s) =>
     editing ? s.rows.find((r) => r.spot.hash === editing.hash) : undefined,
   );
@@ -132,8 +132,8 @@ function SortPicker() {
 
 /** How many checks are done, of all of them. */
 function Done() {
-  const [done] = useChecks.usePath("done");
-  const [total] = useChecks.usePath("total");
+  const done = useChecks((s) => s.done);
+  const total = useChecks((s) => s.total);
   return (
     <Meter value={done} max={total} className="text-[13px]">
       <span>
@@ -204,8 +204,8 @@ function Query() {
 /** Every check in the open run's seed, ticked as Link opens them while it
  * plays, else as its last save has them. */
 export function ChecksView() {
-  const [loaded] = useChecks.usePath("loaded");
-  const [error] = useChecks.usePath("error");
+  const loaded = useChecks((s) => s.loaded);
+  const error = useChecks((s) => s.error);
   return (
     <LoadGate loaded={loaded} error={error}>
       <Checks />
@@ -216,7 +216,7 @@ export function ChecksView() {
 /** The loaded checks, or where to make a seed when the run has none. */
 function Checks() {
   const seeded = useChecks((s) => s.id !== null);
-  const [error] = useChecks.usePath("error");
+  const error = useChecks((s) => s.error);
   if (!seeded) return <NoSeed />;
   return (
     <PanelPage

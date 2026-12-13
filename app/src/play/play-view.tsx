@@ -21,7 +21,7 @@ function Below({ row }: { row: RunRow }) {
 /** The open run's Play page: its card, then what its state and kind leave
  * to do. Play outside a run is the Playthroughs page. */
 export function PlayView() {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   const row = useRunRow(run);
   // Only an Archipelago run connects to a room, so only it listens to the
   // client.

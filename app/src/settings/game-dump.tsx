@@ -9,7 +9,7 @@ import { useNoDump } from "@/stores/seeds";
  * the saved dump is ready, gone, or why the last Save failed. Keyed by the
  * saved path, it starts again on each save. */
 export function GameDump() {
-  const [saved] = useConfig.usePath("config.game");
+  const saved = useConfig((s) => s.config.game);
   return (
     <SavedPath
       field={APP_FIELDS.game}

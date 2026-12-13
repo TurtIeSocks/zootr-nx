@@ -161,9 +161,9 @@ function LogsDot() {
 
 /** The open run's checks done, once it has a seed. */
 function ChecksCount() {
-  const [id] = useChecks.usePath("id");
-  const [done] = useChecks.usePath("done");
-  const [total] = useChecks.usePath("total");
+  const id = useChecks((s) => s.id);
+  const done = useChecks((s) => s.done);
+  const total = useChecks((s) => s.total);
   if (id === null) return null;
   return (
     <span className={meta}>
@@ -173,7 +173,7 @@ function ChecksCount() {
 }
 
 function LiveState() {
-  const [state] = useLive.usePath("status.state");
+  const state = useLive((s) => s.status.state);
   return <LiveDot state={state} />;
 }
 
@@ -187,8 +187,8 @@ interface SectionItemProps {
 
 /** A Settings page, current when it's the one showing. */
 function SectionItem({ section, label, icon, children }: SectionItemProps) {
-  const [tab] = useRoute.usePath("tab");
-  const [current] = useRoute.usePath("section");
+  const tab = useRoute((s) => s.tab);
+  const current = useRoute((s) => s.section);
   return (
     <NavItem
       icon={icon}
@@ -204,7 +204,7 @@ function SectionItem({ section, label, icon, children }: SectionItemProps) {
 
 /** The schema's groups in order, each marked when it holds a change. */
 function Groups() {
-  const [groups] = useConfig.usePath("groups");
+  const groups = useConfig((s) => s.groups);
   return groups.map((g) => <GroupItem key={g.name} name={g.name} />);
 }
 
@@ -212,7 +212,7 @@ function Groups() {
  * game in the defaults, since the seed in a run that has one, never in a run
  * that hasn't. */
 function GroupItem({ name }: { name: string }) {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   const sinceSeed = useGroupDrifted(name);
   const fromBase = useGroupChanged(name);
   const drifted = run === null ? fromBase : sinceSeed;

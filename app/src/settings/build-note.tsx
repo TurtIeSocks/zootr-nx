@@ -44,9 +44,9 @@ function withHint(text: string, byHand: boolean) {
  * and the rebuild's steps while it runs and after. */
 export function BuildNote({ name }: { name: string }) {
   const build = useBuild(name);
-  const [rebuilt] = useSeeds.usePath("rebuilt");
-  const [generating] = useSeeds.usePath("generating");
-  const [stopping] = useSeeds.usePath("stopping");
+  const rebuilt = useSeeds((s) => s.rebuilt);
+  const generating = useSeeds((s) => s.generating);
+  const stopping = useSeeds((s) => s.stopping);
   const request = useRequestState({ inline: true });
   const running = useTargetRunning(name);
   if (!build) return null;

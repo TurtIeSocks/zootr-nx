@@ -252,12 +252,12 @@ function sectionsOf(
 /** Every section the list shows: the shuffled doors, the stones and Link's
  * items elsewhere, then the shown checks by area. */
 function useSections(): Section[] {
-  const [rows] = useChecks.usePath("rows");
-  const [doors] = useChecks.usePath("doors");
-  const [stones] = useChecks.usePath("stones");
-  const [elsewhere] = useChecks.usePath("elsewhere");
-  const [query] = useUi.usePath("checks.query");
-  const [filter] = useUi.usePath("checks.filter");
+  const rows = useChecks((s) => s.rows);
+  const doors = useChecks((s) => s.doors);
+  const stones = useChecks((s) => s.stones);
+  const elsewhere = useChecks((s) => s.elsewhere);
+  const query = useUi((s) => s.checks.query);
+  const filter = useUi((s) => s.checks.filter);
   const nearby = useNearby((s) => s.nearby);
   return useMemo(
     () => sectionsOf({ rows, doors, stones, elsewhere }, query, filter, nearby),
@@ -319,8 +319,8 @@ const foldsOf = (
 /** Every section's folds, read as the list draws: by the kept folds, or
  * while a search is typed the search's own for areas. */
 function useFolds() {
-  const [kept] = useUi.usePath("checks.folds");
-  const [query] = useUi.usePath("checks.query");
+  const kept = useUi((s) => s.checks.folds);
+  const query = useUi((s) => s.checks.query);
   const searching = query.trim() !== "";
   const searched = useSearchFolds((s) => s.folds);
   useEffect(() => {
@@ -442,7 +442,7 @@ const POLL = 1000;
  * dialog open) a new order waits, so rows never jump under the cursor.
  * Otherwise there's no answer, and the list goes by area. */
 function useNearestPoll(held: RefObject<boolean>) {
-  const [sort] = useUi.usePath("checks.sort");
+  const sort = useUi((s) => s.checks.sort);
   const on = usePlayingNow() && sort === "near";
   useEffect(() => {
     const holding = () => held.current || !!document.querySelector(OPEN);

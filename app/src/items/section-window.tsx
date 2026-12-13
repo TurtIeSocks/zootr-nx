@@ -17,10 +17,10 @@ interface SectionWindowProps {
  * the screen. It draws the same tiles as the grid, on the shared background,
  * sized to them. */
 export function SectionWindow({ section }: SectionWindowProps) {
-  const [ready] = useItems.usePath("loaded");
-  const [background] = useItems.usePath("options.background");
+  const ready = useItems((s) => s.loaded);
+  const background = useItems((s) => s.options.background);
   const onBody = useWindowBackground();
-  const [sections] = useItems.usePath("options.sections");
+  const sections = useItems((s) => s.options.sections);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

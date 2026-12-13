@@ -23,8 +23,8 @@ const toggle = () => useUi.setPath("pop.collapsed", (c) => !c);
  * floats it first.
  */
 export function FloatBar({ title, waiting }: FloatBarProps) {
-  const [mode] = useUi.usePath("pop.mode");
-  const [collapsed] = useUi.usePath("pop.collapsed");
+  const mode = useUi((s) => s.pop.mode);
+  const collapsed = useUi((s) => s.pop.collapsed);
   // An overlay drags while it's arranged, the only time it has a bar.
   const drags = mode === "floating" || mode === "overlay" || undefined;
 

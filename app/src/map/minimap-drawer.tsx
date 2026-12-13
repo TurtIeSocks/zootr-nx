@@ -20,8 +20,8 @@ export function DrawerWindow() {
   const [card, setCard] = useState<DrawerCard | null>(null);
   // The last card stays drawn while it slides away.
   const [last, setLast] = useState<string | null>(null);
-  const [rows] = useChecks.usePath("rows");
-  const [stones] = useChecks.usePath("stones");
+  const rows = useChecks((s) => s.rows);
+  const stones = useChecks((s) => s.stones);
 
   useEffect(() => {
     void initSeeds();

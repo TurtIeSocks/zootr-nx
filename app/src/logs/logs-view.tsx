@@ -41,9 +41,9 @@ const Source = createContext(useAppLog);
 
 /** The lines shown, after the filter and the hidden levels. */
 function useShown() {
-  const [lines] = useContext(Source).usePath("lines");
-  const [grep] = useUi.usePath("logs.grep");
-  const [hidden] = useUi.usePath("logs.hidden");
+  const lines = useContext(Source)((s) => s.lines);
+  const grep = useUi((s) => s.logs.grep);
+  const hidden = useUi((s) => s.logs.hidden);
   const dev = useDevTools();
   return useMemo(
     () => visible(lines, grep, hidden, dev),
@@ -105,7 +105,7 @@ function ErrorsOnly() {
  * sidebar's dot, and brings a line asked for into view and picks it. */
 function Attend() {
   const store = useLogStore();
-  const [next] = useContext(Source).usePath("next");
+  const next = useContext(Source)((s) => s.next);
   const [reveal, setReveal] = useAttention.usePath("reveal");
   useEffect(() => useAttention.setPath("seen", next), [next]);
   useEffect(() => {
@@ -121,7 +121,7 @@ function Attend() {
 
 /** Says where the log is written, or why it isn't. */
 function FileNote({ run }: { run: boolean }) {
-  const [unsaved] = useContext(Source).usePath("unsaved");
+  const unsaved = useContext(Source)((s) => s.unsaved);
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="font-medium text-sm">{run ? "Run Log" : "App Log"}</span>
@@ -137,13 +137,13 @@ function FileNote({ run }: { run: boolean }) {
 
 /** Shows the log's file in its folder. */
 function LogsFileButton({ run }: { run: boolean }) {
-  const [file] = useContext(Source).usePath("file");
+  const file = useContext(Source)((s) => s.file);
   return <OpenLogButton log={file} what={run ? "run's log" : "app's log"} />;
 }
 
 /** Why the store last failed. */
 function LogsError() {
-  const [failed] = useContext(Source).usePath("error");
+  const failed = useContext(Source)((s) => s.error);
   return <InlineError error={failed} className="px-4 pt-2" />;
 }
 

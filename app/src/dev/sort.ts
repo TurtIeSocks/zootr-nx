@@ -52,7 +52,7 @@ export const LINK_EVERY_MS = 2000;
  * every {@link LINK_EVERY_MS}. Unknown until the first read answers, or
  * while a read fails. */
 export function useLinkPos(on: boolean): Pos | undefined {
-  const [map] = useDev.usePath("game.state.map");
+  const map = useDev((s) => s.game.state?.map);
   const [at, setAt] = useState<Pos>();
 
   useEffect(() => {

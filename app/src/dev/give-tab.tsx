@@ -49,7 +49,7 @@ function GiveCard() {
 
 /** The item to give, suggested from the game's item names. */
 function GiveSelect() {
-  const [items] = useDev.usePath("options.items");
+  const items = useDev((s) => s.options.items);
   const [item, setItem] = useUi.usePath("dev.give.item");
 
   const stars = useStars("items");
@@ -118,8 +118,8 @@ function GiveCount() {
 /** Sends the give, once an item is named and the game can be read. */
 function GiveButton() {
   const can = useCanSend();
-  const [item] = useUi.usePath("dev.give.item");
-  const [count] = useUi.usePath("dev.give.count");
+  const item = useUi((s) => s.dev.give.item);
+  const count = useUi((s) => s.dev.give.count);
 
   return (
     <Button
@@ -133,7 +133,7 @@ function GiveButton() {
 
 /** The last gives, each given again with a click. */
 function RecentGives() {
-  const [gives] = useUi.usePath("dev.recent.gives");
+  const gives = useUi((s) => s.dev.recent.gives);
   const can = useCanSend();
   if (gives.length === 0) return null;
 
@@ -159,7 +159,7 @@ function RecentGives() {
  * scenes do, and shows what its saved copy holds. Set only writes the
  * save's copy, which the quest ignores. */
 function QuestStepCard() {
-  const [quests] = useDev.usePath("options.quests");
+  const quests = useDev((s) => s.options.quests);
   const [pick, setPick] = useUi.usePath("dev.quest");
   const challenge = stepsOf(quests, pick.challenge.trim())
     ? pick.challenge.trim()
@@ -200,8 +200,8 @@ function QuestStepCard() {
 /** Sends the step, once a quest with steps is picked and the game can be
  * read. */
 function MoveButton({ onMoved }: { onMoved: () => void }) {
-  const [quests] = useDev.usePath("options.quests");
-  const [pick] = useUi.usePath("dev.quest");
+  const quests = useDev((s) => s.options.quests);
+  const pick = useUi((s) => s.dev.quest);
   const can = useCanSend();
   const step = stepOf(quests, pick);
   const quest = pick.challenge.trim();

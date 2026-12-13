@@ -20,7 +20,7 @@ const RANDOMIZE_TIP =
  * inside a request. */
 export function RandomizeButton() {
   const { busy, run } = useRequest();
-  const [generating] = useSeeds.usePath("generating");
+  const generating = useSeeds((s) => s.generating);
   const scope = runOf(useScope());
   const ap = useRuns(
     (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",

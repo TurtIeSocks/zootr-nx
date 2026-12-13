@@ -45,8 +45,8 @@ interface GenerateButtonProps {
  * Blocked, it stays hoverable and its tooltip says why. */
 export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const mine = useSeeds((s) => s.generating && s.steps?.of?.run === row.run.id);
-  const [blocked] = useSeeds.usePath("blocked");
-  const [busy] = useSeeds.usePath("busy");
+  const blocked = useSeeds((s) => s.blocked);
+  const busy = useSeeds((s) => s.busy);
   const [dialog, setDialog] = useState<"seed" | "share">();
   if (mine) return <Progress />;
   const why = noFile(row) || blocked;
@@ -103,8 +103,8 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
 /** The running job: its step and count over a fill that grows as steps
  * end. Hover or focus shows Stop, which a click asks for. */
 function Progress() {
-  const [steps] = useSeeds.usePath("steps");
-  const [stopping] = useSeeds.usePath("stopping");
+  const steps = useSeeds((s) => s.steps);
+  const stopping = useSeeds((s) => s.stopping);
   const rows = steps?.rows ?? [];
   const total = Math.max(steps?.total ?? 0, rows.length, 1);
   const done = rows.filter((r) => r.secs !== null).length;

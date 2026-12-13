@@ -38,9 +38,9 @@ const top = (labels: string[], query: string) =>
 /** Every result for `query`: places for Link's age, items, GameData names
  * and saved setups. */
 function useHits(query: string): Hit[] {
-  const [options] = useDev.usePath("options");
-  const [child] = useDev.usePath("game.state.child");
-  const [tests] = useDev.usePath("tests.names");
+  const options = useDev((s) => s.options);
+  const child = useDev((s) => s.game.state?.child);
+  const tests = useDev((s) => s.tests.names);
 
   return useMemo(() => {
     const places = new Map(
@@ -97,7 +97,7 @@ function openWith(tab: Hit["tab"], query: string) {
 /** Find anything: one search over places, items, names and setups. Enter
  * runs the highlighted result, Tab opens it in its tab, Esc closes. */
 export function Palette() {
-  const [open] = useDev.usePath("palette");
+  const open = useDev((s) => s.palette);
   if (!open) return null;
   return <PaletteDialog />;
 }

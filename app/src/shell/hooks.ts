@@ -9,9 +9,9 @@ import { rowIn, useRuns } from "@/stores/runs";
  * lands is its own selector, so a row changing in ways that move nothing
  * draws nothing. */
 export function useLanding(): Route {
-  const [tab] = useRoute.usePath("tab");
-  const [section] = useRoute.usePath("section");
-  const [run] = useRoute.usePath("run");
+  const tab = useRoute((s) => s.tab);
+  const section = useRoute((s) => s.section);
+  const run = useRoute((s) => s.run);
   const landed = (s: { rows: Parameters<typeof rowIn>[0]; loaded: boolean }) =>
     landing({ tab, section, run }, rowIn(s.rows, run), s.loaded);
   const toTab = useRuns((s) => landed(s)?.tab);
@@ -29,6 +29,6 @@ export function useLanding(): Route {
 /** What the sidebar shows now: outside a run, or the open run by its
  * state. */
 export function useMode(): Mode {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   return useRuns((s) => modeOf(run, rowIn(s.rows, run)));
 }

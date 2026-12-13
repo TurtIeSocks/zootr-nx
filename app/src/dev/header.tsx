@@ -69,11 +69,11 @@ function Dot({ on }: { on: boolean }) {
  * the area, then the area and map id, and what holds the game up. Or why
  * the game can't be read. */
 function Where() {
-  const [map] = useDev.usePath("game.state.map");
-  const [loading] = useDev.usePath("game.state.loading");
-  const [event] = useDev.usePath("game.state.event");
-  const [error] = useDev.usePath("game.error");
-  const [warp] = useDev.usePath("lastWarp");
+  const map = useDev((s) => s.game.state?.map);
+  const loading = useDev((s) => s.game.state?.loading);
+  const event = useDev((s) => s.game.state?.event);
+  const error = useDev((s) => s.game.error);
+  const warp = useDev((s) => s.lastWarp);
   const title = "flex items-center gap-2 font-semibold text-[15px] leading-5";
 
   if (map === undefined)
@@ -119,7 +119,7 @@ const AGES = [
 
 /** Link's age as the game says it. Picking the other one swaps it. */
 function AgePicker() {
-  const [child] = useDev.usePath("game.state.child");
+  const child = useDev((s) => s.game.state?.child);
   const can = useCanSend();
   const age = ageOf(child);
 
@@ -142,7 +142,7 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 /** What the game's clock reads, and the 24 hours to set it to. Gone with no
  * game to read. */
 function TimeChip() {
-  const [clock] = useDev.usePath("clock");
+  const clock = useDev((s) => s.clock);
   const can = useCanSend();
   if (!clock) return null;
   return (

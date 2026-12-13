@@ -178,9 +178,9 @@ async function rehide(map: string): Promise<void> {
  * the map's listed actors again, and every `FOLLOW_MS` while Follow is on.
  * Call once, from the window, so a load hides them again on any tab. */
 export function useLiveReads() {
-  const [map] = useDev.usePath("game.state.map");
-  const [loading] = useDev.usePath("game.state.loading");
-  const [follow] = useDev.usePath("live.follow");
+  const map = useDev((s) => s.game.state?.map);
+  const loading = useDev((s) => s.game.state?.loading);
+  const follow = useDev((s) => s.live.follow);
 
   useEffect(() => {
     if (!map || loading) return;
@@ -206,8 +206,8 @@ export interface LiveRow {
 export function useLiveRows():
   | { status: "ok"; map: string; rows: LiveRow[] }
   | Exclude<LiveRead, { status: "ok" }> {
-  const [read] = useDev.usePath("live.read");
-  const [query] = useDev.usePath("live.query");
+  const read = useDev((s) => s.live.read);
+  const query = useDev((s) => s.live.query);
 
   return useMemo(() => {
     if (read.status !== "ok") return read;
@@ -228,8 +228,8 @@ export interface HiddenChip {
 
 /** The hidden list as the strip shows it. */
 export function useHiddenChips(): HiddenChip[] {
-  const [hidden] = useDev.usePath("live.hidden");
-  const [read] = useDev.usePath("live.read");
+  const hidden = useDev((s) => s.live.hidden);
+  const read = useDev((s) => s.live.read);
 
   return useMemo(() => {
     const ours = oursOf(read);

@@ -35,7 +35,7 @@ const cows = toggleDef("fake-cows", {
 /** The top bar, the settings page while it's open, and the search. */
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Harness() {
-  const [tab] = useRoute.usePath("tab");
+  const tab = useRoute((s) => s.tab);
   return (
     <>
       <Topbar />

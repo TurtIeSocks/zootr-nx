@@ -64,7 +64,7 @@ export const CheckPin = memo(function CheckPin({
   const status = statusOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
-  const [showFound] = useUi.usePath("mapFound");
+  const showFound = useUi((s) => s.mapFound);
   const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
   const hash = row.spot.hash;
@@ -293,7 +293,7 @@ interface LinkMarkProps {
  * settings pick with a cream rim, as the pause map draws him, over the
  * game's own shadow when its art is on. */
 export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
-  const [color] = useUi.usePath("linkArrow");
+  const color = useUi((s) => s.linkArrow);
   const [shadow, setShadow] = useState(true);
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).

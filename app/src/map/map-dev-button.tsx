@@ -14,7 +14,7 @@ const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 
 /** Turns the map's dev mode on or off, under its settings and legend. */
 export function MapDevButton() {
-  const [on] = useUi.usePath("mapDev");
+  const on = useUi((s) => s.mapDev);
   const tip = `${on ? "Leave" : "Map"} dev mode (${KEY})`;
   return (
     <Tooltip>

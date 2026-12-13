@@ -40,8 +40,8 @@ const DEFAULT_ACTORS: Extract<Actors, { status: "loading" }> = {
  * map changes, or why they couldn't be. Tags count over every placement,
  * so a search keeps each one's `#n` and label. */
 export function useActors(): Rows {
-  const [map] = useDev.usePath("game.state.map");
-  const [query] = useUi.usePath("dev.teleport.actors");
+  const map = useDev((s) => s.game.state?.map);
+  const query = useUi((s) => s.dev.teleport.actors);
   const [actors, setActors] = useState<Actors>(DEFAULT_ACTORS);
 
   useEffect(() => {

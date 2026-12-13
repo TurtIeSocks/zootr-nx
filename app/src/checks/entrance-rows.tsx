@@ -32,7 +32,7 @@ interface PickItemsProps extends DoorProps {
  * one is shuffled. Drawn only while the menu is open, so only then does a
  * row read every door. */
 function PickItems({ door, choose }: PickItemsProps) {
-  const [doors] = useChecks.usePath("doors");
+  const doors = useChecks((s) => s.doors);
   const items = (of: DoorRow[]) =>
     of.map((d) => (
       <DropdownMenuItem key={d.id} onSelect={() => choose(d.id)}>

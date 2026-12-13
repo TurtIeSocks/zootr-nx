@@ -47,9 +47,9 @@ interface PlandoMapProps {
  * or with an item picked in the drawer beside it, pins that item. Its
  * level, zoom and drawer stay as last left. */
 export function PlandoMap({ plando, options }: PlandoMapProps) {
-  const [loaded] = useMap.usePath("loaded");
-  const [state] = useMap.usePath("state");
-  const [error] = useMap.usePath("error");
+  const loaded = useMap((s) => s.loaded);
+  const state = useMap((s) => s.state);
+  const error = useMap((s) => s.error);
   const pins = useLoad(loadPins, "pins", true);
   // Its hover is its own, apart from any other map's.
   const [panel] = useState(() => createPanel());

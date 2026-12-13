@@ -32,8 +32,8 @@ export function DriftBar() {
 /** The bar itself: Review and the run's way to use the changes. */
 function Bar({ id }: { id: string }) {
   const { changes, panes, from } = useScopeDrift();
-  const [blocked] = useSeeds.usePath("blocked");
-  const [busy] = useSeeds.usePath("busy");
+  const blocked = useSeeds((s) => s.blocked);
+  const busy = useSeeds((s) => s.busy);
   const started = useRuns(
     (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
   );

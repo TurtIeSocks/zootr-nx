@@ -155,12 +155,12 @@ export const SourcePicker = memo(function SourcePicker({
   onChange,
   seed,
 }: SourcePickerProps) {
-  const [rows] = useRuns.usePath("rows");
-  const [favorites] = useConfig.usePath("config.favorites");
+  const rows = useRuns((s) => s.rows);
+  const favorites = useConfig((s) => s.config.favorites);
   const devTools = useDevTools();
   const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
-  const [schema] = useConfig.usePath("schema");
-  const [config] = useConfig.usePath("config");
+  const schema = useConfig((s) => s.schema);
+  const config = useConfig((s) => s.config);
   const drafts = useRunDrafts((s) => s.drafts);
   const base = useMemo(() => changesFromBase(schema, config), [schema, config]);
   const favoriteOptions = useMemo(

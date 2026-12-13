@@ -20,7 +20,7 @@ interface GameStepProps {
 /** The first step: the game dump, and once it's ready, whether the app
  * uses the game's own icons from it. */
 export function GameStep({ icons, onIcons }: GameStepProps) {
-  const [game] = useConfig.usePath("config.game");
+  const game = useConfig((s) => s.config.game);
   const noDump = useNoDump();
   const ready = game !== null && !noDump;
   return (

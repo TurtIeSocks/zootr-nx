@@ -48,8 +48,8 @@ function StepBar({ step }: { step: SetupStep }) {
  * the first playthrough. Next waits until a step is done, Back keeps what
  * was answered, and Skip leaves for the Playthroughs page. */
 export function Setup() {
-  const [game] = useConfig.usePath("config.game");
-  const [assets] = useConfig.usePath("config.game_assets");
+  const game = useConfig((s) => s.config.game);
+  const assets = useConfig((s) => s.config.game_assets);
   const hasTargets = useConfig((s) => s.config.targets.length > 0);
   const noDump = useNoDump();
   const ready = game !== null && !noDump;

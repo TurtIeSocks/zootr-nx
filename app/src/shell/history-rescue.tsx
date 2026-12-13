@@ -18,7 +18,7 @@ const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;
  * one is out, its folder, or setting it aside for a new one. Shown in
  * place of the app, which can't start without it. */
 export function HistoryRescue({ error }: { error: string }) {
-  const [latest] = useUpdate.usePath("latest");
+  const latest = useUpdate((s) => s.latest);
   const [failed, setFailed] = useState<string | null>(null);
   const act = (f: () => Promise<unknown>) => () => {
     setFailed(null);

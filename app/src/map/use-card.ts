@@ -7,7 +7,7 @@ export type Pick = readonly [string | null, (hash: string | null) => void];
 
 /** The Checks tab's pick, which the Map tab and its list share. */
 const useChecksPick = (): Pick => [
-  useChecks.usePath("picked")[0],
+  useChecks((s) => s.picked),
   (hash) => useChecks.setPath("picked", hash),
 ];
 

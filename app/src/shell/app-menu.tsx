@@ -104,7 +104,7 @@ function Restart({ release, close }: { release: Release; close: () => void }) {
 
 /** Checks now, and says when it last did, or what it found. */
 function CheckItem() {
-  const [checked] = useUpdate.usePath("checked");
+  const checked = useUpdate((s) => s.checked);
   const { checking, said, run } = useCheck();
   return (
     <Item
@@ -124,8 +124,8 @@ function CheckItem() {
 
 /** The menu's head: the build, and the update waiting. */
 function Head({ release }: { release: Release | null }) {
-  const [current] = useUpdate.usePath("current");
-  const [commit] = useUpdate.usePath("commit");
+  const current = useUpdate((s) => s.current);
+  const commit = useUpdate((s) => s.commit);
   const build = [current && `v${current}`, commit].filter(Boolean).join(" · ");
   return (
     <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">

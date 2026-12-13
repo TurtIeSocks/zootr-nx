@@ -115,7 +115,7 @@ interface ReleaseNotesProps {
 /** One release, a fold headed by its version and date. Its notes render
  * once it first opens. */
 function ReleaseNotes({ release, newest }: ReleaseNotesProps) {
-  const [current] = useUpdate.usePath("current");
+  const current = useUpdate((s) => s.current);
   const [open, setOpen] = useState(newest);
   return (
     <Disclosure

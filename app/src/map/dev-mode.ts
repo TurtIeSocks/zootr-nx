@@ -5,7 +5,7 @@ import { useUi } from "@/stores/ui";
 /** Whether the map is in dev mode: one switch for every map window, with
  * Developer Tools on. */
 export function useMapDev() {
-  const [on] = useUi.usePath("mapDev");
+  const on = useUi((s) => s.mapDev);
   return useDevTools() && on;
 }
 

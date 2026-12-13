@@ -57,9 +57,9 @@ export function trail(
  * route's parts and the open run's name, so another run changing doesn't
  * draw it. */
 export function useTrail(): Crumb[] {
-  const [tab] = useRoute.usePath("tab");
-  const [section] = useRoute.usePath("section");
-  const [run] = useRoute.usePath("run");
+  const tab = useRoute((s) => s.tab);
+  const section = useRoute((s) => s.section);
+  const run = useRoute((s) => s.run);
   const name = useRuns((s) => nameIn(s.rows, run));
   const first = useConfig((s) => s.groups[0]?.name);
   return useMemo(
