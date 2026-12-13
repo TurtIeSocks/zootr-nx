@@ -207,3 +207,22 @@ test("a share string with a dot shows the backend's error, and the one without i
   expect((change() as HTMLButtonElement).disabled).toBe(false);
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+test("a read that throws can be tried again by typing the string again", async () => {
+  spyReroll();
+  const read = vi
+    .spyOn(commands, "shareSettings")
+    .mockRejectedValueOnce(new Error("FakeDown"))
+    .mockResolvedValue({
+      status: "ok",
+      data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+    });
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  const box = screen.getByRole("textbox", { name: /Share string/ });
+  fireEvent.change(box, { target: { value: "ZR2-FAKE" } });
+  expect(await screen.findByText(/FakeDown/)).toBeTruthy();
+  fireEvent.change(box, { target: { value: "ZR2-FAKE " } });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect(read).toHaveBeenCalledTimes(2);
+});

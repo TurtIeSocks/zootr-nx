@@ -1,4 +1,5 @@
 import { commands, type SharedBuild } from "@/bindings";
+import { message } from "@/lib/api";
 import { isShareCode } from "@/lib/format";
 import { type ShareRead, useSeeds } from "@/stores/seeds";
 
@@ -38,19 +39,26 @@ const keep = (code: string, read: ShareRead) =>
   useSeeds.setState((s) => ({ shares: { ...s.shares, [code]: read } }));
 
 /** Reads the share string `text` holds, if any, once: the backend is asked
- * the first time a string is typed and its answer kept in the seeds store
+ * the first time a string is typed (or after a failed read) and its answer kept in the seeds store
  * for every box that shows it. Call it where the text changes. */
 export async function readShare(text: string) {
   const code = shareCode(text);
-  if (!code || Object.hasOwn(useSeeds.getState().shares, code)) return;
+  if (!code) return;
+  // A read that failed is tried again when the string is typed again.
+  const had = useSeeds.getState().shares[code];
+  if (had && had.kind !== "bad") return;
   keep(code, { kind: "reading" });
-  const r = await commands.shareSettings(code);
-  keep(
-    code,
-    r.status === "ok"
-      ? { kind: "code", shared: r.data }
-      : { kind: "bad", error: r.error },
-  );
+  try {
+    const r = await commands.shareSettings(code);
+    keep(
+      code,
+      r.status === "ok"
+        ? { kind: "code", shared: r.data }
+        : { kind: "bad", error: r.error },
+    );
+  } catch (e) {
+    keep(code, { kind: "bad", error: message(e) });
+  }
 }
 
 /** The store's read of the share string `text` holds, raw. Subscribes to
